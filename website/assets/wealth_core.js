@@ -1319,6 +1319,18 @@
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct !== undefined ? sz.d22d_cap_pct : r0.trim_above_weight_pct, free_cash: sz.free_cash });
       out.sizing = rq;
       qty = rq.quantity;
+      // DH-5 (G205 / G180): o.budget = this ticket's row of buyTicketsBudget - the tickets together stay inside the
+      // stock-model capital or Jay's free cash; the cut quantity and its reason replace the single-ticket size.
+      var bu = o.budget && typeof o.budget === 'object' ? o.budget : null;
+      if (bu && bu.reason === 'FREE_CASH_INVALID') {
+        out.sizing = { ok: false, quantity: null, missing: ['FREE_CASH_INVALID'], text: bu.text };
+        rq = out.sizing; qty = null;
+      } else if (bu && bu.cut && qty !== null && num(bu.quantity) !== null && num(bu.quantity) < qty) {
+        var cq = Math.floor(num(bu.quantity));
+        out.sizing = Object.assign({}, rq, { quantity: cq, quantity_before: qty, binding: bu.reason, ok: cq > 0,
+          value_inr: round2(cq * g.buy_limit), risk_inr: round2(cq * rq.risk_per_share), text: rq.text + '; ' + bu.text });
+        rq = out.sizing; qty = cq;
+      }
       var sw = switchOnGate(o.switch_on);              // AR-W01 (D39): no BUY quantity until switch-on, fail closed
       if (!sw.met) {
         out.sizing = { ok: false, quantity: null, missing: ['SWITCH_ON_NOT_MET'], text: sw.text, switch_on_reason: sw.reason };
@@ -1729,6 +1741,184 @@
     return { rows: rows, pairs: pairs, no_members: noMembers, status: review ? review.status : 'NOT_PUBLISHED', computed_on: review ? review.computed_on : null, stale: review ? !!review.stale : null };
   }
 
+  /* ---------- DH-5 portfolio check (G152, G180, G205; Jay's S9 / S15, D85; D119 (4)-(5)) ----------
+   * Display only, worked out in this tab from Jay's own files; nothing leaves the browser and the site never places
+   * an order (AD8). Five pure pieces: free cash from the profile (G180), the sum of the BUY tickets against the
+   * stock-model capital or the free cash (G205: cut to 100% in rank order, with the reason), Jay's caps per stock and per
+   * sector (caps.max_stock_pct / caps.max_sector_pct), the same-driver warning and the pick vs fund overlap. */
+  // G180: optional profile "free_cash": {"inr": <rupees>, "asof": "YYYY-MM-DD"} - the cash in Jay's broker account for new
+  // buys. Not set -> the capital alone caps the tickets. Set but unreadable (no date, a future date, negative, text, a bare
+  // number) -> INVALID: not used, and the tickets show no quantity (fail closed, as AR-W21 for caps.max_stock_pct).
+  // Older than HOLDINGS_MAX_AGE_DAYS -> STALE: still used (it can only lower a quantity), with a warning.
+  function profileFreeCash(profile, today) {
+    var f = profile && typeof profile === 'object' ? profile.free_cash : undefined;
+    if (f === undefined || f === null) return { state: 'NOT_SET', value: null, asof: null, days: null,
+      text: 'Free cash not set (optional "free_cash": {"inr": ..., "asof": "YYYY-MM-DD"} in your profile): the BUY tickets are capped by the stock-model capital only.' };
+    var bad = function (why) { return { state: 'INVALID', value: null, asof: null, days: null, text: 'Your free cash is ' + why + ' - not used, so the BUY tickets show no quantity. Fix free_cash in your profile ({"inr": <rupees>, "asof": "YYYY-MM-DD"}).' }; };
+    if (typeof f !== 'object' || Array.isArray(f)) return bad('not in the form {"inr": ..., "asof": ...} (a number needs its date)');
+    if (typeof f.inr !== 'number' || !isFinite(f.inr) || f.inr < 0) return bad('not a number of rupees 0 or more');
+    if (!isDate(f.asof)) return bad('without a valid date (asof, YYYY-MM-DD)');
+    if (isDate(today) && f.asof > today) return bad('dated after today (' + f.asof + ')');
+    var days = isDate(today) ? daysBetween(f.asof, today) : null, stale = days !== null && days > HOLDINGS_MAX_AGE_DAYS;
+    return { state: stale ? 'STALE' : 'OK', value: f.inr, asof: f.asof, days: days,
+      text: 'Your free cash Rs ' + f.inr.toFixed(2) + ' (as of ' + f.asof + (stale ? ', ' + days + ' days old - update it: an old figure may be more than you have' : '') + ').' };
+  }
+  // G205 (Check 2 AR-W20): every risk-sized ticket is sized on the FULL capital, so N tickets can add up to more than it.
+  // rows = [{symbol, quantity, buy_limit}] in the list's own order (quant rank, best first). Budget = the stock-model
+  // capital, or Jay's free cash when that is lower. Tickets are kept in rank order while they fit; the first that does
+  // not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money.
+  // A row without a quantity is passed through and not counted.
+  var BUDGET_REASON_TEXT = { SUM_OVER_CAPITAL: 'the stock-model capital', SUM_OVER_FREE_CASH: 'your free cash' };
+  function buyTicketsBudget(rows, capital, freeCash) {
+    var rs = Array.isArray(rows) ? rows : [], c = num(capital), fc = freeCash && typeof freeCash === 'object' ? freeCash : null;
+    var nothing = function (reason, text) {
+      return { ok: false, reason: reason, text: text, rows: rs.map(function (r) { return { symbol: r && r.symbol, quantity_before: r ? num(r.quantity) : null, quantity: null, cut: false, reason: reason, text: text }; }) };
+    };
+    if (c === null || !(c > 0)) return nothing('CAPITAL', 'No capital (the planner stock-model amount): no tickets to add up.');
+    if (fc && fc.state === 'INVALID') return nothing('FREE_CASH_INVALID', 'No quantity: ' + (fc.text || 'your free cash is invalid') );
+    var useCash = fc && (fc.state === 'OK' || fc.state === 'STALE') && num(fc.value) !== null && num(fc.value) < c;
+    var budget = useCash ? num(fc.value) : c, by = useCash ? 'FREE_CASH' : 'CAPITAL', reason = useCash ? 'SUM_OVER_FREE_CASH' : 'SUM_OVER_CAPITAL';
+    var left = budget, before = 0, after = 0, sized = 0, cutAny = false, full = false;
+    var budgetText = useCash ? 'your free cash Rs ' + budget.toFixed(2) + ' (as of ' + fc.asof + ')' : 'the stock-model capital Rs ' + c.toFixed(2);
+    var out = rs.map(function (r) {
+      var q = r ? num(r.quantity) : null, b = r ? num(r.buy_limit) : null;
+      if (q === null || b === null || !(b > 0) || q < 0) return { symbol: r && r.symbol, quantity_before: q, quantity: q === null ? null : q, cut: false, reason: 'NOT_SIZED', text: 'No quantity on this ticket: not counted in the sum.' };
+      q = Math.floor(q); sized++;
+      var v = q * b; before += v;
+      if (!full && v <= left + 1e-6) { left -= v; after += v; return { symbol: r.symbol, quantity_before: q, quantity: q, cut: false, reason: null, text: '' }; }
+      var q2 = full ? 0 : Math.max(0, Math.floor(left / b + 1e-9));
+      full = true; cutAny = true; left -= q2 * b; after += q2 * b;
+      return { symbol: r.symbol, quantity_before: q, quantity: q2, cut: true, reason: reason,
+        text: (q2 > 0 ? 'Cut from ' + q + ' to ' + q2 + ' shares' : 'No shares left (was ' + q + ')') + ': the BUY tickets above it in rank order use the rest of ' + budgetText + ' (G205).' };
+    });
+    var res = { ok: true, capital: c, budget: round2(budget), budget_by: by, sized_count: sized, total_before_inr: round2(before), total_before_pct: round2(before / c * 100),
+      total_inr: round2(after), total_pct: round2(after / c * 100), cut: cutAny, rows: out };
+    res.text = sized ? 'The ' + sized + ' BUY ticket(s) add up to Rs ' + res.total_before_inr.toFixed(2) + ' = ' + res.total_before_pct + '% of the stock-model capital Rs ' + c.toFixed(2) +
+      (cutAny ? '; each is sized on the full capital, so in rank order they were cut to fit ' + budgetText + ': now Rs ' + res.total_inr.toFixed(2) + ' = ' + res.total_pct + '% of the capital.'
+        : (useCash ? '; inside ' + budgetText + '.' : '; they fit inside it.')) : 'No BUY ticket has a quantity: nothing to add up.';
+    return res;
+  }
+  // Jay's caps (S9): caps.max_stock_pct (DH-2, D119 (4)) and caps.max_sector_pct (DH-5) - each optional. A cap set to 0,
+  // a negative number or text is INVALID: not checked, and said so (never read as 'no cap').
+  function capState(raw) {
+    if (raw === undefined || raw === null) return { state: 'NOT_SET', pct: null };
+    var n = num(raw);
+    return n !== null && n > 0 ? { state: 'OK', pct: n } : { state: 'INVALID', pct: null };
+  }
+  // Warnings only (S9): never a block, a size or an order. o = {holdings: [{symbol, sector, value}] or null (no holdings
+  // file), weight_base_inr (the D22d weight base: stocks + equity funds, portfolioTotals), picks: [{symbol, sector, value}]
+  // (the BUY tickets' values after the tickets-sum check), capital (stock-model capital), caps: profile.caps}.
+  // Base = your portfolio after the buys (weight base + the picks), or the stock-model capital without a holdings file.
+  function capCheck(o) {
+    o = o || {};
+    var caps = o.caps && typeof o.caps === 'object' && !Array.isArray(o.caps) ? o.caps : {};
+    var sc = capState(caps.max_stock_pct), xc = capState(caps.max_sector_pct);
+    var hs = Array.isArray(o.holdings) ? o.holdings : null, ps = Array.isArray(o.picks) ? o.picks : [];
+    var notSized = [], unknown = [], stocks = {}, sectors = {}, pickSum = 0;
+    function add(map, key, held, pickV, sym) {
+      var e = map[key] || (map[key] = { held: 0, pick: 0, picks: [] });
+      e.held += held; e.pick += pickV;
+      if (sym && e.picks.indexOf(sym) < 0) e.picks.push(sym);
+    }
+    (hs || []).forEach(function (h) {
+      var v = h ? num(h.value) : null;
+      if (!h || v === null) return;
+      add(stocks, String(h.symbol), v, 0, null);
+      if (h.sector) add(sectors, String(h.sector), v, 0, null); else if (unknown.indexOf(h.symbol) < 0) unknown.push(h.symbol);
+    });
+    ps.forEach(function (p) {
+      if (!p) return;
+      var v = num(p.value);
+      if (v === null) { notSized.push(p.symbol); return; }
+      if (!(v > 0)) return;                          // a ticket cut to 0 shares buys nothing: not a BUY in the sums
+      pickSum += v;
+      add(stocks, String(p.symbol), 0, v, p.symbol);
+      if (p.sector) add(sectors, String(p.sector), 0, v, p.symbol); else if (unknown.indexOf(p.symbol) < 0) unknown.push(p.symbol);
+    });
+    var base = hs ? (num(o.weight_base_inr) || 0) + pickSum : num(o.capital), kind = hs ? 'PORTFOLIO_AFTER_BUYS' : 'STOCK_MODEL_CAPITAL';
+    var res = { ok: base !== null && base > 0, base_inr: base === null ? null : round2(base), base_kind: kind, stock_cap: sc, sector_cap: xc,
+      warnings: [], not_sized: notSized, unknown_sector: unknown };
+    var baseText = hs ? 'your portfolio after the buys (stocks + equity funds, the D22d weight base) Rs ' : 'the stock-model capital Rs ';
+    if (!res.ok) { res.text = 'Caps not checked: no base to measure against (load your holdings or your profile).'; return res; }
+    function check(map, cap, kind) {
+      if (cap.state !== 'OK') return [];
+      return Object.keys(map).map(function (k) {
+        var e = map[k], pct = round2((e.held + e.pick) / base * 100);
+        if (!(pct > cap.pct + 1e-9)) return null;
+        var what = kind === 'STOCK' ? k : 'sector ' + k;
+        return { kind: kind, key: k, pct: pct, cap_pct: cap.pct, picks: e.picks, held_inr: round2(e.held), pick_inr: round2(e.pick),
+          text: what + ' = ' + pct + '% (' + (e.held ? 'held Rs ' + e.held.toFixed(2) + (e.pick ? ' + ' : '') : '') + (e.pick ? 'BUY Rs ' + e.pick.toFixed(2) + ' (' + e.picks.join(', ') + ')' : '') +
+            '): above your ' + (kind === 'STOCK' ? 'per-stock' : 'sector') + ' cap ' + cap.pct + '%' + (e.pick ? '' : ' already, before any buy') + '.' };
+      }).filter(Boolean).sort(function (a, b) { return b.pct - a.pct || (a.key < b.key ? -1 : 1); });
+    }
+    res.warnings = check(stocks, sc, 'STOCK').concat(check(sectors, xc, 'SECTOR'));
+    var st = function (c, name, field) { return c.state === 'OK' ? name + ' ' + c.pct + '%' : c.state === 'INVALID' ? name + ': ' + field + ' is 0 or invalid - not checked' : name + ': not set (' + field + ')'; };
+    res.text = 'Your caps - ' + st(sc, 'per stock', 'caps.max_stock_pct') + '; ' + st(xc, 'per sector', 'caps.max_sector_pct') + '. Measured against ' + baseText + base.toFixed(2) + '. ' +
+      (res.warnings.length ? res.warnings.length + ' above a cap.' : sc.state === 'OK' || xc.state === 'OK' ? 'Nothing above a cap.' : '') +
+      (notSized.length ? ' Not sized (no quantity, counted as 0): ' + notSized.join(', ') + '.' : '') + (unknown.length ? ' Sector not known: ' + unknown.join(', ') + '.' : '');
+    return res;
+  }
+  // Same-driver warning (S9; G152). driver = the stock's NSE sector exactly as latest.json publishes it ('sector' on the BUY
+  // row and on the watchlist row, the niftyindices 'Industry' column = the NSE Indices sector level). A group shows when
+  // SAME_DRIVER_MIN_COUNT or more different names - your holdings plus today's BUY picks - share it AND at least one is a
+  // pick. The minimum is the engine's case-against setting (engine/decision/case_against.py SETTINGS sector_min_picks,
+  // D111 (4)); a pytest keeps the two equal. A cross-sector driver (crude, rates, consumer spending) needs a driver map
+  // that is not built (gap).
+  var SAME_DRIVER_MIN_COUNT = 3;
+  function sameDriver(holdings, picks, minCount) {
+    var m = num(minCount), min = m !== null && m >= 2 ? Math.floor(m) : SAME_DRIVER_MIN_COUNT, groups = {}, order = [], unknown = [];
+    function add(r, isPick) {
+      if (!r || !r.symbol) return;
+      var k = typeof r.sector === 'string' ? r.sector.trim() : '';
+      if (!k) { if (unknown.indexOf(r.symbol) < 0) unknown.push(r.symbol); return; }
+      var g = groups[k] || (groups[k] = { picks: [], holdings: [] }); if (order.indexOf(k) < 0) order.push(k);
+      if (isPick) { if (g.picks.indexOf(r.symbol) < 0) g.picks.push(r.symbol); }
+      else if (g.holdings.indexOf(r.symbol) < 0) g.holdings.push(r.symbol);
+    }
+    (Array.isArray(holdings) ? holdings : []).forEach(function (h) { add(h, false); });
+    (Array.isArray(picks) ? picks : []).forEach(function (p) { add(p, true); });
+    var out = order.map(function (k) {
+      var g = groups[k], held = g.holdings.filter(function (s) { return g.picks.indexOf(s) < 0; }), n = g.picks.length + held.length;
+      return { driver: k, count: n, picks: g.picks, holdings: held };
+    }).filter(function (g) { return g.picks.length && g.count >= min; })
+      .sort(function (a, b) { return b.count - a.count || (a.driver < b.driver ? -1 : 1); });
+    out.forEach(function (g) {
+      g.text = g.count + ' names on one driver (sector ' + g.driver + '): BUY ' + g.picks.join(', ') + (g.holdings.length ? ' + your ' + g.holdings.join(', ') : '') +
+        ' - one sector event moves them together. A warning only.';
+    });
+    return { driver_field: 'sector', min_count: min, groups: out, unknown: unknown,
+      text: out.length ? out.length + ' same-driver group(s) of ' + min + ' or more names.' : 'No sector holds ' + min + ' or more of your stocks and today\'s BUY picks together.' };
+  }
+  // Pick vs fund overlap (S9): is a BUY pick already inside an equity fund Jay holds? mfRows = mfReview(...).rows (its
+  // member lists: the committed niftyindices list of the fund's index, names only, or Jay's own portfolio file). A fund
+  // without a list is named once with the reason (e.g. the Momentum 30 list is not loaded) - never guessed.
+  function pickFundOverlap(picks, mfRows) {
+    var ps = (Array.isArray(picks) ? picks : []).map(function (p) { return p && typeof p === 'object' ? p.symbol : p; }).filter(function (s) { return typeof s === 'string' && s; });
+    var rows = Array.isArray(mfRows) ? mfRows.filter(Boolean) : [];
+    if (!rows.length) return { status: 'NO_FUNDS', hits: [], unchecked: [], text: 'No mutual fund in your holdings file: no fund overlap to check.' };
+    if (!ps.length) return { status: 'NO_PICKS', hits: [], unchecked: [], text: 'No BUY pick today: no fund overlap to check.' };
+    var unchecked = [], hits = [];
+    rows.forEach(function (r) {
+      var m = r.members || {};
+      if (!Array.isArray(m.members) || !m.members.length) unchecked.push({ code: r.code, label: r.name || r.code,
+        text: (m.reason === 'INDEX_LIST_MISSING' ? r.tracks + ' list not loaded - ' : '') + (r.name || r.code) + ': overlap not checked. ' + (m.text || '') });
+    });
+    ps.forEach(function (sym) {
+      var funds = [];
+      rows.forEach(function (r) {
+        var m = r.members || {}, hit = (m.members || []).filter(function (x) { return x && x.symbol === sym; })[0];
+        if (hit) funds.push({ code: r.code, label: r.name || r.code, source: m.source, list: m.label || null, asof: m.asof || null,
+          weight_pct: m.weighted && num(hit.weight_pct) !== null ? num(hit.weight_pct) : null });
+      });
+      if (funds.length) hits.push({ symbol: sym, funds: funds, text: sym + ' is already in ' + funds.map(function (f) {
+        return 'your fund ' + f.label + ' (' + (f.source === 'YOUR_FILE' ? 'your portfolio file' : (f.list || 'index') + ' list' + (f.asof ? ' of ' + f.asof : '')) + '; ' +
+          (f.weight_pct !== null ? 'weight ' + f.weight_pct + '%' : 'weight not known - names only') + ')';
+      }).join(' and ') + ': buying it adds to what you already own through the fund.' });
+    });
+    return { status: 'OK', hits: hits, unchecked: unchecked,
+      text: hits.length ? hits.length + ' BUY pick(s) already inside a fund you hold.' : 'None of today\'s BUY picks is in a fund list you hold' + (unchecked.length ? ' (' + unchecked.length + ' fund(s) not checked)' : '') + '.' };
+  }
+
   var api = { parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -1740,6 +1930,7 @@
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

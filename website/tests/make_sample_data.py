@@ -721,6 +721,11 @@ def profile() -> dict:
                    "_note": "Your own broker's DP charge per scrip per sell day, in rupees, from your broker's tariff page. Left empty here on purpose: the order ticket then says 'DP charge not set' and leaves it out (never guessed)."},
         "algo": {"capital_inr": 500000, "risk_per_trade_pct": 1.0, "max_position_weight_pct": 10.0,
                  "_note": "EXAMPLE ONLY - the rupee amount you assign to algo trades; the site sizes order tickets from it in this tab only"},
+        # DH-5 (G152, G180; D119 (4)-(5)): optional; null = not set (the Portfolio check says so)
+        "caps": {"max_stock_pct": None, "max_sector_pct": None,
+                 "_note": "Optional: your own limits in % - max_stock_pct per stock, max_sector_pct per NSE sector (warnings on Today's Portfolio check; max_stock_pct also caps each risk-sized ticket). null = not set; 0 or text = invalid, said so."},
+        "free_cash": None,
+        "_free_cash_note": "Optional: \"free_cash\": {\"inr\": <the cash you have for new buys>, \"asof\": \"YYYY-MM-DD\"}. The BUY tickets together never pass it; without a date it is not used and the tickets show no quantity.",
     }
 
 

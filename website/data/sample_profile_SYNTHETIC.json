@@ -58,5 +58,12 @@
   "risk_per_trade_pct": 1.0,
   "max_position_weight_pct": 10.0,
   "_note": "EXAMPLE ONLY - the rupee amount you assign to algo trades; the site sizes order tickets from it in this tab only"
- }
+ },
+ "caps": {
+  "max_stock_pct": null,
+  "max_sector_pct": null,
+  "_note": "Optional: your own limits in % - max_stock_pct per stock, max_sector_pct per NSE sector (warnings on Today's Portfolio check; max_stock_pct also caps each risk-sized ticket). null = not set; 0 or text = invalid, said so."
+ },
+ "free_cash": null,
+ "_free_cash_note": "Optional: \"free_cash\": {\"inr\": <the cash you have for new buys>, \"asof\": \"YYYY-MM-DD\"}. The BUY tickets together never pass it; without a date it is not used and the tickets show no quantity."
 }

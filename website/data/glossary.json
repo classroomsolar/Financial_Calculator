@@ -1006,7 +1006,7 @@
    "title": "user_profile.json",
    "category": "planner",
    "plain": "Your private planner inputs: cash, expenses, rates with sources, slab.",
-   "definition": "Three blocks: allocation, rates ({value, source, asof} each), tax (your slab, what remains of the LTCG exemption, PPF cap). Read in the browser only (D11).",
+   "definition": "Three blocks: allocation, rates ({value, source, asof} each), tax (your slab, what remains of the LTCG exemption, PPF cap). Optional: broker {dp_charge_inr}; algo {capital_inr, risk_per_trade_pct, max_position_weight_pct}; caps {max_stock_pct, max_sector_pct} (your own limits, % - per stock and per NSE sector; null or absent = not set; 0 or text = invalid, said so); free_cash {inr, asof} (the cash you have for new buys, with its date - the BUY tickets together never pass it). Read in the browser only (D11).",
    "formula": null,
    "example": "Illustration: rates.FD = {value 7.0, source: your bank's page, asof 2026-12-01}.",
    "why": "Planner numbers are only as good as these inputs, so each rate needs a source and date.",
@@ -4664,6 +4664,72 @@
    "why": "Overlap for an active fund needs its holdings, and only you have that file; it never needs to leave your device.",
    "india": null,
    "learn": "learn-planner"
+  },
+  "portfolio_check": {
+   "title": "Portfolio check",
+   "category": "today",
+   "plain": "Warnings on today's BUY picks against your own portfolio: your caps, several names on one driver, picks already inside your funds, and whether the BUY tickets together fit your money.",
+   "definition": "Jay's S9 (D85, gap G152) with G180 and G205. Worked out in this tab from latest.json and your own files (holdings.csv, user_profile.json); nothing is sent anywhere and the site never places an order (AD8). The caps, same-driver and fund lines are warnings only: they never block, size or reorder a BUY. Only the tickets' sum can lower a quantity, so the tickets fit inside your stock-model capital or your free cash. While switch-on is not met (D39) no BUY has a quantity, so the sum and the rupee caps on the picks are not worked out; the name checks still show.",
+   "formula": null,
+   "example": "Illustration: 'Same driver: 3 names on one driver (sector Financial Services): BUY SMPL_ZETA, SMPL_COVE + your SMPL_X'.",
+   "why": "A good pick can still be a bad buy for you if it piles more money onto what you already own.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "tickets_sum": {
+   "title": "BUY tickets together",
+   "category": "today",
+   "plain": "What all of today's BUY tickets add up to, as a % of the stock-model capital, cut to fit when they pass it.",
+   "definition": "G205 (Check 2 issue AR-W20). Each BUY quantity is sized by risk on the FULL capital (S15: {rule:stop_loss_from_entry_pct}% stop, 1% risk = about 5.5% of capital a ticket), so 20 tickets can add up to about 111%. Budget = the stock-model capital, or your free cash when that is lower. In rank order (best first) a ticket is kept while it fits; the first that does not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money. The BUY row, its order ticket and this line always show the same quantity, with the reason.",
+   "formula": "kept while running total + quantity x buy limit <= budget; budget = min(capital, free cash)",
+   "example": "Illustration: 20 tickets x 5.55% = 111% of Rs 10,00,000 -> 18 kept, the 19th cut to 10 shares, the 20th none: 100%.",
+   "why": "Without the sum, following every ticket would need more money than you set aside.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "free_cash": {
+   "title": "Free cash",
+   "category": "today",
+   "plain": "The cash you have for new buys, from your profile, with its date. Optional.",
+   "definition": "G180 (D119 (5)). user_profile.json \"free_cash\": {\"inr\": <rupees>, \"asof\": \"YYYY-MM-DD\"}. When it is below the stock-model capital it is the budget for the BUY tickets together (and caps each ticket: the row then names 'your free cash'). Not set -> the capital alone. Set but unreadable - no date, a date after today, negative, text, or a bare number without its date - is INVALID: not used, and the BUY tickets show no quantity until you fix it (fail closed, as for a cap set to 0). Older than 3 days is STALE: still used (it can only lower a quantity), with a warning to update it.",
+   "formula": null,
+   "example": "Illustration: free_cash {inr 100000, asof 2026-12-16} -> the tickets together stay within Rs 1,00,000.",
+   "why": "Tickets you cannot pay for are not a plan.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "your_caps": {
+   "title": "Your caps",
+   "category": "today",
+   "plain": "Your own limits per stock and per sector, as a % of your portfolio after today's buys. Warnings only.",
+   "definition": "Profile caps.max_stock_pct (DH-2, D119 (4); it also caps each risk-sized ticket, with the D22d {rule:trim_above_weight_pct}% trim level) and caps.max_sector_pct (DH-5), each optional. Base = your portfolio after the buys: the D22d weight base (stocks + equity funds, at market value, else at cost) + the BUY tickets' values; without a holdings file, the stock-model capital. A stock or an NSE sector (latest.json 'sector') above its cap is listed with held and bought rupees; one above it before any buy is marked 'already'. A cap set to 0 or text is INVALID and not checked. Equity funds count in the base, but their own sectors are not known, so a sector's % covers your stocks only.",
+   "formula": null,
+   "example": "Illustration: sector cap 30%: Financial Services held Rs 1,00,000 + BUY Rs 50,000 = 37.5% of Rs 4,00,000 - above your cap.",
+   "why": "Your own limits, checked before you place the order rather than after.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "same_driver": {
+   "title": "Same driver",
+   "category": "today",
+   "plain": "Three or more of your stocks and today's BUY picks in one NSE sector - one sector event can move them all together.",
+   "definition": "S9 (G152). Driver = the stock's NSE sector exactly as latest.json publishes it ('sector' on the BUY row and on the engine's row for your holding; the NSE Indices sector level). A warning shows when 3 or more different names - your holdings plus today's picks - share a sector and at least one is a pick; a stock you hold and that is also a pick counts once. 3 is the engine's own case-against setting (check 8, D111 (4)). A driver that crosses sectors (crude oil, interest rates, consumer spending) needs a reviewed driver map that is not built yet; until then the sector is the driver.",
+   "formula": null,
+   "example": "Illustration: 2 Power stocks you hold + 1 Power BUY pick = 3 names on one driver.",
+   "why": "Spread across names is not spread across risks when the names share one cause.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "pick_fund_overlap": {
+   "title": "Picks inside your funds",
+   "category": "today",
+   "plain": "Whether a BUY pick is already inside an equity fund you hold, so buying it adds to what you own through the fund.",
+   "definition": "S9 (G152), using the fund lists of the MF review (G132): an index fund's holdings = its index's committed niftyindices constituent list (names only, so the weight is not known); any fund = the portfolio file you load on the Planner (with weights when the file has them). A fund without a list is named with the reason - for example 'NIFTY200 Momentum 30 list not loaded' (its constituent list is not in the repo yet) - and never guessed.",
+   "formula": null,
+   "example": "Illustration: 'SMPL_ALPHA is already in your fund Sample Quality Fund (NIFTY200 Quality 30 list of 2026-12-04; weight not known - names only)'.",
+   "why": "A fund already holds the stock for you; buying it again raises your stake in that one company.",
+   "india": null,
+   "learn": "learn-todays-list"
   }
  }
 }

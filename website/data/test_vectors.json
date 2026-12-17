@@ -14115,5 +14115,1093 @@
     "status": "WEIGHT_TOTAL_OUT_OF_RANGE"
    }
   }
+ ],
+ "profile_free_cash": [
+  {
+   "id": "free_cash_not_set",
+   "note": "no free_cash in the profile: not set, tickets capped by the stock-model capital only",
+   "profile": {
+    "algo": {}
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "NOT_SET",
+    "value": null
+   }
+  },
+  {
+   "id": "free_cash_ok",
+   "note": "{inr, asof} with a date 1 day old: used",
+   "profile": {
+    "free_cash": {
+     "inr": 250000,
+     "asof": "2026-12-16"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "OK",
+    "value": 250000,
+    "asof": "2026-12-16",
+    "days": 1
+   }
+  },
+  {
+   "id": "free_cash_zero_is_valid",
+   "note": "0 is a real answer (no cash): used, it then buys nothing",
+   "profile": {
+    "free_cash": {
+     "inr": 0,
+     "asof": "2026-12-17"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "OK",
+    "value": 0,
+    "days": 0
+   }
+  },
+  {
+   "id": "free_cash_stale_still_used_with_warning",
+   "note": "older than 3 days (the holdings as-of rule): still used (it can only lower a quantity), marked STALE",
+   "profile": {
+    "free_cash": {
+     "inr": 250000,
+     "asof": "2026-12-10"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "STALE",
+    "value": 250000,
+    "days": 7
+   }
+  },
+  {
+   "id": "free_cash_negative_invalid",
+   "profile": {
+    "free_cash": {
+     "inr": -5,
+     "asof": "2026-12-16"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "INVALID",
+    "value": null
+   }
+  },
+  {
+   "id": "free_cash_text_invalid",
+   "profile": {
+    "free_cash": {
+     "inr": "abc",
+     "asof": "2026-12-16"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "INVALID",
+    "value": null
+   }
+  },
+  {
+   "id": "free_cash_no_date_invalid",
+   "note": "a number without its date is not used (hard rule 2: every number has a date)",
+   "profile": {
+    "free_cash": {
+     "inr": 1000
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "INVALID",
+    "value": null
+   }
+  },
+  {
+   "id": "free_cash_future_date_invalid",
+   "profile": {
+    "free_cash": {
+     "inr": 1000,
+     "asof": "2026-12-20"
+    }
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "INVALID",
+    "value": null
+   }
+  },
+  {
+   "id": "free_cash_plain_number_invalid",
+   "note": "a bare number has no date: not used",
+   "profile": {
+    "free_cash": 250000
+   },
+   "today": "2026-12-17",
+   "expect": {
+    "state": "INVALID",
+    "value": null
+   }
+  }
+ ],
+ "tickets_budget": [
+  {
+   "id": "tickets_sum_20_at_1pct_risk_cut_to_100",
+   "note": "G205 / AR-W20: 20 BUY tickets at 1% risk on the 18% stop (limit 100, stop 82: 555 shares = 5.55% each) add up to 111% of the capital; in rank order 18 fit, the 19th is cut to the 10 shares the rest buys, the 20th gets none",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_03",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_04",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_05",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_06",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_07",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_08",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_09",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_10",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_11",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_12",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_13",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_14",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_15",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_16",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_17",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_18",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_19",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_20",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": null
+   },
+   "expect": {
+    "ok": true,
+    "budget": 1000000,
+    "budget_by": "CAPITAL",
+    "total_before_inr": 1110000,
+    "total_before_pct": 111,
+    "total_inr": 1000000,
+    "total_pct": 100,
+    "cut": true,
+    "rows": {
+     "0": {
+      "quantity_before": 555,
+      "quantity": 555,
+      "cut": false
+     },
+     "17": {
+      "quantity": 555,
+      "cut": false
+     },
+     "18": {
+      "quantity_before": 555,
+      "quantity": 10,
+      "cut": true,
+      "reason": "SUM_OVER_CAPITAL"
+     },
+     "19": {
+      "quantity": 0,
+      "cut": true,
+      "reason": "SUM_OVER_CAPITAL"
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_fits",
+   "note": "3 tickets of 5.55% = 16.65%: nothing cut",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_03",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": null
+   },
+   "expect": {
+    "ok": true,
+    "total_before_pct": 16.65,
+    "total_pct": 16.65,
+    "cut": false,
+    "rows": {
+     "2": {
+      "quantity": 555,
+      "cut": false
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_free_cash_binds",
+   "note": "G180: free cash 1,00,000 is below the capital, so it is the budget: the 1st ticket fits (55,500), the 2nd is cut to 445 shares (44,500), the 3rd gets none",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_03",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 100000,
+     "asof": "2026-12-16"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "budget": 100000,
+    "budget_by": "FREE_CASH",
+    "total_before_pct": 16.65,
+    "total_inr": 100000,
+    "total_pct": 10,
+    "cut": true,
+    "rows": {
+     "0": {
+      "quantity": 555,
+      "cut": false
+     },
+     "1": {
+      "quantity": 445,
+      "cut": true,
+      "reason": "SUM_OVER_FREE_CASH"
+     },
+     "2": {
+      "quantity": 0,
+      "reason": "SUM_OVER_FREE_CASH"
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_free_cash_above_capital",
+   "note": "free cash above the capital: the capital stays the budget",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 5000000,
+     "asof": "2026-12-16"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "budget": 1000000,
+    "budget_by": "CAPITAL",
+    "cut": false
+   }
+  },
+  {
+   "id": "tickets_sum_unsized_rows_pass_through",
+   "note": "a row with no quantity (missing input) is not counted and keeps no quantity",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": null,
+      "buy_limit": null
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 547,
+      "buy_limit": 101.5
+     },
+     {
+      "symbol": "SYN_C",
+      "quantity": 547,
+      "buy_limit": 101.5
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 60000,
+     "asof": "2026-12-16"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "sized_count": 2,
+    "total_before_inr": 111041,
+    "total_inr": 59986.5,
+    "total_pct": 6.0,
+    "cut": true,
+    "rows": {
+     "0": {
+      "quantity": null,
+      "reason": "NOT_SIZED"
+     },
+     "1": {
+      "quantity": 547,
+      "cut": false
+     },
+     "2": {
+      "quantity_before": 547,
+      "quantity": 44,
+      "cut": true,
+      "reason": "SUM_OVER_FREE_CASH"
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_free_cash_invalid_fails_closed",
+   "note": "a free_cash that is set but invalid gives no quantity on any ticket, with the reason (like AR-W21)",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "INVALID",
+     "value": null,
+     "text": "x"
+    }
+   },
+   "expect": {
+    "ok": false,
+    "reason": "FREE_CASH_INVALID",
+    "rows": {
+     "0": {
+      "quantity": null,
+      "reason": "FREE_CASH_INVALID"
+     },
+     "1": {
+      "quantity": null
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_no_capital",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_01",
+      "quantity": 555,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_02",
+      "quantity": 555,
+      "buy_limit": 100
+     }
+    ],
+    "capital": null,
+    "free_cash": null
+   },
+   "expect": {
+    "ok": false,
+    "reason": "CAPITAL",
+    "rows": {
+     "0": {
+      "quantity": null
+     }
+    }
+   }
+  }
+ ],
+ "cap_check": [
+  {
+   "id": "cap_check_stock_breach",
+   "note": "Jay's per-stock cap 15%: after the buys the base is 4,00,000 + 70,000; SYN_A held 80,000 + bought 20,000 = 21.28%; SYN_Z already 19.15% with no pick; SYN_B 10.64% is fine",
+   "input": {
+    "holdings": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Information Technology",
+      "value": 80000
+     },
+     {
+      "symbol": "SYN_Z",
+      "sector": "Power",
+      "value": 90000
+     }
+    ],
+    "weight_base_inr": 400000,
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Information Technology",
+      "value": 20000
+     },
+     {
+      "symbol": "SYN_B",
+      "sector": "Power",
+      "value": 50000
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_stock_pct": 15,
+     "max_sector_pct": null
+    }
+   },
+   "expect": {
+    "ok": true,
+    "base_inr": 470000,
+    "base_kind": "PORTFOLIO_AFTER_BUYS",
+    "stock_cap": "OK",
+    "sector_cap": "NOT_SET",
+    "warnings": [
+     {
+      "kind": "STOCK",
+      "key": "SYN_A",
+      "pct": 21.28,
+      "cap_pct": 15,
+      "picks": [
+       "SYN_A"
+      ]
+     },
+     {
+      "kind": "STOCK",
+      "key": "SYN_Z",
+      "pct": 19.15,
+      "cap_pct": 15,
+      "picks": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "cap_check_sector_breach",
+   "note": "Jay's sector cap 30%: Financial Services held 1,00,000 + bought 50,000 = 37.5% of 4,00,000",
+   "input": {
+    "holdings": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Financial Services",
+      "value": 60000
+     },
+     {
+      "symbol": "SYN_C",
+      "sector": "Financial Services",
+      "value": 40000
+     }
+    ],
+    "weight_base_inr": 300000,
+    "picks": [
+     {
+      "symbol": "SYN_D",
+      "sector": "Financial Services",
+      "value": 50000
+     },
+     {
+      "symbol": "SYN_E",
+      "sector": "Power",
+      "value": 50000
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_stock_pct": null,
+     "max_sector_pct": 30
+    }
+   },
+   "expect": {
+    "ok": true,
+    "base_inr": 400000,
+    "stock_cap": "NOT_SET",
+    "sector_cap": "OK",
+    "warnings": [
+     {
+      "kind": "SECTOR",
+      "key": "Financial Services",
+      "pct": 37.5,
+      "cap_pct": 30,
+      "picks": [
+       "SYN_D"
+      ],
+      "held_inr": 100000,
+      "pick_inr": 50000
+     }
+    ]
+   }
+  },
+  {
+   "id": "cap_check_no_holdings_uses_capital",
+   "note": "no holdings file: the picks are checked against the stock-model capital (3 x 55,500 in one sector = 16.65% > 15%)",
+   "input": {
+    "holdings": null,
+    "weight_base_inr": null,
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Information Technology",
+      "value": 55500
+     },
+     {
+      "symbol": "SYN_B",
+      "sector": "Information Technology",
+      "value": 55500
+     },
+     {
+      "symbol": "SYN_C",
+      "sector": "Information Technology",
+      "value": 55500
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_sector_pct": 15
+    }
+   },
+   "expect": {
+    "ok": true,
+    "base_inr": 1000000,
+    "base_kind": "STOCK_MODEL_CAPITAL",
+    "warnings": [
+     {
+      "kind": "SECTOR",
+      "key": "Information Technology",
+      "pct": 16.65,
+      "cap_pct": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "cap_check_caps_not_set",
+   "input": {
+    "holdings": [],
+    "weight_base_inr": 0,
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Power",
+      "value": 1000
+     }
+    ],
+    "capital": 1000000,
+    "caps": null
+   },
+   "expect": {
+    "ok": true,
+    "stock_cap": "NOT_SET",
+    "sector_cap": "NOT_SET",
+    "warnings": []
+   }
+  },
+  {
+   "id": "cap_check_invalid_caps_named",
+   "note": "a cap set to 0 or text is INVALID: not checked, said so (never read as 'no cap')",
+   "input": {
+    "holdings": [],
+    "weight_base_inr": 0,
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Power",
+      "value": 1000
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_stock_pct": "abc",
+     "max_sector_pct": 0
+    }
+   },
+   "expect": {
+    "ok": true,
+    "stock_cap": "INVALID",
+    "sector_cap": "INVALID",
+    "warnings": []
+   }
+  },
+  {
+   "id": "cap_check_unknown_sector_and_unsized",
+   "input": {
+    "holdings": [],
+    "weight_base_inr": 0,
+    "picks": [
+     {
+      "symbol": "SYN_X",
+      "sector": null,
+      "value": 10000
+     },
+     {
+      "symbol": "SYN_Y",
+      "sector": "Power",
+      "value": null
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_sector_pct": 25
+    }
+   },
+   "expect": {
+    "ok": true,
+    "unknown_sector": [
+     "SYN_X"
+    ],
+    "not_sized": [
+     "SYN_Y"
+    ],
+    "warnings": []
+   }
+  }
+ ],
+ "same_driver": [
+  {
+   "id": "same_driver_three_picks",
+   "note": "3 BUY picks in one NSE sector (latest.json 'sector'): one warning",
+   "input": {
+    "holdings": [],
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Financial Services"
+     },
+     {
+      "symbol": "SYN_B",
+      "sector": "Financial Services"
+     },
+     {
+      "symbol": "SYN_C",
+      "sector": "Financial Services"
+     },
+     {
+      "symbol": "SYN_D",
+      "sector": "Information Technology"
+     }
+    ]
+   },
+   "expect": {
+    "groups": [
+     {
+      "driver": "Financial Services",
+      "count": 3,
+      "picks": [
+       "SYN_A",
+       "SYN_B",
+       "SYN_C"
+      ],
+      "holdings": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "same_driver_holdings_and_a_pick",
+   "note": "2 holdings + 1 pick in Power = 3 names on one driver",
+   "input": {
+    "holdings": [
+     {
+      "symbol": "SYN_H1",
+      "sector": "Power"
+     },
+     {
+      "symbol": "SYN_H2",
+      "sector": "Power"
+     }
+    ],
+    "picks": [
+     {
+      "symbol": "SYN_P1",
+      "sector": "Power"
+     },
+     {
+      "symbol": "SYN_P2",
+      "sector": "Information Technology"
+     }
+    ]
+   },
+   "expect": {
+    "groups": [
+     {
+      "driver": "Power",
+      "count": 3,
+      "picks": [
+       "SYN_P1"
+      ],
+      "holdings": [
+       "SYN_H1",
+       "SYN_H2"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "same_driver_holdings_only_no_warning",
+   "note": "no BUY pick in the group: not a warning about today's list",
+   "input": {
+    "holdings": [
+     {
+      "symbol": "SYN_H1",
+      "sector": "Power"
+     },
+     {
+      "symbol": "SYN_H2",
+      "sector": "Power"
+     },
+     {
+      "symbol": "SYN_H3",
+      "sector": "Power"
+     }
+    ],
+    "picks": [
+     {
+      "symbol": "SYN_P",
+      "sector": "Healthcare"
+     }
+    ]
+   },
+   "expect": {
+    "groups": []
+   }
+  },
+  {
+   "id": "same_driver_held_and_picked_counts_once",
+   "input": {
+    "holdings": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Power"
+     },
+     {
+      "symbol": "SYN_B",
+      "sector": "Power"
+     }
+    ],
+    "picks": [
+     {
+      "symbol": "SYN_A",
+      "sector": "Power"
+     }
+    ]
+   },
+   "expect": {
+    "groups": []
+   }
+  },
+  {
+   "id": "same_driver_unknown_sector_listed",
+   "input": {
+    "holdings": [],
+    "picks": [
+     {
+      "symbol": "SYN_X",
+      "sector": null
+     },
+     {
+      "symbol": "SYN_Y",
+      "sector": ""
+     }
+    ],
+    "min_count": 2
+   },
+   "expect": {
+    "groups": [],
+    "unknown": [
+     "SYN_X",
+     "SYN_Y"
+    ]
+   }
+  }
+ ],
+ "pick_fund_overlap": [
+  {
+   "id": "overlap_member_weight_unknown",
+   "note": "SYN_A is a member of the Quality 30 list (names only: weight not known); the Momentum 30 list is not loaded, so that fund is not checked (never guessed)",
+   "input": {
+    "picks": [
+     "SYN_A",
+     "SYN_D"
+    ],
+    "mf_rows": [
+     {
+      "code": "999902",
+      "name": "Sample Quality Fund (fictional)",
+      "tracks": "NIFTY200 Quality 30",
+      "members": {
+       "source": "INDEX_LIST",
+       "label": "NIFTY200 Quality 30",
+       "members": [
+        {
+         "symbol": "SYN_A",
+         "isin": "INE000SYNA01"
+        },
+        {
+         "symbol": "SYN_B",
+         "isin": null
+        }
+       ],
+       "weighted": false,
+       "asof": "2026-12-08"
+      }
+     },
+     {
+      "code": "999901",
+      "name": "Sample Momentum Fund (fictional)",
+      "tracks": "NIFTY200 Momentum 30",
+      "members": {
+       "source": "NONE",
+       "members": [],
+       "reason": "INDEX_LIST_MISSING",
+       "text": "Overlap: no committed constituent list for NIFTY200 Momentum 30 (the list fetch is planned with G152 (c), DH-5) - or load the fund's portfolio file."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "status": "OK",
+    "hits": [
+     {
+      "symbol": "SYN_A",
+      "funds": [
+       {
+        "code": "999902",
+        "source": "INDEX_LIST",
+        "asof": "2026-12-08",
+        "weight_pct": null
+       }
+      ]
+     }
+    ],
+    "unchecked": [
+     {
+      "code": "999901",
+      "text_has": "NIFTY200 Momentum 30 list not loaded"
+     }
+    ]
+   }
+  },
+  {
+   "id": "overlap_from_your_portfolio_file_with_weight",
+   "input": {
+    "picks": [
+     "SYN_C"
+    ],
+    "mf_rows": [
+     {
+      "code": "999903",
+      "name": "Sample Active Fund (fictional)",
+      "tracks": null,
+      "members": {
+       "source": "YOUR_FILE",
+       "label": "Sample Active Fund (fictional)",
+       "members": [
+        {
+         "symbol": "SYN_C",
+         "isin": null,
+         "weight_pct": 4.2
+        }
+       ],
+       "weighted": true,
+       "asof": null
+      }
+     },
+     {
+      "code": "999904",
+      "name": "Another Active Fund (fictional)",
+      "tracks": null,
+      "members": {
+       "source": "NONE",
+       "members": [],
+       "reason": "NO_ALLOWED_SOURCE",
+       "text": "Overlap: no allowed source for this fund's holdings - load its portfolio file (it stays in this browser)."
+      }
+     }
+    ]
+   },
+   "expect": {
+    "status": "OK",
+    "hits": [
+     {
+      "symbol": "SYN_C",
+      "funds": [
+       {
+        "code": "999903",
+        "source": "YOUR_FILE",
+        "weight_pct": 4.2
+       }
+      ]
+     }
+    ],
+    "unchecked": [
+     {
+      "code": "999904",
+      "text_has": "no allowed source"
+     }
+    ]
+   }
+  },
+  {
+   "id": "overlap_no_funds",
+   "input": {
+    "picks": [
+     "SYN_A"
+    ],
+    "mf_rows": []
+   },
+   "expect": {
+    "status": "NO_FUNDS",
+    "hits": [],
+    "unchecked": []
+   }
+  },
+  {
+   "id": "overlap_no_picks",
+   "input": {
+    "picks": [],
+    "mf_rows": [
+     {
+      "code": "999902",
+      "name": "Sample Quality Fund (fictional)",
+      "tracks": "NIFTY200 Quality 30",
+      "members": {
+       "source": "INDEX_LIST",
+       "label": "NIFTY200 Quality 30",
+       "members": [
+        {
+         "symbol": "SYN_A",
+         "isin": "INE000SYNA01"
+        },
+        {
+         "symbol": "SYN_B",
+         "isin": null
+        }
+       ],
+       "weighted": false,
+       "asof": "2026-12-08"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "status": "NO_PICKS",
+    "hits": []
+   }
+  }
  ]
 }
