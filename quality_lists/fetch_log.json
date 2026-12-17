@@ -1,0 +1,76 @@
+{
+ "retrieved_at_ist": "2026-12-17T11:06:56+05:30",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "lists": {
+  "nifty500_quality50": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500Quality50_list.csv",
+   "file": "ind_nifty500Quality50_list.csv",
+   "http": 200,
+   "bytes": 3491,
+   "sha256": "84442ead13001f69e84f2706714ac5c44baaafc08c4becbfe893dbf90c3b78ba",
+   "rows": 50,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty200_quality30": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Quality30_list.csv",
+   "file": "ind_nifty200Quality30_list.csv",
+   "http": 200,
+   "bytes": 2060,
+   "sha256": "99a99c949150ceaf070870a5cceede02583a95be3b05e370e5fe8beb172ec47b",
+   "rows": 30,
+   "problems": [],
+   "status": "ok"
+  },
+  "midcap150_quality50": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150quality50list.csv",
+   "file": "ind_niftymidcap150quality50list.csv",
+   "http": 200,
+   "bytes": 3337,
+   "sha256": "b83c8eb3bb8311824c804c1c6edae30d1c5672bfacafd0fab5bbce54cbf28875",
+   "rows": 50,
+   "problems": [],
+   "status": "ok"
+  },
+  "smallcap250_quality50": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftySmallcap250_Quality50_list.csv",
+   "file": "ind_niftySmallcap250_Quality50_list.csv",
+   "http": 200,
+   "bytes": 3523,
+   "sha256": "f449334ddeba34b1b167114c0429e98bfb2e96348107415c50862a2750adcc55",
+   "rows": 50,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty200": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200list.csv",
+   "file": "ind_nifty200list.csv",
+   "http": 200,
+   "bytes": 13020,
+   "sha256": "27851fa65cabfc2b9cdbeaf92fdefc34ab841e8a60b3974defcc14aed7be2dd4",
+   "rows": 200,
+   "problems": [],
+   "status": "ok"
+  },
+  "midcap150": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150list.csv",
+   "file": "ind_niftymidcap150list.csv",
+   "http": 200,
+   "bytes": 9759,
+   "sha256": "c99b7ef386cd421c5816c0d3e7517c69ce29f8f27a204deff55a7e0a99c909ee",
+   "rows": 150,
+   "problems": [],
+   "status": "ok"
+  },
+  "smallcap250": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap250list.csv",
+   "file": "ind_niftysmallcap250list.csv",
+   "http": 200,
+   "bytes": 16443,
+   "sha256": "4550eefca1414766b2c6cc393dd6f143bc6a73d8b082c90218a3759bdf79f13f",
+   "rows": 250,
+   "problems": [],
+   "status": "ok"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+# rbi_scb_list_page https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657 - rows/lines matching unresolved lender names (public regulator list; only the matched rows are kept)
+{"name": "City Union Bank Ltd.", "match": "City Union Bank Limited"}
+{"name": "IDBI Bank Ltd.", "match": "IDBI Bank Limited"}
+{"name": "Jammu & Kashmir Bank Ltd.", "match": "Jammu & Kashmir Bank Limited"}
+{"name": "Karur Vysya Bank Ltd.", "match": "Karur Vysya Bank Limited"}

@@ -1,0 +1,8 @@
+nifty500_quality50: ok http=200 rows=50 sha256=84442ead1300 
+nifty200_quality30: ok http=200 rows=30 sha256=99a99c949150 
+midcap150_quality50: ok http=200 rows=50 sha256=b83c8eb3bb83 
+smallcap250_quality50: ok http=200 rows=50 sha256=f449334ddeba 
+nifty200: ok http=200 rows=200 sha256=27851fa65cab 
+midcap150: ok http=200 rows=150 sha256=c99b7ef386cd 
+smallcap250: ok http=200 rows=250 sha256=4550eefca141 
+run 49984939088 attempt 1 exit=0

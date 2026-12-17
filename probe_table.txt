@@ -1,0 +1,371 @@
+Fundamentals / lender-type source probe - 20 run(s) on GitHub Actions. Newest first.
+
+== run 49984939088 | 2026-12-17T05:36:56+00:00 | pull_request | 7e4ea8d | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK      1.26  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      48503 NO      1.22  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      1.15  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      47263 NO      1.12  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      1.16  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.53  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.15  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.62  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49983358703 | 2026-12-17T05:25:23+00:00 | pull_request | 4d1bff6 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75836 OK      1.31  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      46687 NO      1.15  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.95  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      44847 NO      1.14  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      1.38  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.66  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.29  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO       5.2  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49948838186 | 2026-12-17T01:15:49+00:00 | pull_request | 76ad4b2 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK      0.98  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      45159 NO      1.01  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.88  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      45331 NO      0.97  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      0.86  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK       1.5  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.19  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.47  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49947149647 | 2026-12-17T01:04:46+00:00 | pull_request | d0e1c59 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK      1.04  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      48938 NO      0.97  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.83  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      51414 NO      1.02  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      0.93  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.57  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO       0.1  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.36  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49815476323 | 2026-12-16T14:08:18+00:00 | pull_request | 8604908 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75836 OK       1.1  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      45642 NO      1.12  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.93  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      43510 NO      0.98  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      0.96  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.29  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.13  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.31  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49813754064 | 2026-12-16T13:59:46+00:00 | pull_request | 2ad8f3a | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK      1.15  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      47010 NO       1.2  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.89  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      45058 NO      1.03  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      1.18  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.13  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.17  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.37  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49153973535 | 2026-12-13T19:34:48+00:00 | pull_request | ac09143 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75830 OK      1.08  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      46465 NO      1.13  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      64300 OK      0.63  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46877 NO      1.12  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      1.06  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.52  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.21  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      2.76  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 49150662177 | 2026-12-13T19:04:06+00:00 | pull_request | 743821c | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75830 OK      1.14  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      46137 NO      1.18  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.92  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      48825 NO      1.08  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      0.97  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.43  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.09  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.31  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 48352950138 | 2026-12-09T16:46:04+00:00 | pull_request | eb8b02c | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK      1.23  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      44471 NO      1.09  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      0.58  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46387 NO      1.13  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      0.92  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.16  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO       0.2  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.32  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 48221684363 | 2026-12-09T03:33:51+00:00 | pull_request | af14c7d | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75836 OK      1.69  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      47306 NO       1.1  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      1.07  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      47890 NO      1.13  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      1.06  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.36  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.18  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      2.54  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47996850414 | 2026-12-08T05:47:27+00:00 | pull_request | e2dd1d4 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK      1.41  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      47102 NO      1.17  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      1.06  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      45014 NO       1.1  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      1.04  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.56  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.12  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      2.19  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47996034502 | 2026-12-08T05:41:11+00:00 | pull_request | 24dbc1f | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK       2.4  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      41696 NO      1.18  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK       1.1  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      48468 NO      1.15  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      2.04  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.66  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.15  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      1.78  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47994609807 | 2026-12-08T05:30:16+00:00 | pull_request | 722f093 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK       0.7  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      46955 NO      1.14  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.64  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46283 NO      0.96  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO       1.2  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.17  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO       0.1  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      5.06  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47994217259 | 2026-12-08T05:27:10+00:00 | pull_request | afc4277 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK      1.88  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      47108 NO      1.15  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      1.01  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      45812 NO      1.07  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      1.74  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.25  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.16  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.37  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47993552449 | 2026-12-08T05:24:32+00:00 | pull_request | 6374a7b | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK      2.44  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      45757 NO      1.05  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.65  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      49393 NO      1.14  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      0.96  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.27  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO       0.1  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      4.04  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47993552449 | 2026-12-08T05:22:02+00:00 | pull_request | 6374a7b | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK      1.24  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      45946 NO      1.18  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      0.66  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46826 NO      1.11  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      0.77  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.37  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.21  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      0.39  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47992174694 | 2026-12-08T05:14:15+00:00 | pull_request | e5bb4c6 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      75836 OK      1.23  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      46430 NO      1.11  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      1.05  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46246 NO      1.08  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      1.37  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.59  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.12  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        372 NO      0.36  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47992174694 | 2026-12-08T05:11:39+00:00 | pull_request | e5bb4c6 | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74277 OK       0.6  [financial_type=bank] 6103 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      48600 NO      1.32  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      1.17  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      42428 NO      1.12  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66587 NO      1.64  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.58  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.19  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO       0.3  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47991564929 | 2026-12-08T05:07:00+00:00 | pull_request | fa4bcc0 | lender names searched: 0 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK      0.77  [-] 6101 chars of text; 0/0 unresolved lender names found
+rbi_scb_list_pdf       lender_type        http1.1 200      47549 NO      1.14  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62747 OK      0.98  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      45153 NO      1.16  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 NO      1.17  [-] no file links found
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.54  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO      0.08  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      0.34  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=none
+
+== run 47990780359 | 2026-12-08T05:01:09+00:00 | pull_request | 909200d | lender names searched: 23 (unresolved + reviewed overrides)
+source                 group              req     HTTP     bytes parse   secs  fields given / detail / error
+rbi_scb_list_page      lender_type        http1.1 200      74271 OK       1.1  [financial_type=bank] 6101 chars of text; 4/23 unresolved lender names found
+      matched: City Union Bank Ltd.; IDBI Bank Ltd.; Jammu & Kashmir Bank Ltd.; Karur Vysya Bank Ltd.
+rbi_scb_list_pdf       lender_type        http1.1 200      45190 NO       1.2  [-] human-check / access-denied page instead of data
+rbi_nbfc_list_page     lender_type        http1.1 200      62741 OK      0.72  [-] 2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdo
+rbi_nbfc_list_xlsx     lender_type        http1.1 200      46166 NO      1.18  [-] human-check / access-denied page instead of data
+rbi_strbi_page         bank_ratios        http1.1 200      66581 OK      1.09  [-] 2 file link(s): RBI’s Vision and Values (652 kb) <https://rbidocs.rbi.org.in/rdocs/content/pdfs/Utkarsh202910042026.pdf>; Accessibility Statement (133
+rbi_dbie_portal        bank_ratios        http1.1 200      50732 OK      1.65  [-] page title: DBIE
+nse_archives_host      company_financials http1.1 000          0 NO     40.01  [-] no 2xx reply
+nse_archives_host      company_financials http2   000          0 NO       0.2  [-] no 2xx reply
+mca_portal             company_financials http1.1 403        370 NO      0.53  [-] no 2xx reply
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 fundamental-like tools=['get_index_valuation']
+    get_index_valuation: Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent
+    call get_bulk_quote: keys=11 fundamental-like keys=none
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 fundamental-like tools=none
+    call cm_get_stock_quote: keys=19 fundamental-like keys=['type']
+
+== over all runs (parse OK / runs)
+mca_portal             http1.1 0/20
+nse_archives_host      http1.1 0/20
+nse_archives_host      http2   0/20
+rbi_dbie_portal        http1.1 20/20
+rbi_nbfc_list_page     http1.1 20/20
+rbi_nbfc_list_xlsx     http1.1 0/20
+rbi_scb_list_page      http1.1 20/20
+rbi_scb_list_pdf       http1.1 0/20
+rbi_strbi_page         http1.1 1/20

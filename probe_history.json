@@ -1,0 +1,6511 @@
+{
+ "runs": [
+  {
+   "utc": "2026-12-08T05:01:09+00:00",
+   "github_run_id": "47990780359",
+   "event": "pull_request",
+   "sha": "909200d433e4ddbe369b62cedb8774f0f9d03792",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "elapsed_s": 1.1,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45190,
+     "content_type": "text/html",
+     "elapsed_s": 1.2,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "elapsed_s": 0.72,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46166,
+     "content_type": "text/html",
+     "elapsed_s": 1.18,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "elapsed_s": 1.09,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s): RBI’s Vision and Values (652 kb) <https://rbidocs.rbi.org.in/rdocs/content/pdfs/Utkarsh202910042026.pdf>; Accessibility Statement (133 KB) <https://rbidocs.rbi.org.in/rdocs/content/pdfs/Accessibility20012026.pdf>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/pdfs/Utkarsh202910042026.pdf",
+       "text": "RBI’s Vision and Values (652 kb)"
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/pdfs/Accessibility20012026.pdf",
+       "text": "Accessibility Statement (133 KB)"
+      }
+     ]
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "elapsed_s": 1.65,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "elapsed_s": 0.2,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "elapsed_s": 0.53,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.65
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": [
+        "type"
+       ]
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.51
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:07:00+00:00",
+   "github_run_id": "47991564929",
+   "event": "pull_request",
+   "sha": "fa4bcc083a1d20008ac0816a9342237cb3be88bf",
+   "names_searched": 0,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.77,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "6101 chars of text; 0/0 unresolved lender names found",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47549,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.14,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.98,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45153,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.16,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.17,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.54,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.08,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.34,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.34
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.26
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:11:39+00:00",
+   "github_run_id": "47992174694",
+   "event": "pull_request",
+   "sha": "e5bb4c6b2c828ffa4158dd5710c2e97aec3fe059",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.6,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 48600,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.32,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.17,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 42428,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.12,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.64,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.58,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.19,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.3,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.45
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.5
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:14:15+00:00",
+   "github_run_id": "47992174694",
+   "event": "pull_request",
+   "sha": "e5bb4c6b2c828ffa4158dd5710c2e97aec3fe059",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75836,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.23,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46430,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.11,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.05,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46246,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.08,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.37,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.59,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.12,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.36,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.46
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.55
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:22:02+00:00",
+   "github_run_id": "47993552449",
+   "event": "pull_request",
+   "sha": "6374a7b1a973672967db049eb9d28df953b55f9d",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.24,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45946,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.18,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.66,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46826,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.11,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.77,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.37,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.21,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.39,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.53
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.53
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:24:32+00:00",
+   "github_run_id": "47993552449",
+   "event": "pull_request",
+   "sha": "6374a7b1a973672967db049eb9d28df953b55f9d",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 2.44,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45757,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.05,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.65,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 49393,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.14,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.96,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.27,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.1,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 4.04,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.51
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.39
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:27:10+00:00",
+   "github_run_id": "47994217259",
+   "event": "pull_request",
+   "sha": "afc4277f7ecc35f43f507677588ff4ed348023aa",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.88,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47108,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.15,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.01,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45812,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.07,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.74,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.25,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.16,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.37,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.64
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.47
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:30:16+00:00",
+   "github_run_id": "47994609807",
+   "event": "pull_request",
+   "sha": "722f093e25d641227bcde8cebd758e76a68be579",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.7,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46955,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.14,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.64,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46283,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.96,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.2,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.17,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.1,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 5.06,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.51
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.48
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:41:11+00:00",
+   "github_run_id": "47996034502",
+   "event": "pull_request",
+   "sha": "24dbc1f76f54db6eb4acd3ca694b151ffe431261",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 2.4,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 41696,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.18,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.1,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 48468,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.15,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 2.04,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.66,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.15,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.78,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.48
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.44
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-08T05:47:27+00:00",
+   "github_run_id": "47996850414",
+   "event": "pull_request",
+   "sha": "e2dd1d4bedccf894f9de249067131eaf38ab9a82",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.41,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47102,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.17,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.06,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45014,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.1,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.04,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.56,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.12,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 2.19,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.51
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.45
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-09T03:33:51+00:00",
+   "github_run_id": "48221684363",
+   "event": "pull_request",
+   "sha": "af14c7d3fc94a89b6824771d807da6758f1e5498",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75836,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.69,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47306,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.1,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.07,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47890,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.13,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.06,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.36,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.18,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 2.54,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.35
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.31
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-09T16:46:04+00:00",
+   "github_run_id": "48352950138",
+   "event": "pull_request",
+   "sha": "eb8b02ccdb69675e06064cdece8046f96817e2d0",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.23,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 44471,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.09,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.58,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46387,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.13,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.92,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.16,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.2,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.32,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.7
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 2.69
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-13T19:04:06+00:00",
+   "github_run_id": "49150662177",
+   "event": "pull_request",
+   "sha": "743821ca7903eedc7e905e122d9f041c1139822f",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75830,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.14,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46137,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.18,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.92,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 48825,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.08,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.97,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.43,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.09,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.31,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.37
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.37
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-13T19:34:48+00:00",
+   "github_run_id": "49153973535",
+   "event": "pull_request",
+   "sha": "ac0914310c0aee8cddb67b244664d228aac1941f",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75830,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.08,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46465,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.13,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 64300,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.63,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46877,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.12,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.06,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.52,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.21,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 2.76,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.47
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.39
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-16T13:59:46+00:00",
+   "github_run_id": "49813754064",
+   "event": "pull_request",
+   "sha": "2ad8f3a74f8a922657c32f96841d8b778325b76d",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.15,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47010,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.2,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.89,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45058,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.03,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.18,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.13,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.17,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.37,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.94
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.3
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-16T14:08:18+00:00",
+   "github_run_id": "49815476323",
+   "event": "pull_request",
+   "sha": "86049086e2d6ab6a624e3776eaa62dfba178b23d",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75836,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.1,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45642,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.12,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.93,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 43510,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.98,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.96,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.29,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.13,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.31,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.86
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.85
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-17T01:04:46+00:00",
+   "github_run_id": "49947149647",
+   "event": "pull_request",
+   "sha": "d0e1c59074f565ff105ceaf7cac85e720c4737c4",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.04,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 48938,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.97,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.83,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 51414,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.02,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.93,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.57,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.1,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.36,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.42
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.35
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-17T01:15:49+00:00",
+   "github_run_id": "49948838186",
+   "event": "pull_request",
+   "sha": "76ad4b2df8a577c57185db781c52b201e5697e9c",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74277,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.98,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45159,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.01,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.88,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 45331,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.97,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.86,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.5,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.19,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.47,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.57
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.8
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-17T05:25:23+00:00",
+   "github_run_id": "49983358703",
+   "event": "pull_request",
+   "sha": "4d1bff692766dd191a1a2b876891549e8a17eb0f",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 75836,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.31,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6103 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 46687,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.15,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62747,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 0.95,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 44847,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.14,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66587,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.38,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.66,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40001 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.29,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 370,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 5.2,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 2.45
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 2.21
+    }
+   ]
+  },
+  {
+   "utc": "2026-12-17T05:36:56+00:00",
+   "github_run_id": "49984939088",
+   "event": "pull_request",
+   "sha": "7e4ea8da0d417bc6252e4b697d1c2f19d680d460",
+   "names_searched": 23,
+   "rows": [
+    {
+     "source": "rbi_scb_list_page",
+     "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 74271,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.26,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [
+      "financial_type=bank"
+     ],
+     "detail": "6101 chars of text; 4/23 unresolved lender names found",
+     "matches": {
+      "City Union Bank Ltd.": [
+       "City Union Bank Limited"
+      ],
+      "Jammu & Kashmir Bank Ltd.": [
+       "Jammu & Kashmir Bank Limited"
+      ],
+      "Karur Vysya Bank Ltd.": [
+       "Karur Vysya Bank Limited"
+      ],
+      "IDBI Bank Ltd.": [
+       "IDBI Bank Limited"
+      ]
+     },
+     "parse_error": null
+    },
+    {
+     "source": "rbi_scb_list_pdf",
+     "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 48503,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.22,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_nbfc_list_page",
+     "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 62741,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.15,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "2 file link(s):  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX>;  <https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX>",
+     "matches": {},
+     "parse_error": null,
+     "links": [
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+       "text": ""
+      },
+      {
+       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_whose_CoR_has_been_cancelled_by_the_RBI.XLSX",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "source": "rbi_nbfc_list_xlsx",
+     "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+     "field_group": "lender_type",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 47263,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 1.12,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "human-check / access-denied page instead of data"
+    },
+    {
+     "source": "rbi_strbi_page",
+     "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 66581,
+     "content_type": "text/html; charset=utf-8",
+     "redirected_to": null,
+     "elapsed_s": 1.16,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "0 file link(s): ",
+     "matches": {},
+     "parse_error": "no file links found",
+     "links": []
+    },
+    {
+     "source": "rbi_dbie_portal",
+     "url": "https://data.rbi.org.in/",
+     "field_group": "bank_ratios",
+     "requested": "http1.1",
+     "http": "200",
+     "protocol": "1.1",
+     "bytes": 50732,
+     "content_type": "text/html; charset=UTF-8",
+     "redirected_to": null,
+     "elapsed_s": 1.53,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": true,
+     "fields": [],
+     "detail": "page title: DBIE",
+     "matches": {},
+     "parse_error": null
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 40.01,
+     "curl_exit": 28,
+     "error": "curl: (28) Operation timed out after 40002 milliseconds with 0 bytes received",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "nse_archives_host",
+     "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+     "field_group": "company_financials",
+     "requested": "http2",
+     "http": "000",
+     "protocol": "0",
+     "bytes": 0,
+     "content_type": "",
+     "redirected_to": null,
+     "elapsed_s": 0.15,
+     "curl_exit": 92,
+     "error": "curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)",
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    },
+    {
+     "source": "mca_portal",
+     "url": "https://www.mca.gov.in/",
+     "field_group": "company_financials",
+     "requested": "http1.1",
+     "http": "403",
+     "protocol": "1.1",
+     "bytes": 372,
+     "content_type": "text/html",
+     "redirected_to": null,
+     "elapsed_s": 0.62,
+     "curl_exit": 0,
+     "error": null,
+     "parse_ok": false,
+     "fields": [],
+     "detail": "",
+     "matches": {},
+     "parse_error": "no 2xx reply"
+    }
+   ],
+   "mcp": [
+    {
+     "id": "nse_mcp_bhavcopy",
+     "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+     "http": "200",
+     "tools": [
+      "get_top_by_volume",
+      "get_top_movers",
+      "nse_lookup_symbol",
+      "get_market_mood",
+      "force_gc",
+      "get_index_valuation",
+      "get_market_breadth",
+      "get_corporate_actions",
+      "get_index_movers",
+      "compare_indices",
+      "get_ltp_by_date",
+      "get_bulk_quote",
+      "get_volume_analysis",
+      "get_stock_history",
+      "get_index_snapshot",
+      "get_volatility",
+      "get_price_performance",
+      "search_symbols",
+      "get_stock_vs_index",
+      "compare_stocks",
+      "get_index_history",
+      "get_cache_status",
+      "moving_average",
+      "get_52_week_high_low",
+      "get_index_performance"
+     ],
+     "fundamental_like_tools": [
+      {
+       "name": "get_index_valuation",
+       "description": "Get the valuation ratios of an NSE equity index — P/E, P/B and dividend yield as published by NSE — and where today's value sits within its own recent range: min, max (with dates), median, mean and pe"
+      }
+     ],
+     "calls": [
+      {
+       "tool": "get_bulk_quote",
+       "ok": true,
+       "keys": [
+        "close",
+        "count",
+        "date",
+        "high",
+        "low",
+        "open",
+        "pct_change",
+        "prev_close",
+        "quotes",
+        "symbol",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.36
+    },
+    {
+     "id": "nse_mcp_cmmkt",
+     "url": "https://mcp.nseindia.in/cmmkt/mcp",
+     "http": "200",
+     "tools": [
+      "cm_get_live_market_data",
+      "cm_get_equity_stocks",
+      "nse_get_losers",
+      "cm_get_call_auction_stocks",
+      "cm_get_bond_stocks",
+      "cm_get_live_gainers",
+      "nse_get_gainers",
+      "cm_get_data_status",
+      "cm_get_stock_quote",
+      "cm_get_closing_bell",
+      "cm_get_index_quote",
+      "cm_get_open_bell",
+      "cm_get_sme_stocks",
+      "cm_get_market_wrap",
+      "cm_get_live_losers",
+      "cm_get_live_indices",
+      "nse_get_market_movers",
+      "cm_get_allstocks_status"
+     ],
+     "fundamental_like_tools": [],
+     "calls": [
+      {
+       "tool": "cm_get_stock_quote",
+       "ok": true,
+       "keys": [
+        "change",
+        "fiftyTwoWeekHigh",
+        "fiftyTwoWeekLow",
+        "highPrice",
+        "indicativeClosePrice",
+        "lastTradedPrice",
+        "latestTimestamp",
+        "lowPrice",
+        "openPrice",
+        "perChange",
+        "perChange30d",
+        "preClosePrice",
+        "series",
+        "stock",
+        "symbol",
+        "type",
+        "updatedAt",
+        "value",
+        "volume"
+       ],
+       "fundamental_like_keys": []
+      }
+     ],
+     "ok": true,
+     "error": null,
+     "elapsed_s": 1.24
+    }
+   ]
+  }
+ ]
+}
