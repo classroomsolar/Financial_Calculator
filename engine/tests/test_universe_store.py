@@ -795,6 +795,29 @@ def test_pc_backfill_refuses_the_file_when_any_mapped_field_disagrees_with_the_s
     assert {p: p.read_bytes() for p in st.rglob("*") if p.is_file()} == before
 
 
+def test_pc_backfill_crash_mid_move_leaves_the_store_restorable(tmp_path, capsys, monkeypatch):
+    """Q1b audit M10: an exception after the first file move must not leave new files next to the old manifest. The
+    store comes back byte for byte, the run says do not push and exits non-zero."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    files = _bhav_files(tmp_path / "bhav")
+    before = {p.relative_to(st): p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    real_move, calls = pc_backfill.shutil.move, []
+
+    def flaky(src, dst, *a, **k):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("disk full (test)")
+        return real_move(src, dst, *a, **k)
+    monkeypatch.setattr(pc_backfill.shutil, "move", flaky)
+    rc = pc_backfill.main(["apply", "--store", str(st), "--files", str(files)])
+    out = capsys.readouterr().out
+    assert len(calls) >= 2 and rc != 0 and "do not push" in out.lower()
+    after = {p.relative_to(st): p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    assert after == before
+
+
 def test_pc_backfill_overlap_skips_a_field_the_store_does_not_hold(tmp_path):
     """Store bars without a traded value (MCP gave none) are compared on the other fields only."""
     from universe import pc_backfill

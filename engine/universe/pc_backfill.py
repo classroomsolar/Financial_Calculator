@@ -480,17 +480,43 @@ def apply(st: Path, folder: Path, dry_run: bool = False, log=print) -> int:
             for n in r["notes"][:3]:
                 log(f"  note {r['symbol']}: {n}")
         if not dry_run and ok:
-            for r in ok:
-                sym = r["symbol"]
-                for src, dst in ((store.raw_path(stage, sym), store.raw_path(st, sym)),
-                                 (store.adj_path(stage, sym), store.adj_path(st, sym))):
-                    if src.exists():
-                        dst.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.move(str(src), str(dst))
-                    elif dst == store.adj_path(st, sym):
-                        dst.unlink(missing_ok=True)
-                man["symbols"][sym] = r["entry"]
-            store.save_json(st / "manifest.json", man)
+            # Q1b audit M10: keep the old files and manifest; any exception puts them back (nothing half-moved is left).
+            backup = Path(tmp) / "_backup"
+            backup.mkdir()
+            saved = {}                                   # path -> backup copy, or None when the file did not exist
+
+            def keep(path):
+                if path in saved:
+                    return
+                if path.exists():
+                    cp = backup / f"{len(saved)}.bak"
+                    shutil.copy2(path, cp)
+                    saved[path] = cp
+                else:
+                    saved[path] = None
+            try:
+                keep(st / "manifest.json")
+                for r in ok:
+                    sym = r["symbol"]
+                    for src, dst in ((store.raw_path(stage, sym), store.raw_path(st, sym)),
+                                     (store.adj_path(stage, sym), store.adj_path(st, sym))):
+                        keep(dst)
+                        if src.exists():
+                            dst.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.move(str(src), str(dst))
+                        elif dst == store.adj_path(st, sym):
+                            dst.unlink(missing_ok=True)
+                    man["symbols"][sym] = r["entry"]
+                store.save_json(st / "manifest.json", man)
+            except Exception as e:  # noqa: BLE001 - any fault: restore, then say so
+                for path, cp in saved.items():
+                    if cp is not None:
+                        shutil.copy2(cp, path)
+                    else:
+                        path.unlink(missing_ok=True)
+                log(f"WRITE FAILED ({type(e).__name__}: {e}). The store was put back as it was. DO NOT PUSH; "
+                    "fix the cause and run apply again.")
+                return 7
     if not dry_run:
         syms = sorted(s for s, e in (man.get("symbols") or {}).items() if e.get("status") == "ok")
         rep = backfill.verify(st, syms, None)

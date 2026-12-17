@@ -89,12 +89,20 @@ function mailOnce_(workflow, code, why) {
 function dispatch_(workflow, inputs) {
   var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
   if (!token) { Logger.log('GH_TOKEN is not set in Script Properties: nothing sent'); mailOnce_(workflow, 'no token', 'GH_TOKEN is not set in Script Properties'); return false; }
-  var res = UrlFetchApp.fetch(API + workflow + '/dispatches', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
-               'X-GitHub-Api-Version': '2022-11-28' },
-    payload: JSON.stringify({ ref: 'main', inputs: inputs })
-  });
+  var res;
+  try {
+    res = UrlFetchApp.fetch(API + workflow + '/dispatches', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+                 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ ref: 'main', inputs: inputs })
+    });
+  } catch (e) {
+    // Q1b audit M6: DNS, timeout or quota: mail once; the caller sees false, so the reader-alert flag stays unset
+    Logger.log(workflow + ' fetch failed: ' + e);
+    mailOnce_(workflow, 'exception', String(e));
+    return false;
+  }
   var code = res.getResponseCode();
   // HTTP 200 or 204: GitHub accepted the request; 401: token expired or wrong; 403/404: token lacks Actions: write
   Logger.log(workflow + ' ' + JSON.stringify(inputs) + ' -> HTTP ' + code);

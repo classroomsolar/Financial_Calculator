@@ -847,8 +847,8 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
 
 # ---------------------------------------------------------------- OH-2 G085: did the outside timer start each slot?
 # One row per trigger of .github/scripts/outside_timer.gs: (slot, workflow file, run-title marker, days, window start,
-# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; readerAlert ticks every 5 minutes
-# from 10:30. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
+# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; readerAlert sets a one-off trigger
+# that fires at 10:31. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
 TIMER_SLOTS = (
     ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
     ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
@@ -901,13 +901,25 @@ def timer_slots_check(now: dt.datetime, runs: list[dict]) -> tuple[dict, list[st
     return {"state": state, "slots": rows}, notes
 
 
+TIMER_RUNS_PAGE = 100
+TIMER_RUNS_MAX_PAGES = 5
+
+
 def collect_timer_runs(now: dt.datetime, repo: str, fetch) -> tuple[list | None, str | None]:
-    """One Actions API call: the workflow_dispatch runs created in the last 4 days (the timer only dispatches).
+    """The workflow_dispatch runs created in the last 4 days (the timer only dispatches), read page by page (100 a page,
+    at most 5 pages) until a short page; the API's created= filter keeps older runs out (Q1b audit M9).
     -> (runs, None), or (None, reason) on any fault (fail soft)."""
     since = (now.astimezone(IST).date() - dt.timedelta(days=TIMER_LOOKBACK_DAYS + 1)).isoformat()
+    runs: list = []
     try:
-        doc = fetch(f"repos/{repo}/actions/runs?event=workflow_dispatch&per_page=100&created=%3E%3D{since}")
-        return list(doc.get("workflow_runs") or []), None
+        for page in range(1, TIMER_RUNS_MAX_PAGES + 1):
+            doc = fetch(f"repos/{repo}/actions/runs?event=workflow_dispatch&per_page={TIMER_RUNS_PAGE}"
+                        f"&created=%3E%3D{since}" + (f"&page={page}" if page > 1 else ""))
+            got = list(doc.get("workflow_runs") or [])
+            runs.extend(got)
+            if len(got) < TIMER_RUNS_PAGE:
+                break
+        return runs, None
     except Exception as e:  # noqa: BLE001 - the health check must never break on this
         return None, f"Actions API not readable ({type(e).__name__})"
 

@@ -449,3 +449,12 @@ def test_health_check_slot_windows_match_the_script_install_times():
     sg = {f"{h:02d}:{m:02d}" for n, (h, m) in times.items() if n in ("marketDataMain", "marketDataRetry",
                                                                      "morningBackup", "weeklySaturday")}
     assert sg == {s[1] for v in g.TIMER_SLOTS.values() for s in v}
+
+
+def test_dispatch_catches_a_fetch_exception_and_mails_once():
+    """Q1b audit M6: UrlFetchApp.fetch can throw (DNS, timeout, quota): dispatch_ must mail and return false."""
+    body = fn(apps_script(), "dispatch_")
+    pre, post = body.split("UrlFetchApp.fetch", 1)
+    assert "try {" in pre.split("var res")[-1] or "try {" in pre.rsplit("var token", 1)[-1]
+    assert "catch (e)" in post and "mailOnce_(workflow, 'exception'" in post
+    assert "return false" in post.split("catch (e)", 1)[1].split("var code")[0]
