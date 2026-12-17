@@ -14627,12 +14627,99 @@
      }
     }
    }
+  },
+  {
+   "id": "tickets_sum_cut_floors_a_fraction_above_half",
+   "note": "review M2: at the cut 4,560 left / 101.50 = 44.93 -> 44 whole shares (rounded DOWN, never 45)",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 547,
+      "buy_limit": 101.5
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 547,
+      "buy_limit": 101.5
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 60080.5,
+     "asof": "2026-12-16"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "cut": true,
+    "rows": {
+     "0": {
+      "quantity": 547,
+      "cut": false
+     },
+     "1": {
+      "quantity_before": 547,
+      "quantity": 44,
+      "cut": true
+     }
+    }
+   }
+  },
+  {
+   "id": "tickets_sum_later_cheaper_ticket_still_gets_zero",
+   "note": "review M2: free cash 1,00,000: SYN_A 90,000 kept, SYN_B cut to 66 (9,900); Rs 100 is left and SYN_C at 10 could buy 10 shares, but every ticket after the cut gets 0 - the higher-ranked picks use the money (by design)",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 900,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 100,
+      "buy_limit": 150
+     },
+     {
+      "symbol": "SYN_C",
+      "quantity": 50,
+      "buy_limit": 10
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 100000,
+     "asof": "2026-12-16"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "cut": true,
+    "total_inr": 99900,
+    "rows": {
+     "0": {
+      "quantity": 900,
+      "cut": false
+     },
+     "1": {
+      "quantity": 66,
+      "cut": true
+     },
+     "2": {
+      "quantity": 0,
+      "cut": true
+     }
+    }
+   }
   }
  ],
  "cap_check": [
   {
    "id": "cap_check_stock_breach",
-   "note": "Jay's per-stock cap 15%: after the buys the base is 4,00,000 + 70,000; SYN_A held 80,000 + bought 20,000 = 21.28%; SYN_Z already 19.15% with no pick; SYN_B 10.64% is fine",
+   "note": "One base (lead ruling I1): the stock-model capital 5,00,000. SYN_A held 80,000 + bought 20,000 = 20% > 15%; SYN_Z already 18% with no pick; SYN_B 10% is fine. Whole portfolio after the buys (4,00,000 + 70,000) is information only: SYN_A 21.28%, SYN_Z 19.15%",
    "input": {
     "holdings": [
      {
@@ -14659,7 +14746,7 @@
       "value": 50000
      }
     ],
-    "capital": 1000000,
+    "capital": 500000,
     "caps": {
      "max_stock_pct": 15,
      "max_sector_pct": null
@@ -14667,16 +14754,18 @@
    },
    "expect": {
     "ok": true,
-    "base_inr": 470000,
-    "base_kind": "PORTFOLIO_AFTER_BUYS",
+    "base_inr": 500000,
+    "base_kind": "STOCK_MODEL_CAPITAL",
+    "portfolio_base_inr": 470000,
     "stock_cap": "OK",
     "sector_cap": "NOT_SET",
     "warnings": [
      {
       "kind": "STOCK",
       "key": "SYN_A",
-      "pct": 21.28,
+      "pct": 20,
       "cap_pct": 15,
+      "portfolio_pct": 21.28,
       "picks": [
        "SYN_A"
       ]
@@ -14684,8 +14773,9 @@
      {
       "kind": "STOCK",
       "key": "SYN_Z",
-      "pct": 19.15,
+      "pct": 18,
       "cap_pct": 15,
+      "portfolio_pct": 19.15,
       "picks": []
      }
     ]
@@ -14693,7 +14783,7 @@
   },
   {
    "id": "cap_check_sector_breach",
-   "note": "Jay's sector cap 30%: Financial Services held 1,00,000 + bought 50,000 = 37.5% of 4,00,000",
+   "note": "Jay's sector cap 30% of the stock-model capital 4,00,000: Financial Services held 1,00,000 + bought 50,000 = 37.5%",
    "input": {
     "holdings": [
      {
@@ -14720,7 +14810,7 @@
       "value": 50000
      }
     ],
-    "capital": 1000000,
+    "capital": 400000,
     "caps": {
      "max_stock_pct": null,
      "max_sector_pct": 30
@@ -14741,7 +14831,8 @@
        "SYN_D"
       ],
       "held_inr": 100000,
-      "pick_inr": 50000
+      "pick_inr": 50000,
+      "portfolio_pct": 37.5
      }
     ]
    }
@@ -14785,7 +14876,8 @@
       "pct": 16.65,
       "cap_pct": 15
      }
-    ]
+    ],
+    "portfolio_base_inr": null
    }
   },
   {
@@ -14866,6 +14958,66 @@
     "not_sized": [
      "SYN_Y"
     ],
+    "warnings": []
+   }
+  },
+  {
+   "id": "cap_check_pick_sized_to_the_cap_is_not_a_breach",
+   "note": "Lead ruling I1 vector: capital 10,00,000, caps.max_stock_pct 5, holdings Rs 3 lakh (equity funds); riskQuantity caps each ticket at 5% (500 shares x 100 = 50,000) and the card says the same: nothing above a cap; each pick is 11.11% of the whole portfolio after the buys (3,00,000 + 1,50,000) - information only",
+   "input": {
+    "holdings": [],
+    "weight_base_inr": 300000,
+    "picks": [
+     {
+      "symbol": "SYN_P1",
+      "sector": "Information Technology",
+      "value": 50000
+     },
+     {
+      "symbol": "SYN_P2",
+      "sector": "Information Technology",
+      "value": 50000
+     },
+     {
+      "symbol": "SYN_P3",
+      "sector": "Power",
+      "value": 50000
+     }
+    ],
+    "capital": 1000000,
+    "caps": {
+     "max_stock_pct": 5,
+     "max_sector_pct": null
+    }
+   },
+   "expect": {
+    "ok": true,
+    "base_inr": 1000000,
+    "portfolio_base_inr": 450000,
+    "warnings": [],
+    "largest_stock": {
+     "key": "SYN_P1",
+     "portfolio_pct": 11.11
+    },
+    "largest_sector": {
+     "key": "Information Technology",
+     "portfolio_pct": 22.22
+    }
+   }
+  },
+  {
+   "id": "cap_check_no_capital_not_checked",
+   "input": {
+    "holdings": [],
+    "weight_base_inr": 300000,
+    "picks": [],
+    "capital": null,
+    "caps": {
+     "max_stock_pct": 5
+    }
+   },
+   "expect": {
+    "ok": false,
     "warnings": []
    }
   }
@@ -15093,7 +15245,8 @@
       "code": "999901",
       "text_has": "NIFTY200 Momentum 30 list not loaded"
      }
-    ]
+    ],
+    "text_not": "None of today"
    }
   },
   {
@@ -15201,6 +15354,106 @@
    "expect": {
     "status": "NO_PICKS",
     "hits": []
+   }
+  },
+  {
+   "id": "overlap_isin_only_file_is_not_checked_never_none",
+   "note": "lead ruling I2: an AMC sheet with ISINs only cannot be matched to the BUY rows (NSE symbol only, no ISIN map for the universe) -> 'not checked (2 rows without an NSE symbol)', never 'none'",
+   "input": {
+    "picks": [
+     "SYN_A"
+    ],
+    "mf_rows": [
+     {
+      "code": "999905",
+      "name": "Sample ISIN-only Fund (fictional)",
+      "tracks": null,
+      "members": {
+       "source": "YOUR_FILE",
+       "label": "Sample ISIN-only Fund (fictional)",
+       "members": [
+        {
+         "symbol": null,
+         "isin": "INE000SYNA01",
+         "weight_pct": 5.0
+        },
+        {
+         "symbol": null,
+         "isin": "INE000SYNB01",
+         "weight_pct": 3.0
+        }
+       ],
+       "weighted": true,
+       "asof": null
+      }
+     }
+    ]
+   },
+   "expect": {
+    "status": "OK",
+    "hits": [],
+    "unchecked": [
+     {
+      "code": "999905",
+      "text_has": "2 of 2 rows without an NSE symbol"
+     }
+    ],
+    "text_not": "None of today"
+   }
+  },
+  {
+   "id": "overlap_part_symbol_file_hit_kept_rest_not_checked",
+   "note": "lead ruling I2: the rows with a symbol are matched (SYN_C found, weight 4%), the ISIN-only row makes the fund 'not checked' for it",
+   "input": {
+    "picks": [
+     "SYN_C",
+     "SYN_A"
+    ],
+    "mf_rows": [
+     {
+      "code": "999906",
+      "name": "Sample Part-symbol Fund (fictional)",
+      "tracks": null,
+      "members": {
+       "source": "YOUR_FILE",
+       "label": "Sample Part-symbol Fund (fictional)",
+       "members": [
+        {
+         "symbol": "SYN_C",
+         "isin": null,
+         "weight_pct": 4.0
+        },
+        {
+         "symbol": null,
+         "isin": "INE000SYNA01",
+         "weight_pct": 5.0
+        }
+       ],
+       "weighted": true,
+       "asof": null
+      }
+     }
+    ]
+   },
+   "expect": {
+    "status": "OK",
+    "hits": [
+     {
+      "symbol": "SYN_C",
+      "funds": [
+       {
+        "code": "999906",
+        "weight_pct": 4.0
+       }
+      ]
+     }
+    ],
+    "unchecked": [
+     {
+      "code": "999906",
+      "text_has": "1 of 2 rows without an NSE symbol"
+     }
+    ]
    }
   }
  ]

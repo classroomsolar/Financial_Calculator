@@ -1596,9 +1596,13 @@ def test_portfolio_check_without_switch_on_shows_no_sum_but_still_the_name_check
 
 
 def test_a_fault_in_the_portfolio_check_never_breaks_the_list(tmp_path):
+    """Review M7: a malformed context renders the card (no BUY row -> nothing added up), never an exception; a BUY
+    ticket from a failed plan has no quantity (fail closed, review M3)."""
     h = _today_html("portfolioCheck", None, {"buy": "x", "rules": None, "sizing": 5, "profile": [], "holdings": 7, "mf_rows": "y"}, tmp_path)
-    assert "could not be shown" in h or "Portfolio check" in h
+    assert "BUY tickets together" in h and "No BUY row today: no tickets to add up." in h
     assert "undefined" not in h and "NaN" not in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "reason: 'PLAN_FAILED'" in app and "S.buyPlan = safePlan(t, rules, sm);" in app
 
 
 def test_size_cell_and_ticket_show_the_same_cut_quantity(tmp_path):
@@ -1625,3 +1629,43 @@ def test_same_driver_minimum_equals_the_engine_case_against_setting():
     js = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     m = re.search(r"var SAME_DRIVER_MIN_COUNT = (\d+);", js)
     assert m and int(m.group(1)) == case_against.SETTINGS["sector_min_picks"]
+
+
+def test_one_plan_gives_the_size_cell_and_the_ticket_the_same_cut_quantity(tmp_path):
+    """Review M8: from ONE context the app builds the plan, the size cells and the order tickets: with free cash
+    1,00,000 the first BUY keeps 542 shares, the second is cut to 433 on both the cell and the ticket, the third gets 0
+    on both, and the zero ticket names the sum, not 'less than one share' (review M1)."""
+    ctx = _dh5_ctx(3, profile={"free_cash": {"inr": 100000, "asof": "2026-12-16"}})
+    ctx["sizing"]["free_cash"] = 100000
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert [o["ticket_quantity"] for o in out] == [542, 433, 0]
+    assert ">542<" in out[0]["cell"] and ">433<" in out[1]["cell"] and "Cut from 542 to 433" in out[1]["cell"]
+    assert ">0<" in out[2]["cell"] and "No shares left" in out[2]["cell"]
+    assert any("No shares left" in n for n in out[2]["ticket_notes"]) and not any("less than one share" in n for n in out[2]["ticket_notes"])
+    ctx = _dh5_ctx(2, profile={"free_cash": {"inr": 100000}})
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert [o["ticket_quantity"] for o in out] == [None, None] and all("without a valid date" in o["cell"] for o in out)
+
+
+def test_portfolio_check_caps_use_the_stock_model_capital_like_the_row(tmp_path):
+    """Lead ruling I1: caps.max_stock_pct 5, capital 10,00,000, holdings Rs 3 lakh - the row sizes each ticket TO 5% and
+    the card does not call it a breach; the whole-portfolio share is information only."""
+    ctx = _dh5_ctx(3, profile={"caps": {"max_stock_pct": 5}}, holdings=[], weight_base=300000)
+    ctx["sizing"]["max_stock_pct"] = 5
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert "your per-stock cap 5%" in out[0]["cell"]
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "Nothing above a cap" in h and "above your per-stock cap" not in h
+    assert "of your whole portfolio" in h and "information" in h.lower()
+
+
+def test_portfolio_check_an_isin_only_fund_file_is_not_checked_never_none(tmp_path):
+    """Lead ruling I2: an AMC sheet with ISINs only cannot be matched to the BUY rows -> 'overlap not checked (N rows
+    without an NSE symbol)'; the card never says 'none' unless every fund was checked."""
+    f = {"code": "999905", "name": "Sample ISIN-only Fund (fictional)", "tracks": None,
+         "members": {"source": "YOUR_FILE", "label": "x", "members": [{"symbol": None, "isin": "INE000SYNA01", "weight_pct": 5.0}], "weighted": True, "asof": None}}
+    h = _today_html("portfolioCheck", None, _dh5_ctx(3, mf_rows=[f]), tmp_path)
+    assert "overlap not checked (1 of 1 rows without an NSE symbol)" in h
+    assert "None of today" not in h and "this is not a &#39;none&#39;" in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "h.type === 'MF' && W.inWeightBase(h)" in app, "review M6: only equity funds are checked"

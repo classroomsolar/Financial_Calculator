@@ -1055,6 +1055,7 @@ for (const v of V.pick_fund_overlap) {
       assert.equal(typeof r.hits[j].text, 'string');
     });
     (e.unchecked || []).forEach((u, j) => { assert.equal(r.unchecked[j].code, u.code); assert.ok(r.unchecked[j].text.includes(u.text_has), r.unchecked[j].text); });
+    if (e.text_not) assert.ok(!r.text.includes(e.text_not), r.text);
     if (e.unchecked) assert.equal(r.unchecked.length, e.unchecked.length);
   });
 }
@@ -1077,4 +1078,29 @@ test('DH-5 orderTicket: a BUY ticket takes the cut quantity of the tickets-sum c
   assert.ok(none.notes.join(' ').includes('free cash'));
   const off = W.orderTicket(Object.assign({}, base, { switch_on: null, budget: { quantity: 44, cut: true, reason: 'SUM_OVER_CAPITAL', text: 'x' } }));
   assert.equal(off.quantity, null, 'switch-on still wins: no quantity until MET');
+});
+test('DH-5 lead ruling I1: a ticket sized TO caps.max_stock_pct is not a cap breach on the card (one base: the stock-model capital)', () => {
+  const rq = W.riskQuantity({ capital: 1000000, risk_pct: 1, buy_limit: 100, stop_price: 82, max_stock_pct: 5, d22d_cap_pct: 10, free_cash: null });
+  assert.equal(rq.quantity, 500);
+  assert.equal(rq.binding, 'MAX_STOCK_PCT');
+  const cc = W.capCheck({ holdings: [], weight_base_inr: 300000, picks: [{ symbol: 'P1', sector: 'X', value: rq.value_inr }], capital: 1000000, caps: { max_stock_pct: 5 } });
+  assert.equal(cc.warnings.length, 0);
+  assert.match(cc.text, /Nothing above a cap/);
+  assert.match(cc.text, /same base the BUY quantities are sized on/);
+  assert.ok(!/above your per-stock cap/.test(cc.text));
+});
+test('DH-5 review M1: a ticket cut to 0 by the sum names the sum, not "less than one share"', () => {
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_C', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null }, switch_on: SW_MET,
+    budget: { quantity: 0, quantity_before: 547, cut: true, reason: 'SUM_OVER_CAPITAL', text: 'No shares left (was 547): the BUY tickets above it in rank order use the rest of the stock-model capital Rs 1000000.00 (G205).' } });
+  assert.equal(t.quantity, 0);
+  assert.ok(t.notes.join(' ').includes('No shares left'), t.notes.join(' '));
+  assert.ok(!t.notes.join(' ').includes('less than one share'));
+});
+test('DH-5 review M3: a failed plan gives no BUY quantity (fail closed)', () => {
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_C', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null }, switch_on: SW_MET,
+    budget: { quantity: null, cut: false, reason: 'PLAN_FAILED', text: 'No quantity: the BUY tickets could not be added up (x), so none is sized.' } });
+  assert.equal(t.quantity, null);
+  assert.ok(t.notes.join(' ').includes('could not be added up'));
 });
