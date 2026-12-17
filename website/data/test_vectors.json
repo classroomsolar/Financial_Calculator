@@ -12468,7 +12468,8 @@
     "source": "NSE/CMTR/67133",
     "asof": "2026-11-30",
     "for_month": "2026-12"
-   }
+   },
+   "today": "2026-12-01"
   },
   {
    "id": "row_tick_table_missing_or_invalid",
@@ -12490,7 +12491,85 @@
     },
     "x"
    ],
+   "expect": null,
+   "today": "2026-12-01"
+  },
+  {
+   "id": "row_tick_table_for_another_month",
+   "note": "I2: the list's tick is for 2026-11 but the page is used on 2026-12-01 -> null (never the old month's tick as if NSE still applied it)",
+   "nse_tick": {
+    "tick": 0.05,
+    "basis_close": 990.0,
+    "basis_date": "2026-10-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-11"
+   },
+   "today": "2026-12-01",
    "expect": null
+  },
+  {
+   "id": "row_tick_table_missing_for_month_or_day",
+   "note": "I2: no for_month on the row, or no valid IST day given -> null (fail closed)",
+   "cases": [
+    {
+     "nse_tick": {
+      "tick": 0.05,
+      "basis_close": 1000.0,
+      "basis_date": "2026-11-30",
+      "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+      "effective_from": "2025-04-15"
+     },
+     "today": "2026-12-01"
+    },
+    {
+     "nse_tick": {
+      "tick": 0.05,
+      "basis_close": 1000.0,
+      "basis_date": "2026-11-30",
+      "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+      "effective_from": "2025-04-15",
+      "for_month": "2026-12"
+     },
+     "today": null
+    },
+    {
+     "nse_tick": {
+      "tick": 0.05,
+      "basis_close": 1000.0,
+      "basis_date": "2026-11-30",
+      "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+      "effective_from": "2025-04-15",
+      "for_month": "2026-12"
+     },
+     "today": "x"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "id": "row_tick_table_same_month_last_day",
+   "note": "I2: used on the last day of the for_month still gives the table",
+   "nse_tick": {
+    "tick": 0.05,
+    "basis_close": 1000.0,
+    "basis_date": "2026-11-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-12"
+   },
+   "today": "2026-12-31",
+   "expect": {
+    "bands": [
+     {
+      "up_to": null,
+      "tick": 0.05
+     }
+    ],
+    "source": "NSE/CMTR/67133",
+    "asof": "2026-11-30",
+    "for_month": "2026-12"
+   }
   }
  ],
  "gtt_row_tick": [
@@ -12520,7 +12599,8 @@
    ],
    "note_excludes": [
     "https://"
-   ]
+   ],
+   "today": "2026-12-01"
   },
   {
    "id": "gtt_without_row_tick_says_unknown",
@@ -12539,7 +12619,141 @@
    "note_includes": [
     "NSE tick is not known",
     "tick size not loaded"
+   ],
+   "today": "2026-12-01"
+  },
+  {
+   "id": "gtt_row_tick_for_another_month",
+   "note": "I2: tick for 2026-11, page used on 2026-12-01 -> paise, tick_loaded false, the note names both months",
+   "today": "2026-12-01",
+   "prev_close": 1000,
+   "live": null,
+   "stop_pct": 18,
+   "nse_tick": {
+    "tick": 0.05,
+    "basis_close": 990.0,
+    "basis_date": "2026-10-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-11"
+   },
+   "expect": {
+    "ok": true,
+    "buy_limit": 1025,
+    "stop_trigger": 840.5,
+    "tick": null,
+    "tick_loaded": false
+   },
+   "note_includes": [
+    "NSE tick for 2026-12 is not in this list",
+    "it carries 2026-11",
+    "paise"
+   ],
+   "note_excludes": [
+    "Rounded to the NSE tick"
    ]
+  },
+  {
+   "id": "gtt_row_tick_1_0_at_12000_exact_grid",
+   "note": "M5: row tick 1.0, price ~12,000; 12000 x 1.025 = 12300 is on the grid; 12300 x 0.82 = 10086 only after the 1e-7 guard (binary float is a hair under)",
+   "today": "2026-12-01",
+   "prev_close": 12000,
+   "live": null,
+   "stop_pct": 18,
+   "nse_tick": {
+    "tick": 1.0,
+    "basis_close": 11990.0,
+    "basis_date": "2026-11-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-12"
+   },
+   "expect": {
+    "ok": true,
+    "buy_limit": 12300,
+    "stop_trigger": 10086,
+    "tick": 1,
+    "stop_tick": 1,
+    "tick_loaded": true
+   },
+   "note_includes": [
+    "Rounded to the NSE tick 1"
+   ]
+  },
+  {
+   "id": "gtt_row_tick_1_0_at_12000_floor_and_ceil",
+   "note": "M5: row tick 1.0 with a live price: limit 12103.91 floors to 12103; stop 9924.46 ceils to 9925",
+   "today": "2026-12-01",
+   "prev_close": 12000,
+   "live": 12043.7,
+   "stop_pct": 18,
+   "nse_tick": {
+    "tick": 1.0,
+    "basis_close": 11990.0,
+    "basis_date": "2026-11-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-12"
+   },
+   "expect": {
+    "ok": true,
+    "buy_limit": 12103,
+    "stop_trigger": 9925,
+    "tick": 1,
+    "stop_tick": 1,
+    "tick_loaded": true
+   }
+  },
+  {
+   "id": "gtt_row_tick_5_0_at_25000_exact_grid",
+   "note": "M5: row tick 5.0, price ~25,000; 25000 x 1.025 = 25625 is on the grid; stop 21012.5 ceils to 21015",
+   "today": "2026-12-01",
+   "prev_close": 25000,
+   "live": null,
+   "stop_pct": 18,
+   "nse_tick": {
+    "tick": 5.0,
+    "basis_close": 24900.0,
+    "basis_date": "2026-11-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-12"
+   },
+   "expect": {
+    "ok": true,
+    "buy_limit": 25625,
+    "stop_trigger": 21015,
+    "tick": 5,
+    "stop_tick": 5,
+    "tick_loaded": true
+   },
+   "note_includes": [
+    "Rounded to the NSE tick 5"
+   ]
+  },
+  {
+   "id": "gtt_row_tick_5_0_at_25000_floor_and_ceil",
+   "note": "M5: row tick 5.0 with a live price: limit 25225.50 floors to 25225; stop 20684.5 ceils to 20685",
+   "today": "2026-12-01",
+   "prev_close": 25000,
+   "live": 25100,
+   "stop_pct": 18,
+   "nse_tick": {
+    "tick": 5.0,
+    "basis_close": 24900.0,
+    "basis_date": "2026-11-30",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "effective_from": "2025-04-15",
+    "for_month": "2026-12"
+   },
+   "expect": {
+    "ok": true,
+    "buy_limit": 25225,
+    "stop_trigger": 20685,
+    "tick": 5,
+    "stop_tick": 5,
+    "tick_loaded": true
+   }
   }
  ]
 }

@@ -1450,4 +1450,4 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
     live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
-    assert js.count("W.rowTickTable(r.nse_tick)") == 3 and "W.tickTableOf(" not in js
+    assert js.count("W.rowTickTable(r.nse_tick, ") == 3 and js.count("W.rowTickNote(r.nse_tick, ") == 3 and "W.tickTableOf(" not in js

@@ -446,7 +446,7 @@
   function buyHelpersHtml(r, ctx) {
     return safeCall(function () {
       var c = ctx || {}, rules = c.rules || {}, sym = String(r.symbol || ''), url = W.nseQuoteUrl(sym);
-      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick));   // DH-2b: the stock's own NSE tick
+      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, todayIst()), W.rowTickNote(r.nse_tick, todayIst()));   // DH-2b: the stock's own NSE tick
       var links = '<small><a href="#/stock/' + encodeURIComponent(sym) + '"' + tm('price_chart') + '>chart</a>' +
         (url ? ' · <a href="' + esc(url) + '" rel="noopener noreferrer" target="_blank"' + tm('nse_quote_link') + '>NSE quote page</a>' : '') + '</small>';
       var copy = g.ok ? sym + ' BUY limit ' + g.buy_limit.toFixed(2) + ' | GTT stop trigger ' + g.stop_trigger.toFixed(2) : '';
@@ -464,7 +464,7 @@
       var c = ctx || {}, rules = c.rules || {}, sz = c.sizing || {};
       var sw = W.switchOnGate(c.switch_on);   // AR-W01 (D39, D115 (5)): NOT_MET / missing / malformed -> no quantity
       if (!sw.met) return '<small' + tm('position_size_hint') + '>' + esc(sw.text) + '</small>';
-      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick));   // DH-2b: the stock's own NSE tick
+      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, todayIst()), W.rowTickNote(r.nse_tick, todayIst()));   // DH-2b: the stock's own NSE tick
       var q = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
       if (q.quantity === null) return '<small' + tm('position_size_hint') + '>No quantity: ' + (q.missing.indexOf('CAPITAL') >= 0 ?
@@ -601,7 +601,7 @@
     var common = { rules: rules, tc: T.tc, today: today, long_term_months: T.tax && T.tax.longTermMonths, dp_charge_inr: isNum(dp) ? dp : null };
     ((t && t.buy) || []).forEach(function (r) {
       var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
-      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.rowTickTable(r.nse_tick), switch_on: sec('switch_on').v,
+      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.rowTickTable(r.nse_tick, today), tick_note: W.rowTickNote(r.nse_tick, today), switch_on: sec('switch_on').v,
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {

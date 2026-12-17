@@ -1304,7 +1304,7 @@
     if (side === 'BUY') {
       // DH-2 (G150 + G151 / S15): the GTT numbers and the risk-sized quantity use the SAME stop, so the rupee risk
       // shown is the risk Jay really carries. o.chart_stop (S6, G149) is information only and never read here.
-      var g = gttNumbers(o.prev_close, o.live, o.limit_cfg, r0.stop_loss_from_entry_pct, o.tick_table);
+      var g = gttNumbers(o.prev_close, o.live, o.limit_cfg, r0.stop_loss_from_entry_pct, o.tick_table, o.tick_note);
       out.gtt = g;
       if (g.ok && g.tick_loaded && g.buy_limit !== lim.price)
         out.limit = Object.assign({}, lim, { price: g.buy_limit, text: lim.text + '; ' + g.buy_limit.toFixed(2) + ' on the NSE tick' });
@@ -1437,19 +1437,31 @@
   // engine's todays_list.buy[].nse_tick (set from the previous month's last-session close, upper ends inclusive) - as
   // a one-band table, so the buy limit AND the stop trigger use that tick even after the price crossed a band since
   // the month end. Missing or invalid -> null (paise, 'tick size not loaded'). Never a tick from today's price.
-  function rowTickTable(nt) {
+  // I2 (Q1 audit): the row's tick is valid only for nt.for_month (the month of the order day). The page passes the IST
+  // day it is used on; another month, a missing for_month or a missing/invalid day -> null (paise), never a tick NSE
+  // no longer applies shown as "the NSE tick". rowTickNote gives the reason text for the other-month case.
+  function rowTickMonthOk(nt, todayIst) {
+    return typeof nt.for_month === 'string' && /^\d{4}-\d{2}$/.test(nt.for_month) && isDate(todayIst) && nt.for_month === todayIst.slice(0, 7);
+  }
+  function rowTickTable(nt, todayIst) {
     if (!nt || typeof nt !== 'object' || Array.isArray(nt) || !(num(nt.tick) > 0) || !isDate(nt.basis_date) ||
         typeof nt.source !== 'string' || !nt.source) return null;
+    if (!rowTickMonthOk(nt, todayIst)) return null;
     var t = { bands: [{ up_to: null, tick: num(nt.tick) }], source: tickSourceLabel(nt.source), asof: nt.basis_date,
-      for_month: typeof nt.for_month === 'string' ? nt.for_month : null };
+      for_month: nt.for_month };
     return validTickTable(t) ? t : null;
+  }
+  function rowTickNote(nt, todayIst) {
+    if (!nt || typeof nt !== 'object' || Array.isArray(nt) || !(num(nt.tick) > 0) || !isDate(todayIst)) return null;
+    if (typeof nt.for_month !== 'string' || !nt.for_month || rowTickMonthOk(nt, todayIst)) return null;
+    return 'The NSE tick for ' + todayIst.slice(0, 7) + ' is not in this list - it carries ' + nt.for_month + ': rounded to paise; your broker app may ask for the NSE tick.';
   }
   function floorTo(x, t) { return round2(Math.floor(x / t + 1e-7) * t); }
   function ceilTo(x, t) { return round2(Math.ceil(x / t - 1e-7) * t); }
   // G150 (S7): exact GTT numbers for a BUY row. Buy limit = the B3-7 max safe limit, rounded DOWN to the tick (never
   // above the safe ceiling); stop trigger = buy limit x (1 - stop%) (D22b), rounded UP to the tick (never more than
   // stop% below the buy limit). Without a sourced tick table: paise, and the note says so.
-  function gttNumbers(prevClose, live, limitCfg, stopPct, tickTable) {
+  function gttNumbers(prevClose, live, limitCfg, stopPct, tickTable, tickNote) {
     var lim = safeLimit('BUY', prevClose, live, limitCfg);
     if (!lim.ok) return { ok: false, reason: lim.reason };
     var sp = num(stopPct);
@@ -1460,7 +1472,8 @@
     var notes = [];
     if (!lim.uses_live) notes.push('From the previous close (no live price in the list): check the live price first.');
     notes.push(tt ? 'Rounded to the NSE tick ' + tick + ' (' + tickSourceLabel(tt.source) + ', ' + (tt.bands.length === 1 ? 'set from the close of ' : '') + tt.asof + ').' :
-      "The stock's NSE tick is not known (tick size not loaded): rounded to paise; your broker app may ask for the NSE tick.");
+      (typeof tickNote === 'string' && tickNote ? tickNote + ' (tick size not loaded)' :
+        "The stock's NSE tick is not known (tick size not loaded): rounded to paise; your broker app may ask for the NSE tick."));
     return { ok: true, buy_limit: buy, stop_trigger: stop, uses_live: lim.uses_live, basis: lim.basis, tick: tick, stop_tick: stick, tick_loaded: !!tt,
       stop_pct: sp, note: notes.join(' '),
       text: 'GTT numbers: buy limit ' + buy.toFixed(2) + ', stop trigger ' + stop.toFixed(2) + ' (' + sp + '% below the buy limit, D22b; a GTT does not trail, move it up yourself). ' + notes.join(' ') };
@@ -1585,7 +1598,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
