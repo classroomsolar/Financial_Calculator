@@ -19,10 +19,22 @@ Claude-free mode (B4-8, D37): after news_reader.json reader_expected.last_expect
 claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_FREE), never OPERATIONAL.
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
+OH-2 (G008, G085, G089):
+  slot reader_1030  the outside timer's readerAlert (a one-off trigger at 10:31 IST, weekdays) runs ONLY the
+                    newspaper check: no line for today in news-facts runs.log (from either reader: the Claude 09:30
+                    task, or the Gemini reader after GR-4) or a FAILED line = OPERATIONAL (D64 item 7); NO_PAPERS = note.
+  timer_slots       (--timer-slots) every outside-timer slot's latest closed window must hold a run titled
+                    "... trigger timer" of its workflow (Actions API, actions: read); a missing one is a note, never red.
+  review            every NEW OPERATIONAL problem opens one issue in review/issues.jsonl (in the --append-to folder =
+                    the daily-log clone); Claude closes it with investigate / fix / verify (close-issue below); open
+                    issues older than 1 day are a note in every record (D53: no scheduled task).
+
 CLI:
   python engine/ops/health_report.py --daily-log DIR --news-facts-runs FILE --filings-runs FILE --md-manifest FILE --md-subject FILE
       --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] [--reader-config FILE]
-      [--filings-config FILE] --append-to FILE
+      [--filings-config FILE] [--slot daily|reader_1030] [--timer-slots] [--run-id ID] --append-to FOLDER
+  python engine/ops/health_report.py close-issue --root DAILY_LOG_CLONE --id ID --investigate TEXT --fix "PR #N"|SHA
+      --verify "run <run id> ..." [--now ISO]
   exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
 """
 from __future__ import annotations
@@ -51,6 +63,9 @@ SCHEMA = "health 1"
 STORE_DUE = dt.time(9, 0)
 READER_DUE = dt.time(10, 45)
 MORNING_DUE = dt.time(11, 20)
+# G008 (D64 item 7, Jay's own time): the outside timer's readerAlert slot checks for today's news facts at 10:30 IST.
+READER_ALERT_DUE = dt.time(10, 30)
+SLOTS = ("daily", "reader_1030")
 # NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
 # all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
 # nse_filings_feeds.json (Claude filings step until 2027-01-05; the runner route from plan item RU-2). Outside every
@@ -209,7 +224,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
-          actions_minutes: dict | None = None) -> dict:
+          actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
+          timer_reason: str | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -221,7 +237,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note).
     G088: in such a year the PREVIOUS weekday is checked too (checks.previous_session): when the store shows it was a
     session (manifest target_session, or a NIFTY 50 index bar in index_dates) and its morning run is missing, the next
-    record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected)."""
+    record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected).
+    timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
+    timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check)."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -441,8 +459,16 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))
 
+    # 11. G085: did the outside timer start each slot? (never a problem: GitHub's cron fallback still runs)
+    if timer_runs is not None:
+        checks["timer_slots"], t_notes = timer_slots_check(now, timer_runs)
+        notes.extend(t_notes)
+    elif timer_reason:
+        checks["timer_slots"] = {"state": "NOT_CHECKED", "reason": timer_reason}
+        notes.append(f"timer slots not checked: {timer_reason}")
+
     ops = [p for p in problems if p["class"] == "OPERATIONAL"]
-    return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
+    return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger, "slot": "daily",
             "expected_session": S, "session_today": session_today, "checks": checks, "problems": problems,
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
             "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
@@ -760,6 +786,266 @@ def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None,
     return block
 
 
+# ---------------------------------------------------------------- OH-2 G008: the 10:30 reader slot
+def reader_name(kind) -> str | None:
+    """runs.log kind -> which reader wrote the line: claude_session = the Claude 09:30 task, gemini_script = the Gemini
+    reader (D93; the edition's own runs.log from GR-4)."""
+    return {"claude_session": "claude", "gemini_script": "gemini"}.get(kind)
+
+
+def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trigger: str | None = None,
+                      reader_switch: dict | None = None, list_years: set | None = None) -> dict:
+    """G008 (D64 item 7): the record of slot reader_1030 - ONLY today's line in news-facts runs.log (the edition's
+    file, whichever reader wrote it). After 10:30 IST on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
+    FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before 10:30 = PENDING. Claude-free mode (B4-8) and a
+    weekday of a year the holiday list does not cover (AUD-B-05) are notes, as in the daily record's reader check."""
+    now = now.astimezone(IST)
+    today = now.date()
+    problems, notes = [], []
+    rr = [x for x in runs if x["date"] == today.isoformat()]
+    last = rr[-1] if rr else None
+    status = last["status"] if last else None
+    chk = {"state": None, "date": today.isoformat(), "due_ist": READER_ALERT_DUE.strftime("%H:%M"),
+           "last_status": status, "reader": reader_name(last["kind"]) if last else None,
+           "runs": [x["status"] for x in rr][-5:]}
+    session_today = is_session(today, holidays)
+    if not session_today:
+        chk["state"] = "NOT_A_SESSION"
+    elif status in READER_OK:
+        chk["state"] = "OK"
+    else:
+        sw = reader_switch if isinstance(reader_switch, dict) else load_reader_switch()
+        if sw.get("note"):
+            notes.append(sw["note"])
+        unconfirmed = list_years is not None and today.year not in {int(y) for y in list_years}
+        if claude_free_today(sw, today):
+            chk["state"] = "CLAUDE_FREE"
+            notes.append(f"reader slot 10:30 {today}: reader not expected (news_reader.json reader_expected) - "
+                         "newspapers MISSING, expected")
+        elif status in READER_NOTE_ONLY:
+            chk["state"] = "NO_PAPERS"
+            notes.append(f"reader slot 10:30 {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
+        elif now < dt.datetime.combine(today, READER_ALERT_DUE, IST):
+            chk["state"] = "PENDING"
+        elif unconfirmed:
+            chk["state"] = "UNCONFIRMED_SESSION"
+            notes.append(f"reader slot 10:30 {today}: no news facts; {today} is a weekday of {today.year}, which the "
+                         "VERIFIED NSE holiday list does not cover - maybe an unlisted holiday (AUD-B-05)")
+        else:
+            chk["state"] = "PROBLEM"
+            problems.append(_prob("OPERATIONAL", "reader_1030",
+                                  f"no news facts by 10:30 (D64): news-facts runs.log "
+                                  + (f"last status {status} for {today}" if status else f"has no line for {today}")
+                                  + "; if papers were uploaded after 10:00 the reader may still be reading (wait ladder "
+                                    "to 10:20). The morning run still publishes with news MISSING."))
+    ops = [x for x in problems if x["class"] == "OPERATIONAL"]
+    return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
+            "slot": "reader_1030", "expected_session": None, "session_today": session_today,
+            "checks": {"reader_1030": chk}, "problems": problems, "notes": notes, "operational": len(ops),
+            "dev_gaps": len(problems) - len(ops), "ok": not ops, "actions_minutes": None}
+
+
+# ---------------------------------------------------------------- OH-2 G085: did the outside timer start each slot?
+# One row per trigger of .github/scripts/outside_timer.gs: (slot, workflow file, run-title marker, days, window start,
+# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; readerAlert ticks every 5 minutes
+# from 10:30. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
+TIMER_SLOTS = (
+    ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
+    ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
+    ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", (10, 25), (11, 5)),
+    ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
+    ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", (11, 25), (12, 5)),
+    ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", (10, 30), (11, 0)),
+    ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (23, 0), (23, 40)),
+)
+TIMER_LOOKBACK_DAYS = 3          # Monday morning still sees Friday's late slots; older occurrences are NOT_RECENT
+TIMER_PROJECT = "MarketMind timer"
+
+
+def _slot_day(days: str, d: dt.date) -> bool:
+    return d.weekday() < 5 if days == "weekday" else d.weekday() == 5
+
+
+def _run_ist(r: dict) -> dt.datetime | None:
+    t = _ts(r.get("created_at")) if isinstance(r, dict) else None
+    return t.astimezone(IST) if t else None
+
+
+def timer_slots_check(now: dt.datetime, runs: list[dict]) -> tuple[dict, list[str]]:
+    """Pure (G085). For each slot: its latest occurrence (on its own days) whose window has closed by `now`; OK when a
+    run of its workflow titled with the slot's marker was created inside the window, MISSING otherwise (a note, never
+    red: GitHub's cron fallback still runs), NOT_RECENT when that occurrence is more than TIMER_LOOKBACK_DAYS back."""
+    now = now.astimezone(IST)
+    rows, notes = [], []
+    for slot, wf, marker, days, (h1, m1), (h2, m2) in TIMER_SLOTS:
+        for back in range(8):
+            d = now.date() - dt.timedelta(days=back)
+            start = dt.datetime.combine(d, dt.time(h1, m1), IST)
+            end = dt.datetime.combine(d, dt.time(h2, m2), IST)
+            if _slot_day(days, d) and end <= now:
+                break
+        row = {"slot": slot, "workflow": wf, "date": d.isoformat(), "window_ist": f"{h1:02d}:{m1:02d}-{h2:02d}:{m2:02d}",
+               "state": "NOT_RECENT", "run_id": None}
+        if back <= TIMER_LOOKBACK_DAYS:
+            hit = [r for r in runs or [] if isinstance(r, dict)
+                   and str(r.get("path") or "").split("@")[0].endswith("/" + wf)
+                   and marker in str(r.get("display_title") or "")
+                   and (_run_ist(r) is not None and start <= _run_ist(r) <= end)]
+            row.update(state="OK" if hit else "MISSING", run_id=hit[0].get("id") if hit else None)
+            if not hit:
+                notes.append(f"timer slot {slot} ({d} {row['window_ist']} IST, {wf}): no run titled '... {marker}' - the "
+                             f"outside timer did not start it (GitHub's cron fallback still runs). Check the Executions "
+                             f"page of the Apps Script project '{TIMER_PROJECT}' (G085)")
+        rows.append(row)
+    state = "AMBER" if any(r["state"] == "MISSING" for r in rows) else "OK"
+    return {"state": state, "slots": rows}, notes
+
+
+def collect_timer_runs(now: dt.datetime, repo: str, fetch) -> tuple[list | None, str | None]:
+    """One Actions API call: the workflow_dispatch runs created in the last 4 days (the timer only dispatches).
+    -> (runs, None), or (None, reason) on any fault (fail soft)."""
+    since = (now.astimezone(IST).date() - dt.timedelta(days=TIMER_LOOKBACK_DAYS + 1)).isoformat()
+    try:
+        doc = fetch(f"repos/{repo}/actions/runs?event=workflow_dispatch&per_page=100&created=%3E%3D{since}")
+        return list(doc.get("workflow_runs") or []), None
+    except Exception as e:  # noqa: BLE001 - the health check must never break on this
+        return None, f"Actions API not readable ({type(e).__name__})"
+
+
+# ---------------------------------------------------------------- OH-2 G089: the review record on daily-log
+REVIEW_FILE = "review/issues.jsonl"
+SESSION_CHECKS = ("market_data", "evening_run", "ledger_tag")
+KEY_ALIAS = {"reader_1030": "reader"}                # the 10:30 slot and the 10:45 reader check: one issue a day
+_FIX = re.compile(r"#\d+|\b[0-9a-f]{7,40}\b")        # a PR number or a commit hash
+_RUN_ID = re.compile(r"\b\d{8,}\b")                  # a GitHub Actions run id
+# G089 backfill (plan/Gaps_list.md G089, 13 Dec 2026): the 11 Dec 2026 failures. Only recorded facts; no verify run id
+# is known, so both stay OPEN until Claude closes them with one.
+BACKFILL = (
+    {"id": "backfill-2026-12-11-ledger_tag", "key": "backfill ledger_tag 2026-12-11", "date": "2026-12-11",
+     "check": "ledger_tag", "text": "ledger-tag step red in runs 48809360451 and 48816482014 (11 Dec 2026)",
+     "investigate": "G089 backfill: the ledger-tag step failed on 11 Dec 2026", "fix": "PR #54"},
+    {"id": "backfill-2026-12-11-morning_run", "key": "backfill morning_run 2026-12-11", "date": "2026-12-11",
+     "check": "morning_run", "text": "morning list of 2026-12-11 not published",
+     "investigate": "G089 backfill: the 09:30 reader did not run, so no morning run was dispatched (G005)", "fix": None},
+)
+
+
+def issue_key(prob: dict, rec: dict) -> tuple[str, str]:
+    """-> (key, date). One issue per key, ever: a session-bound check is keyed by its session, previous_session by its
+    day, a constant by its CONSTANT_OUT_OF_DATE_<KEY> name (one issue until renewed), every other check by the record's
+    IST date."""
+    c = KEY_ALIAS.get(prob.get("check"), prob.get("check"))
+    day = str(rec.get("checked_ist") or "")[:10]
+    if c in SESSION_CHECKS and rec.get("expected_session"):
+        subj = str(rec["expected_session"])
+        return f"{c} {subj}", subj
+    if c == "previous_session":
+        subj = str(((rec.get("checks") or {}).get("previous_session") or {}).get("date") or day)
+        return f"{c} {subj}", subj
+    if c == "constants":
+        return f"{c} {str(prob.get('text') or '').split(':')[0]}", day
+    return f"{c} {day}", day
+
+
+def _load_review(path: Path) -> list:
+    """Lines of review/issues.jsonl: a dict per good line, the raw text for a line that is not JSON (kept as it is)."""
+    out = []
+    for ln in (read_text(path) or "").splitlines():
+        if not ln.strip():
+            continue
+        try:
+            obj = json.loads(ln)
+            out.append(obj if isinstance(obj, dict) else ln)
+        except ValueError:
+            out.append(ln)
+    return out
+
+
+def _write_review(path: Path, items: list) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join((json.dumps(x) if isinstance(x, dict) else x) + "\n" for x in items), encoding="utf-8")
+
+
+def _issue(**kw) -> dict:
+    base = {"id": None, "key": None, "date": None, "check": None, "text": None, "status": "OPEN", "opened_ist": None,
+            "health_run": None, "investigate": None, "fix": None, "verify": None, "closed_ist": None}
+    base.update(kw)
+    return base
+
+
+def review_update(root, rec: dict, now: dt.datetime, run_id: str | None = None) -> dict:
+    """G089: open one issue per NEW OPERATIONAL problem of `rec` in <root>/review/issues.jsonl (seeding the 11 Dec
+    backfill when the file is created), and add a note to `rec` for open issues older than 1 day. Adds rec["review"].
+    Never raises: a file fault is a note (the health record itself must still be written)."""
+    now = now.astimezone(IST)
+    path = Path(root) / REVIEW_FILE
+    try:
+        existed = path.exists()
+        items = _load_review(path)
+        if not existed:
+            items += [_issue(**b, opened_ist=now.isoformat(timespec="seconds"), backfill=True) for b in BACKFILL]
+        keys = {x.get("key") for x in items if isinstance(x, dict)}
+        opened = []
+        for prob in rec.get("problems") or []:
+            if prob.get("class") != "OPERATIONAL":
+                continue
+            key, day = issue_key(prob, rec)
+            if key in keys:
+                continue
+            prefix = now.date().isoformat() + "-"
+            n = 1 + sum(1 for x in items if isinstance(x, dict) and str(x.get("id") or "").startswith(prefix))
+            iid = f"{prefix}{n:02d}"
+            items.append(_issue(id=iid, key=key, date=day, check=prob.get("check"), text=prob.get("text"),
+                                opened_ist=now.isoformat(timespec="seconds"), health_run=run_id))
+            keys.add(key)
+            opened.append(iid)
+        if opened or not existed:
+            _write_review(path, items)
+    except OSError as e:
+        rec.setdefault("notes", []).append(f"review record not written ({type(e).__name__}); G089")
+        rec["review"] = {"file": REVIEW_FILE, "opened": [], "open": None, "open_over_1_day": []}
+        return rec
+    open_ = [x for x in items if isinstance(x, dict) and x.get("status") == "OPEN"]
+    old = []
+    for x in open_:
+        t = _ts(x.get("opened_ist"))
+        if t is not None and now - t > dt.timedelta(days=1):
+            old.append(x)
+    if old:
+        rec.setdefault("notes", []).append(
+            f"{len(old)} review issue(s) open for more than 1 day in daily-log {REVIEW_FILE}: "
+            + "; ".join(f"{x.get('id')} ({x.get('check')} {x.get('date')})" for x in old)
+            + " - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)")
+    rec["review"] = {"file": REVIEW_FILE, "opened": opened, "open": len(open_),
+                     "open_over_1_day": [x.get("id") for x in old]}
+    return rec
+
+
+def close_issue(root, iid: str, *, investigate: str, fix: str, verify: str, now: dt.datetime | None = None) -> dict:
+    """Claude closes an issue: investigate (what was found), fix (a PR number '#N' or a commit hash), verify (text with
+    the GitHub run id that proves it). ValueError on a missing or malformed field or an issue already closed; KeyError
+    when the id is not in the file."""
+    if not str(investigate or "").strip():
+        raise ValueError("investigate is empty")
+    if not _FIX.search(str(fix or "")):
+        raise ValueError(f"fix must name a PR (#N) or a commit hash: {fix!r}")
+    if not _RUN_ID.search(str(verify or "")):
+        raise ValueError(f"verify must name the GitHub run id that proves the fix: {verify!r}")
+    path = Path(root) / REVIEW_FILE
+    items = _load_review(path)
+    hit = [x for x in items if isinstance(x, dict) and x.get("id") == iid]
+    if not hit:
+        raise KeyError(iid)
+    x = hit[0]
+    if x.get("status") == "CLOSED":
+        raise ValueError(f"{iid} is already closed")
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    x.update(status="CLOSED", investigate=investigate.strip(), fix=fix.strip(), verify=verify.strip(),
+             closed_ist=now.isoformat(timespec="seconds"))
+    _write_review(path, items)
+    return x
+
+
 def append(path: Path, record: dict) -> dict:
     """health/<IST date>.json = {"schema", "date", "records": [...]}: one record per trigger, appended."""
     path = Path(path)
@@ -773,10 +1059,18 @@ def append(path: Path, record: dict) -> dict:
 
 
 def summary(rec: dict) -> list[str]:
+    where = (f"expected session {rec['expected_session']}" if rec.get("slot", "daily") == "daily"
+             else f"slot {rec['slot']}")
     lines = [f"HEALTH {'OK' if rec['ok'] else 'RED'}: {rec['operational']} operational problem(s), {rec['dev_gaps']} "
-             f"dev gap(s); expected session {rec['expected_session']}; checked {rec['checked_ist']}"]
+             f"dev gap(s); {where}; checked {rec['checked_ist']}"]
     for k, v in rec["checks"].items():
+        if k == "timer_slots" and isinstance(v.get("slots"), list):
+            lines.append(f"  {k}: state={v['state']}, " + ", ".join(f"{s['slot']}={s['state']}" for s in v["slots"]))
+            continue
         lines.append(f"  {k}: " + ", ".join(f"{a}={b}" for a, b in v.items() if b not in (None, [], "")))
+    rv = rec.get("review")
+    if isinstance(rv, dict):
+        lines.append(f"  review: opened={','.join(rv.get('opened') or []) or 'none'}, open={rv.get('open')}")
     am = rec.get("actions_minutes")
     if isinstance(am, dict):
         lines.append("  actions_minutes: " + (f"{am['minutes']} min this month (${am['cost_usd']:.2f} of "
@@ -789,7 +1083,30 @@ def summary(rec: dict) -> list[str]:
     return lines
 
 
+def close_main(argv) -> int:
+    """`close-issue`: Claude closes a review issue in a daily-log clone (then commits and pushes it like any log)."""
+    ap = argparse.ArgumentParser(prog="health_report.py close-issue", description="close a G089 review issue")
+    ap.add_argument("--root", required=True, help="the daily-log clone (holds review/issues.jsonl)")
+    ap.add_argument("--id", required=True)
+    ap.add_argument("--investigate", required=True)
+    ap.add_argument("--fix", required=True, help="PR number (#N) or commit hash")
+    ap.add_argument("--verify", required=True, help="text with the GitHub run id that proves the fix")
+    ap.add_argument("--now")
+    a = ap.parse_args(argv)
+    now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else None
+    try:
+        x = close_issue(a.root, a.id, investigate=a.investigate, fix=a.fix, verify=a.verify, now=now)
+    except (ValueError, KeyError) as e:
+        print(f"close-issue refused: {e}")
+        return 2
+    print(f"closed {x['id']} ({x['check']} {x['date']}): fix {x['fix']}, verify {x['verify']}")
+    return 0
+
+
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "close-issue":
+        return close_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--daily-log")
     ap.add_argument("--news-facts-runs")
@@ -807,7 +1124,14 @@ def main(argv=None) -> int:
                                              "(G096 / G088; missing = not known)")
     ap.add_argument("--actions-minutes-root", help="daily-log clone: month-to-date Actions minutes are counted with the "
                                                     "cache <root>/actions_minutes/<YYYY-MM>.json (G092; needs a token)")
-    ap.add_argument("--append-to", required=True, help="folder: the record goes to <folder>/health/<IST date>.json")
+    ap.add_argument("--slot", choices=SLOTS, default="daily",
+                    help="daily (the full record) | reader_1030 (G008: only today's news-facts line, red when missing)")
+    ap.add_argument("--timer-slots", action="store_true",
+                    help="G085: check every outside-timer slot through the Actions API (needs a token; actions: read)")
+    ap.add_argument("--run-id", help="this health-check run's id, written on each review issue it opens (G089)")
+    ap.add_argument("--append-to", required=True, help="folder (the daily-log clone): the record goes to "
+                                                       "<folder>/health/<IST date>.json, review issues to "
+                                                       "<folder>/review/issues.jsonl")
     a = ap.parse_args(argv)
     from build_latest import load_holidays
     from ops.schedule_guard import expected_session_info
@@ -817,19 +1141,38 @@ def main(argv=None) -> int:
     # G087: no readable VERIFIED list -> list_years None (every year treated as covered, a missing run is RED), not
     # an empty set (which read as "no year covered" and turned every missing run into a note)
     years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else None
+    if a.slot == "reader_1030":
+        rec = build_reader_slot(now, runs=reader_runs(read_text(a.news_facts_runs)), holidays=hol, trigger=a.trigger,
+                                reader_switch=load_reader_switch(a.reader_config), list_years=years)
+        return _finish(a, now, rec)
     idx_text = read_text(a.md_index_dates)
     index_dates = {ln.strip()[:10] for ln in idx_text.splitlines() if ln.strip()} if idx_text is not None else None
     tags = {x.strip().split("refs/tags/")[-1].removesuffix("^{}") for x in (read_text(a.tags) or "").splitlines() if x.strip()}
     manifest, subject = read_json(a.md_manifest), (read_text(a.md_subject) or "").strip() or None
     expected, note = expected_session_info(now, manifest, subject or "", hdoc, index_dates)
     minutes = actions_minutes_block(now, a.actions_minutes_root)
+    timer_runs, timer_reason = None, None
+    if a.timer_slots:
+        repo = os.environ.get("GITHUB_REPOSITORY") or ""
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("TOKEN") or ""
+        if repo and token:
+            timer_runs, timer_reason = collect_timer_runs(now, repo, github_json_fetcher(token))
+        else:
+            timer_reason = "no token or repository in the environment"
     rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
                 md_subject=subject, latest=read_json(a.latest),
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
                 filings_route=load_filings_route(a.filings_config),
-                list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes)
+                list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
+                timer_runs=timer_runs, timer_reason=timer_reason)
+    return _finish(a, now, rec)
+
+
+def _finish(a, now: dt.datetime, rec: dict) -> int:
+    """Review issues (G089), then the record appended to health/<IST date>.json, the summary and the exit code."""
+    review_update(a.append_to, rec, now, run_id=a.run_id)
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))

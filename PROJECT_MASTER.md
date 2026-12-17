@@ -367,6 +367,8 @@ minutes later, on odd minutes (UTC crons; IST = UTC + 05:30):
 | daily-run morning backup | 10:45 Mon-Fri | `37 5 * * 1-5` | 11:07 | skip when a morning run succeeded today, or outside 09:00-15:30 IST (late slot) |
 | daily-run weekly | 09:05 Saturday | `57 3 * * 6` | 09:27 | skip when a weekly run succeeded this weekend, or outside Saturday 00:00 - Monday 09:00 IST (late slot; AUD-B-07) |
 | health check | 11:45 Mon-Fri | `11 6 * * 1-5` | 11:41 | none: one more record (AUD-B-03: the timer also starts it, so a day with no GitHub cron still gets checked) |
+| reader slot (G008) | 10:31 Mon-Fri (one-off trigger set at ~10:15) | none | - | none: only today's news-facts line; red when missing (D64) |
+| filings late (D108) | 23:20 Mon-Fri | `13 18 * * 1-5` | 23:43 | the cron skips when a timer run succeeded in the last 3 hours |
 
 Two triggers for one slot give ONE run: the concurrency group (`market-data`, `daily-run`) queues the second
 until the first has finished, then its gate skips (a green run with the work job skipped). A newer queued run
@@ -375,131 +377,13 @@ sends no trigger or `trigger=reader` and is never blocked; Sir's manual run (`tr
 skips. Dispatch inputs: daily-run `mode`, `trigger` (manual | reader | timer | retry), `attempt` (1 | 2);
 market-data `trigger` (manual | timer).
 
-The script (copy all of it into the Apps Script editor; the token is NOT in it):
-
-```javascript
-// MarketMind outside timer (batch O, D41). Google Apps Script in Sir's own Google account.
-// Its timer functions only ask GitHub to START a workflow (workflow_dispatch, trigger=timer; the health check takes no
-// input and only writes a record, AUD-B-03). The workflows' own gates decide
-// whether there is work (NSE holiday, session already published, run already done, late slot), so NSE holidays
-// need no list here. The GitHub token is read from Script Properties (key GH_TOKEN), never written in this code.
-var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
-var TZ = 'Asia/Kolkata';
-
-function dispatch_(workflow, inputs) {
-  var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
-  if (!token) { Logger.log('GH_TOKEN is not set in Script Properties: nothing sent'); return; }
-  var res = UrlFetchApp.fetch(API + workflow + '/dispatches', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
-               'X-GitHub-Api-Version': '2022-11-28' },
-    payload: JSON.stringify({ ref: 'main', inputs: inputs })
-  });
-  // 204 = GitHub accepted the request; 401 = token expired or wrong; 403/404 = token lacks Actions: write
-  Logger.log(workflow + ' ' + JSON.stringify(inputs) + ' -> HTTP ' + res.getResponseCode());
-}
-
-// Day of the week in IST: 1 = Monday ... 6 = Saturday, 0 = Sunday.
-function istDay_() { return Number(Utilities.formatDate(new Date(), TZ, 'u')) % 7; }
-
-function marketDataMain() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
-function marketDataRetry() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
-function morningBackup() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('daily_run.yml', { mode: 'morning', trigger: 'timer' }); }
-function weeklySaturday() { var day = istDay_(); if (day === 6) dispatch_('daily_run.yml', { mode: 'weekly', trigger: 'timer' }); }
-// AUD-B-03: the daily health check (read-only, writes one record to branch daily-log; red = GitHub e-mails Sir).
-function isWeekday_() { var day = istDay_(); return day >= 1 && day <= 5; }
-function healthCheck() { if (isWeekday_()) dispatch_('health_check.yml', {}); }
-
-// Run once by hand: checks the token can see this repo's workflows (starts nothing).
-function checkSetup() {
-  var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
-  if (!token) { Logger.log('GH_TOKEN is not set in Script Properties'); return; }
-  var res = UrlFetchApp.fetch(API.replace(/\/$/, ''), { muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
-  Logger.log('workflow list -> HTTP ' + res.getResponseCode() + ' (200 = token works)');
-}
-
-// ---- Step R.1 probes (read-only; Sir runs each ONCE by hand from the editor; no trigger, no GitHub call, no token,
-// nothing stored). They show whether NSE answers Google's servers. Sir pastes the log lines to Claude.
-// The six NSE filings RSS feeds, copied from engine/config/nse_filings_feeds.json (checked_on 2026-12-10).
-var NSE_FEEDS = [
-  ['Announcements', 'https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml'],
-  ['Financial Results', 'https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml'],
-  ['Corporate Actions', 'https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml'],
-  ['Board Meetings', 'https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml'],
-  ['Reason For Encumbrance', 'https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml'],
-  ['Insider Trading', 'https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml']
-];
-var NSE_UA = 'Mozilla/5.0 (Financial_Calculator private research; reader task)';   // same user_agent as the config
-
-function probeNseFilingsRss() {
-  NSE_FEEDS.forEach(function (f) {
-    try {
-      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
-      var body = res.getContentText();
-      var m = body.match(/<lastBuildDate>([^<]*)<\/lastBuildDate>/);
-      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes | lastBuildDate ' + (m ? m[1] : 'none'));
-    } catch (e) {
-      Logger.log(f[0] + ' | ERROR ' + e);
-    }
-  });
-}
-
-// ASM / GSM surveillance lists: the repo names NO URL for them (checked 10 Dec 2026), so none is typed here.
-// URL to be read from NSE's own page by Sir, then added below as ['ASM list', '<url>'] - never guessed.
-var NSE_SURVEILLANCE_LISTS = [];
-
-function probeNseSurveillanceLists() {
-  if (!NSE_SURVEILLANCE_LISTS.length) { Logger.log('ASM/GSM probe: not configured (no URL from NSE\'s own page yet)'); return; }
-  NSE_SURVEILLANCE_LISTS.forEach(function (f) {
-    try {
-      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
-      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes');
-    } catch (e) {
-      Logger.log(f[0] + ' | ERROR ' + e);
-    }
-  });
-}
-
-// Run once by hand: (re)creates the five daily time-driven triggers of this project (IST).
-function install() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('morningBackup').timeBased().atHour(10).nearMinute(45).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('healthCheck').timeBased().atHour(11).nearMinute(45).everyDays(1).inTimezone(TZ).create();
-  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers');
-}
-```
-
-Setup (Sir does steps 1 and 4 himself; Claude never sees the token):
-1. **Token.** GitHub -> your photo -> Settings -> Developer settings -> Personal access tokens -> Fine-grained
-   tokens -> Generate new token. Name `MarketMind timer`; Resource owner `classroomsolar`; Expiration: the longest
-   your account allows (put a calendar reminder a week before it ends; when it expires the timer gets HTTP 401 and
-   GitHub's own crons still run); Repository access: **Only select repositories -> financial_calculator**;
-   Permissions -> Repository permissions -> **Actions: Read and write** (Metadata: Read-only is added by GitHub;
-   nothing else). Generate and copy it.
-2. **Project.** https://script.google.com -> New project -> name it `MarketMind timer`. Project Settings (gear):
-   Time zone `(GMT+05:30) India Standard Time`.
-3. **Code.** Editor -> replace everything in `Code.gs` with the script above -> Save.
-4. **Token into Script Properties only.** Project Settings -> Script Properties -> Add script property: Property
-   `GH_TOKEN`, Value = the token -> Save. Never paste the token anywhere else (not in the code, chat, a file or the
-   repo). If it is ever exposed: delete it on GitHub's token page and make a new one.
-5. **Approve once.** Editor -> choose `checkSetup` -> Run -> Google asks to authorise "connect to an external
-   service" and "allow this application to run when you are not present" -> Sir approves with his own account.
-   The log must say `HTTP 200`.
-6. **Install.** Choose `install` -> Run. Triggers page (clock icon) shows 5 triggers (the fifth, `healthCheck`, since
-   AUD-B-03). **Installed before this change (Sir did steps 1-6 on 11 Dec 2026):** only step 3 (replace all of
-   `Code.gs` with the script above -> Save) and step 6 again; the token in Script Properties stays as it is.
-7. **Check.** The next weekday: Executions page shows `HTTP 204` lines; GitHub Actions shows runs named
-   `... trigger timer ...` and, about 20 minutes later, the cron runs that skipped.
-To stop the timer: delete the 5 triggers (or the project); GitHub's crons keep running on their own.
-**Step R.1 probe (batch R.1 / plan C2; run once, by hand).** In the same Apps Script project: choose
-`probeNseFilingsRss` -> Run, then `probeNseSurveillanceLists` -> Run, open the Execution log and paste the log
-lines (name, HTTP code, bytes, lastBuildDate - no token is ever in them) to Claude. Both are read-only: no trigger,
-no GitHub call, nothing stored. The ASM/GSM probe logs "not configured" until Sir reads the list URL from NSE's own
-page (the repo names none; it is never guessed).
+**The script and its setup steps live in `.github/scripts/outside_timer.gs`** (plan item OH-2, G108, 17 Dec 2026; one
+copy only - the setup, the re-paste steps and the Step R.1 probes are its header comment; tests read that file). Since
+OH-2 it has 7 triggers: the five slots above (the health check now sends `trigger=timer`, `slot=daily`), `readerAlert`
+(G008: a daily ~10:15 trigger sets a one-off trigger for 10:31 IST Mon-Fri, which starts a `health_check.yml` run with `slot=reader_1030` that is red
+when news-facts has no line for today) and `filingsLate` (D108 (3): `filings_fetch.yml` at about 23:20 IST Mon-Fri; its
+23:43 cron then skips). A dispatch counts as accepted on HTTP 200 or 204 (G118); any other answer e-mails Jay once a day
+(G135).
 
 **Failed morning run (batch O, O.2; decision 18).** When a morning run fails or is killed, job `on-failure` of
 `daily_run.yml` writes `website/data/run_status.json` (mode, failed step, failed_at_ist, retry_at_ist, attempt; no
@@ -696,7 +580,7 @@ entry" means: add a new entry with its official source, date and end date; never
 | Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | nothing while `benchmarks-weekly` runs green each Saturday (B4-9; its `review_by` = oldest last date + 35 days, so a stalled refresh raises the flag after about 5 weeks). If it fails: Actions -> benchmarks-weekly -> Run workflow; if its guard refuses (history changed at niftyindices), run benchmarks-probe with `commit_branch` = a new branch name; it only pushes that branch, so open the pull request yourself (github.com -> the repo -> the yellow "Compare & pull request" bar, or Pull requests -> New -> base `main`, compare = that branch), wait for the green `ci` check, review, then merge (AUD-B-10) |
 | Corporate-action override rows | when the verify report lists `CA_RESIDUAL_ABOVE_12PCT` or a stock is excluded `CORPORATE_ACTIONS_UNVERIFIED` | flag in the market-data verify report; the stock is left out (never guessed) | add a reviewed row to `engine/config/corporate_action_overrides.json` with the company / NSE source (6C-S7) |
 | Live-price guard thresholds | review by 11 Jun 2027 | every quote shows LIVE_PRICE NOT_CHECKED "thresholds out of date" | new `as_of` / `review_by` in `engine/config/live_guard.json` after a review |
-| Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (section 5, O.1 step 1 and 4) |
+| Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (`.github/scripts/outside_timer.gs` header, steps 1 and 4); the timer e-mails Jay once a day on a 401 (G135) |
 
 How Sir adds a dated entry without a PC: phone browser -> github.com/classroomsolar/financial_calculator -> the file
 -> pencil (Edit) -> add the entry -> "Commit changes" -> "Create a new branch ... and start a pull request" -> wait

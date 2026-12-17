@@ -11,7 +11,7 @@
 #                      * trigger manual (default; Sir) or reader (the 09:30 IST newspaper reader's mode=morning after
 #                        publishing its facts, D36; a reader prompt that sends only mode counts as manual): never skips.
 #                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Sir's Google account,
-#                        script in PROJECT_MASTER section 5) - 10:45 IST Mon-Fri mode morning, 09:05 IST Saturday mode
+#                        script .github/scripts/outside_timer.gs) - 10:45 IST Mon-Fri mode morning, 09:05 IST Saturday mode
 #                        weekly; gated exactly like the GitHub cron of the same slot.
 #                      * trigger retry: the automatic retry of a failed morning run (job on-failure below; O.2), gated
 #                        like the morning backup; attempt 2 is never retried again.

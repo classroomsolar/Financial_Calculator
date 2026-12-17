@@ -287,3 +287,172 @@ def test_out_of_date_paper_fills_are_an_amber_note():
     assert any("2 paper-ledger exit" in n and "2026-12-09" in n for n in rec["notes"]) and rec["ok"]
     rec = build(at(11, 11, 30))
     assert rec["checks"]["paper_ledger"]["state"] == "OK"
+
+
+# ============================================================================ OH-2 G008: the 10:30 reader slot
+def slot(now, runs, **kw):
+    args = dict(runs=runs, holidays=set(), trigger="workflow_dispatch timer")
+    args.update(kw)
+    return H.build_reader_slot(now, **args)
+
+
+CLAUDE_LINE = {"date": "2026-12-11", "status": "READ", "kind": "claude_session", "at": "2026-12-11T10:12:00+05:30"}
+GEMINI_LINE = {"date": "2026-12-11", "status": "PARTIAL", "kind": "gemini_script", "at": "2026-12-11T10:21:00+05:30"}
+
+
+def test_reader_slot_1030_red_when_no_line():
+    """D64 item 7: no news-facts line for today by 10:30 IST -> OPERATIONAL (red: GitHub e-mails Jay). Yesterday's
+    line does not count. The text says the reader may still be reading late uploads (wait ladder to 10:20)."""
+    yesterday = dict(CLAUDE_LINE, date="2026-12-10")
+    rec = slot(at(11, 10, 31), [yesterday])
+    assert rec["slot"] == "reader_1030" and rec["ok"] is False and rec["operational"] == 1
+    assert classes(rec) == [("OPERATIONAL", "reader_1030")]
+    c = rec["checks"]["reader_1030"]
+    assert c["state"] == "PROBLEM" and c["date"] == "2026-12-11" and c["last_status"] is None
+    text = rec["problems"][0]["text"]
+    assert "no news facts by 10:30" in text and "(D64)" in text
+    assert "if papers were uploaded after 10:00 the reader may still be reading (wait ladder to 10:20)" in text
+    assert set(rec["checks"]) == {"reader_1030"}              # slot mode checks only the reader line
+
+
+@pytest.mark.parametrize("line,reader", [(CLAUDE_LINE, "claude"), (GEMINI_LINE, "gemini")])
+def test_reader_slot_ok_with_either_readers_line(line, reader):
+    """After GR-4 the Gemini reader writes the edition's runs.log line (kind gemini_script); before it the Claude task
+    does (claude_session). Either one is fine."""
+    rec = slot(at(11, 10, 31), [line])
+    assert rec["ok"] and rec["problems"] == []
+    c = rec["checks"]["reader_1030"]
+    assert c["state"] == "OK" and c["reader"] == reader and c["last_status"] == line["status"]
+
+
+def test_reader_slot_failed_line_is_red_and_no_papers_is_a_note():
+    failed = slot(at(11, 10, 31), [dict(CLAUDE_LINE, status="FAILED")])
+    assert classes(failed) == [("OPERATIONAL", "reader_1030")] and "last status FAILED" in failed["problems"][0]["text"]
+    nop = slot(at(11, 10, 31), [dict(CLAUDE_LINE, status="NO_PAPERS")])
+    assert nop["ok"] and nop["problems"] == [] and nop["checks"]["reader_1030"]["state"] == "NO_PAPERS"
+    assert any("NO_PAPERS" in n for n in nop["notes"])
+
+
+def test_reader_slot_before_1030_weekend_holiday_and_claude_free():
+    assert slot(at(11, 10, 10), [])["checks"]["reader_1030"]["state"] == "PENDING"
+    assert slot(at(11, 10, 10), [])["ok"]
+    sat = slot(at(12, 10, 31), [])
+    assert sat["ok"] and sat["checks"]["reader_1030"]["state"] == "NOT_A_SESSION"
+    hol = slot(at(11, 10, 31), [], holidays={dt.date(2026, 12, 11)})
+    assert hol["ok"] and hol["checks"]["reader_1030"]["state"] == "NOT_A_SESSION"
+    cf = slot(at(11, 10, 31), [], reader_switch={"ok": True, "last_expected_day": dt.date(2026, 12, 10),
+                                                 "claude_free": False, "note": None})
+    assert cf["ok"] and cf["checks"]["reader_1030"]["state"] == "CLAUDE_FREE"
+    unc = slot(at(11, 10, 31), [], list_years={2025})
+    assert unc["ok"] and unc["checks"]["reader_1030"]["state"] == "UNCONFIRMED_SESSION"
+
+
+def test_reader_slot_cli_reads_only_the_runs_log(tmp_path, capsys):
+    (tmp_path / "runs.log").write_text("2026-12-10 READ claude_session 2026-12-10T10:05:00+05:30\n", encoding="utf-8")
+    args = ["--slot", "reader_1030", "--news-facts-runs", str(tmp_path / "runs.log"),
+            "--now", "2026-12-11T10:33:00+05:30", "--append-to", str(tmp_path / "out"), "--trigger", "t"]
+    assert H.main(args) == 1
+    out = capsys.readouterr().out
+    assert "HEALTH RED" in out and "slot reader_1030" in out and "OPERATIONAL reader_1030" in out
+    doc = json.loads((tmp_path / "out" / "health" / "2026-12-11.json").read_text(encoding="utf-8"))
+    assert doc["records"][-1]["slot"] == "reader_1030"
+    (tmp_path / "runs.log").write_text("2026-12-11 READ gemini_script 2026-12-11T10:20:00+05:30 reader=gemini\n",
+                                       encoding="utf-8")
+    assert H.main(args) == 0
+    with pytest.raises(SystemExit):
+        H.main(args[:1] + ["no_such_slot"] + args[2:])
+
+
+# ============================================================================ OH-2 G085: the timer slots
+def trun(i, path, title, ist_day, h, m):
+    created = dt.datetime(2026, 12, ist_day, h, m, tzinfo=IST).astimezone(dt.timezone.utc)
+    return {"id": i, "path": f".github/workflows/{path}", "display_title": title, "event": "workflow_dispatch",
+            "created_at": created.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer attempt 1", 11, 10, 41),
+             trun(2, "health_check.yml", "health-check trigger timer slot reader_1030", 11, 10, 32),
+             trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 11, 52),
+             trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
+             trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),
+             trun(6, "filings_fetch.yml", "filings-fetch slot late trigger timer", 10, 23, 24),
+             trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 10, 33)]
+
+
+def test_timer_slots_each_slot_seen_once_in_its_window():
+    """G085: for each slot, its latest occurrence (on its own days) whose window has closed needs a run titled
+    '... trigger timer' of its workflow inside the window. 12:30 on Fri 11 Dec: the morning, reader and health slots
+    are today's; the 19:05 / 22:05 / 23:20 slots are Thursday's; last Saturday is older than 3 days: not checked."""
+    chk, notes = H.timer_slots_check(at(11, 12, 30), TIMER_DAY)
+    s = {x["slot"]: x for x in chk["slots"]}
+    assert chk["state"] == "OK" and notes == []
+    assert {k: (v["state"], v["date"], v["run_id"]) for k, v in s.items()} == {
+        "market_data_main": ("OK", "2026-12-10", 4), "market_data_retry": ("OK", "2026-12-10", 5),
+        "morning_backup": ("OK", "2026-12-11", 1), "weekly_saturday": ("NOT_RECENT", "2026-12-05", None),
+        "health_check": ("OK", "2026-12-11", 3), "reader_alert": ("OK", "2026-12-11", 2),
+        "filings_late": ("OK", "2026-12-10", 6)}
+
+
+def test_a_missing_timer_slot_is_a_note_never_red():
+    runs = [r for r in TIMER_DAY if r["id"] != 3]                       # no timer health-check run today
+    chk, notes = H.timer_slots_check(at(11, 12, 30), runs)
+    assert chk["state"] == "AMBER" and [x["state"] for x in chk["slots"] if x["slot"] == "health_check"] == ["MISSING"]
+    assert len(notes) == 1 and "health_check" in notes[0] and "MarketMind timer" in notes[0] and "G085" in notes[0]
+    rec = build(at(11, 12, 30), timer_runs=runs)
+    assert rec["checks"]["timer_slots"]["state"] == "AMBER" and notes[0] in rec["notes"]
+    assert not any(p["check"] == "timer_slots" for p in rec["problems"])
+    # a run outside the window, or a manual run, does not count
+    late = [trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 12, 20)]
+    manual = [trun(3, "health_check.yml", "health-check trigger manual slot daily", 11, 11, 50)]
+    for r in (late, manual):
+        c, _ = H.timer_slots_check(at(11, 12, 30), r)
+        assert [x["state"] for x in c["slots"] if x["slot"] == "health_check"] == ["MISSING"]
+
+
+def test_timer_slots_before_a_window_closes_and_at_the_weekend():
+    c, _ = H.timer_slots_check(at(11, 11, 0), [])
+    s = {x["slot"]: x for x in c["slots"]}
+    assert s["health_check"]["date"] == "2026-12-10" and s["health_check"]["state"] == "MISSING"   # 11:45 not closed
+    assert s["reader_alert"]["date"] == "2026-12-11" and s["reader_alert"]["state"] == "MISSING"   # closed 11:00
+    sat, _ = H.timer_slots_check(at(12, 9, 50), [trun(9, "daily_run.yml",
+                                                      "daily-run mode weekly trigger timer attempt 1", 12, 9, 12)])
+    w = {x["slot"]: x for x in sat["slots"]}
+    assert w["weekly_saturday"]["state"] == "OK" and w["weekly_saturday"]["date"] == "2026-12-12"
+    assert w["morning_backup"]["date"] == "2026-12-11"                  # no slot on Saturday: Friday's
+    sun, _ = H.timer_slots_check(at(13, 12, 0), [])
+    z = {x["slot"]: x for x in sun["slots"]}
+    assert z["weekly_saturday"]["date"] == "2026-12-12" and z["market_data_main"]["date"] == "2026-12-11"
+    mon, _ = H.timer_slots_check(at(14, 9, 0), [])                      # Monday morning: Friday's late slots
+    assert {x["slot"]: x["date"] for x in mon["slots"]}["filings_late"] == "2026-12-11"
+
+
+def test_timer_slots_not_checked_without_the_api(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("TOKEN", raising=False)
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    rc = H.main(["--now", "2026-12-12T12:00:00+05:30", "--append-to", str(tmp_path / "out"), "--timer-slots"])
+    rec = json.loads((tmp_path / "out" / "health" / "2026-12-12.json").read_text(encoding="utf-8"))["records"][-1]
+    assert rec["checks"]["timer_slots"]["state"] == "NOT_CHECKED" and rc in (0, 1)
+    assert any("timer slots not checked" in n for n in rec["notes"])
+    # with a fetcher the API answer is read (one call, workflow_dispatch runs of the last 4 days)
+    calls = []
+
+    def fetch(path):
+        calls.append(path)
+        return {"workflow_runs": TIMER_DAY}
+    runs, why = H.collect_timer_runs(at(11, 12, 30), "o/r", fetch)
+    assert runs == TIMER_DAY and why is None and len(calls) == 1
+    assert "event=workflow_dispatch" in calls[0] and "created=%3E%3D2026-12-07" in calls[0]
+
+    def broken(path):
+        raise OSError("down")
+    runs, why = H.collect_timer_runs(at(11, 12, 30), "o/r", broken)
+    assert runs is None and "OSError" in why
+
+
+def test_workflow_passes_slot_trigger_and_timer_slots():
+    wf = (REPO / ".github" / "workflows" / "health_check.yml").read_text(encoding="utf-8")
+    step = wf.split("- name: Health report")[1]
+    assert '--slot "$SLOT"' in step and "--timer-slots" in step
+    assert "SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}" in step
+    assert "inputs.trigger" in step.split("TRIGGER:")[1].splitlines()[0]

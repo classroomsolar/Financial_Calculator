@@ -7,7 +7,7 @@ AUD-B-05  in a year the VERIFIED holiday list does not cover, an unlisted holida
           such a day is UNCONFIRMED_SESSION (a note).
 AUD-B-07  a weekly slot delivered on a weekday ran and published in market hours; the weekly slot now belongs to its
           own weekend (Saturday 00:00 to Monday 09:00 IST) and the market-hours rule covers weekly runs.
-AUD-B-03  the outside timer now also starts the health check (healthCheck, 11:45 IST Mon-Fri; PROJECT_MASTER section 5).
+AUD-B-03  the outside timer now also starts the health check (healthCheck, 11:45 IST Mon-Fri; script in .github/scripts/outside_timer.gs since OH-2).
 Fixtures only: no network, no git. Holidays come from the frozen copy (AUD-B-01), never invented."""
 from __future__ import annotations
 
@@ -359,8 +359,9 @@ def test_health_cli_uses_the_mcp_evidence(tmp_path, monkeypatch, hol_2026_missin
 
 
 # ---------------------------------------------------------------- AUD-B-03: the timer starts the health check
-def _section5() -> str:
-    return (REPO / "PROJECT_MASTER.md").read_text(encoding="utf-8")
+def _timer() -> str:
+    """G108 (OH-2): the outside timer is the real file .github/scripts/outside_timer.gs (no longer PROJECT_MASTER)."""
+    return (REPO / ".github" / "scripts" / "outside_timer.gs").read_text(encoding="utf-8")
 
 
 def test_health_check_can_be_dispatched_and_keeps_its_github_catch_all():
@@ -370,14 +371,14 @@ def test_health_check_can_be_dispatched_and_keeps_its_github_catch_all():
 
 
 def test_apps_script_dispatches_the_health_check_on_weekdays():
-    text = _section5()
+    text = _timer()
     m = re.search(r"^function healthCheck\(\) \{(.*)\}$", text, re.M)
-    assert m, "healthCheck() missing from the Apps Script in PROJECT_MASTER section 5"
+    assert m, "healthCheck() missing from .github/scripts/outside_timer.gs"
     body = m.group(1)
-    assert "health_check.yml" in body and "isWeekday" in body
+    assert "health_check.yml" in body and "isWeekday" in body and "trigger: 'timer'" in body
     inst = re.search(r"function install\(\)\s*\{(.*?)\n\}", text, re.S).group(1)
     assert "'healthCheck'" in inst and "atHour(11)" in inst and "nearMinute(45)" in inst
-    assert "5 triggers" in text or "five triggers" in text
+    assert "7 triggers" in text
 
 
 # ---------------------------------------------------------------- B2-2: G087 / G088 / G096 (health check fails closed)

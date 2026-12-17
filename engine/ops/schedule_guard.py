@@ -77,7 +77,7 @@ DAILY_CRONS = {CRON_MORNING_BACKUP: "morning", CRON_WEEKLY: "weekly"}
 CRON_MD_MAIN = "57 13 * * 1-5"         # 19:27 IST Mon-Fri (timer 19:05)
 CRON_MD_BACKUP = "57 16 * * 1-5"       # 22:27 IST Mon-Fri (timer 22:05)
 MD_CRONS = (CRON_MD_MAIN, CRON_MD_BACKUP)
-# The outside timer's slots (IST, D41); the Apps Script text in PROJECT_MASTER section 5 uses the same times.
+# The outside timer's slots (IST, D41); .github/scripts/outside_timer.gs (OH-2, G108) uses the same times.
 TIMER_SLOTS = {"market_data.yml": [("Mon-Fri", "19:05"), ("Mon-Fri", "22:05")],
                "daily_run.yml": [("Mon-Fri", "10:45", "morning"), ("Sat", "09:05", "weekly")]}
 # workflow_dispatch input `trigger` (daily_run.yml: all four; market_data.yml: manual | timer)
