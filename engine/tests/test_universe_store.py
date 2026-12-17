@@ -878,6 +878,8 @@ def test_pc_backfill_never_fills_dates_before_the_corporate_action_check_range(t
     store.save_json(st / "manifest.json", m)
     assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
     assert "BEFORE_CA_RANGE 2024-07-03" in capsys.readouterr().out
+    # review M-4: plan never lists a date apply would refuse (no wasted download)
+    assert pc_backfill.plan(st)["dates"] == []                        # 07-09 / 07-10 filled, the rest before range
     assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == ["2024-07-03", "2024-07-04", "2024-07-05",
                                                                         "2024-07-08"]
 
@@ -904,3 +906,32 @@ def test_pc_backfill_bars_survive_a_later_full_refetch(tmp_path):
         assert dates[d.isoformat()]["series"] == "EQ" and dates[d.isoformat()]["close"] == px("Z", d)
     assert z["series_unresolved_dates"] == []
     assert z["pc_backfill"]["dates"] == [d.isoformat() for d in PC_LOST]
+
+
+def test_pc_backfill_refuses_a_symbol_whose_raw_file_disagrees_with_the_manifest(tmp_path, capsys):
+    """Review M-2: a crash between moving the files and saving the manifest leaves raw files newer than the manifest.
+    apply then refuses that symbol (RAW_SHA_MISMATCH: re-clone market-data and run again) instead of silently finding
+    nothing to do; it also names, per symbol, wanted dates that no file held (a missing download)."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    m = manifest(st)
+    m["symbols"]["Z"]["raw_sha256"] = "0" * 64
+    store.save_json(st / "manifest.json", m)
+    files = _bhav_files(tmp_path / "bhav")
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files), "--dry-run"]) == 6
+    assert "RAW_SHA_MISMATCH" in capsys.readouterr().out
+    st2 = tmp_path / "store2"
+    backfill.run(st2, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    (files / "BhavCopy_NSE_CM_0_0_0_20240710_F_0000.csv").unlink()
+    assert pc_backfill.main(["apply", "--store", str(st2), "--files", str(files), "--dry-run"]) == 0
+    assert "NOT_IN_FILES 1 date(s) 2024-07-10..2024-07-10" in capsys.readouterr().out
+
+
+def test_legacy_month_names_parse_without_the_locale():
+    """Review M-4: the legacy TIMESTAMP month (JUL) is read with a fixed English table, not strptime's %b (locale)."""
+    from universe import pc_backfill
+    assert pc_backfill.legacy_date("05-JUL-2024") == "2024-07-05"
+    assert pc_backfill.legacy_date("31-dec-2021") == "2021-12-31"
+    with pytest.raises(ValueError):
+        pc_backfill.legacy_date("05-JUI-2024")

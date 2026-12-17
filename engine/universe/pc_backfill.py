@@ -53,6 +53,7 @@ import argparse
 import copy
 import csv
 import datetime as dt
+import gzip
 import io
 import shutil
 import sys
@@ -84,7 +85,7 @@ FORMATS = {
     "LEGACY_CM_BHAVCOPY": {
         "header": ["SYMBOL", "SERIES", "OPEN", "HIGH", "LOW", "CLOSE", "LAST", "PREVCLOSE", "TOTTRDQTY", "TOTTRDVAL",
                    "TIMESTAMP", "TOTALTRADES", "ISIN"],
-        "symbol": "SYMBOL", "series": "SERIES", "date": "TIMESTAMP", "date_format": "%d-%b-%Y",
+        "symbol": "SYMBOL", "series": "SERIES", "date": "TIMESTAMP", "date_format": "DD-MON-YYYY",
         "map": {"open": "OPEN", "high": "HIGH", "low": "LOW", "close": "CLOSE", "prev_close": "PREVCLOSE",
                 "volume": "TOTTRDQTY", "traded_value": "TOTTRDVAL"}},
     "UDIFF_CM_BHAVCOPY": {
@@ -93,11 +94,28 @@ FORMATS = {
                    "ClsPric", "LastPric", "PrvsClsgPric", "UndrlygPric", "SttlmPric", "OpnIntrst", "ChngInOpnIntrst",
                    "TtlTradgVol", "TtlTrfVal", "TtlNbOfTxsExctd", "SsnId", "NewBrdLotQty", "Rmks", "Rsvd1", "Rsvd2",
                    "Rsvd3", "Rsvd4"],
-        "symbol": "TckrSymb", "series": "SctySrs", "date": "TradDt", "date_format": "%Y-%m-%d",
+        "symbol": "TckrSymb", "series": "SctySrs", "date": "TradDt", "date_format": "YYYY-MM-DD",
         "map": {"open": "OpnPric", "high": "HghPric", "low": "LwPric", "close": "ClsPric", "prev_close": "PrvsClsgPric",
                 "volume": "TtlTradgVol", "traded_value": "TtlTrfVal"}},
 }
 IDENTITY = {c: c for c in store.RAW_COLUMNS}
+MONTHS = {m: i for i, m in enumerate(("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV",
+                                      "DEC"), start=1)}
+
+
+def legacy_date(text: str) -> str:
+    """'05-JUL-2024' -> '2024-07-05' with a fixed English month table (strptime's %b follows the PC's locale)."""
+    d, m, y = text.strip().split("-")
+    if m.upper() not in MONTHS:
+        raise ValueError(f"month {m!r}")
+    return dt.date(int(y), MONTHS[m.upper()], int(d)).isoformat()
+
+
+def _parse_date(text: str, fmt: str) -> str:
+    try:
+        return legacy_date(text) if fmt == "DD-MON-YYYY" else dt.date.fromisoformat(text.strip()).isoformat()
+    except (ValueError, KeyError):
+        raise ValueError(text) from None
 
 
 class BhavcopyError(Exception):
@@ -135,7 +153,7 @@ def parse_text(text: str, name: str) -> dict:
         if not sym:
             continue
         try:
-            d = dt.datetime.strptime(get(spec["date"]), spec["date_format"]).date().isoformat()
+            d = _parse_date(get(spec["date"]), spec["date_format"])
         except ValueError:
             raise BhavcopyError(f"{name} line {n}: date {get(spec['date'])!r} is not {spec['date_format']}") from None
         dates.add(d)
@@ -235,11 +253,14 @@ def wanted_dates(st: Path, sym: str, e: dict, cal: list[str]) -> list[str]:
     """Dates of one symbol the store cannot fill from NSE's MCP: series collisions (unresolved or pending) and
     sessions the data proves were traded but have no bar (store.prev_close_gaps 'missing')."""
     raw = store.read_bars(store.raw_path(st, sym))
+    if not raw:
+        return []
     have = {b["date"] for b in raw}
     want = set(e.get("series_unresolved_dates") or []) | set(e.get("series_repair_pending") or [])
-    if raw:
-        want |= set(store.prev_close_gaps(raw, cal)["missing"])
-    return sorted(d for d in want if d not in have)
+    want |= set(store.prev_close_gaps(raw, cal)["missing"])
+    # review M-4: only dates apply can fill (inside the corporate-action range, not after the last stored date)
+    lo = (e.get("corporate_actions") or {}).get("checked_from") or raw[0]["date"]
+    return sorted(d for d in want if d not in have and lo <= d <= raw[-1]["date"])
 
 
 def plan(st: Path) -> dict:
@@ -297,6 +318,12 @@ def backfill_symbol(st: Path, stage: Path, man: dict, sym: str, days: dict[str, 
     if not old:
         res["notes"].append("no stored bars")
         return res
+    # review M-2: raw file newer than the manifest (e.g. a crash between moving files and saving the manifest)
+    if e.get("raw_sha256") and store.sha256(gzip.decompress(store.raw_path(st, sym).read_bytes())) != e["raw_sha256"]:
+        res["problems"].append("RAW_SHA_MISMATCH: the raw file does not match manifest raw_sha256 - re-clone "
+                               "market-data and run again")
+        res["status"] = "REFUSED"
+        return res
     sf = e.get("stitched_from") or {}
     bhav = {}
     for d, bars in days.items():
@@ -322,6 +349,10 @@ def backfill_symbol(st: Path, stage: Path, man: dict, sym: str, days: dict[str, 
     if res["problems"]:
         res["status"] = "REFUSED"
         return res
+    missing = [d for d in wanted_dates(st, sym, e, cal) if d not in bhav]
+    if missing:
+        res["notes"].append(f"NOT_IN_FILES {len(missing)} date(s) {missing[0]}..{missing[-1]} (no file held this symbol "
+                            "on them: a missing download or another symbol name)")
     if not new:
         return res
     merged = sorted(old + list(new.values()), key=lambda b: b["date"])
