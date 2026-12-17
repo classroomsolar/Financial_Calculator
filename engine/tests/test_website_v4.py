@@ -1132,9 +1132,11 @@ def test_ci_runs_the_website_safety_net():
     assert (r"'^(website/|engine/decision/(latest21|todays_list)\.py$|engine/validate_latest_json\.py$|"
             r"\.github/workflows/ci\.yml$)'") in job
     assert job.count("if: steps.changed.outputs.run == 'true'") == 5
-    uses = {u.split("@")[0] + "@" + c for u, c in re.findall(r"uses: (\S+@[0-9a-f]{40}) # (\S+)", CI_YML)}   # OH-1: pinned by SHA, tag as comment
-    # G116 (B2-1): job record uploads two small artifacts with the v4 upload action already used by benchmarks_weekly.yml
-    assert uses == {"actions/checkout@v7", "actions/setup-python@v7", "actions/upload-artifact@v4"} and len(re.findall(r"uses: ", CI_YML)) == len(re.findall(r"uses: \S+@[0-9a-f]{40} # ", CI_YML)), "no new third-party action"
+    # OH-1: pinned by SHA, tag as comment. Q1 audit I3 (17 Dec 2026): compare action NAMES only, so a Dependabot
+    # version bump (#145) is not red by design; test_workflows_pinned checks every pin's SHA + tag shape.
+    uses = {u.split("@")[0] for u in re.findall(r"uses: (\S+@[0-9a-f]{40}) # v\d\S*", CI_YML)}
+    # G116 (B2-1): job record uploads two small artifacts with the upload action already used by benchmarks_weekly.yml
+    assert uses == {"actions/checkout", "actions/setup-python", "actions/upload-artifact"} and len(re.findall(r"uses: ", CI_YML)) == len(re.findall(r"uses: \S+@[0-9a-f]{40} # v\d", CI_YML)), "no new third-party action"
     assert "contents: read" in job and "secrets." not in job
     # the browser check: rendered numbers, scenarios, and every vector group inside the page
     assert "def expected_sample_tiles()" in PW_CHECK and "rendered numbers: My Portfolio tiles" in PW_CHECK
