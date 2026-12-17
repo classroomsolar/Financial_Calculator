@@ -231,6 +231,8 @@ jobs:
         if: needs.gate.outputs.simulate == 'true'
         run: |
           echo "::error::PF-1 rehearsal: planted failure on purpose (simulate_failure, manual, attempt 1); nothing was written"
+          # M7: the log-publish step cannot run (no checkout), so leave a one-line record in the run summary
+          echo "PF-1 planted failure: run ${{ github.run_id }} (attempt ${{ github.run_attempt }}), nothing written" >> "$GITHUB_STEP_SUMMARY"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: checkout

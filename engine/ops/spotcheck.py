@@ -104,13 +104,13 @@ def validate(rec) -> None:
     if rec["schema"] != SCHEMA:
         raise SpotcheckError(f"schema must be {SCHEMA!r}")
     date = rec["date"]
-    if not isinstance(date, str) or not DATE_RE.match(date):
+    if not isinstance(date, str) or not DATE_RE.fullmatch(date):
         raise SpotcheckError(f"date {date!r} must be YYYY-MM-DD")
     try:
         dt.date.fromisoformat(date)
     except ValueError:
         raise SpotcheckError(f"date {date!r} is not a calendar date") from None
-    if not isinstance(rec["checked_by"], str) or not TOKEN_RE.match(rec["checked_by"]):
+    if not isinstance(rec["checked_by"], str) or not TOKEN_RE.fullmatch(rec["checked_by"]):
         raise SpotcheckError("checked_by must be a short token (letters, digits, . _ -; at most 40), not text")
     _check_time(date, rec["checked_at_ist"])
     if not isinstance(rec["z1"], bool):

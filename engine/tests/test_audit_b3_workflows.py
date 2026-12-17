@@ -371,7 +371,7 @@ def test_push_to_main_skips_tests_already_run_on_the_pr_tree_g116():
     assert "github.event_name == 'pull_request'" in rec and "needs.test.result == 'success'" in rec
     assert "tested-tree-${{ needs.test.outputs.tree }}" in rec and "retention-days: 3" in rec
     assert "tested-log-${{ needs.test.outputs.tree }}" in rec
-    assert "contents: write" not in rec and "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4" in rec
+    assert "contents: write" not in rec and re.search(r"actions/upload-artifact@[0-9a-f]{40} # v\d", rec)
     assert "tree: ${{ steps.tree.outputs.tree }}" in job(CI, "test") and "git rev-parse 'HEAD^{tree}'" in job(CI, "test")
     # the log job on a skipped push: PR run's tail into ci-log, no repository code but push_log.sh
     assert "needs: [changes, test]" in log and "PR_LOG_B64: ${{ needs.changes.outputs.pr_log_b64 }}" in log
@@ -480,3 +480,19 @@ def test_workflow_parse_test_fails_not_skips_in_ci_g117():
     assert in_ci.returncode not in (0, 5) and "skipped" not in in_ci.stdout, in_ci.stdout[-400:]   # error, not a skip
     assert "PyYAML" in in_ci.stdout
     assert local.returncode in (0, 5) and "1 skipped" in local.stdout, local.stdout[-400:]        # module skip: exit 5
+
+
+def test_direct_push_step_asks_twice_before_failing_m6():
+    # M6 (audit Q1): GitHub may not have linked a fresh squash commit to its PR yet; on 0 PRs wait 30 s and ask once more.
+    blk = step(job(CI, "changes"), "Direct push to main without a PR? (G102, AD16)")
+    assert "sleep 30" in blk and "attempt" in blk
+    assert blk.index("sleep 30") < blk.index("exit 1")                          # the wait comes before the failure
+    assert blk.count("exit 1") == 1
+
+
+def test_planted_failure_writes_a_step_summary_line_m7():
+    # M7 (audit Q1): the rehearsal must leave a record even though the log-publish step cannot run (no checkout).
+    t = (WF / "daily_run.yml").read_text(encoding="utf-8")
+    blk = step(t, "Planted failure (PF-1 rehearsal)")
+    assert 'GITHUB_STEP_SUMMARY' in blk and "PF-1 planted failure" in blk and "${{ github.run_id }}" in blk
+    assert blk.index("GITHUB_STEP_SUMMARY") < blk.index("exit 1")

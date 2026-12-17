@@ -131,3 +131,18 @@ def test_cli_prints_json_and_refuses(capsys, tmp_path):
     bad = tmp_path / "bad.json"; bad.write_text(json.dumps({"schema": "spotcheck 1", "note": "x"}))
     assert sc.main(["check", str(bad)]) == 2
     assert sc.main(["check", str(tmp_path / "missing.json")]) == 2
+
+
+def test_checked_by_with_newline_is_refused():
+    # M8 (audit Q1): "$" matched before a trailing newline, so "claude-session\n" was accepted.
+    r = rec(z1=True)
+    r["checked_by"] = "claude-session\n"
+    with pytest.raises(sc.SpotcheckError):
+        sc.validate(r)
+
+
+def test_date_with_newline_is_refused_by_the_pattern():
+    r = rec(z1=True)
+    r["date"] = "2026-12-24\n"
+    with pytest.raises(sc.SpotcheckError, match="YYYY-MM-DD"):
+        sc.validate(r)
