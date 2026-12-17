@@ -80,6 +80,11 @@ on:
         type: choice
         options: ["1", "2"]
         default: "1"
+      simulate_failure:
+        description: "PF-1 rehearsal ONLY (Jay, about 09:20, mode morning): fail the first step on purpose, before any write, to prove the banner and the +5 min retry. Honoured only for trigger manual + attempt 1; ignored (logged) for timer, reader, schedule and retry"
+        required: false
+        type: boolean
+        default: false
 # Least privilege (audit 9 Dec 2026, OPS-20): the workflow default is read-only; job `gate` only reads (the store
 # head and this workflow's earlier runs); only job `run` may write (latest.json on main, the data and log branches).
 permissions:
@@ -105,6 +110,7 @@ jobs:
       reason: ${{ steps.gate.outputs.reason }}
       trigger: ${{ steps.gate.outputs.trigger }}
       attempt: ${{ steps.gate.outputs.attempt }}
+      simulate: ${{ steps.gate.outputs.simulate }}
       publish_latest: ${{ steps.gate.outputs.publish_latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -121,6 +127,7 @@ jobs:
           INPUT_MODE: ${{ inputs.mode }}
           TRIGGER: ${{ inputs.trigger }}
           ATTEMPT: ${{ inputs.attempt }}
+          SIMULATE: ${{ inputs.simulate_failure }}
         run: |
           RUNS=""; COMMIT_TIME=""
           NEED=$(python engine/ops/schedule_guard.py needs-evidence --workflow daily --event "$EVENT" --schedule "$SCHED" \
@@ -144,7 +151,7 @@ jobs:
             fi
           fi
           python engine/ops/schedule_guard.py daily-gate --event "$EVENT" --schedule "$SCHED" --input-mode "$INPUT_MODE" \
-            --trigger "$TRIGGER" --attempt "${ATTEMPT:-1}" \
+            --trigger "$TRIGGER" --attempt "${ATTEMPT:-1}" --simulate-failure "$SIMULATE" \
             --run-id "$GITHUB_RUN_ID" ${RUNS:+--runs "$RUNS"} --store-commit-time "$COMMIT_TIME" \
             $( [ -s /tmp/md_log.txt ] && echo --store-log /tmp/md_log.txt ) > /tmp/gate.txt
           cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
@@ -215,6 +222,16 @@ jobs:
         engine/tests/test_decision_latest21.py engine/tests/test_scoring_costs_tax.py
         engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py engine/tests/test_news_feeds.py
     steps:
+      # PF-1 (G091): the rehearsal's planted failure. FIRST step, before any checkout or write (no push, no latest.json
+      # change). The gate honours the input only for trigger manual + attempt 1 + mode morning and logs a refusal for
+      # every other trigger (timer, reader, schedule, retry attempt 2). The on-failure job then writes run_status.json
+      # and the one retry (+5 min, attempt 2, no simulate input) builds a real list.
+      - name: Planted failure (PF-1 rehearsal)
+        id: planted
+        if: needs.gate.outputs.simulate == 'true'
+        run: |
+          echo "::error::PF-1 rehearsal: planted failure on purpose (simulate_failure, manual, attempt 1); nothing was written"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: checkout
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -409,6 +426,7 @@ jobs:
         id: failed
         if: failure()
         env:
+          O_SIMULATE: ${{ steps.planted.outcome }}
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_PYTHON: ${{ steps.python.outcome }}
           O_MODE: ${{ steps.mode.outcome }}
@@ -420,7 +438,7 @@ jobs:
           O_COMMIT: ${{ steps.commit.outcome }}
         run: |
           step="unknown step (see the run log)"
-          for pair in "O_CHECKOUT:Check out the code" "O_PYTHON:Set up Python" "O_MODE:Mode" \
+          for pair in "O_SIMULATE:Planted failure (PF-1 rehearsal)" "O_CHECKOUT:Check out the code" "O_PYTHON:Set up Python" "O_MODE:Mode" \
                       "O_SMOKE:Smoke tests and offline dry run" "O_BRANCHES:Check out data branches" \
                       "O_BUILD:Build latest.json (real sources, schema 2.1)" "O_VALIDATE:Validate again before commit" \
                       "O_LEDGER:Push paper ledger" "O_COMMIT:Commit latest.json only"; do
