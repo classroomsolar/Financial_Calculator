@@ -450,6 +450,31 @@ def test_timer_slots_not_checked_without_the_api(tmp_path, monkeypatch, capsys):
     assert runs is None and "OSError" in why
 
 
+def test_collect_timer_runs_pages_until_older_than_the_window():
+    """Q1b audit M9: more than 100 workflow_dispatch runs in the window must not drop the older ones."""
+    page1 = [{"id": i} for i in range(100)]
+    page2 = [{"id": 100 + i} for i in range(7)]
+    calls = []
+
+    def fetch(path):
+        calls.append(path)
+        return {"workflow_runs": page1 if "page=2" not in path else page2}
+    runs, why = H.collect_timer_runs(at(11, 12, 30), "o/r", fetch)
+    assert why is None and len(runs) == 107 and len(calls) == 2 and "page=2" in calls[1]
+
+    def endless(path):
+        calls.append(path)
+        return {"workflow_runs": page1}
+    calls.clear()
+    runs, why = H.collect_timer_runs(at(11, 12, 30), "o/r", endless)
+    assert why is None and len(calls) <= 5          # capped
+
+
+def test_timer_slot_comment_names_the_one_off_not_every_5_minutes():
+    src = (REPO / "engine" / "ops" / "health_report.py").read_text(encoding="utf-8")
+    assert "ticks every 5 minutes" not in src and "10:31" in src.split("TIMER_SLOTS = (")[0][-900:]
+
+
 def test_workflow_passes_slot_trigger_and_timer_slots():
     wf = (REPO / ".github" / "workflows" / "health_check.yml").read_text(encoding="utf-8")
     step = wf.split("- name: Health report")[1]
