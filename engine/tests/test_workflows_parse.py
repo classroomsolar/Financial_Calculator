@@ -82,3 +82,12 @@ def test_every_job_needing_changes_uses_not_cancelled():
     for name, job in users.items():
         cond = str(job["if"])
         assert "!cancelled()" in cond or "always()" in cond, f"job {name}: needs changes but would be skipped when it is red"
+
+
+def test_ci_live_check_validates_with_strict_size_and_the_daily_run_does_not():
+    """Audit Q1B M2: the 5.0 MB ceiling is enforced in CI (live-check validate line); the daily run never uses the
+    flag (an oversize file only warns, it never stops Jay's list)."""
+    ci = (WF / "ci.yml").read_text()
+    lines = [ln for ln in ci.splitlines() if "validate_latest_json.py" in ln and "--require 2.1" in ln and "python " in ln]
+    assert any("--strict-size" in ln for ln in lines), lines
+    assert "--strict-size" not in (WF / "daily_run.yml").read_text()

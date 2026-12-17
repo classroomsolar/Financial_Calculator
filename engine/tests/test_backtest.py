@@ -1271,3 +1271,15 @@ def test_walk_forward_real_engine_never_uses_bars_after_train_end(tmp_path):
     assert len(wf_a["folds"]) >= 2 and g0["train"] == f0["train"]
     assert g0["train_post_tax_cagr"] == f0["train_post_tax_cagr"] and g0["chosen"] == f0["chosen"]
     assert g0["test_return"] != f0["test_return"]
+
+
+def test_backtest_trim_has_the_same_sub_one_share_guard_as_live_rules():
+    """Audit Q1B M4: with trim_above == trim_to == 10% a holding at 10.01% would be trimmed by a sliver every session
+    (and pay the fixed DP charge each time). Live (rules.py) holds it as WATCH when the trim is worth less than one
+    share; the backtest now gives no order too. A clearly overweight holding still trims."""
+    st = settings()
+    assert st["trim_to"] == 0.10
+    sliver = _decide({"W": _held(close=1000.0, value=100_100.0)}, _rows({"W": 1}), st)      # 10.01% of 1,000,000
+    assert [o for o in sliver if o["kind"] == "trim"] == []
+    big = _decide({"W": _held(close=1000.0, value=150_000.0)}, _rows({"W": 1}), st)
+    assert len([o for o in big if o["kind"] == "trim"]) == 1

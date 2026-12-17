@@ -208,7 +208,7 @@ def index_lists(tracks: list[str], snap_dir) -> dict:
     for name in dict.fromkeys(t for t in tracks if t):
         row = {"status": "MISSING", "asof": None, "file": None, "source_url": None, "sha256": None, "members": [],
                "weights": None, "note": "names only: the niftyindices constituent list carries no weights",
-               "reason": f"no committed constituent list for {name} (the list fetch is planned with G152 (c), DH-5)"}
+               "reason": f"no committed constituent list for {name} (the constituent list is not loaded: no allowed fetch is built yet, nothing is guessed)"}
         hit = next((v for v in ((man or {}).get("lists") or {}).values()
                     if isinstance(v, dict) and _norm(v.get("index")) == _norm(name)), None)
         if hit is not None:

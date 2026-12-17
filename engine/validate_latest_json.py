@@ -103,9 +103,9 @@ MAX_SUMMARY_WORDS = 60
 # on every watchlist row). Any string holding an absolute path of a runner, a temp folder or a user's home fails; the
 # look-behind keeps 'https://host/home/x', 'and/home/' and 'http://' out. Windows drive letters count too.
 ABSOLUTE_PATH = re.compile(
-    r"(?<![\w.~:-])/(?:home|tmp|Users|root|github/workspace|var/folders)/|(?<!\w)[A-Za-z]:(?:\\|/(?!/))")
+    r"(?<![\w.~:=?&-])/(?:home|tmp|Users|root|github/workspace|var/folders)/|(?<!\w)[A-Za-z]:(?:\\|/(?!/))")
 _RUNNER_CHECKOUT = re.compile(r"/home/runner/work/[^/\s]+/[^/\s]+/")
-_ABS_TOKEN = re.compile(r"(?<![\w.~:-])/(?:home|tmp|Users|root|github/workspace|var/folders)/[^\s)\]\"',;]*"
+_ABS_TOKEN = re.compile(r"(?<![\w.~:=?&-])/(?:home|tmp|Users|root|github/workspace|var/folders)/[^\s)\]\"',;]*"
                         r"|(?<!\w)[A-Za-z]:(?:\\|/(?!/))[^\s)\]\"',;]*")
 
 # OH-4 A (size budget, numbers in the contract's x-size-budget; see its description for how they were chosen).

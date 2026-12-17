@@ -1508,3 +1508,15 @@ def test_a_malformed_published_tick_table_is_dropped_alone_and_the_row_ticks_sta
     assert "nse_tick_size" not in doc["tax_constants"]["values"]
     assert {r["symbol"]: r["nse_tick"] for r in doc["todays_list"]["buy"]} == ticks
     assert V.validate(doc, "2.1") == []
+
+
+def test_trim_below_one_share_is_a_price_rule_not_applied_across_a_demerger():
+    """Audit Q1B M5: Python mirror of wealth_core.js PRICE_RULE_CODES (it has TRIM_BELOW_ONE_SHARE). Across an
+    unadjusted demerger the 'trim is less than one share' WATCH D22d row is not shown, only the DEMERGER_CHECK."""
+    assert "TRIM_BELOW_ONE_SHARE" in tl.PRICE_RULE_CODES
+    alerts = [{"code": "DEMERGER_CHECK", "rule": "DATA", "severity": "WATCH"},
+              {"code": "TRIM_BELOW_ONE_SHARE", "rule": "D22d", "severity": "WATCH"}]
+    r = tl.holding_verdict(alerts)
+    assert (r["verdict"], r["rules"], r["basis"]) == ("WATCH", ["DATA"], ["DEMERGER_CHECK"])
+    plain = tl.holding_verdict([alerts[1]])
+    assert plain["verdict"] == "WATCH" and plain["rules"] == ["D22d"]
