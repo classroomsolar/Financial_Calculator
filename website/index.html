@@ -206,6 +206,18 @@
             <div id="taxOut"></div>
           </div>
         </div>
+        <div class="card flat" id="mfReviewCard">
+          <div class="section-title pad"><h2><span data-term="mf_review">MF review</span></h2><span id="mfReviewBadge"></span><span class="badge private">PRIVATE</span></div>
+          <p class="sub pad">Your mutual-fund rows from holdings.csv: category, 1-year tracking difference, rolling 3- and 5-year returns, falls vs Nifty 50 and overlap. Optional: a fund's monthly portfolio file (CSV) - read in this browser only, never sent anywhere.</p>
+          <div class="filegrid pad">
+            <label class="field"><span data-term="mf_portfolio_file">Fund for the portfolio file</span>
+              <select class="input" id="mfPortfolioFund" data-term="mf_portfolio_file"></select></label>
+            <label class="field"><span data-term="mf_portfolio_file">Fund portfolio file (CSV)</span>
+              <input type="file" id="mfPortfolioFile" accept=".csv,text/csv" data-term="mf_portfolio_file"></label>
+          </div>
+          <div id="mfReviewStatus" class="loadstatus" aria-live="polite"></div>
+          <div id="mfReviewOut"></div>
+        </div>
 
         <h2 class="lens">Tools (kept from v3)</h2>
         <div class="twocol">

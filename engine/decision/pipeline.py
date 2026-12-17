@@ -777,9 +777,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 9. assemble ----------
     navs, nav_status = bl.fetch_navs(list(mf_codes), get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
+    mf_doc = None
     if benchmarks_dir is not None and any(n.get("tracks") for n in navs):
         # G071: the weekly 1-year tracking difference (benchmarks-weekly -> engine/config/benchmarks/mf_tracking.json)
-        mf_tracking.attach(navs, mf_tracking.load(Path(benchmarks_dir) / mf_tracking.FILE), today=now.date())
+        mf_doc = mf_tracking.load(Path(benchmarks_dir) / mf_tracking.FILE)
+        mf_tracking.attach(navs, mf_doc, today=now.date())
     if synthetic:
         for n in navs:
             n["source"] = "SYNTHETIC_TEST_ONLY " + n["source"]
@@ -887,6 +889,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         doc["synthetic"] = True
     _sw2_blocks(doc, ps=ps, symbols=sorted(set(closes_by) | history_syms), asof=asof, status=status,
                 evidence_file=evidence_file, notes=notes)
+    _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes)
 
     # ---------- 10. news sections + Today's list (additive 2.1; W7 / W9; never stops the run) ----------
     _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
@@ -931,6 +934,28 @@ def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
     except Exception as e:                           # noqa: BLE001 - fail closed: NOT_MET
         doc["switch_on"] = latest21.switch_on_failed(asof, e)
         notes.append("SWITCH_ON_FAILED: " + doc["switch_on"]["reason"])
+
+
+def _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes):
+    """RN-5 (G155 S12, G071 page, G132 overlap (a)): the optional display block `mf_review` - the weekly fund check
+    of the published index funds and the committed constituent lists. Only when the run has a benchmarks folder and
+    a NAV row with `tracks`. Never stops the list: a fault leaves the block out, sources.mf_review failed."""
+    if benchmarks_dir is None or not any(n.get("tracks") for n in navs):
+        return
+    try:
+        block = mf_tracking.review_block(navs, mf_doc, today=now.date(), snap_dir=quality_lists.latest_snapshot_dir())
+        size = latest21.compact_size(block)
+        if size > mf_tracking.REVIEW_MAX_BYTES:
+            raise ValueError(f"block is {size} bytes, over the cap {mf_tracking.REVIEW_MAX_BYTES}")
+        doc["mf_review"] = block
+        status["mf_review"] = {"status": "ok" if block["status"] == "OK" and not block["stale"] else "stale",
+                               "error": block["reason"],
+                               "asof": block["computed_on"], "funds": len(block["funds"]), "bytes": size}
+    except Exception as e:                           # noqa: BLE001 - a display block must never stop the list
+        doc.pop("mf_review", None)
+        status["mf_review"] = {"status": "failed", "asof": None,
+                               "error": f"mf_review not built ({type(e).__name__}: {str(e)[:160]})"}
+        notes.append("MF_REVIEW_FAILED: " + status["mf_review"]["error"])
 
 
 def _order_data(ps, doc, asof, holidays, costs, status):

@@ -29,6 +29,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from research import fund_check  # noqa: E402
 from sources import mf_nav  # noqa: E402
 
 SCHEMA = "mf-tracking-1"
@@ -37,6 +38,24 @@ YEAR_DAYS = 365
 MAX_GAP_DAYS = 7
 STALE_AFTER_DAYS = 14          # a weekly file older than two weeks is shown as stale
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+NIFTY_TRI = "NIFTY 50"
+REVIEW_SCHEMA = "mf-review-1"
+REVIEW_MAX_BYTES = 60000           # judgement: 14 funds x about 1.5 kB + the lists; OH-4 counts it in the size budget
+CORE_INDICES = ("NIFTY200 Momentum 30", "NIFTY200 Quality 30")      # D66: the real-money index-fund core
+REVIEW_RULES = {
+    "rolling": "Rolling N-year return: for every NAV date with a start N calendar years earlier (the newest NAV on or "
+               "before it, at most 7 days before), (NAV end / NAV start) ^ (365 / days) - 1. Min, median, max over "
+               "all such windows; compared with the fund's own index TRI on the same two dates. A fund younger than "
+               "N years shows no fund number - only its index's own windows, labelled as the index.",
+    "fall_capture": "Each fall of the Nifty 50 TRI of 10% or more from its high since the fund's first NAV (peak -> "
+                    "lowest close before it closes at the peak again): Nifty's fall, the fund's NAV change over the "
+                    "same dates and capture = fund fall / Nifty fall x 100.",
+    "overlap": "Index funds: the niftyindices constituent list of the index (names only, no weights). Any fund: "
+               "the portfolio file you load in your browser (never sent anywhere). An active fund with no file: "
+               "no allowed source, no overlap shown.",
+    "guidance": "CORE_HOLD = an index fund on the D66 core (NIFTY200 Momentum 30 / Quality 30); REVIEW = anything "
+                "else, with its reasons. No reduce / stop rule is decided yet: never shown as an instruction.",
+}
 SOURCE = "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)"
 
 
@@ -112,6 +131,7 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
     today = now.date().isoformat()
     prev = (previous or {}).get("funds") or {}
     funds = {}
+    bench = _joined_tri(bench_dir)
     for w in watch:
         if not w.get("tracks"):
             continue
@@ -134,6 +154,10 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
         if not ok:
             funds[code] = {**base, "status": "NAME_MISMATCH", "pct": None, "reason": f"MFapi {why}"[:160]}
             continue
+        try:                                                              # RN-5 (G155): the same history call
+            base["fund_check"] = fund_check_of(rows, w["tracks"], bench)
+        except Exception as e:                       # noqa: BLE001 - the tracking difference must still be written
+            base["note"] = f"fund check not worked out ({type(e).__name__}: {e})"[:160]
         if tri is None:
             funds[code] = {**base, "status": "NO_TRI", "pct": None, "reason": info.get("error")}
             continue
@@ -144,6 +168,61 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
     return {"schema": SCHEMA, "computed_at_ist": now.isoformat(timespec="seconds"), "source": SOURCE,
             "rule": "fund NAV return - index TRI return, same two dates, about one year apart (percentage points)",
             "funds": funds}
+
+
+def _joined_tri(bench_dir) -> dict:
+    """RN-5: {INDEX NAME (upper): {date: TRI}} - the 5-year file joined with its long-history file
+    (algo.data.load_benchmark_dir: sha256-checked, overlaps must agree). {} on any fault (then every fund check
+    says NO_DATA for the index part, never a guess)."""
+    try:
+        from algo import data as algo_data
+        tri = algo_data.load_benchmark_dir(bench_dir).get("TRI") or {}
+        return {k: v.get("points") or {} for k, v in tri.items()}
+    except Exception:                              # noqa: BLE001 - the tracking difference must still run
+        return {}
+
+
+def fund_check_of(rows: list[dict], tracks: str, bench: dict) -> dict:
+    """RN-5 (G155, S12): rolling 3- / 5-year returns vs the fund's own index TRI and the fall capture vs the
+    Nifty 50 TRI, from the MFapi rows [{date, nav}] already fetched (definitions: engine/research/fund_check.py)."""
+    navs = {r["date"]: r["nav"] for r in rows if r.get("date") and r.get("nav")}
+    idx = bench.get(str(tracks).upper()) or None
+    nifty = bench.get(NIFTY_TRI) or {}
+    out = {"rolling_3y": fund_check.rolling_returns(navs, 3, idx), "rolling_5y": fund_check.rolling_returns(navs, 5, idx),
+           "fall_capture": fund_check.fall_capture(navs, nifty, idx)}
+    if idx is None:
+        out["note"] = f"no usable TRI file for {tracks}: the index comparison is missing"
+    return out
+
+
+def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir) -> dict:
+    """RN-5: latest.json `mf_review` (optional, display only): the weekly fund check of every PUBLISHED mf_navs row
+    with `tracks`, the constituent lists for overlap (a) and the rule texts. The weekly file missing -> status
+    NOT_COMPUTED, no fund numbers (the lists are still given)."""
+    tracked = [n for n in navs if n.get("tracks")]
+    funds_doc = (doc or {}).get("funds") or {}
+    funds, computed = {}, []
+    for n in tracked:
+        f = funds_doc.get(str(n.get("scheme_code")))
+        if isinstance(f, dict) and isinstance(f.get("fund_check"), dict):
+            funds[str(n["scheme_code"])] = {"tracks": n["tracks"], "computed_on": f.get("computed_on"),
+                                            **f["fund_check"]}
+            computed.append(f.get("computed_on"))
+    on = max((c for c in computed if c), default=None)
+    try:
+        stale = on is None or (today - dt.date.fromisoformat(on)).days > STALE_AFTER_DAYS
+    except ValueError:
+        stale = True
+    reason = None
+    if doc is None:
+        reason = "no weekly tracking file yet (benchmarks-weekly, Saturdays)"
+    elif not funds:
+        reason = "the weekly tracking file has no fund check yet (the first benchmarks-weekly after RN-5)"
+    return {"schema": REVIEW_SCHEMA, "status": "OK" if funds else "NOT_COMPUTED", "computed_on": on,
+            "stale": stale, "reason": reason, "source": SOURCE, "core_indices": list(CORE_INDICES),
+            "core_basis": "D66 (11 Dec 2026): real money = a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund core",
+            "rules": dict(REVIEW_RULES), "funds": funds,
+            "index_lists": fund_check.index_lists([n["tracks"] for n in tracked], snap_dir)}
 
 
 def load(path) -> dict | None:

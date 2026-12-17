@@ -432,16 +432,64 @@ NSE_TICK_SIZE = obj({
     "applies the band of the stock's close on the previous month's last trading day (value.basis), not the current "
     "price: each BUY row's own tick is todays_list.buy[].nse_tick. Absent when the costs file has no entry.")
 
+# RN-5 (G155 S12, G071 page, G132 overlap (a)): the MF review block (engine/sources/mf_tracking.py review_block)
+MF_ROLLING = obj({
+    "status": {"type": "string", "description": "OK, NEW_FUND_LT_3Y / NEW_FUND_LT_5Y (fund younger than the window: no "
+                                                "fund number) or NO_DATA"},
+    "years": {"type": "integer", "enum": [3, 5]}, "windows": {"type": "integer"}, "first_end": DATE_N,
+    "last_end": DATE_N, "min_pct": NUM_N, "median_pct": NUM_N, "max_pct": NUM_N, "compared": {"type": "integer"},
+    "beat_index_share_pct": NUM_N, "median_diff_pct": NUM_N,
+    "index": {"type": ["object", "null"], "description": "same_windows true: the fund's own index TRI over the same "
+              "windows; false: the index's own windows, labelled as the index, never the fund (young fund)"}},
+    ["status", "years", "windows", "min_pct", "median_pct", "max_pct"])
+MF_FALL = obj({
+    "status": {"type": "string", "enum": ["OK", "NO_FALL", "NO_DATA"]}, "min_fall_pct": {"type": "number"},
+    "since": DATE_N, "to": DATE_N, "episodes_total": {"type": "integer"},
+    "episodes": arr(obj({"peak": DATE, "trough": DATE, "recovered": DATE_N, "ongoing": BOOL,
+                         "nifty_fall_pct": {"type": "number"}, "fund_fall_pct": NUM_N, "index_fall_pct": NUM_N,
+                         "capture_pct": NUM_N, "note": STR_N},
+                        ["peak", "trough", "recovered", "ongoing", "nifty_fall_pct", "fund_fall_pct", "capture_pct"]),
+                    maxItems=12)},
+    ["status", "episodes"])
+MF_LIST = obj({
+    "status": {"type": "string", "enum": ["OK", "MISSING", "FAILED"]}, "asof": DATE_N, "file": STR_N,
+    "source_url": STR_N, "sha256": STR_N,
+    "members": arr(obj({"symbol": STR, "isin": STR}, ["symbol"])),
+    "weights": {"type": "null"}, "note": STR_N, "reason": STR_N},
+    ["status", "members", "reason"])
+MF_REVIEW = obj({
+    "schema": {"const": "mf-review-1"}, "status": {"type": "string", "enum": ["OK", "NOT_COMPUTED"]},
+    "computed_on": DATE_N, "stale": BOOL, "reason": STR_N, "source": STR,
+    "core_indices": arr(STR), "core_basis": STR,
+    "rules": obj({"rolling": STR, "fall_capture": STR, "overlap": STR, "guidance": STR}),
+    "funds": {"type": "object", "description": "scheme_code -> the fund check; only published mf_navs rows with "
+              "tracks (same tracks)", "additionalProperties": obj({
+                  "tracks": STR, "computed_on": DATE_N, "rolling_3y": MF_ROLLING, "rolling_5y": MF_ROLLING,
+                  "fall_capture": MF_FALL, "note": STR_N}, ["tracks", "rolling_3y", "rolling_5y", "fall_capture"])},
+    "index_lists": {"type": "object", "description": "index name -> its niftyindices constituent list (overlap (a))",
+                    "additionalProperties": MF_LIST}},
+    ["schema", "status", "stale", "core_indices", "rules", "funds", "index_lists"],
+    "Optional, additive (RN-5: G155 / Jay's S12, G071 page, G132): the weekly fund check of the published index funds "
+    "(mf_navs rows with tracks) - rolling 3- and 5-year returns vs the fund's own index TRI and each Nifty 50 TRI fall "
+    "of 10% or more vs the fund's fall over the same dates - computed by benchmarks-weekly from the same MFapi.in NAV "
+    "history call as tracking_diff_1y and the committed niftyindices TRI files (engine/research/fund_check.py has the "
+    "exact definitions), plus the niftyindices constituent lists the repo holds for overlap (a) (names only, no "
+    "weights; a list not committed is MISSING with the reason). NOT_COMPUTED (no fund numbers) until the weekly file "
+    "has a fund check. No reduce / stop rule is decided: guidance is CORE_HOLD or REVIEW only. Absent when the run has "
+    "no tracked NAV row or the block failed (pipeline_status.sources.mf_review). Validator cap 60,000 bytes compact "
+    "(mf_tracking.REVIEW_MAX_BYTES). Website: Planner, MF review card.")
+
 REASON_KEY = dict(STR_N, description="Why the section is absent from this file (the website shows it instead of "
                                      "the section; never SAMPLE text).")
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
-            "month_end_closes": MONTH_END_CLOSES}
+            "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
                    "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
                    "regime", "freshness"],
          "Stock detail": ["stock_news", "stock_news_reason"],
-         "Experts & Market": ["experts_themes", "experts_themes_reason"]}
+         "Experts & Market": ["experts_themes", "experts_themes_reason"],
+         "Planner": ["mf_navs", "mf_review"]}
 
 
 def apply(contract: dict) -> dict:

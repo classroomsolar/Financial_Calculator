@@ -419,7 +419,7 @@ def build() -> dict:
         "tax_constants": tax_constants_for(ASOF),
         "watchlist": watch,
         "price_history": {"dates": dates, "closes": closes, "note": "SAMPLE random walks for fictional symbols"},
-        "mf_navs": [],
+        "mf_navs": sample_mf_navs(),
         "news": [],
         "pipeline_status": {"expected_session": ASOF, "market_open": True, "sources": {
             "nse_mcp_prices": {"status": "ok", "error": None, "asof": ASOF},
@@ -692,6 +692,10 @@ def holdings_csv() -> str:
         "STOCK,SMPL_GAMMA,Sample Gamma Ltd (fictional),40,900,2026-10-20",
         "STOCK,SMPL_GAPS,Sample Gaps Ltd (fictional - not in the data),10,500,2026-02-02",
         "MF,120716,UTI Nifty 50 Index Fund - Direct Plan - Growth (SYNTHETIC units),400,150,2025-06-01",
+        # RN-5: two fictional index funds (codes 9999xx are not AMFI codes) for the Planner's MF review card
+        "MF,999901,Sample Momentum Fund (fictional),1000,10,2024-01-15",
+        "MF,999902,Sample Quality Fund (fictional),800,12,2025-02-03",
+        "MF,999903,Sample Active Flexi Cap Fund (fictional - not on the engine list),500,40,2024-07-01",
     ]
     return "\n".join(rows) + "\n"
 
@@ -717,6 +721,61 @@ def profile() -> dict:
     }
 
 
+# RN-5 (G155, G071 page, G132): fictional index funds + the mf_review block, built by the ENGINE'S OWN functions
+# (engine/research/fund_check.py through sources.mf_tracking.review_block) from SAMPLE series - never real numbers.
+SAMPLE_MF = (("999901", "Sample Momentum NIFTY200 Momentum 30 Index Fund - Direct Plan - Growth (fictional)",
+              "NIFTY200 Momentum 30", 12.3456, 0.00052, -0.62),
+             ("999902", "Sample Quality NIFTY200 Quality 30 Index Fund - Direct Plan - Growth (fictional)",
+              "NIFTY200 Quality 30", 13.2100, 0.00045, -0.48))
+
+
+def sample_mf_navs() -> list:
+    return [{"scheme_code": c, "scheme_name": n, "nav": nav, "nav_date": ASOF, "source": "SAMPLE (fictional)",
+             "stale": False, "tracks": tr,
+             "tracking_diff_1y": {"status": "OK", "pct": td, "fund_return_pct": None, "tri_return_pct": None,
+                                  "from": "2025-12-04", "to": ASOF, "tri_file": "SAMPLE", "computed_on": ASOF,
+                                  "stale": False, "reason": None, "note": "SAMPLE (fictional)", "source": "SAMPLE"}}
+            for c, n, tr, nav, _g, td in SAMPLE_MF]
+
+
+def sample_mf_review(doc: dict) -> dict:
+    import hashlib
+    import tempfile
+    from research import fund_check
+    from sources import mf_tracking
+    rnd = random.Random(20261217)
+    d0 = dt.date(2019, 1, 1)
+    days = [(d0 + dt.timedelta(days=i)).isoformat() for i in range((dt.date.fromisoformat(ASOF) - d0).days + 1)]
+    nifty, lvl = {}, 1000.0
+    for i, d in enumerate(days):                          # a SAMPLE walk with two deep falls
+        drift = -0.004 if 400 <= i < 460 or 1300 <= i < 1340 else 0.0006
+        lvl *= 1 + drift + rnd.uniform(-0.004, 0.004)
+        nifty[d] = round(lvl, 2)
+    funds = {}
+    for code, _n, tr, _nav, g, _td in SAMPLE_MF:
+        start = "2021-03-01" if code == "999901" else "2023-06-01"
+        idx = {d: round(v * (1 + g) ** i / 1.0006 ** i, 2) for i, (d, v) in enumerate(nifty.items())}
+        navs = {d: round(v / 100 * 0.99995 ** i, 4) for i, (d, v) in enumerate(idx.items()) if d >= start}
+        funds[code] = {"tracks": tr, "computed_on": ASOF, "status": "OK",
+                       "fund_check": {"rolling_3y": fund_check.rolling_returns(navs, 3, idx),
+                                      "rolling_5y": fund_check.rolling_returns(navs, 5, idx),
+                                      "fall_capture": fund_check.fall_capture(navs, nifty, idx)}}
+    tdoc = {"schema": mf_tracking.SCHEMA, "computed_at_ist": ASOF + "T11:13:00+05:30", "funds": funds}
+    with tempfile.TemporaryDirectory() as tmp:
+        snap = Path(tmp) / ASOF
+        snap.mkdir()
+        data = ("Company Name,Industry,Symbol,Series,ISIN Code\n" + "".join(
+            f"Sample {s[5:].title()} Ltd (fictional),X,{s},EQ,INE{9000 + i:04d}SMP0{i % 10}\n"
+            for i, s in enumerate(["SMPL_ALPHA", "SMPL_BETA", "SMPL_GAMMA", "SMPL_ZETA", "SMPL_BAY"]))).encode()
+        (snap / "q.csv").write_bytes(data)
+        (snap / "manifest.json").write_text(json.dumps({"snapshot_date": ASOF, "lists": {"q": {
+            "index": "NIFTY200 Quality 30", "file": "q.csv", "source_url": "SAMPLE (fictional list)",
+            "sha256": hashlib.sha256(data).hexdigest()}}}), encoding="utf-8")
+        blk = mf_tracking.review_block(doc["mf_navs"], tdoc, today=dt.date.fromisoformat(ASOF), snap_dir=snap)
+    blk["source"] = "SAMPLE (fictional series) - " + blk["source"]
+    return blk
+
+
 def sw2_sections(doc: dict) -> dict:
     """SW-2 (B4-2) blocks, built by the ENGINE'S OWN functions from the sample document: peak_staircase over the
     sample price_history (G073; the sample has no dividend factors), switch_on from a SAMPLE evidence block with no
@@ -736,7 +795,8 @@ def sw2_sections(doc: dict) -> dict:
     lp, _ = live_quotes.live_prices(doc, live_quotes.load_cfg(), GENERATED)
     return {"peak_staircase": latest21.peak_staircase_block(st, ASOF),
             "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp,
-            "month_end_closes": sample_month_end(doc)}         # DH-2b (G146), after the list
+            "month_end_closes": sample_month_end(doc),         # DH-2b (G146), after the list
+            "mf_review": sample_mf_review(doc)}                # RN-5 (G155, G071 page, G132)
 
 
 def main() -> None:

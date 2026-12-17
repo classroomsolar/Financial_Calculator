@@ -302,3 +302,73 @@ def test_weekly_workflow_computes_tracking_after_the_guard_and_never_fails_on_it
     assert ("python engine/sources/mf_tracking.py --watchlist engine/config/mf_watchlist.csv --benchmarks "
             "engine/config/benchmarks --out engine/config/benchmarks/mf_tracking.json") in step
     assert "::warning::" in step and "exit 1" not in step
+
+
+# ---- RN-5 (G155 S12, G071 page, G132): the fund check rides the same weekly MFapi call; latest.json mf_review ----
+def _hist_doc(code, name, days, level):
+    return json.dumps({"meta": {"scheme_code": int(code), "scheme_name": name}, "status": "SUCCESS",
+                       "data": [{"date": dt.date.fromisoformat(d).strftime("%d-%m-%Y"), "nav": f"{level(i):.4f}"}
+                                for i, d in enumerate(days)][::-1]})
+
+
+def _bench2(tmp_path, days):
+    """Two TRI files (Momentum 30 + Nifty 50), SYNTHETIC levels."""
+    files = {}
+    for name, idx, lv in (("nifty200_momentum30_tri.csv", "NIFTY200 MOMENTUM 30", lambda i: 1000.0 * 1.0004 ** i),
+                          ("nifty50_tri.csv", "NIFTY 50", lambda i: 1000.0 * (0.85 if 200 <= i < 260 else 1.0) * 1.0003 ** i)):
+        data = ("date,tri\n" + "".join(f"{d},{lv(i):.4f}\n" for i, d in enumerate(days))).encode()
+        (tmp_path / name).write_bytes(data)
+        files[name] = {"index_name": idx, "kind": "total return index (TRI)", "sha256": hashlib.sha256(data).hexdigest()}
+    (tmp_path / "manifest.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+    return tmp_path
+
+
+def test_compute_adds_the_fund_check_without_a_second_fetch(tmp_path):
+    days = [(dt.date(2021, 1, 1) + dt.timedelta(days=i)).isoformat() for i in range(1500)]
+    b = _bench2(tmp_path, days)
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        return _hist_doc("148703", "UTI Nifty 200 Momentum 30 Index Fund - Direct Plan - Growth", days,
+                         lambda i: 10.0 * 1.00039 ** i)
+    now = dt.datetime(2026, 12, 19, 11, 30, tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    doc = mf_tracking.compute([_w("148703", "NIFTY200 Momentum 30", "NIFTY200 Momentum 30 Index Fund")], b,
+                              get=get, now=now)
+    assert calls == [f"{MFAPI_BASE}148703"]                                      # still one call per fund
+    fc = doc["funds"]["148703"]["fund_check"]
+    assert fc["rolling_3y"]["status"] == "OK" and fc["rolling_3y"]["compared"] == fc["rolling_3y"]["windows"]
+    assert fc["rolling_3y"]["beat_index_share_pct"] == 0.0                       # 0.039%/day < 0.04%/day every window
+    assert fc["rolling_5y"]["status"] == "NEW_FUND_LT_5Y" and fc["rolling_5y"]["median_pct"] is None
+    assert fc["fall_capture"]["status"] == "OK" and fc["fall_capture"]["episodes"][0]["nifty_fall_pct"] < -10
+    assert fc["fall_capture"]["episodes"][0]["fund_fall_pct"] > 0                 # the fund kept rising: no fall
+    assert doc["funds"]["148703"]["status"] == "OK"                              # the tracking difference is unchanged
+
+
+def test_review_block_for_latest_json(tmp_path):
+    snap = tmp_path / "2026-12-08"
+    snap.mkdir()
+    data = b"Company Name,Industry,Symbol,Series,ISIN Code\nA Ltd.,X,SMPLA,EQ,INE000A01011\n"
+    (snap / "q.csv").write_bytes(data)
+    (snap / "manifest.json").write_text(json.dumps({"snapshot_date": "2026-12-08", "lists": {"q": {
+        "index": "NIFTY200 Quality 30", "file": "q.csv", "source_url": "https://www.niftyindices.com/x.csv",
+        "sha256": hashlib.sha256(data).hexdigest()}}}), encoding="utf-8")
+    fc = {"rolling_3y": {"status": "NO_DATA"}, "rolling_5y": {"status": "NO_DATA"}, "fall_capture": {"status": "NO_DATA"}}
+    tdoc = {"schema": mf_tracking.SCHEMA, "computed_at_ist": "2026-12-19T11:30:00+05:30",
+            "funds": {"152859": {"tracks": "NIFTY200 Quality 30", "computed_on": "2026-12-19", "status": "OK",
+                                 "fund_check": fc},
+                      "999": {"tracks": "NIFTY 50", "computed_on": "2026-12-19", "status": "OK", "fund_check": fc}}}
+    navs = [{"scheme_code": "152859", "tracks": "NIFTY200 Quality 30"}, {"scheme_code": "120716", "tracks": "NIFTY 50"},
+            {"scheme_code": "5", "tracks": None}]
+    blk = mf_tracking.review_block(navs, tdoc, today=dt.date(2026, 12, 21), snap_dir=snap)
+    assert blk["schema"] == "mf-review-1" and blk["status"] == "OK" and blk["stale"] is False
+    assert blk["core_indices"] == ["NIFTY200 Momentum 30", "NIFTY200 Quality 30"]
+    assert set(blk["funds"]) == {"152859"}                     # only published rows; 999 is not in mf_navs
+    assert blk["funds"]["152859"]["rolling_3y"] == {"status": "NO_DATA"}
+    assert blk["index_lists"]["NIFTY200 Quality 30"]["status"] == "OK"
+    assert blk["index_lists"]["NIFTY 50"]["status"] == "MISSING"
+    assert set(blk["rules"]) == {"rolling", "fall_capture", "overlap", "guidance"}
+    assert mf_tracking.review_block(navs, tdoc, today=dt.date(2027, 1, 20), snap_dir=snap)["stale"] is True
+    none = mf_tracking.review_block(navs, None, today=dt.date(2026, 12, 21), snap_dir=snap)
+    assert none["status"] == "NOT_COMPUTED" and none["funds"] == {} and "benchmarks-weekly" in none["reason"]
+    assert none["index_lists"]["NIFTY200 Quality 30"]["status"] == "OK"      # the lists do not need the weekly file

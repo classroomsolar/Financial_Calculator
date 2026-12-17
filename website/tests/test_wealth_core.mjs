@@ -913,3 +913,56 @@ test('DH-2b: tick source labels are short (never the long URL in a phone cell)',
   assert.equal(W.tickSourceLabel('TEST INPUT - not NSE'), 'TEST INPUT - not NSE');
   assert.equal(W.tickSourceLabel(null), '');
 });
+
+// RN-5 (G071 page, G132 overlap (a) + (c), G155 / S12): the MF review card's pure functions
+for (const v of V.mf_review) {
+  test(`${v.id}: ${v.note}`, () => {
+    const r = W.mfReview(v.holdings, v.ctx), e = v.expect;
+    if ('status' in e) assert.equal(r.status, e.status);
+    assert.equal(r.rows.length, e.rows.length);
+    e.rows.forEach((x, i) => {
+      const g = r.rows[i];
+      assert.equal(g.code, x.code);
+      if ('category' in x) assert.equal(g.category, x.category);
+      if ('guidance_code' in x) assert.equal(g.guidance.code, x.guidance_code);
+      if ('reasons' in x) assert.deepEqual(g.guidance.reasons, x.reasons);
+      if ('members_source' in x) assert.equal(g.members.source, x.members_source);
+      if ('members_reason' in x) assert.equal(g.members.reason, x.members_reason);
+      if ('text_includes' in x) assert.ok(g.members.text.includes(x.text_includes), g.members.text);
+      if ('check_rolling_3y_median' in x) assert.equal(g.check.rolling_3y.median_pct, x.check_rolling_3y_median);
+      if ('same_index' in x) {
+        if (x.same_index === null) assert.equal(g.same_index, null);
+        else for (const [k, val] of Object.entries(x.same_index)) assert.ok(typeof val === 'number' ? close(g.same_index[k], val, 1e-9) : g.same_index[k] === val, k);
+      }
+      assert.ok(g.guidance.text.length > 0);
+    });
+    assert.equal(r.pairs.length, e.pairs.length);
+    e.pairs.forEach((x, i) => { for (const [k, val] of Object.entries(x)) assert.deepEqual(r.pairs[i][k], val, k); });
+    for (const p of r.pairs) assert.ok(typeof p.text === 'string' && p.text.length > 0);
+    if ('no_members' in e) assert.deepEqual(r.no_members.map(x => ({ code: x.code, reason: x.reason })), e.no_members);
+  });
+}
+for (const v of V.fund_portfolio_csv) {
+  test(`${v.id}: ${v.note}`, () => {
+    const r = W.parseFundPortfolioCsv(v.text), e = v.expect;
+    assert.deepEqual(r.errors, e.errors);
+    assert.equal(r.skipped, e.skipped); assert.equal(r.weighted, e.weighted); assert.equal(r.total_weight_pct, e.total_weight_pct);
+    assert.equal(r.rows.length, e.rows.length);
+    e.rows.forEach((x, i) => { for (const [k, val] of Object.entries(x)) assert.equal(r.rows[i][k], val, k); });
+    if (v.text2) assert.deepEqual(W.parseFundPortfolioCsv(v.text2).errors, v.expect2_errors);
+  });
+}
+test('RN-5 overlap: an empty side is refused with the reason, never 0% overlap', () => {
+  const r = W.fundOverlap({ label: 'A', members: [] }, { label: 'B', members: [{ symbol: 'X' }] });
+  assert.equal(r.ok, false); assert.equal(r.reason, 'NO_MEMBERS'); assert.equal(r.common_count, undefined);
+  assert.deepEqual(W.parseFundPortfolioCsv('').errors, ['EMPTY_FILE']);
+});
+test('RN-5 the SAMPLE file: two fictional index funds, a fictional active fund, an engine-built mf_review', () => {
+  const S = JSON.parse(readFileSync(join(here, '..', 'data', 'sample_latest_2_1.json'), 'utf8'));
+  const H = W.parseHoldingsCsv(readFileSync(join(here, '..', 'data', 'sample_holdings_SYNTHETIC.csv'), 'utf8'));
+  const r = W.mfReview(H.rows, { navs: S.mf_navs, review: S.mf_review });
+  const by = Object.fromEntries(r.rows.map(x => [x.code, x]));
+  assert.equal(by['999901'].guidance.code, 'CORE_HOLD'); assert.equal(by['999902'].members.source, 'INDEX_LIST');
+  assert.equal(by['999903'].members.reason, 'NO_ALLOWED_SOURCE');
+  assert.equal(by['999901'].check.rolling_3y.status, 'OK');
+});

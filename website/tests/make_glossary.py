@@ -2127,6 +2127,58 @@ t("monthly_view", "Monthly view", "stock", "learn-data",
   "Illustration: 12 month-end closes and the running month (partial); 10-month average 245.30.",
   "A monthly chart shows the long trend without the daily noise.")
 
+# ---------------- RN-5 MF review (G071 page, G132 overlap, G155 / Jay's S12 fund check) ----------------
+MF = "learn-planner"
+t("mf_review", "MF review", "planner", MF,
+  "A check of each mutual fund in your holdings file: what it is, how closely it follows its index, how it did over 3 and 5 years and in market falls, and how much it overlaps your other funds.",
+  "RN-5. Your MF rows (holdings.csv, type MF, id = the AMFI scheme code) are matched to the engine's NAV list (latest.json mf_navs). The weekly fund check (latest.json mf_review) is worked out by the benchmarks-weekly job every Saturday from the same MFapi.in NAV history it uses for the tracking difference and from the niftyindices.com TRI files committed in the repo. Until that job has run once with this check, the card says NOT_COMPUTED and shows no fund numbers. Your holdings and fund files stay in this browser tab.",
+  "Illustration: a Momentum 30 index fund shows its tracking difference, its rolling returns, its falls next to Nifty 50's and 'CORE_HOLD'.",
+  "One place to see whether each fund still does its job, with every number traceable to an official source and a date.")
+t("mf_category", "Fund category", "planner", MF,
+  "What kind of fund it is, from the allowed sources only.",
+  "An index fund on the engine's list shows the index it tracks (engine/config/mf_watchlist.csv, checked against the AMFI scheme name every day). A fund not on the list shows 'category not known from the allowed sources': the site does not guess a category from the fund's name.",
+  "Illustration: 'Index fund - NIFTY200 Quality 30'.",
+  "The comparison only makes sense against the right index.")
+t("tracking_difference", "1-year tracking difference", "planner", MF,
+  "How far the fund's return was from its index's total return over the same year, in percentage points. Negative = the fund lagged its index.",
+  "Fund NAV return minus the index TRI (total return index, dividends included) return between the same two dates about one year apart (G071). Worked out weekly from MFapi.in NAV history and the niftyindices.com TRI files. The lag is mostly the expense ratio plus cash and trading costs. A fund with less than a year of NAVs shows NEW_FUND_LT_1Y and no number. 'Rank n of m' compares the funds on the engine's list that track the same index (closest to zero is best).",
+  "Illustration: fund +24.10%, index +24.75% -> tracking difference -0.65 points.",
+  "Between funds on the same index, the one with the smaller lag keeps more of the index's return for you.",
+  formula="fund NAV return % - index TRI return % (same two dates)")
+t("rolling_return", "Rolling 3- / 5-year return", "planner", MF,
+  "The yearly return over every 3-year (or 5-year) stretch of the fund's history, so one lucky or unlucky start date does not decide the picture.",
+  "Jay's S12 (G155). For every NAV date that has a NAV N years earlier (the newest NAV on or before that day, at most 7 days before), the annualised return (NAV end / NAV start) ^ (365 / days) - 1. Shown: the median, the lowest and the highest, the number of windows and their end dates. 'vs its index' compares each window with the index TRI on the same two dates: the median gap in points and the share of windows the fund beat its index. A fund younger than N years shows no fund number; the index's own rolling returns are shown instead, labelled as the index, never as the fund. A fund estimate from the index less its expense ratio waits for an allowed expense-ratio source.",
+  "Illustration: median 18.2% a year, 11.0% to 27.5% over 420 windows; vs its index -0.7 points median; beat it in 0.0% of windows.",
+  "Rolling windows show the range of results a holder actually got, not just one start date.",
+  formula="(NAV end / NAV start) ^ (365 / days) - 1")
+t("fall_capture", "Falls vs Nifty 50", "planner", MF,
+  "In every Nifty 50 fall of 10% or more since the fund started: how far Nifty fell and how far the fund fell over the same days.",
+  "Jay's S12 (G155). A fall = the Nifty 50 TRI closing at least 10% below its highest close (since the fund's first NAV, or since the last recovery); its peak is that high and its trough the lowest close before Nifty closes at the peak again. 'Still below the peak' = not recovered yet. The fund's change uses its NAV on the same dates (the newest NAV on or before each, at most 7 days earlier, else n/a). Capture = fund fall / Nifty fall x 100: 100% = fell as much as Nifty, above 100% = fell more.",
+  "Illustration: Nifty -14.0%, fund -16.8% = 120.0% of the fall.",
+  "Shows how hard a fund is hit when the market drops, which matters more than its average return when you need the money.",
+  formula="capture % = fund fall % / Nifty fall % x 100")
+t("fund_overlap", "Fund overlap", "planner", MF,
+  "How many of the same stocks two of your funds hold.",
+  "G132 / Jay's choice #19 (a) + (c). An index fund's holdings = its index's constituent list from niftyindices.com (names only: the list carries no weights). Any fund: the monthly portfolio file you load here (FileReader, never sent anywhere). An active fund with no file shows 'no allowed source' - never a guessed overlap. Stocks match on ISIN, else NSE symbol. With weights on both sides the weight overlap = the sum, over common stocks, of the smaller of the two weights; otherwise only the count of common names and their share of the smaller list.",
+  "Illustration: 9 of 30 names in common = 30% of the smaller list; names only.",
+  "Two funds that hold the same stocks give less spread than their names suggest.",
+  formula="weight overlap = sum over common stocks of min(weight in A, weight in B)")
+t("mf_guidance", "MF guidance", "planner", MF,
+  "CORE_HOLD for an index fund on your D66 core (NIFTY200 Momentum 30 or Quality 30); REVIEW for everything else, with the reason.",
+  "D66 (11 Dec 2026): the real-money core is a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund pair. Reasons: NOT_ON_ENGINE_LIST (a fund the engine does not follow), INDEX_FUND_OUTSIDE_D66_CORE (an index fund on another index, e.g. Nifty 50), NAV_NOT_IN_FILE (no NAV for the scheme code in today's file: the engine publishes NAVs only for the funds on its list, so any other fund shows this; a fund on the list is missing for a day only when its name check or fetch failed - check the code), MF_REVIEW_NOT_PUBLISHED (today's file has no MF review block, so the core check cannot be made). No reduce or stop rule has been decided, so REVIEW is never an instruction to sell; you decide.",
+  "Illustration: a Nifty 50 index fund -> REVIEW, INDEX_FUND_OUTSIDE_D66_CORE.",
+  "Keeps the plan you decided in front of you without inventing a sell rule you never agreed.")
+t("same_index_rank", "Rank among same-index funds", "planner", MF,
+  "Where this fund stands, by 1-year tracking difference, among the funds on the engine's list that track the same index.",
+  "Only funds with a computed tracking difference count; rank 1 has the difference closest to zero (or above it). The gap to the best is in percentage points. The expense ratio itself is not shown: there is no allowed source for it yet.",
+  "Illustration: rank 3 of 8 on NIFTY200 Momentum 30; the best is 0.25 points better.",
+  "Picks out a cheaper or better-run fund on the same index without guessing its fees.")
+t("mf_portfolio_file", "Fund portfolio file", "planner", MF,
+  "A CSV you make from a fund's monthly portfolio sheet, so the site can work out overlap for that fund. It stays in this browser.",
+  "Pick the fund first, then the file. Columns: an ISIN column (ISIN, ISIN Code) or an NSE symbol column (Symbol), optional name, optional weight (% to NAV, weight). Lines with no valid ISIN or symbol (cash, TREPS, net receivables) are skipped and counted; the same stock on two lines is added up; a weight above 100 is refused. The file is read with FileReader in this tab only - never uploaded, never stored - and is forgotten when you press 'Forget my files' or close the tab.",
+  "Illustration: Name of the Instrument,ISIN Code,% to NAV / Sample Ltd,INE000A01011,4.5",
+  "Overlap for an active fund needs its holdings, and only you have that file; it never needs to leave your device.")
+
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
 print(len(G))

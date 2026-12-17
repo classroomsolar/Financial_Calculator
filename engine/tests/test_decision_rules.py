@@ -906,6 +906,7 @@ def test_validator_refuses_a_hit_rate_below_the_gate_once_the_engine_writes_it()
 def test_validator_rechecks_the_fund_name_against_tracks():
     import validate_latest_json as V
     doc = _sample()
+    doc.pop("mf_review", None)        # RN-5: the SAMPLE block names the SAMPLE funds this test replaces
     doc["mf_navs"] = [{"scheme_code": "148703", "scheme_name": "UTI Nifty 200 Momentum 30 Index Fund - Direct Plan - "
                        "Growth", "nav": 10.0, "nav_date": "2026-12-04", "source": "SYNTHETIC_TEST_ONLY amfi_navall",
                        "tracks": "NIFTY200 Momentum 30"}]

@@ -96,7 +96,9 @@
   ],
   "Planner": [
    "tax_constants",
-   "switch_on"
+   "switch_on",
+   "mf_navs",
+   "mf_review"
   ],
   "Rankings": [
    "watchlist",
@@ -7463,6 +7465,448 @@
     "months_max",
     "symbols",
     "skipped"
+   ]
+  },
+  "mf_review": {
+   "type": "object",
+   "description": "Optional, additive (RN-5: G155 / Jay's S12, G071 page, G132): the weekly fund check of the published index funds (mf_navs rows with tracks) - rolling 3- and 5-year returns vs the fund's own index TRI and each Nifty 50 TRI fall of 10% or more vs the fund's fall over the same dates - computed by benchmarks-weekly from the same MFapi.in NAV history call as tracking_diff_1y and the committed niftyindices TRI files (engine/research/fund_check.py has the exact definitions), plus the niftyindices constituent lists the repo holds for overlap (a) (names only, no weights; a list not committed is MISSING with the reason). NOT_COMPUTED (no fund numbers) until the weekly file has a fund check. No reduce / stop rule is decided: guidance is CORE_HOLD or REVIEW only. Absent when the run has no tracked NAV row or the block failed (pipeline_status.sources.mf_review). Validator cap 60,000 bytes compact (mf_tracking.REVIEW_MAX_BYTES). Website: Planner, MF review card.",
+   "properties": {
+    "schema": {
+     "const": "mf-review-1"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "OK",
+      "NOT_COMPUTED"
+     ]
+    },
+    "computed_on": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "stale": {
+     "type": "boolean"
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source": {
+     "type": "string"
+    },
+    "core_indices": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "core_basis": {
+     "type": "string"
+    },
+    "rules": {
+     "type": "object",
+     "properties": {
+      "rolling": {
+       "type": "string"
+      },
+      "fall_capture": {
+       "type": "string"
+      },
+      "overlap": {
+       "type": "string"
+      },
+      "guidance": {
+       "type": "string"
+      }
+     }
+    },
+    "funds": {
+     "type": "object",
+     "description": "scheme_code -> the fund check; only published mf_navs rows with tracks (same tracks)",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "tracks": {
+        "type": "string"
+       },
+       "computed_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "rolling_3y": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "description": "OK, NEW_FUND_LT_3Y / NEW_FUND_LT_5Y (fund younger than the window: no fund number) or NO_DATA"
+         },
+         "years": {
+          "type": "integer",
+          "enum": [
+           3,
+           5
+          ]
+         },
+         "windows": {
+          "type": "integer"
+         },
+         "first_end": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "last_end": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "min_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "median_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "max_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "compared": {
+          "type": "integer"
+         },
+         "beat_index_share_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "median_diff_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "index": {
+          "type": [
+           "object",
+           "null"
+          ],
+          "description": "same_windows true: the fund's own index TRI over the same windows; false: the index's own windows, labelled as the index, never the fund (young fund)"
+         }
+        },
+        "required": [
+         "status",
+         "years",
+         "windows",
+         "min_pct",
+         "median_pct",
+         "max_pct"
+        ]
+       },
+       "rolling_5y": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "description": "OK, NEW_FUND_LT_3Y / NEW_FUND_LT_5Y (fund younger than the window: no fund number) or NO_DATA"
+         },
+         "years": {
+          "type": "integer",
+          "enum": [
+           3,
+           5
+          ]
+         },
+         "windows": {
+          "type": "integer"
+         },
+         "first_end": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "last_end": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "min_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "median_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "max_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "compared": {
+          "type": "integer"
+         },
+         "beat_index_share_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "median_diff_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "index": {
+          "type": [
+           "object",
+           "null"
+          ],
+          "description": "same_windows true: the fund's own index TRI over the same windows; false: the index's own windows, labelled as the index, never the fund (young fund)"
+         }
+        },
+        "required": [
+         "status",
+         "years",
+         "windows",
+         "min_pct",
+         "median_pct",
+         "max_pct"
+        ]
+       },
+       "fall_capture": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "OK",
+           "NO_FALL",
+           "NO_DATA"
+          ]
+         },
+         "min_fall_pct": {
+          "type": "number"
+         },
+         "since": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "to": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "episodes_total": {
+          "type": "integer"
+         },
+         "episodes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "peak": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "trough": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "recovered": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "ongoing": {
+             "type": "boolean"
+            },
+            "nifty_fall_pct": {
+             "type": "number"
+            },
+            "fund_fall_pct": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "index_fall_pct": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "capture_pct": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "note": {
+             "type": [
+              "string",
+              "null"
+             ]
+            }
+           },
+           "required": [
+            "peak",
+            "trough",
+            "recovered",
+            "ongoing",
+            "nifty_fall_pct",
+            "fund_fall_pct",
+            "capture_pct"
+           ]
+          },
+          "maxItems": 12
+         }
+        },
+        "required": [
+         "status",
+         "episodes"
+        ]
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "tracks",
+       "rolling_3y",
+       "rolling_5y",
+       "fall_capture"
+      ]
+     }
+    },
+    "index_lists": {
+     "type": "object",
+     "description": "index name -> its niftyindices constituent list (overlap (a))",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "OK",
+         "MISSING",
+         "FAILED"
+        ]
+       },
+       "asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "file": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "source_url": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sha256": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "members": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "symbol": {
+           "type": "string"
+          },
+          "isin": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "symbol"
+         ]
+        }
+       },
+       "weights": {
+        "type": "null"
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "status",
+       "members",
+       "reason"
+      ]
+     }
+    }
+   },
+   "required": [
+    "schema",
+    "status",
+    "stale",
+    "core_indices",
+    "rules",
+    "funds",
+    "index_lists"
    ]
   }
  },
