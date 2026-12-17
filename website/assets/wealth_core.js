@@ -1424,7 +1424,9 @@
         out.limit = Object.assign({}, lim, { price: g.buy_limit, text: lim.text + '; ' + g.buy_limit.toFixed(2) + ' on the NSE tick' });
       var sz = o.sizing || {};
       var rq = riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
-        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct !== undefined ? sz.d22d_cap_pct : r0.trim_above_weight_pct, free_cash: sz.free_cash });
+        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct !== undefined ? sz.d22d_cap_pct : r0.trim_above_weight_pct, free_cash: sz.free_cash,
+        setup_grade: o.setup_grade, halve_b_on_tickets: o.halve_b_on_tickets });   // DH-4 (G167): grade step behind the published switch
+      if (o.setup_grade) out.setup_grade = { grade: o.setup_grade, switch_on: o.halve_b_on_tickets === true };
       out.sizing = rq;
       qty = rq.quantity;
       // DH-5 (G205 / G180): o.budget = this ticket's row of buyTicketsBudget - the tickets together stay inside the
@@ -1681,12 +1683,66 @@
     var byCash = fc !== null && fc >= 0 ? Math.floor(fc / b + 1e-9) : null;
     var q = aq.quantity, binding = aq.capped ? (mine !== null && mine < d ? 'MAX_STOCK_PCT' : 'D22D_10PCT') : 'RISK';
     if (byCash !== null && byCash < q) { q = byCash; binding = 'FREE_CASH'; }
+    // DH-4 (G167, D85 choice 1): the setup-grade step, ONCE, after every cap - only while latest.json
+    // todays_list.setup_grade_config.halve_b_on_tickets is true (OFF: the grade is information, the quantity unchanged)
+    var gs = gradeStep(q, o.setup_grade, o.halve_b_on_tickets);
+    if (gs.effect === 'WATCH_NO_QUANTITY') return { ok: false, quantity: null, missing: ['SETUP_GRADE_WATCH'], grade: o.setup_grade, grade_effect: gs.effect,
+      quantity_before_grade: q, text: 'WATCH, no quantity: setup grade WATCH (two or more checks weak or missing) and the halving switch is ON (D85).' };
+    var q0 = q;
+    q = gs.quantity;
     var riskInr = round2(q * rps), value = round2(q * b);
     var bindText = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + mine + '%', D22D_10PCT: 'the D22d ' + d + '% trim level', FREE_CASH: 'your free cash' }[binding];
-    return { ok: q > 0, quantity: q, by_risk: aq.by_risk, by_cap: aq.by_weight, by_cash: byCash, cap_pct: capPct, binding: binding,
+    var out = { ok: q > 0, quantity: q, by_risk: aq.by_risk, by_cap: aq.by_weight, by_cash: byCash, cap_pct: capPct, binding: binding,
       risk_per_share: round2(rps), risk_inr: riskInr, value_inr: value, pct_of_capital: round2(value / c * 100), risk_pct_of_capital: round2(riskInr / c * 100),
-      text: 'size by risk: ' + q + ' shares = floor(' + c + ' x ' + r + '% / (' + b.toFixed(2) + ' - ' + s.toFixed(2) + ')), capped by ' + bindText +
-        '; risk Rs ' + riskInr.toFixed(2) + ' (' + round2(riskInr / c * 100) + '% of capital), value ' + round2(value / c * 100) + '% of capital' };
+      text: 'size by risk: ' + q0 + ' shares = floor(' + c + ' x ' + r + '% / (' + b.toFixed(2) + ' - ' + s.toFixed(2) + ')), capped by ' + bindText +
+        (gs.effect === 'HALVED' ? '; halved once for setup grade B -> ' + q + ' shares (D85)' : '') +
+        '; risk Rs ' + riskInr.toFixed(2) + ' (' + round2(riskInr / c * 100) + '% of capital), value ' + round2(value / c * 100) + '% of capital' +
+        (gs.effect === 'INFO_ONLY' ? '; setup grade ' + o.setup_grade + ' shown as information (halving switch OFF)' : '') };
+    if (o.setup_grade !== undefined && o.setup_grade !== null) { out.grade = o.setup_grade; out.grade_effect = gs.effect; if (gs.effect === 'HALVED') out.quantity_before_grade = q0; }
+    return out;
+  }
+  // DH-4 (G167): the one grade step (mirror: engine/decision/setup_grade.ticket_quantity). Switch OFF -> unchanged
+  // (INFO_ONLY when a grade is given); ON: B -> floor(q / 2) once, WATCH -> no quantity, A+ / INCOMPLETE / unknown ->
+  // unchanged (an outage never changes a quantity by itself, D85 choice 2).
+  var GRADES = { 'A+': 1, B: 1, WATCH: 1, INCOMPLETE: 1 };
+  function gradeStep(q, grade, halveOn) {
+    if (halveOn !== true) return { quantity: q, effect: GRADES[grade] ? 'INFO_ONLY' : 'NONE' };
+    if (grade === 'B') return { quantity: Math.floor(q / 2), effect: 'HALVED' };
+    if (grade === 'WATCH') return { quantity: null, effect: 'WATCH_NO_QUANTITY' };
+    return { quantity: q, effect: 'NONE' };
+  }
+  // DH-4 (G167, D85 choice 1): the scorecard split A+ / B / WATCH (closed trades, win rate, average net return, profit
+  // factor - after all costs) from the history replay (performance_evidence.json setup_grade_split) or the model paper
+  // ledger (pipeline_status.sources.paper_ledger.grade_split). 'too few trades' below 30 per grade; the halving line
+  // only at 60+ closed trades in A+ and B - shown, never adopted here. -> {ok, rows, halving_line, basis} | {ok:false, text}
+  function gradeSplitView(block) {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return { ok: false, text: 'Setup-grade split: not in this file.' };
+    if (block.status && block.status !== 'ok') return { ok: false, text: 'Setup-grade split: ' + String(block.status) + (block.reason || block.error ? ' (' + String(block.reason || block.error) + ')' : '') + '.' };
+    var g = block.grades || block.split;
+    if (!g || typeof g !== 'object') return { ok: false, text: 'Setup-grade split: no grades in this file.' };
+    var lo = isNumW(block.min_trades_per_grade) ? block.min_trades_per_grade : 30, hi = isNumW(block.adopt_min_closed_trades_per_grade) ? block.adopt_min_closed_trades_per_grade : 60;
+    var rows = ['A+', 'B', 'WATCH', 'INCOMPLETE', 'UNGRADED'].filter(function (k) { return g[k] && typeof g[k] === 'object'; }).map(function (k) {
+      var x = g[k], n = isNumW(x.trades) ? x.trades : 0;
+      return { grade: k, trades: n, win_rate: isNumW(x.win_rate) ? x.win_rate : null, avg_net_return_pct: isNumW(x.avg_net_return_pct) ? x.avg_net_return_pct : null,
+        profit_factor: isNumW(x.profit_factor) ? x.profit_factor : null, bar: n < lo ? 'too few trades' : n < hi ? 'information only' : 'enough trades to propose' };
+    });
+    var n = function (k) { var x = g[k]; return x && isNumW(x.trades) ? x.trades : 0; };
+    var ready = n('A+') >= hi && n('B') >= hi;
+    return { ok: true, rows: rows, basis: String(block.basis || block.label || ''), proposal_ready: ready,
+      halving_line: ready ? 'A+ and B each have ' + hi + '+ closed trades: halving B quantities on tickets can be proposed to Jay. Not adopted - the switch stays OFF until he says yes (D85).' :
+        'Halving B quantities on tickets is proposed only at ' + hi + '+ closed trades per grade (A+ and B) and Jay\'s yes (D85); not yet.' };
+  }
+  // DH-4 (G167): the setup-grade chip of a BUY row from todays_list.buy[].setup_grade (display only). -> null or
+  // {grade, cls, label, text, term}; the weak / missing checks are named.
+  var GRADE_CHECK_WORD = { trend: 'trend', sector: 'sector', stretch: 'stretch', results: 'results date', volatility: 'volatility' };
+  function setupGradeView(g) {
+    if (!g || typeof g !== 'object' || !GRADES[g.grade]) return null;
+    var nm = function (ks) { return (Array.isArray(ks) ? ks : []).map(function (k) { return GRADE_CHECK_WORD[k] || String(k); }).join(', '); };
+    var label = g.grade === 'INCOMPLETE' ? 'INCOMPLETE - ' + (g.fault ? 'not graded today' : nm(g.incomplete) + ' data missing') :
+      g.grade === 'A+' ? 'A+' : g.grade + ' (' + [(g.weak || []).length ? 'weak: ' + nm(g.weak) : '', (g.missing || []).length ? 'missing: ' + nm(g.missing) : ''].filter(Boolean).join('; ') + ')';
+    return { grade: g.grade, cls: { 'A+': 'grade-aplus', B: 'grade-b', WATCH: 'grade-watch', INCOMPLETE: 'grade-incomplete' }[g.grade],
+      label: label, term: g.grade === 'INCOMPLETE' ? 'grade_incomplete' : 'setup_grade',
+      text: (typeof g.text === 'string' ? g.text : label) + (g.fault && g.reason ? ' (' + g.reason + ')' : '') + '. Information only: the grade never changes the list.' };
   }
   // G149 (S6) information line: chart stop = lowest low of the last 10 sessions - 1 x ATR(14), never closer than 1 x ATR
   // below the entry (engine/backtest.py swing_atr_stop). INFORMATION ONLY: the ticket, its GTT and its quantity never
@@ -2190,6 +2246,7 @@
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
+    setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,

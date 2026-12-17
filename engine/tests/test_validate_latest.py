@@ -43,9 +43,11 @@ def test_case_against_optional_field(base):
     # 1. optional: a list written before DH-1 (no case_against anywhere, no rule text) is valid
     def strip(t):
         t["rules"].pop("case_against", None)
+        t["rules"].pop("setup_grade", None)         # DH-4: a list written before DH-1 has no grade either
         for r in t["buy"]:
             r.pop("case_against", None)
             r.pop("case_against_skipped", None)
+            r.pop("setup_grade", None)
     assert _tamper(base, strip) == []
 
     # 2. checked when present
@@ -96,10 +98,12 @@ def test_sector_trend_optional_field(base):
 
     # 1. optional: a list written before DH-3 (no sector_trend anywhere) is valid
     def strip(t):
+        t["rules"].pop("setup_grade", None)         # DH-4: a list written before DH-3 has no grade either
         for r in t["buy"]:
             r.pop("sector_trend", None)
+            r.pop("setup_grade", None)
     assert _tamper(base, strip) == []
-    # a good FALLING row with its line passes
+    # a good FALLING row with its line passes (its setup grade, worked out from the old tag, is dropped: optional)
     sa = {"code": "SECTOR_AGAINST", "check": tl.case_against.CHECK_OF["SECTOR_AGAINST"], "number": -9.82,
           "text": "Sector against: Nifty Auto below a falling 50-day average.", "source": "s", "asof": asof}
 
@@ -108,6 +112,8 @@ def test_sector_trend_optional_field(base):
         r["sector_trend"] = _trend(date=asof)
         r["case_against"] = [sa]
         r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "SECTOR_AGAINST"]
+        r.pop("setup_grade", None)
+        t["rules"].pop("setup_grade", None)
     assert _tamper(base, good) == []
 
     def errs(fn):
@@ -151,6 +157,8 @@ def test_case_against_new_fixed_order_6_to_9(base):
         r["case_against"] = [_line("NEGATIVE_NEWS", 1), sa]
         r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or []
                                      if k["code"] not in ("SECTOR_AGAINST", "NEGATIVE_NEWS")]
+        r.pop("setup_grade", None)                  # DH-4: the hand-edited row's grade is dropped (optional field)
+        t["rules"].pop("setup_grade", None)
     assert [x["check"] for x in [_line("NEGATIVE_NEWS", 1), sa]] == [6, 7]
     assert _tamper(base, new_order) == []
 

@@ -707,3 +707,27 @@ def test_g221_a_note_on_a_checked_row_fails(base, monkeypatch):
     doc = copy.deepcopy(base)
     doc["todays_list"] = new
     assert any("has case_against lines" in e for e in V.validate(doc, require_version="2.1"))
+
+
+# ---------------------------------------------------------------- G225 (DH-4): check 3 starts after the series cut
+def test_stretch_check_starts_after_an_unadjusted_demerger_and_says_so_when_short():
+    """Check 3 (STRETCHED) reads the 50-day average and its history only after prices.series_cut, exactly as check 4
+    does (#152): with enough bars after the cut its numbers equal a series that starts on the cut; with too few it is
+    skipped with a SERIES_REVIEW reason naming the date - never read across the demerger."""
+    calm = [100.0 + (j % 3) * 0.1 for j in range(700)]
+    fell = calm[:300] + [x * 0.6 for x in calm[300:]]
+    b = _bars(fell)
+    cut, asof = b[300]["date"], b[-1]["date"]
+    with_cut = ca.price_stats({"DEM": b}, asof, source="x", cuts={"DEM": cut})["symbols"]["DEM"]
+    alone = ca.price_stats({"DEM": b[300:]}, asof, source="x")["symbols"]["DEM"]
+    assert with_cut["stretch"] == alone["stretch"] and with_cut["stretch"]["from"] >= cut
+    across = ca.price_stats({"DEM": b}, asof, source="x")["symbols"]["DEM"]["stretch"]
+    assert across["from"] < cut                                   # without the cut the history spans the demerger
+    short = ca.price_stats({"DEM": b[:400]}, b[399]["date"], source="x", cuts={"DEM": cut})["symbols"]["DEM"]
+    assert "SERIES_REVIEW" in short["stretch"]["skip"] and cut in short["stretch"]["skip"]
+    skipped = []
+    ca._check3("DEM", ctx(stats={"asof": asof, "source": "x", "symbols": {"DEM": short}, "atr_cut_pct": None}), [],
+               skipped)
+    assert skipped and skipped[0]["code"] == "STRETCHED" and cut in skipped[0]["reason"]
+    # the grade's trend check (1) starts there too
+    assert "SERIES_REVIEW" in short["trend"]["skip"]

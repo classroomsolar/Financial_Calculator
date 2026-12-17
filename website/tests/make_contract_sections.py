@@ -167,6 +167,40 @@ SECTOR_TREND = obj({
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "
     "the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the "
     "quantity effect comes only through S17's grade, DH-4). Re-checked by the validator.")
+GRADE_CHECK = obj({
+    "check": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
+    "state": {"type": "string", "enum": ["PASS", "WEAK", "MISSING"]},
+    "reason": dict(STR, description="Why the check is MISSING (never guessed)."),
+    "outage": dict({"type": "boolean"}, description="true = MISSING because its source is down for the whole list."),
+    "trend_state": STR, "close": NUM_N, "sma200": NUM_N, "sector_state": STR,
+    "pct": NUM_N, "p95": NUM_N, "cut": NUM_N}, ["check", "state"])
+SETUP_GRADE = obj({
+    "grade": {"type": "string", "enum": ["A+", "B", "WATCH", "INCOMPLETE"]},
+    "checks": obj({k: GRADE_CHECK for k in ("trend", "sector", "stretch", "results", "volatility")}, description=(
+        "The five fixed checks in this order: (1) trend clean (G147 monthly state not LONG_DOWNTREND and close above "
+        "the 200-day average; trend_state / close / sma200 published), (2) sector aligned (the row's sector_trend: UP / "
+        "FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA MISSING), (3) not stretched (case-against check 3; pct / "
+        "p95), (4) no results or board meeting within 5 sessions (check 2), (5) volatility not in the top fifth "
+        "(check 4; pct / cut). Each read from the check's own result, never the two-line display list.")),
+    "weak": arr(STR), "missing": arr(STR), "incomplete": arr(STR), "text": STR,
+    "display_only": {"const": True}, "basis": STR,
+    "fault": dict({"type": "boolean"}, description="true = the grading step faulted on this row: INCOMPLETE with its "
+                                                   "reason, the row itself unchanged."),
+    "reason": STR},
+    ["grade", "weak", "missing", "incomplete", "text"],
+    "Optional (DH-4, G167, Jay's addition S17, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) "
+    "- the setup grade. A+ = all five checks PASS; B = exactly one WEAK or MISSING; WATCH = two or more; INCOMPLETE = "
+    "a check MISSING because its source is down for the whole list (incomplete names it), so an outage never turns the "
+    "list into WATCH by itself (D85 choice 2). Information only: it never removes, reorders or resizes a BUY, never "
+    "changes a count, a label or the paper ledger; BUY orders and fills in ledger.jsonl carry it as a tag. Re-derived "
+    "by the validator from the row's own sector_trend, case_against and the published numbers.")
+SETUP_GRADE_CONFIG = obj({
+    "halve_b_on_tickets": {"type": "boolean"},
+    "show_min_closed_trades_per_grade": {"type": "integer"}, "adopt_min_closed_trades_per_grade": {"type": "integer"},
+    "source": STR, "note": STR}, ["halve_b_on_tickets", "adopt_min_closed_trades_per_grade"],
+    "Optional (DH-4, G167, D85 choice 1): the ticket switch from engine/config/model.json setup_grade - OFF. Only when "
+    "true does the website halve a B grade's risk-sized ticket quantity once (floor) and give WATCH no quantity; it is "
+    "proposed for adoption only at 60+ closed trades per grade AND Jay's yes. Never typed in the site or the profile.")
 NSE_TICK = obj({
     "tick": dict(NUM_N, description="The NSE tick in Rs for this stock in for_month."),
     "basis_close": dict(NUM_N, description="The stock's RAW (traded, not adjusted) close on basis_date."),
@@ -201,6 +235,7 @@ ROW_PROPS = {
         "order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never "
         "blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.")),
     "sector_trend": SECTOR_TREND,
+    "setup_grade": SETUP_GRADE,
     "case_against_skipped": arr(CASE_SKIP, description="Optional (G145): the checks skipped for missing data, with "
                                                          "their reasons. Absent when every check could run."),
     "lows_10": arr(NUM_N, minItems=10, maxItems=10, description=(
@@ -299,10 +334,11 @@ TODAYS_LIST = obj({
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
                   "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR,
-                  "case_against": STR, "sector_trend": STR, "order_helpers": STR},
+                  "case_against": STR, "sector_trend": STR, "order_helpers": STR, "setup_grade": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "live_guard": LIVE_GUARD,
+    "setup_grade_config": SETUP_GRADE_CONFIG,
     "case_against_fault": obj({
         "reason": {"type": "string", "enum": ["CONTEXT_FAILED", "ROW_FAILED"]},
         "error": STR, "symbols": arr(STR), "note": STR}, ["reason", "error", "symbols", "note"],

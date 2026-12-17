@@ -4,7 +4,12 @@
 # Runs weekly and by hand. Results of the first run (7 Dec 2026) are in RESEARCH_UPGRADE_SPEC.md 2.0. Writes probe_report.txt to the 'probe-results' branch.
 name: probe-sources
 on:
-  workflow_dispatch: {}          # Actions -> probe-sources -> Run workflow
+  workflow_dispatch:              # Actions -> probe-sources -> Run workflow
+    inputs:
+      sector_map_check:          # G182 (DH-4): the one-time constituents check of sector_index_map.json, by hand only
+        description: "Also run the sector-map constituents check (G182; niftyindices lists, never edits the map)"
+        type: boolean
+        default: false
   schedule:
     - cron: "15 1 * * 1"         # Mondays 06:45 IST: early warning if a source starts failing
 permissions:
@@ -97,6 +102,16 @@ jobs:
               print(f"CM_EQUITY_STOCKS | FAILED | {type(e).__name__}: {str(e)[:200]}")
           PY
           cat probe_report.txt
+      - name: Sector map constituents check (G182, by hand only)
+        # DH-4 (G182, D120 (2)): niftyindices constituent CSVs of every mapped sectoral index (+ the 3 bank indices);
+        # the share of each industry's Nifty 500 stocks inside its index; under one half -> PROXY candidate. Prints
+        # the record into probe_report.txt (probe-results branch); never edits the map and never fails this job.
+        if: github.event_name == 'workflow_dispatch' && inputs.sector_map_check
+        continue-on-error: true
+        run: |
+          timeout 300 python engine/research/sector_map_check.py --out sector_map_check.json >> probe_report.txt 2>&1 \
+            || echo "SECTOR_MAP_CHECK | FAILED | timeout or error" >> probe_report.txt
+          tail -40 probe_report.txt
       - name: Save report to probe-results branch
         # appended with retries (.github/scripts/push_log.sh, OPS-09): logs/<IST date>_<run id>.txt, newest 60
         # kept; probe_report.txt = this run. A failed push is a warning, never a red run.

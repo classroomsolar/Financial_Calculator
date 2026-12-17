@@ -224,7 +224,9 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
         st = led.replay(events + new, start_value, income=income)
         fill = {"event": "FILL", "order_id": o["order_id"], "symbol": o["symbol"], "side": o["side"],
                 "date": b["date"], "raw_open": raw.get("open"), "adj_open": round(b["open"], 6),
-                "sector": o.get("sector")}
+                "sector": o.get("sector"),
+                # DH-4 (G167): a BUY fill carries its order's setup-grade tag (additive; older orders have none)
+                **({"setup_grade": o["setup_grade"]} if o["side"] == "BUY" and o.get("setup_grade") else {})}
         bucket = liquidity_bucket(liq_rank.get(o["symbol"]))
         if o["side"] == "BUY":
             if o["symbol"] in st["positions"]:

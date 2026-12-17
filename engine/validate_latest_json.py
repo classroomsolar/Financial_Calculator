@@ -1001,6 +1001,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     errors += _check_case_against(doc, t, buy, watch, rows)
     errors += _check_case_against_fault(t, buy, watch)
     errors += _check_sector_trend(doc, t, buy, watch)
+    errors += _check_setup_grade(t, buy, watch)
     errors += _check_order_helpers(doc, t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
@@ -1596,6 +1597,110 @@ def _check_sector_trend(doc, t, buy, watch) -> list[str]:
         want = st_.state_of(c, a, pa)        # AR-E19 (Check 2): the engine's own helper, never a second copy
         if want != state:
             errors.append(f"FAIL {p}: state {state} but close {c} / average {a} / 20 sessions earlier {pa} give {want}")
+    return errors
+
+
+def _check_setup_grade(t, buy, watch) -> list[str]:
+    """DH-4 (G167): todays_list.buy[].setup_grade is optional; when present it is re-derived from the row itself:
+    five checks in the fixed order, each PASS / WEAK / MISSING; (2) sector = the row's own sector_trend state (UP /
+    FLAT PASS, FALLING WEAK, SHORT_HISTORY / NO_DATA / no field MISSING); (3) stretch / (4) results / (5) volatility
+    WEAK when the row's case_against shows the line, MISSING when case_against_skipped names it (or the row has no
+    case against), and - where the published numbers allow - WEAK exactly when stretch pct > 0 and pct >= p95 /
+    volatility pct >= cut; (4) not shown and not skipped = PASS (only check 1 comes before it, so it is never hidden
+    by the two-line cap); (1) trend WEAK exactly when LONG_DOWNTREND or close <= sma200 (published numbers); the
+    weak / missing / incomplete lists match the states; the grade = setup_grade.grade_of (A+ / B / WATCH, INCOMPLETE
+    when a check is MISSING for a list-wide outage); a faulted row is INCOMPLETE with fault true and its reason.
+    rules.setup_grade present -> every BUY row has it; only BUY candidates carry it (a WATCH row moved by the
+    live-price guard keeps it). The grade changes nothing else: the label / counts / hash checks above are unchanged
+    and a graded row carries no quantity."""
+    from decision import setup_grade as sg
+    from decision import todays_list as tl
+    errors = []
+    moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    for r in watch:
+        if r not in moved and "setup_grade" in r:
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: setup_grade only on BUY candidates (G167)")
+    if (t.get("rules") or {}).get("setup_grade"):
+        for r in buy:
+            if "setup_grade" not in r:
+                errors.append(f"FAIL todays_list.buy {r.get('symbol')}: no setup_grade while rules.setup_grade is set")
+    cfg = t.get("setup_grade_config")
+    if cfg is not None and (not isinstance(cfg, dict) or not isinstance(cfg.get("halve_b_on_tickets"), bool)
+                            or cfg.get("adopt_min_closed_trades_per_grade") != sg.SETTINGS["adopt_min_closed_trades_per_grade"]):
+        errors.append("FAIL todays_list.setup_grade_config: halve_b_on_tickets (true / false) and the 60-trade bar "
+                      "expected (D85 choice 1)")
+    for r in list(buy) + moved:
+        if "setup_grade" not in r:
+            continue
+        g, p = r["setup_grade"], f"todays_list row {r.get('symbol')}: setup_grade"
+        if not isinstance(g, dict) or g.get("grade") not in sg.GRADES:
+            errors.append(f"FAIL {p}: unknown grade {g.get('grade') if isinstance(g, dict) else g!r}")
+            continue
+        if any(k in g for k in ("quantity", "qty", "shares")):
+            errors.append(f"FAIL {p}: a grade carries no quantity (information only, D85)")
+        if g.get("fault"):
+            if g["grade"] != "INCOMPLETE" or not g.get("reason"):
+                errors.append(f"FAIL {p}: a faulted grade is INCOMPLETE with its reason")
+            continue
+        ck = g.get("checks")
+        if not isinstance(ck, dict) or list(ck) != list(sg.CHECKS):
+            errors.append(f"FAIL {p}: the five checks {list(sg.CHECKS)} in their fixed order expected")
+            continue
+        states = {}
+        for k in sg.CHECKS:
+            c = ck[k]
+            if not isinstance(c, dict) or c.get("state") not in sg.STATES or c.get("check") != sg.CHECK_NO[k]:
+                errors.append(f"FAIL {p} {k}: state PASS / WEAK / MISSING and check number {sg.CHECK_NO[k]} expected")
+                states = None
+                break
+            if c["state"] == "MISSING" and not c.get("reason"):
+                errors.append(f"FAIL {p} {k}: MISSING without its reason")
+            states[k] = c["state"]
+        if states is None:
+            continue
+        # (2) sector: the row's own tag
+        want = sg.sector_check(r.get("sector_trend"))["state"]
+        if states["sector"] != want:
+            errors.append(f"FAIL {p} sector: {states['sector']} but the row's sector_trend gives {want}")
+        # (3) (4) (5): the row's own case against
+        lines = [x.get("code") for x in r.get("case_against") or [] if isinstance(x, dict)]
+        skipped = {x.get("code") for x in r.get("case_against_skipped") or [] if isinstance(x, dict)}
+        capped = len(lines) >= 2
+        for k in ("stretch", "results", "volatility"):
+            code, st = sg.CA_CODE[k], states[k]
+            if "case_against" not in r:
+                ok = st == "MISSING"
+            elif code in lines:
+                ok = st == "WEAK"
+            elif code in skipped:
+                ok = st == "MISSING"
+            elif k == "results" or not capped:
+                ok = st == "PASS"
+            else:
+                ok = st in ("PASS", "WEAK")
+            if not ok:
+                errors.append(f"FAIL {p} {k}: {st} does not match the row's case against ({code})")
+        for k, key_a, key_b in (("stretch", "pct", "p95"), ("volatility", "pct", "cut")):
+            c = ck[k]
+            a, b = _num(c.get(key_a)), _num(c.get(key_b))
+            if states[k] != "MISSING" and a is not None and b is not None:
+                weak = (a > 0 and a >= b) if k == "stretch" else a >= b
+                if weak != (states[k] == "WEAK"):
+                    errors.append(f"FAIL {p} {k}: {states[k]} but {key_a} {a} / {key_b} {b} give "
+                                  f"{'WEAK' if weak else 'PASS'}")
+        tr = ck["trend"]
+        if states["trend"] != "MISSING":
+            want = sg.trend_check({"state": tr.get("trend_state"), "close": tr.get("close"), "sma200": tr.get("sma200")})
+            if want["state"] != states["trend"]:
+                errors.append(f"FAIL {p} trend: {states['trend']} but {tr.get('trend_state')} / close {tr.get('close')} "
+                              f"/ 200-day average {tr.get('sma200')} give {want['state']}")
+        weak = [k for k in sg.CHECKS if states[k] == "WEAK"]
+        missing = [k for k in sg.CHECKS if states[k] == "MISSING"]
+        inc = [k for k in missing if ck[k].get("outage")]
+        if g.get("weak") != weak or g.get("missing") != missing or g.get("incomplete") != inc:
+            errors.append(f"FAIL {p}: weak / missing / incomplete lists do not match the checks")
+        if g["grade"] != sg.grade_of(states, inc):
+            errors.append(f"FAIL {p}: grade {g['grade']} but the checks give {sg.grade_of(states, inc)}")
     return errors
 
 

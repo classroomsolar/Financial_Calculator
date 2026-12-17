@@ -1283,3 +1283,117 @@ def test_backtest_trim_has_the_same_sub_one_share_guard_as_live_rules():
     assert [o for o in sliver if o["kind"] == "trim"] == []
     big = _decide({"W": _held(close=1000.0, value=150_000.0)}, _rows({"W": 1}), st)
     assert len([o for o in big if o["kind"] == "trim"]) == 1
+
+
+# ------------------------------------------------------------------ DH-4 (S16 part 5, G166 / G167, G225)
+def test_family8_registered_with_ignore_as_the_model():
+    d = bt.default_settings(MODEL)
+    assert d["sector_against"] == "ignore" and bt.SECTOR_AGAINST_MODES == ("ignore", "half", "skip")
+    f8 = {k: f for k, f in bt.FAMILIES.items() if f["family"] == 8}
+    assert {f["settings"]["sector_against"] for f in f8.values()} == {"half", "skip"}
+
+
+class _Against:
+    """A stub sector replay: `hit` symbols are 'sector against' on every day (the family 8 mechanics only)."""
+
+    def __init__(self, hit):
+        self.hit, self.calls = set(hit), []
+
+    def against(self, sym, day):
+        self.calls.append((sym, day))
+        return sym in self.hit
+
+
+def test_family8_ignore_half_skip_known_answer(tmp_path):
+    """Same backtest, three variants: 'ignore' equals the model run exactly (the rule is never read); 'skip' never buys
+    a sector-against stock and the slot goes to the next candidate; 'half' buys it at half the position value."""
+    eng, info = make_engine(tmp_path, name="f8")
+    eng.set_window(eng.weekly_days[60], info["sessions"][-1])
+    model = eng.simulate(settings(), pay_tax=True)
+    hit = {t["symbol"] for t in model["trades"] if t["side"] == "buy"}
+    hit = set(sorted(hit)[:3])
+    eng._sector_replay = _Against(hit)
+    ignore = eng.simulate(settings(sector_against="ignore"), pay_tax=True)
+    assert ignore["curve"] == model["curve"] and ignore["trades"] == model["trades"]
+    assert eng._sector_replay.calls == [] and "sector_against_buys" not in ignore
+    skip = eng.simulate(settings(sector_against="skip"), pay_tax=True)
+    assert not any(t["symbol"] in hit for t in skip["trades"] if t["side"] == "buy")
+    assert skip["sector_against_buys"] > 0
+    assert sum(1 for t in skip["trades"] if t["side"] == "buy") >= 1           # the slots went to other candidates
+    half = eng.simulate(settings(sector_against="half"), pay_tax=True)
+    hb = [t for t in half["trades"] if t["side"] == "buy" and t["symbol"] in hit]
+    assert hb and half["sector_against_buys"] >= len(hb)
+    first = hb[0]
+    same_day = [t for t in half["trades"] if t["side"] == "buy" and t["trade_date"] == first["trade_date"]
+                and t["symbol"] not in hit]
+    if same_day:      # a full-size buy on the same open: the sector-against one is about half its value
+        assert first["value_inr"] == pytest.approx(same_day[0]["value_inr"] / 2, rel=0.02)
+    with pytest.raises(ValueError):
+        eng.simulate(settings(sector_against="sometimes"), pay_tax=True)
+
+
+def test_sector_replay_reads_no_bar_after_the_signal_day():
+    """Check (2) / family 8 use decision/sector_trend.build with only index bars dated on or before the day: changing
+    every bar after the day changes nothing on the day; the later day sees the fall."""
+    from research import grade_replay as gr
+    days = fx.sessions("2025-01-01", 120)
+    up = [100.0 + i for i in range(100)] + [200.0 - 5 * i for i in range(20)]       # rises, then falls hard
+    m = {"schema": "sector-index-map-1.0", "map": {"Sector A": {"index": "SYN Index", "basis": "SYNTHETIC"}}}
+
+    def replay(closes):
+        idx = {"SYN Index": [{"date": d, "close": c} for d, c in zip(days, closes)]}
+        return gr.SectorReplay(idx, {"Sector A": ["SYNA"]}, {}, {"SYNA": "Sector A"}, m)
+    a = replay(up)
+    d = days[99]
+    assert a.view("SYNA", d)["state"] == "UP" and a.check("SYNA", d) == "PASS" and a.against("SYNA", d) is False
+    poisoned = replay(up[:100] + [1.0] * 20)
+    assert poisoned.view("SYNA", d) == a.view("SYNA", d)
+    assert a.view("SYNA", days[-1])["state"] == "FALLING" and a.against("SYNA", days[-1]) is True
+    assert a.check("SYNA", days[-1]) == "WEAK"
+    assert a.check("SYNA", days[30]) == "MISSING" and a.outage(days[30]) is True       # 31 sessions: short history
+    assert gr.grade4({"trend": "PASS", "sector": "MISSING", "stretch": "PASS", "volatility": "PASS"}, True) == "INCOMPLETE"
+    assert gr.grade4({"trend": "PASS", "sector": "MISSING", "stretch": "PASS", "volatility": "PASS"}, False) == "B"
+    assert gr.grade4({"trend": "PASS", "sector": "WEAK", "stretch": "WEAK", "volatility": "PASS"}) == "WATCH"
+
+
+def test_grade_replay_grades_the_sector_check_and_keeps_the_price_only_grade(tmp_path):
+    from research import grade_replay as gr
+    eng, info = make_engine(tmp_path, name="g4")
+    st = settings()
+    eng.set_window(eng.weekly_days[60], info["sessions"][-1])
+    res = eng.simulate(st, pay_tax=True)
+    grades = gr.replay(eng, st, res["trades"])
+    assert grades
+    for v in grades.values():
+        assert set(v["checks"]) == set(gr.CHECKS) and v["grade"] in ("A+", "B", "WATCH", "INCOMPLETE")
+        assert v["grade_price_only"] == gr.price_grade(v["checks"])
+    sp = gr.split(res["trades"], grades)
+    po = gr.split(res["trades"], grades, key="grade_price_only")
+    assert sum(x["trades"] + x["open"] for x in sp.values()) == sum(x["trades"] + x["open"] for x in po.values())
+    assert "check (4)" in gr.NOT_REPLAYED["results"] and "sector" in gr.LABEL
+
+
+def test_grade_replay_respects_the_series_cut_like_price_stats(tmp_path):
+    """G225: checks (3) stretch and (5) ATR of the replay start on prices.series_cut, exactly as case_against.price_stats
+    does with cuts=; too little history after the cut -> MISSING (None)."""
+    from decision import case_against as ca
+    from research import grade_replay as gr
+    probe, info = make_engine(tmp_path, name="cutprobe", n_sessions=520)
+    s0 = info["symbols"][0]
+    cut = info["sessions"][120]
+    eng, _ = make_engine(tmp_path, name="cut", n_sessions=520, flags={s0: [f"DEMERGER_UNADJUSTED {cut}"]})
+    day = info["sessions"][-1]
+    syms = info["symbols"]
+    bars = {s: [{"date": d, "high": h, "low": lo, "close": c} for d, h, lo, c in
+                zip(eng.d.adj_dates[s], eng.d.adj_high[s], eng.d.adj_low[s], eng.d.adj_close[s])] for s in syms}
+    ps = ca.price_stats(bars, day, source="SYNTHETIC", cuts={s0: cut})
+    u = gr.Universe(eng.d)
+    st = ps["symbols"][s0]["stretch"]
+    assert u.cut(s0, day) == cut
+    assert u.stretch(s0, day) == (st["pct"], st["p95"])
+    assert st["from"] >= cut and st["n"] < len([d for d in eng.d.adj_dates[s0] if d <= day]) - 49
+    assert u.atr_pct(s0, day) == ps["symbols"][s0]["atr"]["pct"]
+    early = info["sessions"][300]                       # 180 sessions after the cut: stretch history too short
+    assert u.stretch(s0, early) is None
+    pe = ca.price_stats(bars, early, source="SYNTHETIC", cuts={s0: cut})
+    assert "SERIES_REVIEW" in pe["symbols"][s0]["stretch"]["skip"] and cut in pe["symbols"][s0]["stretch"]["skip"]

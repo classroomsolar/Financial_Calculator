@@ -2291,6 +2291,28 @@ t("sector_trend", "Sector trend", "today", TL,
   "Illustration: Nifty Auto below its 50-day average, and that average lower than 20 sessions ago -> FALLING, 'sector against'.",
   "Buying against a falling sector means swimming against the tide.")
 
+# ---------------- DH-4 setup grade (G167, Jay's S17; D85) ----------------
+t("setup_grade", "Setup grade", "today", TL,
+  "A quick quality grade of each BUY setup - A+, B or WATCH - from five fixed checks. Information only: it never changes the list.",
+  "todays_list.buy[].setup_grade (DH-4, G167, Jay's S17; D85). Five checks, each PASS, WEAK or MISSING: (1) trend clean - the monthly trend is not a long downtrend and the close is above its 200-day average; (2) sector aligned - the sector trend is UP or FLAT (FALLING is weak; short history or no data is missing); (3) not stretched far above the 50-day average (case-against check 3); (4) no results or board meeting within 5 sessions (check 2); (5) volatility not in the top fifth of the universe (check 4). A+ = all five pass; B = exactly one weak or missing; WATCH = two or more. A missing check never counts as a pass. The grade never removes, reorders or resizes a BUY row and never changes the model's paper orders. Halving a B quantity on your ticket (and no quantity for WATCH) waits for 60+ closed trades per grade and your yes; until then the ticket shows the grade beside the normal quantity.",
+  "Illustration: a pick whose sector index is falling and whose other four checks pass -> grade B (weak: sector).",
+  "Two setups can have the same rank and very different odds; the grade shows which checks are not lined up.")
+t("grade_incomplete", "Grade INCOMPLETE", "today", TL,
+  "The grade could not be worked out today because a data source was down for the whole list - not because the stock looks weak.",
+  "DH-4 (G167; D85 choice 2): when a check is missing because its source is down for every pick (for example the sector index data, the board-meeting record or the price statistics did not arrive), every pick shows 'INCOMPLETE - <check> data missing' instead of a grade, so an outage never turns the whole list into WATCH by itself. A row whose grading step failed shows 'INCOMPLETE - not graded today' with the reason. The BUY row itself is unchanged.",
+  "Illustration: the sector index data did not arrive tonight -> every pick shows 'INCOMPLETE - sector data missing'.",
+  "A missing data feed is a gap to fix, not a reason to stop buying.")
+t("setup_grade_split", "Setup grade split", "performance", P,
+  "Results of past picks kept apart by their grade - A+, B and WATCH - after all costs, to see if the grade really separates better setups.",
+  "DH-4 (G167, Jay's S17; D85 choice 1). For each grade: closed trades, win rate, average net return and profit factor, all after costs. Two sources: the history replay of the backtest's buys (checks 1, 2, 3 and 5 replayed with no look-ahead; check 4 has no history of results dates) and the model paper ledger's own closed trades (tagged since DH-4). Fewer than 30 closed trades in a grade says 'too few trades'. Halving B quantities on tickets is proposed only when A+ and B each have 60+ closed trades, and only with your yes.",
+  "Illustration: A+ 64 trades, win rate 41%, profit factor 1.5; B 61 trades, win rate 32%, profit factor 1.1 -> the halving proposal line appears; nothing changes until you say yes.",
+  "A grade is only worth acting on if the record shows it separates winners from losers.")
+t("sector_against_variants", "Sector-against variants (family 8)", "performance", P,
+  "A research comparison of three ways to treat a pick whose sector is falling: take it at full size, take half, or skip it.",
+  "DH-4 (S16 part 5, G166; D85). The same backtest run three times, identical except for buys whose sector index (or PROXY) was below a falling 50-day average on the signal day, worked out only from index bars up to that day: 'ignore' = the model as it is (full size), 'half' = half the usual position value, 'skip' = not bought (the next candidate gets the slot). After all costs; every run counts as a trial in the deflated Sharpe. Research only: the live list never changes from it.",
+  "Illustration: ignore 12.1%, half 12.4%, skip 11.8% a year after costs over the same window -> no clear gain from treating falling sectors differently.",
+  "Testing a rule in advance on history shows whether it would have helped before it touches real money.")
+
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
 print(len(G))

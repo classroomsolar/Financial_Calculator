@@ -434,6 +434,19 @@
         esc(v.state === 'UP' ? 'sector up' : v.state === 'FLAT' ? 'sector flat' : v.state === 'FALLING' ? 'sector falling' : 'sector trend n/a') + '</span>';
     }, 'Sector trend');
   }
+  // DH-4 (G167, D85): the setup-grade chip on a BUY row (A+ / B / WATCH / INCOMPLETE with the weak or missing check
+  // named) - information only, never a rule here; the ticket halving waits for the published switch.
+  function setupGradeChip(g) {
+    return safeCall(function () {
+      var v = W.setupGradeView(g);
+      if (!v) return '';
+      return '<br><span class="pill setupgrade ' + esc(v.cls) + (v.grade === 'WATCH' ? ' badpill' : '') + '"' + tm(v.term) + ' title="' + esc(v.text) + '">Grade ' + esc(v.label) + '</span>';
+    }, 'Setup grade');
+  }
+  // DH-4: the row's grade letter and the published halving switch (latest.json todays_list.setup_grade_config; never
+  // typed in the site or the profile - OFF unless the file says exactly true).
+  function gradeOf(r) { return r && r.setup_grade && typeof r.setup_grade.grade === 'string' ? r.setup_grade.grade : null; }
+  function halveOn(t) { return !!(t && t.setup_grade_config && t.setup_grade_config.halve_b_on_tickets === true); }
   function tlRankText(r) {
     return (r.rank === null || r.rank === undefined ? 'not ranked' : 'rank <b>' + esc(r.rank) + '</b>') +
       (isNum(r.quality_pct) || isNum(r.momentum_pct) ? ' <small>Q ' + f2(r.quality_pct) + ' · M ' + f2(r.momentum_pct) + '</small>' : '');
@@ -465,14 +478,14 @@
   function freeCashValue(fc) { return fc && (fc.state === 'OK' || fc.state === 'STALE') ? fc.value : null; }
   /* ---------- DH-5 portfolio check (G152, G180, G205): one plan per render, read by the size cells, the tickets and the
    * Portfolio check card, so all three show the same quantity. Display only (AD8); worked out in this tab. ---------- */
-  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held) {
+  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held, halve) {
     var rs = Array.isArray(buy) ? buy : [], rl = rules || {}, sz = sizing && typeof sizing === 'object' ? sizing : {}, sw = W.switchOnGate(swBlock);
     var rows = rs.map(function (r) {
       try {
         var q = quoteOf(r.symbol), pcl = q && isNum(q.prev_close) ? q.prev_close : r.close, live = q ? q.ltp : null;
         var g = W.gttNumbers(pcl, live, null, rl.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, today), W.rowTickNote(r.nse_tick, today));
         var rq = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
-          max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
+          max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash, setup_grade: gradeOf(r), halve_b_on_tickets: halve === true });   // DH-4
         return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null };
       } catch (e) { return { symbol: r && r.symbol, sector: r && r.sector || null, quantity: null, buy_limit: null }; }
     });
@@ -491,7 +504,7 @@
   }
   function buyPlan(t, rules, sm) {
     var today = todayIst();
-    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings));
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings), halveOn(t));
   }
   // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
   function portfolioCheckHtml(d) {
@@ -547,7 +560,8 @@
   function helperCtx(t, r, rules, sm) {
     var q = guardQuote(t, r.symbol);
     return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules),
-      switch_on: sec('switch_on').v, budget: S.buyPlan && S.buyPlan.by ? S.buyPlan.by[r.symbol] || null : null };   // DH-5: the tickets-sum row; AR-W01 (D39): no quantity until switch_on is MET (fail closed)
+      switch_on: sec('switch_on').v, budget: S.buyPlan && S.buyPlan.by ? S.buyPlan.by[r.symbol] || null : null,
+      setup_grade: gradeOf(r), halve_b_on_tickets: halveOn(t) };   // DH-4 (G167): the grade step behind the published switch; DH-5: the tickets-sum row; AR-W01 (D39): no quantity until switch_on is MET (fail closed)
   }
   function safeCall(f, what) {
     try { return f(); } catch (e) { return '<small class="warntxt">' + esc(what) + ' could not be shown (' + esc(e && e.message || 'error') + ').</small>'; }
@@ -576,7 +590,8 @@
       if (!sw.met) return '<small' + tm('position_size_hint') + '>' + esc(sw.text) + '</small>';
       var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, todayIst()), W.rowTickNote(r.nse_tick, todayIst()));   // DH-2b: the stock's own NSE tick
       var q = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
-        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
+        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash, setup_grade: c.setup_grade, halve_b_on_tickets: c.halve_b_on_tickets });
+      if (q.grade_effect === 'WATCH_NO_QUANTITY') return '<small class="warntxt"' + tm('setup_grade') + '>' + esc(q.text) + '</small>';
       var bu = c.budget && typeof c.budget === 'object' ? c.budget : null;     // DH-5 (G205 / G180): the same plan row the ticket uses
       if (bu && bu.quantity === null && (bu.reason === 'FREE_CASH_INVALID' || bu.reason === 'PLAN_FAILED')) return '<small class="warntxt"' + tm(bu.reason === 'PLAN_FAILED' ? 'tickets_sum' : 'free_cash') + '>' + esc(bu.text) + '</small>';
       if (bu && bu.cut && q.quantity !== null && isNum(bu.quantity) && bu.quantity < q.quantity) {
@@ -591,6 +606,7 @@
       var bind = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + sz.max_stock_pct + '%', D22D_10PCT: 'the D22d ' + q.cap_pct + '% trim level', FREE_CASH: 'your free cash' }[q.binding];
       return '<b>' + esc(q.quantity) + '</b> share' + (q.quantity === 1 ? '' : 's') + '<br><small>risk ' + inr(q.risk_inr, 2) + ' (' + pc(q.risk_pct_of_capital) + ' of ' + inr(sz.capital) + ') · value ' + pc(q.pct_of_capital) +
         ' of capital · limited by ' + esc(bind) + '. Risk ' + esc(sz.risk_pct) + '% from ' + esc(sz.risk_src || 'your profile') + '; stop = the GTT stop trigger ' + nf(g.stop_trigger) + '.</small>' +
+        (q.grade_effect === 'HALVED' ? '<br><small' + tm('setup_grade') + '>Halved once for setup grade B (from ' + esc(q.quantity_before_grade) + ' shares; switch ON).</small>' : '') +
         (q.quantity <= 0 ? '<br><small class="warntxt">Less than one share at the buy limit.</small>' : '');
     }, 'Quantity');
   }
@@ -779,6 +795,7 @@
     ((t && t.buy) || []).forEach(function (r) {
       var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
       out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, budget: plan.by[r.symbol] || null, tick_table: W.rowTickTable(r.nse_tick, today), tick_note: W.rowTickNote(r.nse_tick, today), switch_on: sec('switch_on').v,
+        setup_grade: gradeOf(r), halve_b_on_tickets: halveOn(t),   // DH-4 (G167)
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
@@ -886,7 +903,7 @@
     var buy = t.buy || [], wl = t.watch || [], hon = t.honesty || {};
     var buyRow = function (r) {
       var hc = helperCtx(t, r, rules, sm);       // DH-2: display-only helpers; a fault shows a note, never breaks the list
-      return [tlStockCell(r.symbol, r.name, r.sector, r.position) + sectorTrendChip(r.sector_trend), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
+      return [tlStockCell(r.symbol, r.name, r.sector, r.position) + sectorTrendChip(r.sector_trend) + setupGradeChip(r.setup_grade), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
         isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)];
     };
     var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
@@ -1675,6 +1692,7 @@
       '<p><b' + tm('step5_audit') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
       '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
       ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
+    out += gradeSplitHtml(d.setup_grade_split, 'Setup grade split - history replay', 'perfGradeSplitReplay');   // DH-4 (G167)
     var lh = d.long_history || {};
     out += '<p><b' + tm('long_history_tri') + '>Long-history TRI lines</b>: ' + (lh.status === 'ok' ? Object.keys(lh.lines || {}).map(function (k) {
       var x = lh.lines[k] || {};
@@ -1770,9 +1788,26 @@
     var box = el('perfClock');
     if (!box) return;
     var pf = sec('performance');
-    box.innerHTML = paperClockHtml(pf.v && pf.v.paper_clock) + cashIncomeHtml(((sec('pipeline_status').v || {}).sources || {}).paper_ledger);
+    var plg = ((sec('pipeline_status').v || {}).sources || {}).paper_ledger;
+    box.innerHTML = paperClockHtml(pf.v && pf.v.paper_clock) + cashIncomeHtml(plg) +
+      gradeSplitHtml(plg && plg.grade_split, 'Setup grade split - model paper ledger', 'perfGradeSplitLedger');   // DH-4 (G167)
   }
   // SW-3c (G213; D112): the model's cash income and its flags - an unreadable dividend amount is shown, never hidden.
+  // DH-4 (G167): the setup-grade scorecard split (history replay or the model paper ledger) - information only.
+  function gradeSplitHtml(block, title, id) {
+    return safeCall(function () {
+      var v = W.gradeSplitView(block);
+      if (!v.ok) return '<p class="hint" id="' + esc(id) + '"><b' + tm('setup_grade_split') + '>' + esc(title) + '</b>: ' + esc(v.text) + '</p>';
+      var rows = v.rows.map(function (x) {
+        return '<tr>' + td('<b>' + esc(x.grade) + '</b>', 'setup_grade', 'wrap') + td(esc(x.trades), 'setup_grade_split', 'num') + td(x.win_rate === null ? 'n/a' : pc(Math.round(x.win_rate * 10000) / 100), 'setup_grade_split', 'num') +
+          td(x.avg_net_return_pct === null ? 'n/a' : pc(Math.round(x.avg_net_return_pct * 100) / 100), 'setup_grade_split', 'num') + td(x.profit_factor === null ? 'n/a' : f2(x.profit_factor), 'setup_grade_split', 'num') +
+          td(x.bar === 'too few trades' ? pill('too few trades', true) : esc(x.bar), 'evidence', 'wrap') + '</tr>';
+      });
+      return '<div id="' + esc(id) + '"><h3 class="grouphead"><span' + tm('setup_grade_split') + '>' + esc(title) + '</span></h3>' +
+        table([['Grade', 'setup_grade'], ['Closed trades', 'setup_grade_split', 'num'], ['Win rate', 'setup_grade_split', 'num'], ['Average net return', 'setup_grade_split', 'num'], ['Profit factor', 'setup_grade_split', 'num'], ['Evidence', 'evidence']], rows) +
+        '<p class="tiny">' + esc(v.basis) + ' After all costs. ' + esc(v.halving_line) + '</p></div>';
+    }, title);
+  }
   function cashIncomeHtml(paperLedger) {
     return safeCall(function () {
       var v = W.cashIncomeView(paperLedger);
@@ -2217,10 +2252,10 @@
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
         c = c || {};
-        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null));
+        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null), c.halve === true);
         return JSON.stringify((c.buy || []).map(function (b) {
-          var hc = { rules: c.rules, live: null, prev_close: b.close, tc: null, sizing: c.sizing, switch_on: c.switch_on, budget: plan.by[b.symbol] || null };
-          var tk = W.orderTicket({ side: 'BUY', symbol: b.symbol, rules: c.rules, sizing: c.sizing, budget: plan.by[b.symbol] || null, prev_close: b.close, live: null, switch_on: c.switch_on, today: c.today });
+          var hc = { rules: c.rules, live: null, prev_close: b.close, tc: null, sizing: c.sizing, switch_on: c.switch_on, budget: plan.by[b.symbol] || null, setup_grade: gradeOf(b), halve_b_on_tickets: c.halve === true };
+          var tk = W.orderTicket({ side: 'BUY', symbol: b.symbol, rules: c.rules, sizing: c.sizing, budget: plan.by[b.symbol] || null, prev_close: b.close, live: null, switch_on: c.switch_on, today: c.today, setup_grade: gradeOf(b), halve_b_on_tickets: c.halve === true });
           return { symbol: b.symbol, cell: sizeHelperHtml(b, hc), ticket_quantity: tk.quantity, ticket_notes: tk.notes };
         }));
       },
@@ -2233,6 +2268,6 @@
       }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history, c ? c.month_end : undefined); },
       expertCalled: function (r, c) { return expertCalledHtml(c || {}); }, caseFault: function (r, c) { return caseFaultHtml(c || {}); },
       cashIncome: function (r, c) { return cashIncomeHtml(c); }, filingMatch: function (r) { return filingMatchHtml(r); },
-      sectorChip: function (r) { return sectorTrendChip(r); } } };
+      sectorChip: function (r) { return sectorTrendChip(r); }, gradeChip: function (r) { return setupGradeChip(r); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -626,6 +626,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                     "unparsed_count": len(inc.get("unparsed") or []),
                     "flags": list(inc.get("flags") or (["INCOME_ERROR"] if income_error else [])),
                     **({"error": income_error} if income_error else {})})
+        try:        # DH-4 (G167): closed lots of the model ledger per setup grade (fills tagged since DH-4)
+            from decision import setup_grade as _sg
+            status["paper_ledger"]["grade_split"] = _sg.ledger_split(state)
+        except Exception as e:  # noqa: BLE001 - information only
+            status["paper_ledger"]["grade_split"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:160]}
         rows_by = {r["symbol"]: r for r in watch}
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         calls = {}
@@ -903,9 +908,40 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status))
     _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
+    _tag_grade_orders(doc, to_persist, ledger, side, status)    # DH-4 (G167): BUY orders carry the list's grade
     return {"doc": doc, "live_ticks": _live_ticks(ps, doc, asof, holidays, costs, status), "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
+
+
+def _tag_grade_orders(doc, events, ledger, side, status):
+    """DH-4 (G167, S17 scorecard): each new BUY ORDER of this run carries the setup grade of its row on today's list
+    (additive field `setup_grade` = setup_grade.ledger_tag; the FILL copies it, rules.process_fills). The order itself -
+    symbol, value, dates - is never changed (D85 paper-first). The tag changes the events' hashes, so the anchor of
+    this run (status paper_ledger events / head_sha and ledger_anchor.json) is worked out again. A BUY with no row on
+    today's list (or a list that failed) gets no tag (counted UNGRADED). Never stops the run: on a fault every tag of
+    this call is taken off again and a ::warning:: says why."""
+    from decision import setup_grade
+    done = []
+    try:
+        grades = {r.get("symbol"): r.get("setup_grade") for r in (doc.get("todays_list") or {}).get("buy") or []
+                  if isinstance(r, dict)}
+        for e in events or []:
+            if e.get("event") == "ORDER" and e.get("side") == "BUY" and "setup_grade" not in e:
+                tag = setup_grade.ledger_tag(grades.get(e.get("symbol")))
+                if tag:
+                    e["setup_grade"] = tag
+                    done.append(e)
+        if done and ledger is not None:
+            after = ledger.anchor_after(events)
+            status["paper_ledger"].update(events=after["events"], head_sha=led.grouped(after["head_sha"]) or None)
+            if isinstance(side.get(led.ANCHOR), dict):
+                side[led.ANCHOR].update(events=after["events"], head_sha=after["head_sha"])
+    except Exception as e:  # noqa: BLE001 - the tag is information only; the orders go in untagged
+        for ev in done:
+            ev.pop("setup_grade", None)
+        print(f"::warning::setup-grade tag on the paper orders failed ({type(e).__name__}: {e}); orders recorded "
+              "without it")
 
 
 def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):

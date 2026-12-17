@@ -337,13 +337,43 @@ def fallback(row: dict, ctx: dict) -> dict:
 
 
 def case_against_detail(row: dict, ctx: dict, max_lines: int = 2) -> dict:
+    """-> {lines (the first max_lines that apply, else MARKET_FALL), skipped, applied}. `applied` = the codes of EVERY
+    check that applied, before the two-line cap (DH-4: the setup grade reads each check's own result, never the capped
+    display list); it is not published - the row carries lines and skipped only."""
     lines, skipped = evaluate(row, ctx)
-    return {"lines": lines[:max(1, int(max_lines))] if lines else [fallback(row, ctx)], "skipped": skipped}
+    return {"lines": lines[:max(1, int(max_lines))] if lines else [fallback(row, ctx)], "skipped": skipped,
+            "applied": [x["code"] for x in lines]}
 
 
 def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
     """The first `max_lines` lines that apply, in the fixed order; the MARKET_FALL line when none applies."""
     return case_against_detail(row, ctx, max_lines)["lines"]
+
+
+# ---------------------------------------------------------------- DH-4: the setup grade's trend check (1)
+TREND_SMA = 200          # G167 / S17 check (1): close above its 200-day simple average (registered before use, D85)
+TREND_NEAR_PCT = 0.10    # trend_filter near_pct as the grade replay reads it (only LONG_DOWNTREND is read here)
+
+
+def trend_stat(dates: list, closes: list, asof: str, start: str | None = None) -> dict:
+    """DH-4 (G167) check (1) inputs, the same arithmetic as research/grade_replay.Universe.checks: the G147 monthly
+    trend state (research/trend_filter, 10-month average) and the close vs its 200-session simple average, on closes
+    dated on or before asof and on or after the series_cut date `start`. -> {state, close, sma200, months, n} (close and
+    sma200 rounded to 2 decimals - the grade reads the rounded numbers, so the validator re-derives the same) or
+    {skip: reason} (fewer than 200 closes, or SHORT_HISTORY months)."""
+    from research import trend_filter
+    k = sum(1 for d in dates if d <= asof)
+    d_, c_ = dates[:k], closes[:k]
+    short = (f"SERIES_REVIEW: unadjusted corporate action on {start} - short history after it " if start
+             else "short history ")
+    mc = trend_filter.monthly_closes(d_, c_, asof)
+    st = trend_filter.trend_state(mc, TREND_NEAR_PCT)
+    if len(c_) < TREND_SMA:
+        return {"skip": f"{short}({len(c_)} of {TREND_SMA} sessions needed for the 200-day average)"}
+    if st == "SHORT_HISTORY":
+        return {"skip": f"{short}({len(mc)} month-end closes; 11 needed for the 10-month average)"}
+    return {"state": st, "close": round(c_[-1], 2), "sma200": round(sum(c_[-TREND_SMA:]) / TREND_SMA, 2),
+            "months": len(mc), "n": len(c_)}
 
 
 # ---------------------------------------------------------------- inputs
@@ -381,7 +411,11 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
     fewer than SETTINGS['atr_universe_min']). cuts = {symbol: prices.series_cut date or None} (Q1 audit, 17 Dec 2026):
     the ATR starts on that date (an unadjusted demerger / CA residual, G001) and reads only the last prices.ATR_WINDOW
     bars - the same rule as the order helpers (prices.atr_window); too few bars after the cut -> {skip: SERIES_REVIEW
-    reason naming the date}, shown as a skipped HIGH_VOLATILITY check."""
+    reason naming the date}, shown as a skipped HIGH_VOLATILITY check. G225 (DH-4): the stretch of check 3 starts on
+    the same cut date (the 50-day average and its history are read only after it); too little history after the cut
+    -> {skip: SERIES_REVIEW reason naming the date}. DH-4 (G167): trend {state, close, sma200, months, n} for the setup
+    grade's check (1) - research/trend_filter.trend_state of the monthly closes (G147) and the 200-session simple
+    average, both after the cut; too few closes -> {skip: reason}."""
     from decision import prices
     ma, hmax, hmin = SETTINGS["stretch_ma"], SETTINGS["stretch_history_max"], SETTINGS["stretch_history_min"]
     out: dict = {}
@@ -395,23 +429,28 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
             continue
         closes = [b["close"] for b in bars]
         rec: dict = {}
+        start = (cuts or {}).get(sym)
+        cbars = [b for b in bars if b["date"] >= (start or "")]
+        ccl = [b["close"] for b in cbars]
         dist, s = [], 0.0
-        for i, x in enumerate(closes):
+        for i, x in enumerate(ccl):
             s += x
             if i >= ma:
-                s -= closes[i - ma]
+                s -= ccl[i - ma]
             if i >= ma - 1:
-                dist.append((x / (s / ma) - 1.0, bars[i]["date"], s / ma))
+                dist.append((x / (s / ma) - 1.0, cbars[i]["date"], s / ma))
         hist = dist[-hmax:]
         if len(hist) < hmin:
-            rec["stretch"] = {"skip": f"short history ({len(hist)} of {hmin} sessions needed)"}
+            short = (f"SERIES_REVIEW: unadjusted corporate action on {start} - short history after it "
+                     if start else "short history ")
+            rec["stretch"] = {"skip": f"{short}({len(hist)} of {hmin} sessions needed)"}
         else:
             vals = [d for d, _, _ in hist]
             rec["stretch"] = {"pct": round(hist[-1][0] * 100, 2),
                               "p95": round(_rank_value(vals, SETTINGS["stretch_top_share"]) * 100, 2),
                               "sma50": round(hist[-1][2], 2), "n": len(hist), "from": hist[0][1]}
-        start = (cuts or {}).get(sym)
-        a, why = prices.atr_window([b for b in bars if b["date"] >= (start or "")], start, SETTINGS["atr_n"])
+        rec["trend"] = trend_stat([b["date"] for b in cbars], ccl, asof, start)
+        a, why = prices.atr_window(cbars, start, SETTINGS["atr_n"])
         if why is not None:
             rec["atr"] = {"skip": why}
         else:
