@@ -97,7 +97,8 @@
     EMERGENCY_GAP_UNFUNDED_RATES_MISSING: 'The emergency gap was not funded: neither the FD nor the liquid-fund rate has a source and date.',
     SHORT_TERM_RATES_MISSING: 'The short-term need was not funded: neither the FD nor the arbitrage rate has a source and date.',
     PPF_CAP_MISSING: 'PPF was skipped: your profile has no yearly PPF cap (tax.ppfAnnualCap).', PPF_RATE_MISSING: 'PPF was skipped: the PPF rate has no source and date.',
-    EQUITY_SPLIT_NOT_SET: 'The equity split is not set (index + flexi + satellite must add up to 100).' };
+    EQUITY_SPLIT_NOT_SET: 'The equity split is not set (index + flexi + satellite must add up to 100).',
+    SWITCH_ON_NOT_MET: 'The switch-on rule (D39) is not MET in this list: your satellite share goes to the Momentum 30 + Quality 30 factor index funds, and the stock model stays model only (0% real money) until it is MET.' };
   function planWarning(code) {
     var c = String(code), m;
     if (PLAN_WARNING_WORDS[c]) return PLAN_WARNING_WORDS[c];
@@ -401,9 +402,13 @@
   // The planner's stock-model amount from YOUR profile (already under the planner cap), for the size hint. In this tab only.
   function stockModelAmount() {
     if (!S.profile) return { amount: null, why: 'no profile loaded' };
-    var T = taxCtx(), a = W.allocate(S.profile.allocation || {}, S.profile.rates || {}, plannerTax(T, S.profile), { today: todayIst() });
+    var T = taxCtx(), a = W.allocate(S.profile.allocation || {}, S.profile.rates || {}, plannerTax(T, S.profile), { today: todayIst(), switch_on: sec('switch_on').v });
     var b = (a.buckets || []).filter(function (x) { return x.bucket === 'EQUITY_SATELLITE_STOCK_MODEL'; })[0];
-    return b ? { amount: b.amount, why: null } : { amount: null, why: 'your profile assigns nothing to the stock model' };
+    if (b) return { amount: b.amount, why: null };
+    // G070: switch-on not MET -> the satellite share is in the factor index funds; the model stays model only (the
+    // tickets give no quantity, switchOnGate) but keeps its capital for the paper sizing text.
+    var f = (a.buckets || []).filter(function (x) { return x.bucket === W.SATELLITE_UNTIL_MET; })[0];
+    return f ? { amount: f.model_capital, why: null, model_only: true } : { amount: null, why: 'your profile assigns nothing to the stock model' };
   }
   function tlStockCell(sym, name, sector, pos) {
     return (pos ? '<span class="tlpos">' + esc(pos) + '</span> ' : '') + '<a class="sym" href="#/stock/' + encodeURIComponent(sym) + '">' + esc(sym) + '</a>' +
@@ -440,7 +445,7 @@
   function freeCashValue(fc) { return fc && (fc.state === 'OK' || fc.state === 'STALE') ? fc.value : null; }
   /* ---------- DH-5 portfolio check (G152, G180, G205): one plan per render, read by the size cells, the tickets and the
    * Portfolio check card, so all three show the same quantity. Display only (AD8); worked out in this tab. ---------- */
-  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today) {
+  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held) {
     var rs = Array.isArray(buy) ? buy : [], rl = rules || {}, sz = sizing && typeof sizing === 'object' ? sizing : {}, sw = W.switchOnGate(swBlock);
     var rows = rs.map(function (r) {
       try {
@@ -451,7 +456,7 @@
         return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null };
       } catch (e) { return { symbol: r && r.symbol, sector: r && r.sector || null, quantity: null, buy_limit: null }; }
     });
-    var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc) : null, by = {};
+    var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc, held || W.heldStockCost(null)) : null, by = {};   // G241: capital left after the stocks you hold
     if (b) b.rows.forEach(function (x) { if (x.symbol) by[x.symbol] = x; });
     return { rows: rows, budget: b, by: by, fc: fc, sw: sw, capital: isNum(sz.capital) ? sz.capital : null };
   }
@@ -466,7 +471,7 @@
   }
   function buyPlan(t, rules, sm) {
     var today = todayIst();
-    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today);
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings));
   }
   // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
   function portfolioCheckHtml(d) {
@@ -495,7 +500,7 @@
       out.push('<li class="' + (fo.hits.length ? 'warntxt' : '') + '"><b' + tm('pick_fund_overlap') + '>Picks inside your funds</b>: ' + esc(fo.text) +
         (fo.hits.length || fo.unchecked.length ? '<ul class="evidence">' + fo.hits.map(function (h) { return '<li>' + esc(h.text) + '</li>'; }).join('') +
           fo.unchecked.map(function (u) { return '<li><small>' + esc(u.text) + '</small></li>'; }).join('') + '</ul>' : '') + '</li>');
-      return '<p class="hint"><span' + tm('portfolio_check') + '>Portfolio check: warnings only, worked out in this tab from the list and your own files</span>; it never blocks a BUY or places an order. Only the BUY tickets\' sum can cut a quantity, so the tickets fit the stock-model amount (positions you already hold are not subtracted: set free_cash for that).</p><ul class="pcheck">' + out.join('') + '</ul>';
+      return '<p class="hint"><span' + tm('portfolio_check') + '>Portfolio check: warnings only, worked out in this tab from the list and your own files</span>; it never blocks a BUY or places an order. Only the BUY tickets\' sum can cut a quantity, so the tickets fit the stock-model amount left after the stocks you already hold (what you paid for them, from your holdings file) and your free cash when you set it.</p><ul class="pcheck">' + out.join('') + '</ul>';
     }, 'Portfolio check');
   }
   // Holdings for the check: your stock rows with their sector from the engine's row; value = market value, else cost.
@@ -700,7 +705,9 @@
       var v = x.v.verdict, it = x.it;
       if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
       var qty = v === 'SELL' ? it.pos.quantity : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
-      out.push(W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null, buy_date: it.h.buy_date })));
+      // G074: the live price from latest.json live_prices (same IST day only); none -> no limit printed, with the reason
+      out.push(W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null, buy_date: it.h.buy_date,
+        live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) })));
     });
     return out;
   }
@@ -990,7 +997,9 @@
       it.term = it.slabFund ? { term: null, reason: 'slab rate (debt / liquid fund)' } : W.taxTerm(h.buy_date, today, T.tax && T.tax.longTermMonths);
       if (h.type === 'STOCK') {
         var hist = findHistory(h.id);
-        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date, W.cashEventFactors(it.row)) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };   // G158: dividend / rights adjusted peak
+        // G073: latest.json peak_staircase first (whole 5-year store, factors already applied), then price_history (G158 factors)
+        var stc = sec('peak_staircase').v;
+        it.high = hist.h || stc ? W.highestCloseSince(hist.h || null, h.id, h.buy_date, W.cashEventFactors(it.row), stc || null) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
         it.histO = hist.o;
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
            it.cb.trail_ok ? it.high.value : null, rules.v || {});
@@ -1239,12 +1248,13 @@
       return;
     }
     var tax = plannerTax(T, p);
-    var a = W.allocate(p.allocation || {}, p.rates || {}, tax, { today: today });
+    var a = W.allocate(p.allocation || {}, p.rates || {}, tax, { today: today, switch_on: sec('switch_on').v });   // G070: fail closed without a MET switch_on
     // WEB-19: plain words first, the code small after it; never a bare code
     var warn = a.warnings.length ? '<ul class="planwarn pad">' + a.warnings.map(function (w) { var t = planWarning(w); return '<li class="bad">' + esc(t) + (t !== w ? ' <small>(' + esc(w) + ')</small>' : '') + '</li>'; }).join('') + '</ul>' : '';
     var labels = { EMERGENCY_SWEEP_FD: ['Emergency fund - sweep FD', 'sweep_fd'], EMERGENCY_LIQUID_FUND: ['Emergency fund - liquid fund', 'liquid_fund'], SHORT_TERM_ARBITRAGE: ['Short-term need - arbitrage fund', 'arbitrage_fund'],
       SHORT_TERM_FD: ['Short-term need - FD', 'short_term_need'], PPF: ['PPF', 'ppf'], NPS_TIER1: ['NPS Tier I', 'nps'], EQUITY_INDEX_SIP: ['Equity - index fund core', 'index_fund_core'], EQUITY_FLEXI_SIP: ['Equity - flexi-cap', 'flexi_cap'],
-      EQUITY_SATELLITE_STOCK_MODEL: ['Equity - stock model satellite', 'satellite'], EQUITY_UNASSIGNED: ['Equity - split not set', 'waterfall'] };
+      EQUITY_SATELLITE_STOCK_MODEL: ['Equity - stock model satellite', 'satellite'], EQUITY_SATELLITE_FACTOR_INDEX: ['Equity - factor index funds (stock model is model only)', 'switch_on_rule'],
+      EQUITY_UNASSIGNED: ['Equity - split not set', 'waterfall'] };
     el('planOut').innerHTML = warn + table([['Step', 'waterfall', 'num'], ['Bucket', 'waterfall'], ['Amount', 'idle_cash', 'num'], ['Post-tax %', 'post_tax_yield', 'num'], ['Why / arithmetic', 'waterfall']],
       a.buckets.map(function (b, i) {
         var lb = labels[b.bucket] || [b.bucket, 'waterfall'];
@@ -2104,7 +2114,7 @@
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
         c = c || {};
-        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today);
+        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null));
         return JSON.stringify((c.buy || []).map(function (b) {
           var hc = { rules: c.rules, live: null, prev_close: b.close, tc: null, sizing: c.sizing, switch_on: c.switch_on, budget: plan.by[b.symbol] || null };
           var tk = W.orderTicket({ side: 'BUY', symbol: b.symbol, rules: c.rules, sizing: c.sizing, budget: plan.by[b.symbol] || null, prev_close: b.close, live: null, switch_on: c.switch_on, today: c.today });
@@ -2114,7 +2124,7 @@
       portfolioCheck: function (r, c) {
         return safeCall(function () {
           c = c || {};
-          var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today);
+          var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null));
           return portfolioCheckHtml({ plan: plan, holdings: c.holdings || null, weight_base: c.weight_base, caps: c.profile && c.profile.caps, mf_rows: c.mf_rows });
         }, 'Portfolio check');
       }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
