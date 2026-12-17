@@ -2,15 +2,29 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-11",
- "updated_at_ist": "2026-12-12T09:13:24+05:30",
+ "updated_at_ist": "2026-12-17T10:22:39+05:30",
  "counts": {
-  "items": 22,
+  "items": 23,
   "by_source": {
+   "ibbi_public_announcements": 1,
    "rbi_press_releases": 15,
    "sebi_rss": 7
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: WARDWIZ INDIA SOLUTIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/0ff7d9ae38bfcfbaee5db8b62f0f50e4.pdf",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: WARDWIZ INDIA SOLUTIONS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "WARDWIZ INDIA SOLUTIONS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-17T10:22:39+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
