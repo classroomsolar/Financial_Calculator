@@ -283,7 +283,7 @@ def test_text_sections_are_cut_at_printed_page_headers_and_carry_the_printed_pag
     src = doc["items"]["company_news"][0]["source"]
     assert src == {"paper": "Mint", "date": DATE, "page": sec3, "unit": "text_section", "printed_page": 3}
     assert newsfeed.page_label(src) == "p.3"
-    view = next(v for v in newsfeed.views_for_day(doc, "2026-12-08") if v["kind"] == "COMPANY_NEWS")
+    view = next(v for v in newsfeed.views_for_day(doc) if v["kind"] == "COMPANY_NEWS")
     assert view["page_label"] == "p.3" and view["page"] == sec3
     assert rep["files"][0]["printed_page_headers"] == 4
 

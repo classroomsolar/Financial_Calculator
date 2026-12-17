@@ -632,7 +632,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         except Exception as e:  # noqa: BLE001 - information only
             status["paper_ledger"]["grade_split"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:160]}
         rows_by = {r["symbol"]: r for r in watch}
-        views_today = newsfeed.views_for_day(fdoc, execute_at)
+        views_today = newsfeed.views_for_day(fdoc, holidays)
         calls = {}
         for v in views_today:
             if v["kind"] == "STOCK_CALL" and v.get("symbol"):
@@ -659,7 +659,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                         if model.get("ledger_catch_up_after_missed_evening") is True else None)
             to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
     else:
-        views_today = newsfeed.views_for_day(fdoc, execute_at)
+        views_today = newsfeed.views_for_day(fdoc, holidays)
         sv = []
 
     # ---------- 7b. when the actions are valid; which open the paper orders fill at ----------

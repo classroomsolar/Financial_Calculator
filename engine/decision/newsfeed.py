@@ -26,6 +26,8 @@ import json
 import re
 from pathlib import Path
 
+from decision import calendar as cal, scorecard
+
 PAPERS = ("FE", "ET", "Mint", "BS")
 PAPER_NAMES = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
 KIND = "newspaper_facts"
@@ -314,10 +316,37 @@ def _summary(it: dict, fallback: str) -> str:
     return _words((it.get("fact") or {}).get("summary")) or fallback
 
 
-def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
-    """newspaper_views[] for one facts file (today's)."""
+def entry_session(doc: dict, holidays: dict | None) -> str | None:
+    """G251 (Dec10, D109, D132): the session the scorecard prices a call at - scorecard.first_session_after_publication
+    on the NSE calendar from the edition date (weekends and nse_holidays.json skipped; a year missing from that file
+    counts weekdays only, as everywhere, cal module): the edition day if the facts file's generated_at_ist is before
+    its 09:15 IST open, else the next session; no or unreadable time -> the session after the edition date."""
+    day = str(doc.get("date") or "")[:10]
+    try:
+        start = dt.date.fromisoformat(day)
+    except ValueError:
+        return None
+    end = start + dt.timedelta(days=40)
+    pub = doc.get("generated_at_ist")
+    try:
+        end = max(end, dt.date.fromisoformat(str(pub)[:10]) + dt.timedelta(days=40))
+    except (TypeError, ValueError):
+        pass
+    calendar, d = [], start
+    while d <= end:
+        if cal.is_session(d, holidays):
+            calendar.append(d.isoformat())
+        d += dt.timedelta(days=1)
+    return scorecard.first_session_after_publication(calendar, day, pub)
+
+
+def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
+    """newspaper_views[] for one facts file (today's). holidays = build_latest.load_holidays() (for tracked_from)."""
+    if holidays is not None and not isinstance(holidays, dict):
+        raise TypeError("views_for_day(doc, holidays): the second argument is the NSE holiday dict (G251)")
     if not doc:
         return []
+    session = entry_session(doc, holidays)
     items = {k: [it for it in (v or []) if _c1(it)] for k, v in doc["items"].items()}
     tr = text_route_papers(doc)
 
@@ -336,8 +365,8 @@ def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
                "source_id": source_id(f.get("expert_name"), f.get("firm"), s["paper"]),
                "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('action')} call on "
                                        f"{f.get('company_text')} (summary removed by the copy check)."),
-               "tracked_from": (f"next open {next_open}" if sym and DIRECTION.get(f.get("action")) and next_open
-                                else None)}
+               "tracked_from": (f"VWAP of {session}, the first session after publication"
+                                if sym and DIRECTION.get(f.get("action")) and session else None)}
         if call != f.get("action"):
             row["call_text"] = f.get("action")
         out.append(row)
