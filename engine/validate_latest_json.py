@@ -992,6 +992,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
     errors += _check_case_against(doc, t, buy, watch, rows)
+    errors += _check_case_against_fault(t, buy, watch)
     errors += _check_sector_trend(doc, t, buy, watch)
     errors += _check_order_helpers(doc, t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
@@ -1380,6 +1381,47 @@ def _check_month_end(doc) -> list[str]:
     return check_month_end_block(doc, allowed)
 
 
+
+LIVE_QUOTE_TOOLS = ("cm_get_equity_stocks", "cm_get_stock_quote")  # G176: the two NSE cm-market MCP tools
+
+
+def _check_case_against_fault(t, buy, watch) -> list[str]:
+    """G221 (Jay's yes, 17 Dec 2026): todays_list.case_against_fault is optional; when present it names a faulted
+    case-against step. CONTEXT_FAILED -> no rules.case_against and no BUY row with case_against lines; ROW_FAILED ->
+    at least one symbol, each a row of the list without case_against lines. error is a class name only."""
+    f = t.get("case_against_fault")
+    if f is None:
+        return []
+    from decision import todays_list as tl_mod
+    p = "FAIL todays_list.case_against_fault"
+    if not isinstance(f, dict):
+        return [f"{p}: not an object"]
+    errors = []
+    reason, syms = f.get("reason"), f.get("symbols")
+    if reason not in tl_mod.CASE_AGAINST_FAULT_NOTE:
+        return [f"{p}: reason {reason!r} not CONTEXT_FAILED / ROW_FAILED"]
+    if f.get("note") != tl_mod.CASE_AGAINST_FAULT_NOTE[reason]:
+        errors.append(f"{p}: note is not the fixed text for {reason}")
+    err = f.get("error")
+    if not isinstance(err, str) or not err.isidentifier() or len(err) > 60:
+        errors.append(f"{p}: error must be an exception class name only (no message, no path)")
+    if not isinstance(syms, list) or not all(isinstance(x, str) for x in syms):
+        return errors + [f"{p}: symbols must be a list of symbols"]
+    rows = {r.get("symbol"): r for r in buy + watch}
+    for sym in syms:
+        if sym not in rows:
+            errors.append(f"{p}: {sym} is not a row of the list")
+        elif "case_against" in rows[sym]:
+            errors.append(f"{p}: {sym} has case_against lines but is named as not checked")
+    if reason == "CONTEXT_FAILED":
+        if (t.get("rules") or {}).get("case_against"):
+            errors.append(f"{p}: CONTEXT_FAILED with rules.case_against present")
+        if any("case_against" in r for r in buy):
+            errors.append(f"{p}: CONTEXT_FAILED but a BUY row has case_against lines")
+    elif not syms:
+        errors.append(f"{p}: ROW_FAILED names no symbol")
+    return errors
+
 def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     """DH-1 (G145): todays_list.buy[].case_against is optional; when present it is checked. 1 or 2 lines, known codes
     in the fixed check order of case_against.CHECK_OF (DH-3b, 16 Dec 2026: 1 RED_FLAG / EXPERT_SELL, 2 RESULTS_SOON,
@@ -1553,6 +1595,8 @@ def _check_live_guard(t, buy, watch) -> list[str]:
         if r is None:
             errors.append(f"FAIL {p}: not a row of the list")
             continue
+        if "tool" in q and q.get("tool") not in LIVE_QUOTE_TOOLS:
+            errors.append(f"FAIL {p}: tool {q.get('tool')!r} is not one of {list(LIVE_QUOTE_TOOLS)} (G176)")
         ev = tl.guard_eval(q, cfg, lg.get("checked_ist"))
         if (q.get("state"), q.get("why"), q.get("move_pct")) != (ev["state"], ev["why"], ev["move_pct"]):
             errors.append(f"FAIL {p}: state {q.get('state')} / move {q.get('move_pct')} differ from the rule on its "

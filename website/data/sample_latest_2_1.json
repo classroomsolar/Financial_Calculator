@@ -2585,12 +2585,13 @@
    "calls_total": 15,
    "calls_resolved": 12,
    "hits": 9,
-   "hit_rate_raw_pct": 75.0,
-   "hit_rate_shrunk_pct": 59.38,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
    "avg_excess_return_pct": 1.8,
    "eligible_for_weight": false,
    "reason": "Fewer than 30 resolved calls",
-   "window": "calls since 2026-09-01 (sample)"
+   "window": "calls since 2026-09-01 (sample)",
+   "hit_rate_note": "too few calls (12 of 20)"
   },
   {
    "source_id": "s2",
@@ -2627,16 +2628,18 @@
    "calls_total": 9,
    "calls_resolved": 8,
    "hits": 3,
-   "hit_rate_raw_pct": 37.5,
-   "hit_rate_shrunk_pct": 46.43,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": null,
    "avg_excess_return_pct": -2.1,
    "eligible_for_weight": false,
    "reason": "Fewer than 30 resolved calls",
-   "window": "calls since 2026-09-01 (sample)"
+   "window": "calls since 2026-09-01 (sample)",
+   "hit_rate_note": "too few calls (8 of 20)"
   }
  ],
  "scorecard_rules": {
   "min_resolved_calls": 30,
+  "min_calls_to_show": 20,
   "cost_pct": 0.22,
   "prior": "Beta(10,10)",
   "max_rank_move": 5,
@@ -2649,7 +2652,214 @@
  "performance": {
   "status": "NOT_AVAILABLE",
   "reason": "The NSE MCP endpoint has no Nifty 50 TRI; the engine needs the official Nifty 50 TRI file (niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.",
-  "asof": null
+  "asof": null,
+  "paper_clock": {
+   "schema": "paper-clock-1",
+   "status": "RUNNING",
+   "start_session": "2026-09-14",
+   "asof": "2026-12-04",
+   "start_rule": "The clock starts on the close of the first persisted engine run (evening, morning or weekly) whose data date is on or after start_not_before - in practice the first session closed after the batch B4 merge. The start is written once to paper_clock.json on branch paper-ledger and is never moved; changing start_not_before later changes nothing once a start is recorded.",
+   "research_variants": [
+    {
+     "id": "V1_NSE_EXACT_MOMENTUM",
+     "family": 1,
+     "name": "NSE's exact momentum score",
+     "registered_on": "2026-12-16",
+     "status": "REGISTERED",
+     "mark_status": "MISSING",
+     "return_since_start_pct": null,
+     "start_session": null,
+     "last_session": null,
+     "sessions": 0,
+     "model_replay_return_pct": null,
+     "excess_pct_points": null,
+     "reason": "RN-2 variant replay: no market-data store given to this run",
+     "research_only": true,
+     "note": "Research only: a notional book replayed with the variant's rule from its registration session - never a ledger order, never a change to the live model (D44, D67)."
+    },
+    {
+     "id": "V2_MONTHLY_15_45",
+     "family": 2,
+     "name": "Monthly rebalance with a 15 / 45 buffer",
+     "registered_on": "2026-12-16",
+     "status": "REGISTERED",
+     "mark_status": "MISSING",
+     "return_since_start_pct": null,
+     "start_session": null,
+     "last_session": null,
+     "sessions": 0,
+     "model_replay_return_pct": null,
+     "excess_pct_points": null,
+     "reason": "RN-2 variant replay: no market-data store given to this run",
+     "research_only": true,
+     "note": "Research only: a notional book replayed with the variant's rule from its registration session - never a ledger order, never a change to the live model (D44, D67)."
+    },
+    {
+     "id": "V3_NO_FIXED_STOP",
+     "family": 3,
+     "name": "No fixed stop-loss",
+     "registered_on": "2026-12-16",
+     "status": "REGISTERED",
+     "mark_status": "MISSING",
+     "return_since_start_pct": null,
+     "start_session": null,
+     "last_session": null,
+     "sessions": 0,
+     "model_replay_return_pct": null,
+     "excess_pct_points": null,
+     "reason": "RN-2 variant replay: no market-data store given to this run",
+     "research_only": true,
+     "note": "Research only: a notional book replayed with the variant's rule from its registration session - never a ledger order, never a change to the live model (D44, D67)."
+    },
+    {
+     "id": "V4_QUALITY_GATE_CONTINUOUS",
+     "family": 4,
+     "name": "Quality-list gate + continuous score",
+     "registered_on": "2026-12-16",
+     "status": "REGISTERED",
+     "mark_status": "MISSING",
+     "return_since_start_pct": null,
+     "start_session": null,
+     "last_session": null,
+     "sessions": 0,
+     "model_replay_return_pct": null,
+     "excess_pct_points": null,
+     "reason": "RN-2 variant replay: no market-data store given to this run",
+     "research_only": true,
+     "note": "Research only: a notional book replayed with the variant's rule from its registration session - never a ledger order, never a change to the live model (D44, D67)."
+    },
+    {
+     "id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
+     "family": 5,
+     "name": "Alpha + Low-Volatility price-only score",
+     "registered_on": "2026-12-16",
+     "status": "REGISTERED",
+     "mark_status": "MISSING",
+     "return_since_start_pct": null,
+     "start_session": null,
+     "last_session": null,
+     "sessions": 0,
+     "model_replay_return_pct": null,
+     "excess_pct_points": null,
+     "reason": "RN-2 variant replay: no market-data store given to this run",
+     "research_only": true,
+     "note": "Research only: a notional book replayed with the variant's rule from its registration session - never a ledger order, never a change to the live model (D44, D67)."
+    }
+   ],
+   "research_variants_note": "Five pre-registered research variants (D67: 3 to 5; approved D82 #7). Research only: no ledger orders, never a change to the live rules until Jay decides. RN-2: each is marked from its own replay (engine/decision/paper_clock.mark_variants) - a fresh notional book at the model's start value, the variant's rule (engine/backtest.py FAMILIES[replay.backtest_family], the machine form of the registered rule text) on the market-data store from the first session on or after registered_on to the run's data date, pre-tax after costs, beside the model's own rule replayed the same way on the same dates (model_replay_return_pct). A fault in the replay marks the variant MISSING with the reason and never stops the daily run.",
+   "ledger_fills": {
+    "out_of_date_cost": {
+     "count": 0,
+     "last_date": null
+    },
+    "estimated_demerger": {
+     "count": 0,
+     "last_date": null,
+     "symbols": []
+    }
+   },
+   "sessions": 60,
+   "last_session": "2026-12-04",
+   "lines": [
+    {
+     "key": "MODEL PAPER LEDGER",
+     "label": "Model paper ledger (pre-tax, after costs)",
+     "glossary": "paper_clock",
+     "return_since_start_pct": 2.95,
+     "status": "ok",
+     "reason": null
+    },
+    {
+     "key": "NIFTY 50 TRI",
+     "label": "NIFTY 50 TRI",
+     "glossary": "nifty50_tri",
+     "return_since_start_pct": 2.36,
+     "status": "ok",
+     "reason": null
+    },
+    {
+     "key": "NIFTY200 MOMENTUM 30 TRI",
+     "label": "NIFTY200 Momentum 30 TRI",
+     "glossary": "momentum30_tri",
+     "return_since_start_pct": 3.54,
+     "status": "ok",
+     "reason": null
+    },
+    {
+     "key": "NIFTY200 QUALITY 30 TRI",
+     "label": "NIFTY200 Quality 30 TRI",
+     "glossary": "quality30_tri",
+     "return_since_start_pct": 1.77,
+     "status": "ok",
+     "reason": null
+    },
+    {
+     "key": "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI",
+     "label": "50/50 blend Momentum 30 + Quality 30 TRI",
+     "glossary": "blend_50_50_tri",
+     "return_since_start_pct": 2.65,
+     "status": "ok",
+     "reason": null
+    },
+    {
+     "key": "SHADOW NIFTY 50 TRI",
+     "label": "Index-fund tax shadow of NIFTY 50 TRI (after fund costs and investor tax on redeeming)",
+     "glossary": "index_fund_shadow",
+     "return_since_start_pct": null,
+     "status": "NOT_COMPUTED",
+     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+    },
+    {
+     "key": "SHADOW NIFTY200 MOMENTUM 30 TRI",
+     "label": "Index-fund tax shadow of NIFTY200 Momentum 30 TRI (after fund costs and investor tax on redeeming)",
+     "glossary": "index_fund_shadow",
+     "return_since_start_pct": null,
+     "status": "NOT_COMPUTED",
+     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+    },
+    {
+     "key": "SHADOW NIFTY200 QUALITY 30 TRI",
+     "label": "Index-fund tax shadow of NIFTY200 Quality 30 TRI (after fund costs and investor tax on redeeming)",
+     "glossary": "index_fund_shadow",
+     "return_since_start_pct": null,
+     "status": "NOT_COMPUTED",
+     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+    },
+    {
+     "key": "MODEL PAPER LEDGER AFTER TAX",
+     "glossary": "paper_clock",
+     "label": "Model paper ledger after investor tax (if redeemed at this close)",
+     "return_since_start_pct": null,
+     "status": "MISSING",
+     "reason": "a position could not be valued on this close",
+     "flags": []
+    },
+    {
+     "key": "SHADOW 50/50 MOMENTUM 30 + QUALITY 30 TRI",
+     "glossary": "index_fund_shadow",
+     "label": "Index-fund tax shadow, 50/50 Momentum 30 + Quality 30 funds (D39 test 2 comparator)",
+     "return_since_start_pct": null,
+     "status": "NOT_COMPUTED",
+     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+    }
+   ],
+   "marks": [
+    {
+     "months": 12,
+     "due_on_or_after": "2027-09-14",
+     "session": null,
+     "state": "NOT_REACHED"
+    },
+    {
+     "months": 24,
+     "due_on_or_after": "2028-09-14",
+     "session": null,
+     "state": "NOT_REACHED"
+    }
+   ],
+   "reason": null,
+   "note": "SAMPLE (fictional levels and model value, not real) - Returns since the start session. The model line is pre-tax after costs, with NSE dividends and idle-cash T-bill interest; the after-tax line redeems everything at the close; index lines are total-return levels from niftyindices.com files committed in the repo; a missing level is MISSING, never filled in. No index level or rupee value is published here."
+  }
  },
  "sell_rules": {
   "hold_rank": 40,
@@ -12819,7 +13029,7 @@
       "scorecard": {
        "calls_total": 15,
        "calls_resolved": 12,
-       "hit_rate_shrunk_pct": 59.38,
+       "hit_rate_shrunk_pct": null,
        "avg_excess_return_pct": 1.8,
        "eligible_for_weight": false
       }
@@ -13083,7 +13293,7 @@
     "scorecard": {
      "calls_total": 15,
      "calls_resolved": 12,
-     "hit_rate_shrunk_pct": 59.38,
+     "hit_rate_shrunk_pct": null,
      "avg_excess_return_pct": 1.8,
      "eligible_for_weight": false
     },
@@ -13151,7 +13361,7 @@
     "scorecard": {
      "calls_total": 9,
      "calls_resolved": 8,
-     "hit_rate_shrunk_pct": 46.43,
+     "hit_rate_shrunk_pct": null,
      "avg_excess_return_pct": -2.1,
      "eligible_for_weight": false
     },

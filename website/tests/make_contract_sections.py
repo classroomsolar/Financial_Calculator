@@ -231,9 +231,15 @@ WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR
 LIVE_QUOTE = obj({
     "ltp": NUM_N, "prev_close": NUM_N, "prev_close_source": STR, "upper_band": NUM_N, "quote_ts": STR_N,
     "error": STR_N, "state": {"type": "string", "enum": ["PASS", "FAIL", "NOT_CHECKED"]}, "why": STR,
-    "move_pct": NUM_N}, ["ltp", "prev_close", "prev_close_source", "quote_ts", "state", "why", "move_pct"],
-    "One BUY row's live quote at publish time (NSE cm-market MCP cm_get_stock_quote) and the guard's verdict; the "
-    "validator re-derives state, why and move_pct from these numbers (todays_list.guard_eval).")
+    "move_pct": NUM_N,
+    "tool": {"type": "string", "enum": ["cm_get_equity_stocks", "cm_get_stock_quote"],
+             "description": "G176 (SW-2, D115 (6)): the NSE cm-market MCP tool that gave this quote - "
+                            "cm_get_equity_stocks (the market-hours universe snapshot, live_prices) or "
+                            "cm_get_stock_quote (the per-symbol fallback). Any other value fails the validator."}},
+    ["ltp", "prev_close", "prev_close_source", "quote_ts", "state", "why", "move_pct"],
+    "One BUY row's live quote at publish time (NSE cm-market MCP: the universe snapshot cm_get_equity_stocks, else "
+    "cm_get_stock_quote; field tool) and the guard's verdict; the validator re-derives state, why and move_pct from "
+    "these numbers (todays_list.guard_eval).")
 LIVE_GUARD = obj({
     "status": {"type": "string", "enum": ["CHECKED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE"]},
     "reason": STR_N, "source": STR, "checked_ist": STR, "rule": STR,
@@ -297,6 +303,13 @@ TODAYS_LIST = obj({
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "live_guard": LIVE_GUARD,
+    "case_against_fault": obj({
+        "reason": {"type": "string", "enum": ["CONTEXT_FAILED", "ROW_FAILED"]},
+        "error": STR, "symbols": arr(STR), "note": STR}, ["reason", "error", "symbols", "note"],
+        "Optional (G221, Jay's yes 17 Dec 2026; D111, D124): present only when the display-only case-against step "
+        "faulted. CONTEXT_FAILED = no BUY row was checked today (rules.case_against is then absent); ROW_FAILED = "
+        "the BUY rows in symbols have no case_against lines. error = the exception class name only (never a message "
+        "or a path). The list itself is unchanged; the site shows 'Case against: not checked today' with the note."),
     "expert_called": arr(EXPERT_CALLED_ROW, description=(
         "Optional (NF-3, G016, D65; register D103): every stock with an expert call in today's edition "
         "(experts_themes.experts with date = the edition, resolved to an NSE symbol) that is NOT a rank-model "

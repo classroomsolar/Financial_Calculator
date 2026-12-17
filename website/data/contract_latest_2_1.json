@@ -5573,7 +5573,7 @@
        "type": "object",
        "additionalProperties": {
         "type": "object",
-        "description": "One BUY row's live quote at publish time (NSE cm-market MCP cm_get_stock_quote) and the guard's verdict; the validator re-derives state, why and move_pct from these numbers (todays_list.guard_eval).",
+        "description": "One BUY row's live quote at publish time (NSE cm-market MCP: the universe snapshot cm_get_equity_stocks, else cm_get_stock_quote; field tool) and the guard's verdict; the validator re-derives state, why and move_pct from these numbers (todays_list.guard_eval).",
         "properties": {
          "ltp": {
           "type": [
@@ -5624,6 +5624,14 @@
            "number",
            "null"
           ]
+         },
+         "tool": {
+          "type": "string",
+          "enum": [
+           "cm_get_equity_stocks",
+           "cm_get_stock_quote"
+          ],
+          "description": "G176 (SW-2, D115 (6)): the NSE cm-market MCP tool that gave this quote - cm_get_equity_stocks (the market-hours universe snapshot, live_prices) or cm_get_stock_quote (the per-symbol fallback). Any other value fails the validator."
          }
         },
         "required": [
@@ -5651,6 +5659,37 @@
       "config",
       "quotes",
       "moved"
+     ]
+    },
+    "case_against_fault": {
+     "type": "object",
+     "description": "Optional (G221, Jay's yes 17 Dec 2026; D111, D124): present only when the display-only case-against step faulted. CONTEXT_FAILED = no BUY row was checked today (rules.case_against is then absent); ROW_FAILED = the BUY rows in symbols have no case_against lines. error = the exception class name only (never a message or a path). The list itself is unchanged; the site shows 'Case against: not checked today' with the note.",
+     "properties": {
+      "reason": {
+       "type": "string",
+       "enum": [
+        "CONTEXT_FAILED",
+        "ROW_FAILED"
+       ]
+      },
+      "error": {
+       "type": "string"
+      },
+      "symbols": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "reason",
+      "error",
+      "symbols",
+      "note"
      ]
     },
     "expert_called": {
