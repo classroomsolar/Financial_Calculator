@@ -25,6 +25,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Batch Q1 wave 2 (17 Dec 2026; register D125-D128):** six gap rows closed (G118, G132, G154, G100, G180, G205), twelve part-built (G108, G135, G085, G008, G089, G071, G155, G042, G211, G082, G152, G076), nineteen new rows G226-G244 (section 17 has the list); open rows now 143.
 * **SW-3a + SW-3b (17 Dec 2026; register D129):** six rows closed (G070, G073, G074, G176, G178, G241), G221 part-built, new row G245; open rows now 138.
 * **G246 (17 Dec 2026; #176 `be4fc9d`, #177 `79cf864`; register D133):** two rows closed (G182, G246; both low); G247 note (7 PROXY industries). Open rows: 122 - 2 = 120.
+* **G251 (18 Dec 2026; #178 `14df167`):** one row closed (G251, low). Open rows: 120 - 1 = 119.
 * **SW-3 tail (17 Dec 2026; #174 `0e8df8a`; register D132):** four rows closed (G030, G035, G072, G075); new G251 (`newsfeed.py` `tracked_from` still says 'next open'). SW-3 is fully built. Open rows: 125 - 4 + 1 = 122.
 * **DH-4 (17 Dec 2026; #172 `9b6e1ed`; register D131):** three rows closed (G166, G167, G225); G182 probe run (map change open); new G246-G250. Open rows: 123 - 3 + 5 = 125.
 * **SW-3c + SW-3d (17 Dec 2026; #169 `7b8a765`, #170 `11747df`; register D130):** fifteen rows closed (G016, G019, G031, G039, G082, G146, G149, G213, G215, G216, G217, G221, G237, G238, G245); SW-3 tail still open: G030 (glossary wording), G035 (profit-review prompt), G072, G075; open rows now 123.
@@ -322,7 +323,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G248 | Every BUY-row display is proved in a browser (G146 pattern). | **NEW 17 Dec 2026 (DH-4).** No Playwright assertion of the setup-grade chip (Playwright cannot run in the build sandbox). | The chip is proved by node vectors only. | not built | low | `website/tests/playwright_check.py` | D131 | - |
 | G249 | An outage never changes a quantity (D85 choice 2). | **NEW 17 Dec 2026 (DH-4, D131 (2)).** With the switch ON, INCOMPLETE keeps the normal quantity - a choice to re-read when the switch is proposed. | Open choice at switch-on. | unacted decision | low | `website/assets/wealth_core.js` `gradeStep`; `engine/decision/setup_grade.py` `ticket_quantity` | D85, D131 | - |
 | G250 | The Performance page shows A+ and B separately (S17). | **NEW 17 Dec 2026 (DH-4).** `website/data/performance_evidence.json` was not regenerated; the page says 'not in this file' until one evidence run with the families (grade split + family 8). | No grade split on the page yet. | not built | medium | `engine/research/backtest_evidence.py`; `website/data/performance_evidence.json` | D85, D131 | - |
-| G251 | The scorecard's 'tracked from' text says what the scorecard does (Dec10, G030). | **NEW 17 Dec 2026 (SW-3 tail review, D132).** `engine/decision/newsfeed.py:339` still writes `tracked_from` "next open <execute_at>" on every expert-call row with a symbol and a direction, while the scorecard prices the call at the VWAP of the first session after publication (G030; T+1 in practice) and the glossary now says so. | A published row names a price point the scorecard does not use. | wrong build | low | `engine/decision/newsfeed.py:339` | Dec10, D109, D132 | - |
+| G251 | The scorecard's 'tracked from' text says what the scorecard does (Dec10, G030). | **CLOSED 18 Dec 2026 (#178 `14df167`):** `newsfeed.entry_session` uses `scorecard.first_session_after_publication` on the NSE calendar (weekends and `nse_holidays.json` skipped); `tracked_from` reads 'VWAP of <date>, the first session after publication'; `views_for_day(doc, holidays)` (a string second argument raises TypeError); tests `test_decision_news_redflags.py::test_g251_*`; fresh clone 3100 passed, 2 skipped. Before: **NEW 17 Dec 2026 (SW-3 tail review, D132).** `engine/decision/newsfeed.py:339` still writes `tracked_from` "next open <execute_at>" on every expert-call row with a symbol and a direction, while the scorecard prices the call at the VWAP of the first session after publication (G030; T+1 in practice) and the glossary now says so. | A published row names a price point the scorecard does not use. | wrong build | low | `engine/decision/newsfeed.py:339` | Dec10, D109, D132 | - |
 
 ## 9. Gaps from register rows that no audit issue names
 
@@ -698,6 +699,8 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **G246 (17 Dec 2026; #176 `be4fc9d`, #177 `79cf864`; register D133):** two rows closed (G182, G246, both low). 120 open (high 11, medium 48, low 61), recounted from the live rows of sections 1-9 and 19 (122 - 2).
 
+**G251 (18 Dec 2026; #178 `14df167`):** one row closed (G251, low). 119 open (high 11, medium 48, low 60) (120 - 1).
+
 | Severity | Gap rows |
 |---|---|
 | critical | 0 |
@@ -969,7 +972,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G248 | Add the grade chip to the browser BUY-row scenario. | `website/tests/playwright_check.py` | The GitHub `website` check asserts the chip on SAMPLE rows | S | - | 8 | next website PR | D131 | DH-4 report | [High] | G146 |
 | G249 | Re-read D131 (2) with Jay when the scorecard reaches 60+ closed trades per grade. | `engine/config/model.json` (switch) | Jay's answer recorded | S | G250 | 9-10 | switch-on review | D85, D131 | DH-4 report | [Medium] | G167 |
 | G250 | One backtest evidence run with the families on the store (outside the quiet window), `--site-json website/data/performance_evidence.json`, through a reviewed PR. | `website/data/performance_evidence.json` | The Performance page shows the A+ / B / WATCH split and family 8 | S | - | 8 | DH-4 follow-up | D85, D131 | DH-4 report | [High] | G167 |
-| G251 | Write `tracked_from` from the scorecard's own rule: 'VWAP of the first session after publication (<date>)' - the session `scorecard.py` picks - or drop the field and let the page use the glossary text; update its test. | `engine/decision/newsfeed.py`, its test | A call published 10:03 on day T reads 'VWAP of T+1', never 'next open' | S | - | 8 | small follow-ups | Dec10, D109, D132 | SW-3 tail review, 17 Dec 2026 | [High - line read] | G030 |
+| G251 | **DONE 18 Dec 2026 (#178 `14df167`).** Write `tracked_from` from the scorecard's own rule: 'VWAP of the first session after publication (<date>)' - the session `scorecard.py` picks - or drop the field and let the page use the glossary text; update its test. | `engine/decision/newsfeed.py`, its test | A call published 10:03 on day T reads 'VWAP of T+1', never 'next open' | S | - | 8 | small follow-ups | Dec10, D109, D132 | SW-3 tail review, 17 Dec 2026 | [High - line read] | G030 |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 
