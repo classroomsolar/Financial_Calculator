@@ -397,7 +397,7 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
     h = base["todays_list"]["honesty"]
     line = h["rank_model"]["line"]
     assert h["rank_model"]["available"] is True and h["rank_model"]["verdict"] == m["verdict"] == "FAIL"
-    assert "FAIL on criteria C1, C2, C3 over 3.98 years" in line
+    assert "FAIL on criteria C1 over 3.99 years" in line      # G250 report (D110 numbers, window to 2026-12-11)
     for x in (m["window_from"], m["window_to"], str(m["model_return_pct_per_year_after_tax"]),
               str(m["benchmark_return_pct_per_year"]), m["audit"], m["reading"]):
         assert x in line
@@ -421,7 +421,7 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
     other = copy.deepcopy(cfg)
     other["rank_model"].update(verdict="PASS", failed_criteria=["-"], model_return_pct_per_year_after_tax=1.5)
     alt = tl.honesty_block(other)["rank_model"]["line"]
-    assert "PASS over 3.98 years" in alt and "1.5% a year" in alt and "9.22" not in alt
+    assert "PASS over 3.99 years" in alt and "1.5% a year" in alt and "9.22" not in alt
 
 
 def test_a_run_without_the_verdict_file_says_not_available(env, tmp_path):
