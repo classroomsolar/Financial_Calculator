@@ -306,7 +306,7 @@ def test_compare_dir_reads_the_news_facts_layout(tmp_path):
     rep = rc.compare_dir(_tree(tmp_path), today="2026-12-18")
     assert rep["schema_version"] == rc.SCHEMA_VERSION and rep["research_only"] is True
     assert [(d["date"], d["state"]) for d in rep["dates"]] == [(D, "BOTH"), ("2026-12-18", "CLAUDE_ONLY")]
-    assert rep["weekdays_compared"] == 1 and rep["weekdays_target"] == 5 and rep["ready_for_gr4_review"] is False
+    assert rep["weekdays_compared"] == 1 and rep["weekdays_target"] == 3 and rep["ready_for_gr4_review"] is False
     assert rep["total"]["stock_calls"]["matched"] == 1 and rep["total"]["company_news"]["only_claude"] == 1
     assert rep["today"] == {"date": "2026-12-18", "state": "CLAUDE_ONLY"}
     assert "Jay" in rep["gr4_note"]                                  # Jay decides GR-4 (D96)
@@ -511,70 +511,71 @@ def _day(date, *, counted=True, fully=True, **over):
             "gemini_fully_read": fully, "kinds": _kinds(**over)}
 
 
-FIVE = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"]
+THREE = ["2026-12-17", "2026-12-18", "2026-12-21"]   # Jay's fast track (18 Dec 2026, D135): 3 counted weekdays
 
 
 def test_gr4_pass_ratios_are_not_rounded_before_comparison():
     """AR-N40: 359/399 = 89.97% must fail >= 90% and 379/399 = 94.99% must fail >= 95% (rounded they show 90.0 /
     95.0)."""
-    days = [_day(d) for d in FIVE[:4]] + [_day(FIVE[4], stock_calls={"matched": 379, "only_claude": 40,
-                                                                      "numbers_differ": 20})]
+    days = [_day(d) for d in THREE[:2]] + [_day(THREE[2], stock_calls={"matched": 379, "only_claude": 40,
+                                                                        "numbers_differ": 20})]
     p = rc.gr4_pass(days)
     gf, na = p["stock_calls"]["gemini_found"], p["stock_calls"]["number_agree"]
     assert (gf["numerator"], gf["denominator"]) == (399, 439)
     assert (na["numerator"], na["denominator"]) == (379, 399)
     assert na["ratio"] == 379 / 399 and p["criteria"]["stock_calls_number_agree_ge_0_95"] is False
-    days[4] = _day(FIVE[4], stock_calls={"matched": 359, "only_claude": 40})
+    days[2] = _day(THREE[2], stock_calls={"matched": 359, "only_claude": 40})
     p = rc.gr4_pass(days)
     assert (p["stock_calls"]["gemini_found"]["numerator"], p["stock_calls"]["gemini_found"]["denominator"]) == (359, 399)
     assert p["criteria"]["stock_calls_gemini_found_ge_0_90"] is False
     assert p["criteria"]["stock_calls_number_agree_ge_0_95"] is True
     assert p["met"] is False
-    days[4] = _day(FIVE[4], stock_calls={"matched": 360, "only_claude": 40})       # 360/400 = 0.90 exactly: passes
+    days[2] = _day(THREE[2], stock_calls={"matched": 360, "only_claude": 40})      # 360/400 = 0.90 exactly: passes
     assert rc.gr4_pass(days)["criteria"]["stock_calls_gemini_found_ge_0_90"] is True
 
 
-def test_gr4_pass_uses_only_the_last_five_counted_weekdays():
-    """AR-N40: older counted days, a Saturday and an uncounted (no-upload) day are outside the window."""
-    days = [_day("2026-12-14", red_flags={"only_claude": 3}),                 # older: outside the last 5
+def test_gr4_pass_uses_only_the_last_three_counted_weekdays():
+    """AR-N40 + D135 (fast track): older counted days, a Saturday and an uncounted (no-upload) day are outside the
+    window of the last 3 counted weekdays."""
+    days = [_day("2026-12-14", red_flags={"only_claude": 3}),                 # older: outside the last 3
             _day("2026-12-15", fully=False),
             _day("2026-12-16", stock_calls={"matched": 1}),
             _day("2026-12-19", red_flags={"only_claude": 1}),                 # Saturday: never in the window
-            _day("2026-12-24", counted=False, red_flags={"only_claude": 1})]  # no upload: not counted
-    days += [_day(d, stock_calls={"matched": 10}) for d in FIVE]
+            _day("2026-12-22", counted=False, red_flags={"only_claude": 1})]  # no upload: not counted
+    days += [_day(d, stock_calls={"matched": 10}) for d in THREE]
     p = rc.gr4_pass(days)
-    assert p["window"] == FIVE and p["enough_days"] is True
+    assert p["window"] == THREE and p["enough_days"] is True
     assert p["red_flags"]["only_claude"] == 0 and p["criteria"]["red_flags_only_claude_zero"] is True
-    assert p["stock_calls"]["number_agree"] == {"numerator": 50, "denominator": 50, "ratio": 1.0}
+    assert p["stock_calls"]["number_agree"] == {"numerator": 30, "denominator": 30, "ratio": 1.0}
     assert all(p["criteria"].values()) and p["met"] is True
 
 
 def test_gr4_pass_red_flag_missed_or_type_differs_fails():
-    days = [_day(d, stock_calls={"matched": 10}) for d in FIVE]
-    days[2] = _day(FIVE[2], stock_calls={"matched": 10}, red_flags={"only_claude": 1})
+    days = [_day(d, stock_calls={"matched": 10}) for d in THREE]
+    days[2] = _day(THREE[2], stock_calls={"matched": 10}, red_flags={"only_claude": 1})
     p = rc.gr4_pass(days)
     assert p["criteria"]["red_flags_only_claude_zero"] is False and p["met"] is False
-    days[2] = _day(FIVE[2], stock_calls={"matched": 10}, red_flags={"action_type_differs": 1, "matched": 2})
+    days[2] = _day(THREE[2], stock_calls={"matched": 10}, red_flags={"action_type_differs": 1, "matched": 2})
     p = rc.gr4_pass(days)
     assert p["criteria"]["red_flags_only_claude_zero"] is True
     assert p["criteria"]["red_flags_type_differs_zero"] is False and p["met"] is False
 
 
-def test_gr4_pass_fully_read_on_four_of_five_days():
-    days = [_day(d, stock_calls={"matched": 10}) for d in FIVE]
+def test_gr4_pass_fully_read_on_all_three_days():
+    """D135 (fast track): with 3 days the fully-read rule is every paper fully read on all 3 (was 4 of 5)."""
+    days = [_day(d, stock_calls={"matched": 10}) for d in THREE]
+    p = rc.gr4_pass(days)
+    assert p["papers_fully_read"]["days"] == 3 and p["criteria"]["papers_fully_read_on_every_day"] is True
     days[0]["gemini_fully_read"] = False
     p = rc.gr4_pass(days)
-    assert p["papers_fully_read"]["days"] == 4 and p["criteria"]["papers_fully_read_on_4_of_5_days"] is True
-    days[1]["gemini_fully_read"] = False
-    p = rc.gr4_pass(days)
-    assert p["criteria"]["papers_fully_read_on_4_of_5_days"] is False and p["met"] is False
-    assert p["papers_fully_read"]["dates_not_fully_read"] == FIVE[:2]
+    assert p["criteria"]["papers_fully_read_on_every_day"] is False and p["met"] is False
+    assert p["papers_fully_read"]["dates_not_fully_read"] == THREE[:1]
 
 
-def test_gr4_pass_not_met_with_fewer_than_five_counted_weekdays():
-    p = rc.gr4_pass([_day(d, stock_calls={"matched": 10}) for d in FIVE[:4]])
+def test_gr4_pass_not_met_with_fewer_than_three_counted_weekdays():
+    p = rc.gr4_pass([_day(d, stock_calls={"matched": 10}) for d in THREE[:2]])
     assert p["enough_days"] is False and p["met"] is False
-    p = rc.gr4_pass([_day(d) for d in FIVE])                                   # no stock calls at all: no ratio
+    p = rc.gr4_pass([_day(d) for d in THREE])                                  # no stock calls at all: no ratio
     assert p["stock_calls"]["gemini_found"]["ratio"] is None
     assert p["criteria"]["stock_calls_gemini_found_ge_0_90"] is False and p["met"] is False
 
@@ -599,4 +600,4 @@ def test_report_carries_the_gr4_pass_block(tmp_path):
     assert p["window"] == [D] and p["enough_days"] is False and p["met"] is False
     assert set(p["criteria"]) == {"red_flags_only_claude_zero", "red_flags_type_differs_zero",
                                   "stock_calls_gemini_found_ge_0_90", "stock_calls_number_agree_ge_0_95",
-                                  "papers_fully_read_on_4_of_5_days"}
+                                  "papers_fully_read_on_every_day"}
