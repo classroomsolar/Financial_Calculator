@@ -211,6 +211,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
             notes += n2
             # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
             merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
+            merged = _keep_pc_backfill(old, merged, entry)
             if kept:
                 notes.append(f"REFETCH_MERGED: {kept} stored bar(s) the refetch did not return were kept")
     elif not old:
@@ -221,6 +222,21 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     merged = [b for b in merged if b["date"] <= target]
     merged, repairs = _repair_series(f, sym, merged, entry)
     return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
+
+
+def _keep_pc_backfill(old: list[dict], merged: list[dict], entry: dict) -> list[dict]:
+    """G042 (MB-5): a date rebuilt from Jay's PC bhavcopy files (manifest pc_backfill.dates) keeps its stored bar when
+    a full refetch brings back no normal-series row for it (NSE's MCP still holds only the bond / T0 row there), so a
+    revision refetch never undoes the backfill. A normal-series row from the refetch still wins (NSE's own data)."""
+    pcd = set((entry.get("pc_backfill") or {}).get("dates") or [])
+    if not pcd:
+        return merged
+    by = {b["date"]: b for b in merged}
+    stored = {b["date"]: b for b in old}
+    for d in pcd:
+        if d in stored and (d not in by or (by[d].get("series") or "EQ") not in store.NORMAL_SERIES):
+            by[d] = stored[d]
+    return [by[d] for d in sorted(by)]
 
 
 def _dividends_pending(entry: dict, target: str) -> bool:
@@ -410,6 +426,12 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     # an adjusted demerger keeps a flag of its own (G134: the browser still checks Sir's cost basis of an old lot)
     flags += [f"DEMERGER_ADJUSTED {d}" if d in pf_dates else f"DEMERGER_UNADJUSTED {d}" for d in demergers]
     if ca.get("status") == "ok":
+        # G211 (MB-5, D15; lead's flag-only ruling 17 Dec 2026): every rights ex-date is flagged for review; NO rights
+        # factor is applied and nothing goes into price_factors (store.rights_factor_events stays unused here)
+        rights_rows = store.rights_ex_dates(raw, ca.get("other_events"))
+        if rights_rows:
+            ca["rights"] = rights_rows
+        flags += [f"RIGHTS_UNADJUSTED {r['ex_date']}" for r in rights_rows]
         # DATA-08: an ex-date whose move is still above 12% after the applied factor is flagged for a human
         res = store.residuals(raw, ca["applied"] + pf, ca.get("other_events"))
         ca["residual_check"] = {"limit_pct": store.RESIDUAL_LIMIT * 100,
@@ -860,7 +882,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                                     "last_stored": {s: (man["symbols"].get(s) or {}).get("last_date")
                                                     for s in man.get("no_bar_for_target") or []}}}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
-    cov_rows, gated, residual_rows, override_rows = [], [], [], []
+    cov_rows, gated, residual_rows, override_rows, rights_rows = [], [], [], [], []
     extra_sessions = sessions_without_source_bars(cal)
     pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
@@ -887,6 +909,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             residual_rows.append({"symbol": sym, **r})
         for r in (e.get("corporate_actions") or {}).get("overrides") or []:
             override_rows.append({"symbol": sym, **r})
+        for r in (e.get("corporate_actions") or {}).get("rights") or []:
+            rights_rows.append({"symbol": sym, **r})
         ca = e.get("corporate_actions", {})
         demergers += [{"symbol": sym, "flag": fl} for fl in e.get("flags") or [] if fl.startswith("DEMERGER")]
         if ca.get("status") != "ok":
@@ -945,12 +969,31 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         "symbols": len(gated), "sessions": sum(r["sessions"] for r in gated),
         "by_cause": {c: sum(r[c] for r in gated) for c in GATED_CAUSES},
         "rows": sorted(gated, key=lambda r: (-r["sessions"], r["symbol"]))}
+    # G042 (MB-5): bars rebuilt from NSE CM bhavcopy files on Jay's PC (engine/universe/pc_backfill.py)
+    pcb = [{"symbol": s, "sessions": len((man["symbols"][s].get("pc_backfill") or {}).get("dates") or []),
+            "first": min((man["symbols"][s]["pc_backfill"].get("dates") or [None])),
+            "last": max((man["symbols"][s]["pc_backfill"].get("dates") or [None])),
+            "files": len(man["symbols"][s]["pc_backfill"].get("files") or []),
+            "applied_at_ist": man["symbols"][s]["pc_backfill"].get("applied_at_ist")}
+           for s in symbols if (man["symbols"].get(s) or {}).get("pc_backfill")]
+    report["pc_backfill"] = {
+        "provenance": "PC_BACKFILL",
+        "rule": "sessions NSE's MCP could not give back (SOURCE_SERIES_COLLISION / NO_ROW_FROM_SOURCE), rebuilt from "
+                "NSE CM bhavcopy files Jay downloaded on his PC (G042, PLAN-PC, D69) by engine/universe/pc_backfill.py "
+                "after the store's checks (overlap close, prev_close join 0.01, factor check, residuals); per symbol "
+                "the dates and files (format, sha256) are in manifest symbols.<SYM>.pc_backfill",
+        "symbols": len(pcb), "sessions": sum(r["sessions"] for r in pcb), "rows": pcb}
     report["residual_check"] = {
         "rule": f"corporate-action ex-dates whose close-to-close move after the applied split/bonus factor is still "
                 f"above {store.RESIDUAL_LIMIT:.0%} (adjacent bars only; batch 6C step 6.4, DATA-08). Flag for a "
                 "human / the reviewed override file; the series is not changed. Moves on dates with no corporate "
                 f"action stay in jump_check (limit {store.JUMP_LIMIT:.0%}).",
         "limit_pct": store.RESIDUAL_LIMIT * 100, "count": len(residual_rows), "rows": residual_rows}
+    report["rights_unadjusted"] = {
+        "rule": "G211 (MB-5, lead's flag-only ruling 17 Dec 2026): every rights ex-date (actionType RIGHTS or a strict "
+                "rights text) is left unadjusted (factor 1.0) and flagged RIGHTS_UNADJUSTED <date> for the D15 human "
+                "review; no live or backtest gate reads the flag yet (a recorded choice for Jay)",
+        "count": len(rights_rows), "rows": rights_rows}
     report["corporate_action_overrides"] = {
         "file": "engine/config/corporate_action_overrides.json", "rows": override_rows,
         "rejected_rows": [{"symbol": (r["row"] or {}).get("symbol") if isinstance(r["row"], dict) else None,

@@ -653,3 +653,285 @@ def test_rights_issue_exact_needs_a_ratio_and_a_price_that_is_not_a_premium():
     assert not store.rights_issue_exact("Rights Issue")
     assert not store.rights_issue_exact("Rights @ Rs 20/-")                    # no ratio
     assert not store.rights_issue_exact(None)
+
+
+# ---------------------------------------------------------------- G042 (MB-5): PC bhavcopy backfill
+LEGACY_HDR = "SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,LAST,PREVCLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,TOTALTRADES,ISIN,"
+UDIFF_HDR = ("TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,"
+             "OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric,UndrlygPric,SttlmPric,OpnIntrst,"
+             "ChngInOpnIntrst,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,SsnId,NewBrdLotQty,Rmks,Rsvd1,Rsvd2,Rsvd3,Rsvd4")
+PC_LOST = [dt.date(2024, 7, d) for d in (3, 4, 5, 8, 9, 10)]     # spans the 8 Jul 2024 legacy -> UDiFF change
+
+
+def _prev_weekday(d):
+    d -= dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
+class PrevMcp(SyntheticMcp):
+    """SYNTHETIC MCP whose prevClose is the previous session's close (as NSE's own), so the join check can run."""
+    def call(self, tool, a):
+        out = super().call(tool, a)
+        if tool == "get_stock_history":
+            for r in out["data"]:
+                r["prevClose"] = px(r["symbol"], _prev_weekday(dt.date.fromisoformat(r["date"])))
+        return out
+
+
+class PcCollide(PrevMcp):
+    """NSE's MCP keeps a bond row (N5, price 1050) instead of Z's EQ row on PC_LOST (the NTPC shape)."""
+    def call(self, tool, a):
+        out = super().call(tool, a)
+        if tool == "get_stock_history":
+            for r in out["data"]:
+                if r["symbol"] == "Z" and dt.date.fromisoformat(r["date"]) in PC_LOST:
+                    r.update(series="N5", open=1050.0, high=1050.0, low=1050.0, close=1050.0, prevClose=1049.0)
+        return out
+
+
+def _bhav_files(folder, syms=("X", "Z"), bump=None, rename=None, field_bump=None):
+    """SYNTHETIC bhavcopy files for PC_LOST in the right format per date (legacy before 8 Jul 2024, UDiFF from it),
+    with the same numbers as the SYNTHETIC MCP's EQ rows, plus Z's bond row; one legacy day zipped."""
+    import zipfile
+    folder.mkdir(parents=True, exist_ok=True)
+    for d in PC_LOST:
+        rows = []
+        for s in syms:
+            c = px(s, d) + ((bump or {}).get((s, d), 0.0))
+            p = px(s, _prev_weekday(d))
+            fb = (field_bump or {}).get((s, d)) or {}
+            f = {k: (c * 1000 if k == "traded_value" else 1000 if k == "volume" else c) for k in
+                 ("open", "high", "low", "close", "volume", "traded_value")}
+            for k, how in fb.items():
+                f[k] = how(f[k])
+            rows.append(((rename or {}).get((s, d), s), "EQ", f, p))
+        rows.append(("Z", "N5", {"open": 1050.0, "high": 1050.0, "low": 1050.0, "close": 1050.0, "volume": 3,
+                                 "traded_value": 3150.0}, 1049.0))
+        rows = [(s, ser, f["open"], f["high"], f["low"], f["close"], p, f["volume"], f["traded_value"])
+                for s, ser, f, p in rows]
+        if d < dt.date(2024, 7, 8):
+            ts = d.strftime("%d-%b-%Y").upper()
+            lines = [LEGACY_HDR] + [f"{s},{ser},{o},{h},{lo},{c},{c},{p},{q},{v},{ts},1,INE000SYN{i:03d},"
+                                    for i, (s, ser, o, h, lo, c, p, q, v) in enumerate(rows)]
+            name = f"cm{d.strftime('%d%b%Y').upper()}bhav.csv"
+        else:
+            iso = d.isoformat()
+            lines = [UDIFF_HDR] + [f"{iso},{iso},CM,NSE,STK,{900 + i},INE000SYN{i:03d},{s},{ser},,,,,SYNTHETIC {s},"
+                                   f"{o},{h},{lo},{c},{c},{p},,{c},,,{q},{v},1,F1,1,,,,,"
+                                   for i, (s, ser, o, h, lo, c, p, q, v) in enumerate(rows)]
+            name = f"BhavCopy_NSE_CM_0_0_0_{d.strftime('%Y%m%d')}_F_0000.csv"
+        text = "\n".join(lines) + "\n"
+        if d == PC_LOST[0]:
+            with zipfile.ZipFile(folder / (name + ".zip"), "w") as zf:
+                zf.writestr(name, text)
+        else:
+            (folder / name).write_text(text)
+    return folder
+
+
+def test_pc_backfill_rows_pass_store_checks(tmp_path, capsys):
+    """G042 (MB-5): bars rebuilt from LOCAL bhavcopy files (both formats, SYNTHETIC) fill the SOURCE_SERIES_COLLISION
+    gaps with exactly the bars NSE's MCP would have stored (same CSV bytes as a store that never had the collision),
+    pass the store's checks (overlap, prev_close join within 0.01, factor check, residuals), clear the collision
+    flag, leave 0 gated sessions, and carry PC_BACKFILL provenance in the verify report. A dry run writes nothing."""
+    from universe import pc_backfill
+    clean, st = tmp_path / "clean", tmp_path / "store"
+    backfill.run(clean, ["X", "Z"], F(PrevMcp()), log=lambda *_: None)
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    z = manifest(st)["symbols"]["Z"]
+    assert sorted(z["series_unresolved_dates"]) == [d.isoformat() for d in PC_LOST]
+    assert backfill.verify(st, ["X", "Z"], None)["gated"]["sessions"] == len(PC_LOST)
+    files = _bhav_files(tmp_path / "bhav")
+
+    # plan: the dates Jay downloads
+    assert pc_backfill.plan(st)["dates"] == [d.isoformat() for d in PC_LOST]
+
+    before = {p: p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "DRY RUN" in out and "Z: +6 session(s)" in out
+    assert {p: p.read_bytes() for p in st.rglob("*") if p.is_file()} == before      # nothing written
+
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 0
+    assert store.raw_path(st, "Z").read_bytes() == store.raw_path(clean, "Z").read_bytes()
+    assert store.adj_path(st, "Z").read_bytes() == store.adj_path(clean, "Z").read_bytes()
+    assert store.raw_path(st, "X").read_bytes() == store.raw_path(clean, "X").read_bytes()   # overlap only: unchanged
+    z = manifest(st)["symbols"]["Z"]
+    assert z["series_unresolved_dates"] == [] and not any("SOURCE_SERIES_COLLISION" in f for f in z["flags"])
+    assert z["rows"] == manifest(clean)["symbols"]["Z"]["rows"]
+    assert z["corporate_actions"]["status"] == "ok"
+    pcb = z["pc_backfill"]
+    assert pcb["provenance"] == "PC_BACKFILL" and pcb["dates"] == [d.isoformat() for d in PC_LOST]
+    assert {f["format"] for f in pcb["files"]} == {"LEGACY_CM_BHAVCOPY", "UDIFF_CM_BHAVCOPY"}
+    rep = json.loads((st / "coverage_report.json").read_text())
+    assert rep["gated"]["sessions"] == 0
+    assert rep["pc_backfill"]["provenance"] == "PC_BACKFILL" and rep["pc_backfill"]["sessions"] == len(PC_LOST)
+    assert rep["pc_backfill"]["rows"][0]["symbol"] == "Z"
+    # a second run adds nothing (idempotent)
+    snap = store.raw_path(st, "Z").read_bytes()
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 0
+    assert store.raw_path(st, "Z").read_bytes() == snap
+
+
+@pytest.mark.parametrize("field,how", [
+    ("open", lambda v: v + 0.5), ("high", lambda v: v + 0.5), ("low", lambda v: v - 0.5), ("close", lambda v: v + 0.5),
+    ("volume", lambda v: v + 1), ("traded_value", lambda v: v / 100000.0),     # traded value in lakhs, not rupees
+    ("traded_value", lambda v: v * 1.001)])
+def test_pc_backfill_refuses_the_file_when_any_mapped_field_disagrees_with_the_store(tmp_path, capsys, field, how):
+    """Review I-3: a wrong header map (swapped columns, another unit) must fail loudly. On every date the store
+    already holds, EVERY mapped field of the bhavcopy bar (open, high, low, close, volume, traded value) must agree
+    with the stored bar; one mismatch refuses that file: exit 5, the field and both values printed, NOTHING written
+    (not even other symbols)."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    files = _bhav_files(tmp_path / "bhav", field_bump={("X", PC_LOST[2]): {field: how}})
+    before = {p: p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 5
+    out = capsys.readouterr().out
+    assert "OVERLAP_MISMATCH" in out and f" {field} " in out and "cm05JUL2024bhav.csv" in out and " X " in out
+    assert {p: p.read_bytes() for p in st.rglob("*") if p.is_file()} == before
+
+
+def test_pc_backfill_overlap_skips_a_field_the_store_does_not_hold(tmp_path):
+    """Store bars without a traded value (MCP gave none) are compared on the other fields only."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide(tv_missing=("X",))), log=lambda *_: None)
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
+    assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == []
+
+
+def test_pc_backfill_refuses_a_bar_whose_prev_close_does_not_join(tmp_path, capsys):
+    """A rebuilt bar whose close the next stored bar's previous close does not confirm (within 0.01) is refused."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    files = _bhav_files(tmp_path / "bhav", syms=("Z",), bump={("Z", PC_LOST[-1]): 0.02})
+    raw_z = store.raw_path(st, "Z").read_bytes()
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 6
+    assert store.raw_path(st, "Z").read_bytes() == raw_z
+    assert "JOIN_MISMATCH" in capsys.readouterr().out
+
+
+def test_pc_backfill_refuses_the_whole_run_on_an_unknown_header(tmp_path, capsys):
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    files = _bhav_files(tmp_path / "bhav")
+    bad = files / "cm09JUL2024bhav.csv"
+    bad.write_text(LEGACY_HDR.replace("PREVCLOSE", "PREV_CLOSE") + "\nZ,EQ,1,1,1,1,1,1,1,1,09-JUL-2024,1,X,\n")
+    before = {p: p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 5
+    out = capsys.readouterr().out
+    assert "PREV_CLOSE" in out and "cm09JUL2024bhav.csv" in out
+    assert {p: p.read_bytes() for p in st.rglob("*") if p.is_file()} == before
+
+
+def test_pc_backfill_reads_the_old_symbol_before_a_stitched_rename_and_plans_with_file_hints(tmp_path, capsys):
+    """A stitched rename (DATA-02) holds the OLD symbol's bars under the new name up to last_old_session; the
+    bhavcopy prints those dates under the old symbol, so they are read under it. plan --out writes the dates with the
+    NSE file-name hint per format."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    m = manifest(st)
+    m["symbols"]["Z"]["stitched_from"] = {"old": "ZOLD", "last_old_session": "2024-07-05"}
+    store.save_json(st / "manifest.json", m)
+    old_days = [d for d in PC_LOST if d <= dt.date(2024, 7, 5)]
+    files = _bhav_files(tmp_path / "bhav", rename={("Z", d): "ZOLD" for d in old_days})
+    out = tmp_path / "dates.txt"
+    assert pc_backfill.main(["plan", "--store", str(st), "--out", str(out)]) == 0
+    lines = out.read_text().splitlines()
+    assert lines[0] == "2024-07-03 cm03JUL2024bhav.csv.zip 1"
+    assert lines[-1] == "2024-07-10 BhavCopy_NSE_CM_0_0_0_20240710_F_0000.csv.zip 1"
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 0
+    assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == []
+
+
+def test_pc_backfill_refuses_two_files_of_one_session_that_disagree(tmp_path, capsys):
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    files = _bhav_files(tmp_path / "bhav")
+    twin = files / "BhavCopy_NSE_CM_0_0_0_20240710_F_0000.csv"
+    lines = twin.read_text().splitlines()
+    cells = lines[2].split(",")                       # Z's EQ row
+    cells[25] = str(float(cells[25]) * 2)             # TtlTrfVal: a second file of the same session disagrees
+    (files / "copy_of_10jul.csv").write_text("\n".join(lines[:2] + [",".join(cells)] + lines[3:]) + "\n")
+    before = store.raw_path(st, "Z").read_bytes()
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 5
+    out = capsys.readouterr().out
+    assert "disagree" in out and "traded_value" in out and store.raw_path(st, "Z").read_bytes() == before
+
+
+def test_pc_backfill_never_fills_dates_before_the_corporate_action_check_range(tmp_path, capsys):
+    """Corporate actions were checked only from corporate_actions.checked_from: earlier dates stay gated (a split
+    there would be unknown), reported BEFORE_CA_RANGE, never written."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    m = manifest(st)
+    m["symbols"]["Z"]["corporate_actions"]["checked_from"] = "2024-07-09"
+    store.save_json(st / "manifest.json", m)
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
+    assert "BEFORE_CA_RANGE 2024-07-03" in capsys.readouterr().out
+    # review M-4: plan never lists a date apply would refuse (no wasted download)
+    assert pc_backfill.plan(st)["dates"] == []                        # 07-09 / 07-10 filled, the rest before range
+    assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == ["2024-07-03", "2024-07-04", "2024-07-05",
+                                                                        "2024-07-08"]
+
+
+def test_pc_backfill_bars_survive_a_later_full_refetch(tmp_path):
+    """The daily job refetches a symbol in full when NSE revises a stored close (merge_refetch: the refetched bar
+    wins). On a PC_BACKFILL date the refetch brings back only the MCP's bond row; the rebuilt EQ bar must be kept
+    and the date must not return to series_unresolved_dates."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
+    later = dt.date(2026, 12, 7)
+
+    class Revised(PcCollide):
+        def __init__(self):
+            super().__init__(last=later, revise=("Z", LAST))
+    mcp = Revised()
+    backfill.run(st, ["X", "Z"], F(mcp), log=lambda *_: None)
+    z = manifest(st)["symbols"]["Z"]
+    assert any("REVISION" in n for n in z.get("notes") or [])                 # the full refetch did happen
+    dates = {b["date"]: b for b in store.read_bars(store.raw_path(st, "Z"))}
+    for d in PC_LOST:
+        assert dates[d.isoformat()]["series"] == "EQ" and dates[d.isoformat()]["close"] == px("Z", d)
+    assert z["series_unresolved_dates"] == []
+    assert z["pc_backfill"]["dates"] == [d.isoformat() for d in PC_LOST]
+
+
+def test_pc_backfill_refuses_a_symbol_whose_raw_file_disagrees_with_the_manifest(tmp_path, capsys):
+    """Review M-2: a crash between moving the files and saving the manifest leaves raw files newer than the manifest.
+    apply then refuses that symbol (RAW_SHA_MISMATCH: re-clone market-data and run again) instead of silently finding
+    nothing to do; it also names, per symbol, wanted dates that no file held (a missing download)."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    m = manifest(st)
+    m["symbols"]["Z"]["raw_sha256"] = "0" * 64
+    store.save_json(st / "manifest.json", m)
+    files = _bhav_files(tmp_path / "bhav")
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files), "--dry-run"]) == 6
+    assert "RAW_SHA_MISMATCH" in capsys.readouterr().out
+    st2 = tmp_path / "store2"
+    backfill.run(st2, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    (files / "BhavCopy_NSE_CM_0_0_0_20240710_F_0000.csv").unlink()
+    assert pc_backfill.main(["apply", "--store", str(st2), "--files", str(files), "--dry-run"]) == 0
+    assert "NOT_IN_FILES 1 date(s) 2024-07-10..2024-07-10" in capsys.readouterr().out
+
+
+def test_legacy_month_names_parse_without_the_locale():
+    """Review M-4: the legacy TIMESTAMP month (JUL) is read with a fixed English table, not strptime's %b (locale)."""
+    from universe import pc_backfill
+    assert pc_backfill.legacy_date("05-JUL-2024") == "2024-07-05"
+    assert pc_backfill.legacy_date("31-dec-2021") == "2021-12-31"
+    with pytest.raises(ValueError):
+        pc_backfill.legacy_date("05-JUI-2024")

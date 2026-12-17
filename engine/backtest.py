@@ -1141,6 +1141,33 @@ class Engine:
         self.review_dates = {}
         for it in self.review_pending:
             self.review_dates.setdefault(it["symbol"], []).append(it["date"])
+        self._init_pc_backfill_review()
+
+    def _init_pc_backfill_review(self):
+        """ST7-7 / G042 (MB-5): bars rebuilt from Jay's PC bhavcopy files (manifest pc_backfill.dates) are cleared by
+        ONE reviewed batch row in series_review.json `batches` - kind PC_BACKFILL with verify_report,
+        store_manifest_sha256, reviewed_by and reviewed_on all filled, reviewed on or after the apply date
+        (pc_backfill.applied_at_ist). Without such a row the rebuilt dates count as unreviewed: the symbol is unranked
+        while one is in the lookback (review_in_lookback -> SERIES_REVIEW_PENDING); report flag
+        PC_BACKFILL_UNREVIEWED:<sessions>. No sell window: a rebuilt bar is not a price jump known at a date."""
+        need = ("verify_report", "store_manifest_sha256", "reviewed_by", "reviewed_on")
+        batches = [b for b in self.series_review_batches
+                   if isinstance(b, dict) and b.get("kind") == "PC_BACKFILL" and all(b.get(k) for k in need)]
+        self.pc_review = {"cleared": [], "pending": []}
+        for sym in self.d.symbols:
+            pcb = self.d.entry[sym].get("pc_backfill") or {}
+            dates = sorted(pcb.get("dates") or [])
+            if not dates:
+                continue
+            applied = str(pcb.get("applied_at_ist") or "")[:10]
+            b = next((b for b in batches if applied and applied <= str(b["reviewed_on"])[:10]), None)
+            item = {"symbol": sym, "sessions": len(dates), "first": dates[0], "last": dates[-1],
+                    "applied_at_ist": pcb.get("applied_at_ist")}
+            if b is not None:
+                self.pc_review["cleared"].append({**item, "batch": {k: b.get(k) for k in need}})
+            else:
+                self.pc_review["pending"].append(item)
+                self.review_dates.setdefault(sym, []).extend(dates)
 
     def review_in_lookback(self, s: str, day: str, n: int = 253) -> bool:
         """G046: an unreviewed flagged date of `s` inside the n-session lookback ending on `day`."""
@@ -1169,7 +1196,10 @@ class Engine:
                 "CORPORATE_ACTIONS_UNVERIFIED": "excluded: no adjusted series, never ranked",
                 "SOURCE_SERIES_COLLISION": "no wrong price is stored - the date is a gap (no EQ bar), not tradable "
                                            "(W3.1d) and counted by the S4 gap gate",
-                "PC_BACKFILL": "one reviewed batch row (G042 verify report + store manifest sha) - none yet (MB-5)"},
+                "PC_BACKFILL": "one reviewed batch row (kind PC_BACKFILL: G042 verify report + store manifest sha, "
+                               "reviewed on or after the apply) - see pc_backfill; without it unranked while a "
+                               "rebuilt date is in the lookback"},
+            "pc_backfill": self.pc_review,
             "series_collision_symbols": len(coll),
         }
 
@@ -2793,6 +2823,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         flags.append(f"SERIES_REVIEW_PENDING:{len(unreviewed)}")
     if len(unreviewed) < len(eng.review_pending):           # AR-D30 / D15: reviewed EXCLUDE rows (data errors)
         flags.append(f"SERIES_REVIEW_EXCLUDED:{len(eng.review_pending) - len(unreviewed)}")
+    if eng.pc_review["pending"]:                             # ST7-7 / G042: PC-rebuilt bars without a batch row
+        flags.append(f"PC_BACKFILL_UNREVIEWED:{sum(r['sessions'] for r in eng.pc_review['pending'])}")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
         flags.append(f"UNEXPLAINED_OVERNIGHT_MOVES_OVER_{int(100 * bcfg['overnight_move_review_threshold'])}PCT:{len(unexplained)}")

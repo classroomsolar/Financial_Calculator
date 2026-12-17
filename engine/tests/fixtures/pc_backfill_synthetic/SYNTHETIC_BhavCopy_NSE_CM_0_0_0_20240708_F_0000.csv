@@ -1,0 +1,3 @@
+TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric,UndrlygPric,SttlmPric,OpnIntrst,ChngInOpnIntrst,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,SsnId,NewBrdLotQty,Rmks,Rsvd1,Rsvd2,Rsvd3,Rsvd4
+2024-07-08,2024-07-08,CM,NSE,STK,99001,INE000SYN001,NTPC,EQ,,,,,SYNTHETIC NTPC EQUITY,101,103,100.75,102.5,102.4,101.25,,102.5,,,23456,2404240,400,F1,1,,,,,
+2024-07-08,2024-07-08,CM,NSE,STK,99002,INE000SYN002,NTPC,N5,,,,,SYNTHETIC NTPC BOND,1051,1051,1051,1051,1051,1050,,1051,,,5,5255,1,F1,1,,,,,
