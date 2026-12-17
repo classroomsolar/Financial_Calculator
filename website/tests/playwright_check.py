@@ -84,7 +84,7 @@ PAGES = ["today", "portfolio", "planner", "rankings", "algo", "stock", "experts"
 VIEWPORTS = [(390, 844), (1440, 900)]
 TODAY = "2026-12-07"   # fixed date so the run is repeatable (the page reads ?today=)
 SECTIONS_21 = ["freshness", "market_outlook", "actions", "sector_views", "red_flags", "newspapers", "newspaper_views",
-               "scorecard", "scorecard_rules", "sell_rules", "tax_constants", "price_history"]
+               "scorecard", "scorecard_rules", "sell_rules", "tax_constants"]   # SW-3d: price_history is its own file
 AVOID_EFFECT = "Avoid new buys; if you hold it: sell at the next open (D22c)"
 LIST_SECTIONS = ("todays_list", "stock_news", "experts_themes")      # audit batch 5 (additive; a file may lack them)
 LIVE_NOTE = "Signals use the close of {close}; prices have moved since - check the live price before ordering."
@@ -263,30 +263,38 @@ COVERAGE_JS = """(glossary) => {
 }"""
 
 
-def padded(doc: dict, n: int) -> dict:
-    """SYNTHETIC copies of existing price series until price_history has n symbols (size test only)."""
-    ph = doc.get("price_history") or {}
+def padded(ph_doc: dict | None, n: int) -> dict | None:
+    """SYNTHETIC copies of existing price series until the price history has n symbols (size test only). SW-3d:
+    the history lives in the price_history.json document, not in latest.json."""
+    ph = (ph_doc or {}).get("price_history") or {}
     closes = ph.get("closes") or {}
     base = list(closes.values())
     i = 0
     while base and len(closes) < n:
         closes[f"SYNPAD{i:04d}"] = base[i % len(base)]
         i += 1
-    return doc
+    return ph_doc
 
 
-def price_history_bytes(latest_doc: dict, served_latest: bool) -> tuple[bytes, str]:
-    """SW-2 (G082 part 2): the data/price_history.json to serve with the served latest.json. A served (dry-run or
-    padded) file gets its own copy, built exactly as engine/run_daily.py builds it; the committed site serves the
-    committed website/data/price_history.json, or - while the daily job does not commit it yet - one built from the
-    committed latest.json (said so)."""
+def side_path(latest_path: Path) -> Path:
+    """The price_history.json engine/run_daily.py writes beside this latest.json (same rule as price_history_path)."""
+    return latest_path.with_name("price_history.json") if latest_path.name == "latest.json" else \
+        latest_path.with_name(latest_path.stem + ".price_history.json")
+
+
+def price_history_for(latest_doc: dict, latest_path: Path) -> tuple[dict | None, str]:
+    """SW-3d (G082 part 2): the price_history.json document to serve with the served latest.json. An older file that
+    still carries its own copy gets one built exactly as engine/run_daily.py builds it; otherwise the file the run
+    wrote beside it (dry run: <stem>.price_history.json; the site: website/data/price_history.json). None = no file
+    (the page must then say 'price history not available' with the reason)."""
     sys.path.insert(0, str(SITE.parent / "engine"))
     from decision import latest21
-    disk = SITE / "data" / "price_history.json"
-    if not served_latest and disk.exists():
-        return disk.read_bytes(), "website/data/price_history.json"
-    how = "built from the served latest.json" if served_latest else "built from website/data/latest.json (file not committed yet)"
-    return json.dumps(latest21.price_history_doc(latest_doc)).encode("utf-8"), how
+    if isinstance(latest_doc.get("price_history"), dict):
+        return latest21.price_history_doc(latest_doc), "built from the served latest.json (older file with its own copy)"
+    side = side_path(Path(latest_path))
+    if side.exists():
+        return json.loads(side.read_text(encoding="utf-8")), str(side)
+    return None, f"no price history file beside {latest_path}"
 
 
 def check_price_history(base: str, latest_doc: dict, problems: list) -> str:
@@ -307,13 +315,16 @@ def check_price_history(base: str, latest_doc: dict, problems: list) -> str:
 
 
 def serve(latest: bytes | None = None, host: str = "127.0.0.1",
-          price_history: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
+          price_history: bytes | None = None, price_history_missing: bool = False) -> tuple[http.server.ThreadingHTTPServer, str]:
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
         def do_GET(self):
             route = self.path.split("?")[0]
+            if price_history_missing and route == "/data/price_history.json":
+                self.send_error(404)                         # SW-3d scenario: the side file is not there
+                return
             body = latest if route == "/data/latest.json" else (
                 price_history if route == "/data/price_history.json" else None)
             if body is not None:
@@ -813,6 +824,46 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     return out
 
 
+def price_history_scenarios(browser, latest_doc: dict, ph_doc: dict | None, problems: list[str]) -> list[str]:
+    """SW-3d (G082 part 2, G238): the page pairs data/price_history.json with latest.json (same data_asof AND
+    generated_at_ist). (1) served pair -> history used from price_history.json; (2) file missing (404) -> 'price
+    history not available' with the reason on Stock detail, never an older history; (3) a file of another run -> the
+    same. Only for a latest.json without its own copy (an older file uses its copy)."""
+    out = []
+    if isinstance(latest_doc.get("price_history"), dict) or ph_doc is None:
+        return ["price history pairing: SKIPPED (the served latest.json carries its own copy, or no side file)"]
+    sym = next((s for s in ((ph_doc.get("price_history") or {}).get("closes") or {})
+                if any(w.get("symbol") == s for w in latest_doc.get("watchlist") or [])), None)
+    other = dict(ph_doc, generated_at_ist="2000-01-01T00:00:00+05:30")
+    for label, ph_bytes, missing, want_ok, want_reason in (
+            ("served pair", json.dumps(ph_doc).encode("utf-8"), False, True, None),
+            ("file missing (404)", None, True, False, "PRICE_HISTORY_FILE_NOT_LOADED"),
+            ("file of another run", json.dumps(other).encode("utf-8"), False, False, "PRICE_HISTORY_OTHER_RUN")):
+        srv, base = serve(json.dumps(latest_doc).encode("utf-8"), price_history=ph_bytes, price_history_missing=missing)
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+        hist = page.evaluate("window.MM.state().hist") or {}
+        ok = bool(hist.get("ok")) is want_ok and (want_ok or hist.get("reason") == want_reason)
+        if ok and want_ok and hist.get("source") != "price_history.json":
+            ok = False
+        shown = ""
+        if sym:
+            page.evaluate(f"location.hash = '#/stock/{sym}'")
+            page.wait_for_function("() => document.querySelector('#page-stock').classList.contains('active')")
+            page.wait_for_timeout(150)
+            shown = page.evaluate("document.querySelector('#page-stock').innerText")
+            if not want_ok and "Price history not available" not in shown:
+                ok = False
+        # the 404 of the missing file is the one console error this scenario expects
+        errs = [e for e in errors if not (missing and "404" in e)]
+        if errs:
+            ok = False
+        if not ok:
+            problems.append(f"price history pairing: {label}: hist {hist}, errors {errs[:2]}")
+        ctx.close(); srv.shutdown()
+        out.append(f"price history pairing - {label}: {hist.get('source') or hist.get('reason')} {'OK' if ok else 'FAIL'}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default=None, help="path to a Chrome/Chromium binary (default: Playwright's chromium)")
@@ -821,9 +872,11 @@ def main() -> int:
     ap.add_argument("--pad-history", type=int, default=0, help="pad price_history to N symbols (SYNTHETIC copies) to test a full-size file")
     args = ap.parse_args()
     glossary = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
-    latest_doc = json.loads(Path(args.latest or SITE / "data" / "latest.json").read_text(encoding="utf-8"))
+    latest_path = Path(args.latest or SITE / "data" / "latest.json")
+    latest_doc = json.loads(latest_path.read_text(encoding="utf-8"))
+    ph_doc, ph_how = price_history_for(latest_doc, latest_path)
     if args.pad_history:
-        latest_doc = padded(latest_doc, args.pad_history)
+        ph_doc = padded(ph_doc, args.pad_history)
     latest_bytes = json.dumps(latest_doc).encode("utf-8") if (args.latest or args.pad_history) else None
     full_21 = latest_doc.get("schema_version") == "2.1" and all(k in latest_doc for k in SECTIONS_21)
     has_list = isinstance(latest_doc.get("todays_list"), dict)
@@ -831,10 +884,10 @@ def main() -> int:
     avoid_shown = any(f.get("level") == "CONFIRMED" and f.get("symbol") not in sold for f in latest_doc.get("red_flags") or [])
     print(f"latest.json served: {args.latest or 'website/data/latest.json'} schema {latest_doc.get('schema_version')}, "
           f"{len(latest_bytes) if latest_bytes else (SITE / 'data' / 'latest.json').stat().st_size} bytes, "
-          f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}, "
+          f"price_history symbols {len(((ph_doc or {}).get('price_history') or {}).get('closes') or {})} ({ph_how}), full 2.1: {full_21}, "
           f"todays_list: {'yes' if has_list else 'not in this file'}")
-    ph_bytes, ph_how = price_history_bytes(latest_doc, latest_bytes is not None)
-    srv, base = serve(latest_bytes, price_history=ph_bytes)
+    ph_bytes = json.dumps(ph_doc).encode("utf-8") if ph_doc is not None else None
+    srv, base = serve(latest_bytes, price_history=ph_bytes, price_history_missing=ph_doc is None)
     shots = Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -959,6 +1012,7 @@ def main() -> int:
             ctx.close()
         scenario_lines = extra_scenarios(browser, latest_doc, problems)
         scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")
+        scenario_lines += price_history_scenarios(browser, latest_doc, ph_doc, problems)
         browser.close()
     srv.shutdown()
     for r in results:

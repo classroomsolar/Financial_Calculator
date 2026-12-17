@@ -137,15 +137,19 @@ def _remove_price_history(out: Path) -> None:
     path.with_suffix(path.suffix + ".tmp").unlink(missing_ok=True)
 
 
-def write_price_history(out: Path, doc: dict) -> str:
+def write_price_history(out: Path, doc: dict, ph: dict | Exception | None = None) -> str:
     """Write the separate price_history.json for this latest.json (validated first). Never stops the run: any fault
-    is a WARNING line and the file is not written (latest.json still carries its own copy until SW-3).
+    is a WARNING line and the file is not written. Since SW-3d (G082 part 2, D129 (6)) latest.json carries NO copy of
+    its own: the site then says 'price history not available' with the reason (fail safe, never an older file).
+    ph = the price_history document taken from doc BEFORE latest.json dropped its copy (split_price_history).
     AR-W18 (Check 2, D115 (9), G082): the old file is deleted BEFORE the write, so on any fault (validation or write)
     no file of an earlier data date is left beside the new latest.json."""
     path = price_history_path(out)
     try:
         _remove_price_history(out)
-        ph = latest21.price_history_doc(doc)
+        if isinstance(ph, Exception):
+            raise ph
+        ph = ph if ph is not None else latest21.price_history_doc(doc)
         errs = validate_latest_json.validate_price_history(ph, latest=doc)
         if errs:
             return f"WARNING price_history.json not written ({len(errs)} problem(s): {errs[0][:160]}); old file removed"
@@ -159,6 +163,20 @@ def write_price_history(out: Path, doc: dict) -> str:
         except OSError:
             pass                                     # check_price_history_asof tries again at publish
         return f"WARNING price_history.json not written ({type(e).__name__}: {str(e)[:160]}); the run continues"
+
+
+def split_price_history(doc: dict) -> dict | Exception:
+    """SW-3d (G082 part 2, G237, D129 (6)): build the price_history.json document from doc, then take price_history out
+    of doc so latest.json does not carry the same ~1 MB twice. The site reads data/price_history.json and pairs it with
+    latest.json by data_asof AND generated_at_ist (one run writes both); any mismatch -> not available, with the
+    reason. Returns the side-file document (its price_history is None when the run built none), or the exception
+    when it could not be built (write_price_history then prints the WARNING; latest.json is still written)."""
+    try:
+        return latest21.price_history_doc(doc)
+    except Exception as e:                           # noqa: BLE001 - a side file never stops the run
+        return e
+    finally:
+        doc.pop("price_history", None)
 
 
 def check_price_history_asof(out: Path, doc: dict) -> str | None:
@@ -494,8 +512,9 @@ def main(argv=None) -> int:
         print(f"paper ledger: {st_led.get('events')} event(s), head {st_led.get('head_sha') or 'none'}, "
               f"anchor {st_led.get('anchor')}")
     _remove_price_history(out)                     # AR-W18: never an older price_history.json beside the new file
+    ph_doc = split_price_history(doc)              # SW-3d (G082 part 2): latest.json drops its copy
     _write_json(out, doc, compact=True)
-    print(write_price_history(out, doc))
+    print(write_price_history(out, doc, ph_doc))
     ph_check = check_price_history_asof(out, doc)  # AR-W18: data_asof equality at publish
     if ph_check:
         print(ph_check)

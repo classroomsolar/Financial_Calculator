@@ -1210,3 +1210,37 @@ test('DH-3: sector trend chip words', () => {
   const v = W.sectorTrendView({ state: 'FALLING', kind: 'INDEX', index: 'SYN index', close: 95, average: 100, date: '2026-12-04' });
   assert.equal(v.against, true); assert.match(v.text, /falling \(SYN index\): close 95 vs 50-day average 100, 2026-12-04/);
 });
+// SW-3d (G082 part 2, D129 (6)): latest.json + data/price_history.json are paired by data_asof AND generated_at_ist.
+{
+  const H = { dates: ['2026-12-03', '2026-12-04'], closes: { SYN_A: [100, 101] } };
+  const L = { data_asof: '2026-12-04', generated_at_ist: '2026-12-04T19:20:00+05:30' };
+  const P = { schema: 'price-history-1.0', data_asof: '2026-12-04', generated_at_ist: '2026-12-04T19:20:00+05:30', price_history: H };
+  test('PH1: same run -> the side file is used', () => {
+    const r = W.priceHistoryPair(L, P, null);
+    assert.equal(r.ok, true); assert.equal(r.source, 'price_history.json'); assert.equal(r.h.closes.SYN_A[1], 101);
+  });
+  test('PH2: file not loaded (404) -> not available with the reason', () => {
+    const r = W.priceHistoryPair(L, null, 'data/price_history.json HTTP 404');
+    assert.equal(r.ok, false); assert.equal(r.reason, 'PRICE_HISTORY_FILE_NOT_LOADED'); assert.match(r.text, /HTTP 404/); assert.equal(r.h, null);
+  });
+  test('PH3: another run (same data date, other written time) -> not available, never the older history', () => {
+    const r = W.priceHistoryPair(L, Object.assign({}, P, { generated_at_ist: '2026-12-04T10:40:00+05:30' }), null);
+    assert.equal(r.ok, false); assert.equal(r.reason, 'PRICE_HISTORY_OTHER_RUN'); assert.equal(r.h, null);
+  });
+  test('PH4: another data date -> not available', () => {
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { data_asof: '2026-12-03' }), null).reason, 'PRICE_HISTORY_OTHER_RUN');
+  });
+  test('PH5: synthetic mark differs -> not available', () => {
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { synthetic: true }), null).reason, 'PRICE_HISTORY_OTHER_RUN');
+  });
+  test('PH6: wrong schema / malformed rows -> not available', () => {
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { schema: 'x' }), null).reason, 'PRICE_HISTORY_FILE_INVALID');
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { price_history: { dates: ['2026-12-03', '2026-12-04'], closes: { SYN_A: [1] } } }), null).reason, 'PRICE_HISTORY_INVALID');
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { price_history: { dates: ['2026-12-04', '2026-12-03'], closes: {} } }), null).reason, 'PRICE_HISTORY_INVALID');
+    assert.equal(W.priceHistoryPair(L, Object.assign({}, P, { price_history: null }), null).reason, 'PRICE_HISTORY_NOT_BUILT');
+  });
+  test('PH7: an older latest.json with its own copy uses that copy (and ignores the side file)', () => {
+    const r = W.priceHistoryPair(Object.assign({ price_history: H }, L), null, 'HTTP 404');
+    assert.equal(r.ok, true); assert.equal(r.source, 'latest.json');
+  });
+}

@@ -1488,6 +1488,34 @@
   // NSE's own quote page for a symbol (spec format, plan/Future_development.md 13.2 G146). Jay opens it himself;
   // the site never fetches it (rule 3 unchanged).
   // AR-W22 (Check 2; D119 (9)): no link for the invented SAMPLE symbols (SMPL_*) - NSE has no such page.
+  // SW-3d (G082 part 2, D129 (6)): latest.json carries no price_history since SW-3d; the daily run writes it to
+  // data/price_history.json in the same run. The two files are paired by data_asof AND generated_at_ist (and the
+  // synthetic mark): a missing file, a file of another run or a malformed one gives NO history, with the reason -
+  // never an older history beside a newer list. An older latest.json that still carries its own copy uses that copy.
+  var PRICE_HISTORY_SCHEMA = 'price-history-1.0';
+  function priceHistoryPair(latest, phDoc, loadErr) {
+    var no = function (code, text) { return { ok: false, h: null, source: null, reason: code, text: text }; };
+    var shapeOk = function (h) {
+      if (!h || typeof h !== 'object' || !Array.isArray(h.dates) || !h.closes || typeof h.closes !== 'object' || Array.isArray(h.closes)) return false;
+      for (var i = 1; i < h.dates.length; i++) if (!(h.dates[i] > h.dates[i - 1])) return false;
+      for (var k in h.closes) if (Object.prototype.hasOwnProperty.call(h.closes, k) && (!Array.isArray(h.closes[k]) || h.closes[k].length !== h.dates.length)) return false;
+      return true;
+    };
+    if (!latest || typeof latest !== 'object') return no('LATEST_NOT_LOADED', 'Price history not available: latest.json is not loaded.');
+    if (latest.price_history !== undefined && latest.price_history !== null) {
+      return shapeOk(latest.price_history) ? { ok: true, h: latest.price_history, source: 'latest.json', reason: null, text: 'Price history from latest.json (an older file that carries its own copy).' }
+        : no('PRICE_HISTORY_INVALID', 'Price history not available: the copy in latest.json is malformed.');
+    }
+    if (loadErr) return no('PRICE_HISTORY_FILE_NOT_LOADED', 'Price history not available: data/price_history.json was not loaded (' + String(loadErr).slice(0, 80) + ').');
+    if (!phDoc || typeof phDoc !== 'object' || Array.isArray(phDoc) || phDoc.schema !== PRICE_HISTORY_SCHEMA)
+      return no('PRICE_HISTORY_FILE_INVALID', 'Price history not available: data/price_history.json is not a ' + PRICE_HISTORY_SCHEMA + ' file.');
+    if (phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist || !!phDoc.synthetic !== !!latest.synthetic)
+      return no('PRICE_HISTORY_OTHER_RUN', 'Price history not available: data/price_history.json is from another run (data date ' + String(phDoc.data_asof) +
+        ', written ' + String(phDoc.generated_at_ist) + '; this list: ' + String(latest.data_asof) + ', written ' + String(latest.generated_at_ist) + '). Reload the page in a minute.');
+    if (phDoc.price_history === null || phDoc.price_history === undefined) return no('PRICE_HISTORY_NOT_BUILT', 'Price history not available: this run built none.');
+    if (!shapeOk(phDoc.price_history)) return no('PRICE_HISTORY_INVALID', 'Price history not available: data/price_history.json is malformed.');
+    return { ok: true, h: phDoc.price_history, source: 'price_history.json', reason: null, text: 'Price history from data/price_history.json (same run as this list, ' + String(latest.data_asof) + ').' };
+  }
   function nseQuoteUrl(symbol) {
     if (typeof symbol !== 'string' || !symbol || symbol.indexOf('SMPL_') === 0) return null;
     return 'https://www.nseindia.com/get-quotes/equity?symbol=' + encodeURIComponent(symbol);
@@ -2160,7 +2188,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,

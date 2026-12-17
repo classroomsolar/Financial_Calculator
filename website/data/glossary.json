@@ -4764,6 +4764,17 @@
    "india": null,
    "learn": "learn-sells"
   },
+  "price_history_file": {
+   "title": "Price history file (price_history.json)",
+   "category": "portfolio",
+   "plain": "The year of daily closes the site uses for charts and the 20%-from-the-high stop; it comes in its own file next to today's list.",
+   "definition": "data/price_history.json (SW-3d, G082 part 2; D129 (6)). The daily run writes it in the same run as latest.json, which no longer carries a copy (about 1 MB smaller). The site uses it only when both files have the same data date AND the same written time; a missing file, a file of another run or a broken one means 'price history not available' with the reason - never an older history beside a newer list. The 20%-from-high stop can still use the peak staircase in latest.json.",
+   "formula": null,
+   "example": "Illustration: the page loaded while the new list was being deployed -> 'price history is from another run'; reload a minute later and it pairs again.",
+   "why": "An old year of closes beside a new list would put the trailing stop in the wrong place.",
+   "india": null,
+   "learn": "learn-sells"
+  },
   "code_new_quality_snapshot_pending_review": {
    "title": "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW",
    "category": "rankings",

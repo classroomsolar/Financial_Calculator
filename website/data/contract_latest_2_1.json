@@ -3490,7 +3490,7 @@
     "dates",
     "closes"
    ],
-   "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'.",
+   "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'. SW-3d (G082 part 2): the daily run no longer writes it into latest.json; it lives in data/price_history.json (x-price-history-file). Still accepted here for older files and the SAMPLE file.",
    "x-size": "No hard limit. The real run publishes about 1.36 MB of price_history (497 symbols x 260 sessions, PR #11); the website must load a latest.json of about 1.5 MB without blocking: it fetches the file asynchronously, paints the page shell first, parses after the first paint and reads price_history only on My Portfolio and Stock detail. engine/tests/test_website_v4.py and website/tests/playwright_check.py --pad-history check it."
   },
   "mf_navs": {
@@ -8038,8 +8038,8 @@
   }
  },
  "x-size-budget": {
-  "description": "OH-4 A (G082): the size budget of website/data/latest.json, measured as the file's bytes. warn_bytes: above it engine/validate_latest_json.py prints a WARNING line (run and CI still pass). fail_bytes: the hard ceiling; above it `validate_latest_json.py --strict-size` (CI, tests) FAILS, while the daily run's own validator step only prints 'OVER THE HARD CEILING ... the list is still published' - a size problem never stops Jay's list (the publish gate does not look at size). How the numbers were chosen (17 Dec 2026): the file on main is 2,879,578 bytes (price_history 1,017,076, watchlist 868,524, news 332,091, peak_staircase 262,622, algo 181,782, stock_news 119,388, todays_list 85,154, live_prices 67,093 in market hours); the dry run on the small test store is 660,930. warn_bytes = today + about 15 %. fail_bytes = about 1.7 x today. SW-3 moves price_history out (about -1.0 MB, to about 1.9 MB) and DH-2b adds about 25 kB for 20 BUY rows: when SW-3 lands the warn budget should drop to about 2.4 MB (plan item SW-3 / OH-4 follow-up). The website fetches latest.json as text and parses after the first paint, so even the ceiling stays usable; the budget is a guard against an unnoticed doubling, not a browser limit.",
-  "warn_bytes": 3300000,
+  "description": "OH-4 A (G082): the size budget of website/data/latest.json, measured as the file's bytes. warn_bytes: above it engine/validate_latest_json.py prints a WARNING line (run and CI still pass). fail_bytes: the hard ceiling; above it `validate_latest_json.py --strict-size` (CI, tests) FAILS, while the daily run's own validator step only prints 'OVER THE HARD CEILING ... the list is still published' - a size problem never stops Jay's list (the publish gate does not look at size). How the numbers were chosen (17 Dec 2026): the file on main is 2,879,578 bytes (price_history 1,017,076, watchlist 868,524, news 332,091, peak_staircase 262,622, algo 181,782, stock_news 119,388, todays_list 85,154, live_prices 67,093 in market hours); the dry run on the small test store is 660,930. warn_bytes = today + about 15 %. fail_bytes = about 1.7 x today. SW-3 moves price_history out (about -1.0 MB, to about 1.9 MB) and DH-2b adds about 25 kB for 20 BUY rows: SW-3d (G237, D129 (6)) did it: latest.json carries no price_history copy and warn_bytes is 2,400,000 (about 1.9 MB + 25 %). The website fetches latest.json as text and parses after the first paint, so even the ceiling stays usable; the budget is a guard against an unnoticed doubling, not a browser limit.",
+  "warn_bytes": 2400000,
   "fail_bytes": 5000000,
   "measured_2026_12_17": {
    "latest_json_main": 2879578,
@@ -8047,7 +8047,7 @@
   }
  },
  "x-price-history-file": {
-  "description": "SW-2 (G082 part 2): website/data/price_history.json, written by engine/run_daily.py next to latest.json in the same run (validator: validate_latest_json.py --price-history FILE --latest latest.json). Same price_history object as latest.json; latest.json keeps its copy until SW-3 switches My Portfolio and Stock detail to this file. Public-safe: market closes only.",
+  "description": "SW-2 (G082 part 2): website/data/price_history.json, written by engine/run_daily.py next to latest.json in the same run (validator: validate_latest_json.py --price-history FILE --latest latest.json). Since SW-3d (G082 part 2, D129 (6)) the ONLY copy of the price history: latest.json carries none (an older latest.json may still carry one; then the two must be equal). The site pairs this file with latest.json by data_asof AND generated_at_ist (one run writes both); a missing file or another run's file -> 'price history not available' with the reason, never an older history. Public-safe: market closes only.",
   "type": "object",
   "properties": {
    "schema": {

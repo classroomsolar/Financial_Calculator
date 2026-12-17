@@ -705,6 +705,7 @@ def test_dry_run_output_validates_against_the_contract_and_every_code_is_explain
     sections = re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1)
     for k in re.findall(r"'([a-z_]+)'", sections):
         assert k in doc, f"{k} missing from the engine's 2.1 output"
+    assert "price_history" not in doc                    # SW-3d (G082 part 2): the price history is its own file
     assert size < 3_000_000
 
 
@@ -811,7 +812,7 @@ def test_no_sample_fallback_once_the_real_file_is_loaded():
     # SAMPLE rows for a holding, a fund NAV, a chart or a stock link: only for the SAMPLE button's own holdings
     assert "function sampleRowsAllowed() { return !useReal() || S.filesOrigin === 'SAMPLE'; }" in APP
     assert "var b = sampleRowsAllowed() && S.sample &&" in APP and "if (S.sample && sampleRowsAllowed()) lists.push([S.sample.mf_navs || [], 'SAMPLE']);" in APP
-    assert "if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym))) return { h: null, o: 'NONE' };" in APP
+    assert "if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)))\n      return { h: null, o: 'NONE', reason:" in APP
     assert "add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE')" in APP
     # every section the strip checks is one the contract lets the website read
     reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
@@ -1779,3 +1780,18 @@ def test_sw3c_filing_match_and_sector_chip(tmp_path):
     assert "javascript" not in h and "another event" in h
     h = _today_html("sectorChip", {"state": "FALLING", "kind": "INDEX", "index": "SYN <b>x</b>", "close": 9, "average": 10}, None, tmp_path)
     assert "sector falling" in h and "badpill" in h and "<b>x</b>" not in h
+
+
+def test_sw3d_price_history_file_and_no_cache_fetches():
+    """SW-3d (G082 part 2, G238, D129 (6)): the page fetches data/price_history.json and pairs it with latest.json
+    (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available with the reason); every
+    data fetch revalidates ('no-cache', the /data/ header is private, no-cache) instead of 'no-store'."""
+    assert "getText('data/price_history.json')" in APP and "W.priceHistoryPair(S.real, S.phDoc, S.phErr)" in APP
+    assert "S.real.price_history" not in APP                       # the page never reads latest.json's old copy itself
+    fetches = re.findall(r"fetch\(u, \{ cache: '([a-z-]+)'", APP)
+    assert fetches == ["no-cache", "no-cache"], fetches
+    assert "no-store" not in APP
+    core = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+    assert "phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist" in core
+    assert "price_history_file" in GLOSSARY
+    assert CONTRACT["x-size-budget"]["warn_bytes"] == 2_400_000      # G237

@@ -6,8 +6,9 @@
  * comes from it; a section it lacks shows "not available today" with the reason, never SAMPLE text
  * (audit 9 Dec 2026, WEB-05). SAMPLE data is shown only in Sample-only mode, when no real file loads at
  * all, or for the fictional SMPL_ holdings of the "Load SAMPLE files" button (labelled).
- * latest.json can be about 1.5 MB (price_history): it is fetched asynchronously and parsed after
- * the first paint; price_history is read only on My Portfolio and Stock detail.
+ * latest.json (about 2 MB) is fetched asynchronously and parsed after the first paint. Since SW-3d (G082 part 2)
+ * the price history is a separate file, data/price_history.json, paired with latest.json by data_asof and
+ * generated_at_ist (WealthCore.priceHistoryPair); it is read only on My Portfolio and Stock detail.
  * Private files (holdings.csv, user_profile.json) enter only via <input type=file> + FileReader
  * and live in the closure below; no storage, no upload. Maths lives in wealth_core.js.
  */
@@ -210,12 +211,19 @@
     var b = sampleRowsAllowed() && S.sample && (S.sample.watchlist || []).filter(function (w) { return w.symbol === sym; })[0];
     return b ? { w: b, o: 'SAMPLE' } : null;
   }
+  function realHist() { return S.realHist || W.priceHistoryPair(S.real, S.phDoc, S.phErr); }
   function findHistory(sym) {
-    if (useReal() && S.real.price_history && S.real.price_history.closes && S.real.price_history.closes[sym]) return { h: S.real.price_history, o: 'REAL' };
+    var rh = useReal() ? realHist() : null;
+    if (rh && rh.ok && rh.h.closes[sym]) return { h: rh.h, o: 'REAL' };
     // A real symbol never borrows a SAMPLE chart; SAMPLE history only for the SAMPLE (SMPL_) holdings of the SAMPLE button.
-    if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym))) return { h: null, o: 'NONE' };
+    if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)))
+      return { h: null, o: 'NONE', reason: rh && !rh.ok ? rh.text : 'Price history not in the data for ' + sym + ' (data/price_history.json).' };
     if (S.sample && S.sample.price_history && S.sample.price_history.closes[sym]) return { h: S.sample.price_history, o: 'SAMPLE' };
     return { h: null, o: 'NONE' };
+  }
+  function histMissingText(sym) {
+    var f = findHistory(sym);
+    return f.reason || (S.realHist && !S.realHist.ok && useReal() ? S.realHist.text : 'Price history not in the data for ' + sym + '.');
   }
   function findNav(code) {
     var lists = [];
@@ -261,7 +269,9 @@
   /* ---------- banners ---------- */
   // Sections of schema 2.1 the pages read. The engine writes all of them (market_outlook is null with a reason
   // when no paper gave a market view); one the real file lacks is listed in the top strip as "not available today".
-  var SECTIONS_21 = ['todays_list', 'stock_news', 'experts_themes', 'freshness', 'market_outlook', 'actions', 'sector_views', 'red_flags', 'newspapers', 'newspaper_views', 'scorecard', 'scorecard_rules', 'sell_rules', 'tax_constants', 'price_history'];
+  var SECTIONS_21 = ['todays_list', 'stock_news', 'experts_themes', 'freshness', 'market_outlook', 'actions', 'sector_views', 'red_flags', 'newspapers', 'newspaper_views', 'scorecard', 'scorecard_rules', 'sell_rules', 'tax_constants'];
+  // SW-3d (G082 part 2): price_history is no longer a latest.json section; its own file is paired in start() and a
+  // failed pair is listed in the strip below with its reason (S.realHist).
   // latest.json 2.1 actions_valid_from (additive, Step 4A; timing of 9 Dec 2026): read from the REAL file only, never
   // from SAMPLE. W.validFromView: PRE_OPEN -> nothing; MARKET_HOURS (normal) -> calm info line; AFTER_CLOSE -> amber banner.
   function validFrom() {
@@ -291,6 +301,7 @@
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
     var missing = S.real ? SECTIONS_21.filter(function (k) { return S.real[k] === undefined || S.real[k] === null; }) : SECTIONS_21;
+    if (S.real && S.realHist && !S.realHist.ok) missing = missing.concat(['price_history (' + S.realHist.reason + ')']);
     // SAMPLE is on screen only in Sample-only mode or when no real file loaded (WEB-05); never per section.
     var anySample = S.mode === 'sample' || !S.real;
     strip.textContent = S.mode === 'sample' ? 'Sample only mode: every section uses fictional companies (SMPL_...). Research labels only; no orders are ever placed.'
@@ -619,7 +630,7 @@
     return safeCall(function () {
       var me = W.monthEndView(meBlock !== undefined ? meBlock : sec('month_end_closes').v, sym);
       if (me.ok && me.months.length >= 2) return monthEndChartHtml(sym, me);
-      if (!h || !h.closes || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
+      if (!h || !h.closes || !h.closes[sym]) return empty(histMissingText(sym));
       var m = W.monthlyCloses(h.dates, h.closes[sym]);
       if (!m.ok || m.months.length < 2) return empty('Not enough monthly closes to draw (' + (m.reason || m.months.length + ' month') + ').');
       var ms = m.months, vals = ms.map(function (x) { return x.close; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), Wd = 600, Ht = 220, P = 30;
@@ -1077,7 +1088,7 @@
         // G073: latest.json peak_staircase first (whole 5-year store, factors already applied), then price_history (G158 factors)
         var stc = sec('peak_staircase').v;
         it.high = hist.h || stc ? W.highestCloseSince(hist.h || null, h.id, h.buy_date, W.cashEventFactors(it.row), stc || null) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
-        it.histO = hist.o;
+        it.histO = hist.o; it.histReason = hist.reason || null;
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
            it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
@@ -1149,7 +1160,7 @@
         : !cb.usable ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : '<small>not available</small>';
       // WEB-09: the published history is about 260 sessions; an older holding's trailing stop is only partly checked
       var partial = it.high && it.high.partial ? '<br><span class="pill amberpill"' + tm('trail_partial') + '>trailing stop only partly checked (history from ' + esc(it.high.from) + ')</span>' : '';
-      var hiTxt = h.type !== 'STOCK' ? 'n/a' : !cb.trail_ok ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small>not available</small>';
+      var hiTxt = h.type !== 'STOCK' ? 'n/a' : !cb.trail_ok ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small' + tm('price_history_file') + '>not available' + (it.histReason ? ': ' + esc(it.histReason) : '') + '</small>';
       var termTxt = it.slabFund ? '<small' + tm('mf_kind') + '>slab rate (' + esc(h.mf_kind) + ' fund), not equity STCG/LTCG</small>' : it.term.term ? (it.term.term === 'LONG_TERM' ? 'LTCG' : 'STCG') : '<small>' + esc(it.term.reason) + '</small>';
       var closeTxt = isNum(it.close) ? nf(it.close) + '<br><small>' + esc(it.asof) + ' ' + badge(it.o) + '</small>' : '<span' + tm('needs_data') + '>NEEDS_DATA</span>';
       return '<tr>' +
@@ -1488,7 +1499,7 @@
     return out;
   }
   function chartHtml(h, sym, ema) {
-    if (!h || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
+    if (!h || !h.closes || !h.closes[sym]) return empty(histMissingText(sym));
     var c = h.closes[sym], d = h.dates, Wd = 600, Ht = 220, P = 30;
     var vals = c.filter(isNum), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (isNum(ema)) { lo = Math.min(lo, ema); hi = Math.max(hi, ema); }
@@ -2065,8 +2076,9 @@
   }
   function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
   function afterPaint() { return new Promise(function (res) { (window.requestAnimationFrame || setTimeout)(function () { setTimeout(res, 0); }); }); }
-  function getText(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
-  function getJson(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return r.json(); }); }
+  // G238 (SW-3d): 'no-cache' = the browser revalidates every time (the /data/ header is private, no-cache, #160)
+  function getText(u) { return fetch(u, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
+  function getJson(u) { return fetch(u, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return r.json(); }); }
 
   /* ---------- palette, drawer, menu ---------- */
   var lastFocus = null;
@@ -2169,7 +2181,12 @@
     window.MMTools.init();
     el('banners').innerHTML = '<div class="banner violet" role="status" id="loadingBanner">Loading today\'s data (latest.json)...</div>';
     var help = HELP.init(), t0 = now();
-    // latest.json may be ~1.5 MB (price_history, contract x-size): fetch it as text without blocking, let
+    // SW-3d (G082 part 2): the price history comes from its own file, fetched beside latest.json and paired with it
+    // after both are in (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available + reason).
+    var phist = getText('data/price_history.json').then(function (t) {
+      return afterPaint().then(function () { var j = JSON.parse(t); S.phDoc = j; });
+    }).catch(function (e) { S.phErr = e.message; S.phDoc = null; });
+    // latest.json is about 2 MB (contract x-size-budget): fetch it as text without blocking, let
     // the page shell paint, then parse in a later task so the first paint never waits for the parse.
     var real = getText('data/latest.json').then(function (t) {
       S.load.fetch_ms = Math.round(now() - t0); S.load.bytes = t.length;
@@ -2183,8 +2200,9 @@
     var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
     // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
     var rstat = getJson('data/run_status.json').then(function (j) { S.runStatus = j; }).catch(function () { S.runStatus = null; });
-    Promise.all([help, real, sample, rstat]).then(function () {
+    Promise.all([help, real, sample, rstat, phist]).then(function () {
       S.load.ready_ms = Math.round(now() - t0);
+      S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
       var T = sec('tax_constants'), R = sec('sell_rules');
       HELP.setContext(T.v || null, R.v || null, T.o);
       route();
@@ -2193,7 +2211,7 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
     planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,

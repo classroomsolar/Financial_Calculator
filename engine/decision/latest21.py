@@ -382,15 +382,16 @@ def load_evidence(path) -> dict | None:
     return doc if isinstance(doc, dict) else None
 
 
-# G082 part (2): website/data/price_history.json. The latest.json copy stays until SW-3 switches app.js to this file.
+# G082 part (2): website/data/price_history.json. Since SW-3d (D129 (6)) it is the ONLY copy: latest.json drops its own
+# (run_daily.split_price_history) and the site pairs the two files by data_asof + generated_at_ist.
 PRICE_HISTORY_SCHEMA = "price-history-1.0"
 
 
 def price_history_doc(doc: dict) -> dict:
     out = {"schema": PRICE_HISTORY_SCHEMA, "generated_at_ist": doc.get("generated_at_ist"),
            "data_asof": doc.get("data_asof"), "price_history": doc.get("price_history"),
-           "note": "Written with latest.json by engine/run_daily.py (SW-2, G082 part 2). The same price_history as "
-                   "latest.json carries until SW-3 moves My Portfolio and Stock detail to this file."}
+           "note": "Written with latest.json by engine/run_daily.py (SW-2, G082 part 2); since SW-3d the only copy of the "
+                   "price history: the site pairs it with latest.json by data_asof and generated_at_ist."}
     if doc.get("synthetic"):
         out["synthetic"] = True
     return out
