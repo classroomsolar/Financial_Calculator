@@ -128,3 +128,25 @@ def test_amfi_ter_rows_keeps_only_tracked_index_funds():
     rep = amfi_ter.ter_rows(FakeHttp(routes))
     assert rep["month_used"]["MonthNumber"] == "11-2026" and rep["rows_total"] == 2
     assert rep["rows"] == [rows[0]] and rep["combo_used"] == ["-1", "-1"]
+
+
+# ---------------------------------------------------------------- G057 rest: rolling 3-year view
+def test_rolling_three_year_view_worst_and_median_known_answer():
+    """SYNTHETIC: model +2% a month, TRI +1% a month, 48 month ends: 12 three-year windows, every gap equal to
+    (1.02^12 - 1.01^12) x 100 points a year; a 30-month curve is MISSING (never a shorter window)."""
+    sys.path.insert(0, str(ENGINE))
+    from research import backtest_evidence as be
+
+    def curve(months, g):
+        out, v = [], 100.0
+        for i in range(months):
+            out.append([f"{2022 + i // 12:04d}-{i % 12 + 1:02d}-28", v])
+            v *= 1 + g
+        return out
+    out = be.worst_rolling_gap(curve(48, 0.02), curve(48, 0.01), years=3)
+    want = 100 * ((1.02 ** 12) - (1.01 ** 12))
+    assert out["status"] == "ok" and out["windows"] == 12 and out["years"] == 3
+    assert out["worst_gap_pp_a_year"] == pytest.approx(want, abs=1e-9)
+    assert out["median_gap_pp_a_year"] == pytest.approx(want, abs=1e-9)
+    short = be.worst_rolling_gap(curve(30, 0.02), curve(30, 0.01), years=3)
+    assert short["status"] == "MISSING" and short["median_gap_pp_a_year"] is None

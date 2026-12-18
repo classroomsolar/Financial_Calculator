@@ -188,11 +188,11 @@ def worst_rolling_gap(model: list, tri: list, years: int = 5) -> dict:
              "(percentage points a year)")
     span = len(mp) - 1 if mp else 0
     out = {"status": "MISSING", "years": years, "basis": basis, "worst_gap_pp_a_year": None, "worst_window": None,
-           "windows": 0}
+           "median_gap_pp_a_year": None, "windows": 0}
     if span < 12 * years:
         out["reason"] = f"needs {years} years of model history (the curve has {span} months)"
         return out
-    worst = None
+    worst, gaps = None, []
     for m in sorted(mp):
         e = _add_months_key(m, 12 * years)
         if e not in mp or m not in tp or e not in tp:
@@ -203,12 +203,14 @@ def worst_rolling_gap(model: list, tri: list, years: int = 5) -> dict:
             continue
         gap = 100.0 * ((a1 / a0) ** (1.0 / years) - (b1 / b0) ** (1.0 / years))
         out["windows"] += 1
+        gaps.append(gap)
         if worst is None or gap < worst[0]:
             worst = (gap, d0, d1)
     if worst is None:
         out["reason"] = "no window with both curves at its two ends"
         return out
-    out.update(status="ok", worst_gap_pp_a_year=worst[0], worst_window={"from": worst[1], "to": worst[2]})
+    out.update(status="ok", worst_gap_pp_a_year=worst[0], worst_window={"from": worst[1], "to": worst[2]},
+               median_gap_pp_a_year=statistics.median(gaps))
     return out
 
 
@@ -739,6 +741,9 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "cost_drag": cost_drag(var.get("trades") or [], mcurve),
         # G079 (PLAN-7 7.5, 7.1): worst rolling 5-year gap vs the NIFTY 50 TRI; model vs TRI by regime month
         "worst_rolling_gap": worst_rolling_gap(mcurve, n50c, years=5),
+        # G057 rest (MB-1): the rolling 3-year view the spec promised - worst and median 3-year gap vs the NIFTY 50
+        # TRI on the same month-end rule (about 12 windows on today's 4-year curve; MISSING below 3 years)
+        "rolling_3y_gap": worst_rolling_gap(mcurve, n50c, years=3),
         "per_regime": _per_regime_of(report, mcurve, n50c),
     }
     doc["setup_grade_split"] = grade_split_block(report)
@@ -802,8 +807,13 @@ def compare_w4(new: dict, old: dict) -> dict:
     return out
 
 
-def verdict_file(report: dict, doc: dict, report_name: str, report_location: str) -> dict:
-    """Decision 28: the verdict file Today's list quotes, every number copied from the report / evidence."""
+def verdict_file(report: dict, doc: dict, report_name: str, report_location: str, *,
+                 reviewed_on: str | None = None) -> dict:
+    """Decision 28: the verdict file Today's list quotes, every number copied from the report / evidence.
+    reviewed_on (G220, MB-1): the review date written into the file; the CLI passes --reviewed-on or today's IST
+    date, tests pin it (engine/tests/test_clock_guard.py)."""
+    if reviewed_on is None:
+        reviewed_on = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
     v, b = report["verdict"], report["benchmarks"].get(N50) or {}
     m = report["variants"][MODEL_KEY]["metrics"]["post_tax"]
     crit = [f"C{c}" for c in v.get("failed_criteria") or []]
@@ -812,7 +822,7 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
         "schema": "backtest-verdict-1.0",
         "about": "Written by engine/research/backtest_evidence.py from the report named below (decision 28; batch B2). "
                  "Every number is copied from that report or its evidence file.",
-        "reviewed_on": dt.date.today().isoformat(),
+        "reviewed_on": str(dt.date.fromisoformat(str(reviewed_on))),
         "rank_model": {
             "report": report_name, "report_location": report_location,
             "report_fields": "verdict.result, verdict.failed_criteria, variants.default_50q_50m.metrics.post_tax.cagr, "
@@ -870,6 +880,9 @@ def site_json(doc: dict, report_location: str) -> dict:
             "worst_rolling_gap": _clean({k: (r(v) if isinstance(v, float) else v)
                                          for k, v in (doc.get("worst_rolling_gap") or
                                                       {"status": "MISSING", "reason": "not in the evidence doc"}).items()}),
+            "rolling_3y_gap": _clean({k: (r(v) if isinstance(v, float) else v)
+                                      for k, v in (doc.get("rolling_3y_gap") or
+                                                   {"status": "MISSING", "reason": "not in the evidence doc"}).items()}),
             "per_regime": _clean({k: ({a: (r(b) if isinstance(b, float) else b) for a, b in v.items()}
                                       if isinstance(v, dict) else v)
                                   for k, v in (doc.get("per_regime") or
@@ -941,6 +954,7 @@ def main(argv=None) -> int:
     ap.add_argument("--report-location", default="branch backtest-log")
     ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
     ap.add_argument("--verdict-out", help="write the decision-28 verdict file here (default: next to the evidence)")
+    ap.add_argument("--reviewed-on", default=None, help="G220: the review date (YYYY-MM-DD); default today in IST")
     a = ap.parse_args(argv)
     rp = Path(a.report)
     report = json.loads(rp.read_text(encoding="utf-8"))
@@ -968,7 +982,7 @@ def main(argv=None) -> int:
         (out / f"placebo_{report.get('run_id') or rp.stem}.json").write_text(json.dumps(placebo), encoding="utf-8")
     ep.write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
     vp = Path(a.verdict_out) if a.verdict_out else out / "backtest_verdict.json"
-    vdoc = verdict_file(report, doc, rp.name, a.report_location)
+    vdoc = verdict_file(report, doc, rp.name, a.report_location, reviewed_on=a.reviewed_on)
     try:     # keep the blocks this tool does not write (e.g. "algo", BT-02) from the existing file
         old = json.loads(vp.read_text(encoding="utf-8"))
         vdoc.update({k: v for k, v in old.items() if k not in vdoc})

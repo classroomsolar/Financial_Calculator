@@ -126,7 +126,35 @@ def _rows(doc) -> list[dict]:
     return [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
 
 
-def ter_rows(http, years=("2026",), combos=(("-1", "-1"), ("All", "All")), page_size: int = 500,
+CONTEXT_WORDS = ("let eg=", "em=()=>", "populate-ter-month", "getFullYear", "MonthYear", "strCat", "strType")
+YEAR_FORMS = ("2026", "2025", "2026-2027", "2025-2026", "2026-27", "2025-26", "FY2026-27")
+
+
+def page_code(http, page: str = PAGE, width: int = 1600) -> list[dict]:
+    """The code around CONTEXT_WORDS in the page's own chunk (how it builds the year, month, category and type)."""
+    out = []
+    try:
+        _, body = http.request(page, note="AMFI TER page")
+    except net.HttpError as e:
+        return [{"error": str(e)[:200]}]
+    html = body.decode("utf-8", "replace")
+    slug = urlparse(page).path.strip("/")
+    texts = [("page", html)]
+    for u in [u for u in scripts(html, page) if slug in u][:2]:
+        try:
+            texts.append((u, http.request(u, note="page chunk")[1].decode("utf-8", "replace")))
+        except net.HttpError as e:
+            out.append({"in": u, "error": str(e)[:200]})
+    for src, t in texts:
+        for w in CONTEXT_WORDS:
+            i = t.find(w)
+            if i >= 0:
+                out.append({"in": src.rsplit("/", 1)[-1], "word": w,
+                            "context": t[max(0, i - width // 4): i + width].replace("\n", " ")})
+    return out
+
+
+def ter_rows(http, years=YEAR_FORMS, combos=(("-1", "-1"), ("All", "All")), page_size: int = 500,
              max_pages: int = 40) -> dict:
     """MB-1 (G050): the page's own data calls, as its code builds them (run 50247811564): the month list
     /api/populate-ter-month?year=Y, then /api/populate-te-rdata-revised?MF_ID=All&Month=<MonthNumber>&strCat=..
@@ -142,7 +170,9 @@ def ter_rows(http, years=("2026",), combos=(("-1", "-1"), ("All", "All")), page_
             out["months"][y] = {"error": str(e)[:200]}
             continue
         out["months"][y] = {"http": st, "head": b[:1500].decode("utf-8", "replace")}
-        months += _rows(_json(b))
+        got = _rows(_json(b))
+        if got and not months:
+            months, out["year_form"] = got, y      # the first year form the site answers with months
     nums = [m for m in months if m.get("MonthNumber")]
     if not nums:
         out["error"] = "no MonthNumber in the month list"
@@ -185,6 +215,9 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     http = benchmarks.Http(retries=1)
     if a.rows:
+        code = page_code(http)
+        for c in code:
+            print("CODE", json.dumps(c)[:2200])
         rep = ter_rows(http)
         rep["requests"] = http.log
         Path(a.log).write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8")
