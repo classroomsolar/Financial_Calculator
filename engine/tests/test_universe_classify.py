@@ -287,6 +287,18 @@ def test_industry_lists_are_scope_fixed_in_sources():
     assert src["lists"]["nifty_total_market"]["role"] == "names"
 
 
+def test_nifty_pharma_scope_is_read_from_the_methodology_document():
+    """G224 (D103 (6)): the Nifty Pharma scope is checked against NSE Indices' own methodology document (url, read
+    date, the exact words); the list stays an industry source for Pharmaceuticals & Biotechnology, no basic industry."""
+    spec = constituents.load_sources()["lists"]["nifty_pharma"]
+    assert spec["role"] == "industry" and spec["sector"] == "Healthcare"
+    assert spec["industry"] == "Pharmaceuticals & Biotechnology" and spec["basic_industry"] is None
+    assert spec["methodology_url"] == "https://www.niftyindices.com/Methodology/Method_NIFTY_Equity_Indices.pdf"
+    assert "18 Dec 2026" in spec["methodology_read"] and "November 2026" in spec["methodology_read"]
+    assert "manufacturing of pharmaceuticals and biotechnology" in spec["methodology_quote"]
+    assert "VERIFY" not in spec["scope_note"]
+
+
 def test_symbol_master_merges_duplicate_rows_when_every_row_is_covered(tmp_path):
     """A segment count that counts a symbol twice (16 Dec 2026 probe: 3,171 symbols, count 3,175) passes only when
     the disjoint leaf replies hold exactly that many rows; the duplicates are named in the status."""

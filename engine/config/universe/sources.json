@@ -104,7 +104,10 @@
       "basic_industry": null,
       "scope_quote": "designed to reflect the behavior and performance of the pharmaceutical sector in India",
       "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)",
-      "scope_note": "the page says 'pharmaceutical sector', not a guideline industry name; mapped to the one guideline industry that holds pharmaceuticals (Pharmaceuticals & Biotechnology) and no basic industry - VERIFY against the index methodology [Medium]"
+      "methodology_url": "https://www.niftyindices.com/Methodology/Method_NIFTY_Equity_Indices.pdf",
+      "methodology_read": "read 18 Dec 2026 (G224, D103 (6)) from NSE Indices' 'Nifty Indices - Methodology Document, November 2026' (footer 20260821), section 'Nifty Sectoral Indices', item 10 Nifty Pharma (page 42); the fetch tool returned the sentence in two exact pieces, not whole (about 170 characters); the basic-industry list each sectoral index uses is linked separately in the document and was not read",
+      "methodology_quote": "The Nifty Pharma Index is designed to reflect the behavior and performance of the companies ... companies that are engaged into manufacturing of pharmaceuticals and biotechnology companies",
+      "scope_note": "kept (G224): NSE Indices' methodology names pharmaceuticals AND biotechnology manufacturers, which is the one guideline industry Pharmaceuticals & Biotechnology; no basic industry is fixed (the list may hold both basic industries) [High for the industry - the document's own words; the separately linked basic-industry list not read]"
     },
     "nifty_retail": {
       "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv",
