@@ -1,0 +1,15 @@
+SAMPLE - SYNTHETIC broker-style export (fictional companies and ISINs; NOT a real Groww file; layout not verified),,,,,,
+,,,,,,
+Stock Name,ISIN,Scheme Code,Quantity,Average buy price,Closing price,Buy Date
+Sample Alpha Ltd (fictional),INZSMPL00011,,120,"₹1,210.00",1300,2025-05-12
+Sample Delta Ltd (fictional),INZSMPL00029,,150,415,400,2026-07-01
+Sample Rho Ltd (fictional),INZSMPL00037,,60,872,900,2025-12-27
+Sample Sigma Ltd (fictional),INZSMPL00045,,400,200,210,2026-03-10
+Sample Tau Ltd (fictional),INZSMPL00052,,500,142,150,2025-01-15
+Sample Gamma Ltd (fictional),INZSMPL00060,,40,900,910,2026-10-20
+"Sample Gaps Ltd (fictional, not in the data)",INZSMPL00078,,10,500,,2026-02-02
+UTI Nifty 50 Index Fund - Direct Plan - Growth (SYNTHETIC units),,120716,400,150,,2025-06-01
+Sample Momentum Fund (fictional),,999901,"1,000",10,,2024-01-15
+Sample Quality Fund (fictional),,999902,800,12,,2025-02-03
+Sample Active Flexi Cap Fund (fictional),,999903,500,40,,2024-07-01
+Total,,,,,,

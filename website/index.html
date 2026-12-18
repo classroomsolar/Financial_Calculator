@@ -141,6 +141,8 @@
           <div class="filegrid">
             <label class="field"><span data-term="holdings_file">holdings.csv</span>
               <input type="file" id="holdingsFile" accept=".csv,text/csv" data-term="holdings_file"></label>
+            <label class="field"><span data-term="broker_export_file">Or: your broker's holdings export, saved as CSV</span>
+              <input type="file" id="brokerFile" accept=".csv,text/csv" data-term="broker_export_file"></label>
             <label class="field"><span data-term="profile_file">user_profile.json (optional here)</span>
               <input type="file" id="profileFile" accept=".json,application/json" data-term="profile_file"></label>
             <label class="field"><span data-term="holdings_asof">Holdings as of (the date you downloaded holdings.csv)</span>
@@ -153,6 +155,7 @@
             <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
           </div>
           <div id="loadStatus" class="loadstatus" aria-live="polite"></div>
+          <div id="brokerImport" class="loadstatus" aria-live="polite"></div>
         </div>
         <div class="kpis" id="pfKpis"></div>
         <div class="card flat">
