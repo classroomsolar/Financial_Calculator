@@ -925,7 +925,11 @@ def sample_mf_review(doc: dict) -> dict:
         (snap / "manifest.json").write_text(json.dumps({"snapshot_date": ASOF, "lists": {"q": {
             "index": "NIFTY200 Quality 30", "file": "q.csv", "source_url": "SAMPLE (fictional list)",
             "sha256": hashlib.sha256(data).hexdigest()}}}), encoding="utf-8")
-        blk = mf_tracking.review_block(doc["mf_navs"], tdoc, today=dt.date.fromisoformat(ASOF), snap_dir=snap)
+        # G229 (MB-1b): the engine passes the ranker's quality_lists.select_snapshot result; the SAMPLE passes its own
+        # fictional snapshot as that result (status ok), so the card shows the date line and the member list
+        sel = {"status": "ok", "dir": str(snap), "manifest": {"snapshot_date": ASOF}, "location": "config",
+               "verified_on": ASOF, "unreviewed": False}
+        blk = mf_tracking.review_block(doc["mf_navs"], tdoc, today=dt.date.fromisoformat(ASOF), snapshot=sel)
     blk["source"] = "SAMPLE (fictional series) - " + blk["source"]
     return blk
 

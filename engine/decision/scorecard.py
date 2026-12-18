@@ -24,12 +24,21 @@ dividends ignored, VERIFY).
 A repeat of the same source's same-direction call on a stock while an earlier one is still open is
 counted once. Calls on an unresolved company, or HOLD/OTHER calls, are shown but never scored.
 Until a source is eligible its calls move no rank (D18); views never create a BUY (D19).
+
+TRI-relative 3 / 6 / 12-month returns (G079, PLAN-7 7.7, MB-1b; Step 12 of 13 Dec 2026): apart from the resolution
+above, every priced directional call is also measured at FIXED horizons of 63 / 126 / 252 sessions after its entry
+session - direction x (stock close on that session / entry VWAP - NIFTY 50 TRI on that session / TRI on the entry
+session) - cost_pct, in percent. The NIFTY 50 TRI (dividends in) is the niftyindices file in engine/config/benchmarks
+(refreshed weekly). A source's mean is shown only from `horizon_min_calls` (default min_calls_to_show, 20) measured
+calls; below it the mean is null with "too few calls (n of 20)". Display only: no rank weight comes from it.
 """
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import math
 import statistics
+from pathlib import Path
 
 OPEN_HHMM = (9, 15)                 # NSE equity session start (IST); a session "starts after" publication
 
@@ -141,10 +150,58 @@ def price_call(call: dict, bars_adj: list[dict], index_bars: list[dict], calenda
             "index_return_pct": 100 * ri, "raw_excess_pct": 100 * sign * (r - ri)}
 
 
+HORIZONS = (("3m", 63), ("6m", 126), ("12m", 252))       # sessions after the entry session (G079, Step 12)
+TRI_INDEX = "NIFTY 50"
+BENCH_DIR = Path(__file__).resolve().parents[1] / "config" / "benchmarks"
+
+
+@functools.lru_cache(maxsize=4)
+def _tri_from(folder: str) -> tuple:
+    try:
+        from algo.data import load_benchmark_dir
+        res = load_benchmark_dir(folder)
+    except Exception as e:                       # noqa: BLE001 - a missing / broken folder: horizons MISSING, no crash
+        return (), f"benchmark folder not readable: {type(e).__name__}"
+    pts = ((res.get("TRI") or {}).get(TRI_INDEX) or {}).get("points") or {}
+    if not pts:
+        return (), f"no {TRI_INDEX} TRI in {folder}"
+    return tuple(sorted(pts.items())), None
+
+
+def default_tri(folder=None) -> tuple[dict, str | None]:
+    """The committed NIFTY 50 TRI ({date: level}, None) or ({}, reason)."""
+    pts, err = _tri_from(str(folder or BENCH_DIR))
+    return dict(pts), err
+
+
+def horizon_excess(res: dict, sign: int, by: dict, sessions: list[str], tri: dict, cost: float) -> dict:
+    """{label: excess % after cost, or None when the horizon is not reached / not priced} for one priced call."""
+    out = {}
+    e, ed = res.get("entry_price"), res.get("entry_date")
+    after = [d for d in sessions if ed and d >= ed]
+    t0 = tri.get(ed) if ed else None
+    for lab, h in HORIZONS:
+        out[lab] = None
+        if not e or not t0 or len(after) <= h:
+            continue
+        xd = after[h]
+        c, t1 = (by.get(xd) or {}).get("close"), tri.get(xd)
+        if c and t1:
+            out[lab] = 100 * sign * ((c / e - 1.0) - (t1 / t0 - 1.0)) - cost
+    return out
+
+
 def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list[str], asof: str, cfg: dict,
-          bars_raw=None) -> dict:
+          bars_raw=None, tri: dict | None = None) -> dict:
     """calls: newsfeed.calls_from(...) (+ published_ist from the pipeline). bars_adj(symbol) -> adjusted bars;
-    bars_raw(symbol) -> raw bars (VWAP volume; None = the adjusted bars). -> {"rows", "active", "rules", "shrunk"}."""
+    bars_raw(symbol) -> raw bars (VWAP volume; None = the adjusted bars). tri (G079): {date: NIFTY 50 TRI level};
+    None = the committed file in engine/config/benchmarks. -> {"rows", "active", "rules", "shrunk"}."""
+    tri_err = None
+    if tri is None:
+        tri, tri_err = default_tri()
+    tri = {d: v for d, v in (tri or {}).items() if d <= asof}
+    hz_min = int(cfg.get("horizon_min_calls", cfg.get("min_calls_to_show", 20)))
+    cal_asof = [d for d in calendar if d <= asof]
     expiry = int(cfg.get("expiry_trading_days", 30))
     cost = float(cfg.get("cost_pct", 0.22))
     a, b = float(cfg.get("prior_alpha", 10)), float(cfg.get("prior_beta", 10))
@@ -154,7 +211,8 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
     for c in sorted(calls, key=lambda c: (c["edition_date"], c["id"])):
         s = per.setdefault(c["source_id"], {"source_id": c["source_id"], "expert": c.get("expert"),
                                             "firm": c.get("firm"), "calls_total": 0, "excess": [], "hits": 0,
-                                            "first": c["edition_date"], "unscored": 0, "typical": 0})
+                                            "first": c["edition_date"], "unscored": 0, "typical": 0,
+                                            "hz": {lab: [] for lab, _ in HORIZONS}})
         s["calls_total"] += 1
         if not c.get("symbol") or not c.get("direction"):
             s["unscored"] += 1
@@ -167,6 +225,11 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
         res = price_call(c, bars_adj(c["symbol"]), index_bars, calendar, asof, expiry,
                          bars_raw=bars_raw(c["symbol"]) if bars_raw else None)
         open_key[key] = res
+        if res["state"] in ("RESOLVED", "OPEN") and res.get("entry_date"):     # G079: fixed horizons, apart from S8
+            by = {b["date"]: b for b in bars_adj(c["symbol"]) if b["date"] <= asof}
+            for lab, v in horizon_excess(res, c["direction"], by, cal_asof, tri, cost).items():
+                if v is not None:
+                    s["hz"][lab].append(v)
         if res.get("entry_basis") == "TYPICAL_PRICE" and res["state"] in ("RESOLVED", "OPEN"):
             s["typical"] += 1
         if res["state"] == "RESOLVED":
@@ -200,6 +263,14 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
                "window": f"calls since {s['first']}"}
         if hidden:
             row["hit_rate_note"] = f"too few calls ({n} of {show})"
+        hz = {}
+        for lab, _ in HORIZONS:
+            xs = s["hz"][lab]
+            hz[lab] = {"calls": len(xs),
+                       "mean_excess_vs_tri_pct": round(statistics.fmean(xs), 3) if len(xs) >= hz_min else None}
+            if len(xs) < hz_min:
+                hz[lab]["note"] = f"too few calls ({len(xs)} of {hz_min})"
+        row["tri_relative"] = hz
         if s["typical"]:
             row["typical_price_entries"] = s["typical"]
         rows.append(row)
@@ -211,6 +282,13 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
              "pricing": ("session VWAP (traded value / raw volume x adj_factor) of the first NSE session that starts "
                          "after the facts were published (in practice the next session); volume 0 -> typical price "
                          "(H+L+C)/3; Nifty 500 leg = that session's typical price (Dec10, G030)"),
+             "tri_relative": {"horizons_sessions": dict(HORIZONS), "min_calls": hz_min,
+                              "benchmark": f"{TRI_INDEX} TRI (niftyindices.com, engine/config/benchmarks)",
+                              "tri_last_date": max(tri) if tri else None,
+                              "status": "ok" if tri else "MISSING", "reason": None if tri else (tri_err or "no TRI points"),
+                              "basis": ("fixed horizons after the entry session, apart from the target / stop / "
+                                        "30-session resolution: direction x (close / entry VWAP - TRI return over the "
+                                        "same sessions) - cost_pct; display only, no rank weight (G079)")},
              "step_rule": cfg.get("step_rule", "direction x round_half_up(5 x min(1, (shrunk hit rate - 50) / 10)), "
                                                "summed over sources, capped at +/-5")}
     return {"rows": rows, "active": active, "rules": rules, "shrunk": shrunk_of}

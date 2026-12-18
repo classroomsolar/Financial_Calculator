@@ -3961,7 +3961,7 @@
      "glossary": "index_fund_shadow",
      "return_since_start_pct": null,
      "status": "NOT_COMPUTED",
-     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
     },
     {
      "key": "SHADOW NIFTY200 MOMENTUM 30 TRI",
@@ -3969,7 +3969,7 @@
      "glossary": "index_fund_shadow",
      "return_since_start_pct": null,
      "status": "NOT_COMPUTED",
-     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
     },
     {
      "key": "SHADOW NIFTY200 QUALITY 30 TRI",
@@ -3977,7 +3977,7 @@
      "glossary": "index_fund_shadow",
      "return_since_start_pct": null,
      "status": "NOT_COMPUTED",
-     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
     },
     {
      "key": "MODEL PAPER LEDGER AFTER TAX",
@@ -3994,7 +3994,7 @@
      "label": "Index-fund tax shadow, 50/50 Momentum 30 + Quality 30 funds (D39 test 2 comparator)",
      "return_since_start_pct": null,
      "status": "NOT_COMPUTED",
-     "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
     }
    ],
    "marks": [
@@ -20892,7 +20892,7 @@
      "beat_index_share_pct": null,
      "median_diff_pct": null,
      "index": null,
-     "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; a fund proxy (index TRI less its TER) waits for an allowed TER source (MB-1, G050)"
+     "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced"
     },
     "fall_capture": {
      "status": "NO_FALL",
@@ -21069,6 +21069,14 @@
     "note": "names only: the niftyindices constituent list carries no weights",
     "reason": null
    }
+  },
+  "lists_snapshot": {
+   "status": "OK",
+   "asof": "2026-12-04",
+   "verified_on": "2026-12-04",
+   "location": "config",
+   "unreviewed": false,
+   "reason": null
   }
  },
  "market_context": {
