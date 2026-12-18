@@ -1,0 +1,506 @@
+Red-flag source probe - 29 run(s) on GitHub Actions. Newest first.
+
+== run 50324825558 | 2026-12-18T15:19:29+00:00 | pull_request | 38b921f
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16487    30 2026-12-18T00:00:00+05:30  OK       1.8  
+sebi_rss                     http2   200   1.1      16487    30 2026-12-18T00:00:00+05:30  OK      1.32  
+rbi_press_releases           http1.1 200   1.1     124595    10 2026-12-18T19:05:00+05:30  OK      0.06  
+rbi_press_releases           http2   200   2       124595    10 2026-12-18T19:05:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      2.27  
+ibbi_public_announcements    http2   200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      2.25  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 50318741056 | 2026-12-18T14:47:20+00:00 | pull_request | b1e4ec4
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16487    30 2026-12-18T00:00:00+05:30  OK      1.35  
+sebi_rss                     http2   200   1.1      16487    30 2026-12-18T00:00:00+05:30  OK     16.23  
+rbi_press_releases           http1.1 200   1.1     124595    10 2026-12-18T19:05:00+05:30  OK      0.26  
+rbi_press_releases           http2   200   2       124595    10 2026-12-18T19:05:00+05:30  OK      0.32  
+ibbi_public_announcements    http1.1 200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      2.21  
+ibbi_public_announcements    http2   200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      1.85  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 50189747589 | 2026-12-18T00:11:38+00:00 | pull_request | 1670427
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      19231    30 2026-12-17T00:00:00+05:30  OK      1.16  
+sebi_rss                     http2   200   1.1      19231    30 2026-12-17T00:00:00+05:30  OK      0.89  
+rbi_press_releases           http1.1 200   1.1      55610    10 2026-12-17T19:00:00+05:30  OK      0.19  
+rbi_press_releases           http2   200   2        55610    10 2026-12-17T19:00:00+05:30  OK      0.08  
+ibbi_public_announcements    http1.1 200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      2.01  
+ibbi_public_announcements    http2   200   1.1     117201    20 2026-12-17T00:00:00+05:30  OK      1.67  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.23  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.24  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49948838167 | 2026-12-17T01:16:08+00:00 | pull_request | 76ad4b2
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      15813    30 2026-12-16T00:00:00+05:30  OK      0.98  
+sebi_rss                     http2   200   1.1      15813    30 2026-12-16T00:00:00+05:30  OK      1.06  
+rbi_press_releases           http1.1 200   1.1     100899    10 2026-12-16T17:40:00+05:30  OK      0.07  
+rbi_press_releases           http2   200   2       100899    10 2026-12-16T17:40:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      2.58  
+ibbi_public_announcements    http2   200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      1.66  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.12  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.08  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49947149713 | 2026-12-17T01:05:10+00:00 | pull_request | d0e1c59
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      15813    30 2026-12-16T00:00:00+05:30  OK      1.97  
+sebi_rss                     http2   200   1.1      15813    30 2026-12-16T00:00:00+05:30  OK      1.91  
+rbi_press_releases           http1.1 200   1.1     100899    10 2026-12-16T17:40:00+05:30  OK       1.1  
+rbi_press_releases           http2   200   2       100899    10 2026-12-16T17:40:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      2.26  
+ibbi_public_announcements    http2   200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      1.44  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.28  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49769952756 | 2026-12-16T10:01:37+00:00 | pull_request | 7760c53
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      1.21  
+sebi_rss                     http2   200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      1.01  
+rbi_press_releases           http1.1 403   1.1       1484     0 -                          NO      0.16  no 2xx reply
+rbi_press_releases           http2   403   2         1484     0 -                          NO      0.05  no 2xx reply
+ibbi_public_announcements    http1.1 200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      2.72  
+ibbi_public_announcements    http2   200   1.1     117539    20 2026-12-15T00:00:00+05:30  OK      1.64  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.08  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.18  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49725369274 | 2026-12-16T05:20:17+00:00 | pull_request | 3d2c831
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      1.25  
+sebi_rss                     http2   200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      0.99  
+rbi_press_releases           http1.1 200   1.1     148556    10 2026-12-16T10:30:00+05:30  OK      0.24  
+rbi_press_releases           http2   200   2       148556    10 2026-12-16T10:30:00+05:30  OK      0.12  
+ibbi_public_announcements    http1.1 200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      1.97  
+ibbi_public_announcements    http2   200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      1.66  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO       0.1  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49713816499 | 2026-12-16T03:55:37+00:00 | pull_request | ca1c97c
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      1.16  
+sebi_rss                     http2   200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK       1.4  
+rbi_press_releases           http1.1 200   1.1     180671    10 2026-12-16T09:00:00+05:30  OK      0.66  
+rbi_press_releases           http2   200   2       180671    10 2026-12-16T09:00:00+05:30  OK      0.04  
+ibbi_public_announcements    http1.1 200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      1.94  
+ibbi_public_announcements    http2   200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      1.91  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO       0.1  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.12  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49713502904 | 2026-12-16T03:53:15+00:00 | pull_request | 18289d0
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      0.98  
+sebi_rss                     http2   200   1.1      16173    30 2026-12-15T00:00:00+05:30  OK      1.07  
+rbi_press_releases           http1.1 200   1.1     180671    10 2026-12-16T09:00:00+05:30  OK      0.06  
+rbi_press_releases           http2   200   2       180671    10 2026-12-16T09:00:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      2.26  
+ibbi_public_announcements    http2   200   1.1     117291    20 2026-12-13T00:00:00+05:30  OK      1.46  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.15  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.06  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49333556885 | 2026-12-14T16:22:28+00:00 | schedule | 5712772
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      15769    30 2026-12-14T00:00:00+05:30  OK      1.07  
+sebi_rss                     http2   200   1.1      15769    30 2026-12-14T00:00:00+05:30  OK      0.99  
+rbi_press_releases           http1.1 200   1.1     166663    10 2026-12-14T19:15:00+05:30  OK      0.09  
+rbi_press_releases           http2   200   2       166663    10 2026-12-14T19:15:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      2.25  
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      1.94  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.18  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO       0.1  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49153973595 | 2026-12-13T19:35:05+00:00 | pull_request | ac09143
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.07  
+sebi_rss                     http2   200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.04  
+rbi_press_releases           http1.1 200   1.1      86552    10 2026-12-11T19:10:00+05:30  OK      1.08  
+rbi_press_releases           http2   200   2        86552    10 2026-12-11T19:10:00+05:30  OK      0.04  
+ibbi_public_announcements    http1.1 200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      2.06  
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      1.44  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.08  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.43  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49150896128 | 2026-12-13T19:06:40+00:00 | pull_request | 8ea7228
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.27  
+sebi_rss                     http2   200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK       1.0  
+rbi_press_releases           http1.1 200   1.1      86552    10 2026-12-11T19:10:00+05:30  OK      0.71  
+rbi_press_releases           http2   200   2        86552    10 2026-12-11T19:10:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      1.95  
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      1.65  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.38  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.04  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49150662160 | 2026-12-13T19:04:34+00:00 | pull_request | 743821c
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.56  
+sebi_rss                     http2   200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.02  
+rbi_press_releases           http1.1 200   1.1      86552    10 2026-12-11T19:10:00+05:30  OK      1.03  
+rbi_press_releases           http2   200   2        86552    10 2026-12-11T19:10:00+05:30  OK      0.04  
+ibbi_public_announcements    http1.1 200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      4.38  
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      3.77  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.22  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.84  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 49032203302 | 2026-12-12T22:07:05+00:00 | pull_request | 14d7bf1
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.03  
+sebi_rss                     http2   200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.05  
+rbi_press_releases           http1.1 200   1.1     152280    10 2026-11-23T18:10:00+05:30  OK      1.08  
+rbi_press_releases           http2   200   2       152280    10 2026-11-23T18:10:00+05:30  OK      0.05  
+ibbi_public_announcements    http1.1 200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK       2.2  
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      2.12  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.16  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.15  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48822580308 | 2026-12-11T16:15:26+00:00 | pull_request | cb2a112
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      1.11  
+sebi_rss                     http2   200   1.1      17344    30 2026-12-11T00:00:00+05:30  OK      2.05  
+rbi_press_releases           http1.1 200   1.1      86552    10 2026-12-11T19:10:00+05:30  OK      1.18  
+rbi_press_releases           http2   200   2        86552    10 2026-12-11T19:10:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 000   0            0     0 -                          NO      0.29  curl: (6) Could not resolve host: ibbi.gov.in
+ibbi_public_announcements    http2   200   1.1     117401    20 2026-12-10T00:00:00+05:30  OK      2.18  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.25  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.27  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48483307421 | 2026-12-10T05:57:30+00:00 | pull_request | f7f4004
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      2.16  
+sebi_rss                     http2   200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK       1.9  
+rbi_press_releases           http1.1 200   1.1      51291    10 2026-12-10T09:00:00+05:30  OK      0.98  
+rbi_press_releases           http2   200   2        51291    10 2026-12-10T09:00:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      2.64  
+ibbi_public_announcements    http2   200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      2.07  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.16  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48400944156 | 2026-12-09T20:45:00+00:00 | pull_request | 2e1ff5e
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      1.83  
+sebi_rss                     http2   200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      0.92  
+rbi_press_releases           http1.1 200   1.1      21195    10 2026-12-09T18:30:00+05:30  OK      0.06  
+rbi_press_releases           http2   200   2        21195    10 2026-12-09T18:30:00+05:30  OK      0.02  
+ibbi_public_announcements    http1.1 200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK       1.9  
+ibbi_public_announcements    http2   200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK       1.8  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.15  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.17  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48352950103 | 2026-12-09T16:46:24+00:00 | pull_request | eb8b02c
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      1.01  
+sebi_rss                     http2   200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      1.39  
+rbi_press_releases           http1.1 200   1.1      21195    10 2026-12-09T18:30:00+05:30  OK      0.92  
+rbi_press_releases           http2   200   2        21195    10 2026-12-09T18:30:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      1.72  
+ibbi_public_announcements    http2   200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      1.69  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO       0.1  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.14  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48321344795 | 2026-12-09T14:15:34+00:00 | pull_request | 5d49c68
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK      2.12  
+sebi_rss                     http2   200   1.1      17864    30 2026-12-09T00:00:00+05:30  OK       1.4  
+rbi_press_releases           http1.1 200   1.1      21195    10 2026-12-09T18:30:00+05:30  OK      0.87  
+rbi_press_releases           http2   200   2        21195    10 2026-12-09T18:30:00+05:30  OK      0.07  
+ibbi_public_announcements    http1.1 200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      2.34  
+ibbi_public_announcements    http2   200   1.1     117297    20 2026-12-09T00:00:00+05:30  OK      1.71  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48237664498 | 2026-12-09T05:40:57+00:00 | pull_request | 4b27919
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK       1.0  
+sebi_rss                     http2   200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK      1.57  
+rbi_press_releases           http1.1 200   1.1     128917    10 2026-12-09T09:00:00+05:30  OK      1.12  
+rbi_press_releases           http2   200   2       128917    10 2026-12-09T09:00:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      2.04  
+ibbi_public_announcements    http2   200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      1.93  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30000 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.44  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48234167211 | 2026-12-09T05:13:27+00:00 | pull_request | 0516249
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK      2.09  
+sebi_rss                     http2   200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK      2.09  
+rbi_press_releases           http1.1 200   1.1     128917    10 2026-12-09T09:00:00+05:30  OK      0.61  
+rbi_press_releases           http2   200   2       128917    10 2026-12-09T09:00:00+05:30  OK      0.04  
+ibbi_public_announcements    http1.1 200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      1.81  
+ibbi_public_announcements    http2   200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      2.07  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.08  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.16  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 48233400725 | 2026-12-09T05:07:22+00:00 | pull_request | 3854e4d
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK      1.49  
+sebi_rss                     http2   200   1.1      17538    30 2026-12-08T00:00:00+05:30  OK      1.08  
+rbi_press_releases           http1.1 200   1.1     128917    10 2026-12-09T09:00:00+05:30  OK      1.15  
+rbi_press_releases           http2   200   2       128917    10 2026-12-09T09:00:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      2.73  
+ibbi_public_announcements    http2   200   1.1     117288    20 2026-12-06T00:00:00+05:30  OK      1.83  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.21  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.18  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47988604007 | 2026-12-08T04:43:54+00:00 | pull_request | 9c7602e
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17045    30 2026-12-07T00:00:00+05:30  OK      1.25  
+sebi_rss                     http2   200   1.1      17045    30 2026-12-07T00:00:00+05:30  OK      1.38  
+rbi_press_releases           http1.1 200   1.1      58942    10 2026-12-08T09:00:00+05:30  OK       0.1  
+rbi_press_releases           http2   200   2        58942    10 2026-12-08T09:00:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117161    20 2026-12-05T00:00:00+05:30  OK      1.99  
+ibbi_public_announcements    http2   200   1.1     117161    20 2026-12-05T00:00:00+05:30  OK      2.14  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.24  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.19  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47988393132 | 2026-12-08T04:42:14+00:00 | pull_request | c519d9f
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      17045    30 2026-12-07T00:00:00+05:30  OK      1.67  
+sebi_rss                     http2   200   1.1      17045    30 2026-12-07T00:00:00+05:30  OK      1.19  
+rbi_press_releases           http1.1 200   1.1      58942    10 2026-12-08T09:00:00+05:30  OK      0.94  
+rbi_press_releases           http2   200   2        58942    10 2026-12-08T09:00:00+05:30  OK      0.04  
+ibbi_public_announcements    http1.1 200   1.1     117161    20 2026-12-05T00:00:00+05:30  OK      2.16  
+ibbi_public_announcements    http2   200   1.1     117161    20 2026-12-05T00:00:00+05:30  OK      2.22  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30000 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.16  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.17  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47780058630 | 2026-12-07T08:25:57+00:00 | pull_request | 9303228
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      2.23  
+sebi_rss                     http2   200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.44  
+rbi_press_releases           http1.1 200   1.1     130992    10 2026-12-07T12:55:00+05:30  OK      0.67  
+rbi_press_releases           http2   200   2       130992    10 2026-12-07T12:55:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      2.01  
+ibbi_public_announcements    http2   200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.96  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.15  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.16  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47779703847 | 2026-12-07T08:23:37+00:00 | pull_request | e8fa98e
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.95  
+sebi_rss                     http2   200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.31  
+rbi_press_releases           http1.1 200   1.1     130992    10 2026-12-07T12:55:00+05:30  OK      0.06  
+rbi_press_releases           http2   200   2       130992    10 2026-12-07T12:55:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.98  
+ibbi_public_announcements    http2   200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.72  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.09  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.12  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47779131629 | 2026-12-07T08:21:00+00:00 | pull_request | 037023f
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.88  
+sebi_rss                     http2   200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.33  
+rbi_press_releases           http1.1 200   1.1     130992    10 2026-12-07T12:55:00+05:30  OK      0.08  
+rbi_press_releases           http2   200   2       130992    10 2026-12-07T12:55:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.99  
+ibbi_public_announcements    http2   200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.68  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.13  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.18  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47779079081 | 2026-12-07T08:19:30+00:00 | pull_request | 81e5fcf
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      1.38  
+sebi_rss                     http2   200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      2.28  
+rbi_press_releases           http1.1 200   1.1     130992    10 2026-12-07T12:55:00+05:30  OK      0.06  
+rbi_press_releases           http2   200   2       130992    10 2026-12-07T12:55:00+05:30  OK      0.96  
+ibbi_public_announcements    http1.1 200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.96  
+ibbi_public_announcements    http2   200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      1.92  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.18  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO       0.1  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== run 47777927010 | 2026-12-07T08:11:51+00:00 | pull_request | e34629e
+source                       req     HTTP  proto    bytes items newest item (IST)          parse   secs  error
+sebi_rss                     http1.1 200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      2.12  
+sebi_rss                     http2   200   1.1      16220    30 2026-12-04T00:00:00+05:30  OK      0.89  
+rbi_press_releases           http1.1 200   1.1     130992    10 2026-12-07T12:55:00+05:30  OK      0.08  
+rbi_press_releases           http2   200   2       130992    10 2026-12-07T12:55:00+05:30  OK      0.03  
+ibbi_public_announcements    http1.1 200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      2.12  
+ibbi_public_announcements    http2   200   1.1     117205    20 2026-12-04T00:00:00+05:30  OK      2.24  
+nse_rss_announcements        http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_announcements        http2   000   0            0     0 -                          NO      0.11  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+nse_rss_encumbrance          http1.1 000   0            0     0 -                          NO     30.01  curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received
+nse_rss_encumbrance          http2   000   0            0     0 -                          NO      0.25  curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2)
+MCP nse_mcp_bhavcopy: HTTP 200 tools=25 filings-like=none
+    tools: get_top_by_volume, get_top_movers, nse_lookup_symbol, get_market_mood, force_gc, get_index_valuation, get_market_breadth, get_corporate_actions, get_index_movers, compare_indices, get_ltp_by_date, get_bulk_quote, get_volume_analysis, get_stock_history, get_index_snapshot, get_volatility, get_price_performance, search_symbols, get_stock_vs_index, compare_stocks, get_index_history, get_cache_status, moving_average, get_52_week_high_low, get_index_performance
+MCP nse_mcp_cmmkt: HTTP 200 tools=18 filings-like=none
+    tools: cm_get_live_market_data, cm_get_equity_stocks, nse_get_losers, cm_get_call_auction_stocks, cm_get_bond_stocks, cm_get_live_gainers, nse_get_gainers, cm_get_data_status, cm_get_stock_quote, cm_get_closing_bell, cm_get_index_quote, cm_get_open_bell, cm_get_sme_stocks, cm_get_market_wrap, cm_get_live_losers, cm_get_live_indices, nse_get_market_movers, cm_get_allstocks_status
+
+== over all runs (parse OK / runs)
+ibbi_public_announcements    http1.1 28/29
+ibbi_public_announcements    http2   29/29
+nse_rss_announcements        http1.1 0/29
+nse_rss_announcements        http2   0/29
+nse_rss_encumbrance          http1.1 0/29
+nse_rss_encumbrance          http2   0/29
+rbi_press_releases           http1.1 28/29
+rbi_press_releases           http2   28/29
+sebi_rss                     http1.1 29/29
+sebi_rss                     http2   29/29
