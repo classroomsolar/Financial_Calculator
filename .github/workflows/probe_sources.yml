@@ -105,6 +105,9 @@ jobs:
               text = body.decode("utf-8", "replace")
               links = sorted(set(re.findall(r"[A-Za-z0-9_./:-]*(?:asm|gsm|esm|surveil)[A-Za-z0-9_./-]*\.(?:csv|xlsx?|zip|json)", text, re.I)))[:20]
               print(f"NSE_ASM_REPORT_PY | HTTP {code} | {len(body)} bytes | final {final} | links {links} | api-mentions {text.count('nseindia.com/api')}")
+              # how the page gets its list (a script page): the quoted API-like paths in it, at most 15, 80 chars each
+              apis = sorted(set(m[:80] for m in re.findall(r"[\"'`]((?:https?://[a-z.]+)?/api/[^\"'`\s]{1,120})[\"'`]", text)))[:15]
+              print(f"NSE_ASM_REPORT_PY_API | {len(apis)} paths | {apis}")
           except Exception as e:
               print(f"NSE_ASM_REPORT_PY | FAILED | {type(e).__name__}: {str(e)[:160]}")
           PY
