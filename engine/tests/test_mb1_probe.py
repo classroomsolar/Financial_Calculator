@@ -150,3 +150,15 @@ def test_rolling_three_year_view_worst_and_median_known_answer():
     assert out["median_gap_pp_a_year"] == pytest.approx(want, abs=1e-9)
     short = be.worst_rolling_gap(curve(30, 0.02), curve(30, 0.01), years=3)
     assert short["status"] == "MISSING" and short["median_gap_pp_a_year"] is None
+
+
+def test_amfi_month_list_as_a_bare_list_and_nested_data_rows():
+    """As served on 18 Dec 2026: months = a bare list for year 2026-2027; the page reads rows from n[0].data.data."""
+    months = b'[{"MonthYear":"December-2026","MonthNumber":"12-2026"},{"MonthYear":"September-2026","MonthNumber":"09-2026"}]'
+    rows = [{"Scheme_Name": "UTI Nifty 50 Index Fund - Direct", "TER": "x"}]
+    data = json.dumps([{"data": {"data": rows, "meta": {"total": 1}}}]).encode()
+    base = amfi_ter.SITE + "/api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=-1&strType=-1"
+    routes = {amfi_ter.SITE + "/api/populate-ter-month?year=2026-2027": months, base + "&page=1&pageSize=500": data}
+    rep = amfi_ter.ter_rows(FakeHttp(routes))
+    assert rep["year_form"] == "2026-2027" and rep["month_used"]["MonthNumber"] == "12-2026"
+    assert rep["rows"] == rows

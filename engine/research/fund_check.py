@@ -131,6 +131,38 @@ def rolling_returns(navs: dict, years: int, index: dict | None = None, max_gap_d
     return out
 
 
+PROXY_LABEL = "PROXY: the fund's own index TRI less its expense ratio (not the fund's NAV)"
+
+
+def proxy_rolling(index: dict | None, years: int, ter_pct, ter_source: str | None = None,
+                  max_gap_days: int = MAX_GAP_DAYS) -> dict:
+    """G231 (MB-1): for a fund younger than the window, a labelled proxy - the rolling `years`-year returns of its
+    own index TRI less the fund's expense ratio (TER, % a year, accrued daily on calendar days: TRI_t x (1 - TER /
+    100) ^ (days since the first TRI date / 365)). Never the fund's own number. ter_pct None (no dated, sourced TER
+    in engine/config/costs_tax.json - MB-1 left it MISSING: the AMFI TER route is found but not yet read) -> status
+    MISSING with the reason; nothing is guessed."""
+    out = {"status": "MISSING", "label": PROXY_LABEL, "years": years, "ter_pct": None, "ter_source": ter_source,
+           "windows": 0, "first_start": None, "last_end": None, **_stats([])}
+    if isinstance(ter_pct, bool) or not isinstance(ter_pct, (int, float)) or not 0 <= ter_pct < 5:
+        out["reason"] = ("no dated, sourced expense ratio (TER) for this fund in engine/config/costs_tax.json: "
+                         "the proxy is not computed (G050 / G231)")
+        return out
+    dates, vals = _clean(index)
+    if not dates:
+        out["reason"] = "no index TRI file for this fund"
+        return out
+    d0 = _d(dates[0])
+    net = {d: v * (1 - ter_pct / 100) ** ((_d(d) - d0).days / 365) for d, v in vals.items()}
+    win = _windows(dates, net, years, max_gap_days)
+    out["ter_pct"] = ter_pct
+    if not win:
+        out["reason"] = f"the index TRI file is shorter than {years} years"
+        return out
+    out.update(status="PROXY", windows=len(win), first_start=win[0][0], last_end=win[-1][1],
+               **_stats([w[2] for w in win]))
+    return out
+
+
 def _falls(dates: list[str], vals: dict, min_fall_pct: float) -> list[dict]:
     eps, peak_d, peak_v, in_fall, tr_d, tr_v = [], None, None, False, None, None
     for d in dates:

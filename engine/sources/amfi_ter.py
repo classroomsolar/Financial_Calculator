@@ -117,6 +117,8 @@ def _json(b: bytes):
 
 def _rows(doc) -> list[dict]:
     """The data rows of a populate-* reply: the page code reads e[0].data (a list), sometimes nested one level."""
+    if isinstance(doc, list) and doc and all(isinstance(r, dict) for r in doc) and "data" not in doc[0]:
+        return list(doc)                           # run 50248xxxxxx: populate-ter-month answers a bare list
     first = doc[0] if isinstance(doc, list) and doc else doc
     data = first.get("data") if isinstance(first, dict) else None
     if isinstance(data, dict):
@@ -127,7 +129,9 @@ def _rows(doc) -> list[dict]:
 
 
 CONTEXT_WORDS = ("let eg=", "em=()=>", "populate-ter-month", "getFullYear", "MonthYear", "strCat", "strType")
-YEAR_FORMS = ("2026", "2025", "2026-2027", "2025-2026", "2026-27", "2025-26", "FY2026-27")
+# run of 18 Dec 2026 (MB-1, 4th probe): the site answers months only for "2026-2027" / "2025-2026" (a TER year);
+# "2026", "2025", "2026-27", "2025-26" and "FY2026-27" gave []. The first form that answers is used.
+YEAR_FORMS = ("2026-2027", "2025-2026", "2026", "2026-27")
 
 
 def page_code(http, page: str = PAGE, width: int = 1600) -> list[dict]:

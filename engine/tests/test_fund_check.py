@@ -300,3 +300,16 @@ def test_a_fault_in_the_fund_check_keeps_the_tracking_difference(tmp_path, monke
          "expect": "NIFTY200 Momentum 30 Index Fund", "plan": "Direct Plan", "option": "Growth"}
     f = mf_tracking.compute([w], tmp_path, get=lambda url: hist)["funds"]["148703"]
     assert f["status"] == "OK" and "fund_check" not in f and "ZeroDivisionError" in f["note"]
+
+
+def test_young_fund_proxy_is_index_tri_less_ter_and_labelled():
+    """G231 (MB-1): SYNTHETIC TRI growing 10% a year exactly; TER 0.5% -> each 3-year window about
+    (1.10 x 0.995) - 1 a year; without a sourced TER the proxy is MISSING with its reason, never guessed."""
+    import datetime as _dt
+    start = _dt.date(2018, 1, 1)
+    tri = {(start + _dt.timedelta(days=i)).isoformat(): 100 * 1.10 ** (i / 365) for i in range(0, 365 * 5, 7)}
+    p = fund_check.proxy_rolling(tri, 3, 0.5, "TEST")
+    assert p["status"] == "PROXY" and p["label"].startswith("PROXY") and p["windows"] > 50
+    assert p["median_pct"] == pytest.approx(100 * (1.10 * 0.995 - 1), abs=0.05)
+    m = fund_check.proxy_rolling(tri, 3, None)
+    assert m["status"] == "MISSING" and "no dated, sourced expense ratio" in m["reason"] and m["median_pct"] is None
