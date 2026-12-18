@@ -1,0 +1,34 @@
+{
+ "snapshot_date": "2026-12-18",
+ "effective_from": "2026-12-18",
+ "effective_from_basis": "retrieval date: the membership is proven from this date on (the index's own reconstitution date may be earlier)",
+ "retrieved_at_ist": "2026-12-18T12:50:10+05:30",
+ "retrieved_how": "GitHub Actions benchmarks-probe (engine/sources/index_lists.py): plain GET, honest User-Agent; exact bytes",
+ "github_run_id": "50247108488",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "use": "fund overlap only (G227, G240; engine/research/fund_check.index_lists) - never the quality half",
+ "lists": {
+  "nifty50": {
+   "index": "NIFTY 50",
+   "role": "fund_overlap",
+   "file": "ind_nifty50list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty50list.csv",
+   "url_basis": "read from the index's niftyindices page https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50 ('Index Constituent' link) on the runner",
+   "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50",
+   "sha256": "f5ba4027d935ae72879d5c24bbebf0e8439ec8ed504ffdf4175fde69206244b3",
+   "bytes": 3344,
+   "rows": 50
+  },
+  "nifty200_momentum30": {
+   "index": "NIFTY200 Momentum 30",
+   "role": "fund_overlap",
+   "file": "ind_nifty200Momentum30_list.csv",
+   "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Momentum30_list.csv",
+   "url_basis": "read from the index's niftyindices page https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-momentum-30 ('Index Constituent' link) on the runner",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-momentum-30",
+   "sha256": "4e5313eb91ffcaf178c8ee7c4528f6a78978f2e2e517b03b360e1d3b65f59678",
+   "bytes": 1922,
+   "rows": 30
+  }
+ }
+}
