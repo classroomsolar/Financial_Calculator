@@ -754,7 +754,7 @@
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file's field, else its post-tax comparison vs_benchmark_post_tax, else derived from its own end value over the post-tax curve's first value only when the comparison spans exactly the stats window (G127) - excess_post_tax_source says which; null otherwise, never a guess), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file's field, else its post-tax comparison vs_benchmark_post_tax, else derived from its own end value over the post-tax curve's first value only when the comparison spans exactly the stats window (G127) - excess_post_tax_source says which; null otherwise, never a guess), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis. RN-3 (G153, Sir S10): a BUY row may carry losing_streak {trades, losses, max_losing_streak (longest run of losing trades, net <= 0 after costs, in exit order), p95_losing_streak (95th percentile of the longest run over `draws` seeded random orders of the same trades), draws, seed, method} - the yardstick of the paper sub-ledger's streak alarm."
        },
        "stats_vwap": {
         "type": [
@@ -769,6 +769,17 @@
          "null"
         ],
         "description": "Additive (G067, OH-5): the R1 evidence bar of the strategy (register R1, Sir 10 Dec 2026) from engine/config/algo_stats.json strategies.<id>.evidence - BUY: monthly excess of the post-tax next_open curve vs the NIFTY 50 TRI; EXIT: monthly mean of (universe - stock) 20-session forward return after the signal. Fields: status (OK | NOT_COMPUTED with reason), label (Actionable (passed evidence bar) | Insufficient history | Information only), effect (information only: the row's status is the algo.json activation rule's, never this label), basis, months, years, t_stat, t_needed, dsr (deflated Sharpe, every trial counted: n_trials), sharpe_per_month, sr0, placebo_percentile (null when the placebo runs were not made) and placebo_runs, bootstrap_range_yearly_excess {lo, hi, level, block}, mean_excess_annual, years_beaten_share, max_single_year_share, min_track_record_years, tier (D45), tests (each test true / false), placebos_reused_from_cache, source. Null for a stats file written before OH-5."
+       },
+       "research": {
+        "type": "boolean",
+        "description": "RN-3 (G164, G165; Jay D126): true = a research setting of engine/config/algo.json (\"research\": true) - always INFORMATION_ONLY with status_reasons starting RESEARCH_SETTING, never actionable, never tracked in open_signals; backtested, counted as trials in the deflated Sharpe and paper-traded in its own sub-ledger (algo.subledgers). The validator refuses a research row that is ACTIVE. Rows: turtle_50_20 (Sir's S13 exact rule: 50-day high, no volume filter, whole exit below the 20-day low, sized on that low), turtle_50_20_stop (the same with a 2 x ATR(14) hard stop; sized on the higher level), donchian_55_half_1r (S14: half sold at 1R, the rest on a stop that only moves up)."
+       },
+       "scale_out_compare": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "RN-3 (G165, Sir S14; research only, D126): the strategy backtested two ways on the next_open fill, side by side: whole_exit (its own rules) and half_at_1r (sell `setting.fraction` at the next open after the first close at or above entry + at_r x (entry - stop), then trail the rest on a stop = max(previous stop, entry, highest close - trail.mult x ATR(14)), never lowered). Each holds trades, profit_factor, avg_r_multiple, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, expectancy_inr, win_rate_pct; half_at_1r_trades_scaled = trades that sold the half; basis; effect (never changes the status). Absent for a strategy with its own scale_out block and in stats files before RN-3."
        }
       },
       "required": [
@@ -1038,6 +1049,10 @@
           "DEMERGER_UNADJUSTED_REVIEW"
          ]
         }
+       },
+       "scale_out_note": {
+        "type": "string",
+        "description": "RN-3 (G165): only for a strategy with a scale_out block, after its 1R close: the ticket text (sell the fraction at about the next open, then raise the GTT stop as stated). The signal stays VALID; the tool never changes an order (AD8)."
        }
       },
       "required": [
@@ -1066,6 +1081,193 @@
     "status_labels": {
      "type": "object",
      "description": "Batch 6A.3 (decision 4): the user-facing label of each internal strategy status: ACTIVE -> 'Passed screen (not proven)', INFORMATION_ONLY -> 'Information only'. Algo signals are research only (Algo Lab page) and are not part of Today's list."
+    },
+    "subledgers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "strategy",
+       "status"
+      ],
+      "properties": {
+       "strategy": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "OK",
+         "BROKEN",
+         "NOT_STARTED"
+        ],
+        "description": "OK = advanced by the evening run; BROKEN = its hash chain failed: shown, never advanced until repaired (reason says why); NOT_STARTED = no book yet."
+       },
+       "research": {
+        "type": "boolean"
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "started": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "last_asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "notional_inr": {
+        "type": "number"
+       },
+       "value_inr": {
+        "type": "number",
+        "description": "cash_inr + open_value_inr (validator-checked)"
+       },
+       "cash_inr": {
+        "type": "number"
+       },
+       "open_value_inr": {
+        "type": "number"
+       },
+       "return_pct": {
+        "type": "number"
+       },
+       "open_positions": {
+        "type": "integer"
+       },
+       "pending_orders": {
+        "type": "integer"
+       },
+       "closed_trades": {
+        "type": "integer"
+       },
+       "wins": {
+        "type": "integer"
+       },
+       "losses": {
+        "type": "integer"
+       },
+       "closed_net_inr": {
+        "type": "number"
+       },
+       "costs_inr": {
+        "type": "number"
+       },
+       "cash_interest_inr": {
+        "type": "number"
+       },
+       "skipped_no_cash": {
+        "type": "integer"
+       },
+       "current_losing_streak": {
+        "type": "integer"
+       },
+       "backtest_p95_losing_streak": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "backtest_max_losing_streak": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "streak_level": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "OK",
+         "AMBER",
+         "RED",
+         null
+        ],
+        "description": "G153: RED when current_losing_streak > backtest_max_losing_streak, AMBER when > backtest_p95_losing_streak, else OK; null without backtest figures or for a book that is not OK (validator-checked)."
+       },
+       "events": {
+        "type": "integer"
+       },
+       "head_sha": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "hash of the book's last event in groups of 4 (the public file refuses long digit runs)"
+       },
+       "basis": {
+        "type": "string"
+       }
+      }
+     },
+     "description": "RN-3 (G068 PLAN-5 / O035; G153 Sir S10): one PAPER sub-ledger per BUY strategy (every status, research rows included) on a Rs 10 lakh notional (model.json paper_ledger.start_value_inr), branch paper-ledger algo/subledgers.json, written by the evening run only (engine/algo/subledger.py): each unblocked entry signal at the close becomes a paper order filled at the next open with the algo sizing, costs from costs_tax.trade_cost, exits by the strategy's own rules, an entry without free cash recorded SKIPPED_NO_CASH (never leveraged), events hash-chained like the model ledger. Model only, never Jay's holdings; pre-tax; no quantity in this file."
+    },
+    "subledgers_source": {
+     "type": "string"
+    },
+    "subledgers_status": {
+     "type": "object",
+     "description": "{status ok|failed, error}: a sub-ledger failure never stops the algo section (subledgers then empty)."
+    },
+    "streak_alarms": {
+     "type": "array",
+     "description": "RN-3 (G153, Sir S10): a WATCH row per sub-ledger whose streak_level is AMBER or RED: {code STRATEGY_STREAK, level, strategy, current_losing_streak, backtest_p95_losing_streak, backtest_max_losing_streak, text, effect}. Watch only: it never changes a strategy's status (Jay decides). Validator: every AMBER/RED sub-ledger has exactly its alarm at the same level.",
+     "items": {
+      "type": "object",
+      "required": [
+       "code",
+       "level",
+       "strategy"
+      ],
+      "properties": {
+       "code": {
+        "type": "string",
+        "enum": [
+         "STRATEGY_STREAK"
+        ]
+       },
+       "level": {
+        "type": "string",
+        "enum": [
+         "AMBER",
+         "RED"
+        ]
+       },
+       "strategy": {
+        "type": "string"
+       },
+       "current_losing_streak": {
+        "type": "integer"
+       },
+       "backtest_p95_losing_streak": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "backtest_max_losing_streak": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "text": {
+        "type": "string"
+       },
+       "effect": {
+        "type": "string"
+       }
+      }
+     }
     }
    },
    "required": [

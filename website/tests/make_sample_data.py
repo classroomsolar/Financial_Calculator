@@ -711,11 +711,31 @@ def algo_sample() -> dict:
                      "last_12m_mean_excess_pct": -0.5 if on else 0.2, "last_12m_events": 41 if few else 300 + i,
                      "min_events": 60, "enough_events": True, "last_12m_enough_events": not few,
                      "basis": L.BASIS["exit"]}
-        strategies.append({"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
-                           "status": "ACTIVE" if on else "INFORMATION_ONLY",
-                           "status_reasons": [] if on else (["PROFIT_FACTOR_BELOW_1.2", "LAST_12M_NOT_POSITIVE"] if buy
-                                                            else ["NO_UNDERPERFORMANCE_AFTER_SIGNAL"]),
-                           "rules_summary": L.rules_summary(st), "stats": stats, "stats_vwap": stats})
+        if buy:                               # RN-3 (G153): the backtest's losing-streak figures (fictional)
+            stats = {**stats, "losing_streak": {"trades": stats["trades"], "losses": stats["trades"] // 2,
+                                                "max_losing_streak": 9, "p95_losing_streak": 7, "draws": 1000,
+                                                "seed": "SAMPLE", "method": "SAMPLE (fictional numbers)"}}
+        research = bool(st.get("research"))
+        reasons = [] if on else (["PROFIT_FACTOR_BELOW_1.2", "LAST_12M_NOT_POSITIVE"] if buy
+                                 else ["NO_UNDERPERFORMANCE_AFTER_SIGNAL"])
+        row = {"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
+               "status": "ACTIVE" if on and not research else "INFORMATION_ONLY",
+               "status_reasons": (["RESEARCH_SETTING"] + reasons) if research else reasons,
+               "rules_summary": L.rules_summary(st), "stats": stats, "stats_vwap": stats, "research": research}
+        if st["id"] == "ma_cross_20_50":     # RN-3 (G165): whole exit vs half at 1R, side by side (fictional)
+            cmp_keys = ("trades", "profit_factor", "avg_r_multiple", "cagr_pct_post_tax", "max_drawdown_pct_post_tax",
+                        "tax_paid_inr", "expectancy_inr", "win_rate_pct")
+            row["scale_out_compare"] = {
+                "setting": {k: cfg["research"]["scale_out_compare"][k] for k in ("at_r", "fraction", "trail")},
+                "fill": "next_open",
+                "whole_exit": {k: ({**stats, "avg_r_multiple": 0.45}).get(k) for k in cmp_keys},
+                "half_at_1r": {"trades": stats["trades"], "profit_factor": 1.22, "avg_r_multiple": 0.31,
+                               "cagr_pct_post_tax": 7.9, "max_drawdown_pct_post_tax": -17.5, "tax_paid_inr": 61000.0,
+                               "expectancy_inr": 950.0, "win_rate_pct": 48.0},
+                "half_at_1r_trades_scaled": 41, "basis": "SAMPLE (fictional numbers)",
+                "effect": "research only (Jay, D126: not a core rule; the core keeps 'no fixed take-profit'); never "
+                          "changes the strategy's status"}
+        strategies.append(row)
     name = {s["id"]: s["name"] for s in cfg["strategies"]}
     src = "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of " + ASOF
     ref = "engine/config/algo_stats.json strategies.{}.next_open (run SAMPLE)"
@@ -766,8 +786,43 @@ def algo_sample() -> dict:
             "counts": {"signals": len(signals), "buy": 4, "exit": 1, "actionable_buy": 2,
                        "active_strategies": len(active), "open_valid": 1},
             "status_labels": dict(L.STATUS_LABELS),
+            "subledgers": subledgers_sample(cfg),
+            "subledgers_source": "branch paper-ledger algo/subledgers.json (written by the evening run; paper, model only)",
+            "subledgers_status": {"status": "ok", "error": None},
+            "streak_alarms": [{"code": "STRATEGY_STREAK", "level": "AMBER", "strategy": "rsi2_pullback",
+                               "current_losing_streak": 8, "backtest_p95_losing_streak": 7,
+                               "backtest_max_losing_streak": 9,
+                               "text": "RSI(2) oversold in an uptrend (Connors): 8 losing paper trades in a row, above "
+                                       "the backtest's normal (p95) streak of 7 - watch it; the strategy's status is "
+                                       "unchanged (Jay decides). (sample)",
+                               "effect": "watch only: never changes the strategy's status"}],
             "note": "SAMPLE. Research only (not proven): not part of Today's list. Signals use the close of " + ASOF
                     + ". The tool never places an order."}
+
+
+def subledgers_sample(cfg: dict) -> list[dict]:
+    """SAMPLE latest.json algo.subledgers (RN-3, G068 / G153): fictional paper sub-ledger summaries, one per BUY
+    strategy; rsi2_pullback carries an AMBER losing streak (8 > p95 7), the research rows are not started yet."""
+    from algo import subledger as SL
+    out = []
+    for i, st in enumerate(x for x in cfg["strategies"] if x["side"] == "BUY"):
+        if st.get("research"):
+            out.append({"strategy": st["id"], "status": "NOT_STARTED", "research": True,
+                        "reason": "no paper sub-ledger yet: the first evening run after RN-3 starts it",
+                        "backtest_p95_losing_streak": None, "backtest_max_losing_streak": None, "streak_level": None,
+                        "basis": SL.BASIS})
+            continue
+        cur = 8 if st["id"] == "rsi2_pullback" else i % 3
+        cash, openv = 600000.0 - 1000 * i, 410000.0 + 500 * i
+        out.append({"strategy": st["id"], "status": "OK", "research": False, "reason": None, "started": "2026-12-18",
+                    "last_asof": ASOF, "notional_inr": 1000000.0, "value_inr": round(cash + openv, 2),
+                    "cash_inr": cash, "open_value_inr": openv, "return_pct": round(100 * ((cash + openv) / 1e6 - 1), 4),
+                    "open_positions": 4, "pending_orders": 1, "closed_trades": 10 + i, "wins": 4, "losses": 6 + i,
+                    "closed_net_inr": 5000.0 - 700 * i, "costs_inr": 2400.0, "cash_interest_inr": 310.0,
+                    "skipped_no_cash": 0, "current_losing_streak": cur, "backtest_p95_losing_streak": 7,
+                    "backtest_max_losing_streak": 9, "streak_level": "AMBER" if cur > 7 else "OK", "events": 40 + i,
+                    "head_sha": "samp-le00-0000", "basis": SL.BASIS})
+    return out
 
 
 def holdings_csv() -> str:

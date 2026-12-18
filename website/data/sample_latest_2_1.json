@@ -557,6 +557,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 100,
+      "losses": 50,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -602,7 +611,51 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 100,
+      "losses": 50,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
+    },
+    "research": false,
+    "scale_out_compare": {
+     "setting": {
+      "at_r": 1.0,
+      "fraction": 0.5,
+      "trail": {
+       "type": "atr_from_highest_close",
+       "mult": 2.0
+      }
+     },
+     "fill": "next_open",
+     "whole_exit": {
+      "trades": 100,
+      "profit_factor": 1.3,
+      "avg_r_multiple": 0.45,
+      "cagr_pct_post_tax": 8.5,
+      "max_drawdown_pct_post_tax": -20.0,
+      "tax_paid_inr": 50000.0,
+      "expectancy_inr": 1200.0,
+      "win_rate_pct": 40.0
+     },
+     "half_at_1r": {
+      "trades": 100,
+      "profit_factor": 1.22,
+      "avg_r_multiple": 0.31,
+      "cagr_pct_post_tax": 7.9,
+      "max_drawdown_pct_post_tax": -17.5,
+      "tax_paid_inr": 61000.0,
+      "expectancy_inr": 950.0,
+      "win_rate_pct": 48.0
+     },
+     "half_at_1r_trades_scaled": 41,
+     "basis": "SAMPLE (fictional numbers)",
+     "effect": "research only (Jay, D126: not a core rule; the core keeps 'no fixed take-profit'); never changes the strategy's status"
     }
    },
    {
@@ -669,6 +722,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 120,
+      "losses": 60,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -714,8 +776,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 120,
+      "losses": 60,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "ema200_rising",
@@ -781,6 +853,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 140,
+      "losses": 70,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -826,8 +907,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 140,
+      "losses": 70,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "rs_momentum",
@@ -893,6 +984,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 160,
+      "losses": 80,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -938,8 +1038,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 160,
+      "losses": 80,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "breakout_52w",
@@ -1005,6 +1115,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 180,
+      "losses": 90,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1050,8 +1169,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 180,
+      "losses": 90,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "donchian_55",
@@ -1117,6 +1246,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 200,
+      "losses": 100,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1162,8 +1300,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 200,
+      "losses": 100,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "rsi2_pullback",
@@ -1229,6 +1377,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 220,
+      "losses": 110,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1274,8 +1431,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 220,
+      "losses": 110,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "rsi14_oversold",
@@ -1341,6 +1508,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 240,
+      "losses": 120,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1386,8 +1562,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 240,
+      "losses": 120,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "bollinger_reentry",
@@ -1453,6 +1639,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 260,
+      "losses": 130,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1498,8 +1693,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 260,
+      "losses": 130,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "pullback_ema50",
@@ -1565,6 +1770,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 280,
+      "losses": 140,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1610,8 +1824,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 280,
+      "losses": 140,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "squeeze_breakout",
@@ -1677,6 +1901,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 300,
+      "losses": 150,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1722,8 +1955,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 300,
+      "losses": 150,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "volume_surge",
@@ -1789,6 +2032,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 320,
+      "losses": 160,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1834,8 +2086,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 320,
+      "losses": 160,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "gap_up_hold",
@@ -1898,6 +2160,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 340,
+      "losses": 170,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -1943,8 +2214,18 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 340,
+      "losses": 170,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
    },
    {
     "id": "sector_rotation",
@@ -2010,6 +2291,15 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 360,
+      "losses": 180,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
     },
     "stats_vwap": {
@@ -2055,8 +2345,414 @@
       "last_12m_return_pct": "pre-tax, after costs",
       "excess_return_pct": "pre-tax, after costs",
       "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 360,
+      "losses": 180,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
      }
-    }
+    },
+    "research": false
+   },
+   {
+    "id": "turtle_50_20",
+    "name": "Turtle 50/20 (Sir's exact rule, research)",
+    "family": "breakout",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "RESEARCH_SETTING",
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the highest high of the previous 50 sessions (no volume filter); a new 50-day-high close after an exit is a new signal (re-entry, no cool-down; one position per symbol)",
+     "price_rule": "at next open",
+     "stop": null,
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "close below the lowest low of the previous 20 sessions; the whole position at the next open (the stop used for sizing is that 20-day low on the signal day)",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 380,
+     "win_rate_pct": 54.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 39.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 380,
+      "losses": 190,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "stats_vwap": {
+     "trades": 380,
+     "win_rate_pct": 54.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 39.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 380,
+      "losses": 190,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "research": true
+   },
+   {
+    "id": "turtle_50_20_stop",
+    "name": "Turtle 50/20 with a 2 x ATR hard stop (research)",
+    "family": "breakout",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "RESEARCH_SETTING",
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the highest high of the previous 50 sessions (no volume filter); re-entry on the next 50-day-high close",
+     "price_rule": "at next open",
+     "stop": null,
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "close below the lowest low of the previous 20 sessions, or the close hits the stop = the higher of the 20-day low and close - 2 x ATR(14) on the signal day (sizing uses that higher level)",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 400,
+     "win_rate_pct": 55.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 40.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 400,
+      "losses": 200,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "stats_vwap": {
+     "trades": 400,
+     "win_rate_pct": 55.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 40.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 400,
+      "losses": 200,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "research": true
+   },
+   {
+    "id": "donchian_55_half_1r",
+    "name": "Donchian 55 with half sold at 1R (research)",
+    "family": "breakout",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "RESEARCH_SETTING",
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "as donchian_55: close above the highest high of the previous 55 sessions with volume above its 50-day average",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "sell half at the next open after the first close at or above entry + 1 x (entry - stop) (1R); the rest exits on a stop that only moves up (the higher of the previous stop, the entry price and the highest close since entry - 2 x ATR(14)), on the 20-day-low exit or on the 2N stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 420,
+     "win_rate_pct": 56.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 41.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 420,
+      "losses": 210,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "stats_vwap": {
+     "trades": 420,
+     "win_rate_pct": 56.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 41.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
+     },
+     "losing_streak": {
+      "trades": 420,
+      "losses": 210,
+      "max_losing_streak": 9,
+      "p95_losing_streak": 7,
+      "draws": 1000,
+      "seed": "SAMPLE",
+      "method": "SAMPLE (fictional numbers)"
+     }
+    },
+    "research": true
    },
    {
     "id": "low52_breakdown",
@@ -2079,33 +2775,34 @@
      "max_positions": null
     },
     "stats": {
-     "events": 814,
+     "events": 817,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": 0.1,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
      "last_12m_mean_excess_pct": 0.2,
-     "last_12m_events": 314,
+     "last_12m_events": 317,
      "min_events": 60,
      "enough_events": true,
      "last_12m_enough_events": true,
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
-     "events": 814,
+     "events": 817,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": 0.1,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
      "last_12m_mean_excess_pct": 0.2,
-     "last_12m_events": 314,
+     "last_12m_events": 317,
      "min_events": 60,
      "enough_events": true,
      "last_12m_enough_events": true,
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
-    }
+    },
+    "research": false
    },
    {
     "id": "trend_break",
@@ -2126,33 +2823,34 @@
      "max_positions": null
     },
     "stats": {
-     "events": 815,
+     "events": 818,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
      "last_12m_mean_excess_pct": -0.5,
-     "last_12m_events": 315,
+     "last_12m_events": 318,
      "min_events": 60,
      "enough_events": true,
      "last_12m_enough_events": true,
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
-     "events": 815,
+     "events": 818,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
      "last_12m_mean_excess_pct": -0.5,
-     "last_12m_events": 315,
+     "last_12m_events": 318,
      "min_events": 60,
      "enough_events": true,
      "last_12m_enough_events": true,
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
-    }
+    },
+    "research": false
    },
    {
     "id": "gap_down_hold",
@@ -2173,7 +2871,7 @@
      "max_positions": null
     },
     "stats": {
-     "events": 816,
+     "events": 819,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": -0.6,
@@ -2187,7 +2885,7 @@
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
-     "events": 816,
+     "events": 819,
      "mean_fwd_return_pct": 0.2,
      "mean_universe_pct": 0.8,
      "mean_excess_pct": -0.6,
@@ -2199,7 +2897,8 @@
      "enough_events": true,
      "last_12m_enough_events": false,
      "basis": "event study on prices: no costs, no tax (nothing is traded)"
-    }
+    },
+    "research": false
    }
   ],
   "signals": [
@@ -2395,6 +3094,461 @@
    "ACTIVE": "Passed screen (not proven)",
    "INFORMATION_ONLY": "Information only"
   },
+  "subledgers": [
+   {
+    "strategy": "ma_cross_20_50",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1010000.0,
+    "cash_inr": 600000.0,
+    "open_value_inr": 410000.0,
+    "return_pct": 1.0,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 10,
+    "wins": 4,
+    "losses": 6,
+    "closed_net_inr": 5000.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 0,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 40,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "ma_cross_50_200",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1009500.0,
+    "cash_inr": 599000.0,
+    "open_value_inr": 410500.0,
+    "return_pct": 0.95,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 11,
+    "wins": 4,
+    "losses": 7,
+    "closed_net_inr": 4300.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 1,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 41,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "ema200_rising",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1009000.0,
+    "cash_inr": 598000.0,
+    "open_value_inr": 411000.0,
+    "return_pct": 0.9,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 12,
+    "wins": 4,
+    "losses": 8,
+    "closed_net_inr": 3600.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 2,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 42,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "rs_momentum",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1008500.0,
+    "cash_inr": 597000.0,
+    "open_value_inr": 411500.0,
+    "return_pct": 0.85,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 13,
+    "wins": 4,
+    "losses": 9,
+    "closed_net_inr": 2900.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 0,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 43,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "breakout_52w",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1008000.0,
+    "cash_inr": 596000.0,
+    "open_value_inr": 412000.0,
+    "return_pct": 0.8,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 14,
+    "wins": 4,
+    "losses": 10,
+    "closed_net_inr": 2200.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 1,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 44,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "donchian_55",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1007500.0,
+    "cash_inr": 595000.0,
+    "open_value_inr": 412500.0,
+    "return_pct": 0.75,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 15,
+    "wins": 4,
+    "losses": 11,
+    "closed_net_inr": 1500.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 2,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 45,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "rsi2_pullback",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1007000.0,
+    "cash_inr": 594000.0,
+    "open_value_inr": 413000.0,
+    "return_pct": 0.7,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 16,
+    "wins": 4,
+    "losses": 12,
+    "closed_net_inr": 800.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 8,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "AMBER",
+    "events": 46,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "rsi14_oversold",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1006500.0,
+    "cash_inr": 593000.0,
+    "open_value_inr": 413500.0,
+    "return_pct": 0.65,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 17,
+    "wins": 4,
+    "losses": 13,
+    "closed_net_inr": 100.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 1,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 47,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "bollinger_reentry",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1006000.0,
+    "cash_inr": 592000.0,
+    "open_value_inr": 414000.0,
+    "return_pct": 0.6,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 18,
+    "wins": 4,
+    "losses": 14,
+    "closed_net_inr": -600.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 2,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 48,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "pullback_ema50",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1005500.0,
+    "cash_inr": 591000.0,
+    "open_value_inr": 414500.0,
+    "return_pct": 0.55,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 19,
+    "wins": 4,
+    "losses": 15,
+    "closed_net_inr": -1300.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 0,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 49,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "squeeze_breakout",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1005000.0,
+    "cash_inr": 590000.0,
+    "open_value_inr": 415000.0,
+    "return_pct": 0.5,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 20,
+    "wins": 4,
+    "losses": 16,
+    "closed_net_inr": -2000.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 1,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 50,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "volume_surge",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1004500.0,
+    "cash_inr": 589000.0,
+    "open_value_inr": 415500.0,
+    "return_pct": 0.45,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 21,
+    "wins": 4,
+    "losses": 17,
+    "closed_net_inr": -2700.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 2,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 51,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "gap_up_hold",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1004000.0,
+    "cash_inr": 588000.0,
+    "open_value_inr": 416000.0,
+    "return_pct": 0.4,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 22,
+    "wins": 4,
+    "losses": 18,
+    "closed_net_inr": -3400.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 0,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 52,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "sector_rotation",
+    "status": "OK",
+    "research": false,
+    "reason": null,
+    "started": "2026-12-18",
+    "last_asof": "2026-12-04",
+    "notional_inr": 1000000.0,
+    "value_inr": 1003500.0,
+    "cash_inr": 587000.0,
+    "open_value_inr": 416500.0,
+    "return_pct": 0.35,
+    "open_positions": 4,
+    "pending_orders": 1,
+    "closed_trades": 23,
+    "wins": 4,
+    "losses": 19,
+    "closed_net_inr": -4100.0,
+    "costs_inr": 2400.0,
+    "cash_interest_inr": 310.0,
+    "skipped_no_cash": 0,
+    "current_losing_streak": 1,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "streak_level": "OK",
+    "events": 53,
+    "head_sha": "samp-le00-0000",
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "turtle_50_20",
+    "status": "NOT_STARTED",
+    "research": true,
+    "reason": "no paper sub-ledger yet: the first evening run after RN-3 starts it",
+    "backtest_p95_losing_streak": null,
+    "backtest_max_losing_streak": null,
+    "streak_level": null,
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "turtle_50_20_stop",
+    "status": "NOT_STARTED",
+    "research": true,
+    "reason": "no paper sub-ledger yet: the first evening run after RN-3 starts it",
+    "backtest_p95_losing_streak": null,
+    "backtest_max_losing_streak": null,
+    "streak_level": null,
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   },
+   {
+    "strategy": "donchian_55_half_1r",
+    "status": "NOT_STARTED",
+    "research": true,
+    "reason": "no paper sub-ledger yet: the first evening run after RN-3 starts it",
+    "backtest_p95_losing_streak": null,
+    "backtest_max_losing_streak": null,
+    "streak_level": null,
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+   }
+  ],
+  "subledgers_source": "branch paper-ledger algo/subledgers.json (written by the evening run; paper, model only)",
+  "subledgers_status": {
+   "status": "ok",
+   "error": null
+  },
+  "streak_alarms": [
+   {
+    "code": "STRATEGY_STREAK",
+    "level": "AMBER",
+    "strategy": "rsi2_pullback",
+    "current_losing_streak": 8,
+    "backtest_p95_losing_streak": 7,
+    "backtest_max_losing_streak": 9,
+    "text": "RSI(2) oversold in an uptrend (Connors): 8 losing paper trades in a row, above the backtest's normal (p95) streak of 7 - watch it; the strategy's status is unchanged (Jay decides). (sample)",
+    "effect": "watch only: never changes the strategy's status"
+   }
+  ],
   "note": "SAMPLE. Research only (not proven): not part of Today's list. Signals use the close of 2026-12-04. The tool never places an order."
  },
  "newspapers": {
