@@ -8908,6 +8908,36 @@
     "funds",
     "index_lists"
    ]
+  },
+  "surveillance_series": {
+   "type": "array",
+   "maxItems": 2000,
+   "items": {
+    "type": "object",
+    "required": [
+     "symbol",
+     "series"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9&\\-]{0,19}$"
+     },
+     "series": {
+      "type": "string",
+      "enum": [
+       "BE",
+       "BZ"
+      ]
+     }
+    }
+   },
+   "description": "Optional, additive (NR-3, G022 rest; PLAN-C2-2 series part): NSE symbols OUTSIDE the market-data store whose series in the NF-3 symbol master (engine/config/universe/nse_equity_symbols.csv, NSE official MCP cm_get_equity_stocks) is BE or BZ (trade-for-trade, surveillance), sorted by symbol, one row each. A stock inside the store carries the row flag SURVEILLANCE_SERIES instead (6A.7), so a listed symbol is never a watchlist row. The website shows a held symbol on this list as a WATCH note (wealth_core.surveillancePositionAlerts), never a SELL. BZ is NOT_AVAILABLE from this source on 18 Dec 2026 (the master holds EQ and BE rows only). Absent = the master was not installed; surveillance_series_reason then says why."
+  },
+  "surveillance_series_reason": {
+   "type": "string",
+   "description": "Why surveillance_series is absent (NR-3)."
   }
  },
  "x-size-budget": {

@@ -286,6 +286,100 @@ def meeting_date(text: str, feed_date: dt.date | None = None) -> tuple[str | Non
     return d.isoformat(), None, words[:40]
 
 
+# ---------------------------------------------------------------- G175 (NR-3): masked shape of a description
+# A wider net than the rule: any run of 2-3 number / month-word parts with at least one digit, that has a month word
+# or three number parts (so "10.30 hrs" is not date-like), or an 8-digit number. Only the SHAPE of each token
+# (digits -> 9, capitals -> A, small letters -> a) and the one word before it (letters only, lower case, at most 20)
+# are kept, plus the rule's own verdict - never any other text of NSE's description (D108 (5), D118 (7)).
+_SHAPE_NUM = r"\d{1,4}(?:st|nd|rd|th)?"
+_SHAPE_MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_SHAPE_PART = rf"(?:{_SHAPE_NUM}|{_SHAPE_MON})"
+_SHAPE_SPAN = re.compile(rf"\b{_SHAPE_PART}(?:(?:\s*[\-/.,]\s*|\s+)(?:of\s+)?{_SHAPE_PART}){{1,2}}\b|\b\d{{8}}\b",
+                         re.I)
+_SHAPE_MON_RE = re.compile(rf"\b{_SHAPE_MON}", re.I)
+SHAPE_MAX_ITEMS = 60
+
+
+def _token_shape(s: str) -> str:
+    return re.sub(r"[a-z]", "a", re.sub(r"[A-Z]", "A", re.sub(r"\d", "9", s)))
+
+
+def masked_shape(text: str, feed_date: dt.date | None = None) -> dict:
+    """One Board Meetings description -> {len, tokens [{before, shape, rule_reads, tied}], verdict, kind}. verdict =
+    PARSED or the rule's skip reason (meeting_date); rule_reads = the rule's date patterns read this token as a
+    calendar date; tied = the rule ties it to the meeting. No other text of the description is kept (G175)."""
+    text = " ".join((text or "").split())
+    day, why, _words = meeting_date(text, feed_date)
+    rule_dates = [x for x in _dates_in(text) if x[2] is not None]
+    tokens = []
+    for m in _SHAPE_SPAN.finditer(text):
+        tok = m.group(0)
+        if not re.search(r"\d", tok):
+            continue
+        parts = re.findall(r"\d+", tok)
+        if not (_SHAPE_MON_RE.search(tok) or len(parts) >= 3 or re.fullmatch(r"\d{8}", tok)):
+            continue
+        prev = text[:m.start()].split()
+        before = re.sub(r"[^a-z]", "", prev[-1].lower())[:20] if prev else ""
+        reads = [x for x in rule_dates if x[0] < m.end() and m.start() < x[1]]
+        tied = False
+        for s, _e, _d, _w in reads:
+            ctx = text[max(0, s - 120):s]
+            tied = tied or bool(_TIED.search(ctx) and not _NOT_MEETING.search(ctx))
+        tokens.append({"before": before, "shape": _token_shape(tok), "rule_reads": bool(reads), "tied": tied})
+    out = {"len": len(text), "tokens": tokens, "verdict": "PARSED" if day else why}
+    if day:
+        out["kind"] = "RESULTS" if _RESULTS.search(text) else "BOARD_MEETING"
+    return out
+
+
+SHAPE_MAX_RECORD = 20
+
+
+def board_shapes(raw: dict) -> list[dict]:
+    """The masked shapes of the Board Meetings items of one fetch (at most SHAPE_MAX_RECORD), for runner/proof.log."""
+    out = []
+    for it in raw.get("items") or []:
+        if it.get("feed") != EVENT_FEED:
+            continue
+        try:
+            fd = dt.date.fromisoformat(str(it.get("published_ist"))[:10])
+        except ValueError:
+            fd = None
+        out.append(masked_shape(it.get("description") or "", fd))
+    return out[:SHAPE_MAX_RECORD]
+
+
+def shape_report(*, now: dt.datetime, cfg: dict | None = None, opener=urllib.request.urlopen, sleep=time.sleep,
+                 days: int = 30) -> list[str]:
+    """Fetch NSE's Board Meetings feed once (the runner's own plain request, as RU-2) and return printable lines:
+    one summary line, then one masked shape per item (at most SHAPE_MAX_ITEMS). No title, link or other text."""
+    cfg = cfg if cfg is not None else ff.load_config()
+    feed = next((f for f in cfg.get("feeds") or [] if f.get("name") == EVENT_FEED), None)
+    if feed is None:
+        return [f"BOARD_MEETINGS_SHAPE | FAILED | no '{EVENT_FEED}' feed in nse_filings_feeds.json"]
+    try:
+        body = ff.fetch(feed["url"], cfg, opener, sleep)
+        state, note, items, _ids = ff.parse_feed(EVENT_FEED, body, now - dt.timedelta(days=days),
+                                                 int(cfg.get("max_items_per_feed", 2000)), fetched_at=now)
+    except Exception as e:  # noqa: BLE001 - a probe line, never a red run
+        return [f"BOARD_MEETINGS_SHAPE | FAILED | {type(e).__name__}: {str(e)[:160]}"]
+    shapes = []
+    for it in items:
+        try:
+            fd = dt.date.fromisoformat(str(it.get("published_ist"))[:10])
+        except ValueError:
+            fd = None
+        shapes.append(masked_shape(it.get("description") or "", fd))
+    verdicts = {}
+    for s in shapes:
+        verdicts[s["verdict"]] = verdicts.get(s["verdict"], 0) + 1
+    lines = [f"BOARD_MEETINGS_SHAPE | {state} | {len(items)} items | verdicts "
+             f"{json.dumps(verdicts, sort_keys=True, separators=(',', ':'))} | note {note or '-'}"]
+    lines += [f"BOARD_MEETINGS_SHAPE_ITEM | {json.dumps(s, separators=(',', ':'))}" for s in shapes[:SHAPE_MAX_ITEMS]]
+    return lines
+
+
 def event_summary(kind: str, day: str) -> str:
     what = "a board meeting to consider financial results" if kind == "RESULTS" else "a board meeting"
     return (f"Built by code from NSE's Board Meetings feed: the company notified {what} on {day}. A dated event for "
@@ -659,6 +753,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
                   "unresolved": len(brep["unresolved"]), "rejected": len(brep["rejected"]),
                   "facts_items": len(doc["items"]), "facts_new": brep["facts_new"], "status": doc["status"],
                   "events": brep["events"], "events_skipped": brep["events_skipped"],
+                  "board_shapes": board_shapes(raw),               # NR-3 (G175): masked shapes only
                   "published": True}
         log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         files = {facts_path: json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
@@ -703,7 +798,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
 
 
 # ---------------------------------------------------------------- CLI
-def main(argv=None) -> int:
+def main(argv=None, *, opener=urllib.request.urlopen, sleep=time.sleep) -> int:
     ap = argparse.ArgumentParser(description="NSE filings on the GitHub runner (RU-2): fetch, build, publish")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
@@ -717,10 +812,17 @@ def main(argv=None) -> int:
     p = sub.add_parser("proof-check")
     p.add_argument("--log", required=True, help="runner/proof.log (a copy of the branch file)")
     p.add_argument("--now")
+    sh = sub.add_parser("shape", help="G175 (NR-3): print the masked shape of the Board Meetings descriptions")
+    sh.add_argument("--days", type=int, default=30)
+    sh.add_argument("--now")
     a = ap.parse_args(argv)
     now = dt.datetime.fromisoformat(a.now) if getattr(a, "now", None) else dt.datetime.now(IST)
     if now.tzinfo is None:
         now = now.replace(tzinfo=IST)
+    if a.cmd == "shape":
+        for ln in shape_report(now=now, opener=opener, sleep=sleep, days=a.days):
+            print(ln)
+        return 0
     if a.cmd == "proof-check":
         from decision.calendar import load_holidays
         cfg = ff.load_config()
