@@ -246,6 +246,19 @@ def test_cash_adjustments_reads_dividends_and_exact_rights_only():
     assert prices.cash_adjustments(ps, "AAA") == {"read": [], "unread": []}
 
 
+def test_cash_adjustments_sees_rights_listed_as_other():
+    """G235 (ST13-B2-6): NSE's MCP lists rights as actionType OTHER (every rights row in the market-data store,
+    18 Dec 2026); the live stop-loss reads them: an exact-price text is read (factor TERP / P), a premium-only text
+    is unread (WATCH DATA), an OTHER row that is not a rights text is not a cash event."""
+    ps = _CAPs(others=[{"exDate": "2026-03-06", "actionType": "OTHER", "purpose": "Rights 1:4 @ Rs 20/-"},
+                       {"exDate": "2026-03-09", "actionType": "OTHER", "purpose": "Rights 3:25 @ Premium Rs 20/-"},
+                       {"exDate": "2026-03-05", "actionType": "OTHER", "purpose": "Scheme Of Arrangement"}])
+    ca = prices.cash_adjustments(ps, "AAA")
+    assert [(r["ex_date"], r["kind"]) for r in ca["read"]] == [("2026-03-06", "RIGHTS")]
+    assert ca["read"][0]["factor"] == pytest.approx(0.84)
+    assert [(u["ex_date"], u["kind"]) for u in ca["unread"]] == [("2026-03-09", "RIGHTS")]
+
+
 def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     """G134 (B2-3): once a reviewed price-factor row has adjusted the series the store writes 'DEMERGER_ADJUSTED
     <ex-date>' in place of DEMERGER_UNADJUSTED: the stock is ranked normally (B1's gate honours the row) and the row
