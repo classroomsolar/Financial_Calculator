@@ -1,11 +1,11 @@
-probe run Fri Dec 18 02:35:43 UTC 2026 on GitHub Actions
+probe run Fri Dec 18 02:41:43 UTC 2026 on GitHub Actions
 pytest: 
 NSE_UDIFF_20261204 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_SEC_BHAVDATA_FULL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_IND_CLOSE_ALL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_RSS_ANNOUNCEMENTS | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_UDIFF_20261204_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
-NSE_IND_CLOSE_ALL_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received | 
+NSE_IND_CLOSE_ALL_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
 NSE_RSS_ANNOUNCEMENTS_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
 BS_RSS_MARKETS_HTTP11 | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
 AMFI_NAVALL_PORTAL | HTTP 200 | 1539408 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
@@ -20,33 +20,34 @@ NSE_RSS_ENCUMBRANCE | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not
 NSE_RSS_INSIDER | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 ET_RSS_MARKETS | HTTP 200 | 50952 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Market
 ET_RSS_STOCKS | HTTP 200 | 47721 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stocks
-ET_RSS_DEFAULT | HTTP 200 | 58446 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
+ET_RSS_DEFAULT | HTTP 200 | 58621 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
 MINT_RSS_MARKETS | HTTP 200 | 38652 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
 MINT_RSS_COMPANIES | HTTP 200 | 35212 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
 FE_FEED_MARKET | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
 FE_FEED_BUSINESS | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
 FE_FEED_ALL | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
-CNBCTV18_RSS_MARKET | HTTP 200 | 223408 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
-CNBCTV18_RSS_LATEST | HTTP 200 | 217165 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
-HBL_RSS_MARKETS | HTTP 200 | 47225 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
+CNBCTV18_RSS_MARKET | HTTP 200 | 223448 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+CNBCTV18_RSS_LATEST | HTTP 200 | 216955 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+HBL_RSS_MARKETS | HTTP 200 | 47298 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
 FT_RSS_MARKETS | HTTP 200 | 11890 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rs
-GNEWS_ET_1D | HTTP 200 | 203048 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_ET_1D | HTTP 200 | 204172 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 GNEWS_MINT_1D | HTTP 200 | 250014 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_BS_1D | HTTP 200 | 212427 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_BS_1D | HTTP 200 | 213671 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 GNEWS_FE_1D | HTTP 200 | 218722 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_MC_1D | HTTP 200 | 223460 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MC_1D | HTTP 200 | 222998 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 NSE_ASM_REPORT | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
 NSE_ASM_REPORT_LINKS |  | api-mentions 0
 NSE_ASM_REPORT_PY | HTTP 200 | 310834 bytes | final https://www.nseindia.in/reports/asm | links [] | api-mentions 0
+NSE_ASM_REPORT_PY_API | 0 paths | []
 BOARD_MEETINGS_SHAPE | quiet | 0 items | verdicts {} | note 0 items in the feed
 NSE_MCP_INITIALIZE | HTTP 200 | session=no | {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"completions":{},"p
-NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"count\":3,\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1244.0,\"open\":1241.1,\"high\":1247.2,\"low\":1227.3,\"prev_close\":1240.0,\"pct_change\":0
+NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1244.0,\"open\":1241.1,\"high\":1247.2,\"low\":1227.3,\"prev_close\":1240.0,\"pct_change\":0.32,\"volume
 NSE_MCP_INDEX_SNAPSHOT | HTTP 200 | {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"date\":\"2026-12-17\",\"requested_date\":\"2026-12-18\",\"total_indices\":153,\"count\":2,\"indices\":[{\"indexName\":\"Nifty 50\",\"open\":25596.2,\
 ROBOTS_ET | HTTP 200 | 6944 bytes | disallow lines 203 | our UA ALLOW | '*' ALLOW | path /markets/commodities/news/oil-slips-but-middle-east-tanker-attacks-reboot-risk-premium/articleshow/136837412.cms | sitemaps 12: https://economictimes.indiatimes.com/companylisting.cms https://economictimes.indiatimes.com/etstatic/sitemaps/et/news/sitemap-index.xml https://economictimes.indiatimes.com/sitemapxml.cms https://economictimes.indiatimes.com/etstatic/sitemaps/et/video/sitemap-index.xml
 ROBOTS_ET_AGENTS | AdsBot-Google, AmazonAdBot, Googlebot-News, Mediapartners-Google, meta-externalagent
-ROBOTS_MINT | HTTP 200 | 3737 bytes | disallow lines 71 | our UA ALLOW | '*' ALLOW | path /market/stock-market-news/micron-beats-earnings-estimates-but-shares-slide-7-why-stock-is-falling-3-reasons-investors-ar | sitemaps 10: https://www.livemint.com/sitemap/yesterday.xml https://www.livemint.com/sitemap/today.xml https://www.livemint.com/lm-section/sitemap.xml https://www.livemint.com/lm/sitemap/liveblog/en
+ROBOTS_MINT | HTTP 200 | 3737 bytes | disallow lines 71 | our UA ALLOW | '*' ALLOW | path /market/stock-market-news/indian-shares-likely-to-open-higher-elevated-crude-prices-to-weigh-11797561527321.html | sitemaps 10: https://www.livemint.com/sitemap/yesterday.xml https://www.livemint.com/sitemap/today.xml https://www.livemint.com/lm-section/sitemap.xml https://www.livemint.com/lm/sitemap/liveblog/en
 ROBOTS_MINT_AGENTS | *, AdsBot-Google, AmazonAdBot, Facebot, Google-Extended, Mediapartners-Google, facebookexternalhit, meta-externalagent, meta-webindexer
-ROBOTS_CNBCTV18 | HTTP 200 | 3113 bytes | disallow lines 94 | our UA ALLOW | '*' ALLOW | path /market/national-fertilizers-share-price-board-approves-10382-crore-brownfield-urea-producing-unit-nangal-demand-kashmir | sitemaps 5: https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap/google-news.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-image-index.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-video.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-index.xml
+ROBOTS_CNBCTV18 | HTTP 200 | 3113 bytes | disallow lines 94 | our UA ALLOW | '*' ALLOW | path /market/infosys-tcs-hcltech-coforge-wipro-share-price-accenture-result-reaction-clsa-downside-eps-risks-nomura-top-picks | sitemaps 5: https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap/google-news.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-image-index.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-video.xml https://www.cnbctv18.com/commonfeeds/v1/cne/sitemap-index.xml
 ROBOTS_CNBCTV18_AGENTS | *, Baiduspider, Bytespider, CCBot, ChatGPT-User, Claude-Web, ClaudeBot, DataForSeoBot, Diffbot, FriendlyCrawler, GPTBot, Google-Extended, ImagesiftBot, MAZBot, OAI-SearchBot, Scrapy, Timpibot, VelenPublicWebCrawler, cohere-ai, img2dataset, omgili, omgilibot
 ROBOTS_BUSINESSLINE | HTTP 200 | 2209 bytes | disallow lines 61 | our UA ALLOW | '*' ALLOW | path /markets/sensex-nifty50-today-stock-market-live-updates-18th-december-2026/article71829641.ece | sitemaps 3: https://www.thehindubusinessline.com/sitemap/googlenews/all/all.xml https://www.thehindubusinessline.com/sitemap/update.xml https://www.thehindubusinessline.com/sitemap/archive.xml
 ROBOTS_BUSINESSLINE_AGENTS | *, Amazonbot, Anthropic-ai, Applebot-Extended, Bytespider, CCBot, ChatGPT-User, Claude-Web, ClaudeBot, FacebookBot, GPTBot, Google-Extended, Grok, Meta-ExternalAgent, OAI-SearchBot, PerplexityBot, YouBot
@@ -56,13 +57,13 @@ ROBOTS_BS | HTTP 403 | 0 bytes | disallow lines 0 | our UA ROBOTS_HTTP_403 | '*'
 ROBOTS_BS_AGENTS | 
 ROBOTS_FE | HTTP 403 | 0 bytes | disallow lines 0 | our UA ROBOTS_HTTP_403 | '*' ROBOTS_HTTP_403 | path /market/sample/3600000/ | sitemaps 0: 
 ROBOTS_FE_AGENTS | 
-ROBOTS_MONEYCONTROL | HTTP 200 | 3951 bytes | disallow lines 0 | our UA ALLOW | '*' ALLOW | path /news/business/markets/sample-13000000.html | sitemaps 0: 
-ROBOTS_MONEYCONTROL_AGENTS | 
+ROBOTS_MONEYCONTROL | HTTP 200 | 1728 bytes | disallow lines 41 | our UA ALLOW | '*' ALLOW | path /news/business/markets/sample-13000000.html | sitemaps 4: https://www.moneycontrol.com/mccode/sitemap/stocks_technical_analysis.xml https://www.moneycontrol.com/news/news-sitemap.xml https://www.moneycontrol.com/sitemap/category-sitemap.xml https://www.moneycontrol.com/news/index-sitemap-2026.xml
+ROBOTS_MONEYCONTROL_AGENTS | *, AmazonAdBot, Baiduspider, CCBot, ChatGPT-User, DataForSeoBot, GPTBot, Google-Extended, MAZBot, omgili, omgilibot
 ROBOTS_GNEWS | HTTP 200 | 515 bytes | disallow lines 3 | our UA DISALLOW | '*' DISALLOW | path /rss/search | sitemaps 0: 
 ROBOTS_GNEWS_AGENTS | *, CCBot, ChatGPT-User, Claude-Web, ClaudeBot, GPTBot, Googlebot, PerplexityBot, anthropic-ai
 G148_RESULTS_RSS | HTTP 200 | 2084 bytes
 G148_RESULTS_ITEMS | 3 items | link hosts {'www.nseindia.com': 3} | link file types {'(none)': 3}
 G148_FILE | SKIPPED (host not allowed) | https://www.nseindia.com/companies-listing/corporate-filings-financial-results
-CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-18T02:39:26.206355316Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":119.0,"highPrice":121.51,"lowPrice":117.5,"preClosePrice":117.65,"lastTradedPrice":118.0,"indicativeClosePrice":0.0,"change":0.35,"perChange":0.3,"volume":5598,"value":0.06658821,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-4.29,"latestTimestamp":"2026-12-17 16:00:28"},{"type":"CM","symbol":"RELIGARE","series":"EQ","openPrice":217.2,"highPrice":222.1,"lowPrice":215.72,"preClosePrice":217.19,"lastTradedPrice":221.01,"indicativeClosePrice":0.0,"change":3.82,"perChange":1.76,"volume":260540,"value":5.71181842,"fiftyTwoWeekHigh":280.0,"fiftyTwoWeekLow":196.51,"perChange30d":-0.01,"latestTimestamp":"2026-12-17 16:00:28"}]}
-CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-18T02:39:26.814834735Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1241.1,"highPrice":1247.2,"lowPrice":1227.3,"preClosePrice":1240.0,"lastTradedPrice":1244.0,"indicativeClosePrice":0.0,"change":4.0,"perChange":0.32,"volume":18112153,"value":2241.324597291,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-8.73,"latestTimestamp":"2026-12-17 16:00:28"}]}
-CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-18T02:39:26.206355316Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3180,"SME":597,"CALL_AUCTION":764,"BONDS":6598,"TOTAL":10375}}
+CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-18T02:45:26.837359244Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":119.0,"highPrice":121.51,"lowPrice":117.5,"preClosePrice":117.65,"lastTradedPrice":118.0,"indicativeClosePrice":0.0,"change":0.35,"perChange":0.3,"volume":5598,"value":0.06658821,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-4.29,"latestTimestamp":"2026-12-17 16:00:28"},{"type":"CM","symbol":"RELIGARE","series":"EQ","openPrice":217.2,"highPrice":222.1,"lowPrice":215.72,"preClosePrice":217.19,"lastTradedPrice":221.01,"indicativeClosePrice":0.0,"change":3.82,"perChange":1.76,"volume":260540,"value":5.71181842,"fiftyTwoWeekHigh":280.0,"fiftyTwoWeekLow":196.51,"perChange30d":-0.01,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-18T02:45:26.963433177Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1241.1,"highPrice":1247.2,"lowPrice":1227.3,"preClosePrice":1240.0,"lastTradedPrice":1244.0,"indicativeClosePrice":0.0,"change":4.0,"perChange":0.32,"volume":18112153,"value":2241.324597291,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-8.73,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-18T02:45:26.963433177Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3180,"SME":597,"CALL_AUCTION":764,"BONDS":6598,"TOTAL":10375}}
