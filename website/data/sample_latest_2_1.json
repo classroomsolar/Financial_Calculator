@@ -3067,6 +3067,14 @@
     "valid_until": "2027-03-31",
     "expired": false
    },
+   "ltcg_grandfathering_acquired_before": {
+    "value": "2018-02-01",
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-90-114",
+    "valid_until": "2027-03-31",
+    "expired": false
+   },
    "ppf_rate": {
     "value": 0.071,
     "effective_from": "2026-10-01",
@@ -3083,6 +3091,14 @@
     "effective_from": "2025-04-01",
     "status": "VERIFIED",
     "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
+    "valid_until": "2027-03-31",
+    "expired": false
+   },
+   "stt_equity_fund_redemption_rate": {
+    "value": 1e-05,
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
     "valid_until": "2027-03-31",
     "expired": false
    }

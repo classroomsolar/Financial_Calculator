@@ -1322,6 +1322,8 @@ for (const v of V.trim_two_lots) {
 const rn6Tc = (opts = {}) => {
   const base = V.constants[V.rn6_tc_extra.day];
   const values = Object.assign({}, base.values, opts.noExtra ? {} : V.rn6_tc_extra.values);
+  // noExtra = a data file without the RN-6 keys (the dated constants block carries them since latest21 TAX_KEYS)
+  if (opts.noExtra) for (const k of Object.keys(V.rn6_tc_extra.values)) delete values[k];
   for (const k of opts.drop || []) delete values[k];
   return Object.assign({}, base, { values });
 };

@@ -24,12 +24,14 @@ TAX_KEYS = {
     "capital_gains_listed_equity_and_equity_mf": [
         "long_term_if_held_more_than_months", "stcg_rate", "ltcg_rate", "ltcg_annual_exemption_inr",
         "health_education_cess", "surcharge_cap_on_these_gains", "rebate_87a_applies_to_special_rate_gains",
-        "loss_carry_forward_years"],
-    "other_instruments": ["ppf_rate", "fd_tds_threshold_inr"],
+        "loss_carry_forward_years", "ltcg_grandfathering_acquired_before"],
+    "other_instruments": ["ppf_rate", "fd_tds_threshold_inr", "stt_equity_fund_redemption_rate"],
 }
 # DH-2b (G150): keys copied only when costs_tax.json has them (an older file, e.g. the tests' frozen 11 Dec 2026 copy,
 # has no tick table: the key is then absent from latest.json and the website says 'tick size not loaded').
-OPTIONAL_TAX_KEYS = frozenset({"nse_tick_size"})
+OPTIONAL_TAX_KEYS = frozenset({"nse_tick_size", "ltcg_grandfathering_acquired_before",
+                               "stt_equity_fund_redemption_rate"})   # RN-6 (G077): absent in older files
+ORDER_DAY_TAX_KEYS = frozenset({"nse_tick_size"})   # resolved on the order day (DH-2b I2); the rest on the data day
 SELL_RULE_KEYS = ("hold_rank", "buy_top_n", "stop_loss_from_entry_pct", "stop_loss_from_high_pct",
                   "trim_above_weight_pct", "trim_to_weight_pct", "ltcg_delay_rank_band", "ltcg_delay_days",
                   "positions", "position_weight_pct", "sector_cap_pct", "source")
@@ -55,7 +57,7 @@ def tax_constants_for(day: str, costs: dict, order_day: str | None = None) -> di
     values = {}
     for section, keys in TAX_KEYS.items():
         for key in keys:
-            kday = order_day if (order_day and key in OPTIONAL_TAX_KEYS) else day
+            kday = order_day if (order_day and key in ORDER_DAY_TAX_KEYS) else day
             if key in OPTIONAL_TAX_KEYS and not any(e["effective_from"] <= kday for e in (costs.get(section) or {}).get(key) or []):
                 continue      # optional: absent when the file has no entry in force on day (never the earliest)
             entries = sorted(costs[section][key], key=lambda e: e["effective_from"])

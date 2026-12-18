@@ -48,6 +48,7 @@ TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs
                      "(niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.")
 
 # Keys the website reads from latest.json tax_constants (Step 3: the engine writes the same block).
+OPTIONAL_KEYS = ("nse_tick_size", "ltcg_grandfathering_acquired_before", "stt_equity_fund_redemption_rate")   # = latest21.OPTIONAL_TAX_KEYS
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
         "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
@@ -56,8 +57,8 @@ TAX_KEYS = {
     "capital_gains_listed_equity_and_equity_mf": [
         "long_term_if_held_more_than_months", "stcg_rate", "ltcg_rate", "ltcg_annual_exemption_inr",
         "health_education_cess", "surcharge_cap_on_these_gains", "rebate_87a_applies_to_special_rate_gains",
-        "loss_carry_forward_years"],
-    "other_instruments": ["ppf_rate", "fd_tds_threshold_inr"],
+        "loss_carry_forward_years", "ltcg_grandfathering_acquired_before"],
+    "other_instruments": ["ppf_rate", "fd_tds_threshold_inr", "stt_equity_fund_redemption_rate"],
 }
 
 
@@ -69,8 +70,8 @@ def tax_constants_for(day: str, costs: dict | None = None, order_day: str | None
     for section, keys in TAX_KEYS.items():
         for key in keys:
             # same rule as engine/decision/latest21.py OPTIONAL_TAX_KEYS (DH-2b): an optional key the file lacks is left out
-            kday = order_day if (order_day and key in ("nse_tick_size",)) else day
-            if key in ("nse_tick_size",) and not any(e["effective_from"] <= kday for e in (costs.get(section) or {}).get(key) or []):
+            kday = order_day if (order_day and key == "nse_tick_size") else day
+            if key in OPTIONAL_KEYS and not any(e["effective_from"] <= kday for e in (costs.get(section) or {}).get(key) or []):
                 continue      # optional: absent when the file has no entry in force on day (never the earliest)
             entries = sorted(costs[section][key], key=lambda e: e["effective_from"])
             chosen = [e for e in entries if e["effective_from"] <= kday] or entries[:1]
