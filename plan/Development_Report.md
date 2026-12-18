@@ -1963,6 +1963,25 @@ does not).
 * Dry run every time: `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL`.
 * Gate reads 18 Dec 2026 about 12:45 IST: the morning list deployed (8558a01, Vercel READY; FINAL, 0 BUY, 20 WATCH, RISK_ON); **P4** 2 of 3 (18 Dec: evening, late, morning fetches OK); **P6 PASSED** (PARKHOSPS 22 Dec parsed); **P3** Gemini read 0 pages (Google 503, G258), 17 Dec fails the mark (G259) -> RU-1 built now, dates moved (D137 (6)); `sector_trend` stale on the list: 1 of 20 sectors without a value (Diversified: 1 member stock, 3 needed for a PROXY trend) - display only, check 7 says so.
 
+### 3A.38 Batch C and D (18 Dec 2026, #194-#202; register D138-D141)
+
+| Order | Item | PR | main sha | What | Fresh clone |
+|---|---|---|---|---|---|
+| 1 | RU-1 (G258, G259 part, G005 code, G113) | #194 | `385a46c` | Gemini reader: a busy Google answer waits 0 / 10 / 15 min; the 09:15 IST missing-paper e-mail; printed page numbers | fresh clone or tested stack, GitHub green |
+| 2 | RN-3 (G068, G153, G164, G165, G220 with MB-1) | #195 | `a426899` | per-strategy paper sub-ledgers, losing-streak alarm (watch only), Turtle 50/20 and half-at-1R research settings | fresh clone or tested stack, GitHub green |
+| 3 | MG-2 (G114) | #196 | `9053c06` | market context block (index P/E, P/B, yield, VIX, breadth), display only | stack main + MG-2 + MB-1 + PF-2 `3281 passed, 2 skipped` |
+| 4 | MB-1 (G061, G059, G060, G174, G051, G227, G240, G220; G058, G057 part) | #197 | `a16cc37` | cost constants, one minimum order for the ledger and the backtest, MQVL TRI, NIFTY 50 / Momentum 30 lists | same stack |
+| 5 | PF-2 (G230; G080 part) | #198 | `63591b6` | broker export import in the browser, shared CSV tokenizer | same stack |
+| 6 | Reader plan A (D138) | #199 | `c5e7daf` | image-first kept; GEMINI_MODEL, optional THINKING_LEVEL, continued-article rule, page_log | `3284 passed, 2 skipped` |
+| 7 | WEB-1 (pages for RN-3, MG-2, G057, MG-1 guide) | #200 | `SHA200` | Algo Lab sub-ledgers / streak / scale-out, market context card, rolling 3-year line, Learn morning guide | stack STACK_RESULT |
+| 8 | MB-1b (G079, G253, G254, G229, G231; G050 part) | #201 | `SHA201` | scorecard TRI-relative, variant table, regime series, four 6.11 TRIs, 12 TERs, PROXY line, snapshot choice; lead fix: live G229 wiring; 'Jay's exact rule' | same stack |
+| 9 | MG-1 (G081 part 2, G113 engine) | #202 | `SHA202` | latest.json history on an orphan branch (about 257 kB a gz copy); printed page labels; lead fix: validator + site accept `p.N (printed)` | same stack |
+
+* Dry run every time: validator PASS, schema 2.1.
+* Builder results before the lead's merges: MB-1b `3304 passed, 2 skipped`; WEB-1 `3289 passed, 2 skipped`, Playwright 36 views, axe 0 serious; node 487/487.
+* Jay's decisions the same day: D138 (reader image-first, option A) and D140 (Claude 09:30 reader cut to red flags + stock calls until GR-4; his paste pending).
+* Open from these items: G261-G267 (`plan/Gaps_list.md`), website PR 2 (G266), Jay's RU-1 paste and D140 paste before Mon 21.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
