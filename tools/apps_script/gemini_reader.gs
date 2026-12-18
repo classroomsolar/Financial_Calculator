@@ -14,7 +14,7 @@
 // 3. Editor (<> icon) -> select everything in Code.gs -> delete -> paste this whole file -> Save (disk icon).
 // 4. Project Settings -> Script Properties -> Add script property, twice:
 //      Property GEMINI_API_KEY   Value = your free Gemini key (the one your test script already uses)
-//      Property GEMINI_MODEL     Value = the model name exactly as AI Studio shows it (for example the Flash model)
+//      Property GEMINI_MODEL     Value = the model name exactly as AI Studio shows it (Jay, 18 Dec 2026: gemini-4-hydrogen)
 //      Property GH_TOKEN         Value = the SAME GitHub token as GH_TOKEN in your "MarketMind timer" project's
 //                                Script Properties (fine-grained, this repo only, Actions: Read and write). With it,
 //                                when the day's reading stops, the facts reach the engine (GR-2): each facts file
@@ -25,6 +25,7 @@
 //      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18)
 //      MAX_OUTPUT_TOKENS     = default 65536
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
+//      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; gemini-4-hydrogen = HIGH)
 //    Save. Never paste the key anywhere else. If it is ever exposed: delete it in AI Studio and make a new one.
 // 5. Editor -> choose checkSetup in the function list -> Run. Google asks you to approve access (Drive, "connect to
 //    an external service", "run when you are not present") -> approve with your own account. The Execution log
@@ -412,7 +413,10 @@ function buildPrompt_(code, first, last) {
     'RULES:',
     '1. page_notes: one entry for EVERY page of the range: READ, NO_RELEVANT_CONTENT (read, nothing for the lists) ' +
     'or UNREADABLE (you could not read it; take no item from it). Never report a page READ that you could not read.',
-    '2. One item = one article. page = the PDF page number (of this file) where the item is printed.',
+    '2. One item = one article. page = the PDF page number (of this file) where the item is printed. Read one ' +
+    'article at a time. An article that continues on another page ("Continued on page 9") is still ONE item: follow ' +
+    'it, page = the page where it starts. Never join two different articles into one item. If the rest of an ' +
+    'article is outside this page range, use only what is printed in the range and never fill the gap.',
     '3. Numbers exactly as printed, as text ("Rs 1,250", "1,240-1,260", "6.5%"). Never compute, round, convert, ' +
     'infer or complete a number, a date, a name or a view.',
     '4. summary: your own words, 40 words or fewer, never more than 12 consecutive words copied from the paper ' +
@@ -483,10 +487,19 @@ function config_() {
     model: model,
     budget: parseInt(props.getProperty('DAILY_REQUEST_BUDGET'), 10) || DEFAULT_DAILY_REQUEST_BUDGET,
     maxTokens: parseInt(props.getProperty('MAX_OUTPUT_TOKENS'), 10) || DEFAULT_MAX_OUTPUT_TOKENS,
-    folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID
+    folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID,
+    // Jay's plan A (18 Dec 2026): optional THINKING_LEVEL (LOW, MEDIUM, HIGH, XHIGH); unset = the model's own default
+    // (HIGH for gemini-4-hydrogen per Google's thinking table, read 18 Dec 2026). Any other value is ignored.
+    thinkingLevel: thinkingLevel_(props.getProperty('THINKING_LEVEL'))
   };
   cfg.ok = !!cfg.key && !!cfg.model;
   return cfg;
+}
+
+// -> 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH' | null (unset or not one of the four: the model's default is used).
+function thinkingLevel_(v) {
+  var t = String(v || '').trim().toUpperCase();
+  return ['LOW', 'MEDIUM', 'HIGH', 'XHIGH'].indexOf(t) >= 0 ? t : null;
 }
 
 function summaryName_(date) { return 'gemini_summary_' + date + '.json'; }
@@ -619,6 +632,7 @@ function waitActive_(cfg, name, maxMs) {
 function generate_(cfg, uri, prompt, useSchema, timeoutS) {
   var gen = { responseMimeType: 'application/json', maxOutputTokens: cfg.maxTokens, temperature: 0 };
   if (useSchema) gen.responseSchema = blockSchema_();
+  if (cfg.thinkingLevel) gen.thinkingConfig = { thinkingLevel: cfg.thinkingLevel };
   try {
     var res = UrlFetchApp.fetch(GEMINI_BASE + '/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true, timeoutSeconds: timeoutS,
@@ -948,6 +962,8 @@ function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd) {
     return { first: b.first, last: b.last, status: b.status, attempts: b.attempts || 0, error: b.error || null, at: b.at || null };
   });
   doc.unread_pages = paper.unread_pages.slice().sort(function (a, b) { return a - b; });
+  doc.page_log = pageLog_(doc.page_notes, paper);
+  paper.page_log = doc.page_log;
   doc.updated_at = stamp_();
   paper.output_file_id = writeJson_(folder, name, doc, paper.output_file_id);
 }
@@ -971,6 +987,31 @@ function trashHalves_(paper, trashed) {
   (paper.parts || []).forEach(function (p) {
     if (p.half) { try { DriveApp.getFileById(p.file_id).setTrashed(trashed); } catch (e) { /* already gone */ } }
   });
+}
+
+// Jay's plan A (18 Dec 2026): one line per paper - pages total, read, read with nothing to extract, unreadable
+// (Gemini could not read them) and not reached (no answer for them: a failed or busy block, a page left out), with
+// the reason. Pure (node-tested). A page is never counted as read unless Gemini's own page note says READ.
+function pageLog_(pageNotes, paper) {
+  var notes = {}, total = paper.total_pages || null;
+  (pageNotes || []).forEach(function (n) { if (n && typeof n.page === 'number') notes[n.page] = String(n.status || ''); });
+  var read = [], empty = [], bad = [], missing = [];
+  Object.keys(notes).forEach(function (k) {
+    var p = Number(k), st = notes[k];
+    if (st === 'READ') read.push(p); else if (st === 'NO_RELEVANT_CONTENT') empty.push(p); else bad.push(p);
+  });
+  (paper.unread_pages || []).forEach(function (p) { if (!(p in notes) && missing.indexOf(p) < 0) missing.push(p); });
+  (paper.blocks || []).forEach(function (b) {
+    if (b.status === 'READ') return;
+    var last = total ? Math.min(b.last, total) : b.last;
+    for (var p = b.first; p <= last; p++) if (!(p in notes) && missing.indexOf(p) < 0) missing.push(p);
+  });
+  var num = function (a, b) { return a - b; };
+  var why = paper.reason_code === 'GEMINI_BUSY' ? 'Gemini server busy'
+    : missing.length || bad.length ? (paper.error || 'see blocks and unread_pages') : null;
+  return { pages_total: total, pages_read: read.length, pages_no_content: empty.length,
+           pages_unreadable: bad.sort(num), pages_not_reached: missing.sort(num),
+           complete: !!total && read.length + empty.length === total, reason: why };
 }
 
 // Every block that was not read, with the reason - results are never guessed (D94).
@@ -1001,7 +1042,8 @@ function dayManifest_(s) {
     papers: (s.papers || []).map(function (p) {
       return { code: p.code, file_index: p.file_index, file_name: p.file_name, status: p.status,
                error: p.error || null, total_pages: p.total_pages, facts_file_id: p.output_file_id || null,
-               reason_code: p.reason_code || null, transient_errors: p.transient || null };
+               reason_code: p.reason_code || null, transient_errors: p.transient || null,
+               page_log: p.page_log || null };
     }),
     unread_blocks: (s.unread_blocks || []).map(function (b) {
       return { code: b.code, file: b.file, first: b.first, last: b.last, reason: b.reason, transient: !!b.transient };
@@ -1194,6 +1236,7 @@ function checkSetup() {
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
   Logger.log('daily request budget: ' + cfg.budget + ', max output tokens: ' + cfg.maxTokens);
+  Logger.log('thinking level: ' + (cfg.thinkingLevel || "the model's default (THINKING_LEVEL not set)"));
   Logger.log('GH_TOKEN set (facts sent to the engine, GR-2): ' +
              (PropertiesService.getScriptProperties().getProperty('GH_TOKEN') ? 'yes' : 'NO'));
   var folder = DriveApp.getFolderById(cfg.folderId);
