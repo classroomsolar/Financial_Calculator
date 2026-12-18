@@ -29,10 +29,10 @@ function iterator(list) {
 function makeEnv(opts) {
   opts = opts || {};
   const env = {
-    clock: { date: opts.date || '2026-12-16', hhmm: opts.hhmm || '09:45' },
+    clock: { date: opts.date || '2026-12-16', hhmm: opts.hhmm || '09:45', dow: opts.dow || '3' },
     props: Object.assign({ GEMINI_API_KEY: 'SYNTHETIC-NOT-A-KEY', GEMINI_MODEL: 'synthetic-model',
                            DRIVE_FOLDER_ID: FOLDER_ID }, opts.props || {}),
-    files: {}, folders: {}, triggers: [], fetches: [], generateCalls: [], logs: [], locks: 0, nextId: 1,
+    files: {}, folders: {}, triggers: [], fetches: [], generateCalls: [], logs: [], locks: 0, nextId: 1, mails: [],
     totalPages: opts.totalPages || 36, uploads: 0
   };
   const newId = (p) => p + '_' + (env.nextId++);
@@ -94,6 +94,7 @@ function makeEnv(opts) {
       o = o || {};
       env.fetches.push(url);
       if (url.indexOf(GEMINI + '/upload/v1beta/files') === 0) {
+        if (opts.upload) { const u = opts.upload(env); if (u) return u; }
         return response(200, '{}', { 'X-Goog-Upload-URL': 'https://upload.test/session' + env.fetches.length });
       }
       if (url.indexOf('https://upload.test/') === 0) {
@@ -121,7 +122,8 @@ function makeEnv(opts) {
   function triggerBuilder(handler) {
     const t = { handler: handler };
     const b = {
-      timeBased: () => b, everyMinutes: (n) => { t.every = n; return b; }, atHour: () => b, nearMinute: () => b,
+      timeBased: () => b, everyMinutes: (n) => { t.every = n; return b; }, atHour: (h) => { t.hour = h; return b; },
+      nearMinute: (m) => { t.minute = m; return b; }, at: (d) => { t.at = d.toISOString(); return b; },
       everyDays: () => b, inTimezone: () => b, create: () => { env.triggers.push(t); return t; }
     };
     return b;
@@ -131,7 +133,10 @@ function makeEnv(opts) {
     console: console,
     Logger: { log: (x) => { env.logs.push(String(x)); } },
     MimeType: { PDF: 'application/pdf' },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in env.props ? String(env.props[k]) : null) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in env.props ? String(env.props[k]) : null),
+                                                     setProperty: (k, v) => { env.props[k] = String(v); } }) },
+    MailApp: { sendEmail: (to, subject, body) => { env.mails.push({ to: to, subject: subject, body: body }); } },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.invalid' }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => { env.locks += 1; } }) },
     ScriptApp: {
       getProjectTriggers: () => env.triggers.map((t) => ({ getHandlerFunction: () => t.handler, _t: t })),
@@ -150,7 +155,7 @@ function makeEnv(opts) {
       formatDate: (d, tz, pat) => {
         if (pat === 'HH:mm') return env.clock.hhmm;
         if (pat === 'yyyy-MM-dd') return env.clock.date;
-        if (pat === 'u') return '3';
+        if (pat === 'u') return env.clock.dow;
         return env.clock.date + ' ' + env.clock.hhmm + ':00';
       },
       sleep: () => {},

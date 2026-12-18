@@ -231,6 +231,8 @@ def same_company(a: dict, b: dict) -> str | None:
     for x in a["names"]:
         for y in b["names"]:
             small, big = (x, y) if len(x) <= len(y) else (y, x)
+            if small and small == big:          # RU-1 lead fix (G259): identical names pair even when short (TVS, GMR)
+                return "name"
             if small and small <= big and any(len(w) >= 4 for w in small):
                 return "name"
     return None
