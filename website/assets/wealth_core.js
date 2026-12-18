@@ -28,7 +28,12 @@
   //               engine's price history adjusts (row flag DEMERGER_ADJUSTED <ex-date>) - e.g. the cost split from the
   //               company's letter. Blank (DEFAULT) = not checked: for a lot bought before such a demerger the
   //               stop-loss and trim stay off (WATCH "check cost basis"). Any other word is an error.
-  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked'];
+  //   account (RN-6, G077): your own label for the demat account the lot is in (e.g. Demat-1, Family main) - never
+  //               the demat number. Blank (DEFAULT) = the one default account. FIFO for capital gains is applied per demat
+  //               account (CBDT Circular 768 of 24 Jun 1998, para 5(b)), and a sell of one stock in one demat on one day
+  //               = one DP charge. Letters, digits, space, dot, - and _ only, at most 40 characters; anything else is an error.
+  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account'];
+  var ACCOUNT_RE = /^[A-Za-z0-9 ._-]{1,40}$/;
   var CHECKED_VALUES = { yes: true, y: true, true: true, '1': true };
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
@@ -196,6 +201,9 @@
       var cc = String(r.cost_basis_checked || '').trim().toLowerCase();
       row.cost_basis_checked = row.type === 'STOCK' && CHECKED_VALUES[cc] === true;                   // blank = not checked
       if (cc && CHECKED_VALUES[cc] !== true) bad.push('cost_basis_checked');
+      var acct = String(r.account || '').trim().replace(/\s+/g, ' ');
+      row.account = acct || null;                                                                    // blank = the one default account
+      if (acct && !ACCOUNT_RE.test(acct)) bad.push('account');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
       if (row.type === 'MF' && mk && !MF_KINDS[mk]) bad.push('mf_kind');
       if (row.type !== 'STOCK' && row.type !== 'MF') bad.push('type');
@@ -920,8 +928,9 @@
   // G072: the TRIM of one instrument held in several lots (rows). The quantity comes from the SUMMED weight and the
   // summed share count (trimQuantity, D22d / D125: back to trim_to_weight_pct), and is taken from the lots oldest-first
   // (FIFO, so the tax view matches the broker's): one ticket with one line per lot. lots: [{ index, quantity, buy_date }].
-  // A lot with no valid quantity or buy date -> fail closed (no ticket quantity). holdings.csv has no demat column,
-  // so every lot is taken as held in one demat: one sell of one ISIN in one demat on one day = ONE DP charge.
+  // A lot with no valid quantity or buy date -> fail closed (no ticket quantity). Lots without an account (the optional
+  // holdings.csv column, RN-6) are taken as held in one demat: one sell of one ISIN in one demat on one day = ONE DP
+  // charge; lots in two demats = two sells = two DP charges.
   function trimLots(lots, weightPct, trimToPct) {
     lots = Array.isArray(lots) ? lots : [];
     if (!lots.length) return { ok: false, reason: 'NO_LOTS', quantity: null, lines: [] };
@@ -931,15 +940,19 @@
     var qty = trimQuantity(total, weightPct, trimToPct);
     var order = lots.map(function (l, k) { return { l: l, k: k }; }).sort(function (x, y) {
       return x.l.buy_date < y.l.buy_date ? -1 : x.l.buy_date > y.l.buy_date ? 1 : x.k - y.k; });
-    var left = qty, lines = [];
+    var left = qty, lines = [], accts = [];
     order.forEach(function (x) {
       if (left <= 0) return;
       var take = Math.min(left, num(x.l.quantity)); left -= take;
-      lines.push({ index: x.l.index, buy_date: x.l.buy_date, quantity: take });
+      var line = { index: x.l.index, buy_date: x.l.buy_date, quantity: take };
+      // RN-6 (G077): with the optional holdings.csv account column a lot names its demat; one sell per demat = one DP charge
+      if (x.l.account !== undefined) { line.account = x.l.account === '' ? null : x.l.account; if (accts.indexOf(line.account) < 0) accts.push(line.account); }
+      lines.push(line);
     });
-    return { ok: true, quantity: qty, total_quantity: total, lots: lots.length, lines: lines, dp_charges: qty > 0 ? 1 : 0,
-      text: qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date; }).join('; ') +
-        '. One sell order of one stock in one demat on one day: one DP charge.' : 'The trim is less than one share: no order.' };
+    var dps = qty > 0 ? Math.max(1, accts.length) : 0;
+    return { ok: true, quantity: qty, total_quantity: total, lots: lots.length, lines: lines, dp_charges: dps,
+      text: qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date + (l.account ? ' (' + l.account + ')' : ''); }).join('; ') +
+        (dps > 1 ? '. ' + dps + ' sell orders, one in each demat (FIFO is applied per demat): one DP charge each.' : '. One sell order of one stock in one demat on one day: one DP charge.') : 'The trim is less than one share: no order.' };
   }
 
   /* ---------- one yearly LTCG exemption, shared out once (audit WEB-13) ----------
@@ -954,6 +967,252 @@
       var take = Math.min(left, g); left -= take; return round2(take);
     });
     return { shares: shares, available: round2(start), used: round2(start - left), unused: round2(left) };
+  }
+
+  /* ---------- RN-6 (G077): tax features - per-demat FIFO lots, capital-gains set-off, Feb-Mar harvest preview, idle cash ----------
+   * Information only (AD8): estimates with their sources, never an order and not tax advice. Every rate comes in as data
+   * (latest.json tax_constants from engine/config/costs_tax.json); a missing or expired constant blocks the number it
+   * feeds (tcv -> null). The rules (each read on the Income Tax Department's own page of the Act, 18 Dec 2026):
+   *   FIFO per demat account: CBDT Circular 768 (24 Jun 1998) para 5(b) - 'FIFO method will be applied accountwise'.
+   *   Same-year set-off, Income-tax Act 2025 s.108(2): (a) a short-term capital loss against the gain on any other capital
+   *     asset; (b) a long-term capital loss only against the gain on another long-term capital asset.
+   *   Carried-forward losses, s.111: (1)(a) the same split in a later year; (2) at most eight tax years.
+   *   s.198(2)(a): long-term gains on listed equity / equity-oriented fund units taxed only above the yearly exemption
+   *     (ltcg_annual_exemption_inr), on what is left after the set-off.
+   *   s.90(7): a long-term equity lot bought before ltcg_grandfathering_acquired_before may have a higher cost (the
+   *     31 Jan 2018 value) - flagged, never computed here.
+   *   s.76: units of a specified mutual fund (a debt / liquid fund) bought on or after 1 Apr 2023 give short-term gains
+   *     taxed at the slab - such funds (holdings mf_kind debt / liquid) are left out of the equity set-off preview.
+   *   STT on redeeming equity-oriented fund units (s.98 of the Finance (No. 2) Act 2004, row 5) is not deductible from
+   *     the gain (s.48 proviso of the 1961 Act, see trading costs above).
+   * Set-off order used (taxpayer-favourable where the Act leaves the order open, stated on the page): each short-term
+   * loss first against short-term gains (taxed at the higher rate), each long-term loss against long-term gains, then
+   * what is left of the short-term loss against long-term gains; this year's losses before carried-forward ones. */
+  var HARVEST_NOTES = {
+    SAME_DAY_REBUY_NETTED: 'A sell and a buy of the same stock on the same day in the same demat are netted by the broker as an intraday trade: no delivery, so no loss or gain is booked. To book it, buy back on a later trading day (the price can move in between).',
+    FIFO_PER_DEMAT: 'Capital gains use FIFO per demat account (CBDT Circular 768, para 5(b)): a sale in one demat always takes that demat\'s oldest shares first; you cannot pick a lot.',
+    ESTIMATE_NOT_ADVICE: 'Estimates from your own files and the dated constants (Income-tax Act 2025 s.108, s.111, s.198); not tax advice. Check your broker\'s tax P&L and a CA before acting. The site never places an order.',
+    REALISED_NOT_ENTERED: 'Your profile has no gains or losses booked this financial year (tax.realised_this_fy), so none are assumed: the savings below are what the sales alone would change.'
+  };
+  function amt(x) { var n = num(x); return n === null || n < 0 ? 0 : n; }
+  function fyOf(today) {
+    var a = parseDate(today), y0 = a.m >= 4 ? a.y : a.y - 1;
+    return { start: fmtDate(y0, 4, 1), end: fmtDate(y0 + 1, 3, 31), label: 'FY ' + y0 + '-' + String(y0 + 1).slice(2) };
+  }
+  // The yearly capital-gains tax on listed equity / equity-fund gains after the set-off and the exemption.
+  // position {stcg, stcl, ltcg, ltcl} = this year's totals (amounts >= 0); carried {stcl, ltcl} = losses brought forward.
+  function gainsSetOff(position, carried, tc, opts) {
+    opts = opts || {};
+    var need = ['stcg_rate', 'ltcg_rate', 'ltcg_annual_exemption_inr', 'health_education_cess', 'surcharge_cap_on_these_gains'];
+    var c = {}, missing = [];
+    need.forEach(function (k) { c[k] = num(tcv(tc, k)); if (c[k] === null) missing.push(k); });
+    if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
+    var p = position || {}, cf = carried || {}, steps = [];
+    var st = amt(p.stcg), lt = amt(p.ltcg), stcl = amt(p.stcl), ltcl = amt(p.ltcl), cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
+    u = Math.min(stcl, st); st -= u; stcl -= u; steps.push('short-term loss ' + round2(u) + ' against short-term gains (s.108(2)(a))');
+    u = Math.min(ltcl, lt); lt -= u; ltcl -= u; steps.push('long-term loss ' + round2(u) + ' against long-term gains (s.108(2)(b))');
+    u = Math.min(stcl, lt); lt -= u; stcl -= u; steps.push('rest of the short-term loss ' + round2(u) + ' against long-term gains (s.108(2)(a))');
+    if (cst > 0 || clt > 0) {
+      u = Math.min(cst, st); st -= u; cst -= u; steps.push('carried-forward short-term loss ' + round2(u) + ' against short-term gains (s.111(1)(a))');
+      u = Math.min(clt, lt); lt -= u; clt -= u; steps.push('carried-forward long-term loss ' + round2(u) + ' against long-term gains (s.111(1)(a))');
+      u = Math.min(cst, lt); lt -= u; cst -= u; steps.push('rest of the carried-forward short-term loss ' + round2(u) + ' against long-term gains');
+    }
+    var exempt = Math.min(c.ltcg_annual_exemption_inr, lt), taxableLt = lt - exempt;
+    steps.push('exemption ' + round2(exempt) + ' on the long-term gains left (s.198(2)(a)); taxable ' + round2(taxableLt));
+    var sp = num(opts.surchargePct), flags = [];
+    if (sp === null) { sp = 0; flags.push('SURCHARGE_NOT_SET'); }
+    var s = Math.min(Math.max(0, sp) / 100, c.surcharge_cap_on_these_gains), k = (1 + s) * (1 + c.health_education_cess);
+    var tax = (st * c.stcg_rate + taxableLt * c.ltcg_rate) * k;
+    steps.push('tax (' + round2(st) + ' x ' + round4(c.stcg_rate * 100) + '% + ' + round2(taxableLt) + ' x ' + round4(c.ltcg_rate * 100) + '%) x ' + round4(1 + s) + ' x ' + round4(1 + c.health_education_cess) + ' = ' + round2(tax));
+    return { ok: true, net_stcg: round2(st), net_ltcg: round2(lt), exemption_used: round2(exempt), exemption_unused: round2(c.ltcg_annual_exemption_inr - exempt),
+      taxable_ltcg: round2(taxableLt), tax: round2(tax), tax_raw: tax, carry_forward: { stcl: round2(stcl + cst), ltcl: round2(ltcl + clt) },
+      surcharge_applied_pct: round2(s * 100), factor: k, rates: c, steps: steps, flags: flags };
+  }
+  // Lots grouped per demat account and instrument, oldest first (FIFO), each with its tax term and gain at `prices`.
+  // rows: parsed holdings rows (quantity / avg_cost as used on the page); prices: { id: close or NAV }.
+  function taxLots(rows, prices, today, tc) {
+    var ltm = num(tcv(tc, 'long_term_if_held_more_than_months')), cut = tcv(tc, 'ltcg_grandfathering_acquired_before');
+    var cutOk = isDate(cut), groups = [], byKey = {}, notes = [];
+    if (!cutOk) notes.push('GRANDFATHERING_DATE_NOT_LOADED');
+    (rows || []).forEach(function (r, i) {
+      if (!r || (r.type !== 'STOCK' && r.type !== 'MF') || !r.id) return;
+      var acct = r.account === undefined || r.account === '' ? null : r.account;
+      var key = String(acct) + '|' + r.type + '|' + r.id, g = byKey[key];
+      if (!g) {
+        g = byKey[key] = { key: key, account: acct, type: r.type, id: r.id, name: r.name || '', slab_fund: isSlabFund(r), lots: [], fifo_ok: true, priced: true };
+        groups.push(g);
+      }
+      var q = num(r.quantity), c = num(r.avg_cost), lot = { line: r.line !== undefined ? r.line : i + 1, quantity: q, avg_cost: c, buy_date: isDate(r.buy_date) ? r.buy_date : null, flags: [] };
+      if (q === null || q <= 0 || c === null || c <= 0 || !lot.buy_date) { g.fifo_ok = false; lot.flags.push('LOT_INVALID'); }
+      lot.cost = q !== null && c !== null ? round2(q * c) : null;
+      var t = g.slab_fund ? { term: null, reason: 'SLAB_FUND' } : taxTerm(lot.buy_date, today, ltm);
+      lot.term = t.term; if (t.reason) lot.term_reason = t.reason;
+      if (t.long_term_from) { lot.long_term_from = t.long_term_from; lot.days_to_long_term = t.days_to_long_term; }
+      if (cutOk && lot.buy_date && lot.buy_date < cut && !g.slab_fund) lot.flags.push('GRANDFATHERED_COST_NOT_APPLIED');
+      g.lots.push(lot);
+    });
+    groups.forEach(function (g) {
+      g.lots = g.lots.map(function (l, k) { return { l: l, k: k }; }).sort(function (a, b) {
+        var x = a.l.buy_date || '9999', y = b.l.buy_date || '9999'; return x < y ? -1 : x > y ? 1 : a.k - b.k; }).map(function (x) { return x.l; });
+      var p = num(prices && prices[g.id]);
+      g.price = p !== null && p > 0 ? p : null; g.priced = g.price !== null;
+      var qty = 0, cost = 0, value = 0, okNums = true;
+      g.lots.forEach(function (l) {
+        if (l.quantity === null || l.cost === null) { okNums = false; return; }
+        qty += l.quantity; cost += l.cost;
+        l.value = g.priced ? round2(l.quantity * g.price) : null; l.gain = g.priced ? round2(l.value - l.cost) : null;
+        if (g.priced) value += l.quantity * g.price;
+      });
+      g.quantity = okNums ? round4(qty) : null; g.cost = okNums ? round2(cost) : null;
+      g.value = okNums && g.priced ? round2(value) : null; g.gain = g.value !== null ? round2(g.value - g.cost) : null;
+    });
+    return { ok: true, groups: groups, notes: notes, long_term_months: ltm, today: today };
+  }
+  // Which lots a sale of `quantity` from ONE demat takes (FIFO inside that demat only), with the gain per lot.
+  function fifoSale(group, quantity) {
+    var q = num(quantity);
+    if (!group || !group.lots) return { ok: false, reason: 'NO_HOLDING' };
+    if (!group.fifo_ok) return { ok: false, reason: 'LOT_INVALID' };
+    if (q === null || q <= 0) return { ok: false, reason: 'QUANTITY_INVALID' };
+    if (q > num(group.quantity) + 1e-9) return { ok: false, reason: 'QUANTITY_ABOVE_DEMAT_HOLDING' };
+    var left = q, lines = [], st = 0, lt = 0, unknown = false;
+    group.lots.forEach(function (l) {
+      if (left <= 1e-9) return;
+      var take = Math.min(left, l.quantity); left -= take;
+      var gain = group.priced ? round2(take * (group.price - l.avg_cost)) : null;
+      lines.push({ line: l.line, buy_date: l.buy_date, quantity: round4(take), term: l.term, avg_cost: l.avg_cost, cost: round2(take * l.avg_cost),
+        value: group.priced ? round2(take * group.price) : null, gain: gain, flags: l.flags.slice() });
+      if (gain === null || !l.term) unknown = true;
+      else if (l.term === 'LONG_TERM') lt += gain; else st += gain;
+    });
+    return { ok: true, account: group.account, id: group.id, quantity: round4(q), lines: lines, st_gain: unknown ? null : round2(st), lt_gain: unknown ? null : round2(lt), dp_charges: 1,
+      text: 'Selling ' + round4(q) + ' ' + group.id + (group.account ? ' from the ' + group.account + ' demat' : '') + ' takes, oldest first (FIFO in this demat): ' +
+        lines.map(function (l) { return l.quantity + ' of ' + l.buy_date + ' (' + (l.term === 'LONG_TERM' ? 'long-term' : l.term === 'SHORT_TERM' ? 'short-term' : 'term not known') + ')'; }).join('; ') +
+        '. One sell of one stock in one demat on one day: one DP charge.' };
+  }
+  function addPos(a, b) { var o = {}; ['stcg', 'stcl', 'ltcg', 'ltcl'].forEach(function (k) { o[k] = amt(a && a[k]) + amt(b && b[k]); }); return o; }
+  // Feb-Mar harvest preview. lotsDoc = taxLots(...); opts { realised {stcg, ltcg, stcl, ltcl} | null, carried {stcl, ltcl} | null,
+  // surchargePct, includeCosts (default true: NSE delivery charges on stocks, from tc) }.
+  function harvestPreview(lotsDoc, tc, today, opts) {
+    opts = opts || {};
+    if (!lotsDoc || !lotsDoc.groups) return { ok: false, reason: 'NO_LOTS' };
+    if (!isDate(today)) return { ok: false, reason: 'DATE_INVALID' };
+    var realised = opts.realised || null, carried = opts.carried || null, flags = [], excluded = [];
+    var base = gainsSetOff(realised || {}, carried, tc, { surchargePct: opts.surchargePct });
+    if (!base.ok) return { ok: false, reason: base.reason, missing: base.missing };
+    if (!realised) flags.push('REALISED_NOT_ENTERED');
+    flags = flags.concat(base.flags, ['FIFO_PER_DEMAT', 'SAME_DAY_REBUY_NETTED', 'ESTIMATE_NOT_ADVICE']);
+    var fy = fyOf(today), mo = parseDate(today).m, win = mo === 2 || mo === 3 ? 'OPEN' : 'PREVIEW';
+    var withCosts = opts.includeCosts !== false, losses = [], fill = [], allLoss = {};
+    lotsDoc.groups.forEach(function (g) {
+      if (g.slab_fund) { excluded.push({ id: g.id, account: g.account, reason: 'SLAB_FUND', text: 'debt / liquid fund: taxed at your slab (s.76), not in the equity set-off' }); return; }
+      if (!g.priced) { excluded.push({ id: g.id, account: g.account, reason: 'NO_PRICE', text: 'no usable price in the data' }); return; }
+      if (!g.fifo_ok) { excluded.push({ id: g.id, account: g.account, reason: 'LOT_INVALID', text: 'a lot without a valid quantity, cost or buy date: the FIFO order in this demat is not known' }); return; }
+      if (g.lots.some(function (l) { return !l.term; })) { excluded.push({ id: g.id, account: g.account, reason: 'TERM_NOT_KNOWN', text: 'tax term not known (long-term rule not in the data)' }); return; }
+      var sale = fifoSale(g, g.quantity), cflags = [], sellCost = null, buyCost = null, ded = 0;
+      if (g.type === 'STOCK' && withCosts) {
+        var sc = tradeCost('sell', g.value, tc, { includeSlippage: false }), bc = tradeCost('buy', g.value, tc, { includeSlippage: false });
+        if (sc.ok && bc.ok) { sellCost = sc.total_inr; buyCost = bc.total_inr; ded = sc.tax_deductible_inr; }
+        else cflags.push('COSTS_NOT_AVAILABLE');
+      } else if (g.type === 'MF') cflags.push('FUND_COSTS_NOT_INCLUDED');
+      // the deductible sell charges are shared over the lots by value; each lot is short- or long-term on its own
+      var pos = { stcg: 0, stcl: 0, ltcg: 0, ltcl: 0 }, gf = false, realisedNet = 0;
+      sale.lines.forEach(function (l) {
+        var gn = l.gain - (g.value > 0 ? ded * l.value / g.value : 0);
+        realisedNet += gn;
+        if (l.term === 'LONG_TERM') { if (gn >= 0) pos.ltcg += gn; else pos.ltcl -= gn; } else { if (gn >= 0) pos.stcg += gn; else pos.stcl -= gn; }
+        if (l.flags.indexOf('GRANDFATHERED_COST_NOT_APPLIED') >= 0) gf = true;
+      });
+      if (gf) cflags.push('GRANDFATHERED_COST_NOT_APPLIED');
+      var rt = sellCost !== null ? round2(sellCost + buyCost) : null;
+      if (realisedNet < 0) {
+        var after = gainsSetOff(addPos(realised, pos), carried, tc, { surchargePct: opts.surchargePct });
+        var saved = round2(base.tax_raw - after.tax_raw), cfAdd = round2((after.carry_forward.stcl + after.carry_forward.ltcl) - (base.carry_forward.stcl + base.carry_forward.ltcl));
+        if (saved <= 0.005 && cfAdd <= 0.005) cflags.push('NO_SAVING_GAINS_ALREADY_EXEMPT');
+        else if (cfAdd > 0.005) cflags.push('LOSS_CARRIED_FORWARD');
+        allLoss = addPos(allLoss, pos);
+        losses.push({ id: g.id, account: g.account, type: g.type, quantity: g.quantity, value: g.value, realised: round2(realisedNet), st_part: round2(pos.stcg - pos.stcl), lt_part: round2(pos.ltcg - pos.ltcl),
+          tax_saved: saved, carry_forward_added: cfAdd, sell_cost: sellCost, round_trip_cost: rt, net_after_costs: rt === null ? null : round2(saved - rt), flags: cflags, sale: sale,
+          text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + (pos.stcl > 0 ? 'short-term ' : '') + (pos.ltcl > 0 ? 'long-term ' : '') + 'loss); tax this year down by about ' + saved +
+            (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + '.' });
+      } else if (base.exemption_unused > 0.005 && realisedNet > 0) {
+        // fill the unused exemption: the oldest lots of this demat while they are long-term (FIFO), on this holding alone
+        var left = base.exemption_unused, qty = 0, gain = 0;
+        for (var i = 0; i < g.lots.length; i++) {
+          var l = g.lots[i]; if (l.term !== 'LONG_TERM') break;
+          var per = g.price - l.avg_cost;
+          if (l.quantity * per <= left + 1e-9) { qty += l.quantity; gain += l.quantity * per; left -= l.quantity * per; continue; }
+          var part = per > 0 ? Math.floor(left / per) : 0; qty += part; gain += part * per; left -= part * per; break;
+        }
+        if (qty > 0 && gain > 0.005) {
+          var k = base.factor, ltr = base.rates.ltcg_rate;
+          var rtf = null;
+          if (g.type === 'STOCK' && withCosts) { var s2 = tradeCost('sell', qty * g.price, tc, { includeSlippage: false }), b2 = tradeCost('buy', qty * g.price, tc, { includeSlippage: false }); if (s2.ok && b2.ok) rtf = round2(s2.total_inr + b2.total_inr); }
+          fill.push({ id: g.id, account: g.account, type: g.type, quantity: round4(qty), gain: round2(gain), future_tax_avoided: round2(gain * ltr * k), round_trip_cost: rtf, flags: cflags,
+            text: 'Sell ' + round4(qty) + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ' (oldest long-term lots) and buy back on a later day: books ' + round2(gain) + ' of long-term gain inside the unused exemption and raises your cost, so about ' +
+              round2(gain * ltr * k) + ' less tax on a later sale (on this holding alone; the exemption is one per year).' });
+        }
+      }
+    });
+    losses.sort(function (a, b) { return b.tax_saved - a.tax_saved; });
+    var all = null;
+    if (losses.length) { var af = gainsSetOff(addPos(realised, allLoss), carried, tc, { surchargePct: opts.surchargePct }); all = { tax_saved: round2(base.tax_raw - af.tax_raw), carry_forward: af.carry_forward }; }
+    var notes = flags.filter(function (f) { return HARVEST_NOTES[f]; }).map(function (f) { return HARVEST_NOTES[f]; });
+    return { ok: true, real_trading_authorized: false, fy: fy.label, fy_start: fy.start, fy_end: fy.end, days_to_fy_end: daysBetween(today, fy.end), window: win,
+      base: base, losses: losses, all_losses: all, fill: fill, excluded: excluded, flags: flags, notes: notes, lot_notes: lotsDoc.notes || [] };
+  }
+  // Idle cash: FD vs liquid fund vs arbitrage fund, post-tax for an amount and a horizon in days. rates = the profile's
+  // rates {FD, LIQUID, ARBITRAGE}: value (% a year, with source and asof), optional exit_load_pct and
+  // exit_load_within_days (from the fund's scheme document). opts { today, slabRatePct, surchargePct, ltcgExemptionRemaining }.
+  function idleCashCompare(amount, days, rates, tc, opts) {
+    opts = opts || {}; rates = rates || {};
+    var a = num(amount), d = num(days);
+    if (a === null || a <= 0) return { ok: false, reason: 'AMOUNT_INVALID' };
+    if (d === null || d < 1 || Math.floor(d) !== d) return { ok: false, reason: 'DAYS_INVALID' };
+    if (!isDate(opts.today)) return { ok: false, reason: 'DATE_INVALID' };
+    var cess = num(tcv(tc, 'health_education_cess')), slab = num(opts.slabRatePct), sp = num(opts.surchargePct), flags = [];
+    if (sp === null) { sp = 0; flags.push('SURCHARGE_NOT_SET'); }
+    var t = d / 365, rows = [];
+    ['FD', 'LIQUID', 'ARBITRAGE'].forEach(function (p) {
+      var r = rates[p], pre = rateOf(r), row = { product: p };
+      if (pre === null) { rows.push(Object.assign(row, { ok: false, reason: 'RATE_MISSING' })); return; }
+      if (cess === null) { rows.push(Object.assign(row, { ok: false, reason: 'CESS_MISSING' })); return; }
+      var growth = a * (Math.pow(1 + pre / 100, t) - 1), load = 0, el = num(r.exit_load_pct), ew = num(r.exit_load_within_days);
+      if (p !== 'FD') {
+        if (el === null) flags.push('EXIT_LOAD_NOT_SET:' + p);
+        else if (ew === null || d <= ew) load = (a + growth) * el / 100;
+      }
+      var gain, stt = 0, tax, math, term = null;
+      if (p === 'FD' || p === 'LIQUID') {
+        if (slab === null) { rows.push(Object.assign(row, { ok: false, reason: 'SLAB_MISSING' })); return; }
+        gain = growth - load;
+        var k = slab / 100 * (1 + sp / 100) * (1 + cess);
+        tax = Math.max(0, gain) * k;
+        math = (p === 'FD' ? 'interest ' : 'gain ') + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; tax at your slab ' + slab + '% x ' + round4(1 + sp / 100) + ' x ' + round4(1 + cess) +
+          (p === 'LIQUID' ? ' (specified mutual fund, s.76: short-term at the slab whatever the period)' : ' (interest at the slab)') + ' = ' + round2(tax);
+      } else {
+        var sttRate = num(tcv(tc, 'stt_equity_fund_redemption_rate')), cap = num(tcv(tc, 'surcharge_cap_on_these_gains')), ltm = num(tcv(tc, 'long_term_if_held_more_than_months'));
+        if (sttRate === null) { rows.push(Object.assign(row, { ok: false, reason: 'STT_RATE_MISSING' })); return; }
+        if (cap === null || ltm === null) { rows.push(Object.assign(row, { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE' })); return; }
+        var tt = taxTerm(opts.today, addDays(opts.today, d), ltm); term = tt.term;
+        var rate = num(tcv(tc, term === 'LONG_TERM' ? 'ltcg_rate' : 'stcg_rate'));
+        if (rate === null) { rows.push(Object.assign(row, { ok: false, reason: term === 'LONG_TERM' ? 'LTCG_RATE_MISSING' : 'STCG_RATE_MISSING' })); return; }
+        var red = a + growth - load; stt = red * sttRate; gain = red - a;
+        var ex = 0;
+        if (term === 'LONG_TERM') { var exl = num(opts.ltcgExemptionRemaining); if (exl === null) flags.push('LTCG_EXEMPTION_NOT_SET'); ex = Math.min(Math.max(0, gain), Math.max(0, exl || 0)); }
+        var s = Math.min(sp / 100, cap);
+        tax = Math.max(0, gain - ex) * rate * (1 + s) * (1 + cess);
+        math = 'gain ' + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; STT on redemption ' + round2(stt) + ' (not deductible); ' + (term === 'LONG_TERM' ? 'long-term' : 'short-term') +
+          ' (equity-oriented fund) ' + round4(rate * 100) + '% x ' + round4(1 + s) + ' x ' + round4(1 + cess) + ' on ' + round2(Math.max(0, gain - ex)) + (ex ? ' after exemption ' + round2(ex) : '') + ' = ' + round2(tax);
+      }
+      var net = gain - stt - tax;
+      rows.push(Object.assign(row, { ok: true, pre_tax_pct: pre, source: r.source, asof: r.asof, gross_gain: round2(growth), exit_load: round2(load), stt: round2(stt), tax: round2(tax), net_gain: round2(net),
+        post_tax_pct: round2((Math.pow(1 + net / a, 1 / t) - 1) * 100), term: term, math: math + '; net ' + round2(net) }));
+    });
+    var okRows = rows.filter(function (r) { return r.ok; }), best = null;
+    okRows.forEach(function (r) { if (!best || r.net_gain > best.net_gain) best = r; });
+    return { ok: true, amount: a, days: d, rows: rows, best: best ? best.product : null, flags: flags.filter(function (x, i, arr) { return arr.indexOf(x) === i; }),
+      note: 'Estimates: the rates are yours (each with its source and date); fund returns are expected, never guaranteed. Not tax advice; information only.' };
   }
 
   /* ---------- is the file fresh? (D26; audit 9 Dec 2026, WEB-02) ----------
@@ -2336,7 +2595,7 @@
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
-    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
+    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

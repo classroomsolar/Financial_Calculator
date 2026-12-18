@@ -133,7 +133,7 @@
             <div class="eyebrow">Private · read in this browser tab only</div>
             <h1 id="h-portfolio"><span data-term="portfolio_page">My Portfolio</span></h1>
             <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
-            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts).</p>
+            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat).</p>
           </div>
         </div>
         <div class="card">
@@ -173,6 +173,11 @@
           <div class="kpis" id="goalKpis"></div>
           <div id="goalTable"></div>
         </div>
+        <div class="card flat" id="taxLotsCard">
+          <div class="section-title pad"><h2><span data-term="harvest_preview">Tax lots per demat and Feb-Mar harvest preview</span></h2><span class="badge private">PRIVATE</span></div>
+          <p class="sub pad">Estimates from your own files and the dated tax constants - information only, never an order and not tax advice. Optional profile fields: <code>tax.realised_this_fy</code> (<code>stcg</code>, <code>ltcg</code>, <code>stcl</code>, <code>ltcl</code> booked this FY, from your broker's tax P&amp;L), <code>tax.carried_forward</code> (<code>stcl</code>, <code>ltcl</code>) and <code>tax.surchargePct</code>.</p>
+          <div id="taxLotsOut"></div>
+        </div>
         <p class="footnote" id="pfTaxNote"></p>
       </section>
 
@@ -209,6 +214,15 @@
             <div class="section-title"><h2><span data-term="post_tax_yield">Tax inputs used</span></h2></div>
             <div id="taxOut"></div>
           </div>
+        </div>
+        <div class="card flat" id="idleCashCard">
+          <div class="section-title pad"><h2><span data-term="idle_cash_compare">Idle cash: FD vs liquid fund vs arbitrage fund, after tax</span></h2></div>
+          <p class="sub pad">Your rates from the profile (each with its source and date), your slab, and the dated tax constants. Optional per fund: <code>rates.LIQUID.exit_load_pct</code> / <code>exit_load_within_days</code> (same for <code>ARBITRAGE</code>) from the scheme document. Estimates only.</p>
+          <div class="formgrid pad">
+            <label class="field"><span data-term="idle_cash_compare">Amount (Rs)</span><input class="input" id="idleAmount" type="number" min="1" step="1" inputmode="decimal"></label>
+            <label class="field"><span data-term="idle_cash_compare">Days you can leave it</span><input class="input" id="idleDays" type="number" min="1" step="1" inputmode="numeric"></label>
+          </div>
+          <div id="idleCashOut" aria-live="polite"></div>
         </div>
         <div class="card flat" id="mfReviewCard">
           <div class="section-title pad"><h2><span data-term="mf_review">MF review</span></h2><span id="mfReviewBadge"></span><span class="badge private">PRIVATE</span></div>

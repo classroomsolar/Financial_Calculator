@@ -287,6 +287,17 @@
         "status": "SECONDARY",
         "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
         "note": "Raised by Finance (No.2) Act 2024; treated as Rs 1.25 lakh aggregate for FY 2024-25 onwards."
+      },
+      {
+        "value": 125000,
+        "effective_from": "2026-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-198-78",
+        "law": "Income-tax Act 2025, s.198(2)(a): tax at 12.5% on long-term capital gains 'exceeding Rs. 125000' (s.198(1): equity shares with STT paid on acquisition and transfer; units of an equity-oriented fund or business trust with STT paid on transfer).",
+        "read_on": "2026-12-18",
+        "note": "RN-6 (G077): the same value read from the new Act's own page on the Income Tax Department site; it replaces the SECONDARY 2024-04-01 entry from the day the Income-tax Act 2025 applies (1 Apr 2026). The exemption is applied to the long-term gains left after the loss set-off (s.108, s.111); the website's harvest preview uses it that way."
       }
     ],
     "health_education_cess": [
@@ -331,6 +342,30 @@
         "status": "SECONDARY",
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
         "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
+      },
+      {
+        "value": 8,
+        "effective_from": "2026-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-111-102",
+        "law": "Income-tax Act 2025, s.111(2): 'No loss shall be carried forward under this section for more than eight tax years'; s.111(1)(a): a carried-forward short-term capital loss is set off only against capital gains of a later year, a carried-forward long-term capital loss only against long-term capital gains. Same-year set-off: s.108(2)(a) a short-term capital loss against the gain on any other capital asset; s.108(2)(b) a long-term capital loss only against the gain on another long-term capital asset (https://www.incometaxindia.gov.in/w/section-108-103).",
+        "read_on": "2026-12-18",
+        "note": "RN-6 (G077): the same value read from the new Act's own pages; it replaces the SECONDARY 2000-04-01 entry from 1 Apr 2026. Carry-forward needs the return filed by its due date (the older note; not re-read here)."
+      }
+    ],
+    "ltcg_grandfathering_acquired_before": [
+      {
+        "value": "2018-02-01",
+        "effective_from": "2026-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-90-114",
+        "law": "Income-tax Act 2025, s.90(7): the cost of a long-term equity share or equity-oriented fund unit 'acquired before the 1st February, 2018, shall be higher of' its actual cost and the lower of (i) its fair market value and (ii) the sale value; s.90(8)(b)(i): for a listed asset the fair market value is its highest price on the stock exchange on 31 January 2018.",
+        "read_on": "2026-12-18",
+        "note": "RN-6 (G077): a date, not a rate. The website flags every lot bought before this date ('cost may be the 31 Jan 2018 value') and does NOT compute that value (no allowed source for 2018 exchange prices in the site): the lot's gain is shown on your own average cost."
       }
     ],
     "stt_deductible_in_capital_gains": [
@@ -414,6 +449,20 @@
         "status": "VERIFIED",
         "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
         "note": "Per bank per year. FD interest itself is taxed at slab rate."
+      }
+    ],
+    "stt_equity_fund_redemption_rate": [
+      {
+        "value": 1e-05,
+        "effective_from": "2026-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-98-55",
+        "law": "Securities Transaction Tax, s.98 of the Finance (No. 2) Act 2004 (as amended), rate table row 5: 'Sale of a unit of an equity oriented fund to the Mutual Fund' - 0.001 per cent - payable by the seller.",
+        "as_printed": "0.001 per cent (seller)",
+        "read_on": "2026-12-18",
+        "note": "RN-6 (G077): STT on redeeming units of an equity-oriented fund (e.g. an arbitrage fund) with the fund, used in the Planner's idle-cash comparison. The page shows the section with its later amendments but not the date this rate began, so effective_from is the start of the FY in which it was read (earlier history not checked). Liquid and other debt funds pay no STT on redemption (row 5 is for equity-oriented funds only)."
       }
     ]
   },

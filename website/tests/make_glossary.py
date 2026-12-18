@@ -2382,6 +2382,75 @@ t("sector_against_variants", "Sector-against variants (family 8)", "performance"
   "Illustration: ignore 12.1%, half 12.4%, skip 11.8% a year after costs over the same window -> no clear gain from treating falling sectors differently.",
   "Testing a rule in advance on history shows whether it would have helped before it touches real money.")
 
+# ---------------- RN-6 tax features (G077, PLAN-T; 18 Dec 2026) ----------------
+TX = "learn-tax"
+t("demat_account_column", "Demat account column (holdings.csv account)", "portfolio", TX,
+  "An optional column in holdings.csv: your own short label for the demat account each lot is in.",
+  "RN-6 (G077). Write a label you choose (e.g. Demat-1, Family main) - never the demat or client number. Letters, digits, space, dot, - and _ only, at most 40 characters; anything else makes the row an error (never guessed). Blank = the one default account. Capital gains use FIFO per demat account (CBDT Circular 768 of 24 Jun 1998, para 5(b): 'FIFO method will be applied accountwise'), so a sale in one demat takes that demat's oldest shares first; a sale of one stock in one demat on one day = one DP charge, a trim taken from two demats = two DP charges. The file stays in this browser tab.",
+  "Illustration: two lots of the same stock, one with account Demat-1 and one with account Demat-2 - the site keeps their FIFO apart.",
+  "Your broker and the tax rules count each demat separately; mixing them gives the wrong lot and the wrong gain.",
+  formula="No formula - rule: FIFO order and the DP charge are worked out per (account, instrument); blank account = one account")
+t("tax_lots_fifo", "Tax lots per demat (FIFO)", "portfolio", TX,
+  "Your holdings rows as tax lots: grouped by demat account and stock or fund, oldest first, each with its tax term and its gain at the latest close.",
+  "RN-6 (G077). Each holdings.csv row is a lot (quantity, average cost, buy date). Inside one demat the oldest lot is sold first (FIFO, CBDT Circular 768 para 5(b)); you cannot pick a lot. A lot is long-term only if sold after its buy date + {tax:long_term_if_held_more_than_months} calendar months. Gain = quantity x (close - average cost), before costs and tax; a stock uses the quantity and cost shown on the page (your cost convention). A lot without a valid quantity, cost or buy date leaves its demat's FIFO order unknown, so that holding is left out of the harvest preview. Debt and liquid funds are shown at the slab rate (Income-tax Act 2025 s.76) and are not part of the equity set-off.",
+  "Illustration: Demat-1 holds 50 shares of 2024 (long-term) then 30 of 2026 (short-term); selling 60 there takes the 50 old ones and 10 new ones.",
+  "The lot that is sold decides the gain and its tax rate.",
+  formula="gain = quantity x (close - avg cost); long-term if sale date > buy date + N months; FIFO inside each demat")
+t("grandfathered_cost", "Bought before 1 Feb 2018 (grandfathered cost)", "portfolio", TX,
+  "A long-term equity lot bought before the grandfathering date may have a higher cost for tax than what you paid.",
+  "Income-tax Act 2025 s.90(7): the cost of such a share or equity-fund unit is the higher of its actual cost and the lower of its fair market value (for a listed share, its highest price on the exchange on 31 Jan 2018, s.90(8)(b)(i)) and the sale value. The date comes from engine/config/costs_tax.json (ltcg_grandfathering_acquired_before, read on the Income Tax Department's page). The site only flags such lots: it has no allowed source for 2018 exchange prices, so the gain is shown on your own average cost (which can overstate the tax).",
+  "Illustration: a lot bought in June 2017 is marked 'cost may be the 31 Jan 2018 value'.",
+  "An old lot's real taxable gain can be smaller than the plain gain.",
+  formula="cost = max(actual cost, min(FMV on 31 Jan 2018, sale value)) - not computed here, flagged only")
+t("realised_this_fy", "Booked so far this FY", "portfolio", TX,
+  "The gains and losses you have already booked this financial year, as you enter them in your profile.",
+  "RN-6. Optional user_profile.json fields: tax.realised_this_fy {stcg, ltcg, stcl, ltcl} (rupees booked from 1 April, from your broker's tax P&L report), tax.carried_forward {stcl, ltcl} (losses from earlier years in your returns) and tax.surchargePct (your surcharge; not set = 0, said so). Not entered = none assumed, and the preview says so. They stay in this browser tab.",
+  "Illustration: stcg 30000, ltcg 140000, stcl 0, ltcl 0.",
+  "The value of booking a loss depends on what you have already booked.",
+  formula="No formula - rule: your own figures; blank = none assumed (REALISED_NOT_ENTERED)")
+t("loss_setoff_order", "Capital-loss set-off order", "portfolio", TX,
+  "How booked losses reduce booked gains before the tax is worked out.",
+  "Income-tax Act 2025 s.108(2): (a) a short-term capital loss can be set off against the gain on any other capital asset; (b) a long-term capital loss only against long-term gains. s.111: a loss carried forward keeps the same split, for at most {tax:loss_carry_forward_years} tax years (return filed in time). The site uses, where the Act leaves the order open, the order that costs least: short-term losses first against short-term gains (taxed at {tax:stcg_rate}), long-term losses against long-term gains, then the rest of the short-term loss against long-term gains; this year's losses before carried-forward ones. Then the yearly exemption ({tax:ltcg_annual_exemption_inr}) applies to the long-term gains left (s.198(2)(a)), and tax = (net short-term x {tax:stcg_rate} + taxable long-term x {tax:ltcg_rate}) x (1 + surcharge, capped at {tax:surcharge_cap_on_these_gains}) x (1 + {tax:health_education_cess}). A set-off is not optional: a loss always absorbs a gain of this year, even one that the exemption would have made tax-free.",
+  "Illustration: short-term loss 25,000 against short-term gains 10,000, the 15,000 left against long-term gains.",
+  "The same loss saves more against a short-term gain than against a long-term gain inside the exemption.",
+  formula="tax = (STCG - STCL used) x stcg_rate + max(0, LTCG - losses used - exemption) x ltcg_rate, x (1 + surcharge) x (1 + cess)")
+t("harvest_preview", "Feb-Mar harvest preview", "portfolio", TX,
+  "Before the financial year ends on 31 March: which losses you could book to cut this year's tax, and how much of the long-term exemption is still unused.",
+  "RN-6 (G077, register PLAN-T). Worked out in this tab from your holdings, your profile's booked figures and the dated constants. For each holding in each demat that is at a loss: sell all of it (FIFO in that demat), book the loss and see the tax this year fall (or the loss carried forward, s.111). With costs: NSE delivery sell and rebuy charges for a stock (one DP charge per demat; all charges but STT reduce the gain); fund costs are not included. Each line is on its own against what you have booked; 'all of them together' books every loss at once. The window is February-March; at other times it is a preview. Information only: estimates, not tax advice; the site never places an order.",
+  "Illustration: a short-term loss of 10,000 against booked short-term gains cuts the tax by about 2,080.",
+  "A loss booked before 31 March counts this year; one booked on 1 April counts next year.",
+  formula="saving = tax(booked) - tax(booked + this sale), both after the set-off and the exemption")
+t("unused_exemption_fill", "Unused exemption: gains you could book", "portfolio", TX,
+  "If part of this year's long-term exemption is still unused, selling some old shares and buying them back later books that gain tax-free and raises your cost.",
+  "RN-6. Unused = {tax:ltcg_annual_exemption_inr} minus the long-term gains left after the set-off of what you booked. For each holding on its own: its oldest lots in that demat while they are long-term (FIFO), as many shares as keep the gain inside what is unused. 'Later tax avoided' = that gain x {tax:ltcg_rate} x (1 + {tax:health_education_cess}): the tax a later sale would have paid on it. The exemption is one per year for all holdings together; sell and rebuy costs are shown for stocks. Buy back on a later trading day: a same-day sell and buy are netted (no delivery, nothing booked).",
+  "Illustration: Rs 1,05,000 unused; 100 old shares with a gain of 800 each book 80,000.",
+  "Using the exemption each year lowers the tax on a later sale.",
+  formula="shares = largest FIFO prefix of long-term lots with gain <= unused exemption; later tax avoided = gain x ltcg_rate x (1 + cess)")
+t("same_day_rebuy", "Same-day sell and rebuy", "portfolio", TX,
+  "Selling and buying back the same stock on the same day in the same demat books nothing.",
+  "The broker nets a sell and a buy of the same stock on the same day as an intraday trade: no shares are delivered, so no loss or gain is booked for tax. To book a loss or a gain, buy back on a later trading day (the price can move in between, and each side has its own charges).",
+  "Illustration: sell 100 on Monday and buy 100 on Tuesday - the loss is booked; both on Monday - nothing is booked.",
+  "A harvest done on one day does not work.",
+  formula="No formula - rule: sell and rebuy on different trading days")
+t("idle_cash_compare", "Idle cash: FD vs liquid fund vs arbitrage fund", "planner", "learn-planner",
+  "For an amount you can leave for some days: what an FD, a liquid fund and an arbitrage fund would leave you after tax, side by side.",
+  "RN-6 (G077). Gain = amount x ((1 + your rate) ^ (days / 365) - 1), with your rates (profile rates.FD / LIQUID / ARBITRAGE, each with its source and date). FD interest: taxed at your slab x (1 + surcharge, not capped) x (1 + {tax:health_education_cess}). Liquid fund: a specified mutual fund (Income-tax Act 2025 s.76) - short-term at your slab whatever the period, minus its exit load if you entered one. Arbitrage fund (equity-oriented): exit load if within its days; STT on redemption (engine/config/costs_tax.json stt_equity_fund_redemption_rate, s.98 row 5; not deductible); then short-term {tax:stcg_rate} or, if held more than {tax:long_term_if_held_more_than_months} months, long-term {tax:ltcg_rate} above the exemption you have left; surcharge capped at {tax:surcharge_cap_on_these_gains}; x (1 + cess). Post-tax % a year = (1 + net / amount) ^ (365 / days) - 1. A missing rate or constant leaves that row blank with the reason. Expected fund returns, never guaranteed; estimates, not tax advice.",
+  "Illustration: Rs 1,00,000 for 30 days at a 30% slab - each row shows its gain, exit load, STT, tax and net.",
+  "At a high slab the tax, not the headline rate, often decides which is better for a short stay.",
+  formula="net = gain - exit load - STT - tax; post-tax % = (1 + net / amount) ^ (365 / days) - 1")
+t("exit_load", "Exit load", "planner", "learn-planner",
+  "A fee some funds take if you redeem within a set number of days.",
+  "RN-6. Entered by you from the fund's scheme document: rates.LIQUID.exit_load_pct and exit_load_within_days (the same for ARBITRAGE). Applied as a % of the redemption value when the days you hold are at or below exit_load_within_days (day N counts as within). Not entered = not included, and the page says so.",
+  "Illustration: an exit load of a fraction of a per cent within 30 days.",
+  "For a stay of a few weeks the exit load can be larger than the tax difference.",
+  formula="exit load = (amount + gain) x exit_load_pct / 100 when days <= exit_load_within_days")
+t("stt_fund_redemption", "STT on fund redemption", "planner", "learn-planner",
+  "A small securities transaction tax paid when you redeem units of an equity-oriented fund (such as an arbitrage fund) with the fund.",
+  "Securities Transaction Tax, s.98 of the Finance (No. 2) Act 2004, rate table row 5 (sale of a unit of an equity-oriented fund to the Mutual Fund, paid by the seller): the rate is engine/config/costs_tax.json other_instruments.stt_equity_fund_redemption_rate, read on the Income Tax Department's page on 18 Dec 2026. It is not deductible from the gain. Liquid and other debt funds pay none. Until the engine copies this key into latest.json, the arbitrage row says 'STT rate not in this data file yet' and is not computed.",
+  "Illustration: on a redemption of Rs 1,07,000 the STT is about one rupee.",
+  "Every cost is counted, even a small one, so the comparison is exact.",
+  formula="STT = redemption value x stt_equity_fund_redemption_rate")
+
 
 # ---------------- G075 (D29; SW-3 tail, 17 Dec 2026): formula is required on every term ----------------
 # A real formula where one exists (it must match the code or rule it describes), else exactly
