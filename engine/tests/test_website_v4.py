@@ -439,7 +439,10 @@ def test_every_paper_status_has_plain_words_on_the_site():
 
 def test_vercel_builds_only_main():
     v = json.loads((SITE / "vercel.json").read_text(encoding="utf-8"))
-    assert v["git"]["deploymentEnabled"] == {"*": False, "main": True}
+    assert v["git"]["deploymentEnabled"] == {"*": False, "**": False, "main": True}
+    # 18 Dec 2026: minimatch '*' does not match '/', so every feat/... and docs/... push built a preview and used the
+    # free plan's ~100 deployments a day; '**' covers branch names with a slash; 'main' (true) still wins (Vercel docs:
+    # a branch matching several rules deploys when at least one is true)
 
 
 # Independent Python re-statement of the browser rules (AD4 second implementation).

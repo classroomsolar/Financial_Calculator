@@ -1669,6 +1669,16 @@
       });
     return out;
   }
+  // NR-3 (G022 rest): a held symbol OUTSIDE the store whose NSE series is BE / BZ (trade-for-trade, surveillance)
+  // in latest.json surveillance_series (from the NF-3 symbol master): a WATCH note, never a sale. A stock inside the
+  // store has the row flag SURVEILLANCE_SERIES instead, so it is never on this list.
+  function surveillancePositionAlerts(symbol, list) {
+    if (!Array.isArray(list) || typeof symbol !== 'string' || !symbol) return [];
+    var r = list.filter(function (x) { return x && x.symbol === symbol && SURVEILLANCE_SERIES[x.series]; })[0];
+    if (!r) return [];
+    return [{ code: 'SURVEILLANCE_SERIES_OUTSIDE', rule: 'G022', severity: 'WATCH',
+      text: 'NSE lists this stock in series ' + r.series + ' (trade-for-trade, a surveillance measure; NSE equity list, symbol master). A watch note, never a sale by itself: check the NSE surveillance page before adding.' }];
+  }
   // Negative news on a held symbol: a WATCH note, never a sale by itself.
   function newsPositionAlerts(symbol, stockNews) {
     var r = stockNews && stockNews.symbols && stockNews.symbols[symbol];
@@ -2728,7 +2738,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,

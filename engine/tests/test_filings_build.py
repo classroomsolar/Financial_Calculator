@@ -546,6 +546,32 @@ def test_events_are_kept_across_fetches(remote):
     assert [(r["events"], r["events_skipped"]) for r in recs] == [(1, 0), (1, 0)]
 
 
+def test_proof_record_keeps_the_masked_shape_of_each_board_meetings_item(remote):
+    # NR-3 (G175): every fetch records the masked shape of the Board Meetings descriptions it read (date-like tokens
+    # as 9 / A / a, the one word before each, the rule's verdict) - never any other text of NSE's description
+    rem, clone = remote
+    b = bodies((AUD,))
+    b[URL["Board Meetings"]] = rss(BM_RESULTS, BM_LETTER)
+    assert run_slot(clone, "evening", EVENING, b)[0] == 0
+    rec = json.loads(show(rem, "runner/proof.log").splitlines()[-1])
+    assert sorted((s["verdict"], tuple((t["before"], t["shape"], t["tied"]) for t in s["tokens"]))
+                  for s in rec["board_shapes"]) == [
+        ("DATE_NOT_TIED_TO_MEETING", (("dated", "99-Aaa-9999", False),)),
+        ("PARSED", (("on", "99-Aaa-9999", True), ("ended", "99-Aaa-9999", False)))]
+    blob = json.dumps(rec["board_shapes"])
+    for word in ("Synthbeta", "informed", "Regulation", "Dec", "2026", "consider"):
+        assert word not in blob, word
+
+
+def test_real_board_meetings_shape_of_17_dec_2026_parses():
+    # NR-3 (G175): the runner's first real Board Meetings items (evening fetch of Thu 17 Dec 2026, file for Fri 18 Dec,
+    # branch filings-facts runner/): 1 of 4 parsed (PARKHOSPS, date words '22-Dec-2026' = shape 99-Aaa-9999, tied to
+    # the meeting), the other 3 skipped as UNRESOLVED (the company name, not the date rule). Fixture from that shape:
+    # a DD-Mon-YYYY date right after the meeting words parses, as the live item did.
+    day, why, words = fb.meeting_date("Board Meeting to be held on 22-Dec-2026", dt.date(2026, 12, 17))
+    assert (day, why, fb._token_shape(words)) == ("2026-12-22", None, "99-Aaa-9999")
+
+
 def test_check_events_refuses_bad_rows():
     raw = raw_board(BM_RESULTS)
     doc, _ = fb.build(raw, "2026-12-17", resolve=resolve, names=NAMES, now=EVENING)

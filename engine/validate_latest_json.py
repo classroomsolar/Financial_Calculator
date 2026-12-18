@@ -322,6 +322,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_sw2(doc)
     errors += _check_month_end(doc)
     errors += check_mf_review(doc)
+    errors += _check_surveillance_series(doc)
     codes =[p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -344,6 +345,25 @@ def validate_2_1(doc) -> list[str]:
 
 
 UNRESOLVED_FLAGS_MAX = 40
+
+
+def _check_surveillance_series(doc) -> list[str]:
+    """NR-3 (G022 rest): the optional surveillance_series list (the contract checks each row's shape): sorted by
+    symbol, one row per symbol, and never a symbol inside the store (a watchlist row carries SURVEILLANCE_SERIES)."""
+    ss = doc.get("surveillance_series")
+    if ss is None or not isinstance(ss, list):
+        return []
+    errors = []
+    syms = [r.get("symbol") for r in ss if isinstance(r, dict)]
+    if len(set(syms)) != len(syms):
+        errors.append("FAIL surveillance_series: a symbol is listed more than once")
+    if [str(x) for x in syms] != sorted(str(x) for x in syms):
+        errors.append("FAIL surveillance_series must be sorted by symbol")
+    store = {w.get("symbol") for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    inside = sorted(str(x) for x in set(syms) & store)
+    if inside:
+        errors.append(f"FAIL surveillance_series lists symbols inside the store (watchlist rows): {inside[:5]}")
+    return errors
 
 
 def _norm(s) -> str:
