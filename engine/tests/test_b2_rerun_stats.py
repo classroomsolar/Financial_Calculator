@@ -619,3 +619,71 @@ def test_same_run_with_and_without_its_series_counts_once():
     rep["studies"]["verdict_config"]["robustness"].append({"label": "dup", "post_tax": {"cagr": v["cagr"],
                                                                                           "sharpe": v["sharpe"]}})
     assert be.trial_inventory(rep)["runs_in_this_report"] == 3
+
+
+# ------------------------------------------------------------------ G129 (OH-5): benchmarks.dir repo-relative
+def test_benchmarks_dir_written_repo_relative_from_an_absolute_path_g129(tmp_path):
+    """SYNTHETIC store. A hand run given an ABSOLUTE --benchmarks path inside the repo still writes the repo-relative
+    `engine/config/benchmarks` into the stats file (no runner or sandbox path, PLAN-6); a path outside the repo is
+    refused before anything is written."""
+    import shutil
+    import backtest_fixtures as bf
+    from algo import algo_backtest as ab
+    repo = Path(__file__).resolve().parents[2]
+    info = bf.write_store(tmp_path / "s", n_syms=8, n_sessions=300, seed=5)
+    syms = info["symbols"]
+    sectors = {s: bf.SECTORS[i % len(bf.SECTORS)] for i, s in enumerate(syms)}
+    out = tmp_path / "stats.json"
+    absolute = (repo / "engine" / "config" / "benchmarks").resolve()
+    assert absolute.is_absolute()
+    doc = ab.run(tmp_path / "s", out_path=out, bench_dir=str(absolute), fixed_universe=syms, sectors=sectors,
+                 warmup=260, run_date="2026-12-18", placebos=0)
+    assert doc["benchmarks"]["dir"] == "engine/config/benchmarks"
+    assert json.loads(out.read_text(encoding="utf-8"))["benchmarks"]["dir"] == "engine/config/benchmarks"
+    assert ab.repo_relative(repo / "engine" / "config" / ".." / "config" / "benchmarks") == "engine/config/benchmarks"
+    outside = tmp_path / "bm"
+    shutil.copytree(absolute, outside)
+    out2 = tmp_path / "stats2.json"
+    with pytest.raises(ValueError, match="outside the repository"):
+        ab.run(tmp_path / "s", out_path=out2, bench_dir=str(outside), fixed_universe=syms, sectors=sectors,
+               warmup=260, run_date="2026-12-18", placebos=0)
+    assert not out2.exists()
+
+
+# ------------------------------------------------------------------ G067 (OH-5): the algo runs in the model inventory
+def _algo_stats_doc():
+    """SYNTHETIC algo_stats.json (OH-5 shape): 2 BUY strategies x 2 fill variants with monthly post-tax series and
+    1 EXIT strategy (an event study: no return series)."""
+    import math as _m
+    s = {}
+    for j, sid in enumerate(("buy_a", "buy_b")):
+        rec = {"side": "BUY"}
+        for v, var in enumerate(("next_open", "vwap")):
+            c = _curve("2021-01-28", 60, lambda i, j=j, v=v: 0.009 * _m.sin(i * 0.7 + j + v) + 0.001 * (j + 1))
+            rec[var] = {"monthly_return_post_tax": be.monthly_returns(c)}
+        s[sid] = rec
+    s["exit_c"] = {"side": "EXIT", "next_open": {"events": 70}, "vwap": {"events": 70}}
+    return {"run_date": "2026-12-19", "stats_hash": "ab" * 32, "strategies": s}
+
+
+def test_trials_count_every_algo_run_of_the_stats_file_g067():
+    rep = _series_report([1, 2, 3])
+    flat = be.trial_inventory(rep)
+    t = be.trial_inventory(rep, algo_stats=_algo_stats_doc())
+    assert flat["n_trials"] == 4 + 111 + 17 and flat["n_trials_algo"] == 17           # default: the flat row
+    assert t["n_trials"] == 4 + 111 + 6 and t["n_trials_algo"] == 6                    # 3 strategies x 2 variants
+    row = next(e for e in t["earlier"] if e["id"] == "algo_strategies_w5")
+    assert row["runs"] == 2 and row["runs_with_series"] == 4 and "2026-12-19" in row["note"]
+    assert t["runs_in_variance"] == flat["runs_in_variance"] + 4                       # the 4 BUY series join it
+    assert t["var_trial_sharpe_per_month"] != flat["var_trial_sharpe_per_month"]
+    assert t["runs_from_history"] == 0 and t["runs_in_this_report"] == 4
+    # a stats file without the series (written before OH-5) keeps the flat row, said in the note
+    old = {"run_date": "2026-12-12", "strategies": {"x": {"side": "BUY", "next_open": {}, "vwap": {}}}}
+    t2 = be.trial_inventory(rep, algo_stats=old)
+    assert t2["n_trials"] == flat["n_trials"] and "no monthly series" in next(
+        e for e in t2["earlier"] if e["id"] == "algo_strategies_w5")["note"]
+    # the evidence doc and the Performance-page summary carry the algo count the algo engine subtracts (G067)
+    doc = be.build(rep, None, report_name="SYN.json", algo_stats=_algo_stats_doc())
+    assert doc["trials"]["n_trials"] == t["n_trials"]
+    assert be.site_json(doc, "branch backtest-log")["n_trials_algo"] == 6
+    assert be.load_algo_stats(Path("/nonexistent/algo_stats.json")) is None

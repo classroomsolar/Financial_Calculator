@@ -4416,10 +4416,21 @@
    "title": "Excess return after tax",
    "category": "algo",
    "plain": "The strategy's return after costs and tax, minus the NIFTY 50 total-return index, over the same window.",
-   "definition": "excess_return_pct_post_tax: from the stats file when the run wrote it, otherwise worked out from the file's own end value after tax and its capital over exactly the benchmark window. When neither is possible it is shown as not available, never guessed. The index return has no tax deducted (an index is not taxed); the strategy's tax is the one its own trades would have paid.",
+   "definition": "excess_return_pct_post_tax: from the stats file when the run wrote it, else from the file's own post-tax comparison with the index, else worked out from the file's own end value after tax over the post-tax curve's first value - only when the comparison covers exactly the whole stats window. Otherwise it is shown as not available, never guessed. The index return has no tax deducted (an index is not taxed); the strategy's tax is the one its own trades would have paid.",
    "formula": "excess = strategy post-tax return - benchmark return over exactly the benchmark window",
    "example": "Illustration: a strategy ending at 1.36 times its capital after tax against an index up 49.6% -> about -13.5 points.",
    "why": "What you would have kept, compared with simply holding the index.",
+   "india": null,
+   "learn": "learn-algo"
+  },
+  "algo_evidence": {
+   "title": "Evidence bar (R1) of a strategy",
+   "category": "algo",
+   "plain": "How sure we can be that a strategy's result was skill and not luck - the same tests as the model's evidence, one row per strategy.",
+   "definition": "Register R1 (Sir, 10 Dec 2026), computed by the weekly algo-stats job (G067): on the monthly excess return of the strategy after costs and tax over the NIFTY 50 TRI (an EXIT strategy: how much worse the stock did than the universe in the 20 sessions after the signal) - the t-statistic (needs 3.0), the deflated Sharpe ratio with every trial counted (needs 0.95), the placebo percentile against random-entry copies of the strategy with its own stop, target and exit rules (needs 95), the 90% block-bootstrap range of the yearly excess (its low end must be above 0), at least 10 years of data, and the per-year test. The label is Actionable (passed evidence bar), Insufficient history (under 10 years - every strategy today) or Information only. It is information only: it never changes the strategy's status.",
+   "formula": "t = mean / (sd / sqrt(months)); label = Actionable only when every test passes; under 10 years = Insufficient history",
+   "example": "Illustration: 47 months, t 0.8 (needs 3.0), deflated Sharpe 0.12, placebo 61st percentile -> Insufficient history.",
+   "why": "A good backtest can be luck; these numbers show how strong each strategy's edge really is before you lean on its signals.",
    "india": null,
    "learn": "learn-algo"
   },

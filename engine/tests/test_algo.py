@@ -580,3 +580,104 @@ def test_regime_gate_blocks_new_entries_only(fx):
     assert r["cancelled"]["regime"] == 1                               # the RISK_OFF day's signal
     assert [t["symbol"] for t in r["trades"]] == [sym]
     assert r["trades"][0]["exit_date"] > days[2]                       # the exit was not blocked by RISK_OFF
+
+
+# ============================================================================ G067 (OH-5): R1 evidence per strategy
+R1_LABELS = ("Insufficient history", "Information only", "Actionable (passed evidence bar)")
+
+
+def test_stats_carry_r1_evidence(fx, tmp_path):
+    """SYNTHETIC store. Every strategy record carries the R1 bar (evidence.t_stat / dsr / placebo_percentile / label)
+    on its post-tax next_open monthly excess vs the NIFTY 50 TRI (EXIT: the edge after the signal vs the universe);
+    every BUY variant keeps its post-tax monthly series; the label is information only (the activation is the
+    algo.json rule, unchanged); placebos are reused from the cache when the key matches and do not depend on the
+    number of workers."""
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09")
+    out = tmp_path / "stats.json"
+    a = ab.run(fx["store"], out_path=out, placebos=5, workers=1, **kw)
+    ev_ = a["evidence"]
+    assert ev_["bar"]["t_min"] == 3.0 and ev_["bar"]["dsr_min"] == 0.95 and ev_["bar"]["placebo_pct_min"] == 95.0
+    mt = ev_["trials"]["model"]
+    assert mt["status"] == "OK" and mt["source"] == "website/data/performance_evidence.json"
+    assert ev_["trials"]["algo_runs_in_this_file"] == len(CFG["strategies"]) * 2
+    assert ev_["trials"]["n_trials"] == mt["n_trials"] - mt["algo_rows"] + len(CFG["strategies"]) * 2
+    assert ev_["placebos"]["n"] == 5 and ev_["placebos"]["reused_from_cache"] is False
+    computed = 0
+    for sid, rec in a["strategies"].items():
+        e = rec["evidence"]
+        for k in ("t_stat", "dsr", "placebo_percentile", "label"):
+            assert k in e, (sid, k)
+        assert e["label"] in R1_LABELS and e["effect"].startswith("information only")
+        assert e["n_trials"] == ev_["trials"]["n_trials"]
+        assert rec["status"] == ab.activation(rec["next_open"], a["activation"], rec["side"])[0], sid
+        if rec["side"] == "BUY":
+            for var in ("next_open", "vwap"):
+                m = rec[var]["monthly_return_post_tax"]
+                assert m and all(len(k) == 7 for k in m), (sid, var)
+        if e["status"] == "OK":
+            computed += 1
+            assert e["label"] == "Insufficient history" and e["tests"]["length"] is False   # < 10 years: honest
+            assert isinstance(e["t_stat"], float) and e["placebo_runs"] == len(e["placebo_values"]) > 0
+            assert 0 <= e["placebo_percentile"] <= 100
+            assert e["tier"] in ("PROVISIONAL_LT_10Y_NOT_PASSED", "PROVISIONAL_LT_10Y_PASSED")
+            assert e["bootstrap_range_yearly_excess"]["level"] == 0.9 and e["per_year"]
+    assert computed >= 3
+    # latest.json algo.strategies[].evidence: the numbers without the placebo values; None for an older stats file
+    for sid, rec in a["strategies"].items():
+        lv = live._evidence_view(rec, a)
+        assert lv["label"] == rec["evidence"]["label"] and lv["t_stat"] == rec["evidence"]["t_stat"]
+        assert lv["placebo_percentile"] == rec["evidence"]["placebo_percentile"] and "placebo_values" not in lv
+        assert lv["effect"].startswith("information only") and "algo_stats.json" in lv["source"]
+    assert live._evidence_view({"next_open": {}}, a) is None
+    # the file on disk = the result; a second run with the same key reuses the placebo values (no re-run)
+    assert json.loads(out.read_text(encoding="utf-8"))["stats_hash"] == a["stats_hash"]
+    b = ab.run(fx["store"], out_path=out, placebos=5, workers=2, **kw)
+    assert b["evidence"]["placebos"]["reused_from_cache"] is True and b["strategies"] == a["strategies"]
+    # a fresh run with 2 workers gives the same placebo values as 1 worker (seeded per strategy and run)
+    c = ab.run(fx["store"], out_path=tmp_path / "other.json", placebos=5, workers=2, **kw)
+    assert c["evidence"]["placebos"]["reused_from_cache"] is False and c["strategies"] == a["strategies"]
+    # without placebos: the placebo number is missing and its test never passed by default
+    d = ab.run(fx["store"], placebos=0, **kw)
+    for rec in d["strategies"].values():
+        e = rec["evidence"]
+        assert e["placebo_percentile"] is None and e["placebo_values"] is None
+        if e["status"] == "OK":
+            assert e["tests"]["placebo"] is False
+
+
+def test_r1_placebo_of_a_strategy_identical_to_its_placebo_scores_50(tmp_path):
+    """Known answer: when every stock has the SAME prices, a random-entry run is the real run with other names, so
+    every placebo statistic ties with the real one and the percentile is exactly 50 (ties count half)."""
+    import shutil
+    info = bf.write_store(tmp_path / "s", n_syms=12, n_sessions=420, seed=11)
+    syms = info["symbols"]
+    src = syms[0]
+    for kind in (store.raw_path, store.adj_path):
+        for sy in syms[1:]:
+            shutil.copyfile(kind(tmp_path / "s", src), kind(tmp_path / "s", sy))
+    res = ab.run(tmp_path / "s", fixed_universe=syms, sectors={s: "Synthetic" for s in syms}, warmup=260,
+                 run_date="2026-12-09", placebos=4)
+    seen = 0
+    for sid, rec in res["strategies"].items():
+        e = rec["evidence"]
+        if e["status"] == "OK" and e["placebo_values"]:
+            seen += 1
+            assert e["placebo_percentile"] == 50.0, (sid, e["placebo_values"], e["mean_excess_annual"])
+    assert seen >= 2
+
+
+def test_r1_evidence_that_cannot_be_computed_is_shown_not_a_crash(monkeypatch):
+    """A statistic the evidence kit refuses (e.g. a non-positive PSR variance term) makes that strategy NOT_COMPUTED
+    with the reason; the weekly job goes on."""
+    from research import evidence as ev_
+    def boom(*a, **k):
+        raise ValueError("non-positive variance term in PSR (check skew/kurtosis)")
+    monkeypatch.setattr(ev_, "evaluate", boom)
+    xs = [("2024-0%d" % m, 0.01 * (-1) ** m) for m in range(1, 9)]
+    e = ab.strategy_evidence(xs, None, n_trials=40, var_trial_sr=0.01, placebo_values=[0.0, 0.1], n50_curve=[],
+                             basis="SYNTHETIC")
+    assert e["status"] == "NOT_COMPUTED" and "non-positive variance" in e["reason"]
+    assert e["label"] == "Insufficient history" and e["dsr"] is None and e["placebo_runs"] == 2
+    few = ab.strategy_evidence(xs[:3], None, n_trials=40, var_trial_sr=0.01, placebo_values=None, n50_curve=[],
+                               basis="SYNTHETIC")
+    assert few["status"] == "NOT_COMPUTED" and few["t_stat"] is None

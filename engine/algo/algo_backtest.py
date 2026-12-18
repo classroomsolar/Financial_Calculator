@@ -15,13 +15,20 @@ Outputs per strategy and fill variant: trades, win rate, average win / loss, pro
 result, and the comparison with the Nifty 500 (price index from the store; TRI when engine/config/benchmarks/ has
 it). EXIT / avoid strategies get an event study instead (20-session return after the signal vs the eligible universe).
 The ACTIVE / INFORMATION_ONLY verdict follows algo.json activation (design choice 9 Dec 2026, W5).
+G067 (OH-5): every strategy also gets the R1 evidence bar (register R1) - t-statistic, deflated Sharpe with every
+trial counted (the model's inventory + every algo run here), placebo percentile against seeded random-entry runs with
+the strategy's own stop / target / exit rules, 90% block-bootstrap range, per-year table and the D45 tier - on its
+post-tax next_open monthly excess vs the NIFTY 50 TRI (EXIT: the edge after the signal vs the universe). Shown,
+information only: it never changes the activation. Placebos are cached by algo.json + window end month + store
+manifest (evidence.placebos.cache_key) and re-run only when one changes.
 
 Deterministic: same store + config -> same stats (stats_hash). Survivorship-biased until market-data past_members/
 exists (W3.2); the label says so.
 
 CLI:
   python engine/algo/algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json
-         [--benchmarks engine/config/benchmarks] [--end YYYY-MM-DD]
+         [--benchmarks engine/config/benchmarks] [--end YYYY-MM-DD] [--placebos 100 --workers 2]
+  --benchmarks must be inside the repository; benchmarks.dir is written repo-relative (G129).
 """
 from __future__ import annotations
 
@@ -31,8 +38,12 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import math
+import multiprocessing
+import random
 import statistics
 import sys
+import time
 from pathlib import Path
 
 _ENGINE = Path(__file__).resolve().parents[1]
@@ -44,7 +55,11 @@ import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 from algo.data import AlgoData, load_benchmark_dir  # noqa: E402
 from algo.signals import SignalEngine  # noqa: E402
+from algo import strategies as S  # noqa: E402
+from research import backtest_evidence as be  # noqa: E402  (monthly excess helpers, D45 tier)
+from research import evidence as ev  # noqa: E402  (the R1 bar: t-stat, DSR, placebo, bootstrap, per-year)
 
+REPO = _ENGINE.parent
 CONFIG = _ENGINE / "config" / "algo.json"
 STATS = _ENGINE / "config" / "algo_stats.json"
 MODEL = _ENGINE / "config" / "model.json"
@@ -53,6 +68,28 @@ UNIVERSE_CSV = _ENGINE / "config" / "universe" / "nifty500.csv"
 BENCH_DIR = _ENGINE / "config" / "benchmarks"
 WARMUP_SESSIONS = 260          # longest lookback (252 sessions) + a few: every strategy can fire from day one
 VARIANTS = ("next_open", "vwap")
+# G067 (OH-5): the R1 evidence bar per strategy. The model's own trial inventory is read from the committed
+# Performance-page file (backtest_evidence.py --site-json); its algo row (flat 17 until it says otherwise in
+# n_trials_algo) is replaced by every algo run of THIS file (each strategy x each fill variant).
+MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
+MODEL_ALGO_ROWS_DEFAULT = 17
+PLACEBO_SEED = 20261218
+PLACEBO_VERSION = 1            # bump when the placebo design changes (part of the cache key)
+TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
+EVIDENCE_EFFECT = ("information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
+                   "INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers")
+
+
+def repo_relative(p) -> str:
+    """G129 (PLAN-6): a path inside the repository as a repo-relative POSIX string ('engine/config/benchmarks'),
+    whatever form it was given in (absolute, relative to the working folder, with '..'). A path outside the
+    repository is refused (ValueError): no runner or sandbox path is ever written into a published file."""
+    q = Path(p).resolve()
+    try:
+        return q.relative_to(REPO.resolve()).as_posix()
+    except ValueError:
+        raise ValueError(f"benchmarks folder {p} is outside the repository {REPO}: refused (G129, PLAN-6); "
+                         "pass engine/config/benchmarks") from None
 
 
 def load_cfg(path: Path | None = None) -> dict:
@@ -359,6 +396,7 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
            "volatility_pct_pre_tax": _r(100 * m_pre["volatility"], 4) if m_pre["volatility"] is not None else None,
            "tax_paid_inr": _r(sum(post["tax_by_fy"].values()), 2),
            "end_value_inr_pre_tax": pre["curve"][-1][1] if pre["curve"] else None,
+           "start_value_inr_post_tax": post["curve"][0][1] if post["curve"] else None,     # G127
            "end_value_inr_post_tax": post["curve"][-1][1] if post["curve"] else None,
            "last_12m": {"from": l12, "to": end,
                         "net_return_pct": _r(100 * _ret(pre["curve"], l12, end), 4) if _ret(pre["curve"], l12, end) is not None else None,
@@ -421,7 +459,7 @@ def activation(stats_open: dict | None, rule: dict, side: str) -> tuple[str, lis
 
 # ============================================================================ exit / avoid strategies: event study
 def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, horizon: int, variant: str,
-                end: str, min_events: int | None = None) -> dict:
+                end: str, min_events: int | None = None, rows_out: list | None = None) -> dict:
     d = eng.d
     last_event = {}
     rows = []
@@ -452,6 +490,8 @@ def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, 
             if r is None or u is None:
                 continue
             rows.append((day, r, u))
+    if rows_out is not None:
+        rows_out.extend(rows)
     l12 = last12_start(end)
 
     def summ(rs):
@@ -472,15 +512,243 @@ def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, 
                     "return over that day's eligible stocks"}
 
 
+# ============================================================================ G067 (OH-5): R1 evidence per strategy
+def tri_curve(data: AlgoData, curve: list) -> tuple[list, list]:
+    """The strategy curve and the NIFTY 50 TRI on the store sessions both hold (same rule as bench_compare)."""
+    ix = data.index.get("Nifty 50 TRI") or {}
+    pts = dict(zip(ix.get("dates") or [], ix.get("close") or []))
+    common = [[d, v] for d, v in curve if d in pts]
+    return common, [[d, pts[d]] for d, _ in common]
+
+
+def monthly_excess(data: AlgoData, curve: list) -> list[tuple[str, float]]:
+    """Monthly (post-tax strategy return - NIFTY 50 TRI return), both on common sessions (backtest_evidence rule)."""
+    a, b = tri_curve(data, curve)
+    return be.excess_series(a, b) if len(a) >= 2 else []
+
+
+def _round_monthly(m: dict) -> dict:
+    return {k: round(float(v), 10) for k, v in sorted(m.items())}
+
+
+def _excess_sr(xs) -> float | None:
+    """Per-month Sharpe of a monthly excess series (None below 3 months or with zero spread: never made up)."""
+    if len(xs) < 3:
+        return None
+    try:
+        return ev.sharpe(xs)
+    except ValueError:
+        return None
+
+
+def _annual_mean(xs) -> float | None:
+    return round(statistics.fmean(xs) * be.PERIODS, TIE_DP) if xs else None
+
+
+def placebo_signals(eng: SignalEngine, st: dict, days: list[str], signals: dict, rng: random.Random) -> dict:
+    """Random-entry stand-in for one strategy (G067): each real signal of a day is replaced by a seeded random
+    symbol from that day's eng.eligible(day) (drawn without replacement: no symbol twice a day), with the strategy's
+    own stop_level / target_level on that symbol (gap_fill: the close before the gap day, as e_gap_up) and, in
+    simulate(), its own exit rules. A symbol without a defined risk (stop missing or not below the close) is passed over."""
+    d = eng.d
+    out = {}
+    for day in days:
+        real = signals.get(day)
+        if not real:
+            continue
+        elig = eng.eligible(day)
+        cands = sorted(elig)
+        rng.shuffle(cands)                      # drawn without replacement: no symbol twice a day
+        lst = []
+        for sym in cands:
+            if len(lst) >= len(real):
+                break
+            x, i = d.series[sym], elig[sym]
+            if st["stop"].get("type") == "gap_fill":   # the close before the gap day G = i - (hold - 1), as e_gap_up
+                g = i - (int((st.get("params") or {}).get("hold_sessions", 3)) - 1)
+                stop = x.c[g - 1] if g >= 1 else None
+            else:
+                stop = S.stop_level(st["stop"], x, eng.ind(sym), i)
+            c = x.c[i]
+            if stop is None or not (0 < stop < c):
+                continue                        # no defined risk on this symbol: the next random one
+            lst.append({"symbol": sym, "i": i, "stop": stop, "target": S.target_level(st.get("target"), c, stop),
+                        "strength": 0.0})
+        out[day] = lst
+    return out
+
+
+def placebo_event_rows(eng: SignalEngine, days: list[str], rows: list, *, horizon: int, variant: str,
+                       rng: random.Random) -> list:
+    """EXIT placebo: each real event day gets one seeded random eligible symbol; its forward return vs the same
+    day's universe mean (the event study's own rule)."""
+    d = eng.d
+    out = []
+    for day, _r0, u in rows:
+        elig = eng.eligible(day)
+        cands = sorted(elig)
+        rng.shuffle(cands)
+        for sym in cands:
+            x, i = d.series[sym], elig[sym]
+            if i + horizon >= len(x.dates):
+                continue
+            p0 = fill_price(x, i + 1, variant)
+            if not p0:
+                continue
+            out.append((day, x.c[i + horizon] / p0 - 1, u))
+            break
+    return out
+
+
+def exit_monthly_edge(rows: list) -> list[tuple[str, float]]:
+    """EXIT strategies (G067, step 12): per calendar month, the mean of (universe - stock) forward return over the
+    month's events - positive = the stock did worse than the universe after the exit signal (the exit helped)."""
+    by = {}
+    for day, r, u in rows:
+        by.setdefault(day[:7], []).append(u - r)
+    return [(m, statistics.fmean(v)) for m, v in sorted(by.items())]
+
+
+_PL = {}                          # fork-shared state of the placebo workers (set before the pool starts)
+
+
+def _placebo_job(job):
+    kind, sid, k = job
+    st, eng, days, sigs, kw = _PL["st"][sid], _PL["eng"], _PL["days"], _PL["sigs"][sid], _PL["kw"]
+    rng = random.Random(f"{PLACEBO_SEED}:{sid}:{k}")
+    if kind == "BUY":
+        ps = placebo_signals(eng, st, days, sigs, rng)
+        run_ = simulate(eng, st, days, ps, pay_tax=True, **kw)
+        return sid, _annual_mean([x for _, x in monthly_excess(eng.d, run_["curve"])])
+    rows = placebo_event_rows(eng, days, _PL["rows"][sid], horizon=_PL["horizon"], variant="next_open", rng=rng)
+    return sid, _annual_mean([x for _, x in exit_monthly_edge(rows)])
+
+
+def run_placebos(eng, strategies: dict, days, sigs, kw, *, n: int, workers: int, rows=None, horizon=20) -> dict:
+    """{strategy id: [annualised mean monthly excess (BUY) or edge (EXIT) of each placebo run]} - seeded per
+    strategy and run number, so the values do not depend on the number of workers."""
+    _PL.clear()
+    _PL.update(st=strategies, eng=eng, days=days, sigs=sigs, kw=kw, rows=rows or {}, horizon=horizon)
+    jobs = [(st["side"] if st["side"] == "BUY" else "EXIT", sid, k) for sid, st in strategies.items() for k in range(n)]
+    out = {sid: [None] * n for sid in strategies}
+    if workers > 1 and len(jobs) > 1 and "fork" in multiprocessing.get_all_start_methods():
+        with multiprocessing.get_context("fork").Pool(workers) as pool:
+            res = pool.map(_placebo_job, jobs, chunksize=max(1, len(jobs) // (workers * 8)))
+    else:
+        res = [_placebo_job(j) for j in jobs]
+    for (kind, sid, k), (_sid, v) in zip(jobs, res):
+        out[sid][k] = v
+    _PL.clear()
+    return {sid: [v for v in vals if v is not None] for sid, vals in out.items()}
+
+
+def strategy_evidence(series: list[tuple[str, float]], span: tuple[str, str] | None, *, n_trials: int,
+                      var_trial_sr: float | None, placebo_values: list | None, n50_curve: list,
+                      basis: str) -> dict:
+    """R1 bar (register R1, spec 13.5; engine/research/evidence.py) on one strategy's monthly series. Every number
+    is shown; the label is information only (EVIDENCE_EFFECT) - it never changes ACTIVE / INFORMATION_ONLY.
+    placebo not run / no same-basis trial variance -> that number is None and its test False (never passed by
+    default, the backtest_evidence rule)."""
+    xs = [x for _, x in series]
+    base = {"basis": basis, "months": len(xs), "effect": EVIDENCE_EFFECT,
+            "n_trials": n_trials, "var_trial_sharpe_per_month": var_trial_sr,
+            "placebo_runs": len(placebo_values or [])}
+    if len(xs) < 4 or _excess_sr(xs) is None:
+        return {**base, "status": "NOT_COMPUTED", "reason": f"{len(xs)} months of excess returns (at least 4 with a "
+                "non-zero spread are needed)", "t_stat": None, "dsr": None, "deflated_sharpe": None,
+                "placebo_percentile": None, "label": "Insufficient history", "tests": {}}
+    try:
+        res = ev.evaluate(xs, series, be.PERIODS, n_trials, var_trial_sr or 0.0,
+                          placebo_values if placebo_values else [math.inf], span=span)
+    except ValueError as exc:            # e.g. a non-positive PSR variance term: shown, never a crash of the job
+        return {**base, "status": "NOT_COMPUTED", "reason": f"evidence statistics not computable: {exc}",
+                "t_stat": None, "dsr": None, "deflated_sharpe": None, "placebo_percentile": None,
+                "label": "Insufficient history", "tests": {}}
+    mean_ann = _annual_mean(xs)
+    pp = ev.placebo_percentile(mean_ann, placebo_values) if placebo_values else None
+    res["tests"]["placebo"] = pp is not None and pp >= res["bar"]["placebo_pct_min"]
+    dsr = res["dsr"]["dsr"] if var_trial_sr is not None else None
+    if dsr is None:
+        res["tests"]["deflated_sharpe"] = False
+    label = res["label"]
+    if not all(res["tests"].values()) and label.startswith("Actionable"):
+        label = "Insufficient history" if not res["tests"]["length"] else "Information only"
+    years = len(xs) / be.PERIODS
+    tier = be.tier_check(years, n50_curve, res["tests"]) if len(n50_curve) >= 2 else None
+    r = lambda v, n=6: None if v is None or not math.isfinite(v) else round(float(v), n)  # noqa: E731
+    bs = res["bootstrap_range_yearly_excess"]
+    py = res["per_year"]
+    return {**base, "status": "OK",
+            "t_stat": r(res["t_stat"], 4), "t_needed": res["t_needed"],
+            "sharpe_per_month": r(res["dsr"]["sr"]), "sr0": r(res["dsr"]["sr0"]) if dsr is not None else None,
+            "dsr": r(dsr, 4), "deflated_sharpe": r(dsr, 4),
+            "placebo_percentile": r(pp, 2), "placebo_statistic": "annualised mean monthly excess (post-tax)",
+            "mean_excess_annual": r(res["mean_excess_annual"]),
+            "bootstrap_range_yearly_excess": {"lo": r(bs["lo"]), "hi": r(bs["hi"]), "level": bs["level"],
+                                              "block": res["bootstrap"]["block"]},
+            "years": r(years, 4), "min_track_record_years": r(res["min_track_record_years"], 2),
+            "per_year": [{"year": q["year"], "excess": r(q["excess"]), "months": q["months"], "partial": q["partial"]}
+                         for q in py["rows"]],
+            "years_beaten_share": r(py["years_beaten_share"], 4),
+            "max_single_year_share": r(py["max_single_year_share"], 4),
+            "tests": dict(res["tests"]),
+            "tier": (tier or {}).get("tier"), "label": label}
+
+
+def _shown_path(p) -> str:
+    """Repo-relative inside the repository, else the bare file name (no runner or sandbox path, PLAN-6)."""
+    try:
+        return repo_relative(p)
+    except ValueError:
+        return Path(p).name
+
+
+def model_trials(path: Path = MODEL_EVIDENCE) -> dict:
+    """The model evidence's trial count without its algo row (that row is replaced by this file's own runs)."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        n = int(doc["n_trials"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"source": _shown_path(path), "n_trials": None, "algo_rows": None, "without_algo": 0,
+                "status": "MISSING"}
+    algo = int(doc.get("n_trials_algo") or MODEL_ALGO_ROWS_DEFAULT)
+    return {"source": _shown_path(path), "report": doc.get("report"), "n_trials": n, "algo_rows": algo,
+            "without_algo": max(0, n - algo), "status": "OK"}
+
+
+def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int) -> str:
+    """Placebos re-run only when algo.json, the window's end month or the store manifest changes (step 12)."""
+    return hashlib.sha256(bt.canon_json({"algo_config_sha256": cfg_sha, "window_end_month": end[:7],
+                                         "store_manifest_sha256": manifest_sha, "placebos": n,
+                                         "seed": PLACEBO_SEED, "version": PLACEBO_VERSION}).encode()).hexdigest()
+
+
+def cached_placebos(path, key: str) -> dict | None:
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    pl = ((doc.get("evidence") or {}).get("placebos") or {})
+    if pl.get("cache_key") != key:
+        return None
+    vals = {sid: (r.get("evidence") or {}).get("placebo_values") for sid, r in (doc.get("strategies") or {}).items()}
+    return vals if all(isinstance(v, list) for v in vals.values()) else None
+
+
 # ============================================================================ run
 def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg: dict | None = None,
         membership=None, fixed_universe=None, sectors=None, symbols=None, warmup: int = WARMUP_SESSIONS,
-        run_date: str | None = None) -> dict:
+        run_date: str | None = None, placebos: int = 0, workers: int = 1, placebo_cache=None,
+        model_evidence=MODEL_EVIDENCE) -> dict:
+    """placebos: random-entry runs per strategy for the R1 placebo test (0 = not run: the placebo number is None and
+    its test not passed); workers: processes for them; placebo_cache: an earlier stats file whose placebo values are
+    reused when its cache key matches (default: out_path)."""
     cfg = cfg or load_cfg()
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     bcfg = json.loads(BCFG.read_text(encoding="utf-8"))
     costs = costs_tax.load_constants()
     bdir = Path(bench_dir) if bench_dir else (BENCH_DIR if BENCH_DIR.exists() else None)
+    bdir_rel = repo_relative(bdir) if bdir else None          # G129: refused before anything is read or written
     bench = load_benchmark_dir(bdir) if bdir else None
     if membership is None and fixed_universe is None:
         membership = index_history.build()
@@ -555,6 +823,8 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     max_wait = int(bcfg.get("max_fill_wait_sessions", 5))
     rule = cfg["activation"]
     out_s = {}
+    series: dict = {}                           # G067: (strategy, variant) -> (monthly excess, (curve, TRI) on common days)
+    exit_rows: dict = {}
     expired: set[str] = set()                   # G062 (MB-2): EXPIRED_RATE flags of every run, kept in labels
     for st in buy:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
@@ -566,17 +836,89 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             post = simulate(eng, st, days, sigs[st["id"]], pay_tax=True, **kw)
             expired.update(pre["rate_flags"] + post["rate_flags"])
             rec[var] = variant_stats(pre, post, data, start, stop_day)
+            # G067: the post-tax monthly series (so the model's trial inventory can count every algo run) and the
+            # monthly excess vs the NIFTY 50 TRI that the R1 bar is computed on
+            rec[var]["monthly_return_post_tax"] = _round_monthly(be.monthly_returns(post["curve"]))
+            series[(st["id"], var)] = (monthly_excess(data, post["curve"]), tri_curve(data, post["curve"]))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY")
         out_s[st["id"]] = rec
     for st in ex:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
         for var in VARIANTS:
+            rows: list = []
             rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
-                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]))
+                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
+            exit_rows[(st["id"], var)] = rows
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT")
         out_s[st["id"]] = rec
     labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
+    # ------------------------------------------------------------------ G067: R1 evidence for every strategy
+    cfg_sha = hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest()
+    man_sha = _sha(Path(store_dir) / "manifest.json")
+    mt = model_trials(model_evidence)
+    n_algo_runs = len(cfg["strategies"]) * len(VARIANTS)
+    n_trials = mt["without_algo"] + n_algo_runs
+    srs_buy = [v for v in (_excess_sr([x for _, x in ex_]) for ex_, _c in series.values()) if v is not None]
+    srs_exit = [v for v in (_excess_sr([x for _, x in exit_monthly_edge(r)]) for r in exit_rows.values())
+                if v is not None]
+    var_buy = statistics.pvariance(srs_buy) if len(srs_buy) > 1 else None
+    var_exit = statistics.pvariance(srs_exit) if len(srs_exit) > 1 else None
+    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos))
+    pl_vals, reused, t0 = {}, False, time.monotonic()
+    if placebos > 0:
+        cache_from = placebo_cache if placebo_cache is not None else out_path
+        got = cached_placebos(cache_from, pl_key) if cache_from else None
+        if got is not None and set(got) == set(out_s):
+            pl_vals, reused = got, True
+        else:
+            kw_pl = dict(variant="next_open", capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
+                         regime=regime if use_regime else None, cash_rate=cash_fn)
+            pl_vals = run_placebos(eng, {s_["id"]: s_ for s_ in cfg["strategies"]}, days, sigs, kw_pl,
+                                   n=int(placebos), workers=int(workers),
+                                   rows={sid: exit_rows[(sid, "next_open")] for sid, r_ in out_s.items()
+                                         if r_["side"] != "BUY"},
+                                   horizon=int(rule["exit_event_horizon_sessions"]))
+    pl_seconds = round(time.monotonic() - t0, 1)
+    for sid, rec in out_s.items():
+        pv = pl_vals.get(sid) if placebos > 0 else None
+        if rec["side"] == "BUY":
+            ex_, (cv, n50) = series[(sid, "next_open")]
+            span = (cv[0][0], cv[-1][0]) if cv else None
+            e = strategy_evidence(ex_, span, n_trials=n_trials, var_trial_sr=var_buy, placebo_values=pv,
+                                  n50_curve=n50, basis="monthly excess return of the post-tax next_open curve (after "
+                                  "costs and tax) vs the NIFTY 50 TRI")
+        else:
+            rows = exit_rows[(sid, "next_open")]
+            ed = exit_monthly_edge(rows)
+            n50 = tri_curve(data, [[d_, 1.0] for d_ in days])[1]
+            e = strategy_evidence(ed, (rows[0][0], rows[-1][0]) if rows else None, n_trials=n_trials,
+                                  var_trial_sr=var_exit, placebo_values=pv, n50_curve=n50,
+                                  basis="monthly mean of (universe - stock) 20-session forward return after the exit "
+                                        "signal (next open; prices, no costs, no tax): positive = the stock did worse "
+                                        "than the universe")
+        e["placebo_values"] = list(pv) if pv is not None else None
+        rec["evidence"] = e
+    evidence_doc = {
+        "rule": "R1 evidence bar (register R1, Sir 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe "
+                ">= 0.95 with every trial counted, placebo >= 95th percentile, 90% block-bootstrap lower bound > 0, "
+                ">= 10 years else 'Insufficient history', beats the TRI in >= 60% of full years with no year above "
+                "half the total excess; " + EVIDENCE_EFFECT,
+        "bar": dict(ev.DEFAULT_BAR),
+        "trials": {"n_trials": n_trials, "model": mt, "algo_runs_in_this_file": n_algo_runs,
+                   "rule": "model evidence n_trials without its algo row + every algo run of this file (each "
+                           "strategy x each fill variant)",
+                   "var_trial_sharpe_per_month_buy": var_buy, "runs_in_variance_buy": len(srs_buy),
+                   "var_trial_sharpe_per_month_exit": var_exit, "runs_in_variance_exit": len(srs_exit),
+                   "var_basis": "variance of the per-month Sharpe ratios of each run's monthly excess (BUY: vs the "
+                                "NIFTY 50 TRI; EXIT: the monthly edge after the signal), all fill variants"},
+        "placebos": {"n": int(placebos), "seed": PLACEBO_SEED, "version": PLACEBO_VERSION, "cache_key": pl_key,
+                     "reused_from_cache": reused, "workers": int(workers), "seconds": pl_seconds,
+                     "design": "each real signal's symbol replaced by a seeded random symbol from that day's eligible "
+                               "universe, with the strategy's own stop, target and exit rules (BUY: full post-tax "
+                               "simulation, next open; EXIT: forward return vs the universe on the same days)",
+                     "rerun_when": "algo.json, the window's end month or the store manifest changes"},
+    }
     stats_hash = hashlib.sha256(bt.canon_json(out_s).encode()).hexdigest()
     doc = {
         "schema": "algo-stats-1.0",
@@ -594,7 +936,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                         "past_members_loaded": sum(1 for x in data.series.values() if x.past_member),
                         "past_members_partial": len(partial),
                         "past_members_skipped": len(data.past_members_skipped)},
-        "benchmarks": {"dir": str(bdir) if bdir else None, "manifest_sha256": (bench or {}).get("manifest_sha256"),
+        "benchmarks": {"dir": bdir_rel, "manifest_sha256": (bench or {}).get("manifest_sha256"),
                        "regime_series": (data.index.get("Nifty 50") or {}).get("source"),
                        "main": bm.get("index"), "problems": list((bench or {}).get("problems") or [])},
         "cash_yield": {"source": "costs_tax.json risk_free_and_cash_yield (costs_tax.cash_yield_on, point in time)",
@@ -607,6 +949,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         "rs_reference_days": dict(eng.rs_uses),
         "costs": "costs_tax.trade_cost (engine/config/costs_tax.json; slippage = ASSUMPTION status) on every fill",
         "tax": "costs_tax.fy_tax per financial year, paid from cash at each FY end (post-tax runs)",
+        "evidence": evidence_doc,
         "strategies": out_s,
         "stats_hash": stats_hash,
     }
@@ -622,8 +965,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(STATS))
     ap.add_argument("--benchmarks")
     ap.add_argument("--end")
+    ap.add_argument("--placebos", type=int, default=0, help="random-entry runs per strategy for the R1 placebo test")
+    ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args(argv)
-    doc = run(a.store, out_path=a.out, bench_dir=a.benchmarks, end=a.end)
+    doc = run(a.store, out_path=a.out, bench_dir=a.benchmarks, end=a.end, placebos=a.placebos, workers=a.workers)
     print(f"algo backtest {doc['data_window']['from']}..{doc['data_window']['to']} stats_hash {doc['stats_hash'][:12]}")
     for sid, r in doc["strategies"].items():
         o = r["next_open"]
@@ -633,6 +978,12 @@ def main(argv=None) -> int:
                   f"L12 {o['last_12m']['net_return_pct']}")
         else:
             print(f"{sid:20s} {r['status']:16s} events {o['events']} excess {o['mean_excess_pct']}")
+        e = r.get("evidence") or {}
+        print(f"{'':20s} R1 t {e.get('t_stat')} DSR {e.get('dsr')} placebo {e.get('placebo_percentile')} "
+              f"-> {e.get('label')}")
+    pl = doc["evidence"]["placebos"]
+    print(f"placebos {pl['n']} per strategy, workers {pl['workers']}, {pl['seconds']} s"
+          f"{' (reused from cache)' if pl['reused_from_cache'] else ''}; n_trials {doc['evidence']['trials']['n_trials']}")
     print(f"wrote {a.out}")
     return 0
 
