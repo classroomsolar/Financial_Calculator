@@ -1,4 +1,4 @@
-probe run Fri Dec 18 01:13:02 UTC 2026 on GitHub Actions
+probe run Fri Dec 18 01:20:21 UTC 2026 on GitHub Actions
 pytest: 
 NSE_UDIFF_20261204 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_SEC_BHAVDATA_FULL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
@@ -20,21 +20,21 @@ NSE_RSS_ENCUMBRANCE | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not
 NSE_RSS_INSIDER | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 ET_RSS_MARKETS | HTTP 200 | 50129 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Market
 ET_RSS_STOCKS | HTTP 200 | 47676 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stocks
-ET_RSS_DEFAULT | HTTP 200 | 58488 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
+ET_RSS_DEFAULT | HTTP 200 | 58409 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
 MINT_RSS_MARKETS | HTTP 200 | 38761 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
 MINT_RSS_COMPANIES | HTTP 200 | 35182 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
 FE_FEED_MARKET | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
 FE_FEED_BUSINESS | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
 FE_FEED_ALL | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
 CNBCTV18_RSS_MARKET | HTTP 200 | 223325 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
-CNBCTV18_RSS_LATEST | HTTP 200 | 217211 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+CNBCTV18_RSS_LATEST | HTTP 200 | 217232 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
 HBL_RSS_MARKETS | HTTP 200 | 47299 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
 FT_RSS_MARKETS | HTTP 200 | 11890 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rs
-GNEWS_ET_1D | HTTP 200 | 210741 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_MINT_1D | HTTP 200 | 253631 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_ET_1D | HTTP 200 | 204184 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MINT_1D | HTTP 200 | 253641 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 GNEWS_BS_1D | HTTP 200 | 213687 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_FE_1D | HTTP 200 | 216218 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_MC_1D | HTTP 200 | 222232 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_FE_1D | HTTP 200 | 217968 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MC_1D | HTTP 200 | 223655 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 NSE_MCP_INITIALIZE | HTTP 200 | session=no | {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"completions":{},"p
 NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"count\":3,\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1244.0,\"open\":1241.1,\"high\":1247.2,\"low\":1227.3,\"prev_close\":1240.0,\"pct_change\":0
 NSE_MCP_INDEX_SNAPSHOT | HTTP 200 | {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"date\":\"2026-12-17\",\"requested_date\":\"2026-12-18\",\"total_indices\":153,\"count\":2,\"indices\":[{\"indexName\":\"Nifty 50\",\"open\":25596.2,\
@@ -52,11 +52,13 @@ ROBOTS_BS | HTTP 403 | 0 bytes | disallow lines 0 | our UA ROBOTS_HTTP_403 | '*'
 ROBOTS_BS_AGENTS | 
 ROBOTS_FE | HTTP 403 | 0 bytes | disallow lines 0 | our UA ROBOTS_HTTP_403 | '*' ROBOTS_HTTP_403 | path /market/sample/3600000/ | sitemaps 0: 
 ROBOTS_FE_AGENTS | 
-ROBOTS_MONEYCONTROL | HTTP 200 | 3951 bytes | disallow lines 0 | our UA ALLOW | '*' ALLOW | path /news/business/markets/sample-13000000.html | sitemaps 0: 
-ROBOTS_MONEYCONTROL_AGENTS | 
+ROBOTS_MONEYCONTROL | HTTP 200 | 1728 bytes | disallow lines 41 | our UA ALLOW | '*' ALLOW | path /news/business/markets/sample-13000000.html | sitemaps 4: https://www.moneycontrol.com/mccode/sitemap/stocks_technical_analysis.xml https://www.moneycontrol.com/news/news-sitemap.xml https://www.moneycontrol.com/sitemap/category-sitemap.xml https://www.moneycontrol.com/news/index-sitemap-2026.xml
+ROBOTS_MONEYCONTROL_AGENTS | *, AmazonAdBot, Baiduspider, CCBot, ChatGPT-User, DataForSeoBot, GPTBot, Google-Extended, MAZBot, omgili, omgilibot
+ROBOTS_GNEWS | HTTP 200 | 515 bytes | disallow lines 3 | our UA DISALLOW | '*' DISALLOW | path /rss/search | sitemaps 0: 
+ROBOTS_GNEWS_AGENTS | *, CCBot, ChatGPT-User, Claude-Web, ClaudeBot, GPTBot, Googlebot, PerplexityBot, anthropic-ai
 G148_RESULTS_RSS | HTTP 200 | 2084 bytes
 G148_RESULTS_ITEMS | 3 items | link hosts {'www.nseindia.com': 3} | link file types {'(none)': 3}
 G148_FILE | SKIPPED (host not allowed) | https://www.nseindia.com/companies-listing/corporate-filings-financial-results
-CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-18T01:15:26.894790490Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":119.0,"highPrice":121.51,"lowPrice":117.5,"preClosePrice":117.65,"lastTradedPrice":118.0,"indicativeClosePrice":0.0,"change":0.35,"perChange":0.3,"volume":5598,"value":0.06658821,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-4.29,"latestTimestamp":"2026-12-17 16:00:28"},{"type":"CM","symbol":"RELINFRA","series":"BE","openPrice":59.3,"highPrice":59.3,"lowPrice":59.3,"preClosePrice":60.51,"lastTradedPrice":59.3,"indicativeClosePrice":0.0,"change":-1.21,"perChange":-2.0,"volume":28593,"value":0.16955649,"fiftyTwoWeekHigh":173.2,"fiftyTwoWeekLow":42.56,"perChange30d":0.58,"latestTimestamp":"2026-12-17 16:00:28"}]}
-CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-18T01:15:26.586690534Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1241.1,"highPrice":1247.2,"lowPrice":1227.3,"preClosePrice":1240.0,"lastTradedPrice":1244.0,"indicativeClosePrice":0.0,"change":4.0,"perChange":0.32,"volume":18112153,"value":2241.324597291,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-8.73,"latestTimestamp":"2026-12-17 16:00:28"}]}
-CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-18T01:15:26.894790490Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3181,"SME":597,"CALL_AUCTION":764,"BONDS":6598,"TOTAL":10376}}
+CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-18T01:23:26.547510160Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":119.0,"highPrice":121.51,"lowPrice":117.5,"preClosePrice":117.65,"lastTradedPrice":118.0,"indicativeClosePrice":0.0,"change":0.35,"perChange":0.3,"volume":5598,"value":0.06658821,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-4.29,"latestTimestamp":"2026-12-17 16:00:28"},{"type":"CM","symbol":"RELINFRA","series":"BE","openPrice":59.3,"highPrice":59.3,"lowPrice":59.3,"preClosePrice":60.51,"lastTradedPrice":59.3,"indicativeClosePrice":0.0,"change":-1.21,"perChange":-2.0,"volume":28593,"value":0.16955649,"fiftyTwoWeekHigh":173.2,"fiftyTwoWeekLow":42.56,"perChange30d":0.58,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-18T01:23:26.859881389Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1241.1,"highPrice":1247.2,"lowPrice":1227.3,"preClosePrice":1240.0,"lastTradedPrice":1244.0,"indicativeClosePrice":0.0,"change":4.0,"perChange":0.32,"volume":18112153,"value":2241.324597291,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-8.73,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-18T01:23:26.547510160Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3181,"SME":597,"CALL_AUCTION":764,"BONDS":6598,"TOTAL":10376}}
