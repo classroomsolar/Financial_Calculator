@@ -3745,7 +3745,24 @@
    "eligible_for_weight": false,
    "reason": "Fewer than 30 resolved calls",
    "window": "calls since 2026-09-01 (sample)",
-   "hit_rate_note": "too few calls (12 of 20)"
+   "hit_rate_note": "too few calls (12 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 12,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (12 of 20)"
+    },
+    "6m": {
+     "calls": 8,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (8 of 20)"
+    },
+    "12m": {
+     "calls": 3,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (3 of 20)"
+    }
+   }
   },
   {
    "source_id": "s2",
@@ -3759,7 +3776,22 @@
    "avg_excess_return_pct": 0.9,
    "eligible_for_weight": true,
    "reason": "30+ resolved, positive excess after 0.22% costs, shrunk hit rate above 50%",
-   "window": "calls since 2026-06-01 (sample)"
+   "window": "calls since 2026-06-01 (sample)",
+   "tri_relative": {
+    "3m": {
+     "calls": 30,
+     "mean_excess_vs_tri_pct": 1.2
+    },
+    "6m": {
+     "calls": 22,
+     "mean_excess_vs_tri_pct": 0.6
+    },
+    "12m": {
+     "calls": 9,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (9 of 20)"
+    }
+   }
   },
   {
    "source_id": "s4",
@@ -3773,7 +3805,22 @@
    "avg_excess_return_pct": -0.6,
    "eligible_for_weight": false,
    "reason": "Average excess return is negative; shrunk hit rate below 50%",
-   "window": "calls since 2026-06-01 (sample)"
+   "window": "calls since 2026-06-01 (sample)",
+   "tri_relative": {
+    "3m": {
+     "calls": 38,
+     "mean_excess_vs_tri_pct": -0.8
+    },
+    "6m": {
+     "calls": 27,
+     "mean_excess_vs_tri_pct": -1.1
+    },
+    "12m": {
+     "calls": 12,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (12 of 20)"
+    }
+   }
   },
   {
    "source_id": "s3",
@@ -3788,7 +3835,24 @@
    "eligible_for_weight": false,
    "reason": "Fewer than 30 resolved calls",
    "window": "calls since 2026-09-01 (sample)",
-   "hit_rate_note": "too few calls (8 of 20)"
+   "hit_rate_note": "too few calls (8 of 20)",
+   "tri_relative": {
+    "3m": {
+     "calls": 8,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (8 of 20)"
+    },
+    "6m": {
+     "calls": 5,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (5 of 20)"
+    },
+    "12m": {
+     "calls": 2,
+     "mean_excess_vs_tri_pct": null,
+     "note": "too few calls (2 of 20)"
+    }
+   }
   }
  ],
  "scorecard_rules": {
@@ -3801,7 +3865,20 @@
    1,
    60
   ],
-  "expiry_trading_days": 30
+  "expiry_trading_days": 30,
+  "tri_relative": {
+   "horizons_sessions": {
+    "3m": 63,
+    "6m": 126,
+    "12m": 252
+   },
+   "min_calls": 20,
+   "benchmark": "NIFTY 50 TRI (SAMPLE - fictional)",
+   "tri_last_date": "2026-12-04",
+   "status": "ok",
+   "reason": null,
+   "basis": "SAMPLE: fixed horizons after the entry session, apart from the target / stop / 30-session resolution; display only, no rank weight"
+  }
  },
  "performance": {
   "status": "NOT_AVAILABLE",
@@ -20892,7 +20969,20 @@
      "beat_index_share_pct": null,
      "median_diff_pct": null,
      "index": null,
-     "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced"
+     "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced",
+     "proxy": {
+      "status": "PROXY",
+      "label": "PROXY: the fund's own index TRI less its expense ratio (not the fund's NAV)",
+      "years": 5,
+      "ter_pct": 0.35,
+      "ter_source": "SAMPLE TER (fictional) - the engine reads costs_tax.json index_fund_tax_shadow.scheme_ter",
+      "windows": 1069,
+      "first_start": "2019-01-01",
+      "last_end": "2026-12-04",
+      "min_pct": 7.46,
+      "median_pct": 13.04,
+      "max_pct": 15.84
+     }
     },
     "fall_capture": {
      "status": "NO_FALL",

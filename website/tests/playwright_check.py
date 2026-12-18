@@ -94,11 +94,18 @@ LIST_TEXT = ["BUY candidates", "prices have moved since - check the live price b
              "not proof of an edge", "not a probability of profit", "you decide and place every order yourself", "checks passed"]
 # Text each page must show (Step 3C: engine codes, quality fields, call types, red-flag effect).
 # Sample-only mode uses the SAMPLE file; Auto mode with a full 2.1 file uses the engine's output.
+# Website PR 2 (G266): the MB-1b blocks of data/performance_evidence.json (one file for both modes) on Performance; the
+# scorecard TRI-relative table (Experts) and the MF card's list-snapshot line and PROXY line (Planner) from the SAMPLE.
+PERF_G266_TEXT = ["Worst rolling 5-year gap", "By market regime", "Family 8: sector-against buys", "Variant table (6.10)",
+                  "Risk controls: what they cost", "risk control, not an edge", "Factor index TRIs beside the model"]
 EXPECT_TEXT = {
     "sample": {"today": [AVOID_EFFECT, "you hold it"], "rankings": [" of 2 lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
-               "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"], "experts": ["AVOID (as written)", "paper: ADD"]},
+               "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"],
+               "experts": ["AVOID (as written)", "paper: ADD", "Returns vs the NIFTY 50 TRI at 3, 6 and 12 months", "too few calls (9 of 20)"],
+               "planner": ["Constituent-list snapshot", "PROXY", "SAMPLE TER (fictional)"], "performance": PERF_G266_TEXT},
     "auto21": {"today": [AVOID_EFFECT], "rankings": [" lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
-               "stock": ["Quality percentile", "Momentum percentile", " lists"]},
+               "stock": ["Quality percentile", "Momentum percentile", " lists"],
+               "experts": ["Returns vs the NIFTY 50 TRI at 3, 6 and 12 months"], "performance": PERF_G266_TEXT},
 }
 NO_SAMPLE_PAGES = ["today", "planner", "rankings", "algo", "stock", "experts", "performance"]
 # Text that must never reach the screen. Learn is excepted for the word "null" (the glossary explains "a null rank").

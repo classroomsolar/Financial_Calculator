@@ -1400,13 +1400,32 @@
     if (!r) return '<small>not in the weekly file</small>';
     if (r.status !== 'OK') {
       var t = r.status === 'NO_DATA' ? 'no NAV history' : 'fund younger than ' + r.years + ' years: no number';
-      return '<span' + tm('rolling_return') + '>' + esc(r.status) + '</span><br><small>' + t + (r.index_note ? '; ' + esc(r.index_note) : '') + '</small>';
+      return '<span' + tm('rolling_return') + '>' + esc(r.status) + '</span><br><small>' + t + (r.index_note ? '; ' + esc(r.index_note) : '') + '</small>' + proxyLineHtml(r.proxy);
     }
     var ix = r.index;
     return '<b>median ' + pc(r.median_pct) + '</b> a year<br><small>' + pc(r.min_pct) + ' to ' + pc(r.max_pct) + ' over ' + r.windows + ' windows, ' + esc(r.first_start) + ' to ' + esc(r.last_end) + '</small>' +
       (ix ? '<br><small>Index, same ' + ix.windows + ' windows (' + esc(ix.first_start) + ' to ' + esc(ix.last_end) + '): median ' + pc(ix.median_pct) + '; fund vs index ' +
         (isNum(r.median_diff_pct) ? (r.median_diff_pct > 0 ? '+' : '') + nf(r.median_diff_pct) + ' points median' : 'n/a') + '; fund beat it in ' + pc(r.beat_index_share_pct, 1) + ' of them</small>' :
         '<br><small>index comparison not available' + (r.index_note ? ': ' + esc(r.index_note) : '') + '</small>');
+  }
+  // G266 (G231, D141): a fund younger than the window may carry `proxy` (fund_check.proxy_rolling): its own index TRI
+  // less its TER - labelled PROXY with its source, never the fund's own number. No proxy key = nothing added.
+  function proxyLineHtml(p) {
+    if (!p || typeof p !== 'object') return '';
+    var lab = '<span class="pill amberpill"' + tm('proxy_rolling') + '>PROXY</span> ';
+    if (p.status !== 'PROXY') return '<br><small class="proxyline">' + lab + pill(p.status || 'MISSING', true) + ' ' + esc(p.reason || 'no reason given') + '</small>';
+    return '<br><small class="proxyline">' + lab + 'median ' + pc(p.median_pct) + ' a year, ' + pc(p.min_pct) + ' to ' + pc(p.max_pct) + ' over ' + esc(isNum(p.windows) ? p.windows : '?') + ' windows, ' +
+      esc(p.first_start || '?') + ' to ' + esc(p.last_end || '?') + '; TER ' + (isNum(p.ter_pct) ? pc(p.ter_pct) : 'n/a') + ' a year (' + esc(p.ter_source || 'source not stated') + '). ' + esc(p.label || 'PROXY: not the fund\'s NAV') + '</small>';
+  }
+  // G266 (G229, D141 (1)): the constituent-list snapshot the overlap lists come from (mf_tracking.lists_snapshot) -
+  // the ranker's own snapshot; an expired or missing one says so with the engine's reason.
+  function listsSnapshotHtml(v) {
+    if (!v) return '';
+    var ls = v.lists_snapshot, head = '<p class="pad" id="mfListsSnapshot"><b' + tm('lists_snapshot') + '>Constituent-list snapshot</b>: ';
+    if (!ls || typeof ls !== 'object') return head + pill('MISSING', true) + ' not in this file (the engine adds it from MB-1b on).</p>';
+    if (ls.status !== 'OK') return head + pill(ls.status || 'MISSING', true) + ' ' + esc(ls.reason || 'no reason given') + (ls.asof ? ' (snapshot of ' + esc(ls.asof) + ')' : '') + '. No member list is used for overlap from it.</p>';
+    return head + 'OK, snapshot of ' + esc(ls.asof || '?') + ', last verified ' + esc(ls.verified_on || 'not stated') + ' (' + esc(ls.location || 'location not stated') + ')' +
+      (ls.unreviewed ? ' <span class="pill amberpill">UNREVIEWED</span>' : '') + '. The same snapshot the ranker uses.</p>';
   }
   function fallsHtml(f) {
     if (!f) return '<small>not in the weekly file</small>';
@@ -1442,6 +1461,7 @@
         '<span' + tm('fund_overlap') + '>' + esc(x.members.text) + '</span>',
         '<span class="pill ' + (x.guidance.code === 'CORE_HOLD' ? 'good' : 'amberpill') + '"' + tm('mf_guidance') + '>' + esc(x.guidance.code) + '</span><br><small>' + esc(x.guidance.text) + '</small>' + (x.guidance.reasons.length ? '<br>' + codeChips(x.guidance.reasons) : '')];
     });
+    head += safeCall(function () { return listsSnapshotHtml(rs.v); }, 'The list snapshot');   // G266
     var tbl = rtable([['Fund', 'mf_review'], ['Category', 'mf_category'], ['1-year tracking difference', 'tracking_difference'], ['Rolling 3 years', 'rolling_return'], ['Rolling 5 years', 'rolling_return'],
       ['Falls vs Nifty 50', 'fall_capture'], ['Overlap source', 'fund_overlap'], ['Guidance', 'mf_guidance']], rows);
     var pairs = '<h3 class="pad"><span' + tm('fund_overlap') + '>Overlap between your funds</span></h3><ul class="pad">' +
@@ -1766,8 +1786,35 @@
             td(s.hit_rate_raw_pct === null && s.hit_rate_note ? '<small>' + esc(s.hit_rate_note) + '</small>' : pc(s.hit_rate_raw_pct), 'hit_rate', 'num') + td(s.hit_rate_shrunk_pct === null && s.hit_rate_note ? '<small>' + esc(s.hit_rate_note) + '</small>' : pc(s.hit_rate_shrunk_pct), 'shrunk_hit_rate', 'num') + td(pc(s.avg_excess_return_pct), 'excess_return', 'num ' + sgn(s.avg_excess_return_pct)) +
             td(s.eligible_for_weight ? '<span class="pill good">eligible</span>' : '<span class="pill">not yet</span>', 'eligible_weight') + td(esc(s.reason), 'eligible_weight', 'wrap') + '</tr>';
         }), 'wide');
+    el('scoreTriRelativeBox').innerHTML = safeCall(function () { return triRelativeHtml(sc.v, sr.v); }, 'TRI-relative returns');   // G266 (G079 7.7)
     var r = sr.v;
     el('scoreRules').innerHTML = r ? '<span' + tm('eligible_weight') + '>Rule (D18):</span> weight only with ' + esc(r.min_resolved_calls) + '+ resolved calls, positive excess return after ' + esc(r.cost_pct) + '% costs, shrunk hit rate (' + esc(r.prior) + ') above 50%; at most +/-' + esc(r.max_rank_move) + ' places, only for ranks ' + esc((r.eligible_rank_band || []).join('-')) + '; calls expire after ' + esc(r.expiry_trading_days) + ' trading days. ' + badge(sr.o) : '';
+  }
+
+  // G266 (G079 7.7, D141 (1)): the scorecard's fixed-horizon returns vs the NIFTY 50 TRI (scorecard.py tri_relative:
+  // 3 / 6 / 12 months = 63 / 126 / 252 sessions after the entry session, after the cost) - display only, no rank weight.
+  // Below the minimum number of calls no number is shown (the engine's note, or 'too few calls'); absent = MISSING.
+  function triRelativeHtml(rows, rules) {
+    var tr = (rules && rules.tri_relative) || null, list = (rows || []).filter(function (s) { return s && s.tri_relative && typeof s.tri_relative === 'object'; });
+    var head = '<h3 class="grouphead"><span' + tm('tri_relative') + '>Returns vs the NIFTY 50 TRI at 3, 6 and 12 months</span></h3>';
+    if (!tr && !list.length) return '<div id="scoreTriRelative" class="pad">' + head + '<p>' + pill('MISSING', true) + ' not in this file (the engine writes it from MB-1b on).</p></div>';
+    if (tr && String(tr.status || '').toLowerCase() !== 'ok') return '<div id="scoreTriRelative" class="pad">' + head + '<p>' + pill(tr.status || 'MISSING', true) + ' ' + esc(tr.reason || 'no reason given') + '</p></div>';
+    var hs = tr && tr.horizons_sessions && typeof tr.horizons_sessions === 'object' ? tr.horizons_sessions : { '3m': 63, '6m': 126, '12m': 252 };
+    var keys = Object.keys(hs), min = tr && isNum(tr.min_calls) ? tr.min_calls : null;
+    var label = function (k) { var m = /^(\d+)m$/.exec(k); return (m ? m[1] + ' months' : esc(k)) + (isNum(hs[k]) ? ' <small>(' + esc(hs[k]) + ' sessions)</small>' : ''); };
+    var cell = function (h) {
+      if (!h || typeof h !== 'object') return pill('MISSING', true);
+      var n = isNum(h.calls) ? h.calls : null;
+      if (min !== null && n !== null && n < min) return '<small>' + esc(h.note || 'too few calls (' + n + ' of ' + min + ')') + '</small>';
+      if (!isNum(h.mean_excess_vs_tri_pct)) return '<small>' + esc(h.note || 'no number in this file') + '</small>';
+      return '<b>' + spc(h.mean_excess_vs_tri_pct) + '</b><br><small>' + esc(n === null ? '?' : n) + ' calls</small>';
+    };
+    var body = list.length ? table([['Expert / firm', 'scorecard']].concat(keys.map(function (k) { return [label(k), 'tri_relative', 'num']; })), list.map(function (s) {
+      return '<tr>' + td(esc(s.expert || s.firm || s.source_id || 'not named') + (s.expert && s.firm ? '<br><small>' + esc(s.firm) + '</small>' : ''), 'scorecard') +
+        keys.map(function (k) { return td(cell(s.tri_relative[k]), 'tri_relative', 'num'); }).join('') + '</tr>';
+    })) : '<p>' + pill('MISSING', true) + ' no source in this file has TRI-relative returns yet.</p>';
+    return '<div id="scoreTriRelative" class="pad">' + head + body + '<p class="tiny">Mean excess return per call vs the ' + esc((tr && tr.benchmark) || 'NIFTY 50 TRI') +
+      (tr && tr.tri_last_date ? ' (TRI to ' + esc(tr.tri_last_date) + ')' : '') + '; shown only from ' + esc(min === null ? '?' : min) + ' calls at that horizon. ' + esc((tr && tr.basis) || '') + '</p></div>';
   }
 
   // MG-2 (G114, D82 #12 (b)): latest.json market_context - DISPLAY ONLY: never a buy / sell rule and never a rank input.
@@ -1876,6 +1923,7 @@
         '<p class="tiny">' + esc(py.basis || '') + '. ' + esc(py.partial_rule || '') + '. ' + (py.compounds_to_total ? 'The years of each line multiply back to its whole-window return.' : 'Check failed: the years do not multiply back to the whole window.') + '</p>';
     } else out += '<p>' + pill('MISSING') + ' No per-year rows in this file.</p>';
     out += rolling3yHtml(d.rolling_3y_gap);                                                          // G057 rest (MB-1)
+    out += rolling5yBlock(d.worst_rolling_gap) + perRegimeBlock(d.per_regime);                      // G266 (G079 7.1, 7.5)
     var l12 = d.last_12_months_in_sample;
     if (l12) {
       var ps = l12.post_tax || {}, pr = l12.pre_tax || {};
@@ -1887,6 +1935,8 @@
       '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
       ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
     out += gradeSplitHtml(d.setup_grade_split, 'Setup grade split - history replay', 'perfGradeSplitReplay');   // DH-4 (G167)
+    out += family8Block(d.family8 || (d.variant_table && d.variant_table.family8)) + variantTableBlock(d.variant_table) +   // G266 (G253, G079 7.6)
+      riskControlsBlock(d.risk_controls) + factorTrisBlock(d.factor_tris);                                        // G266 (G079 7.10, 6.11)
     var lh = d.long_history || {};
     out += '<p><b' + tm('long_history_tri') + '>Long-history TRI lines</b>: ' + (lh.status === 'ok' ? Object.keys(lh.lines || {}).map(function (k) {
       var x = lh.lines[k] || {};
@@ -1912,6 +1962,105 @@
     return head + 'worst ' + (isNum(g.worst_gap_pp_a_year) ? nf(g.worst_gap_pp_a_year, 2) : 'n/a') + ' points a year (' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + '), median ' +
       (isNum(g.median_gap_pp_a_year) ? nf(g.median_gap_pp_a_year, 2) : 'n/a') + ' points a year, over ' + esc(isNum(g.windows) ? g.windows : '?') + ' windows - research, not a promise. <small>' + esc(g.basis || '') + '</small></p>';
   }
+  // ---- Website PR 2 (G266; G079, G253 page parts; D141): the MB-1b blocks of performance_evidence.json, display only.
+  // One block each; a block that is absent, null or not ok shows MISSING with the engine's own reason. Numbers are the
+  // file's own (fractions shown as percent, 'points' already in points); nothing is worked out here.
+  function sgnPts(x, unit) { return isNum(x) ? (x > 0 ? '+' : '') + nf(x, 2) + ' points' + (unit ? ' ' + unit : '') : 'n/a'; }
+  function fracPts(x) { return isNum(x) ? sgnPts(x * 100) : 'n/a'; }
+  function blockMissing(id, term, title, b, absentWhy) {
+    var why = b && typeof b === 'object' ? (b.reason || 'no reason given') : (absentWhy || 'not in this file');
+    return '<p id="' + id + '"><b' + tm(term) + '>' + esc(title) + '</b>: ' + pill(b && typeof b === 'object' && b.status ? b.status : 'MISSING', true) + ' ' + esc(why) + '</p>';
+  }
+  function blockOk(b) { return !!b && typeof b === 'object' && String(b.status || '').toLowerCase() === 'ok'; }
+  // worst_rolling_gap (5 years): the same shape as rolling_3y_gap (backtest_evidence.py worst_rolling_gap).
+  function rolling5yHtml(g) {
+    if (!blockOk(g)) return blockMissing('perfRolling5y', 'rolling_5y_gap', 'Worst rolling 5-year gap vs the NIFTY 50 TRI', g);
+    var w = g.worst_window || {};
+    return '<p id="perfRolling5y"><b' + tm('rolling_5y_gap') + '>Worst rolling ' + esc(isNum(g.years) ? g.years : 5) + '-year gap vs the NIFTY 50 TRI</b>: worst ' + sgnPts(g.worst_gap_pp_a_year, 'a year') + ' (' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + '), median ' +
+      sgnPts(g.median_gap_pp_a_year, 'a year') + ', over ' + esc(isNum(g.windows) ? g.windows : '?') + ' windows - research, not a promise. <small>' + esc(g.basis || '') + '</small></p>';
+  }
+  // per_regime: RISK_ON / RISK_OFF months, model vs TRI mean monthly % and the gap (points a month).
+  function perRegimeHtml(p) {
+    if (!blockOk(p)) return blockMissing('perfPerRegime', 'per_regime', 'Model vs the NIFTY 50 TRI by market regime', p);
+    var rows = ['RISK_ON', 'RISK_OFF'].map(function (k) {
+      var r = p[k];
+      if (!r || typeof r !== 'object') return '<tr>' + td('<b>' + esc(k.replace(/_/g, ' ')) + '</b>', k === 'RISK_ON' ? 'regime_risk_on' : 'regime_risk_off', 'wrap') + td(pill('MISSING', true) + ' not in this file', 'per_regime', 'wrap') + td('-', 'per_regime', 'num') + td('-', 'per_regime', 'num') + td('-', 'per_regime', 'num') + '</tr>';
+      return '<tr>' + td('<b>' + esc(k.replace(/_/g, ' ')) + '</b>', k === 'RISK_ON' ? 'regime_risk_on' : 'regime_risk_off', 'wrap') + td(esc(isNum(r.months) ? r.months : 'n/a'), 'per_regime', 'num') +
+        td(pc(r.model_mean_month_pct), 'post_tax_return', 'num') + td(pc(r.tri_mean_month_pct), 'nifty50_tri', 'num') + td(sgnPts(r.gap_pp_a_month), 'per_regime', 'num') + '</tr>';
+    });
+    return '<div id="perfPerRegime"><h3 class="grouphead"><span' + tm('per_regime') + '>By market regime (mean return a month)</span></h3>' +
+      table([['Regime', 'regime'], ['Months', 'per_regime', 'num'], ['Model after costs and tax', 'post_tax_return', 'num'], ['NIFTY 50 TRI', 'nifty50_tri', 'num'], ['Gap a month', 'per_regime', 'num']], rows) +
+      '<p class="tiny">' + esc(p.basis || '') + '. Regime series: ' + esc(p.series_source || 'not stated') + '. In-sample research, not a promise.</p></div>';
+  }
+  function variantRow(r, term) {
+    r = r || {};
+    return '<tr>' + td(esc(r.label || r.key || '?'), term, 'wrap') + td(r.family == null ? '-' : esc(r.family), 'variant_table', 'num') + td(pct1(r.post_tax_cagr), 'post_tax_return', 'num') +
+      td(fracPts(r.post_tax_cagr_minus_model), 'variant_vs_model', 'num') + td(pct1(r.post_tax_max_drawdown), 'max_drawdown', 'num') + td(f2(r.post_tax_sharpe), 'sharpe_ratio', 'num') +
+      td(isNum(r.annual_turnover) ? nf(r.annual_turnover, 2) + 'x' : 'n/a', 'annual_turnover', 'num') + td(isNum(r.buys) ? esc(r.buys) : 'n/a', 'variant_table', 'num') + '</tr>';
+  }
+  var VARIANT_HEAD = [['Variant', 'variant_table'], ['Family', 'variant_table', 'num'], ['Per year after tax', 'post_tax_return', 'num'], ['vs the model', 'variant_vs_model', 'num'],
+    ['Max drawdown', 'max_drawdown', 'num'], ['Sharpe', 'sharpe_ratio', 'num'], ['Turnover a year', 'annual_turnover', 'num'], ['Buys', 'variant_table', 'num']];
+  // variant_table (6.10): rows, label, rule, trials, basis and the not_run entries.
+  function variantTableHtml(v) {
+    if (!blockOk(v)) return blockMissing('perfVariantTable', 'variant_table', 'Variant table (6.10)', v);
+    var nr = v.not_run && typeof v.not_run === 'object' ? Object.keys(v.not_run) : [];
+    return '<div id="perfVariantTable"><h3 class="grouphead"><span' + tm('variant_table') + '>Variant table (6.10) - research only, in-sample</span></h3>' +
+      '<p class="tiny">' + esc(v.label || '') + '</p>' +
+      ((v.rows || []).length ? table(VARIANT_HEAD, v.rows.map(function (r) { return variantRow(r, 'variant_table'); })) : '<p>' + pill('MISSING', true) + ' no rows in this file.</p>') +
+      '<p class="tiny">Rule: ' + esc(v.rule || 'not stated') + '. Trials counted: ' + esc(isNum(v.trials) ? v.trials : 'n/a') + '. Basis: ' + esc(v.basis || 'not stated') + '.</p>' +
+      (nr.length ? '<p class="tiny"><b' + tm('variant_table') + '>Not run</b>: ' + nr.map(function (k) { return esc(k) + ' - ' + esc(v.not_run[k]); }).join('; ') + '.</p>' : '') + '</div>';
+  }
+  // risk_controls: stop_loss and regime_filter with vs without, the points they cost and the drawdown they saved.
+  var RISK_CONTROL_NAMES = { stop_loss: 'Fixed stop-loss', regime_filter: 'Regime filter (no new buys below the 200-session EMA)' };
+  function riskControlsHtml(rc) {
+    if (!blockOk(rc)) return blockMissing('perfRiskControls', 'risk_control', 'Risk controls', rc);
+    var c = rc.controls || {}, keys = Object.keys(c);
+    var rows = keys.map(function (k) {
+      var x = c[k] || {}, name = '<b>' + esc(RISK_CONTROL_NAMES[k] || k.replace(/_/g, ' ')) + '</b>' + (x.control ? '<br><small>' + esc(x.control) + '</small>' : '');
+      if (!blockOk(x)) return '<tr>' + td(name, 'risk_control', 'wrap') + td(pill(x.status || 'MISSING', true) + ' ' + esc(x.reason || 'no reason given'), 'risk_control', 'wrap') + td('-', 'risk_control', 'wrap') + td('-', 'risk_control', 'num') + td('-', 'risk_control', 'num') + td('-', 'risk_control', 'wrap') + '</tr>';
+      var w = x['with'] || {}, wo = x.without_numbers || {};
+      var nums = function (n) { return pct1(n.post_tax_cagr) + ' a year, max drawdown ' + pct1(n.post_tax_max_drawdown) + ', Sharpe ' + f2(n.post_tax_sharpe); };
+      return '<tr>' + td(name, 'risk_control', 'wrap') + td(nums(w), 'risk_control', 'wrap') + td(esc(x.without || '') + '<br><small>' + nums(wo) + '</small>', 'risk_control', 'wrap') +
+        td(sgnPts(x.cagr_points_from_the_control, 'a year'), 'risk_control', 'num') + td(sgnPts(x.drawdown_points_saved_by_the_control), 'risk_control', 'num') +
+        td('<span class="pill amberpill">' + esc(x.label || 'risk control, not an edge') + '</span>', 'risk_control', 'wrap') + '</tr>';
+    });
+    return '<div id="perfRiskControls"><h3 class="grouphead"><span' + tm('risk_control') + '>Risk controls: what they cost and what they saved</span></h3>' +
+      (rows.length ? table([['Control', 'risk_control'], ['With it (the model)', 'risk_control'], ['Without it', 'risk_control'], ['Return from the control', 'risk_control', 'num'], ['Drawdown saved', 'risk_control', 'num'], ['Label', 'risk_control']], rows) : '<p>' + pill('MISSING', true) + ' no controls in this file.</p>') +
+      '<p class="tiny">' + esc(rc.basis || '') + '. A risk control trades some return for a smaller fall; it is not an edge.</p></div>';
+  }
+  // family 8 (G253): ignore / half / skip of sector-against buys, in-sample, nothing adopted (D85).
+  function family8Html(f) {
+    if (!blockOk(f)) return blockMissing('perfFamily8', 'sector_against_variants', 'Family 8: sector-against buys (ignore / half / skip)', f);
+    var vs = f.variants || {};
+    var rows = ['ignore', 'half', 'skip'].filter(function (k) { return vs[k]; }).map(function (k) {
+      var r = Object.assign({ key: k }, vs[k]);
+      r.label = k + ': ' + (vs[k].label || '');
+      var extra = isNum(vs[k].sector_against_buys_at_half_size) ? vs[k].sector_against_buys_at_half_size + ' buys at half size' : isNum(vs[k].sector_against_candidates_skipped) ? vs[k].sector_against_candidates_skipped + ' candidate entries skipped' : '';
+      return variantRow(r, 'sector_against_variants').replace('</td>', (extra ? '<br><small>' + esc(extra) + '</small>' : '') + '</td>');
+    });
+    var cn = f.counts && typeof f.counts === 'object' ? Object.keys(f.counts) : [];
+    return '<div id="perfFamily8"><h3 class="grouphead"><span' + tm('sector_against_variants') + '>Family 8: sector-against buys (ignore / half / skip)</span></h3>' +
+      '<p class="tiny">' + esc(f.label || '') + '</p>' +
+      (rows.length ? table(VARIANT_HEAD.map(function (h, i) { return i === 0 ? ['Variant', 'sector_against_variants'] : h; }), rows) : '<p>' + pill('MISSING', true) + ' no variants in this file.</p>') +
+      '<p class="tiny">Rule: ' + esc(f.rule || 'not stated') + '.' + (f.note ? ' Note: ' + esc(f.note) + '.' : '') + (cn.length ? ' Counts: ' + cn.map(function (k) { return esc(k) + ' = ' + esc(f.counts[k]); }).join('; ') + '.' : '') + '</p></div>';
+  }
+  // factor_tris (6.11): the factor index TRIs beside the model; the source as plain text (no outside link).
+  function factorTrisHtml(f) {
+    if (!blockOk(f)) return blockMissing('perfFactorTris', 'factor_tris', 'Factor index TRIs', f);
+    var w = f.window || {};
+    var rows = (f.rows || []).map(function (r) {
+      r = r || {};
+      if (!blockOk(r)) return '<tr>' + td(esc(r.index || '?'), 'factor_tris', 'wrap') + td(pill(r.status || 'MISSING', true) + (r.reason ? ' <small>' + esc(r.reason) + '</small>' : ''), 'factor_tris', 'wrap') + td('-', 'max_drawdown', 'num') + td(esc(r.first || '-'), 'factor_tris') + td(esc(r.last || '-'), 'factor_tris') + '</tr>';
+      return '<tr>' + td(esc(r.index || '?'), 'factor_tris', 'wrap') + td(pct1(r.cagr), 'factor_tris', 'num') + td(pct1(r.max_drawdown), 'max_drawdown', 'num') + td(esc(r.first || '?'), 'factor_tris') + td(esc(r.last || '?'), 'factor_tris') + '</tr>';
+    });
+    return '<div id="perfFactorTris"><h3 class="grouphead"><span' + tm('factor_tris') + '>Factor index TRIs beside the model</span></h3>' +
+      '<p class="tiny">' + esc(f.label || '') + '</p>' +
+      (rows.length ? table([['Index (TRI)', 'factor_tris'], ['Per year', 'factor_tris', 'num'], ['Max drawdown', 'max_drawdown', 'num'], ['First', 'factor_tris'], ['Last', 'factor_tris']], rows) : '<p>' + pill('MISSING', true) + ' no rows in this file.</p>') +
+      '<p class="tiny">Window ' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + '. Source: ' + esc(f.source || 'not stated') + (f.manifest_sha256 ? ' (manifest sha256 ' + esc(String(f.manifest_sha256).slice(0, 12)) + ')' : '') + '. Index lines have no costs or tax.</p></div>';
+  }
+  var rolling5yBlock = safeHtml(rolling5yHtml, 'The rolling 5-year gap'), perRegimeBlock = safeHtml(perRegimeHtml, 'The per-regime table'),
+    variantTableBlock = safeHtml(variantTableHtml, 'The variant table'), riskControlsBlock = safeHtml(riskControlsHtml, 'The risk controls'),
+    family8Block = safeHtml(family8Html, 'Family 8'), factorTrisBlock = safeHtml(factorTrisHtml, 'The factor TRIs');
   // RN-4 (G144, Jay's S1, D85): what every number is after (costs block, slippage status from costs_tax.json) and
   // the yearly cost-drag line (percent only). An older file without the block says so - never a silent gross figure.
   function costsLineHtml(d) {
@@ -2594,10 +2743,12 @@
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
-    perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
+    perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
+      riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
+    experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },
     algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows },
     market: { contextHtml: marketContextHtml },
-    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml }, tax: { taxLotsHtml: taxLotsHtml },
+    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml, rollingHtml: rollingHtml, listsSnapshotHtml: listsSnapshotHtml }, tax: { taxLotsHtml: taxLotsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
         c = c || {};
