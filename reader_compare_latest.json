@@ -1,7 +1,7 @@
 {
  "schema_version": "reader-compare-1.0",
  "research_only": true,
- "generated_at_ist": "2026-12-17T19:50:12+05:30",
+ "generated_at_ist": "2026-12-18T19:20:13+05:30",
  "rules": {
   "page_tolerance": 1,
   "offset_min_pairs": 3,
@@ -21,15 +21,15 @@
   }
  },
  "today": {
-  "date": "2026-12-17",
-  "state": "BOTH"
+  "date": "2026-12-18",
+  "state": "CLAUDE_ONLY"
  },
  "days_compared": 1,
  "days_both_published": 1,
  "weekdays_compared": 1,
- "weekdays_target": 5,
+ "weekdays_target": 3,
  "ready_for_gr4_review": false,
- "gr4_note": "1 of 5 weekdays compared (a day with no paper read by both readers does not count). D106 (3) pass mark over the last 1 counted weekdays: NOT MET (gr4_pass; the rounded % in 'total' are for display only). Jay reads the counts and decides the switch (GR-4, D96).",
+ "gr4_note": "1 of 3 weekdays compared (a day with no paper read by both readers does not count). D106 (3) pass mark over the last 1 counted weekdays: NOT MET (gr4_pass; the rounded % in 'total' are for display only). Jay reads the counts and decides the switch (GR-4, D96).",
  "gr4_pass": {
   "window": [
    "2026-12-17"
@@ -43,20 +43,20 @@
   },
   "stock_calls": {
    "gemini_found": {
-    "numerator": 11,
+    "numerator": 13,
     "denominator": 13,
-    "ratio": 0.8461538461538461
+    "ratio": 1.0
    },
    "number_agree": {
-    "numerator": 10,
-    "denominator": 11,
-    "ratio": 0.9090909090909091
+    "numerator": 12,
+    "denominator": 13,
+    "ratio": 0.9230769230769231
    },
-   "matched": 10,
+   "matched": 12,
    "numbers_differ": 0,
    "numbers_one_sided": 0,
    "action_type_differs": 1,
-   "only_claude": 2
+   "only_claude": 0
   },
   "papers_fully_read": {
    "days": 1,
@@ -66,15 +66,15 @@
   "thresholds": {
    "gemini_found_min": 0.9,
    "number_agree_min": 0.95,
-   "fully_read_min_days": 4,
-   "weekdays": 5
+   "fully_read_min_days": 3,
+   "weekdays": 3
   },
   "criteria": {
    "red_flags_only_claude_zero": false,
    "red_flags_type_differs_zero": true,
-   "stock_calls_gemini_found_ge_0_90": false,
+   "stock_calls_gemini_found_ge_0_90": true,
    "stock_calls_number_agree_ge_0_95": false,
-   "papers_fully_read_on_4_of_5_days": false
+   "papers_fully_read_on_every_day": false
   },
   "met": false,
   "not_computed": "D106 (3) also asks that every miss has a known cause the RU-1 script update fixes: read the per-day lists"
@@ -83,19 +83,19 @@
   "stock_calls": {
    "claude": 13,
    "gemini": 13,
-   "matched": 10,
-   "matched_by_name": 2,
+   "matched": 12,
+   "matched_by_name": 4,
    "matched_page_unknown": 0,
    "numbers_differ": 0,
    "numbers_one_sided": 0,
    "action_type_differs": 1,
-   "only_claude": 2,
-   "only_gemini": 2,
+   "only_claude": 0,
+   "only_gemini": 0,
    "not_comparable_claude": 0,
    "not_comparable_gemini": 0,
-   "gemini_found_pct": 84.6,
-   "claude_found_pct": 84.6,
-   "number_agree_pct": 90.9
+   "gemini_found_pct": 100.0,
+   "claude_found_pct": 100.0,
+   "number_agree_pct": 92.3
   },
   "red_flags": {
    "claude": 3,
@@ -463,19 +463,19 @@
     "stock_calls": {
      "claude": 13,
      "gemini": 13,
-     "matched": 10,
-     "matched_by_name": 2,
+     "matched": 12,
+     "matched_by_name": 4,
      "matched_page_unknown": 0,
      "numbers_differ": 0,
      "numbers_one_sided": 0,
      "action_type_differs": 1,
-     "only_claude": 2,
-     "only_gemini": 2,
+     "only_claude": 0,
+     "only_gemini": 0,
      "not_comparable_claude": 0,
      "not_comparable_gemini": 0,
-     "gemini_found_pct": 84.6,
-     "claude_found_pct": 84.6,
-     "number_agree_pct": 90.9
+     "gemini_found_pct": 100.0,
+     "claude_found_pct": 100.0,
+     "number_agree_pct": 92.3
     },
     "red_flags": {
      "claude": 3,
@@ -568,34 +568,6 @@
     "gemini": 49
    },
    "only_claude": [
-    {
-     "kind": "stock_calls",
-     "code": "BS",
-     "page": 16,
-     "page_cited": 31,
-     "unit": "text_section",
-     "id": "BS-p31-call-6",
-     "company_text": "TVS",
-     "subject_text": null,
-     "symbol": null,
-     "numbers": [],
-     "note": "OTHER",
-     "summary": "Named among Jefferies' top 10 India picks (printed as TVS)."
-    },
-    {
-     "kind": "stock_calls",
-     "code": "BS",
-     "page": 16,
-     "page_cited": 31,
-     "unit": "text_section",
-     "id": "BS-p31-call-7",
-     "company_text": "GMR",
-     "subject_text": null,
-     "symbol": null,
-     "numbers": [],
-     "note": "OTHER",
-     "summary": "Named among Jefferies' top 10 India picks."
-    },
     {
      "kind": "red_flags",
      "code": "BS",
@@ -1034,34 +1006,6 @@
     }
    ],
    "only_gemini": [
-    {
-     "kind": "stock_calls",
-     "code": "BS",
-     "page": 16,
-     "page_cited": 16,
-     "unit": "pdf_page",
-     "id": "BS-p16-call-6",
-     "company_text": "TVS",
-     "subject_text": null,
-     "symbol": null,
-     "numbers": [],
-     "note": "OTHER",
-     "summary": "Jefferies included TVS among its top 10 India stock picks, projecting strong FY28 auto sector earnin"
-    },
-    {
-     "kind": "stock_calls",
-     "code": "BS",
-     "page": 16,
-     "page_cited": 16,
-     "unit": "pdf_page",
-     "id": "BS-p16-call-7",
-     "company_text": "GMR",
-     "subject_text": null,
-     "symbol": null,
-     "numbers": [],
-     "note": "OTHER",
-     "summary": "Jefferies included GMR among its top 10 India stock picks."
-    },
     {
      "kind": "red_flags",
      "code": "BS",
@@ -2649,6 +2593,33 @@
    ],
    "gemini_on_papers_claude_did_not_read": [],
    "notes": []
+  },
+  {
+   "date": "2026-12-18",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "counted": false,
+   "gemini_fully_read": false,
+   "gemini_not_fully_read": [],
+   "claude_status": "PARTIAL",
+   "gemini_status": null,
+   "gemini_state": "DONE",
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "numbers_one_sided": [],
+   "action_type_differs": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-18: not compared, not counted"
+   ]
   }
  ]
 }
