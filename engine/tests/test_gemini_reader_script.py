@@ -679,3 +679,315 @@ return {doc: JSON.parse(f.content), raw: f.content};
 """)
     assert r["doc"]["chunk"]["company_news"][0]["summary"] is None
     assert "q13" not in r["raw"]
+
+
+# ---------------------------------------------------------------- RU-1 (D106 (1), Plan 3c; 18 Dec 2026)
+# G258 (new): a busy Gemini server (HTTP 500/502/503/504, "high demand" / "overloaded" / "UNAVAILABLE", a UrlFetchApp
+# timeout) is a Google outage, not a reading fault: it never burns the block's MAX_ATTEMPTS, the run waits for a
+# later timer tick (no sleep loop), every request still counts against the budget, and a paper still unread at the
+# stop says why in plain words plus a machine-readable reason (GEMINI_BUSY, transient: true). Gate P3 failed on
+# 18 Dec 2026: every first block FAILED after 3 x "This model is currently experiencing high demand" (BS: Timeout).
+BUSY_MSG = "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+TICKS_WITH_CLOCK = r"""
+function hhmmPlus(h, n) { const t = Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) + n;
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+async function day(env, ctx, until) {          // one tick every 5 minutes from the env clock to `until` (or the stop)
+  for (let i = 0; i < 60; i++) {
+    await tick(env, ctx);
+    const s = env.summary();
+    if ((s && s.state !== 'RUNNING') || env.clock.hhmm >= until) break;
+    env.clock.hhmm = hhmmPlus(env.clock.hhmm, 5);
+  }
+  return env.summary();
+}
+"""
+
+
+def test_g258_transient_kind_is_recognised(helpers_ru1):
+    assert helpers_ru1["kinds"] == ["503", "500", "502", "504", "busy", None, None, "timeout", None, None, None,
+                                    None, "busy"]
+
+
+def test_g258_busy_answer_gives_the_attempt_back_and_waits_for_the_next_tick(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, gemini: () => ({code: 503, body: {error: {message: '%s'}}})});
+env.addPdf('Mint 18-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+const s = env.summary(), b = s.papers[0].blocks[0];
+return {calls: env.generateCalls.length, used: s.requests_used, attempts: b.attempts, status: b.status,
+        transient: s.transient.requests, kinds: s.transient.by_kind, paper: s.papers[0].status, state: s.state};
+""" % BUSY_MSG)
+    assert r["calls"] == 1                         # no second request in the same run: wait for the next tick
+    assert r["used"] == 1                          # the request still counts against the daily budget
+    assert r["attempts"] == 0 and r["status"] == "PENDING"
+    assert r["transient"] == 1 and r["kinds"] == {"503": 1}
+    assert r["paper"] == "PENDING" and r["state"] == "RUNNING"
+
+
+def test_g258_busy_morning_then_recovery_reads_every_paper(tmp_path):
+    """18 Dec 2026 replayed: 4 papers, Gemini busy (503) for the first 8 requests, then fine -> all READ."""
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+  gemini: (n) => n <= 8 ? {code: 503, body: {error: {message: '%s'}}} : null});
+['FE 18-12-2026.pdf', 'ET 18-12-2026.pdf', 'Mint 18-12-2026.pdf', 'BS 18-12-2026.pdf'].forEach(n => env.addPdf(n, 2000000));
+env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+return {state: s.state, papers: s.papers.map(p => p.status), used: s.requests_used, budget: s.budget,
+        transient: s.transient.requests, unread: s.unread_blocks.length};
+""" % BUSY_MSG)
+    assert r["papers"] == ["READ"] * 4 and r["state"] == "DONE" and r["unread"] == 0
+    assert r["transient"] == 8 and r["used"] == 12 and r["used"] <= r["budget"]
+
+
+def test_g258_busy_all_morning_stays_in_budget_and_says_why(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40', props: {GH_TOKEN: 'SYNTHETIC-NOT-A-TOKEN'},
+                       gemini: () => ({code: 503, body: {error: {message: '%s'}}})});
+['FE 18-12-2026.pdf', 'BS 18-12-2026.pdf'].forEach(n => env.addPdf(n, 2000000));
+env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+const m = JSON.parse(env.fileByName('gemini_day_2026-12-16.json').content);
+const fe = JSON.parse(env.fileByName('FE 18-12-2026.pdf.gemini.json').content);
+return {state: s.state, used: s.requests_used, budget: s.budget, papers: s.papers.map(p => [p.status, p.reason_code, p.error]),
+        blocks: s.unread_blocks, manifest: m, fe: {status: fe.status, error: fe.error, reason_code: fe.reason_code},
+        timers: env.readerTriggers()};
+""" % BUSY_MSG)
+    assert r["state"] == "HARD_STOP" and r["timers"] == 0
+    assert r["used"] < r["budget"]                 # the back-off keeps a whole busy morning under the budget
+    for status, code, err in r["papers"]:
+        assert status == "FAILED" and code == "GEMINI_BUSY"
+        assert "Gemini server busy" in err and "busy answers today: 503 x" in err and "not a reading fault" in err
+    assert r["blocks"] and all(b["transient"] is True and b["reason"].startswith("GEMINI_BUSY") for b in r["blocks"])
+    man = r["manifest"]
+    assert man["transient"]["requests"] == r["used"] and man["transient"]["by_kind"] == {"503": r["used"]}
+    assert {p["reason_code"] for p in man["papers"]} == {"GEMINI_BUSY"}
+    assert all(b["transient"] is True for b in man["unread_blocks"])
+    assert r["fe"]["status"] == "FAILED" and r["fe"]["reason_code"] == "GEMINI_BUSY"
+
+
+def test_g258_a_block_that_keeps_getting_5xx_does_not_hold_up_the_other_papers(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+  gemini: (n, info) => /code BS\)/.test(info.prompt) ? {code: 500, body: {error: {message: 'Internal error'}}} : null});
+['BS 18-12-2026.pdf', 'ET 18-12-2026.pdf', 'FE 18-12-2026.pdf'].forEach(n => env.addPdf(n, 2000000));
+env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+return {state: s.state, papers: s.papers.map(p => [p.code, p.status, p.reason_code || null]), used: s.requests_used,
+        budget: s.budget};
+""")
+    assert r["papers"] == [["BS", "FAILED", "GEMINI_BUSY"], ["ET", "READ", None], ["FE", "READ", None]]
+    assert r["used"] <= r["budget"]
+
+
+def test_g258_repeated_timeouts_split_the_block(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+  gemini: (n) => n <= 2 ? {code: 0, body: null, timeout: true} : null});
+const realFetch = env.globals.UrlFetchApp.fetch;
+env.globals.UrlFetchApp.fetch = function (url, o) {
+  if (url.indexOf(':generateContent') > 0 && env.generateCalls.length < 2) {
+    env.generateCalls.push({prompt: JSON.parse(o.payload).contents[0].parts[1].text});
+    throw new Error('Exception: Timeout: ' + url);
+  }
+  return realFetch(url, o);
+};
+env.addPdf('BS 18-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+return {state: s.state, status: s.papers[0].status, blocks: s.papers[0].blocks.map(b => [b.first, b.last, b.status]),
+        kinds: s.transient.by_kind};
+""")
+    assert r["kinds"] == {"timeout": 2}
+    assert r["status"] == "READ" and r["state"] == "DONE"
+    assert r["blocks"][0][:2] == [1, 6] and r["blocks"][1][:2] == [7, 12]     # split in two after 2 timeouts
+
+
+def test_g258_a_real_reading_fault_still_fails_after_max_attempts(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40', gemini: () => ({code: 400, body: {error: {message: 'bad request'}}})});
+env.addPdf('ET 18-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+return {calls: env.generateCalls.length, status: s.papers[0].status, code: s.papers[0].reason_code || null,
+        transient: s.transient ? s.transient.requests : 0};
+""")
+    assert r["calls"] == 3 and r["status"] == "FAILED" and r["code"] is None and r["transient"] == 0
+
+
+def test_g258_busy_upload_does_not_fail_the_paper(tmp_path):
+    r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+let ups = 0;
+const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+  upload: () => (++ups <= 4 ? H.response(503, {error: {message: 'overloaded'}}) : null)});
+env.addPdf('FE 18-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await day(env, ctx, '12:30');
+return {status: s.papers[0].status, kinds: s.transient.by_kind, used: s.requests_used};
+""")
+    assert r["status"] == "READ" and r["kinds"] == {"503": 4} and r["used"] == 1   # uploads are not generate requests
+
+
+def test_g258_import_and_compare_can_see_the_reason():
+    """The manifest carries the reason; the import copies it into the run report (engine side, gemini_import.py)."""
+    need_script()
+    assert "reason_code" in func_body("dayManifest_") and "transient" in func_body("dayManifest_")
+    assert "transient" in func_body("listUnread_")
+
+
+# G113 (MG-3 folded in): printed page numbers read by Gemini - the facts carry the PDF page (`page`, unit pdf_page)
+# and, beside it, the number printed on that page (`printed_pages`), null where the page prints none; never guessed.
+def test_g113_block_schema_and_prompt_ask_for_printed_pages(helpers_ru1):
+    sch = helpers_ru1["blockSchema"]
+    assert "printed_pages" in sch["required"]
+    pp = sch["properties"]["printed_pages"]["items"]
+    assert pp["properties"]["page"]["type"] == "INTEGER"
+    assert pp["properties"]["printed_page"] == {"type": "INTEGER", "nullable": True}
+    prompt = helpers_ru1["prompt"]
+    assert "printed_pages" in prompt and "printed on the page itself" in prompt and "null" in prompt
+
+
+def test_g113_printed_pages_land_in_the_facts_file(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 12, gemini: (n, info, e) => {
+  const a = e.defaultAnswer(info.prompt);
+  a.printed_pages = [{page: 1, printed_page: 1}, {page: 2, printed_page: 2}, {page: 3, printed_page: null},
+                     {page: 4, printed_page: 0}, {page: 5, printed_page: 5000}, {page: 40, printed_page: 9}];
+  return e.answer(a); }});
+env.addPdf('BS 16-12-2026.pdf', 1000000);
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+return JSON.parse(env.fileByName('BS 16-12-2026.pdf.gemini.json').content);
+""")
+    assert r["printed_pages"] == {"1": 1, "2": 2, "3": None, "4": None, "5": None}   # page 40 is outside the block
+    assert "PDF page" in r["page_numbers"] and "printed" in r["page_numbers"]
+
+
+# GR-3 quality fix (17 Dec 2026 comparison): prompt rules for the misses the script can fix.
+def test_gr3_prompt_maps_neutral_ratings_to_hold(helpers_ru1):
+    p = helpers_ru1["prompt"]
+    assert re.search(r"neutral.*equal-weight.*market-perform.*in-line.*= HOLD", p, re.S | re.I)
+
+
+def test_gr3_prompt_red_flags_cover_asset_quality_stress_and_stay_listed_beside_company_news(helpers_ru1):
+    p = helpers_ru1["prompt"]
+    assert "collection efficiency" in p and "asset quality" in p
+    assert "even when you also list it in company_news" in p
+    # D96: the script never decides a red flag is confirmed
+    assert "CONFIRMED" not in GS
+
+
+def test_gr3_prompt_company_name_only(helpers_ru1):
+    assert "the company's name only" in helpers_ru1["prompt"]
+
+
+# G005 (code): the 09:15 IST missing-paper e-mail to Jay from his own account, NSE weekdays only, once a day.
+def test_g005_install_adds_the_reminder_trigger(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({}); env.triggers.push({handler: 'someOtherProjectFunction'});
+const ctx = H.load(GS, env);
+ctx.installDailyTrigger();
+return env.triggers;
+""")
+    handlers = sorted(t["handler"] for t in r)
+    assert handlers == ["scheduleReminder", "someOtherProjectFunction", "startDailyRead"]
+    rem = next(t for t in r if t["handler"] == "scheduleReminder")
+    assert rem["hour"] == 8 and rem["minute"] == 30
+
+
+def test_g005_schedule_sets_a_one_off_trigger_at_0915_ist(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({hhmm: '08:31', date: '2026-12-21', dow: '1'});
+env.triggers.push({handler: 'missingPaperMail'});           // yesterday's leftover is replaced
+const ctx = H.load(GS, env);
+ctx.scheduleReminder();
+return env.triggers;
+""")
+    mails = [t for t in r if t["handler"] == "missingPaperMail"]
+    assert len(mails) == 1 and mails[0]["at"] == "2026-12-21T03:45:00.000Z"      # = 09:15 IST
+
+
+@pytest.mark.parametrize("date,dow,why", [("2026-12-19", "6", "weekend"), ("2026-12-25", "5", "NSE holiday")])
+def test_g005_no_mail_on_weekends_or_nse_holidays(tmp_path, date, dow, why):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({hhmm: '09:15', date: '%s', dow: '%s'});
+const ctx = H.load(GS, env);
+ctx.scheduleReminder(); ctx.missingPaperMail();
+return {mails: env.mails.length, triggers: env.triggers.length, logs: env.logs};
+""" % (date, dow))
+    assert r["mails"] == 0 and r["triggers"] == 0
+    assert any(why in x for x in r["logs"])
+
+
+def test_g005_mail_names_the_missing_papers_once_a_day(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({hhmm: '09:15', date: '2026-12-21', dow: '1'});
+env.addPdf('Delhi_ET_21-12-2026.pdf'); env.addPdf('BS Delhi 21-12-2026.pdf'); env.addPdf('ET Wealth 21-12-2026.pdf');
+const ctx = H.load(GS, env);
+ctx.missingPaperMail(); ctx.missingPaperMail();               // a second run the same day sends nothing
+return env.mails;
+""")
+    assert len(r) == 1
+    m = r[0]
+    assert m["to"] == "owner@example.invalid"                    # Session.getEffectiveUser(): his own account
+    assert "FE" in m["subject"] and "Mint" in m["subject"] and "2026-12-21" in m["subject"]
+    assert "ET," not in m["subject"] and "BS" not in m["subject"]
+    assert "09:15 IST" in m["body"] and "Jay" in m["body"]
+    assert not re.search(r"\bUTC\b|\bP[SD]?T\b|Pacific", m["subject"] + m["body"])
+
+
+def test_g005_no_mail_when_all_four_papers_are_there(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({hhmm: '09:15', date: '2026-12-21', dow: '1'});
+['FE 21-12-2026.pdf', 'ET 21-12-2026.pdf', 'Mint 21-12-2026.pdf', 'BS 21-12-2026.pdf'].forEach(n => env.addPdf(n));
+const ctx = H.load(GS, env);
+ctx.missingPaperMail();
+return env.mails.length;
+""")
+    assert r == 0
+
+
+def test_g005_holidays_equal_the_engine_config():
+    need_script()
+    m = re.search(r"// BEGIN_NSE_HOLIDAYS\s*\nvar NSE_HOLIDAYS = (.*?);\s*\n// END_NSE_HOLIDAYS", GS, re.S)
+    assert m, "NSE_HOLIDAYS block not found"
+    cfg = json.loads((ENGINE / "config" / "nse_holidays.json").read_text(encoding="utf-8"))
+    want = {y: [d["date"] for d in rows] for y, rows in cfg["years"].items()}
+    assert json.loads(m.group(1)) == want
+
+
+def test_ru1_setup_steps_name_the_new_permission_and_the_reinstall():
+    head = GS[:9000]
+    assert "Send email as you" in head and "installDailyTrigger" in head and "09:15 IST" in head
+
+
+RU1_HARNESS = r"""
+const fs = require('fs'); const vm = require('vm');
+const ctx = {console: console}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+const r = {};
+r.kinds = [[503, 'x'], [500, ''], [502, ''], [504, ''], [429, 'The model is overloaded. Please try again later.'],
+           [400, 'UNAVAILABLE'], [200, 'high demand'], [0, 'request error Exception: Timeout: https://x'],
+           [0, 'request error Exception: DNS error'], [429, 'requests per minute'], [400, 'schema'], [404, 'model not found'],
+           [0, 'request error Exception: Service UNAVAILABLE']]
+  .map(function (x) { return ctx.transientKind_(x[0], x[1]); });
+r.blockSchema = ctx.blockSchema_();
+r.prompt = ctx.buildPrompt_('BS', 1, 12);
+process.stdout.write(JSON.stringify(r));
+"""
+
+
+@pytest.fixture(scope="module")
+def helpers_ru1(tmp_path_factory):
+    if NODE is None:
+        pytest.skip("node not installed")
+    need_script()
+    d = tmp_path_factory.mktemp("gs_ru1")
+    (d / "h.js").write_text(RU1_HARNESS, encoding="utf-8")
+    (d / "s.js").write_text(GS, encoding="utf-8")
+    out = subprocess.run([NODE, str(d / "h.js"), str(d / "s.js")], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)

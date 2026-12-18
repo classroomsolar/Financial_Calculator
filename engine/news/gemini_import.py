@@ -70,6 +70,8 @@ NO_TEXT_NOTE = "Gemini reader: no stored page text, so copied runs are checked o
 GS_MAX_PAGES = 1000
 MAX_TOTAL_PAGES = 2 * GS_MAX_PAGES
 MAX_FILE_INDEX = 99
+# RU-1 G258: a paper the script left unread because the Gemini server was busy (5xx / high demand / timeout)
+BUSY_CODE = "GEMINI_BUSY"
 
 
 class GeminiImportError(Exception):
@@ -248,6 +250,53 @@ def _doc_problem(doc: dict, entry: dict, date: str) -> str | None:
     return None
 
 
+def _printed(doc: dict, offset: int, last: int) -> dict:
+    """G113 (RU-1): the facts file's printed_pages {"<file page>": n | null} -> {paper page: n | None}. A printed
+    number is kept only as a whole number from 1 to 2000 (else None, never guessed); a key outside the file is dropped."""
+    raw = doc.get("printed_pages")
+    out: dict = {}
+    if not isinstance(raw, dict):
+        return out
+    for k, v in raw.items():
+        if not (isinstance(k, str) and k.isdigit()):
+            continue
+        page = int(k)
+        if not 1 <= page <= last:
+            continue
+        out[page + offset] = v if _is_int(v) and 1 <= v <= 2000 else None
+    return out
+
+
+def _transient(man: dict, report: dict) -> dict | None:
+    """G258 (RU-1): the day's busy-server answers from the manifest -> the run report's gemini_transient block, or
+    None on a day without any. outage_only: every paper not READ was left unread only because Gemini was busy (a
+    Google outage, not a reading fault - GR-3 can tell the two apart)."""
+    entries = [e for e in man.get("papers") or [] if isinstance(e, dict) and isinstance(e.get("code"), str)]
+    busy = list(dict.fromkeys(e["code"] for e in entries if e.get("reason_code") == BUSY_CODE))
+    raw = man.get("transient")
+    if raw is None and not busy:
+        return None
+    out = {"requests": None, "uploads": None, "by_kind": {}, "busy_at_stop": False}
+    ok = (isinstance(raw, dict) and all(_is_int(raw.get(k)) and 0 <= raw[k] <= 10000 for k in ("requests", "uploads"))
+          and isinstance(raw.get("by_kind"), dict) and len(raw["by_kind"]) <= 20
+          and all(isinstance(k, str) and len(k) <= 12 and _is_int(v) and 0 <= v <= 10000
+                  for k, v in raw["by_kind"].items())
+          and isinstance(raw.get("busy_at_stop"), bool))
+    if raw is not None and not ok:
+        report["errors"].append("the manifest's transient block is not valid: ignored")
+    elif ok:
+        out.update(requests=raw["requests"], uploads=raw["uploads"], by_kind=dict(raw["by_kind"]),
+                   busy_at_stop=raw["busy_at_stop"])
+    out["papers_unread_busy"] = busy
+    out["outage_only"] = bool(busy) and all(e.get("status") == "READ" or e.get("reason_code") == BUSY_CODE
+                                            for e in entries)
+    if busy:
+        kinds = ", ".join(f"{k} x {v}" for k, v in sorted(out["by_kind"].items())) or "count not known"
+        report["errors"].append(f"Gemini server busy (busy answers today: {kinds}): {', '.join(busy)} not fully read "
+                                "- a Google outage, not a reading fault (G258)")
+    return out
+
+
 def _shift(chunk: dict, offset: int) -> dict:
     out = {}
     for k, v in chunk.items():
@@ -260,9 +309,11 @@ def _shift(chunk: dict, offset: int) -> dict:
 
 
 def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
-                      fail_share: float) -> tuple[dict, dict, list[str]]:
-    """One paper (or extra source) from its files in file_index order. -> (paper_rec, kept items, drop lines)."""
+                      fail_share: float) -> tuple[dict, dict, list[str], dict]:
+    """One paper (or extra source) from its files in file_index order.
+    -> (paper_rec, kept items, drop lines, {paper page: printed page number or None} (G113))."""
     kept_all = {k: [] for k in facts.LISTS}
+    printed: dict = {}
     drops: list[str] = []
     offset, read, unreadable, total, total_known = 0, set(), set(), 0, True
     reasons, notes, ranges = [], [], []
@@ -301,6 +352,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             kept_all[k] += kept[k]
         read |= set(pages)
         unreadable |= set(pages.unreadable)
+        printed.update(_printed(doc, offset, n or MAX_TOTAL_PAGES))
         if doc.get("status") == "FAILED" and not pages:
             notes.append(f"{e.get('file_name')}: FAILED ({doc.get('error') or 'no block read'})")
             reasons.append("FILE_NOT_READ")
@@ -319,7 +371,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         if b.get("code") == code and b.get("first") is not None:
             notes.append(f"pages {b['first']}-{b['last']} not read ({str(b.get('reason') or '')[:60]})")
     if too_big and not attempted:
-        return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops
+        return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops, printed
     unconfirmed = [p for p in range(1, total + 1) if p not in read and p not in unreadable] if total_known else []
     if unconfirmed or not total_known:
         reasons.append("PAGES_NOT_REPORTED")
@@ -341,7 +393,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
                            name=name, pages_unreadable=len(unreadable), verify=None,
                            partial_reasons=list(dict.fromkeys(reasons))[:5] if status == "PARTIAL" else [],
                            uploaded_at_ist=None, unit="pages")
-    return rec, kept_all, drops
+    return rec, kept_all, drops, printed
 
 
 def _extra_name(file_name: str | None, code: str) -> str:
@@ -351,7 +403,10 @@ def _extra_name(file_name: str | None, code: str) -> str:
         return code
 
 
-def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg: dict, counters: dict) -> tuple[dict, list]:
+def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg: dict, counters: dict,
+                printed: dict | None = None) -> tuple[dict, list]:
+    """printed (G113): {paper page: printed page or None}; a page in it gets source.printed_page beside the PDF page
+    (unit stays pdf_page - `page` is the key, `printed_page` the paper's own number, null = none printed)."""
     out = {k: [] for k in facts.LISTS}
     log = []
     for kind in facts.LISTS:
@@ -363,9 +418,11 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
                 log.append({"paper": code, "page": page, "kind": kind, "status": cc["status"], "detail": cc["detail"]})
             key = (code, page, kind)
             counters[key] = counters.get(key, 0) + 1
+            src = {"paper": code, "date": date, "page": page, "unit": "pdf_page", "reader": READER}
+            if printed and page in printed:
+                src["printed_page"] = printed[page]
             out[kind].append({"id": f"{code}-p{page}-{facts.KIND_TAG[kind]}-{counters[key]}",
-                              "source": {"paper": code, "date": date, "page": page, "unit": "pdf_page",
-                                         "reader": READER},
+                              "source": src,
                               "fact": fact, "derived": facts.derive(kind, fact, resolver, sectors), "copy_check": cc})
     return out, log
 
@@ -378,6 +435,7 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["reader"] = READER
     report["gemini_state"] = man.get("state")
     report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
+    report["gemini_transient"] = _transient(man, report)
     # AR-N43: every unread block is checked; a bad one makes its paper FAILED (below), one with no paper code is
     # dropped and named - never a crash.
     raw_blocks = man.get("unread_blocks") or []
@@ -430,13 +488,14 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
                 papers[code]["name"] = _extra_name(name, code)
             continue
         files = sorted(groups[code], key=lambda e: e["file_index"])
-        rec, kept, drops = _paper_from_files(code, files, docs, date, report["unread_blocks"], report, fail_share)
+        rec, kept, drops, printed = _paper_from_files(code, files, docs, date, report["unread_blocks"], report,
+                                                      fail_share)
         if paperlib.is_extra_code(code):
             rec["name"] = _extra_name(files[0].get("file_name"), code)
         papers[code] = rec
         report["items_dropped"].extend(drops[:200])
         built, cclog = build_items(code, date, kept, resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
-                                   counters=counters)
+                                   counters=counters, printed=printed)
         for k in facts.LISTS:
             items[k].extend(built[k])
         report["copy_check"]["log"].extend(cclog)

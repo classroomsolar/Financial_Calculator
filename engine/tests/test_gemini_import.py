@@ -563,3 +563,65 @@ def test_ar_n43_page_cap_is_twice_the_script_max_pages():
     assert m, "MAX_PAGES not found in gemini_reader.gs"
     assert gi.GS_MAX_PAGES == int(m.group(1))
     assert gi.MAX_TOTAL_PAGES == 2 * int(m.group(1))
+
+
+# ---------------------------------------------------------------- RU-1 (18 Dec 2026): G113 printed pages, G258 busy reason
+def test_g113_printed_page_is_carried_beside_the_pdf_page():
+    one = paper_doc("BS", total=12, ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI"), call(4, "SBI")],
+                                             red_flags=[flag(5, "State Bank")]))
+    one["printed_pages"] = {"3": 7, "4": None, "5": True, "6": 9}       # True is not a page number
+    two = paper_doc("BS", file_index=2, total=4, name="BS Wealth SYNTHETIC 16-12-2026.pdf",
+                    ch=chunk(page_notes=notes(1, 4), stock_calls=[call(2, "SBI")]))
+    two["printed_pages"] = {"2": 2}
+    code, report, facts = convert({FID["BS"]: one, FID["BS2"]: two}, manifest([(one, FID["BS"]), (two, FID["BS2"])]))
+    assert code == 0 and validate.validate_def(facts, "facts_file") == []
+    calls = item_list(facts, "stock_calls")
+    assert [c["source"]["page"] for c in calls] == [3, 4, 14]               # the key stays the PDF page
+    assert all(c["source"]["unit"] == "pdf_page" for c in calls)
+    assert [c["source"].get("printed_page", "absent") for c in calls] == [7, None, 2]
+    assert item_list(facts, "red_flags")[0]["source"]["printed_page"] is None
+
+
+def test_g113_older_facts_file_without_printed_pages_has_no_printed_page():
+    code, _, facts = one_paper(bs_sample())
+    assert all("printed_page" not in it["source"] for k in facts["items"] for it in facts["items"][k])
+
+
+def busy_day():
+    fe = paper_doc("FE", status="FAILED", ch=chunk())
+    fe.update(total_pages=None, error="Gemini server busy (busy answers today: 503 x 13) - a Google outage, not a "
+                                      "reading fault; not read by the 12:30 IST stop",
+              reason_code="GEMINI_BUSY", transient_errors={"503": 13})
+    man = manifest([(fe, FID["FE"])], state="HARD_STOP",
+                   unread_blocks=[{"code": "FE", "file": fe["file_name"], "first": 1, "last": 12, "transient": True,
+                                   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 13)"}])
+    man["papers"][0].update(reason_code="GEMINI_BUSY", transient_errors={"503": 13})
+    man["transient"] = {"requests": 13, "uploads": 0, "by_kind": {"503": 13}, "first_at": "2026-12-16 09:40:05 IST",
+                        "last_at": "2026-12-16 12:25:04 IST", "busy_at_stop": True}
+    return fe, man
+
+
+def test_g258_busy_day_is_named_in_the_run_report():
+    fe, man = busy_day()
+    code, report, facts = convert({FID["FE"]: fe}, man)
+    t = report["gemini_transient"]
+    assert t == {"requests": 13, "uploads": 0, "by_kind": {"503": 13}, "busy_at_stop": True,
+                 "papers_unread_busy": ["FE"], "outage_only": True}
+    assert any("Gemini server busy" in e and "not a reading fault" in e for e in report["errors"])
+    assert report["unread_blocks"][0]["transient"] is True
+    fe_rec = next(p for p in report["papers"] if p["paper"] == "FE")
+    assert fe_rec["status"] == "FAILED" and "Gemini server busy" in fe_rec["note"]
+
+
+def test_g258_normal_day_has_no_busy_block():
+    code, report, _ = one_paper(bs_sample())
+    assert report["gemini_transient"] is None
+
+
+@pytest.mark.parametrize("bad", [{"requests": "13"}, {"requests": 13, "by_kind": {"503": -1}}, "busy", [1]])
+def test_g258_bad_transient_block_is_ignored_and_named(bad):
+    fe, man = busy_day()
+    man["transient"] = bad
+    code, report, _ = convert({FID["FE"]: fe}, man)
+    assert report["gemini_transient"]["requests"] is None
+    assert any("transient" in e for e in report["errors"])
