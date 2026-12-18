@@ -360,6 +360,14 @@ def build() -> dict:
          "hit_rate_note": "too few calls (8 of 20)"},
     ]
 
+    # G266 (G079 7.7): fictional 3 / 6 / 12-month TRI-relative means per source, null below 20 calls (scorecard.py rule)
+    TRI_REL = {"s1": ((12, None), (8, None), (3, None)), "s2": ((30, 1.2), (22, 0.6), (9, None)),
+               "s4": ((38, -0.8), (27, -1.1), (12, None)), "s3": ((8, None), (5, None), (2, None))}
+    for row in scorecard:
+        row["tri_relative"] = {lab: ({"calls": n, "mean_excess_vs_tri_pct": v} if v is not None else
+                                     {"calls": n, "mean_excess_vs_tri_pct": None, "note": f"too few calls ({n} of 20)"})
+                               for lab, (n, v) in zip(("3m", "6m", "12m"), TRI_REL[row["source_id"]])}
+
     # D25 needs the official Nifty 50 TRI file (not on the NSE MCP endpoint): no SAMPLE result is shown as if real.
     performance = {"status": "NOT_AVAILABLE", "reason": TRI_NOT_AVAILABLE, "asof": None}
     performance["paper_clock"] = sample_paper_clock(dates)     # G178 (SW-3a)
@@ -421,7 +429,12 @@ def build() -> dict:
         "newspapers": newspapers,
         "newspaper_views": views,
         "scorecard": scorecard,
-        "scorecard_rules": {"min_resolved_calls": 30, "min_calls_to_show": 20, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30},
+        "scorecard_rules": {"min_resolved_calls": 30, "min_calls_to_show": 20, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30,
+                            # G266 (G079 7.7): the shape engine/decision/scorecard.py writes; SAMPLE text, fictional TRI date
+                            "tri_relative": {"horizons_sessions": {"3m": 63, "6m": 126, "12m": 252}, "min_calls": 20,
+                                             "benchmark": "NIFTY 50 TRI (SAMPLE - fictional)", "tri_last_date": ASOF,
+                                             "status": "ok", "reason": None,
+                                             "basis": "SAMPLE: fixed horizons after the entry session, apart from the target / stop / 30-session resolution; display only, no rank weight"}},
         "performance": performance,
         "sell_rules": {"hold_rank": 40, "buy_top_n": 20, "stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20,
                        "trim_above_weight_pct": TRIM_ABOVE, "trim_to_weight_pct": TRIM_TO, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
@@ -914,6 +927,12 @@ def sample_mf_review(doc: dict) -> dict:
                        "fund_check": {"rolling_3y": fund_check.rolling_returns(navs, 3, idx),
                                       "rolling_5y": fund_check.rolling_returns(navs, 5, idx),
                                       "fall_capture": fund_check.fall_capture(navs, nifty, idx)}}
+        # G266 (G231): a window the fund is too young for carries the engine's own PROXY (fund_check.proxy_rolling, the
+        # same step as mf_tracking.fund_check_of), here with a fictional SAMPLE TER and source text
+        for key, yrs in (("rolling_3y", 3), ("rolling_5y", 5)):
+            if funds[code]["fund_check"][key].get("status") == f"NEW_FUND_LT_{yrs}Y":
+                funds[code]["fund_check"][key]["proxy"] = fund_check.proxy_rolling(
+                    idx, yrs, 0.35, "SAMPLE TER (fictional) - the engine reads costs_tax.json index_fund_tax_shadow.scheme_ter")
     tdoc = {"schema": mf_tracking.SCHEMA, "computed_at_ist": ASOF + "T11:13:00+05:30", "funds": funds}
     with tempfile.TemporaryDirectory() as tmp:
         snap = Path(tmp) / ASOF

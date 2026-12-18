@@ -2234,7 +2234,7 @@ t("tracking_difference", "1-year tracking difference", "planner", MF,
   formula="fund NAV return % - index TRI return % (same two dates)")
 t("rolling_return", "Rolling 3- / 5-year return", "planner", MF,
   "The yearly return over every 3-year (or 5-year) stretch of the fund's history, so one lucky or unlucky start date does not decide the picture.",
-  "Jay's S12 (G155). For every NAV date that has a NAV N years earlier (the newest NAV on or before that day, at most 7 days before), the annualised return (NAV end / NAV start) ^ (365 / days) - 1. Shown: the median, the lowest and the highest, the number of windows and their dates (first window start to last window end). 'vs its index' compares each window with the index TRI on exactly the same two dates: the median gap in points and the share of windows the fund beat its index. The index line covers only the fund's own windows: the index's history before the fund's first window is not used. A fund younger than N years has no window, so it shows no number at all. A fund estimate from the index less its expense ratio waits for an allowed expense-ratio source.",
+  "Jay's S12 (G155). For every NAV date that has a NAV N years earlier (the newest NAV on or before that day, at most 7 days before), the annualised return (NAV end / NAV start) ^ (365 / days) - 1. Shown: the median, the lowest and the highest, the number of windows and their dates (first window start to last window end). 'vs its index' compares each window with the index TRI on exactly the same two dates: the median gap in points and the share of windows the fund beat its index. The index line covers only the fund's own windows: the index's history before the fund's first window is not used. A fund younger than N years has no window, so it shows no number of its own; it may show a PROXY line instead (its own index less its expense ratio, never the fund's NAV - see 'PROXY rolling return').",
   "Illustration: median 18.2% a year, 11.0% to 27.5% over 420 windows; vs its index -0.7 points median; beat it in 0.0% of windows.",
   "Rolling windows show the range of results a holder actually got, not just one start date.",
   formula="(NAV end / NAV start) ^ (365 / days) - 1")
@@ -2582,6 +2582,74 @@ t("rolling_3y_gap", "Rolling 3-year gap vs the NIFTY 50 TRI", "performance", "le
   "Illustration: worst -3.12 points a year (2022-01-31 to 2025-01-31), median +1.50 over 12 windows.",
   "A whole-window average can hide a 3-year stretch in which the model trailed the index badly.",
   formula="gap = 100 x ((model end / model start)^(1/3) - (TRI end / TRI start)^(1/3)), per 36-month window")
+
+# ---------------- Website PR 2 (G266; G079, G253 page parts; D141): the MB-1b evidence blocks ----------------
+t("rolling_5y_gap", "Worst rolling 5-year gap vs the NIFTY 50 TRI", "performance", P,
+  "The worst 5-year stretch of the backtest: how much slower (or faster) the model grew than the NIFTY 50 with dividends.",
+  "G079 (7.5, MB-1b): the same rule as the rolling 3-year gap with 60-month windows between month ends: the model's yearly growth after costs and tax minus the NIFTY 50 TRI's yearly growth, in percentage points a year. Worst, median and the number of windows are shown. MISSING with the engine's reason while the backtest has fewer than 5 years of model history. Research on past data, not a promise.",
+  "Illustration: worst -2.40 points a year (2020-01-31 to 2025-01-31), median +0.80 over 10 windows.",
+  "A long losing stretch is the one most likely to make a holder give up; a 5-year window shows the worst one.",
+  formula="gap = 100 x ((model end / model start)^(1/5) - (TRI end / TRI start)^(1/5)), per 60-month window")
+t("per_regime", "Model vs the TRI by market regime", "performance", P,
+  "How the model and the NIFTY 50 did in the months when the market light was green (RISK_ON) and when it was red (RISK_OFF).",
+  "G079 (7.1, MB-1b): every calendar month of the backtest is put in the regime of the end of the month before (NIFTY 50 vs its 200-day EMA). For each regime: the number of months, the model's mean monthly return after costs and tax, the NIFTY 50 TRI's mean monthly return and the gap in percentage points a month. The regime series and its source are shown under the table. In-sample research.",
+  "Illustration: RISK_ON 30 months, model +1.50% vs TRI +0.90% a month (gap +0.60 points); RISK_OFF 10 months, model -1.00% vs TRI +0.50%.",
+  "A model can earn its edge in one kind of market and lose it in the other; the split shows where.",
+  formula="mean month % = average of (month-end value / previous month-end value - 1) x 100 over the regime's months; gap = model - TRI")
+t("variant_table", "Variant table (6.10)", "performance", P,
+  "The backtest run again with one rule changed at a time, so you can see what each choice did over the same window.",
+  "G079 (7.6, MB-1b; D44, D85): every row is a full backtest after all costs and Indian tax with fills at the next open, over the verdict window, identical to the model except for the rule named in the row (family 1-7 and the 5% cap). 'Trials' = how many such runs are counted in the deflated Sharpe. 'Not run' lists variants that need no simulation, with the reason. In-sample: the whole window was seen while the rules were chosen, so a better row is not proof. Research only; nothing is adopted without Jay's decision.",
+  "Illustration: 'monthly check, buy top 15' 13.1% a year vs the model 11.5% (+1.60 points), drawdown -19.8%, 151 buys.",
+  "Testing each choice on the same history shows which rules matter - and counting every try keeps the luck in view.",
+  formula="vs the model = variant post-tax CAGR - model post-tax CAGR, in percentage points a year")
+t("variant_vs_model", "vs the model", "performance", P,
+  "How many percentage points a year the variant grew faster (+) or slower (-) than the model, after costs and tax.",
+  "The variant's post-tax yearly growth (CAGR) minus the model's, over the same window and with the same costs and tax. In-sample: not a forecast.",
+  "Illustration: 12.7% vs 11.5% -> +1.20 points a year.",
+  "One number per row makes the comparison easy to read.",
+  formula="points = 100 x (variant CAGR - model CAGR)")
+t("sharpe_ratio", "Sharpe ratio", "performance", P,
+  "Return per unit of ups and downs: higher means a smoother ride for the same growth.",
+  "Annualised mean daily return above the in-force T-bill rate divided by the annualised standard deviation of daily returns, on the post-tax curve (engine/backtest.py curve_metrics). Compare rows only on the same window and basis.",
+  "Illustration: 0.40 for the model, 0.57 for a quarterly-check variant.",
+  "Two lines with the same growth are not equal if one falls twice as hard on the way.",
+  formula="Sharpe = mean(daily return - daily T-bill) / stdev(daily return) x sqrt(252)")
+t("annual_turnover", "Turnover a year", "performance", P,
+  "How many times a year the portfolio's value is traded. More turnover means more costs and more short-term tax.",
+  "Total value bought and sold in the backtest divided by the average portfolio value, per year (the report's annual_turnover). 2.0x = the whole portfolio is traded about twice a year.",
+  "Illustration: 2.17x for the model, 0.86x for a half-yearly check.",
+  "Costs and short-term tax grow with every trade, so a low-turnover rule keeps more of its return.",
+  formula="turnover = traded value in the year / average portfolio value")
+t("risk_control", "Risk control, not an edge", "performance", P,
+  "The stop-loss and the regime filter are there to make falls smaller. In this backtest each cost some return; they are kept for safety, not for extra profit.",
+  "G079 (7.10, MB-1b): each control is compared with the same backtest without it (family 3 'no fixed stop-loss'; the model with the regime filter off). 'Return from the control' = the model's post-tax yearly growth minus the run without it (negative = the control cost return); 'drawdown saved' = how many percentage points smaller the worst fall was with the control. In-sample, after all costs and tax. The label 'risk control, not an edge' says the control is not a source of return.",
+  "Illustration: stop-loss -1.20 points a year of return, 6.40 points of drawdown saved -> risk control, not an edge.",
+  "A rule that lowers return can still be worth keeping if it stops the fall you could not sit through.",
+  formula="return from the control = 100 x (CAGR with - CAGR without); drawdown saved = 100 x (max drawdown with - max drawdown without)")
+t("factor_tris", "Factor index TRIs", "performance", P,
+  "Official NSE factor indices (low volatility, momentum, multi-factor) with dividends, over the same window as the model, for comparison.",
+  "G079 (6.11, MB-1b): the total-return index files from niftyindices.com in engine/config/benchmarks (sha256 in the manifest), over the model's window: yearly growth (CAGR), maximum drawdown and the first and last dates. Index lines have no costs or tax and cannot be bought without a fund; research only, beside the model.",
+  "Illustration: a low-volatility 50 TRI 12.9% a year with a -16.7% worst fall, 2022-12-16 to 2026-12-11.",
+  "If a simple factor index did as well as the model, the cheaper index fund may be the better choice.",
+  formula="CAGR = (last TRI / first TRI) ^ (365 / days) - 1")
+t("tri_relative", "Returns vs the NIFTY 50 TRI at 3, 6 and 12 months", "experts", "learn-experts",
+  "For each expert's calls: how much better or worse each call did than the NIFTY 50 with dividends, 3, 6 and 12 months after the entry.",
+  "G079 (7.7, MB-1b; D141 (1)): fixed horizons of 63, 126 and 252 sessions after the entry session, apart from the target / stop / 30-session resolution: direction x (close / entry VWAP - the NIFTY 50 TRI's return over the same sessions) minus the cost. The mean over the calls that reached that horizon is shown only from the minimum number of calls (scorecard_rules.tri_relative.min_calls); below it 'too few calls (n of min)'. Display only: it gives no rank weight.",
+  "Illustration: 3 months +1.20% over 30 calls; 12 months 'too few calls (9 of 20)'.",
+  "A call that looks good after a month can fade; longer horizons show whether the expert's picks really beat the index.",
+  formula="excess = direction x (close at entry + N sessions / entry VWAP - TRI(N) / TRI(entry)) x 100 - cost %; shown when calls >= min_calls")
+t("lists_snapshot", "Constituent-list snapshot", "planner", MF,
+  "The date of the NSE index member lists the fund overlap uses - the same lists the stock ranker uses.",
+  "G229 (MB-1b): the quality-list snapshot the ranker selects (quality_lists.select_snapshot, the weekly-verified one): its date, the last date a fresh niftyindices download matched it, and where it is kept (config = the reviewed copy in the repo, store = the market-data branch). OUT_OF_DATE or MISSING = the snapshot is too old or absent: then no member list is used for overlap and the engine's reason is shown. UNREVIEWED = a newer store copy not yet reviewed.",
+  "Illustration: OK, snapshot of 2026-09-30, last verified 2026-12-12 (config).",
+  "An old member list could show an overlap with stocks the index no longer holds.",
+  formula="No formula - rule: the list is used only while the ranker's own snapshot is OK; otherwise MISSING with the reason")
+t("proxy_rolling", "PROXY rolling return (index less TER)", "planner", MF,
+  "For a fund too young for a 3- or 5-year window: the same windows of its own index with the fund's yearly fee taken off. It is an estimate, not the fund's NAV.",
+  "G231 (MB-1b): fund_check.proxy_rolling - the fund's own index TRI less its direct-plan expense ratio (TER, % a year, accrued daily), and the same rolling-window rule as the fund's own line: median, lowest and highest over the windows with their dates. The TER and its source come from engine/config/costs_tax.json (AMFI's TER page). No dated, sourced TER, or an index file shorter than the window = MISSING with the reason. Never shown as the fund's own number.",
+  "Illustration: PROXY median 14.10% a year, 11.20% to 17.80% over 300 windows; TER 0.30% a year (AMFI TER page).",
+  "A young index fund has no long record, but its index does; the proxy shows roughly what holding it longer would have looked like.",
+  formula="proxy value = TRI x (1 - TER / 100) ^ (days since the first TRI date / 365); then (end / start) ^ (365 / days) - 1 per window")
 t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
   "A short routine for using the site on a market day, from opening Today to placing an order yourself.",
   "MG-1 part 1: open Today; read the list and which close its signals use; check the live price; place any order yourself in your broker app; read the banners. The site never places an order (AD8).",
