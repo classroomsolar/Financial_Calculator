@@ -132,9 +132,11 @@ class SignalEngine:
             out += hits
         return out
 
-    def exit_on(self, sid, sym, day, pos) -> tuple[str, str] | None:
+    def exit_on(self, sid, sym, day, pos, strat: dict | None = None) -> tuple[str, str] | None:
+        """strat: the strategy dict to use instead of the configured one (RN-3: the backtest's scale-out comparison
+        runs a copy of a strategy with a scale_out block)."""
         x = self.d.series[sym]
         i = x.pos.get(day)
         if i is None:
             return None
-        return S.exit_check(self.strats[sid], x, self.ind(sym), i, self.context(day), pos)
+        return S.exit_check(strat or self.strats[sid], x, self.ind(sym), i, self.context(day), pos)
