@@ -25,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[2]
 UA = "Financial_Calculator-research/1.0 (private personal research; GitHub Actions)"
 
 
-def get(url: str, limit: int = 2_000_000) -> tuple[int, bytes, str]:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+def get(url: str, limit: int = 2_000_000, ua: str = UA) -> tuple[int, bytes, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": ua})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, r.read(limit), r.headers.get("Content-Type", "")
@@ -40,7 +40,7 @@ def first_link(feed_url: str) -> str | None:
     code, body, _ = get(feed_url)
     if code != 200:
         return None
-    for m in re.finditer(rb"<link>\s*(?:<!\[CDATA\[)?\s*(https?://[^<\]\s]+)", body):
+    for m in re.finditer(rb"<item>.*?<link>\s*(?:<!\[CDATA\[)?\s*(https?://[^<\]\s]+)", body, re.S):
         u = m.group(1).decode("utf-8", "replace")
         if urlsplit(u).path not in ("", "/"):
             return u
@@ -90,8 +90,9 @@ FIELD_RE = re.compile(rb"(GrossNPA|NetNPA|GrossNonPerformingAssets|NetNonPerform
 
 def g148() -> None:
     url = "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"
-    code, body, _ = get(url, 5_000_000)
-    print(f"G148_RESULTS_RSS | HTTP {code} | {len(body)} bytes")
+    nse_ua = json.loads((ROOT / "engine/config/nse_filings_feeds.json").read_text(encoding="utf-8"))["user_agent"]
+    code, body, _ = get(url, 5_000_000, nse_ua)
+    print(f"G148_RESULTS_RSS | HTTP {code} | {len(body)} bytes" + (f" | {body[:200]!r}" if code != 200 else ""))
     if code != 200:
         return
     items = re.findall(rb"<item>(.*?)</item>", body, re.S)
@@ -115,7 +116,7 @@ def g148() -> None:
         if urlsplit(u).netloc != "nsearchives.nseindia.com":
             print(f"G148_FILE | SKIPPED (host not allowed) | {u[:160]}")
             continue
-        c, b, ct = get(u, 8_000_000)
+        c, b, ct = get(u, 8_000_000, nse_ua)
         fields = sorted({m.group(1).decode() for m in FIELD_RE.finditer(b)})
         xbrl = bool(re.search(rb"xbrl", b[:5000], re.I))
         print(f"G148_FILE | HTTP {c} | {len(b)} bytes | {ct[:40]} | xbrl {xbrl} | NPA/NIM tags {fields[:8]} | "
