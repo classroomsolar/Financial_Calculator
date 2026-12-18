@@ -151,6 +151,13 @@ def test_check_flags_bank_row_in_non_financial_file(tmp_path, capsys):
 
 
 def test_check_on_real_header_only_files_is_clean(capsys):
+    # OH-3 (G098): the retired 6-stock list is gone, so the default is no symbol check; the SYNTHETIC sample list
+    # shows the MISSING lines
     assert fm.main(["check"]) == 0
     out = capsys.readouterr().out
-    assert out.count("no sourced rows yet") == 2 and "HDFCBANK, SBIN" in out
+    assert out.count("no sourced rows yet") == 2 and "MISSING" not in out
+    wl = Path(fm.__file__).resolve().parent / "samples" / "SYNTHETIC_ONLY_watchlist.csv"
+    assert fm.main(["check", "--watchlist", str(wl)]) == 0
+    out = capsys.readouterr().out
+    assert out.count("no sourced rows yet") == 2
+    assert "SYNTH_BANK, SYNTH_BANK_B, SYNTH_BANK_C, SYNTH_NBFC_D, SYNTH_NBFC_E" in out

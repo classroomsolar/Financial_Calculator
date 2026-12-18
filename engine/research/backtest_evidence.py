@@ -56,6 +56,39 @@ EARLIER_TRIALS = [
              f"or --earlier-report); otherwise this row counts the {STEP4_FLOOR} distinct runs that file holds as a floor"},
     {"id": "algo_strategies_w5", "runs": 17, "note": "17 algo strategies screened on the same window (W5, algo_stats.json)"},
 ]
+ALGO_STATS = ENGINE / "config" / "algo_stats.json"
+
+
+def load_algo_stats(path=ALGO_STATS) -> dict | None:
+    """G067 (OH-5): the algo stats file whose runs replace the flat algo row of the inventory (None if unreadable)."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("strategies"), dict) else None
+
+
+def algo_runs(algo_stats: dict | None) -> tuple[list[dict], int, str] | None:
+    """G067: every run of an algo_stats.json written since OH-5 -> (runs WITH a monthly post-tax series [{label,
+    monthly}], number of runs without one (EXIT event studies), note). None when the file holds no monthly series
+    (written before OH-5): the flat row of EARLIER_TRIALS stays."""
+    strats = (algo_stats or {}).get("strategies") or {}
+    with_s, without = [], 0
+    for sid, rec in sorted(strats.items()):
+        for var in ("next_open", "vwap"):
+            if var not in (rec or {}):
+                continue
+            m = (rec.get(var) or {}).get("monthly_return_post_tax")
+            if isinstance(m, dict) and m:
+                with_s.append({"label": f"algo:{sid}:{var}", "monthly": m})
+            else:
+                without += 1
+    if not with_s:
+        return None
+    note = (f"every algo run of algo_stats.json (run {algo_stats.get('run_date')}, stats_hash "
+            f"{str(algo_stats.get('stats_hash') or '')[:12]}): {len(with_s)} with a monthly post-tax series (in the "
+            f"variance), {without} event studies without one (in n_trials only)")
+    return with_s, without, note
 TRIAL_HISTORY_NOT_GIVEN = "TRIAL_HISTORY_NOT_GIVEN"
 
 
@@ -305,7 +338,8 @@ def _trial_keys(rep: dict, r: dict) -> list:
     return keys
 
 
-def trial_inventory(report: dict, earlier_report: dict | None = None, history: list[dict] | None = None) -> dict:
+def trial_inventory(report: dict, earlier_report: dict | None = None, history: list[dict] | None = None,
+                    algo_stats: dict | None = None) -> dict:
     """Every distinct run of the report + every distinct run of the earlier reports (AR-D31: `history`, the reports on
     backtest-log from load_trial_history; or the Step 4 report alone as `earlier_report`) + the 17 algo strategies.
     A run counts once: identical monthly return series are one trial wherever they appear (_trial_keys). Without the
@@ -316,7 +350,11 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
     computed from each run's monthly series. A run without a monthly series (older reports, the Step 4 report, the
     algo strategies) counts in n_trials but is left out of the variance (counted in runs_without_monthly_series);
     absolute post-tax Sharpe ratios are never mixed in. Fewer than 2 runs with a series -> variance None (the
-    deflated Sharpe test then fails closed)."""
+    deflated Sharpe test then fails closed).
+
+    G067 (OH-5): with `algo_stats` (an algo_stats.json written since OH-5) the flat algo row is replaced by every
+    algo run of that file - each strategy x fill variant; the BUY runs' monthly post-tax series join the variance on
+    the same basis (excess vs this report's NIFTY 50 TRI), the EXIT event studies count in n_trials only."""
     sources = [("this_report", None, None, report)]
     if earlier_report:
         sources.append(("step4_report", STEP4_REPORT, None, earlier_report))
@@ -343,8 +381,21 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
         if name:
             files.append({"name": name, "sha256": sha, "runs": found, "new_distinct_runs": new})
     n_report = sum(1 for r in rows if r["source"] == "this_report")
+    n_hist = len(rows) - n_report
+    ar = algo_runs(algo_stats)
+    if ar:
+        bc = ((report.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
+        bm = monthly_returns(bc) if bc else {}
+        for a in ar[0]:
+            rows.append({"source": "algo_stats", "label": a["label"],
+                         "sharpe_excess_per_month": excess_sharpe_per_month(a["monthly"], bm)})
     step4_given = any(src == "step4_report" for src, _n, _s, rep in sources if rep)
     extra = [dict(t) for t in EARLIER_TRIALS]
+    if ar:
+        extra[1].update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2])
+    elif algo_stats is not None:
+        extra[1]["note"] += " (the given algo_stats.json has no monthly series: written before OH-5; flat row kept)"
+    n_algo = (len(ar[0]) + ar[1]) if ar else int(extra[1]["runs"])
     extra[0]["runs"] = 0 if step4_given else STEP4_FLOOR
     extra[0]["floor_used"] = not step4_given
     if step4_given:
@@ -355,7 +406,7 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
     without_total = (len(rows) - len(srs)) + sum(int(t["runs"]) for t in extra)
     given = bool(history)
     return {"n_trials": n_total, "runs_in_this_report": n_report,
-            "runs_from_history": len(rows) - n_report, "earlier": extra,
+            "runs_from_history": n_hist, "n_trials_algo": n_algo, "earlier": extra,
             "history": {"given": given, "files": files,
                         "flag": None if given else TRIAL_HISTORY_NOT_GIVEN,
                         "rule": "D44 'every trial' (AR-D31): every report on backtest-log counts; a run counts once - "
@@ -474,7 +525,7 @@ def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict) -> dict:
 
 
 def build(report: dict, placebo: dict | None, earlier_report: dict | None = None, *, report_name: str = "",
-          w4: dict | None = None, history: list[dict] | None = None) -> dict:
+          w4: dict | None = None, history: list[dict] | None = None, algo_stats: dict | None = None) -> dict:
     var = report["variants"][MODEL_KEY]
     mcurve = var["equity_curve_post_tax"]
     bench = report["benchmarks"]
@@ -487,7 +538,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     if history is None and earlier_report is None and isinstance(rec, dict) and (rec.get("history") or {}).get("given"):
         trials = dict(rec)          # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report
     else:
-        trials = trial_inventory(report, earlier_report, history)
+        trials = trial_inventory(report, earlier_report, history, algo_stats)
     pl_vals = (placebo or {}).get("values") or []
     var_t = trials["var_trial_sharpe_per_month"]
     res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
@@ -672,6 +723,8 @@ def site_json(doc: dict, report_location: str) -> dict:
                                               "level": doc["bootstrap_range_yearly_excess"]["level"]},
             "t_stat": r(doc["t_stat"], 3), "placebo_percentile": r(doc["placebo"]["percentile"], 1),
             "deflated_sharpe": r(doc["deflated_sharpe"]["dsr"]), "n_trials": doc["trials"]["n_trials"],
+            # G067 (OH-5): the algo runs inside n_trials - engine/algo/algo_backtest.py subtracts them and adds its own
+            "n_trials_algo": doc["trials"].get("n_trials_algo", EARLIER_TRIALS[1]["runs"]),
             "evidence_label": doc["evidence_bar"]["label"], "tier": doc["provisional_tier"]["tier"],
             "switch_on_test1": {"status": sw["status"],
                                 "parts": {k: v["met"] for k, v in sw["parts"].items()}},
@@ -724,6 +777,8 @@ def main(argv=None) -> int:
     ap.add_argument("--trial-history", help="AR-D31: folder of every earlier backtest report (branch backtest-log); "
                                             "all their distinct runs count as trials (D44 'every trial')")
     ap.add_argument("--w4", help="the W4 report, for the comparison block")
+    ap.add_argument("--algo-stats", help="G067: an algo_stats.json written since OH-5 (e.g. engine/config/algo_stats.json): "
+                                         "its every run replaces the flat 17-strategy row of the trial inventory")
     ap.add_argument("--report-location", default="branch backtest-log")
     ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
     ap.add_argument("--verdict-out", help="write the decision-28 verdict file here (default: next to the evidence)")
@@ -745,7 +800,8 @@ def main(argv=None) -> int:
     if a.trial_history:     # AR-D31: the report being read is never its own history
         hist = [h for h in load_trial_history(Path(a.trial_history))
                 if h["report"].get("report_sha256") != report.get("report_sha256")]
-    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist))
+    algo = load_algo_stats(Path(a.algo_stats)) if a.algo_stats else None
+    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist, algo_stats=algo))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"

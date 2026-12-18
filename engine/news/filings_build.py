@@ -617,7 +617,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     mode = runner_mode(cfg)
     now = (now or dt.datetime.now(IST)).astimezone(IST)
     if holidays is None:
-        from build_latest import load_holidays
+        from decision.calendar import load_holidays
         holidays = load_holidays(ENGINE / "config" / "nse_holidays.json")
     resolve = resolve or _default_resolver()
     names = names if names is not None else filings.universe_names()
@@ -722,7 +722,7 @@ def main(argv=None) -> int:
     if now.tzinfo is None:
         now = now.replace(tzinfo=IST)
     if a.cmd == "proof-check":
-        from build_latest import load_holidays
+        from decision.calendar import load_holidays
         cfg = ff.load_config()
         rule = (cfg.get("runner_route") or {}).get("proof_rule") or {}
         recs = []

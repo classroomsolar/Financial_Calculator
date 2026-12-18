@@ -892,7 +892,9 @@ def test_cost_convention_vectors_match_an_independent_python_calculation():
 
 
 def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glossary():
-    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked'];" in CORE
+    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account'];" in CORE
+    # RN-6 (G077): the demat account label (FIFO per demat)
+    assert "<code>account</code>" in INDEX_HTML and "demat_account_column" in GLOSSARY
     # G134 (B2-3): the cost-basis-checked mark for a lot bought before an adjusted demerger
     assert "<code>cost_basis_checked</code>" in INDEX_HTML and "cost_basis_checked_column" in GLOSSARY
     # audit batch 5: the optional mark for an algo position (blank = not an algo position)

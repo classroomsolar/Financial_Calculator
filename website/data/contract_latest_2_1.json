@@ -754,7 +754,7 @@
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file's field, else its post-tax comparison vs_benchmark_post_tax, else derived from its own end value over the post-tax curve's first value only when the comparison spans exactly the stats window (G127) - excess_post_tax_source says which; null otherwise, never a guess), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
        },
        "stats_vwap": {
         "type": [
@@ -762,6 +762,13 @@
          "null"
         ],
         "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
+       },
+       "evidence": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "Additive (G067, OH-5): the R1 evidence bar of the strategy (register R1, Sir 10 Dec 2026) from engine/config/algo_stats.json strategies.<id>.evidence - BUY: monthly excess of the post-tax next_open curve vs the NIFTY 50 TRI; EXIT: monthly mean of (universe - stock) 20-session forward return after the signal. Fields: status (OK | NOT_COMPUTED with reason), label (Actionable (passed evidence bar) | Insufficient history | Information only), effect (information only: the row's status is the algo.json activation rule's, never this label), basis, months, years, t_stat, t_needed, dsr (deflated Sharpe, every trial counted: n_trials), sharpe_per_month, sr0, placebo_percentile (null when the placebo runs were not made) and placebo_runs, bootstrap_range_yearly_excess {lo, hi, level, block}, mean_excess_annual, years_beaten_share, max_single_year_share, min_track_record_years, tier (D45), tests (each test true / false), placebos_reused_from_cache, source. Null for a stats file written before OH-5."
        }
       },
       "required": [
@@ -1783,7 +1790,7 @@
       },
       "benchmark": {
        "type": "object",
-       "description": "Additive (audit 9 Dec 2026, DATA-11): present when the official NIFTY 50 TRI file was found through engine/config/benchmarks/manifest.json (niftyindices.com) and matches its sha256. sessions_behind = store sessions after last_date up to data_asof; stale = more than 7 (the reason says so; the benchmarks have no refresh job yet). No index level is published here, only which file and its dates.",
+       "description": "Additive (audit 9 Dec 2026, DATA-11): present when the official NIFTY 50 TRI file was found through engine/config/benchmarks/manifest.json (niftyindices.com) and matches its sha256. sessions_behind = store sessions after last_date up to data_asof; stale = more than 7 (the reason says so; the job benchmarks-weekly refreshes the files after each Saturday weekly run, G086). No index level is published here, only which file and its dates.",
        "properties": {
         "index": {
          "type": [

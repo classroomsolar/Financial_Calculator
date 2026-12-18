@@ -1,4 +1,4 @@
-"""Step 2D output: red_flags.json must load through build_latest.load_red_flags UNCHANGED and give the
+"""Step 2D output: red_flags.json must load through loaders.load_red_flags UNCHANGED and give the
 right veto. SYNTHETIC inputs plus the recorded official replies (fixtures/redflags, 7 Dec 2026)."""
 import datetime as dt
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import scoring
-from build_latest import load_red_flags
+from loaders import load_red_flags
 from redflags import company_map, output, rules, run as rf_run, sources
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -51,7 +51,7 @@ def _load(doc, tmp_path):
     return load_red_flags(p, NOW, 96)
 
 
-def test_output_loads_through_build_latest_unchanged(tmp_path):
+def test_output_loads_through_the_loader_unchanged(tmp_path):
     doc = _doc()
     by_sym, news, status = _load(doc, tmp_path)
     assert status["status"] == "ok" and status["error"] is None          # nothing skipped, no unknown types

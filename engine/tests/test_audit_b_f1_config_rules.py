@@ -17,7 +17,6 @@ import pytest
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 import backtest as bt  # noqa: E402
-import build_latest as bl  # noqa: E402
 from ops import benchmarks_refresh as br  # noqa: E402
 from ops import expiry  # noqa: E402
 import frozen_config as frozen  # noqa: E402
@@ -355,7 +354,7 @@ def test_a_planted_x10_value_fails_the_plausibility_bounds():
     hit = 0
     for section in expiry.COSTS_FAMILIES:
         for key, entries in live[section].items():
-            if not isinstance(entries, list) or isinstance(entries[-1].get("value"), (bool, dict, list)):
+            if not isinstance(entries, list) or isinstance(entries[-1].get("value"), (bool, dict, list, str)):   # RN-6: a date (str) is not a rate
                 continue
             if not entries[-1]["value"]:
                 continue                                          # a true zero (brokerage, surcharge) has no x10

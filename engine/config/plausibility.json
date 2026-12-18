@@ -82,6 +82,11 @@
    "max": 0.213,
    "basis": "entries in costs_tax.json on 17 Dec 2026: 0.071; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
   },
+  "other_instruments.stt_equity_fund_redemption_rate": {
+   "min": 3.33e-06,
+   "max": 3e-05,
+   "basis": "RN-6 (18 Dec 2026): entries in costs_tax.json on 18 Dec 2026: 1e-05; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
   "risk_free_and_cash_yield.tbill_91d_cutoff_yield": {
    "min": 0.0184,
    "max": 0.184,

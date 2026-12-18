@@ -17,7 +17,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
 sys.path.insert(0, str(ENGINE))
 
-from build_latest import load_holidays  # noqa: E402
+from decision.calendar import load_holidays  # noqa: E402
 from news import filings_build as fb  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from news.resolver import Resolver  # noqa: E402

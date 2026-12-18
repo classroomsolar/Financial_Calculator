@@ -1,17 +1,70 @@
 """NSE session arithmetic for signals and execution (D24: signal at the close, execute at the next open).
 
 Holidays come only from engine/config/nse_holidays.json (status VERIFIED, NSE circulars), loaded by
-build_latest.load_holidays. A year missing from that file is treated as weekdays-only and the caller
+load_holidays below. A year missing from that file is treated as weekdays-only and the caller
 reports it (pipeline_status nse_holiday_calendar = stale), never silently.
+
+OH-3 (G098, D57): load_holidays and session_dates moved here unchanged from the retired legacy 2.0 builder
+(engine/build_latest.py, restorable from git history).
 """
 from __future__ import annotations
 
 import datetime as dt
+import json
+from pathlib import Path
+
+HOLIDAYS_FILE = Path(__file__).resolve().parents[1] / "config" / "nse_holidays.json"
 
 
 def _d(x) -> dt.date:
     return x if isinstance(x, dt.date) else dt.date.fromisoformat(str(x)[:10])
 
+
+
+def load_holidays(path=HOLIDAYS_FILE) -> dict:
+    """NSE trading holidays -> {"dates": {date: description}, "years": {year,...}, "status", "error", "source_url"}.
+
+    Only a file with status VERIFIED (copied from NSE's own circulars) is used; anything else
+    means "holidays unknown" and a holiday then shows up as stale data, as before."""
+    p = Path(path) if path else None
+    empty = {"dates": {}, "years": set(), "source_url": None}
+    if p is None or not p.exists():
+        return empty | {"status": "disabled", "error": "no NSE holiday file"}
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if doc.get("status") != "VERIFIED":
+            return empty | {"status": "disabled", "source_url": doc.get("source_url"),
+                            "error": f"holiday list status {doc.get('status')!r}, not VERIFIED: not used"}
+        dates = {}
+        for year, items in (doc.get("years") or {}).items():
+            for it in items:
+                d = dt.date.fromisoformat(it["date"])
+                if str(d.year) != str(year):
+                    raise ValueError(f"{it['date']} listed under {year}")
+                dates[d] = str(it.get("description") or "NSE trading holiday")
+        # Batch O (O.3): special sessions NSE announces by circular (e.g. Muhurat trading on a weekend). They are
+        # NOT normal sessions for the engine's calendar (signals, fills); they only tell the session cross-check
+        # that NSE bars on that date are expected.
+        special = {}
+        for year, items in (doc.get("special_sessions") or {}).items():
+            for it in items:
+                d = dt.date.fromisoformat(it["date"])
+                if str(d.year) != str(year):
+                    raise ValueError(f"special session {it['date']} listed under {year}")
+                special[d] = str(it.get("description") or "NSE special session")
+        return {"dates": dates, "years": {int(y) for y in (doc.get("years") or {})}, "status": "ok",
+                "error": None, "source_url": doc.get("source_url"), "special": special,
+                "valid_until": {int(y): v for y, v in (doc.get("valid_until") or {}).items()}}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return empty | {"status": "failed", "error": f"unreadable holiday file: {type(e).__name__}: {e}"[:200]}
+
+
+def session_dates(now: dt.datetime, model: dict, holidays: dict | None) -> tuple[dt.date, dt.date]:
+    """-> (expected session skipping listed holidays, naive expected session ignoring holidays)."""
+    from sources.nse_mcp import expected_session   # local import: keeps this module stdlib-only at import time
+    ready = int(model.get("data_ready_hour_ist", 18))
+    hol = set((holidays or {}).get("dates") or {})
+    return expected_session(now, ready, hol), expected_session(now, ready)
 
 def is_session(day, holidays: dict | None) -> bool:
     d = _d(day)

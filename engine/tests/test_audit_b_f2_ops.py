@@ -23,7 +23,7 @@ import textwrap
 import pytest
 
 import frozen_config as frozen
-from build_latest import load_holidays
+from decision.calendar import load_holidays
 from ops import health_report as H
 from ops import schedule_guard as g
 
@@ -345,8 +345,8 @@ def test_a_covered_year_still_goes_red_on_a_missing_morning():
 
 
 def test_health_cli_uses_the_mcp_evidence(tmp_path, monkeypatch, hol_2026_missing, capsys):
-    import build_latest
-    monkeypatch.setattr(build_latest, "load_holidays", lambda path=None: hol_2026_missing)
+    from decision import calendar as cal
+    monkeypatch.setattr(cal, "load_holidays", lambda path=None: hol_2026_missing)
     (tmp_path / "dl").mkdir()
     (tmp_path / "m.json").write_text(json.dumps(manifest("2026-12-24", "2026-12-26T00:40:10+05:30")), encoding="utf-8")
     (tmp_path / "s.txt").write_text(SUBJ, encoding="utf-8")
@@ -385,8 +385,8 @@ def test_apps_script_dispatches_the_health_check_on_weekdays():
 def test_unreadable_holiday_list_keeps_missing_morning_red(tmp_path, monkeypatch):
     """G087: with no readable holiday file every weekday looks covered (list_years None), so a missing morning run on
     Monday 14 Dec 11:41 is OPERATIONAL, not the UNCONFIRMED_SESSION note (main passed an empty set: fail open)."""
-    import build_latest
-    monkeypatch.setattr(build_latest, "load_holidays", lambda path=None: {"status": "unreadable"})
+    from decision import calendar as cal
+    monkeypatch.setattr(cal, "load_holidays", lambda path=None: {"status": "unreadable"})
     (tmp_path / "dl").mkdir()
     (tmp_path / "m.json").write_text(json.dumps(manifest("2026-12-11", "2026-12-11T19:05:00+05:30")), encoding="utf-8")
     (tmp_path / "s.txt").write_text(SUBJ, encoding="utf-8")
