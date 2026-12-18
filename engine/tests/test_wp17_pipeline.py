@@ -96,6 +96,8 @@ def test_real_mode_out_elsewhere_leaves_website_file_untouched(tmp_path, monkeyp
     real_read_all = rf_sources.read_all
     monkeypatch.setattr(rf_sources, "read_all", lambda cfg, http=None: real_read_all(cfg, http=synthetic.official_http(NOW)))
     monkeypatch.setattr(mf_nav, "fetch_navs", lambda codes, **k: ([], {}))      # no network in tests
+    from sources import market_context
+    monkeypatch.setattr(market_context, "live_call", lambda *a, **k: None)     # MG-2: no live NSE call in tests
     out = tmp_path / "live_latest.json"
     assert run_daily.main(["--now", NOW.isoformat(), "--out", str(out), "--store", str(syn["store"]),
                            "--news-facts", str(syn["news"]), "--ledger", str(syn["ledger"]),
