@@ -107,3 +107,57 @@ def test_mf_tracking_never_reads_the_long_file_alone(tmp_path):
                                                              "nifty200_momentum30"), "NIFTY200 Momentum 30")
     assert info2["status"] == "ok" and info2["file"] == "nifty200_momentum30_tri.csv"
     assert sorted(series2) == ["2026-12-14", "2026-12-15"]
+
+
+# ---------------------------------------------------------------- G144 (S1, D85)
+from research import backtest_evidence as be  # noqa: E402
+import test_b2_rerun_stats as b2  # noqa: E402
+
+
+def _site():
+    rep = b2._report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    return rep, be.build(rep, None, report_name="SYN.json")
+
+
+def test_every_published_return_is_net_of_costs():
+    """Every published return row says what costs it is after; the model rows are net of all costs; the page file
+    carries the slippage status read from costs_tax.json (an ASSUMPTION today) - never a gross figure unlabelled."""
+    _, doc = _site()
+    site = be.site_json(doc, "loc")
+    want = be.slippage_status()
+    assert want == json.loads((ENGINE / "config" / "costs_tax.json").read_text(encoding="utf-8"))[
+        "trading_costs_equity_delivery_nse"]["slippage_rate_assumption"][-1]["status"]
+    assert site["costs"]["costs"] == "net" and site["costs"]["slippage_status"] == want
+    assert "after all costs" in site["costs"]["label"] and "slippage" in site["costs"]["label"]
+    for row in site["rows"]:
+        assert row.get("costs") in be.COSTS_KINDS, row
+    by = {r["name"]: r for r in site["rows"]}
+    assert by["Model (after costs and tax)"]["costs"] == "net"
+    assert by["Model (after costs, before tax)"]["costs"] == "net"
+    assert by[be.N50]["costs"] == "index"
+    for k, v in doc["comparison"].items():                      # the evidence doc itself too
+        assert v.get("costs") in be.COSTS_KINDS, k
+
+
+def test_cost_drag_known_answer():
+    """Yearly cost drag = the year's trade costs / the year's average capital (mean of the curve's values)."""
+    curve = [["2024-01-02", 100000.0], ["2024-06-28", 110000.0], ["2024-12-31", 120000.0],
+             ["2025-01-01", 120000.0], ["2025-12-31", 80000.0]]
+    trades = [{"trade_date": "2024-01-02", "cost_inr": 300.0}, {"trade_date": "2024-07-01", "cost_inr": 360.0},
+              {"trade_date": "2025-03-03", "cost_inr": 500.0}, {"trade_date": "2026-01-05", "cost_inr": 999.0}]
+    out = be.cost_drag(trades, curve)
+    rows = {r["year"]: r for r in out["rows"]}
+    assert rows[2024]["cost_drag_pct"] == pytest.approx(100 * 660.0 / 110000.0)
+    assert rows[2025]["cost_drag_pct"] == pytest.approx(100 * 500.0 / 100000.0)
+    assert 2026 not in rows                                      # no curve point that year: no made-up capital
+    assert out["status"] == "ok" and "average capital" in out["basis"]
+    assert be.cost_drag([], [])["status"] == "MISSING"
+
+
+def test_site_json_publishes_the_cost_drag_line_as_percent_only():
+    rep, doc = _site()
+    site = be.site_json(doc, "loc")
+    cd = site["cost_drag"]
+    assert cd["status"] in ("ok", "MISSING")
+    for r in cd.get("rows") or []:
+        assert set(r) == {"year", "cost_drag_pct"}               # no rupee amounts on the page

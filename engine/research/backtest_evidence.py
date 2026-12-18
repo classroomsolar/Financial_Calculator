@@ -57,6 +57,55 @@ EARLIER_TRIALS = [
     {"id": "algo_strategies_w5", "runs": 17, "note": "17 algo strategies screened on the same window (W5, algo_stats.json)"},
 ]
 ALGO_STATS = ENGINE / "config" / "algo_stats.json"
+COSTS_FILE = ENGINE / "config" / "costs_tax.json"
+# G144 (RN-4, Jay's S1, D85): what each published return is after. "net" = after every trading cost of
+# costs_tax.trade_cost (brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge, slippage);
+# "index" = an index TRI line (an index pays no trading costs); "fund" = the index fund shadow (expense ratio and tax).
+COSTS_KINDS = ("net", "index", "fund")
+COSTS_LABEL = ("after all costs - brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge and slippage "
+               "(engine/config/costs_tax.json); slippage = {status}")
+
+
+def slippage_status(path: Path = COSTS_FILE) -> str:
+    """The status of the newest slippage entry in costs_tax.json (ASSUMPTION today); UNKNOWN if unreadable."""
+    try:
+        t = json.loads(Path(path).read_text(encoding="utf-8"))["trading_costs_equity_delivery_nse"]
+        return str(t["slippage_rate_assumption"][-1].get("status") or "UNKNOWN")
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return "UNKNOWN"
+
+
+def costs_block() -> dict:
+    st = slippage_status()
+    return {"costs": "net", "slippage_status": st, "label": COSTS_LABEL.format(status=st.lower()),
+            "source": "engine/config/costs_tax.json trading_costs_equity_delivery_nse"}
+
+
+def cost_drag(trades: list, curve: list) -> dict:
+    """G144: the yearly cost-drag line = the calendar year's trade costs (sum of cost_inr of the run's fills) / the
+    year's average capital (mean of the run's curve values that year), in percent. A year without curve points has
+    no row (no made-up capital); no trades or no curve -> MISSING."""
+    caps: dict[int, list[float]] = {}
+    for d, v in curve or []:
+        caps.setdefault(int(str(d)[:4]), []).append(float(v))
+    costs: dict[int, float] = {}
+    for t in trades or []:
+        d = t.get("trade_date") or t.get("date")
+        if d and t.get("cost_inr") is not None:
+            costs[int(str(d)[:4])] = costs.get(int(str(d)[:4]), 0.0) + float(t["cost_inr"])
+    rows = []
+    for y in sorted(caps):
+        avg = statistics.fmean(caps[y])
+        if avg > 0:
+            rows.append({"year": y, "costs_inr": round(costs.get(y, 0.0), 2), "avg_capital_inr": round(avg, 2),
+                         "cost_drag_pct": 100.0 * costs.get(y, 0.0) / avg})
+    basis = ("yearly cost drag = the calendar year's trade costs (costs_tax.trade_cost on every fill) / the year's "
+             "average capital (mean of the model's after-tax curve values that year), percent")
+    if not rows or not trades:
+        return {"status": "MISSING", "basis": basis, "rows": [], "reason": "no trades or no curve in the report"}
+    return {"status": "ok", "basis": basis, "rows": rows}
+
+
 
 
 def load_algo_stats(path=ALGO_STATS) -> dict | None:
@@ -557,16 +606,18 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     tier = tier_check(years, n50c, res["tests"])
     model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
     pre = var["metrics"].get("pre_tax") or {}
-    rows = {"model_after_costs_and_tax": {**model, "status": "ok"},
+    rows = {"model_after_costs_and_tax": {**model, "status": "ok", "costs": "net"},
             "model_after_costs_before_tax": {"cagr": pre.get("cagr"), "max_drawdown": pre.get("max_drawdown"),
-                                             "status": "ok" if pre.get("cagr") is not None else "MISSING"}}
+                                             "status": "ok" if pre.get("cagr") is not None else "MISSING",
+                                             "costs": "net"}}
     for k in (N50, MOM, QUAL, BLEND):
         b = bench.get(k) or {}
-        rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING")}
+        rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING"),
+                   "costs": "index"}
     shadows = {k: (bench.get(k) or {}).get("index_fund_shadow") or {"status": "NOT_COMPUTED"} for k in (N50, MOM, QUAL)}
     for k, sh in shadows.items():
         rows[f"index fund shadow ({k})"] = {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
-                                            "status": sh.get("status"), "reason": sh.get("reason")}
+                                            "status": sh.get("status"), "reason": sh.get("reason"), "costs": "fund"}
     sw = switch_on_test1(model, rows[N50], rows[BLEND], tier)
     bs = res["bootstrap_range_yearly_excess"]
     doc = {
@@ -604,6 +655,8 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "per_year_returns": year_rows(mcurve, n50c, (bench.get(BLEND) or {}).get("equity_curve") or []),
         "last_12_months_in_sample": last_12_months(report),
         "long_history": long_history(report),
+        "costs": costs_block(),                                          # G144 (S1)
+        "cost_drag": cost_drag(var.get("trades") or [], mcurve),
     }
     doc["setup_grade_split"] = grade_split_block(report)
     if w4:
@@ -714,10 +767,16 @@ def site_json(doc: dict, report_location: str) -> dict:
     rows = []
     for k, v in doc["comparison"].items():
         rows.append({"name": SITE_NAMES.get(k, k), "cagr": r(v.get("cagr")), "max_drawdown": r(v.get("max_drawdown")),
-                     "status": v.get("status"), "reason": v.get("reason")})
+                     "status": v.get("status"), "reason": v.get("reason"), "costs": v.get("costs")})
+    cd = doc.get("cost_drag") or {"status": "MISSING", "reason": "not in the evidence doc", "rows": []}
     sw = doc["switch_on_test1"]
     return {"schema": "performance-evidence-1.0", "report": doc["report"], "report_location": report_location,
             "window": doc["window"], "rows": rows,
+            # G144 (S1): what the numbers are after, and the yearly cost-drag line (percent only, no rupees)
+            "costs": doc.get("costs") or costs_block(),
+            "cost_drag": {"status": cd.get("status"), "basis": cd.get("basis"), "reason": cd.get("reason"),
+                          "rows": [{"year": x["year"], "cost_drag_pct": r(x["cost_drag_pct"])}
+                                   for x in cd.get("rows") or []]},
             "bootstrap_range_yearly_excess": {"lo": r(doc["bootstrap_range_yearly_excess"]["lo"]),
                                               "hi": r(doc["bootstrap_range_yearly_excess"]["hi"]),
                                               "level": doc["bootstrap_range_yearly_excess"]["level"]},
