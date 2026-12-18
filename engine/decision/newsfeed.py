@@ -66,18 +66,34 @@ def text_route_papers(doc: dict | None) -> set:
     return out
 
 
+PRINTED_SUFFIX = " (printed)"
+# Every page label the engine writes (OPS-08 + G113): 'p.14' (a PDF page, or the page a text-route section was cut
+# at), 'sec.16' (a text section, page not known), 'p.12 (printed)' (the paper's own printed folio, read by the Gemini
+# reader from the page header of a PDF page). engine/decision/todays_list.PAGE_LABEL_RE uses this pattern.
+PAGE_LABEL_PATTERN = r"(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\)"
+
+
+def _int_page(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 1
+
+
 def page_label(source: dict | None, text_route: set | frozenset = frozenset()) -> str:
-    """How a citation is shown (audit 9 Dec 2026, OPS-08): 'p.14' for a PDF page, and for a text-route item only
-    when the paper's own printed page number is known (source.printed_page); otherwise 'sec.16' - a text section
-    is a slice of the Drive text, not a printed page. A file written before the audit has no source.unit: its
-    paper's text-route note decides."""
+    """How a citation is shown (audit 9 Dec 2026, OPS-08; G113 display, MG-1):
+    - a PDF page: 'p.14'; when the item also carries the paper's own printed page number (source.printed_page, read
+      by the Gemini reader from the page header, RU-1) it is shown instead, marked: 'p.12 (printed)' - the two
+      numbers differ when an advertisement jacket sits in front, so a printed number is never shown as a bare 'p.N';
+    - a text-route section: 'p.N' when the page it was cut at is known (source.printed_page - there the Drive
+      page-marker line, the same number the PDF route cites, engine/config/news_reader.json OPS-08 note), otherwise
+      'sec.16' - a text section is a slice of the Drive text, not a page.
+    A file written before the audit has no source.unit: its paper's text-route note decides."""
     s = source or {}
     page = s.get("page")
     unit = s.get("unit") or ("text_section" if s.get("paper") in text_route else "pdf_page")
+    pp = s.get("printed_page")
     if unit == "text_section":
-        if isinstance(s.get("printed_page"), int) and not isinstance(s.get("printed_page"), bool):
-            return f"p.{s['printed_page']}"
-        return f"sec.{page}"
+        return f"p.{pp}" if _int_page(pp) else f"sec.{page}"
+    if _int_page(pp):
+        return f"p.{pp}{PRINTED_SUFFIX}"
     return f"p.{page}"
 
 

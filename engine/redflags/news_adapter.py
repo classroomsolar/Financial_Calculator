@@ -45,15 +45,17 @@ def _ref(paper, date, page, label=None) -> str:
 
 
 def page_label(src: dict, text_route: set) -> str:
-    """'p.14' for a PDF page or a known printed page, 'sec.16' for a text section whose printed page is not known
-    (audit 9 Dec 2026, OPS-08; same rule as engine/decision/newsfeed.page_label - the field paths are the
-    contract: source.unit, source.printed_page, and for older files the paper's text-route note)."""
+    """'p.14' for a PDF page or a text section cut at a known page, 'sec.16' for a text section whose page is not
+    known, 'p.12 (printed)' for a PDF page that also carries the paper's own printed page number (G113, the Gemini
+    reader). The same rule as engine/decision/newsfeed.page_label (audit 9 Dec 2026, OPS-08; a test pins both) - the
+    field paths are the contract: source.unit, source.printed_page, and for older files the paper's text-route note."""
     page = src.get("page")
     unit = src.get("unit") or ("text_section" if src.get("paper") in text_route else "pdf_page")
+    pp = src.get("printed_page")
+    known = isinstance(pp, int) and not isinstance(pp, bool) and pp >= 1
     if unit == "text_section":
-        pp = src.get("printed_page")
-        return f"p.{pp}" if isinstance(pp, int) and not isinstance(pp, bool) else f"sec.{page}"
-    return f"p.{page}"
+        return f"p.{pp}" if known else f"sec.{page}"
+    return f"p.{pp} (printed)" if known else f"p.{page}"
 
 
 def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
