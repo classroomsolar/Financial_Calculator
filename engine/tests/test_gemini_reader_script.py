@@ -1046,3 +1046,21 @@ def test_plan_a_page_log_never_counts_an_unread_page_as_read(helpers_plan_a):
     assert c["complete"] is True and c["reason"] is None and c["pages_not_reached"] == []
     b = helpers_plan_a["busy"]
     assert b["complete"] is False and b["reason"] == "Gemini server busy" and b["pages_not_reached"][:2] == [1, 2]
+
+
+# ---------------------------------------------------------------- weekend reading (Jay, 18 Dec 2026; register D142)
+def test_weekend_reading_is_on_unless_read_weekends_is_no(tmp_path):
+    """Saturday's papers are read too: startDailyRead skips a weekend only when READ_WEEKENDS = no; the missing-paper
+    e-mail stays weekdays only."""
+    body = func_body("startDailyRead")
+    assert "READ_WEEKENDS" in body and "readWeekends_" in body
+    assert "weekend: no reading today'); return; }" not in GS          # the old unconditional weekend stop is gone
+    assert "return 'weekend'" in func_body("reminderSkip_")
+    if not NODE:
+        pytest.skip("node not installed")
+    js = tmp_path / "rw.js"
+    js.write_text(GS + "\nconsole.log(JSON.stringify([null, undefined, '', 'yes', 'YES', ' no ', 'No', 'false']"
+                  ".map(readWeekends_)));\n", encoding="utf-8")
+    out = subprocess.run([NODE, str(js)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout.strip().splitlines()[-1]) == [True, True, True, True, True, False, False, True]

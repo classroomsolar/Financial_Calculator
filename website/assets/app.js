@@ -73,7 +73,8 @@
     rs_momentum: 'algo_s_rs_momentum', breakout_52w: 'algo_s_breakout_52w', donchian_55: 'algo_s_donchian_55', rsi2_pullback: 'algo_s_rsi2_pullback',
     rsi14_oversold: 'algo_s_rsi14_oversold', bollinger_reentry: 'algo_s_bollinger_reentry', pullback_ema50: 'algo_s_pullback_ema50',
     squeeze_breakout: 'algo_s_squeeze_breakout', volume_surge: 'algo_s_volume_surge', gap_up_hold: 'algo_s_gap_up_hold',
-    sector_rotation: 'algo_s_sector_rotation', low52_breakdown: 'algo_s_low52_breakdown', trend_break: 'algo_s_trend_break', gap_down_hold: 'algo_s_gap_down_hold' };
+    sector_rotation: 'algo_s_sector_rotation', low52_breakdown: 'algo_s_low52_breakdown', trend_break: 'algo_s_trend_break', gap_down_hold: 'algo_s_gap_down_hold',
+    turtle_50_20: 'algo_s_turtle_50_20', turtle_50_20_stop: 'algo_s_turtle_50_20_stop', donchian_55_half_1r: 'algo_s_donchian_55_half_1r' };
   var ALGO_SIDE_TERM = { BUY: 'action_buy', EXIT: 'algo_side_exit', SELL: 'action_sell' };
   // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
   var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
@@ -1700,6 +1701,7 @@
   function renderExperts() {
     var mo = sec('market_outlook'), np = sec('newspapers'), nv = sec('newspaper_views'), sv = sec('sector_views'), sc = sec('scorecard'), sr = sec('scorecard_rules');
     setBadge('exOutlookBadge', mo.o); el('exOutlook').innerHTML = mo.v ? outlookHtml(mo.v) : notAvailable(mo, 'Market outlook');
+    renderMarketContext();
     setBadge('exPapersBadge', np.o); el('exPapers').innerHTML = papersHtml(np.v, np);
     setBadge('callsBadge', nv.o);
     var calls = (nv.v || []).filter(function (v) { return v.kind === 'STOCK_CALL'; });
@@ -1768,6 +1770,65 @@
     el('scoreRules').innerHTML = r ? '<span' + tm('eligible_weight') + '>Rule (D18):</span> weight only with ' + esc(r.min_resolved_calls) + '+ resolved calls, positive excess return after ' + esc(r.cost_pct) + '% costs, shrunk hit rate (' + esc(r.prior) + ') above 50%; at most +/-' + esc(r.max_rank_move) + ' places, only for ranks ' + esc((r.eligible_rank_band || []).join('-')) + '; calls expire after ' + esc(r.expiry_trading_days) + ' trading days. ' + badge(sr.o) : '';
   }
 
+  // MG-2 (G114, D82 #12 (b)): latest.json market_context - DISPLAY ONLY: never a buy / sell rule and never a rank input.
+  // Each part shows its tool and its own as-of date; a part of another day than the list's signal close says so; a
+  // MISSING part says 'not available' with the engine's reason. Nothing is derived here beyond formatting.
+  var MC_TERM = { pe: 'index_pe', pb: 'index_pb', div_yield_pct: 'index_div_yield', stock_breadth: 'market_breadth', index_breadth: 'market_breadth' };
+  function spc(x) { return isNum(x) ? (x > 0 ? '+' : '') + pc(x) : 'n/a'; }
+  function mcAsOf(p) {
+    if (!p.asof) return '';
+    return p.matches_signal_close === false ? ' <span class="pill amberpill"' + tm('market_context') + '>' + esc('of ' + p.asof + ", not the list's close") + '</span>'
+      : ' <small>as of ' + esc(p.asof) + '</small>';
+  }
+  function mcStat(label, term, x, unit, win) {
+    if (!x || !isNum(x.current)) return '<li><b' + tm(term) + '>' + label + '</b>: not in this reply</li>';
+    function v(n) { return isNum(n) ? nf(n, 2) + unit : 'n/a'; }
+    return '<li><b' + tm(term) + '>' + label + '</b> ' + v(x.current) +
+      (isNum(x.percentile) ? ' - lower on ' + nf(x.percentile, 1) + '% of days, ' + win : '') +
+      '; min ' + v(x.min) + (x.min_date ? ' (' + esc(x.min_date) + ')' : '') + ', max ' + v(x.max) + (x.max_date ? ' (' + esc(x.max_date) + ')' : '') + ', median ' + v(x.median) + '</li>';
+  }
+  function mcBreadth(label, term, b, of) {
+    if (!b || !isNum(b.up) || !isNum(b.down)) return '<li><b' + tm(term) + '>' + label + '</b>: not in this reply</li>';
+    var tot = isNum(b[of]) ? b[of] : null;
+    return '<li><b' + tm(term) + '>' + label + '</b> ' + nf(b.up, 0) + ' up, ' + nf(b.down, 0) + ' down' + (isNum(b.unchanged) ? ', ' + nf(b.unchanged, 0) + ' unchanged' : '') +
+      (tot !== null ? ' of ' + nf(tot, 0) : '') + (isNum(b.up_pct) ? ' (' + nf(b.up_pct, 1) + '% up)' : '') + (b.reading ? ' - <b>' + esc(b.reading) + '</b>' : '') + '</li>';
+  }
+  function mcVixMove(label, m) {
+    if (!m || !m.direction) return label + ': n/a';
+    return label + ': ' + esc(m.direction) + ' (' + spc(m.change_pct) + (isNum(m.base_level) ? ' from ' + nf(m.base_level, 2) : '') + (m.base_date ? ' on ' + esc(m.base_date) : '') + ')';
+  }
+  function marketContextHtml(mc) {
+    if (!mc || typeof mc !== 'object') return empty('Market context is not in this file.');
+    var out = '<p class="hint"><b' + tm('market_context') + '>Context for reading the market: display only - never a buy/sell rule</b> and never a rank input. ' + esc(mc.rule || '') + '</p>';
+    var va = mc.valuation || {}, mo = mc.mood || {};
+    out += '<h3 class="grouphead"><span' + tm('index_pe') + '>' + esc(va.index || 'Nifty 50') + ' valuation</span>' + mcAsOf(va) + ' <small>(tool ' + esc(va.tool || 'get_index_valuation') + ')</small></h3>';
+    if (va.status !== 'ok') out += '<p>' + pill('MISSING') + ' not available: ' + esc(va.reason || 'no reason given') + '</p>';
+    else {
+      var win = esc(va.window_from || '?') + ' to ' + esc(va.window_to || '?') + (isNum(va.trading_days) ? ' (' + esc(va.trading_days) + ' trading days)' : '');
+      out += '<ul class="evidence">' + mcStat('P/E', MC_TERM.pe, va.pe, '', win) + mcStat('P/B', MC_TERM.pb, va.pb, '', win) + mcStat('Dividend yield', MC_TERM.div_yield_pct, va.div_yield_pct, '%', win) + '</ul>' +
+        (va.warning ? '<p class="warntxt">' + esc(va.warning) + '</p>' : '');
+    }
+    out += '<h3 class="grouphead"><span' + tm('india_vix') + '>Market mood</span>' + mcAsOf(mo) + ' <small>(tool ' + esc(mo.tool || 'get_market_mood') + ')</small></h3>';
+    if (mo.status !== 'ok') out += '<p>' + pill('MISSING') + ' not available: ' + esc(mo.reason || 'no reason given') + '</p>';
+    else {
+      var vx = mo.india_vix || {}, rg = vx.range || {}, bm = mo.benchmarks || {};
+      out += '<ul class="evidence"><li><b' + tm('india_vix') + '>India VIX</b> ' + (isNum(vx.level) ? nf(vx.level, 2) : 'n/a') + ' (' + spc(vx.change_1d_pct) + ' on the day); ' + mcVixMove('1 week', vx.vs_1w_ago) + '; ' + mcVixMove('1 month', vx.vs_1m_ago) +
+        (isNum(rg.percentile) ? '; lower on ' + nf(rg.percentile, 1) + '% of days in its range ' + nf(rg.min, 2) + ' to ' + nf(rg.max, 2) + ', ' + esc(rg.window_from || '?') + ' to ' + esc(rg.window_to || '?') : '') + '</li>' +
+        mcBreadth('Stocks', MC_TERM.stock_breadth, mo.stock_breadth, 'stocks') + mcBreadth('Indices', MC_TERM.index_breadth, mo.index_breadth, 'equity_indices') +
+        '<li><b' + tm('benchmark_day_change') + '>Benchmarks on the day</b> ' + (Object.keys(bm).map(function (k) {
+          var b = bm[k] || {};
+          return esc(k) + ' ' + (isNum(b.close) ? nf(b.close, 2) : 'n/a') + ' (' + spc(b.change_pct) + ')';
+        }).join('; ') || 'not in this reply') + '</li></ul>' + (mo.warning ? '<p class="warntxt">' + esc(mo.warning) + '</p>' : '');
+    }
+    return out + '<p class="tiny">Source: ' + esc(mc.source || '') + '; checked ' + esc(String(mc.checked_ist || '').slice(0, 16).replace('T', ' ')) + ' IST; ' + esc(isNum(mc.calls) ? mc.calls : '?') + ' of ' + esc(isNum(mc.max_calls) ? mc.max_calls : 2) +
+      ' calls; the list\'s signal close ' + esc(mc.signal_close || 'n/a') + '.</p>';
+  }
+  function renderMarketContext() {
+    var M = sec('market_context');
+    setBadge('exMarketCtxBadge', M.o);
+    el('exMarketCtx').innerHTML = M.v ? safeHtml(marketContextHtml, 'Market context')(M.v) : notAvailable(M, 'Market context');
+  }
+
   /* ---------- PERFORMANCE ---------- */
   // Batch B2 (6D.4) + MB-4 (G048, G049, G057, BA-3, G051 page line): the backtest evidence from
   // data/performance_evidence.json (written by engine/research/backtest_evidence.py from the published, audited
@@ -1814,6 +1875,7 @@
         table([['Year', 'per_year_returns'], ['Dates', 'per_year_returns'], ['Model after costs and tax', 'post_tax_return', 'num'], ['NIFTY 50 TRI', 'nifty50_tri', 'num'], ['50/50 blend', 'blend_50_50_tri', 'num'], ['Excess vs NIFTY 50 TRI', 'per_year_returns', 'num']], yrows) +
         '<p class="tiny">' + esc(py.basis || '') + '. ' + esc(py.partial_rule || '') + '. ' + (py.compounds_to_total ? 'The years of each line multiply back to its whole-window return.' : 'Check failed: the years do not multiply back to the whole window.') + '</p>';
     } else out += '<p>' + pill('MISSING') + ' No per-year rows in this file.</p>';
+    out += rolling3yHtml(d.rolling_3y_gap);                                                          // G057 rest (MB-1)
     var l12 = d.last_12_months_in_sample;
     if (l12) {
       var ps = l12.post_tax || {}, pr = l12.pre_tax || {};
@@ -1839,6 +1901,16 @@
         '<p class="tiny">' + esc(lr.note || '') + ' Report ' + esc(lr.report || '?') + ' (' + esc(lr.report_location || '') + '). Source: ' + esc(lr.source || '') + '.</p></div>';
     }
     return out;
+  }
+  // G057 rest (MB-1): the worst and median rolling 3-year gap of the model vs the NIFTY 50 TRI (backtest_evidence.py
+  // worst_rolling_gap, years 3; percentage points a year) with its window. MISSING with the engine's reason.
+  function rolling3yHtml(g) {
+    var head = '<p id="perfRolling3y"><b' + tm('rolling_3y_gap') + '>Rolling 3-year gap vs the NIFTY 50 TRI</b>: ';
+    if (!g || typeof g !== 'object') return head + pill('MISSING') + ' not in this file (the evidence file carries it from MB-1 on).</p>';
+    if (g.status !== 'ok') return head + pill(g.status || 'MISSING') + ' ' + esc(g.reason || 'no reason given') + '</p>';
+    var w = g.worst_window || {};
+    return head + 'worst ' + (isNum(g.worst_gap_pp_a_year) ? nf(g.worst_gap_pp_a_year, 2) : 'n/a') + ' points a year (' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + '), median ' +
+      (isNum(g.median_gap_pp_a_year) ? nf(g.median_gap_pp_a_year, 2) : 'n/a') + ' points a year, over ' + esc(isNum(g.windows) ? g.windows : '?') + ' windows - research, not a promise. <small>' + esc(g.basis || '') + '</small></p>';
   }
   // RN-4 (G144, Jay's S1, D85): what every number is after (costs block, slippage status from costs_tax.json) and
   // the yearly cost-drag line (percent only). An older file without the block says so - never a silent gross figure.
@@ -2041,7 +2113,7 @@
       var why = (sg.blocked_by || []).map(function (b) { return algoChip(ALGO_BLOCK_TERM, b, 'algo_blocked_by'); }).join(' ');
       return '<tr' + cls + '>' +
         td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>', 'algo_page') +
-        td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>', 'algo_strategy', 'wrap') +
+        td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>' + algoResearchTag(st), 'algo_strategy', 'wrap') +
         td('<span' + tm(algoTerm(ALGO_SIDE_TERM, sg.side, 'algo_side_exit')) + '>' + esc(sg.side) + '</span>', 'algo_side_exit') +
         td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (sg.actionable ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
         td(esc(sg.entry_rule) + (isNum(sg.reference_close) ? '<br><small>close ' + nf(sg.reference_close) + '</small>' : ''), 'algo_entry_rule') +
@@ -2060,7 +2132,8 @@
     return list.map(function (o) {
       return '<tr>' + td('<a href="#/stock/' + encodeURIComponent(o.symbol) + '">' + esc(o.symbol) + '</a>', 'algo_open_signals') +
         td('<span' + tm(algoTerm(ALGO_STRAT_TERM, o.strategy, 'algo_strategy')) + '>' + esc(o.strategy) + '</span>', 'algo_strategy') +
-        td('<span' + tm(algoTerm(ALGO_STATE_TERM, o.state, 'algo_state')) + '>' + esc(o.state) + '</span><br><small>' + esc(o.state_reason || '') + '</small>', 'algo_state', 'wrap') +
+        td('<span' + tm(algoTerm(ALGO_STATE_TERM, o.state, 'algo_state')) + '>' + esc(o.state) + '</span><br><small>' + esc(o.state_reason || '') + '</small>' +
+          (o.scale_out_note ? '<br><small class="warntxt"' + tm('algo_scale_out_note') + '>' + esc(o.scale_out_note) + '</small>' : ''), 'algo_state', 'wrap') +
         td(esc(o.signal_at) + ' / ' + esc(o.since), 'algo_state') +
         td(isNum(o.entry_ref) ? nf(o.entry_ref) : 'next open', 'algo_entry_rule', 'num') +
         td(isNum(o.effective_stop) ? nf(o.effective_stop) : f2(o.stop_loss), 'algo_stop_loss', 'num') +
@@ -2095,7 +2168,7 @@
       var cls = r.status === 'ACTIVE' ? '' : ' class="algo-info"';
       var exitSide = r.side !== 'BUY';
       if (exitSide) {
-        return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span><br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
+        return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span>' + algoResearchTag(r) + '<br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
           td(algoChip(ALGO_STATUS_TERM, r.status, 'algo_status_info') + '<br><small>' + esc((r.status_reasons || []).join(', ')) + '</small>', 'algo_status_active', 'wrap') +
           td(algoEvents(s.events, s.enough_events, s.min_events), 'algo_exit_events', 'num') +
           td('<small>below universe ' + pc(s.share_below_universe_pct, 0) + '</small>', 'algo_exit_events', 'num') +
@@ -2107,7 +2180,7 @@
           td('<small' + tm('algo_basis') + '>' + esc(s.basis || 'event study on prices: no costs, no tax') + '</small>', 'algo_vs_benchmark', 'wrap') +
           td(algoEvidence(r.evidence), 'algo_evidence', 'wrap') + '</tr>';
       }
-      return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span><br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
+      return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span>' + algoResearchTag(r) + '<br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
         td(algoChip(ALGO_STATUS_TERM, r.status, 'algo_status_info') + '<br><small>' + esc((r.status_reasons || []).join(', ')) + '</small>', 'algo_status_active', 'wrap') +
         td(isNum(s.trades) ? String(s.trades) : '-', 'algo_trades_per_year', 'num') +
         td(pc(s.win_rate_pct, 1) + '<br><small>pre-tax</small>', 'algo_win_rate', 'num') +
@@ -2123,12 +2196,75 @@
         td(algoEvidence(r.evidence), 'algo_evidence', 'wrap') + '</tr>';
     }).join('');
   }
+  // RN-3 (G068, G153, G164, G165; Jay D126 - algo research only, never a core rule): the paper sub-ledger of each BUY
+  // strategy (model only, never Jay's holdings; pre-tax), the losing-streak alarm (watch only: it never changes a
+  // status), the Research tag of a research setting, the whole-exit vs half-at-1R table and the scale-out note.
+  // A sub-ledger that failed or is not in the file says so; no number is filled in.
+  function algoResearchTag(r) { return r && r.research === true ? ' <span class="pill"' + tm('algo_research') + '>Research</span>' : ''; }
+  var STREAK_PILL = { AMBER: 'pill amberpill', RED: 'pill badpill' };
+  function algoStreakCell(x) {
+    if (!isNum(x.current_losing_streak)) return '-';
+    var lvl = STREAK_PILL[x.streak_level] ? '<span class="' + STREAK_PILL[x.streak_level] + '"' + tm('algo_streak_alarm') + '>' + esc(x.streak_level) + '</span> ' : '';
+    var yard = isNum(x.backtest_p95_losing_streak) && isNum(x.backtest_max_losing_streak)
+      ? ' (normal &lt;= ' + esc(x.backtest_p95_losing_streak) + ', worst ' + esc(x.backtest_max_losing_streak) + ')' : ' <small>(no backtest streak figure)</small>';
+    return lvl + 'losing streak ' + esc(x.current_losing_streak) + yard;
+  }
+  function algoSubledgersHtml(a) {
+    var st = (a && a.subledgers_status) || {}, rows = a && a.subledgers;
+    if (st.status === 'failed') return '<p class="empty"><b' + tm('algo_subledger') + '>The paper sub-ledgers could not be read</b>: ' + esc(st.error || 'no reason given') + '. No sub-ledger number is shown; the signals above are not affected.</p>';
+    if (!Array.isArray(rows)) return '<p class="empty"><b' + tm('algo_subledger') + '>Paper sub-ledgers</b>: not in this file (the evening run writes them from RN-3 on).</p>';
+    if (!rows.length) return empty('No paper sub-ledger yet: the first evening run after RN-3 starts them.');
+    var strat = {}; (a.strategies || []).forEach(function (r) { strat[r.id] = r; });
+    var body = rows.map(function (x) {
+      var s = strat[x.strategy] || {}, ok = x.status === 'OK';
+      var name = td('<span' + tm(algoTerm(ALGO_STRAT_TERM, x.strategy, 'algo_strategy')) + '>' + esc(s.name || x.strategy) + '</span>' + algoResearchTag(x.research === true ? x : s), 'algo_strategy', 'wrap');
+      var book = '<span class="pill' + (x.status === 'BROKEN' ? ' badpill' : ok ? ' good' : '') + '">' + esc(String(x.status || 'MISSING').replace(/_/g, ' ')) + '</span>' +
+        (x.started ? '<br><small>since ' + esc(x.started) + (x.last_asof ? ', last close ' + esc(x.last_asof) : '') + '</small>' : '') + (x.reason ? '<br><small>' + esc(x.reason) + '</small>' : '');
+      if (!ok) return '<tr data-strategy="' + esc(x.strategy) + '">' + name + td(book, 'algo_subledger', 'wrap') + td('-', 'algo_subledger_value', 'num') + td('-', 'algo_subledger_trades', 'num') + td('-', 'trade_costs', 'num') + td('-', 'algo_losing_streak', 'wrap') + '</tr>';
+      return '<tr data-strategy="' + esc(x.strategy) + '">' + name + td(book, 'algo_subledger', 'wrap') +
+        td(inr(x.value_inr) + '<br><small class="' + sgn(x.return_pct) + '">' + pc(x.return_pct) + '</small><small> on ' + inr(x.notional_inr) + '; cash ' + inr(x.cash_inr) + '</small>', 'algo_subledger_value', 'num') +
+        td(esc(isNum(x.open_positions) ? x.open_positions : 'n/a') + ' open, ' + esc(isNum(x.pending_orders) ? x.pending_orders : 'n/a') + ' pending<br><small>' + esc(isNum(x.closed_trades) ? x.closed_trades : 'n/a') + ' closed (' +
+          esc(isNum(x.wins) ? x.wins : 'n/a') + ' won, ' + esc(isNum(x.losses) ? x.losses : 'n/a') + ' lost)' + (x.skipped_no_cash ? '; ' + esc(x.skipped_no_cash) + ' skipped, no cash' : '') + '</small>', 'algo_subledger_trades', 'num') +
+        td(inr(x.closed_net_inr) + '<br><small>costs ' + inr(x.costs_inr) + '; cash interest ' + inr(x.cash_interest_inr) + '</small>', 'trade_costs', 'num') +
+        td(algoStreakCell(x), 'algo_losing_streak', 'wrap') + '</tr>';
+    });
+    var basis = (rows.filter(function (x) { return x.basis; })[0] || {}).basis;
+    return table([['Strategy', 'algo_strategy'], ['Book', 'algo_subledger'], ['Value, return (pre-tax)', 'algo_subledger_value', 'num'], ['Trades', 'algo_subledger_trades', 'num'],
+      ['Closed net, costs', 'trade_costs', 'num'], ['Losing streak', 'algo_losing_streak']], body).replace('<table class="">', '<table class="" id="algoSubledgerTable">') +
+      '<p class="hint">' + esc(a.subledgers_source || '') + '. ' + esc(basis || 'paper, model only; after costs, pre-tax') + '. Paper money on a notional, never your holdings; the tool never places an order. A losing streak above the backtest\'s normal (p95) is AMBER, above its worst RED: watch only, the strategy\'s status does not change (you decide).</p>';
+  }
+  function algoAlarmsHtml(a) {
+    var strat = {}; ((a && a.strategies) || []).forEach(function (r) { strat[r.id] = r; });
+    return ((a && a.streak_alarms) || []).map(function (x) {
+      var nm = (strat[x.strategy] || {}).name || x.strategy;
+      return '<div class="banner ' + (x.level === 'RED' ? 'red' : 'amber') + '" role="status"><b' + tm('algo_streak_alarm') + '>Losing streak ' + esc(x.level) + ': ' + esc(nm) + '</b> ' + esc(x.text || '') +
+        ' <small>' + esc(x.effect || 'watch only: never changes the strategy\'s status') + '</small></div>';
+    }).join('');
+  }
+  function algoScaleOutHtml(a) {
+    var rows = ((a && a.strategies) || []).filter(function (r) { return r && r.scale_out_compare && typeof r.scale_out_compare === 'object'; });
+    if (!rows.length) return '<p class="hint"><span' + tm('algo_scale_out_compare') + '>Whole exit vs half at 1R</span>: No strategy in this file carries the comparison (the stats run adds it from RN-3 on).</p>';
+    function cnt(v) { return isNum(v) ? esc(v) : 'n/a'; }
+    var M = [['Trades', 'trades', cnt], ['Win rate (pre-tax)', 'win_rate_pct', function (v) { return pc(v, 1); }], ['Profit factor (pre-tax)', 'profit_factor', f2],
+      ['Average R multiple', 'avg_r_multiple', f2], ['Expectancy per trade (after costs, pre-tax)', 'expectancy_inr', function (v) { return inr(v); }],
+      ['CAGR (post-tax)', 'cagr_pct_post_tax', function (v) { return pc(v); }], ['Max drawdown (post-tax)', 'max_drawdown_pct_post_tax', function (v) { return pc(v); }], ['Tax paid', 'tax_paid_inr', function (v) { return inr(v); }]];
+    return rows.map(function (r, i) {
+      var c = r.scale_out_compare, w = c.whole_exit || {}, hh = c.half_at_1r || {}, set = c.setting || {}, tr = set.trail || {};
+      var body = M.map(function (m) { return '<tr>' + td(m[0], 'algo_scale_out_compare') + td(m[2](w[m[1]]), 'algo_scale_out_compare', 'num') + td(m[2](hh[m[1]]), 'algo_scale_out_compare', 'num') + '</tr>'; });
+      var t = table([['Measure', 'algo_scale_out_compare'], ['Whole exit', 'algo_scale_out_compare', 'num'], ['Half at 1R', 'algo_scale_out_compare', 'num']], body);
+      if (!i) t = t.replace('<table class="">', '<table class="" id="algoScaleOutTable">');
+      return '<h3 class="grouphead"><span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name || r.id) + '</span>' + algoResearchTag(r) + '</h3>' + t +
+        '<p class="hint"><span' + tm('algo_scale_out_compare') + '>Half at 1R</span> = sell ' + (isNum(set.fraction) ? pc(set.fraction * 100, 0) : 'n/a') + ' at the next open after the first close at or above entry + ' + (isNum(set.at_r) ? nf(set.at_r, 1) : 'n/a') +
+        ' x (entry - stop); the rest on a stop that only moves up (highest close - ' + (isNum(tr.mult) ? nf(tr.mult, 1) : 'n/a') + ' x ATR(14)). <b>' + cnt(c.half_at_1r_trades_scaled) + '</b> trades sold the half. Fill: ' + esc(String(c.fill || 'n/a').replace(/_/g, ' ')) + '. ' +
+        esc(c.basis || '') + '. ' + esc(c.effect || 'research only; never changes the strategy\'s status') + '.</p>';
+    }).join('');
+  }
   function renderAlgo() {
     var A = sec('algo'), a = A.v;
     el('algoBadge').innerHTML = badge(A.o);
     if (!a) {
       // No algo section in the real file: say so. The KPI tiles are never filled from SAMPLE numbers (WEB-05).
-      ['algoKpis', 'algoOpen', 'algoStrategies', 'algoLabels', 'algoExposure'].forEach(function (id) { el(id).innerHTML = ''; });
+      ['algoKpis', 'algoOpen', 'algoStrategies', 'algoLabels', 'algoExposure', 'algoAlarms', 'algoSubledgers', 'algoScaleOut'].forEach(function (id) { el(id).innerHTML = ''; });
       el('algoCapitalNote').textContent = '';
       el('algoSignals').innerHTML = notAvailable(A, 'Algo Lab');
       return;
@@ -2153,6 +2289,9 @@
     el('algoOpen').innerHTML = op.length ? table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
       ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) +
       '<p class="hint">' + esc(a.open_signals_source || '') + '</p>' : empty('No tracked algo signal.');
+    el('algoAlarms').innerHTML = safeHtml(algoAlarmsHtml, 'The losing-streak alarms')(a);
+    el('algoSubledgers').innerHTML = safeHtml(algoSubledgersHtml, 'The paper sub-ledgers')(a);
+    el('algoScaleOut').innerHTML = safeHtml(algoScaleOutHtml, 'The whole-exit vs half-at-1R table')(a);
     el('algoLabels').innerHTML = (a.stats_labels || []).length ? '<ul class="evidence">' + a.stats_labels.map(function (l) { return '<li' + tm('algo_stats_labels') + '>' + esc(l) + '</li>'; }).join('') + '</ul>' : '';
     el('algoStrategies').innerHTML = table([['Strategy', 'algo_strategy'], ['Status', 'algo_status_active'], ['Trades / events', 'algo_trades_per_year', 'num'], ['Win rate', 'algo_win_rate', 'num'],
       ['Profit factor', 'algo_profit_factor', 'num'], ['Expectancy / mean excess', 'algo_expectancy', 'num'], ['CAGR', 'algo_cagr', 'num'], ['Max drawdown', 'algo_max_drawdown', 'num'],
@@ -2456,6 +2595,8 @@
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
+    algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows },
+    market: { contextHtml: marketContextHtml },
     planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml }, tax: { taxLotsHtml: taxLotsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
