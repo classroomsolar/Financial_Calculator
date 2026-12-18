@@ -57,6 +57,53 @@ EARLIER_TRIALS = [
     {"id": "algo_strategies_w5", "runs": 17, "note": "17 algo strategies screened on the same window (W5, algo_stats.json)"},
 ]
 ALGO_STATS = ENGINE / "config" / "algo_stats.json"
+COSTS_FILE = ENGINE / "config" / "costs_tax.json"
+# G144 (RN-4, Jay's S1, D85): what each published return is after. "net" = after every trading cost of
+# costs_tax.trade_cost (brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge, slippage);
+# "index" = an index TRI line (an index pays no trading costs); "fund" = the index fund shadow (expense ratio and tax).
+COSTS_KINDS = ("net", "index", "fund")
+COSTS_LABEL = ("after all costs - brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge and slippage "
+               "(engine/config/costs_tax.json); slippage = {status}")
+
+
+def slippage_status(path: Path = COSTS_FILE) -> str:
+    """The status of the newest slippage entry in costs_tax.json (ASSUMPTION today); UNKNOWN if unreadable."""
+    try:
+        t = json.loads(Path(path).read_text(encoding="utf-8"))["trading_costs_equity_delivery_nse"]
+        return str(t["slippage_rate_assumption"][-1].get("status") or "UNKNOWN")
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return "UNKNOWN"
+
+
+def costs_block() -> dict:
+    st = slippage_status()
+    return {"costs": "net", "slippage_status": st, "label": COSTS_LABEL.format(status=st.lower()),
+            "source": "engine/config/costs_tax.json trading_costs_equity_delivery_nse"}
+
+
+def cost_drag(trades: list, curve: list) -> dict:
+    """G144: the yearly cost-drag line = the calendar year's trade costs (sum of cost_inr of the run's fills) / the
+    year's average capital (mean of the run's curve values that year), in percent. A year without curve points has
+    no row (no made-up capital); no trades or no curve -> MISSING."""
+    caps: dict[int, list[float]] = {}
+    for d, v in curve or []:
+        caps.setdefault(int(str(d)[:4]), []).append(float(v))
+    costs: dict[int, float] = {}
+    for t in trades or []:
+        d = t.get("trade_date") or t.get("date")
+        if d and t.get("cost_inr") is not None:
+            costs[int(str(d)[:4])] = costs.get(int(str(d)[:4]), 0.0) + float(t["cost_inr"])
+    rows = []
+    for y in sorted(caps):
+        avg = statistics.fmean(caps[y])
+        if avg > 0:
+            rows.append({"year": y, "costs_inr": round(costs.get(y, 0.0), 2), "avg_capital_inr": round(avg, 2),
+                         "cost_drag_pct": 100.0 * costs.get(y, 0.0) / avg})
+    basis = ("yearly cost drag = the calendar year's trade costs (costs_tax.trade_cost on every fill) / the year's "
+             "average capital (mean of the model's after-tax curve values that year), percent")
+    if not rows or not trades:
+        return {"status": "MISSING", "basis": basis, "rows": [], "reason": "no trades or no curve in the report"}
+    return {"status": "ok", "basis": basis, "rows": rows}
 
 
 def load_algo_stats(path=ALGO_STATS) -> dict | None:
@@ -115,6 +162,88 @@ def monthly_returns(curve: list, start_value: float | None = None) -> dict[str, 
     for m, v in pts:
         out[m] = v / prev - 1.0
         prev = v
+    return out
+
+
+def _month_points(curve: list) -> dict[str, tuple[str, float]]:
+    """{YYYY-MM: (date, value)} - the LAST point of each calendar month."""
+    out: dict[str, tuple[str, float]] = {}
+    for d, v in curve or []:
+        out[str(d)[:7]] = (str(d), float(v))
+    return out
+
+
+def _add_months_key(m: str, n: int) -> str:
+    y, mm = int(m[:4]), int(m[5:7]) - 1 + n
+    return f"{y + mm // 12:04d}-{mm % 12 + 1:02d}"
+
+
+def worst_rolling_gap(model: list, tri: list, years: int = 5) -> dict:
+    """G079 (PLAN-7 7.5): the worst rolling `years`-year gap of the model against the TRI - for every month-end start
+    with a month-end exactly years x 12 months later on BOTH curves, the yearly growth of the model minus that of
+    the TRI (percentage points a year); the most negative window is reported. MISSING while the model curve is
+    shorter than `years` years (today about 4 years) - never a shorter window passed off as a 5-year one."""
+    mp, tp = _month_points(model), _month_points(tri)
+    basis = (f"rolling {years}-year windows between month ends; gap = model yearly growth - TRI yearly growth "
+             "(percentage points a year)")
+    span = len(mp) - 1 if mp else 0
+    out = {"status": "MISSING", "years": years, "basis": basis, "worst_gap_pp_a_year": None, "worst_window": None,
+           "windows": 0}
+    if span < 12 * years:
+        out["reason"] = f"needs {years} years of model history (the curve has {span} months)"
+        return out
+    worst = None
+    for m in sorted(mp):
+        e = _add_months_key(m, 12 * years)
+        if e not in mp or m not in tp or e not in tp:
+            continue
+        (d0, a0), (d1, a1) = mp[m], mp[e]
+        b0, b1 = tp[m][1], tp[e][1]
+        if min(a0, a1, b0, b1) <= 0:
+            continue
+        gap = 100.0 * ((a1 / a0) ** (1.0 / years) - (b1 / b0) ** (1.0 / years))
+        out["windows"] += 1
+        if worst is None or gap < worst[0]:
+            worst = (gap, d0, d1)
+    if worst is None:
+        out["reason"] = "no window with both curves at its two ends"
+        return out
+    out.update(status="ok", worst_gap_pp_a_year=worst[0], worst_window={"from": worst[1], "to": worst[2]})
+    return out
+
+
+def per_regime(curve: list, regime: list, tri: list | None = None) -> dict:
+    """G079 (PLAN-7 7.1): month-to-month returns of the model (and the TRI when given) grouped by the regime that
+    governed the month - the label at the end of the month BEFORE (the regime the month's buys saw; no look-ahead).
+    regime = [[date, "RISK_ON" | "RISK_OFF" | ...], ...] (any order). MISSING without a regime series."""
+    basis = ("calendar-month returns grouped by the regime at the end of the previous month (NIFTY 50 vs its "
+             "200-EMA); mean monthly return in percent")
+    reg = sorted((str(d), str(v)) for d, v in regime or [])
+    mp = sorted(_month_points(curve).values())
+    if not reg or len(mp) < 2:
+        return {"status": "MISSING", "basis": basis, "reason": "no regime series or fewer than 2 month ends"}
+    tp = _month_points(tri) if tri else {}
+    groups: dict[str, dict[str, list[float]]] = {}
+    j = -1
+    for (d0, v0), (d1, v1) in zip(mp, mp[1:]):
+        while j + 1 < len(reg) and reg[j + 1][0] <= d0:
+            j += 1
+        if j < 0 or v0 <= 0:
+            continue
+        g = groups.setdefault(reg[j][1], {"model": [], "tri": [], "gap": []})
+        r = v1 / v0 - 1.0
+        g["model"].append(r)
+        t0, t1 = tp.get(d0[:7]), tp.get(d1[:7])
+        if t0 and t1 and t0[1] > 0:
+            rt = t1[1] / t0[1] - 1.0
+            g["tri"].append(rt)
+            g["gap"].append(r - rt)
+    out = {"status": "ok", "basis": basis}
+    for lab, g in sorted(groups.items()):
+        out[lab] = {"months": len(g["model"]),
+                    "model_mean_month_pct": 100.0 * statistics.fmean(g["model"]),
+                    "tri_mean_month_pct": 100.0 * statistics.fmean(g["tri"]) if g["tri"] else None,
+                    "gap_pp_a_month": 100.0 * statistics.fmean(g["gap"]) if g["gap"] else None}
     return out
 
 
@@ -557,16 +686,18 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     tier = tier_check(years, n50c, res["tests"])
     model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
     pre = var["metrics"].get("pre_tax") or {}
-    rows = {"model_after_costs_and_tax": {**model, "status": "ok"},
+    rows = {"model_after_costs_and_tax": {**model, "status": "ok", "costs": "net"},
             "model_after_costs_before_tax": {"cagr": pre.get("cagr"), "max_drawdown": pre.get("max_drawdown"),
-                                             "status": "ok" if pre.get("cagr") is not None else "MISSING"}}
+                                             "status": "ok" if pre.get("cagr") is not None else "MISSING",
+                                             "costs": "net"}}
     for k in (N50, MOM, QUAL, BLEND):
         b = bench.get(k) or {}
-        rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING")}
+        rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING"),
+                   "costs": "index"}
     shadows = {k: (bench.get(k) or {}).get("index_fund_shadow") or {"status": "NOT_COMPUTED"} for k in (N50, MOM, QUAL)}
     for k, sh in shadows.items():
         rows[f"index fund shadow ({k})"] = {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
-                                            "status": sh.get("status"), "reason": sh.get("reason")}
+                                            "status": sh.get("status"), "reason": sh.get("reason"), "costs": "fund"}
     sw = switch_on_test1(model, rows[N50], rows[BLEND], tier)
     bs = res["bootstrap_range_yearly_excess"]
     doc = {
@@ -604,11 +735,26 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "per_year_returns": year_rows(mcurve, n50c, (bench.get(BLEND) or {}).get("equity_curve") or []),
         "last_12_months_in_sample": last_12_months(report),
         "long_history": long_history(report),
+        "costs": costs_block(),                                          # G144 (S1)
+        "cost_drag": cost_drag(var.get("trades") or [], mcurve),
+        # G079 (PLAN-7 7.5, 7.1): worst rolling 5-year gap vs the NIFTY 50 TRI; model vs TRI by regime month
+        "worst_rolling_gap": worst_rolling_gap(mcurve, n50c, years=5),
+        "per_regime": _per_regime_of(report, mcurve, n50c),
     }
     doc["setup_grade_split"] = grade_split_block(report)
     if w4:
         doc["vs_w4"] = compare_w4(report, w4)
     return doc
+
+
+def _per_regime_of(report: dict, mcurve: list, n50c: list) -> dict:
+    """G079: the per-regime table from the report's regime series by session (config.regime_series, [[date, label]]),
+    when the backtest wrote one; reports written before that say MISSING with the reason (never a guess)."""
+    series = ((report.get("config") or {}).get("regime_series")) or report.get("regime_series") or []
+    if not series:
+        return {"status": "MISSING", "reason": "the backtest report does not carry the regime by session "
+                                               "(only its counts, config.regime_detail)"}
+    return per_regime(mcurve, series, n50c)
 
 
 def grade_split_block(report: dict) -> dict:
@@ -714,10 +860,23 @@ def site_json(doc: dict, report_location: str) -> dict:
     rows = []
     for k, v in doc["comparison"].items():
         rows.append({"name": SITE_NAMES.get(k, k), "cagr": r(v.get("cagr")), "max_drawdown": r(v.get("max_drawdown")),
-                     "status": v.get("status"), "reason": v.get("reason")})
+                     "status": v.get("status"), "reason": v.get("reason"), "costs": v.get("costs")})
+    cd = doc.get("cost_drag") or {"status": "MISSING", "reason": "not in the evidence doc", "rows": []}
     sw = doc["switch_on_test1"]
     return {"schema": "performance-evidence-1.0", "report": doc["report"], "report_location": report_location,
             "window": doc["window"], "rows": rows,
+            # G144 (S1): what the numbers are after, and the yearly cost-drag line (percent only, no rupees)
+            "costs": doc.get("costs") or costs_block(),
+            "worst_rolling_gap": _clean({k: (r(v) if isinstance(v, float) else v)
+                                         for k, v in (doc.get("worst_rolling_gap") or
+                                                      {"status": "MISSING", "reason": "not in the evidence doc"}).items()}),
+            "per_regime": _clean({k: ({a: (r(b) if isinstance(b, float) else b) for a, b in v.items()}
+                                      if isinstance(v, dict) else v)
+                                  for k, v in (doc.get("per_regime") or
+                                               {"status": "MISSING", "reason": "not in the evidence doc"}).items()}),
+            "cost_drag": {"status": cd.get("status"), "basis": cd.get("basis"), "reason": cd.get("reason"),
+                          "rows": [{"year": x["year"], "cost_drag_pct": r(x["cost_drag_pct"])}
+                                   for x in cd.get("rows") or []]},
             "bootstrap_range_yearly_excess": {"lo": r(doc["bootstrap_range_yearly_excess"]["lo"]),
                                               "hi": r(doc["bootstrap_range_yearly_excess"]["hi"]),
                                               "level": doc["bootstrap_range_yearly_excess"]["level"]},
