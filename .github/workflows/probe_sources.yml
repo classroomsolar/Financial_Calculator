@@ -83,6 +83,17 @@ jobs:
           probe GNEWS_FE_1D "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
           # NF-3 (G023, D103): Moneycontrol only via Google News site search; its two direct feeds were stale 9-12 Dec 2026
           probe GNEWS_MC_1D "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
+          # NR-3 (G022, PLAN-C2-2): NSE's ASM page links "List of scrips shortlisted in ASM" to this report page. Is a
+          # static file (csv / xlsx / zip / json) behind it, or only www.nseindia.com/api/ (out under rule 3)? One
+          # named URL; only the file-like link names found in the page are printed, none of them is fetched.
+          probe NSE_ASM_REPORT "https://www.nseindia.in/reports/asm"
+          curl -sS -L -A "$UA" --max-time 30 -o asm.html "https://www.nseindia.in/reports/asm" 2>/dev/null || true
+          echo "NSE_ASM_REPORT_LINKS | $(grep -oiE '[a-z0-9_./:-]*(asm|gsm|esm|surveil)[a-z0-9_./-]*\.(csv|xlsx?|zip|json)' asm.html 2>/dev/null | sort -u | head -20 | tr '\n' ' ') | api-mentions $(grep -oc 'nseindia.com/api' asm.html 2>/dev/null || echo 0)" >> probe_report.txt
+          rm -f asm.html
+          # NR-3 (G175): the masked shape of NSE's Board Meetings descriptions (date-like tokens + the word before
+          # each, the meeting-date rule's verdict; no other text) - the runner's own plain request (RU-2, rule 3)
+          timeout 60 python engine/news/filings_build.py shape >> probe_report.txt 2>&1 \
+            || echo "BOARD_MEETINGS_SHAPE | FAILED | timeout or error" >> probe_report.txt
           python .github/scripts/probe_nse_mcp.py >> probe_report.txt 2>&1 || true
           # NR-1 (G130, ST9-1): every web_sources.json site's robots.txt + the robotparser verdict for one article
           # path; G148 (DH-6): do NSE's Financial_Results.xml items link to structured (XBRL) files with NPA / NIM
