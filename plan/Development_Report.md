@@ -1973,9 +1973,9 @@ does not).
 | 4 | MB-1 (G061, G059, G060, G174, G051, G227, G240, G220; G058, G057 part) | #197 | `a16cc37` | cost constants, one minimum order for the ledger and the backtest, MQVL TRI, NIFTY 50 / Momentum 30 lists | same stack |
 | 5 | PF-2 (G230; G080 part) | #198 | `63591b6` | broker export import in the browser, shared CSV tokenizer | same stack |
 | 6 | Reader plan A (D138) | #199 | `c5e7daf` | image-first kept; GEMINI_MODEL, optional THINKING_LEVEL, continued-article rule, page_log | `3284 passed, 2 skipped` |
-| 7 | WEB-1 (pages for RN-3, MG-2, G057, MG-1 guide) | #200 | `SHA200` | Algo Lab sub-ledgers / streak / scale-out, market context card, rolling 3-year line, Learn morning guide | stack STACK_RESULT |
-| 8 | MB-1b (G079, G253, G254, G229, G231; G050 part) | #201 | `SHA201` | scorecard TRI-relative, variant table, regime series, four 6.11 TRIs, 12 TERs, PROXY line, snapshot choice; lead fix: live G229 wiring; 'Jay's exact rule' | same stack |
-| 9 | MG-1 (G081 part 2, G113 engine) | #202 | `SHA202` | latest.json history on an orphan branch (about 257 kB a gz copy); printed page labels; lead fix: validator + site accept `p.N (printed)` | same stack |
+| 7 | WEB-1 (pages for RN-3, MG-2, G057, MG-1 guide) | #200 | `495cde6` | Algo Lab sub-ledgers / streak / scale-out, market context card, rolling 3-year line, Learn morning guide | fresh clone of main `f7a287d`: `3345 passed, 2 skipped` |
+| 8 | MB-1b (G079, G253, G254, G229, G231; G050 part) | #201 | `7460e74` | scorecard TRI-relative, variant table, regime series, four 6.11 TRIs, 12 TERs, PROXY line, snapshot choice; lead fix: live G229 wiring; 'Jay's exact rule' | same stack |
+| 9 | MG-1 (G081 part 2, G113 engine) | #202 | `f7a287d` | latest.json history on an orphan branch (about 257 kB a gz copy); printed page labels; lead fix: validator + site accept `p.N (printed)` | same stack |
 
 * Dry run every time: validator PASS, schema 2.1.
 * Builder results before the lead's merges: MB-1b `3304 passed, 2 skipped`; WEB-1 `3289 passed, 2 skipped`, Playwright 36 views, axe 0 serious; node 487/487.
