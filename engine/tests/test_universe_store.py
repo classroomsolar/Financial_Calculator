@@ -958,3 +958,20 @@ def test_legacy_month_names_parse_without_the_locale():
     assert pc_backfill.legacy_date("31-dec-2021") == "2021-12-31"
     with pytest.raises(ValueError):
         pc_backfill.legacy_date("05-JUI-2024")
+
+
+def test_rights_listed_as_other_is_an_unadjusted_cash_event():
+    """G235 (ST13-B2-6): the market-data store (manifest of 18 Dec 2026, 500 symbols) holds every rights issue as
+    actionType OTHER with a 'Rights R:N @ ...' text (15 rows, none typed RIGHTS); such a row is a RIGHTS cash event.
+    An OTHER row that is not a rights text stays out; a DIVIDEND typed row is still the only dividend."""
+    other = [{"exDate": "2026-03-09", "actionType": "OTHER", "purpose": "Rights 1:4 @ Premium Rs 20/-"},
+             {"exDate": "2026-03-05", "actionType": "OTHER", "purpose": "Amalgamation"},
+             {"exDate": "2026-03-04", "actionType": "OTHER", "purpose": "Dividend - Rs 9 Per Share"}]
+    ev = store.unadjusted_cash_events(_cash_raw(), [], other, 0.02)
+    assert [(e["ex_date"], e["kind"]) for e in ev] == [("2026-03-09", "RIGHTS")]
+    assert ev[0]["share"] == pytest.approx(0.16)
+    assert ev[0]["purposes"] == ["Rights 1:4 @ Premium Rs 20/-"]
+    # the same rights date given both as OTHER and as RIGHTS is one event with both texts
+    both = other[:1] + [{"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Premium Rs 20/-"}]
+    ev = store.unadjusted_cash_events(_cash_raw(), [], both, 0.02)
+    assert len(ev) == 1 and ev[0]["kind"] == "RIGHTS" and len(ev[0]["purposes"]) == 2

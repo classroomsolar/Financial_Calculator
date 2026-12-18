@@ -54,7 +54,7 @@
       50
     ],
     "ltcg_delay_days": 30,
-    "source": "PROJECT_MASTER.md D21-D22 (7 Dec 2026)"
+    "source": "plan/Decision_Register.md D21 (20 positions, 5% each at cost, sector cap 25%), AD11 (buy the top 20, hold to rank 40), D22a (sell when the rank is worse than 40 at the weekly check), D22b (stop-loss 18% from entry / 20% from the highest close), D22d + D125 (a holding above 10% is trimmed back to 10%; Jay 17 Dec 2026), D22f (LTCG delay for ranks 41-50 within 30 days of 12 months)"
   },
   "profit_review": {
     "goal_daily_pct": 0.033,
