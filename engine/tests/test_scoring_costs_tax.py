@@ -296,3 +296,63 @@ class NseTickSizeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- MB-1 (G058, G059, G060)
+def test_2024_rate_from_fa61137():
+    """G059: 1 Apr - 30 Sep 2024 has its own sourced entry (NSE/FA/61137, Rs 3.22 per lakh, first slab), no flag."""
+    r = trade_cost("buy", 1e7, "2024-06-03", include_slippage=False)
+    assert abs(r["parts_inr"]["exchange_txn"] - 322.0) < 1e-6
+    assert not [f for f in r["flags"] if f.startswith("APPROXIMATE_RATE:exchange")]
+
+
+def test_rate_on_flags_beyond_verified_until():
+    """G059: the verified_until rule lives in rate_on, so every caller gets APPROXIMATE_RATE."""
+    from costs_tax import rate_on
+    ents = [{"value": 1.0, "effective_from": "2023-04-01", "verified_until": "2024-03-31", "status": "VERIFIED"}]
+    assert rate_on(ents, "2024-03-31")[1]["approximate"] is False
+    assert rate_on(ents, "2024-04-01")[1]["approximate"] is True
+    c = load_constants()
+    c["trading_costs_equity_delivery_nse"]["exchange_txn_rate"] = [
+        e for e in c["trading_costs_equity_delivery_nse"]["exchange_txn_rate"] if e["effective_from"] != "2024-04-01"]
+    r = trade_cost("buy", 1e5, "2024-06-03", include_slippage=False, constants=c)
+    assert "APPROXIMATE_RATE:exchange_txn_rate" in r["flags"]
+
+
+def test_ipft_in_cost():
+    """G060: buy Rs 10 lakh on 2025-06-02 -> exchange Rs 29.70 + IPFT Rs 1.00 = Rs 30.70; inside the GST base."""
+    r = trade_cost("buy", 1e6, "2025-06-02", include_slippage=False)
+    p = r["parts_inr"]
+    assert abs(p["exchange_txn"] + p["ipft"] - 30.70) < 1e-6 and abs(p["ipft"] - 1.0) < 1e-9
+    assert abs(p["gst"] - 0.18 * (p["brokerage"] + p["exchange_txn"] + p["ipft"] + p["sebi_fee"])) < 1e-4
+    before = trade_cost("buy", 1e7, "2023-03-31", include_slippage=False)["parts_inr"]["ipft"]
+    assert abs(before - 0.01) < 1e-9                                   # Rs 0.01 per crore before 1 Apr 2023
+
+
+STATUTORY = {"trading_costs_equity_delivery_nse": ("stt_buy_rate", "stt_sell_rate", "exchange_txn_rate",
+                                                   "ipft_contribution_rate", "sebi_fee_rate", "stamp_duty_buy_rate",
+                                                   "gst_rate"),
+             "capital_gains_listed_equity_and_equity_mf": ("long_term_if_held_more_than_months", "stcg_rate",
+                                                           "ltcg_rate", "ltcg_annual_exemption_inr",
+                                                           "health_education_cess", "surcharge_cap_on_these_gains",
+                                                           "rebate_87a_applies_to_special_rate_gains")}
+BROKER_OR_NEWS = ("zerodha.com", "freefincal.com", "taxguru.in", "business-standard.com", "taxgarden.in",
+                  "economictimes", "livemint.com", "cleartax.in", "groww.in")
+# G058 part still open: the s.87A primary page URL was not recorded (plan/Gaps_list.md 18.1 G058) - nothing guessed
+OPEN_SECONDARY = {("rebate_87a_applies_to_special_rate_gains", "2025-04-01")}
+
+
+def test_no_broker_or_news_domain_in_source_for_statutory_keys():
+    """G058: statutory rates cite the law or the regulator, never a broker or news page (brokerage and the DP charge
+    are broker-specific and stay on the broker's page)."""
+    c = load_constants()
+    bad = []
+    for sec, keys in STATUTORY.items():
+        for k in keys:
+            for e in c[sec][k]:
+                if any(d in str(e.get("source")) for d in BROKER_OR_NEWS) and (k, e["effective_from"]) not in OPEN_SECONDARY:
+                    bad.append((k, e["effective_from"], e["source"]))
+    assert not bad, bad
+    for k, d in OPEN_SECONDARY:
+        e = next(x for x in c["capital_gains_listed_equity_and_equity_mf"][k] if x["effective_from"] == d)
+        assert e["status"] == "SECONDARY"                               # shown as secondary until re-sourced

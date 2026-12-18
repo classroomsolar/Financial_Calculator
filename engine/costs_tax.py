@@ -42,8 +42,8 @@ def _d(x) -> dt.date:
 def rate_on(entries: list[dict], on) -> tuple[object, dict]:
     """Pick the entry in force on a date. Returns (value, info).
 
-    info["approximate"] is True when the date is before the earliest known entry,
-    in which case the earliest entry is used and the caller must flag the result.
+    info["approximate"] is True when the date is before the earliest known entry (the earliest entry is used),
+    or after the chosen entry's `verified_until` (MB-1, G059); the caller must flag the result.
     """
     day = _d(on)
     ordered = sorted(entries, key=lambda e: e["effective_from"])
@@ -53,6 +53,10 @@ def rate_on(entries: list[dict], on) -> tuple[object, dict]:
             chosen = e
     if chosen is None:
         chosen, approximate = ordered[0], True
+    elif chosen.get("verified_until") and day > _d(chosen["verified_until"]):
+        # MB-1 (G059, AUD-A-12): past verified_until the entry is still in force, but a later change is known whose
+        # value was not read - every caller (live rules, algo, backtest) gets the APPROXIMATE flag from here
+        approximate = True
     end = entry_end(chosen)
     # batch O (O.4): review_by (a judgement date) ends a value like valid_until; the earlier of the two decides.
     # Only the entry in force carries an end; a superseded entry ends at the next entry.
@@ -152,16 +156,19 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     """Rupee cost of one NSE equity-delivery trade (one scrip, one day).
 
     Worked example (Rs 1,00,000 buy on 2026-03-02, no slippage):
-      STT 100.00 + exchange 3.07 + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
+      STT 100.00 + exchange 3.0699 + IPFT 0.0001 + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
       total = 118.74, i.e. about 0.1187%.
-    """
+    A rate in force past its entry's `verified_until` (a known later change whose value was not readable) gives
+    APPROXIMATE_RATE:<key> like a date before the first entry (MB-1, G059: one rule for every caller)."""
     if side not in ("buy", "sell"):
         raise ValueError("side must be 'buy' or 'sell'")
     value = _finite_positive(value_inr, "value_inr")
     c = (constants or load_constants())["trading_costs_equity_delivery_nse"]
     flags = []
 
-    def r(key):
+    def r(key, optional=False):
+        if optional and key not in c:
+            return 0.0                    # MB-1 (G060): a test's synthetic copy without the IPFT key
         v, info = rate_on(c[key], on)
         if info["approximate"]:
             flags.append(f"APPROXIMATE_RATE:{key}")
@@ -174,9 +181,12 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     brokerage = value * r("brokerage_rate")
     stt = value * r("stt_buy_rate" if side == "buy" else "stt_sell_rate")
     exchange = value * r("exchange_txn_rate")
+    # MB-1 (G060): NSE's IPFT contribution, its own dated key, charged with the transaction charges and inside the
+    # GST base (NSE/FA/73061 shows it within the Rs 307 per crore)
+    ipft = value * r("ipft_contribution_rate", optional=True)
     sebi = value * r("sebi_fee_rate")
     stamp = value * r("stamp_duty_buy_rate") if side == "buy" else 0.0
-    gst = r("gst_rate") * (brokerage + exchange + sebi)
+    gst = r("gst_rate") * (brokerage + exchange + ipft + sebi)
     dp = r("dp_charge_per_scrip_sell_inr") if side == "sell" else 0.0
     slip = 0.0
     if include_slippage:
@@ -185,7 +195,7 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
             raise ValueError(f"liquidity_bucket must be one of {sorted(buckets)}")
         slip = value * buckets[liquidity_bucket] * slippage_multiplier
         flags.append("SLIPPAGE_IS_ASSUMPTION")
-    parts = {"brokerage": brokerage, "stt": stt, "exchange_txn": exchange, "sebi_fee": sebi,
+    parts = {"brokerage": brokerage, "stt": stt, "exchange_txn": exchange, "ipft": ipft, "sebi_fee": sebi,
              "stamp_duty": stamp, "gst": gst, "dp_charge": dp, "slippage": slip}
     total = sum(parts.values())
     # tax_deductible_inr: the part of the cost that may enter the capital-gains computation = everything except

@@ -301,14 +301,20 @@ def test_pre_october_2024_nse_charge_comes_from_nse_circular_56129():
     assert part("2023-03-31")["parts_inr"]["exchange_txn"] == pytest.approx(345.0)
     assert part("2023-04-03")["parts_inr"]["exchange_txn"] == pytest.approx(325.0)     # Rs 3.25 per lakh
     assert part("2024-10-01")["parts_inr"]["exchange_txn"] == pytest.approx(297.0)     # unchanged later entries
-    assert part("2026-03-02")["parts_inr"]["exchange_txn"] == pytest.approx(307.0)
+    p26 = part("2026-03-02")["parts_inr"]                                              # MB-1 (G060): 306.99 + 0.01 IPFT
+    assert p26["exchange_txn"] + p26["ipft"] == pytest.approx(307.0) and p26["ipft"] == pytest.approx(0.01)
     assert not [f for f in part("2022-12-22")["flags"] if f.startswith("APPROXIMATE_RATE:exchange")]
 
 
 def test_backtest_flags_only_the_unread_april_to_september_2024_stretch():
+    """MB-1 (G059): the 1 Apr - 30 Sep 2024 stretch now has its own entry (NSE/FA/61137), so no window is flagged;
+    the frozen copy of 11 Dec 2026 still shows the old flag (the rule itself is unchanged)."""
     import costs_tax
+    import frozen_config
     c = costs_tax.load_constants()
-    assert backtest.exchange_rate_flags(c, "2022-12-22", "2026-12-08") == [
+    assert backtest.exchange_rate_flags(c, "2022-12-22", "2026-12-08") == []
+    old = costs_tax.load_constants(frozen_config.FROZEN / "costs_tax.json")
+    assert backtest.exchange_rate_flags(old, "2022-12-22", "2026-12-08") == [
         "APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30"]
     assert backtest.exchange_rate_flags(c, "2022-12-22", "2024-03-28") == []
     assert backtest.exchange_rate_flags(c, "2020-06-01", "2023-01-31") == ["APPROXIMATE_RATE:exchange_txn_rate"]

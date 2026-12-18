@@ -23,6 +23,7 @@ from sources import net  # noqa: E402
 PAGE = "https://www.amfiindia.com/ter-of-mf-schemes"
 KEYWORDS = ("/api/", "api.", "ajax", "fetch(", "axios", "XMLHttpRequest", ".aspx", "TER", "ter-", "Ter", "expense")
 SCRIPT_RE = re.compile(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", re.I)
+API_RE = re.compile(r"""["'`]([^"'`\s]{0,80}/api/[A-Za-z0-9_\-./?=&{}$]{1,160})["'`]""")
 URLISH_RE = re.compile(r"""["'`](https?://[^"'`\s]{6,200}|/[A-Za-z0-9_\-./]{3,120}(?:api|ter|Ter|TER)[A-Za-z0-9_\-./?=&]{0,120})["'`]""")
 
 
@@ -50,8 +51,18 @@ def hits(text: str, source: str, per_kw: int = 6, context: int = 300) -> list[di
     return out
 
 
-def discover(http, page: str = PAGE, max_scripts: int = 25) -> dict:
-    rep = {"page": page, "page_http": None, "scripts": [], "urls": [], "hits": []}
+def api_paths(text: str, source: str, context: int = 500) -> list[dict]:
+    """Every quoted string with /api/ in it, with the code around it (how the page builds the request)."""
+    out = []
+    for m in API_RE.finditer(text):
+        i = m.start(1)
+        out.append({"path": m.group(1), "in": source,
+                    "context": text[max(0, i - context // 2): i + context // 2].replace("\n", " ")})
+    return out
+
+
+def discover(http, page: str = PAGE, max_scripts: int = 70, auto_try: bool = True) -> dict:
+    rep = {"page": page, "page_http": None, "scripts": [], "urls": [], "hits": [], "api": [], "auto_tried": []}
     try:
         st, body = http.request(page, note="AMFI TER page")
     except net.HttpError as e:
@@ -61,7 +72,10 @@ def discover(http, page: str = PAGE, max_scripts: int = 25) -> dict:
     rep.update(page_http=st, page_bytes=len(body), page_head=html[:400])
     rep["urls"] += sorted(set(URLISH_RE.findall(html)))[:80]
     rep["hits"] += hits(html, page)
-    for u in scripts(html, page)[:max_scripts]:
+    rep["api"] += api_paths(html, page)
+    slug = urlparse(page).path.strip("/")
+    order = sorted(scripts(html, page), key=lambda u: (slug not in u, ))      # the page's own chunk first
+    for u in order[:max_scripts]:
         try:
             st, b = http.request(u, note="page script")
         except net.HttpError as e:
@@ -71,7 +85,14 @@ def discover(http, page: str = PAGE, max_scripts: int = 25) -> dict:
         rep["scripts"].append({"url": u, "http": st, "bytes": len(b)})
         rep["urls"] += sorted(set(URLISH_RE.findall(t)))[:60]
         rep["hits"] += hits(t, u, per_kw=4)
+        rep["api"] += api_paths(t, u)
     rep["urls"] = list(dict.fromkeys(rep["urls"]))
+    if auto_try:   # GET each same-site /api/ path that names TER (no parameters guessed; the log shows the reply)
+        base = f"{urlparse(page).scheme}://{urlparse(page).netloc}"
+        paths = [a["path"] for a in rep["api"] if re.search(r"ter|expense", a["path"], re.I)
+                 and a["path"].startswith("/api/") and "{" not in a["path"] and "$" not in a["path"]]
+        for pth in list(dict.fromkeys(paths))[:6]:
+            rep["auto_tried"].append(try_url(http, base + pth))
     return rep
 
 
@@ -101,7 +122,9 @@ def main(argv=None) -> int:
         print("URL", u)
     for h in rep["hits"][:120]:
         print("HIT", h["keyword"], "|", h["in"].rsplit("/", 1)[-1], "|", h["context"])
-    for t in rep["tried"]:
+    for a in rep["api"][:60]:
+        print("API", a["path"], "|", a["in"].rsplit("/", 1)[-1], "|", a["context"])
+    for t in rep["auto_tried"] + rep["tried"]:
         print("TRIED", json.dumps(t)[:3500])
     return 0
 

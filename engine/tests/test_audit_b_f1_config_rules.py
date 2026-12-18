@@ -335,8 +335,14 @@ def plausibility_errors(costs: dict, bounds_doc: dict) -> list[str]:
                 b = bounds.get(name)
                 if b is None:
                     errs.append(f"{name}: no bound in plausibility.json (add min, max and basis)")
-                elif not b["min"] <= v <= b["max"]:
-                    errs.append(f"{name} {e.get('effective_from')}: {v} outside [{b['min']}, {b['max']}]")
+                else:
+                    # MB-1 (G060): a key whose values differ x1000 between periods carries per-period windows; an
+                    # entry is checked against the window of its effective_from (the newest window starting on or
+                    # before it)
+                    win = [w for w in b.get("windows") or [] if str(w["from"]) <= str(e.get("effective_from"))]
+                    lo, hi = (win[-1]["min"], win[-1]["max"]) if win else (b["min"], b["max"])
+                    if not lo <= v <= hi:
+                        errs.append(f"{name} {e.get('effective_from')}: {v} outside [{lo}, {hi}]")
     errs += [f"{n}: bound for a key the costs file no longer has" for n in bounds if n not in seen]
     return errs
 

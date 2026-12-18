@@ -104,3 +104,16 @@ def test_amfi_discovery_logs_scripts_urls_and_hits():
     assert [s["url"] for s in rep["scripts"]] == [js]          # same-site scripts only
     assert "/api/ter-data?month=11-2026" in rep["urls"]
     assert any(h["keyword"] == "fetch(" for h in rep["hits"])
+
+
+def test_amfi_discovery_reads_the_page_chunk_first_and_tries_ter_api_paths():
+    page = amfi_ter.PAGE
+    own = "https://www.amfiindia.com/_next/static/chunks/app/ter-of-mf-schemes/page-1.js"
+    other = "https://www.amfiindia.com/_next/static/chunks/1.js"
+    routes = {page: f'<script src="{other}"></script><script src="{own}"></script>'.encode(),
+              own: b'fetch("".concat(H.QU,"/api/ter-of-mf-schemes/list"))', other: b"x",
+              "https://www.amfiindia.com/api/ter-of-mf-schemes/list": b'{"data": []}'}
+    rep = amfi_ter.discover(FakeHttp(routes), max_scripts=1)
+    assert [s["url"] for s in rep["scripts"]] == [own]
+    assert rep["api"][0]["path"] == "/api/ter-of-mf-schemes/list"
+    assert rep["auto_tried"][0]["head"] == '{"data": []}'
