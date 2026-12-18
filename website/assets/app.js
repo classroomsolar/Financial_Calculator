@@ -759,7 +759,8 @@
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });
-        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.newsPositionAlerts(h.id, sn));
+        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.newsPositionAlerts(h.id, sn),
+          W.surveillancePositionAlerts(h.id, sec('surveillance_series').v));   // NR-3 (G022)
       }
       var v = W.holdingVerdict(alerts, { holdingType: h.type });
       return { it: it, v: v, alerts: alerts, checks: h.type === 'STOCK' ? W.checksPassed(W.checkInputs(D, h.id)) : null };

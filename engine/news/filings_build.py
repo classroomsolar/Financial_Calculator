@@ -333,6 +333,23 @@ def masked_shape(text: str, feed_date: dt.date | None = None) -> dict:
     return out
 
 
+SHAPE_MAX_RECORD = 20
+
+
+def board_shapes(raw: dict) -> list[dict]:
+    """The masked shapes of the Board Meetings items of one fetch (at most SHAPE_MAX_RECORD), for runner/proof.log."""
+    out = []
+    for it in raw.get("items") or []:
+        if it.get("feed") != EVENT_FEED:
+            continue
+        try:
+            fd = dt.date.fromisoformat(str(it.get("published_ist"))[:10])
+        except ValueError:
+            fd = None
+        out.append(masked_shape(it.get("description") or "", fd))
+    return out[:SHAPE_MAX_RECORD]
+
+
 def shape_report(*, now: dt.datetime, cfg: dict | None = None, opener=urllib.request.urlopen, sleep=time.sleep,
                  days: int = 30) -> list[str]:
     """Fetch NSE's Board Meetings feed once (the runner's own plain request, as RU-2) and return printable lines:
@@ -736,6 +753,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
                   "unresolved": len(brep["unresolved"]), "rejected": len(brep["rejected"]),
                   "facts_items": len(doc["items"]), "facts_new": brep["facts_new"], "status": doc["status"],
                   "events": brep["events"], "events_skipped": brep["events_skipped"],
+                  "board_shapes": board_shapes(raw),               # NR-3 (G175): masked shapes only
                   "published": True}
         log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         files = {facts_path: json.dumps(doc, indent=1, ensure_ascii=False) + "\n",

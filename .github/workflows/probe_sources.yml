@@ -86,8 +86,11 @@ jobs:
           # NR-3 (G022, PLAN-C2-2): NSE's ASM page links "List of scrips shortlisted in ASM" to this report page. Is a
           # static file (csv / xlsx / zip / json) behind it, or only www.nseindia.com/api/ (out under rule 3)? One
           # named URL; only the file-like link names found in the page are printed, none of them is fetched.
+          # HTTP/1.1: NSE's hosts reset HTTP/2 streams from the runner (first NR-3 run, 18 Dec 2026: curl (92))
+          export CURL_EXTRA="--http1.1"
           probe NSE_ASM_REPORT "https://www.nseindia.in/reports/asm"
-          curl -sS -L -A "$UA" --max-time 30 -o asm.html "https://www.nseindia.in/reports/asm" 2>/dev/null || true
+          export CURL_EXTRA=""
+          curl -sS -L --http1.1 -A "$UA" --max-time 30 -o asm.html "https://www.nseindia.in/reports/asm" 2>/dev/null || true
           echo "NSE_ASM_REPORT_LINKS | $(grep -oiE '[a-z0-9_./:-]*(asm|gsm|esm|surveil)[a-z0-9_./-]*\.(csv|xlsx?|zip|json)' asm.html 2>/dev/null | sort -u | head -20 | tr '\n' ' ') | api-mentions $(grep -oc 'nseindia.com/api' asm.html 2>/dev/null || echo 0)" >> probe_report.txt
           rm -f asm.html
           # NR-3 (G175): the masked shape of NSE's Board Meetings descriptions (date-like tokens + the word before
