@@ -1145,7 +1145,7 @@ def main(argv=None) -> int:
                                                        "<folder>/health/<IST date>.json, review issues to "
                                                        "<folder>/review/issues.jsonl")
     a = ap.parse_args(argv)
-    from build_latest import load_holidays
+    from decision.calendar import load_holidays
     from ops.schedule_guard import expected_session_info
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     hdoc = load_holidays()

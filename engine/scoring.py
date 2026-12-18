@@ -19,7 +19,7 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
   the red-flag type pledge_increase (news veto; D20 levels). A pledge NUMBER, if a caller ever
   supplies one, still gives AVOID above max_pledge_pct.
 * Legacy quality block (cfg quality_source="fundamentals" = the LIBRARY default, so callers that
-  do not pass quality_source - today only the legacy 2.0 builder build_latest.py; the daily engine
+  do not pass quality_source - none since OH-3 removed the legacy 2.0 builder (G098); the daily engine
   engine/decision/pipeline.py forwards model.json's value - keep their old behaviour; superseded 8 Dec 2026, kept for a future free source): z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE
   vs own 5-year median when available (lower is better), with the 80% completeness and known-
   pledge gates below.
@@ -61,7 +61,7 @@ from __future__ import annotations
 import math
 import statistics
 
-from market_engine import ema
+from algo.indicators import ema  # OH-3 (G098): the one EMA entry point (wraps market_engine.ema)
 
 DEFAULTS = {
     "weights": {"quality": 0.5, "momentum": 0.5, "low_vol": 0.0, "news": 0.0},
