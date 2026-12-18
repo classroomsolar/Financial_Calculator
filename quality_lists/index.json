@@ -1,0 +1,38 @@
+{
+ "schema": "quality-lists-index-1.0",
+ "note": "Weekly verification of the NSE Indices quality lists by the market_data job (engine/quality_lists.py refresh). verifications: per snapshot content (fingerprint = hash of the 7 list sha256), when a fresh niftyindices.com download last matched it exactly. Snapshots are never deleted.",
+ "verifications": {
+  "e6ef8f2028e2fb30e737e20fa13874534472a3460610106a1cd9e0d3844d408f": {
+   "snapshot": "config/2026-12-08",
+   "first_verified_at_ist": "2026-12-09T22:29:28+05:30",
+   "last_verified_at_ist": "2026-12-15T18:41:13+05:30",
+   "history": [
+    {
+     "verified_at_ist": "2026-12-09T22:29:28+05:30",
+     "github_run_id": "48355880401",
+     "result": "UNCHANGED"
+    },
+    {
+     "verified_at_ist": "2026-12-15T18:41:13+05:30",
+     "github_run_id": "49547805779",
+     "result": "UNCHANGED"
+    }
+   ],
+   "last_run_id": "49547805779"
+  }
+ },
+ "attempts": [
+  {
+   "at_ist": "2026-12-09T22:29:28+05:30",
+   "github_run_id": "48355880401",
+   "status": "UNCHANGED",
+   "detail": "all 7 lists byte-identical to config/2026-12-08; verification recorded"
+  },
+  {
+   "at_ist": "2026-12-15T18:41:13+05:30",
+   "github_run_id": "49547805779",
+   "status": "UNCHANGED",
+   "detail": "all 7 lists byte-identical to config/2026-12-08; verification recorded"
+  }
+ ]
+}
