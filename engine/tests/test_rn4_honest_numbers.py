@@ -161,3 +161,67 @@ def test_site_json_publishes_the_cost_drag_line_as_percent_only():
     assert cd["status"] in ("ok", "MISSING")
     for r in cd.get("rows") or []:
         assert set(r) == {"year", "cost_drag_pct"}               # no rupee amounts on the page
+
+
+# ---------------------------------------------------------------- G079 (part: the two research statistics)
+def _monthly_curve(start_year: int, months: int, growth: float, v0: float = 100.0) -> list:
+    """One point per month end (28th), value x (1 + growth) each month - SYNTHETIC."""
+    out, v = [], v0
+    for i in range(months):
+        y, m = start_year + i // 12, i % 12 + 1
+        out.append([f"{y:04d}-{m:02d}-28", v])
+        v *= 1 + growth
+    return out
+
+
+def test_worst_rolling_gap_known_answer():
+    """Model flat for its first 5 years then +2% a month; TRI +1% a month throughout. The worst 5-year window is the
+    first one: model 0% a year vs the TRI's (1.01^12 - 1) a year."""
+    model = _monthly_curve(2010, 61, 0.0) + [[f"{2015 + i // 12:04d}-{i % 12 + 2:02d}-28", 100.0 * 1.02 ** (i + 1)]
+                                             for i in range(11)]
+    tri = _monthly_curve(2010, 72, 0.01)
+    out = be.worst_rolling_gap(model, tri, years=5)
+    assert out["status"] == "ok" and out["windows"] >= 2
+    assert out["worst_gap_pp_a_year"] == pytest.approx(-100 * (1.01 ** 12 - 1), abs=1e-6)
+    assert out["worst_window"] == {"from": "2010-01-28", "to": "2015-01-28"}
+
+
+def test_worst_rolling_gap_too_short_is_missing():
+    out = be.worst_rolling_gap(_monthly_curve(2022, 48, 0.01), _monthly_curve(2022, 48, 0.01), years=5)
+    assert out["status"] == "MISSING" and "needs 5 years of model history" in out["reason"]
+    assert out.get("worst_gap_pp_a_year") is None
+
+
+def test_per_regime_known_answer():
+    """Month returns grouped by the regime at the end of the month BEFORE (the regime that governed that month's
+    buys - no look-ahead). Model +2% in RISK_ON months, -1% in RISK_OFF months; TRI +1% every month."""
+    model, tri, regime, v, t = [], [], [], 100.0, 100.0
+    labels = ["RISK_ON", "RISK_ON", "RISK_OFF", "RISK_ON", "RISK_OFF", "RISK_OFF", "RISK_ON"]
+    for i, lab in enumerate(labels):                  # month i ends with regime lab; month i+1 is governed by it
+        d = f"2024-{i + 1:02d}-28"
+        model.append([d, v])
+        tri.append([d, t])
+        regime.append([d, lab])
+        nxt = labels[i]
+        v *= 1.02 if nxt == "RISK_ON" else 0.99
+        t *= 1.01
+    out = be.per_regime(model, regime, tri)
+    assert out["status"] == "ok"
+    on, off = out["RISK_ON"], out["RISK_OFF"]
+    assert on["months"] == 3 and off["months"] == 3          # 6 month-to-month steps, the last label governs none
+    assert on["model_mean_month_pct"] == pytest.approx(2.0) and off["model_mean_month_pct"] == pytest.approx(-1.0)
+    assert on["tri_mean_month_pct"] == pytest.approx(1.0) and off["gap_pp_a_month"] == pytest.approx(-2.0)
+    assert be.per_regime(model, [], tri)["status"] == "MISSING"
+
+
+def test_evidence_doc_and_page_carry_the_two_statistics_or_say_missing():
+    rep, doc = _site()
+    wg = doc["worst_rolling_gap"]
+    assert wg["status"] in ("ok", "MISSING") and (wg["status"] == "ok" or "needs 5 years" in wg["reason"])
+    assert doc["per_regime"]["status"] == "MISSING" and "regime by session" in doc["per_regime"]["reason"]
+    site = be.site_json(doc, "loc")
+    assert site["worst_rolling_gap"]["status"] == wg["status"] and site["per_regime"]["status"] == "MISSING"
+    rep["config"]["regime_series"] = [[d, "RISK_ON"] for d, _ in rep["variants"][be.MODEL_KEY]["equity_curve_post_tax"]]
+    doc2 = be.build(rep, None, report_name="SYN.json")
+    assert doc2["per_regime"]["status"] == "ok" and doc2["per_regime"]["RISK_ON"]["months"] > 0
+    assert be.site_json(doc2, "loc")["per_regime"]["RISK_ON"]["months"] == doc2["per_regime"]["RISK_ON"]["months"]
