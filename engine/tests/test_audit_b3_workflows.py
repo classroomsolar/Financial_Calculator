@@ -47,7 +47,7 @@ def test_marker_is_the_documented_vercel_setting_and_main_still_deploys():
     out = subprocess.run(["bash", "-c", MARK + " /dev/stdout"], capture_output=True, text=True).stdout
     assert out == nodeploy.VERCEL_TEXT
     main = json.loads((REPO / "website" / "vercel.json").read_text(encoding="utf-8"))
-    assert main["git"]["deploymentEnabled"] == {"*": False, "main": True}          # main: unchanged, still deploys
+    assert main["git"]["deploymentEnabled"] == {"*": False, "**": False, "main": True}          # main: unchanged, still deploys
     assert "main" not in nodeploy.NO_DEPLOY_BRANCHES
 
 

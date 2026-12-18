@@ -908,6 +908,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status))
     _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
+    _surveillance_series(doc, ps)                         # NR-3 (G022 rest): BE / BZ symbols outside the store
     _tag_grade_orders(doc, to_persist, ledger, side, status)    # DH-4 (G167): BUY orders carry the list's grade
     return {"doc": doc, "live_ticks": _live_ticks(ps, doc, asof, holidays, costs, status), "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
@@ -1049,6 +1050,28 @@ def _month_end_closes(doc, ps, asof, status, holidays=None):
         doc.pop("month_end_closes", None)
         status["month_end_closes"] = {"status": "failed", "asof": None,
                                       "error": f"month-end closes not built ({type(e).__name__}: {str(e)[:160]})"}
+
+
+def _surveillance_series(doc, ps, master=None):
+    """NR-3 (G022 rest): latest.json surveillance_series - NSE symbols OUTSIDE the market-data store whose NF-3
+    symbol-master series is BE / BZ (engine/decision/surveillance.py). The store's own symbols (and every watchlist
+    row) are left out: they carry the row flag SURVEILLANCE_SERIES instead (6A.7). No master or a fault -> the list is
+    absent and surveillance_series_reason says why; never a guessed list, never stops the run."""
+    from decision import surveillance
+    doc.pop("surveillance_series", None)
+    doc.pop("surveillance_series_reason", None)
+    m = master or surveillance.MASTER
+    try:
+        in_store = set((getattr(ps, "manifest", None) or {}).get("symbols") or {})
+        in_store |= {w["symbol"] for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
+        rows = surveillance.surveillance_series(m, in_store)
+    except Exception as e:  # noqa: BLE001
+        doc["surveillance_series_reason"] = f"surveillance series not built ({type(e).__name__}: {str(e)[:160]})"
+        return
+    if rows is None:
+        doc["surveillance_series_reason"] = surveillance.reason_absent(m)
+    else:
+        doc["surveillance_series"] = rows
 
 
 def _case_stats(ps, watch, asof, status):
