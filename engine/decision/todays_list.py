@@ -62,6 +62,7 @@ from pathlib import Path
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
+from decision.newsfeed import PAGE_LABEL_PATTERN  # noqa: E402  (G113 display, MG-1)
 
 ENGINE = Path(__file__).resolve().parents[1]
 VERDICT_FILE = ENGINE / "config" / "backtest_verdict.json"
@@ -84,7 +85,8 @@ SURVEILLANCE_SERIES = ("BE", "BZ")
 # Decision 25 (audit batch 5, kept in batch 6A): an algo EXIT ("avoid") signal of a strategy that passed its screen
 # (status ACTIVE) on the stock today keeps it out of BUY, whatever its rank says.
 BLOCK_ON_ACTIVE_ALGO_EXIT = True
-PAGE_LABEL_RE = re.compile(r"(p|sec)\.\d{1,4}")
+# a cited news reason needs one of the engine's page labels (OPS-08; G113 adds 'p.12 (printed)', MG-1)
+PAGE_LABEL_RE = re.compile(PAGE_LABEL_PATTERN)
 LIVE_PRICE_NOTE = "Signals use the close of {close}; prices have moved since - check the live price before ordering."
 # The user-facing name of the algo status ACTIVE (decision 4, batch 6A.3). The value in latest.json stays "ACTIVE"
 # (schema 2.1 enum, algo.strategies[].status); every page and text shows this label instead.

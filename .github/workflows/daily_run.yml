@@ -209,7 +209,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write        # latest.json on main; branches paper-ledger, news-feeds, redflag-archive, daily-log
+      contents: write        # latest.json on main; branches paper-ledger, news-feeds, redflag-archive, daily-log, history-log
     outputs:
       failed_step: ${{ steps.failed.outputs.step }}     # O.2: read by job on-failure
     env:
@@ -422,6 +422,17 @@ jobs:
             if ! git pull -q --rebase origin redflag-archive; then echo "pull before retry failed"; fi
           done
           echo "::warning::redflag-archive push failed (the engine run itself is not affected)"
+      # MG-1 (G081 part 2, D-08): the dated history of the list. A trimmed copy of the latest.json this run built and
+      # validated (no price_history, news or watchlist[].components; the validator's privacy walk) goes to the orphan
+      # branch history-log as history/<IST date>_<mode>.json.gz; newest 260 kept; a monthly reset makes one new orphan
+      # commit carrying those files (engine/ops/history_log.py, .github/scripts/push_history.sh; every commit carries
+      # the no-deploy markers). Morning and evening runs only. Never fails the run or the list (a warning line).
+      - name: Push the dated list copy to history-log (never deploys)
+        if: always() && steps.validate.outcome == 'success' && (env.MODE == 'morning' || env.MODE == 'evening')
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash .github/scripts/push_history.sh website/data/latest.json "$MODE" || echo "::warning::history-log copy not pushed (the run and the list are not affected)"
       # O.2 (batch O): the name of the first step that went red, for website/data/run_status.json (job on-failure).
       # A killed run (timeout, runner lost) never reaches this step; on-failure then says "run killed or cancelled".
       - name: Record the failed step
