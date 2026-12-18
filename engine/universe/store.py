@@ -622,8 +622,8 @@ def rights_factor_events(raw: list[dict], other_events: list[dict] | None,
 
 def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, other_events: list[dict] | None,
                            min_share: float, reviewed_dates=()) -> list[dict]:
-    """G140 (B2-3): DIVIDEND and RIGHTS ex-dates the price series is NOT adjusted for (only SPLIT / BONUS are,
-    nse_mcp.adjust_for_corporate_actions) whose AMOUNT - read from NSE's corporate-action text, never from the price
+    """G140 (B2-3): DIVIDEND and RIGHTS (actionType RIGHTS, or OTHER with a rights text - G235) ex-dates the price
+    series is NOT adjusted for (only SPLIT / BONUS are, nse_mcp.adjust_for_corporate_actions) whose AMOUNT - read from NSE's corporate-action text, never from the price
     move - is at least `min_share` of the raw T-1 close. Dividends of one ex-date are added. An amount that cannot
     be read is returned with share None (fail closed: the stop-loss is not trusted across it). A date in
     `reviewed_dates` (a reviewed price-factor row applied by the store) is not returned.
@@ -634,6 +634,11 @@ def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, 
     by: dict[tuple, dict] = {}
     for a in list(dividend_events or []) + list(other_events or []):
         kind = str(a.get("actionType") or "").upper()
+        # G235 (ST13-B2-6): NSE's MCP lists rights as actionType OTHER (every rights row in the market-data store,
+        # read 18 Dec 2026: 15 'Rights R:N @ ...' rows, all OTHER, none RIGHTS) - the strict rights-text rule of
+        # is_rights_event decides, as for the G211 flag; any other OTHER row is not a cash event.
+        if kind == "OTHER" and is_rights_event(a):
+            kind = "RIGHTS"
         ex = str(a.get("exDate") or "")[:10]
         if kind not in ("DIVIDEND", "RIGHTS") or not ex or ex in set(reviewed_dates):
             continue
