@@ -1792,6 +1792,7 @@
     var out = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + ', ' + esc(w.years || '?') + ' years. Yearly growth; the model lines are after costs (one before tax, one after tax), the indices are total return with no costs or tax. A backtest is history the rules were chosen on, not a promise.</p>';
     out += d.verdict ? '<p><b' + tm('backtest_verdict_line') + '>Backtest verdict: ' + critText(d.verdict) + '</b> <small>- ' + esc(d.verdict.basis_note || 'basis: next open') + '</small></p>' : '<p>' + pill('MISSING') + ' The verdict is not in this file.</p>';
     out += table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows);
+    out += costsLineHtml(d);                                                                       // RN-4 (G144, S1)
     var ye = d.your_execution;
     out += '<p><b' + tm('your_execution') + '>Your execution</b>: ' + (ye && ye.status === 'ok' ?
       esc(ye.label || '') + ': ' + pct1(ye.cagr) + ' a year after costs and tax, max drawdown ' + pct1(ye.max_drawdown) + ', Sharpe ' + f2(ye.sharpe) +
@@ -1836,6 +1837,18 @@
         Object.keys(bc).map(function (k) { return esc(k) + ' ' + pct1(bc[k]); }).join(', ') + '.</p>' +
         '<p class="tiny">' + esc(lr.note || '') + ' Report ' + esc(lr.report || '?') + ' (' + esc(lr.report_location || '') + '). Source: ' + esc(lr.source || '') + '.</p></div>';
     }
+    return out;
+  }
+  // RN-4 (G144, Jay's S1, D85): what every number is after (costs block, slippage status from costs_tax.json) and
+  // the yearly cost-drag line (percent only). An older file without the block says so - never a silent gross figure.
+  function costsLineHtml(d) {
+    var c = d.costs, cd = d.cost_drag || {};
+    var out = '<p id="perfCosts"><b' + tm('slippage') + '>Costs</b>: ' + (c && c.costs === 'net' ?
+      'model lines ' + esc(c.label || 'after all costs') + '.' :
+      pill('MISSING') + ' this file does not say which costs its numbers are after (built before RN-4); the model lines are after costs by the engine rule.') + '</p>';
+    out += '<p id="perfCostDrag"><b' + tm('cost_drag') + '>Cost drag per year</b>: ' + (cd.status === 'ok' && (cd.rows || []).length ?
+      cd.rows.map(function (x) { return esc(x.year) + ' ' + (isNum(x.cost_drag_pct) ? pc(x.cost_drag_pct) : 'n/a'); }).join('; ') + '. <small>' + esc(cd.basis || '') + '</small>' :
+      pill(cd.status || 'MISSING') + ' ' + esc(cd.reason || 'not in this file')) + '</p>';
     return out;
   }
   // A malformed file says so; it never stops the rest of the Performance page (lead review rule, MB-4).

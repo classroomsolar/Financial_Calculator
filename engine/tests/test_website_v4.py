@@ -24,6 +24,7 @@ the tests at the end of this file re-check each of them with an independent Pyth
 from __future__ import annotations
 
 import importlib.util
+import copy
 import json
 import math
 import re
@@ -1203,6 +1204,25 @@ def test_performance_table_renders_years(tmp_path):
     assert "not yet" in h and "not in this file" not in h.split('id="perfGradeSplitReplay"')[1][:400]
     assert "long-history" in h.lower()
     # nothing missing turns into a number or into 'undefined'
+    assert "undefined" not in h and "NaN" not in h and "[object Object]" not in h
+
+
+def test_performance_says_what_costs_the_numbers_are_after_g144(tmp_path):
+    """RN-4 (G144, S1): the Performance evidence block says the model lines are after all costs with the slippage
+    status, and shows the yearly cost-drag line; a file built before RN-4 says MISSING, never a silent number."""
+    d = copy.deepcopy(_load("performance_evidence.json"))
+    d.pop("costs", None)
+    d.pop("cost_drag", None)
+    h = _perf_html("evidenceHtml", d, tmp_path, core=True)
+    assert 'id="perfCosts"' in h and "does not say which costs" in h and 'id="perfCostDrag"' in h
+    d["costs"] = {"costs": "net", "slippage_status": "ASSUMPTION",
+                  "label": "after all costs - brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge "
+                           "and slippage (engine/config/costs_tax.json); slippage = assumption"}
+    d["cost_drag"] = {"status": "ok", "basis": "basis text", "rows": [{"year": 2024, "cost_drag_pct": 0.6},
+                                                                      {"year": 2025, "cost_drag_pct": None}]}
+    h = _perf_html("evidenceHtml", d, tmp_path, core=True)
+    assert "after all costs" in h and "slippage = assumption" in h
+    assert "2024 0.60%" in h and "2025 n/a" in h and "basis text" in h
     assert "undefined" not in h and "NaN" not in h and "[object Object]" not in h
 
 
