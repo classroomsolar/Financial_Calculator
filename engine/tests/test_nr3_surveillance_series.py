@@ -74,3 +74,22 @@ def test_js_vector_group_present():
     assert "holding_surveillance_series_outside_universe" in ids
     for x in vec["surveillance_position_alerts"]:
         assert all(sev != "SELL" for _code, sev in x["expect"]), x["id"]
+
+
+def test_pipeline_writes_surveillance_series(tmp_path):
+    """NR-3 hookup: the pipeline puts the list on latest.json, leaving out store and watchlist symbols; no master ->
+    the list is absent with its reason."""
+    from decision import pipeline
+    p = tmp_path / "m.csv"
+    p.write_text("symbol,name,series\nINSTORE,In,BE\nWATCHED,W,BE\nBETA,B,BE\nGAMMA,G,EQ\n", encoding="utf-8")
+
+    class PS:
+        manifest = {"symbols": {"INSTORE": {}}}
+
+    doc = {"watchlist": [{"symbol": "WATCHED"}]}
+    pipeline._surveillance_series(doc, PS(), master=p)
+    assert doc["surveillance_series"] == [{"symbol": "BETA", "series": "BE"}]
+    assert "surveillance_series_reason" not in doc
+    doc2 = {"watchlist": []}
+    pipeline._surveillance_series(doc2, PS(), master=tmp_path / "absent.csv")
+    assert "surveillance_series" not in doc2 and "not installed" in doc2["surveillance_series_reason"]
