@@ -63,7 +63,7 @@ KINDS = {
 }
 META_COLUMNS = ("symbol", "source", "asof")
 
-# Field tuples, in file order (kept for build_latest / scoring callers).
+# Field tuples, in file order (kept for loaders.ALL_FUND_FIELDS / scoring callers).
 NON_FINANCIAL_FIELDS = tuple(NON_FINANCIAL_RANGES)
 FINANCIAL_FIELDS = tuple(FINANCIAL_RANGES)
 
@@ -334,11 +334,12 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="validate files and list watchlist symbols without a row")
     c.add_argument("--file", action="append", help="file to check (repeatable; default: both inputs/ files)")
-    c.add_argument("--watchlist", help="watchlist CSV (default engine/config/watchlist.csv; 'none' to skip)")
+    c.add_argument("--watchlist", help="watchlist CSV with symbol,is_financial (default: none = no symbol check; "
+                                       "OH-3 retired the old 6-stock list)")
     c.add_argument("--require-all", action="store_true", help="also fail when a watchlist symbol has no row")
     a = ap.parse_args(argv)
     files = [Path(f) for f in a.file] if a.file else [KINDS[k]["default_path"] for k in KINDS]
-    wl = None if (a.watchlist or "").lower() == "none" else Path(a.watchlist or ENGINE / "config" / "watchlist.csv")
+    wl = None if (a.watchlist or "none").lower() == "none" else Path(a.watchlist)
     return check(files, wl, a.require_all)
 
 

@@ -2062,6 +2062,19 @@
     if (!isNum(n)) return '-';
     return esc(n) + ' events' + (enough === false ? '<br><small class="warntxt"' + tm('algo_too_few_events') + '>too few events (under ' + esc(min) + ')</small>' : '');
   }
+  // G067 (OH-5): the R1 evidence bar of each strategy (algo.strategies[].evidence) - every number shown, the label
+  // information only (the status stays the activation rule's). bootstrap lo / hi are yearly excess as decimals.
+  function algoEvidence(e) {
+    if (!e) return '<small>not in this stats file</small>';
+    if (e.status !== 'OK') return '<span' + tm('algo_evidence') + '>' + esc(e.label || 'Insufficient history') + '</span><br><small>' + esc(e.reason || '') + '</small>';
+    var bs = e.bootstrap_range_yearly_excess || {};
+    var rng = isNum(bs.lo) && isNum(bs.hi) ? pc(100 * bs.lo, 1) + ' to ' + pc(100 * bs.hi, 1) : 'n/a';
+    return '<span' + tm('algo_evidence') + '>' + esc(e.label) + '</span>' +
+      '<br><small>t ' + f2(e.t_stat) + ' (needs ' + f2(e.t_needed) + ') · ' + esc(isNum(e.years) ? nf(e.years, 1) : 'n/a') + ' yrs</small>' +
+      '<br><small' + tm('deflated_sharpe') + '>DSR ' + f2(e.dsr) + ' · ' + esc(isNum(e.n_trials) ? e.n_trials : 'n/a') + ' trials</small>' +
+      '<br><small' + tm('placebo_percentile') + '>placebo ' + (isNum(e.placebo_percentile) ? nf(e.placebo_percentile, 0) + ' pct (' + esc(e.placebo_runs) + ' runs)' : 'not run') + '</small>' +
+      '<br><small' + tm('bootstrap_range') + '>90% range ' + rng + ' a year</small>';
+  }
   function algoStrategyRows(list) {
     return list.map(function (r) {
       var s = r.stats || {}, v = r.stats_vwap || {}, b = s.vs_benchmark || {};
@@ -2077,7 +2090,8 @@
           td('-', 'algo_cagr', 'num') + td('-', 'algo_max_drawdown', 'num') +
           td(pc(s.last_12m_mean_excess_pct) + '<br><small>' + algoEvents(s.last_12m_events, s.last_12m_enough_events, s.min_events) + '</small>', 'algo_last_12m', 'num') +
           td('-', 'algo_exposure', 'num') +
-          td('<small' + tm('algo_basis') + '>' + esc(s.basis || 'event study on prices: no costs, no tax') + '</small>', 'algo_vs_benchmark', 'wrap') + '</tr>';
+          td('<small' + tm('algo_basis') + '>' + esc(s.basis || 'event study on prices: no costs, no tax') + '</small>', 'algo_vs_benchmark', 'wrap') +
+          td(algoEvidence(r.evidence), 'algo_evidence', 'wrap') + '</tr>';
       }
       return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span><br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
         td(algoChip(ALGO_STATUS_TERM, r.status, 'algo_status_info') + '<br><small>' + esc((r.status_reasons || []).join(', ')) + '</small>', 'algo_status_active', 'wrap') +
@@ -2091,7 +2105,8 @@
         td(f2(s.trades_per_year) + '<br><small>exp. ' + pc(s.exposure_pct, 0) + '</small>', 'algo_exposure', 'num') +
         td((isNum(b.excess_return_pct) ? pc(b.excess_return_pct) + ' <small>pre-tax</small>' : '-') +
           '<br>' + (isNum(s.excess_return_pct_post_tax) ? pc(s.excess_return_pct_post_tax) + ' <small' + tm('algo_excess_post_tax') + '>post-tax</small>' : '<small>post-tax: not in this stats file</small>') +
-          '<br><small>' + esc(b.index || '') + ' ' + esc(b.from || '') + '..' + esc(b.to || '') + '</small>', 'algo_vs_benchmark', 'num') + '</tr>';
+          '<br><small>' + esc(b.index || '') + ' ' + esc(b.from || '') + '..' + esc(b.to || '') + '</small>', 'algo_vs_benchmark', 'num') +
+        td(algoEvidence(r.evidence), 'algo_evidence', 'wrap') + '</tr>';
     }).join('');
   }
   function renderAlgo() {
@@ -2127,8 +2142,10 @@
     el('algoLabels').innerHTML = (a.stats_labels || []).length ? '<ul class="evidence">' + a.stats_labels.map(function (l) { return '<li' + tm('algo_stats_labels') + '>' + esc(l) + '</li>'; }).join('') + '</ul>' : '';
     el('algoStrategies').innerHTML = table([['Strategy', 'algo_strategy'], ['Status', 'algo_status_active'], ['Trades / events', 'algo_trades_per_year', 'num'], ['Win rate', 'algo_win_rate', 'num'],
       ['Profit factor', 'algo_profit_factor', 'num'], ['Expectancy / mean excess', 'algo_expectancy', 'num'], ['CAGR', 'algo_cagr', 'num'], ['Max drawdown', 'algo_max_drawdown', 'num'],
-      ['Last 12 months', 'algo_last_12m', 'num'], ['Trades / year', 'algo_exposure', 'num'], ['vs benchmark (excess) / basis', 'algo_vs_benchmark', 'num']], [algoStrategyRows(a.strategies || [])]) +
-      '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') + '</p>';
+      ['Last 12 months', 'algo_last_12m', 'num'], ['Trades / year', 'algo_exposure', 'num'], ['vs benchmark (excess) / basis', 'algo_vs_benchmark', 'num'],
+      ['Evidence (R1)', 'algo_evidence']], [algoStrategyRows(a.strategies || [])]) +
+      '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') +
+      ' <span' + tm('algo_evidence') + '>Evidence (R1): information only - it never changes a status.</span></p>';
   }
   // WEB-10: every BUY ticket is sized on the FULL capital, so the tickets shown can add up to several times the
   // capital. Say so, with the arithmetic, and how many can be taken (optionally Sir's own limit; in this tab only).

@@ -10,7 +10,6 @@ from pathlib import Path
 ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
 sys.path.insert(0, str(ENGINE))
-import build_latest as bl  # noqa: E402
 import run_daily  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 

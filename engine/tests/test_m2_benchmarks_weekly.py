@@ -408,3 +408,81 @@ def test_workflow_never_touches_data_or_log_branches():
 def test_probe_workflow_left_as_it_is():
     probe = (REPO / ".github" / "workflows" / "benchmarks_probe.yml").read_text(encoding="utf-8")
     assert "commit_branch" in probe and "schedule:" not in _code(probe.split("\njobs:")[0])
+
+
+# ---------------------------------------------------------------- G086 (OH-5): chained to the weekly run
+ALGO_WF = (REPO / ".github" / "workflows" / "algo_stats.yml").read_text(encoding="utf-8")
+
+
+def _head(text):
+    return text.split("\njobs:\n")[0]
+
+
+def _jobs_of(text):
+    jobs = text.split("\njobs:\n", 1)[1]
+    return {p.lstrip("\n").split(":", 1)[0].strip(): p for p in re.split(r"\n(?=  [a-z_]+:\n)", "\n" + jobs) if p.strip()}
+
+
+@pytest.mark.parametrize("name,text,first,file_arg", [
+    ("benchmarks-weekly", WF, "fetch", "--file engine/config/benchmarks/manifest.json"),
+    ("algo-stats", ALGO_WF, "stats", "--file engine/config/algo_stats.json")], ids=["benchmarks", "algo_stats"])
+def test_chained_after_weekly_run(name, text, first, file_arg):
+    """G086: both Saturday jobs follow the weekly daily-run (workflow_run), cron + dispatch kept as the fallback, and a
+    gate job skips the job when its file was already refreshed today (the gated-out fallback weekly run still ends
+    'success', so a normal Saturday would otherwise run it twice)."""
+    head = _code(_head(text))
+    assert re.search(r"  workflow_run:\n    workflows: \[daily-run\]\n    types: \[completed\]", head), name
+    assert "schedule:" in head and "workflow_dispatch:" in head, name
+    jobs = _jobs_of(text)
+    gate = _code(jobs["gate"])
+    assert "runs-on: ubuntu-slim" in gate and "timeout-minutes: 5" in gate
+    assert "contents: write" not in gate and "persist-credentials: false" in gate
+    cond = re.search(r"^    if: (.+)$", gate, flags=re.M).group(1)
+    for part in ("github.event_name != 'workflow_run'", "github.event.workflow_run.conclusion == 'success'",
+                 "github.event.workflow_run.head_branch == 'main'",
+                 "contains(github.event.workflow_run.display_title, 'mode weekly')"):
+        assert part in cond, (name, part)
+    assert f"python3 engine/ops/weekly_chain.py --kind {name} {file_arg}" in gate
+    nxt = _code(jobs[first])
+    assert "needs: gate" in nxt and "needs.gate.outputs.run == 'true'" in nxt, name
+
+
+def test_no_refresh_job_texts_are_gone():
+    lat = (ENGINE / "decision" / "latest21.py").read_text(encoding="utf-8")
+    con = (REPO / "website" / "data" / "contract_latest_2_1.json").read_text(encoding="utf-8")
+    assert "no refresh job yet" not in lat and "no refresh job yet" not in con
+    assert "benchmarks-weekly" in lat
+
+
+def test_weekly_chain_gate_skips_only_a_file_refreshed_today(tmp_path, capsys):
+    from ops import weekly_chain as wc
+    a = tmp_path / "algo_stats.json"
+    a.write_text(json.dumps({"run_date": "2026-12-19", "strategies": {}}), encoding="utf-8")
+    m = tmp_path / "manifest.json"
+    m.write_text(json.dumps({"retrieved_at_ist": "2026-12-19T11:20:00+05:30",
+                             "files": {"x.csv": {"retrieved_at_ist": "2026-12-26T09:00:00+05:30"}}}), encoding="utf-8")
+    sat, nxt = dt.date(2026, 12, 19), dt.date(2026, 12, 26)
+    assert wc.decide("algo-stats", a, "workflow_run", sat)["run"] is False
+    assert wc.decide("algo-stats", a, "schedule", sat)["run"] is False
+    assert wc.decide("algo-stats", a, "workflow_dispatch", sat)["run"] is True        # by hand: never skipped
+    assert wc.decide("algo-stats", a, "workflow_run", nxt)["run"] is True
+    assert wc.decide("benchmarks-weekly", m, "workflow_run", sat)["run"] is False
+    # only the top-level retrieved_at_ist counts (a file entry's own date is not the refresh date)
+    assert wc.decide("benchmarks-weekly", m, "schedule", nxt)["run"] is True
+    # fail open: a missing or unreadable file never blocks a refresh
+    assert wc.decide("algo-stats", tmp_path / "nope.json", "workflow_run", sat)["run"] is True
+    (tmp_path / "bad.json").write_text("{", encoding="utf-8")
+    assert wc.decide("benchmarks-weekly", tmp_path / "bad.json", "schedule", sat)["run"] is True
+    out = tmp_path / "gh_out"
+    assert wc.main(["--kind", "algo-stats", "--file", str(a), "--event", "workflow_run", "--today", "2026-12-19",
+                    "--github-output", str(out)]) == 0
+    assert out.read_text(encoding="utf-8").strip() == "run=false"
+    assert "already refreshed today" in capsys.readouterr().out
+
+
+def test_algo_stats_job_runs_the_r1_placebos_on_two_workers():
+    """G067 (OH-5): the weekly job computes the placebo percentile (100 runs per strategy, 2 workers; about 3.5 min
+    measured, the job under 15 minutes) and still writes only algo_stats.json."""
+    c = _code(ALGO_WF)
+    assert "--benchmarks engine/config/benchmarks --placebos 100 --workers 2" in c
+    assert "timeout-minutes: 60" in c and "git add engine/config/algo_stats.json" in c

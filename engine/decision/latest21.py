@@ -39,7 +39,7 @@ TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs
                      "(niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.")
 BENCHMARKS_REL = "engine/config/benchmarks"
 TRI_INDEX = "NIFTY 50"
-TRI_MAX_SESSIONS_BEHIND = 7          # DATA-11: older than this many sessions = say so (no refresh job yet)
+TRI_MAX_SESSIONS_BEHIND = 7          # DATA-11: older than this many sessions = say so (benchmarks-weekly is late)
 
 _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
            re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"), re.compile(r"\bIN\d{14}\b"),
@@ -153,7 +153,7 @@ def performance_block(bench, asof: str | None = None, calendar=None) -> dict:
     """latest.json `performance` while the after-tax comparison is not built: NOT_AVAILABLE with the reason and,
     when the official TRI file is there, a `benchmark` block that says which file, its dates and how many store
     sessions it is behind the data date (DATA-11: more than TRI_MAX_SESSIONS_BEHIND = stale, said in the reason;
-    the benchmarks have no refresh job yet). bench = benchmark_tri(...) (True / False = the old yes / no call)."""
+    the job benchmarks-weekly refreshes them after each Saturday weekly run, G086). bench = benchmark_tri(...) (True / False = the old yes / no call)."""
     if bench is True or bench is False or bench is None:
         bench = {"status": "ok" if bench else "missing", "error": None}
     if bench.get("status") != "ok":
@@ -177,7 +177,8 @@ def performance_block(bench, asof: str | None = None, calendar=None) -> dict:
                      "figures are kept on branch paper-ledger.")
     if stale:
         out["reason"] += (f" The TRI file ends {last}, {behind} sessions before the data date {asof} (limit "
-                          f"{TRI_MAX_SESSIONS_BEHIND}): it must be refreshed first (no refresh job yet).")
+                          f"{TRI_MAX_SESSIONS_BEHIND}): it must be refreshed first (the weekly job "
+                          "benchmarks-weekly did not refresh it - see its last run).")
     return out
 
 
@@ -189,7 +190,7 @@ def benchmark_status(bench: dict, block: dict) -> dict:
     return {"status": "stale" if b.get("stale") else "ok", "asof": bench.get("last_date"), "file": bench.get("file"),
             "sessions_behind": b.get("sessions_behind"),
             "error": (f"NIFTY 50 TRI file ends {bench.get('last_date')}, {b.get('sessions_behind')} sessions behind "
-                      f"the data date (limit {TRI_MAX_SESSIONS_BEHIND}); no refresh job yet") if b.get("stale") else None}
+                      f"the data date (limit {TRI_MAX_SESSIONS_BEHIND}); benchmarks-weekly did not refresh it") if b.get("stale") else None}
 
 
 def market_outlook_reason(edition: str, facts_loaded: bool) -> str:

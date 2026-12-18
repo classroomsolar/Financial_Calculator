@@ -17,7 +17,6 @@ import pytest
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 import backtest as bt  # noqa: E402
-import build_latest as bl  # noqa: E402
 from ops import benchmarks_refresh as br  # noqa: E402
 from ops import expiry  # noqa: E402
 import frozen_config as frozen  # noqa: E402

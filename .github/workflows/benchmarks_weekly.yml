@@ -14,19 +14,46 @@
 #                                 loop of algo_stats.yml. Nothing new -> no commit.
 # A push to main deploys website/ on Vercel (the site is unchanged by these files). Never a data or log branch.
 # benchmarks_probe.yml stays the hand route (any change of history, a new series, a new review_by basis).
-# Triggers: Saturday 11:13 IST (odd minute, after the 10:43 algo-stats run) and manual dispatch; main only.
+# Triggers (G086, OH-5): after every successful "daily-run mode weekly" run on main (workflow_run; GitHub's Saturday
+# crons were not delivered on 12 Dec 2026), with the Saturday 11:13 IST cron and manual dispatch kept as the fallback;
+# main only. Job gate (ubuntu-slim) skips the run when manifest.json was already refreshed today (IST), so the second
+# weekly run of a normal Saturday (the gated-out 09:27 fallback still ends 'success') and the cron never run it twice
+# (engine/ops/weekly_chain.py; a manual dispatch is never skipped).
 name: benchmarks-weekly
 on:
   schedule:
-    - cron: "43 5 * * 6"       # 11:13 IST Saturday
+    - cron: "43 5 * * 6"       # 11:13 IST Saturday (fallback)
   workflow_dispatch: {}
+  workflow_run:
+    workflows: [daily-run]
+    types: [completed]
 permissions:
   contents: read
 concurrency:
   group: benchmarks-weekly
   cancel-in-progress: false
 jobs:
+  gate:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode weekly'))
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Skip when the benchmark files were already refreshed today (G086)
+        id: g
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 engine/ops/weekly_chain.py --kind benchmarks-weekly --file engine/config/benchmarks/manifest.json --event "$EVENT"
   fetch:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
