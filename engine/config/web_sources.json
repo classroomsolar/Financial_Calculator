@@ -7,7 +7,8 @@
     "workflow": "probe_sources.yml (workflow_dispatch on feat/nr1-web-articles)",
     "runs": [
       "50186928329",
-      "50199162200"
+      "50199162200",
+      "50200208220"
     ],
     "report": "branch probe-results, probe_report.txt lines ROBOTS_<SITE>",
     "note": "Run 50199162200 (18 Dec 2026, 06:43 IST) checked a real article path from each direct RSS feed: robotparser ALLOW for our user agent on ET, Mint, CNBC-TV18, BusinessLine and FT; BS and FE robots.txt answer HTTP 403 to the runner. robots.txt allowing a path is not consent (BS terms 1.1(4)); the terms verdict decides first."
@@ -222,9 +223,9 @@
       },
       "paywall_markers": [],
       "robots": {
-        "probe_run": "50199162200",
+        "probe_run": "50200208220",
         "date": "2026-12-18",
-        "result": "Inconsistent: run 50186928329 HTTP 200, 1,728 bytes, 41 Disallow lines (blocks GPTBot, CCBot, Google-Extended ...); run 50199162200 HTTP 200, 3,951 bytes, 0 Disallow lines and no Sitemap lines (probably not the robots file) - re-probe before any use"
+        "result": "HTTP 200, 1,728 bytes, 41 Disallow lines (blocks GPTBot, CCBot, Google-Extended ...) in runs 50186928329 and 50200208220; run 50199162200 got a 3,951-byte reply with no Disallow or Sitemap lines (one odd reply)"
       }
     }
   ],
@@ -239,9 +240,14 @@
         "read_on": "2026-12-18",
         "read_by": "Claude (NR-1 builder)",
         "effective": "2026-07-30",
-        "verdict": "NOT_VERIFIED",
-        "clause": "Google Terms of Service: no automated access to content 'in violation of the machine-readable instructions' (robots.txt).",
-        "note": "Whether robots.txt allows /rss/search for our user agent is read by the runner probe (ROBOTS_GNEWS); Claude's fetcher was refused by that robots.txt."
+        "verdict": "FORBIDS",
+        "clause": "Google Terms of Service (effective 2026-07-30): no 'using automated means to access content from any of our services in violation of the machine-readable instructions' (robots.txt); news.google.com/robots.txt disallows /rss/search for '*' (probe run 50200208220).",
+        "note": "Affects the three D32 headline feeds gnews_bs, gnews_fe, gnews_mc. Not dropped by NR-1: dropping them removes all BS, FE and Moneycontrol headlines, a change to Jay's decided D32 / D103 - flagged for the lead and Jay."
+      },
+      "robots": {
+        "probe_run": "50200208220",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 515 bytes, 3 Disallow lines; robotparser: /rss/search DISALLOWED for our user agent and for '*'"
       }
     }
   ]
