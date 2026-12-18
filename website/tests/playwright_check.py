@@ -563,7 +563,9 @@ LIST_DOM_JS = """() => {
     verdicts: Array.from(document.querySelectorAll('#tlOwn tbody tr')).map(tr => [(tr.querySelector('a.sym') || {}).textContent || '', (p => p ? p.childNodes[0].textContent.trim() : '')(tr.querySelector('[class*="verdict-"]')), tr.cells[2].innerText]),
     watchN: document.getElementById('tlWatchN').textContent,
     text: card.innerText,
-    outsideLinks: links.filter(h => !h.startsWith('#/')),
+    // DH-2 (Jay's S3, D85): the NSE quote link of a stock (opens in a new tab, never an order control) is allowed;
+    // any other outside link in the card is still a problem.
+    outsideLinks: links.filter(h => !h.startsWith('#/') && !/^https:\/\/www\.nseindia\.com\/get-quotes\/equity\?symbol=[A-Za-z0-9%_.-]+$/.test(h)),
     buttons: Array.from(card.querySelectorAll('button:not(.ibtn)')).map(b => b.textContent.trim()),
     forms: card.querySelectorAll('form, input, select, textarea').length,
     sampleBadges: Array.from(card.querySelectorAll('.badge.sample')).filter(e => e.getClientRects().length).length,
