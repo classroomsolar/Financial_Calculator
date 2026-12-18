@@ -1265,10 +1265,12 @@ class Engine:
     def regime(self, day: str, mode: str) -> str:
         if mode == "off":
             return "RISK_ON"
-        k = bisect.bisect_right(self.regime_dates, day)
-        if k < 201:                       # scoring.regime_state needs span + 1 closes
-            return "UNKNOWN"
-        return "RISK_ON" if self.regime_close[k - 1] >= self.regime_ema[k - 1] else "RISK_OFF"
+        return regime_at(self.regime_dates, self.regime_close, self.regime_ema, day)
+
+    def regime_series(self, days: list[str]) -> list[list[str]]:
+        """G079 (MB-1b): the regime gate's label on every window session, as change points [[first day, label], ...]
+        (the label holds until the next point) - what backtest_evidence.per_regime reads from config.regime_series."""
+        return change_points(days, lambda d: self.regime(d, "nifty50_ema200"))
 
     def regime_detail(self, days: list[str], checks: list[str], end: str | None = None) -> dict:
         """W4: what the regime gate saw over the window (NIFTY 50 close vs its 200-EMA on the index's own
@@ -1754,6 +1756,40 @@ class Engine:
                 "member_share_series": member_share,
                 "tax_shortfalls": tax_shortfalls, "open_positions": len(pos),
                 **({"sector_against_buys": len(against_hits)} if st.get("sector_against", "ignore") != "ignore" else {})}
+
+
+# =====================================================================================  regime series (G079)
+REGIME_SERIES_BASIS = ("NIFTY 50 close vs its 200-session EMA on the index's own sessions (niftyindices PRICE file, then "
+                       "the store after the file's last date); the label on each window session, kept as change points "
+                       "[[first day, label]] - the label holds until the next point")
+
+
+def regime_at(dates: list[str], closes: list[float], emas: list, day: str) -> str:
+    """The regime gate on `day` (Engine.regime): the last index close on or before the day against its 200-EMA;
+    UNKNOWN before 201 closes (scoring.regime_state needs span + 1)."""
+    k = bisect.bisect_right(dates, day)
+    if k < 201:
+        return "UNKNOWN"
+    return "RISK_ON" if closes[k - 1] >= emas[k - 1] else "RISK_OFF"
+
+
+def change_points(days: list[str], label_of) -> list[list[str]]:
+    out, prev = [], None
+    for d in days:
+        lab = label_of(d)
+        if lab != prev:
+            out.append([d, lab])
+            prev = lab
+    return out
+
+
+def regime_series_from_points(points: dict, days: list[str], end: str) -> list[list[str]]:
+    """The same series from a {date: close} map of the NIFTY 50 price index (closes after `end` are never read):
+    used by research/backtest_evidence.py for a report written before config.regime_series existed."""
+    dates = sorted(d for d in points if d <= end)
+    closes = [float(points[d]) for d in dates]
+    emas = ema(closes, 200) if len(closes) >= 200 else [None] * len(closes)
+    return change_points([d for d in days if d <= end], lambda d: regime_at(dates, closes, emas, d))
 
 
 # =====================================================================================  run summaries
@@ -2497,13 +2533,27 @@ def family8_block(fam: dict | None) -> dict:
         r = t.get(key) or {}
         rows[mode] = {k: r.get(k) for k in ("label", "post_tax_cagr", "post_tax_cagr_minus_model",
                                             "post_tax_max_drawdown", "post_tax_sharpe", "annual_turnover",
-                                            "costs_inr", "tax_paid_inr", "buys", "sector_against_buys")}
+                                            "costs_inr", "tax_paid_inr", "buys")}
+        # G254 (b): the simulation counts every sector-against candidate the rule touched - in 'half' each one is a
+        # buy at half size, in 'skip' each one is a candidate NOT bought (the same stock can be skipped on several
+        # check days) - so each variant names what its number counts
+        rows[mode][SECTOR_AGAINST_COUNT_FIELD[mode]] = r.get("sector_against_buys")
     return {"status": "ok", "variants": rows, "research_only": True,
             "rule": "sector against = the stock's sector view FALLING on the signal day (decision/sector_trend.build on "
                     "index bars up to that day; the live map incl. bank_sub_map); every run counted in the deflated "
                     "Sharpe; nothing is adopted without Jay's decision (D85)",
-            "note": "days before the sectoral index history in the store give NO_DATA: no buy is 'against' then, so the "
-                    "three variants differ only from the back-fill's first usable session (gate P8)"}
+            "counts": {"half": "sector_against_buys_at_half_size = buys placed at half size",
+                       "skip": "sector_against_candidates_skipped = candidate entries not bought (one stock can be "
+                               "skipped on several check days)"},
+            "note": FAMILY8_NOTE}
+
+
+# G254 (a), MB-1b: before the sectoral index back-fill only PROXY sectors (read from the industry's own stocks in the
+# backtest data, D131 (6)) can be 'against'; index-mapped sectors give NO_DATA there (the old note said no buy at all)
+FAMILY8_NOTE = ("before the sectoral index history in the store (the back-fill, gate P8) only PROXY sectors - read "
+                "from the industry's own stocks in the backtest data (D131 (6)) - can be 'against'; index-mapped sectors "
+                "give NO_DATA there, so the three variants differ mostly from the back-fill's first usable session")
+SECTOR_AGAINST_COUNT_FIELD = {"half": "sector_against_buys_at_half_size", "skip": "sector_against_candidates_skipped"}
 
 
 def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list) -> dict:
@@ -3003,6 +3053,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "initial_capital": eng.start_value, "rank_method": base["method"],
                    "quality_mode": "pit", "regime": "nifty50_ema200", "regime_source": eng.regime_source,
                    "regime_detail": regime_detail,
+                   # G079 (MB-1b): the label on every window session, so the per-regime table has its series
+                   "regime_series": eng.regime_series(win_days), "regime_series_basis": REGIME_SERIES_BASIS,
                    "execution": "next_open", "execution_variants": list(EXECUTIONS),
                    "past_members": "market-data past_members/ (W3.2), point-in-time by Nifty 500 member spans",
                    "cash_yield": bcfg["cash_yield"], "store_first_session": eng.cal[0],

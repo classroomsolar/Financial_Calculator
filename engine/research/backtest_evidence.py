@@ -656,7 +656,8 @@ def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict) -> dict:
 
 
 def build(report: dict, placebo: dict | None, earlier_report: dict | None = None, *, report_name: str = "",
-          w4: dict | None = None, history: list[dict] | None = None, algo_stats: dict | None = None) -> dict:
+          w4: dict | None = None, history: list[dict] | None = None, algo_stats: dict | None = None,
+          bench_dir=None) -> dict:
     var = report["variants"][MODEL_KEY]
     mcurve = var["equity_curve_post_tax"]
     bench = report["benchmarks"]
@@ -737,14 +738,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "per_year_returns": year_rows(mcurve, n50c, (bench.get(BLEND) or {}).get("equity_curve") or []),
         "last_12_months_in_sample": last_12_months(report),
         "long_history": long_history(report),
-        "costs": costs_block(),                                          # G144 (S1)
-        "cost_drag": cost_drag(var.get("trades") or [], mcurve),
-        # G079 (PLAN-7 7.5, 7.1): worst rolling 5-year gap vs the NIFTY 50 TRI; model vs TRI by regime month
-        "worst_rolling_gap": worst_rolling_gap(mcurve, n50c, years=5),
-        # G057 rest (MB-1): the rolling 3-year view the spec promised - worst and median 3-year gap vs the NIFTY 50
-        # TRI on the same month-end rule (about 12 windows on today's 4-year curve; MISSING below 3 years)
-        "rolling_3y_gap": worst_rolling_gap(mcurve, n50c, years=3),
-        "per_regime": _per_regime_of(report, mcurve, n50c),
+        **report_blocks(report, bench_dir),     # costs, cost drag, rolling gaps, per regime, 6.10 / 6.11, family 8
     }
     doc["setup_grade_split"] = grade_split_block(report)
     if w4:
@@ -752,14 +746,228 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     return doc
 
 
-def _per_regime_of(report: dict, mcurve: list, n50c: list) -> dict:
-    """G079: the per-regime table from the report's regime series by session (config.regime_series, [[date, label]]),
-    when the backtest wrote one; reports written before that say MISSING with the reason (never a guess)."""
-    series = ((report.get("config") or {}).get("regime_series")) or report.get("regime_series") or []
+def _per_regime_of(report: dict, mcurve: list, n50c: list, bench_dir=None) -> dict:
+    """G079: the per-regime table from the report's regime series by session (config.regime_series, change points
+    [[date, label]], written by backtest.py since MB-1b). A report written before that: the series is REBUILT from the
+    committed niftyindices NIFTY 50 PRICE file with the backtest's own rule (backtest.regime_series_from_points) and
+    used only when it matches the report's own regime_detail exactly; otherwise MISSING with the reason."""
+    cfg = report.get("config") or {}
+    series = cfg.get("regime_series") or report.get("regime_series") or []
+    source = "the report's config.regime_series"
     if not series:
-        return {"status": "MISSING", "reason": "the backtest report does not carry the regime by session "
-                                               "(only its counts, config.regime_detail)"}
-    return per_regime(mcurve, series, n50c)
+        if bench_dir is None:
+            return {"status": "MISSING", "reason": "the backtest report does not carry the regime by session "
+                                                   "(only its counts, config.regime_detail)"}
+        reb = rebuild_regime_series(report, [d for d, _ in mcurve], bench_dir)
+        if reb["status"] != "ok":
+            return {"status": "MISSING", "reason": reb["reason"]}
+        series, source = reb["series"], reb["source"]
+    out = per_regime(mcurve, series, n50c)
+    out["series_source"] = source
+    return out
+
+
+def rebuild_regime_series(report: dict, days: list[str], bench_dir) -> dict:
+    """G079 (MB-1b): the regime label on each session of an older report, rebuilt from the NIFTY 50 PRICE file in
+    `bench_dir` with the backtest's own rule. Refused (status MISSING + reason) when the report's regime used store
+    closes (not in the repo), the file ends before the report's end, or the rebuilt labels differ from the report's
+    regime_detail in any check-day change, the RISK_ON share of sessions or the number of closes."""
+    import backtest as bt
+    from algo.data import load_benchmark_dir
+    cfg = report.get("config") or {}
+    rd, end = cfg.get("regime_detail") or {}, cfg.get("end")
+    if not rd or not end or not days:
+        return {"status": "MISSING", "reason": "the report has no regime_detail / end date to check a rebuild against"}
+    if rd.get("closes_from_store"):
+        return {"status": "MISSING", "reason": f"the report's regime used {rd['closes_from_store']} store closes, "
+                                               "which are not in the repo: no rebuild"}
+    res = load_benchmark_dir(bench_dir)
+    pts = ((res.get("PRICE") or {}).get("NIFTY 50") or {}).get("points") or {}
+    if not pts or max(pts) < end:
+        return {"status": "MISSING", "reason": f"the NIFTY 50 PRICE file does not reach the report's end {end}"}
+    series = bt.regime_series_from_points(pts, days, end)
+    lab = lambda d: next((v for x, v in reversed(series) if x <= d), None)     # noqa: E731
+    bad = [c for c in rd.get("changes_on_check_days") or [] if lab(c[0]) != c[1]]
+    on = sum(1 for d in days if d <= end and lab(d) == "RISK_ON")
+    n = sum(1 for d in days if d <= end)
+    share = round(on / n, 6) if n else None
+    closes = sum(1 for d in pts if d <= end)
+    problems = []
+    if bad:
+        problems.append(f"{len(bad)} check-day changes differ (first {bad[0]})")
+    if rd.get("risk_on_share_of_sessions") is not None and share != rd["risk_on_share_of_sessions"]:
+        problems.append(f"RISK_ON share {share} vs the report's {rd['risk_on_share_of_sessions']}")
+    if rd.get("closes") is not None and closes != rd["closes"]:
+        problems.append(f"{closes} closes vs the report's {rd['closes']}")
+    if problems:
+        return {"status": "MISSING", "reason": "the rebuilt regime series disagrees with the report's regime_detail: "
+                                               + "; ".join(problems)}
+    man = res.get("manifest_sha256")
+    return {"status": "ok", "series": series,
+            "source": (f"rebuilt from engine/config/benchmarks (NIFTY 50 PRICE, manifest sha256 {str(man)[:12]}) with "
+                       "backtest.regime_series_from_points - the report predates config.regime_series; it matches the "
+                       f"report's regime_detail ({len(rd.get('changes_on_check_days') or [])} check-day changes, "
+                       f"RISK_ON share of sessions {share}, {closes} closes)")}
+
+
+# ------------------------------------------------------------------ MB-1b: 6.10 variant table, risk controls, family 8
+VARIANT_LABEL = ("research only, in-sample: the whole window was seen while the rules were chosen; every run is counted "
+                 "in the deflated Sharpe; nothing is adopted without Jay's decision (D44, D85)")
+VARIANT_FIELDS = ("label", "family", "post_tax_cagr", "post_tax_cagr_minus_model", "post_tax_max_drawdown",
+                  "post_tax_sharpe", "annual_turnover", "buys")
+
+
+def _families(report: dict, section: str = "verdict_config") -> dict | None:
+    f = (((report.get("studies") or {}).get(section) or {}).get("families"))
+    return f if isinstance(f, dict) and isinstance(f.get("table"), dict) and isinstance(f.get("model_row"), dict) else None
+
+
+def variant_table(report: dict) -> dict:
+    """G079 (PLAN-7 7.6): the 6.10 variant table - the model and every D44 family setting of the verdict section (regime
+    on), plus the model with the regime filter off (6.10d, the diagnostic section), post-tax. Family 8 has its own
+    block (family8_site). MISSING without a families study."""
+    fam = _families(report)
+    if fam is None:
+        return {"status": "MISSING", "reason": "this report has no families study (run backtest.py --families)"}
+    m = {**fam["model_row"]}
+    m.setdefault("buys", (((report.get("variants") or {}).get(MODEL_KEY) or {}).get("metrics") or {}).get("buys"))
+    rows = [{"key": "model", "label": f"the model: {m.get('label')}", "family": None,
+             **{k: m.get(k) for k in VARIANT_FIELDS if k not in ("label", "family")}, "post_tax_cagr_minus_model": 0.0}]
+    t = fam["table"]
+    for k in sorted(t, key=lambda k: (str(t[k].get("family") or "~"), k)):
+        if t[k].get("family") == 8:
+            continue
+        rows.append({"key": k, **{f: t[k].get(f) for f in VARIANT_FIELDS}})
+    off = _families(report, "DIAGNOSTIC_NOT_FOR_VERDICT_regime_off")
+    if off is not None:
+        o = off["model_row"]
+        mc, oc = m.get("post_tax_cagr"), o.get("post_tax_cagr")
+        rows.append({"key": "s610d_regime_off", "family": None,
+                     "label": "setting 6.10d: the model with the regime filter off (diagnostic section)",
+                     **{k: o.get(k) for k in VARIANT_FIELDS if k not in ("label", "family")},
+                     "post_tax_cagr_minus_model": None if mc is None or oc is None else round(oc - mc, 6)})
+    return {"status": "ok", "label": VARIANT_LABEL, "rule": fam.get("rule"), "trials": fam.get("trials"),
+            "basis": "post-tax, next open, all costs and Indian tax, the verdict window", "rows": rows,
+            "not_run": fam.get("not_run") or {}, "family8": "in its own block (family8)"}
+
+
+RISK_CONTROL_LABEL = "risk control, not an edge"
+
+
+def risk_controls(report: dict) -> dict:
+    """G079 (PLAN-7 7.10): the stop-loss and the regime filter against the same model without them (family 3 'no fixed
+    stop-loss'; the regime-off section), post-tax. A control whose removal does not lower the return is labelled
+    'risk control, not an edge'; one whose removal lowers it is still a risk control - an in-sample gain is no
+    evidence of an edge (never adopted or dropped here)."""
+    fam, off = _families(report), _families(report, "DIAGNOSTIC_NOT_FOR_VERDICT_regime_off")
+    if fam is None:
+        return {"status": "MISSING", "reason": "this report has no families study (run backtest.py --families)"}
+    m = fam["model_row"]
+    pairs = {"stop_loss": ("the model's fixed stop-loss (sell rules, engine/config/model.json)",
+                           fam["table"].get("f3_no_stop"), "family 3: no fixed stop-loss"),
+             "regime_filter": ("no new buys while NIFTY 50 is below its 200-session EMA",
+                               (off or {}).get("model_row"), "the model with the regime filter off (diagnostic section)")}
+    out = {"status": "ok", "basis": "post-tax, the verdict window, in-sample (6.10 runs of this report)", "controls": {}}
+    for k, (what, wo, wo_label) in pairs.items():
+        if not isinstance(wo, dict) or wo.get("post_tax_cagr") is None or m.get("post_tax_cagr") is None:
+            out["controls"][k] = {"control": what, "status": "MISSING", "reason": f"no '{wo_label}' run in this report"}
+            continue
+        dc = m["post_tax_cagr"] - wo["post_tax_cagr"]
+        dd = (None if m.get("post_tax_max_drawdown") is None or wo.get("post_tax_max_drawdown") is None
+              else m["post_tax_max_drawdown"] - wo["post_tax_max_drawdown"])
+        out["controls"][k] = {
+            "control": what, "status": "ok", "without": wo_label,
+            "with": {f: m.get(f) for f in ("post_tax_cagr", "post_tax_max_drawdown", "post_tax_sharpe")},
+            "without_numbers": {f: wo.get(f) for f in ("post_tax_cagr", "post_tax_max_drawdown", "post_tax_sharpe")},
+            "cagr_points_from_the_control": round(100 * dc, 4),
+            "drawdown_points_saved_by_the_control": None if dd is None else round(100 * dd, 4),
+            "label": RISK_CONTROL_LABEL if dc <= 0 else
+            "risk control - it also added return in this in-sample window, which is no evidence of an edge"}
+    return out
+
+
+FAMILY8_FIELDS = ("label", "post_tax_cagr", "post_tax_cagr_minus_model", "post_tax_max_drawdown", "post_tax_sharpe",
+                  "annual_turnover", "buys")
+
+
+def family8_site(report: dict) -> dict:
+    """G253 (S16): family 8 'ignore / half / skip' for the Performance page, research only and in-sample. Reads the
+    report's research_rn2.family8_sector_against; a report from before G254 named the 'skip' count
+    sector_against_buys although it counts skipped candidates - each variant now names what it counts."""
+    import backtest as bt
+    f8 = (report.get("research_rn2") or {}).get("family8_sector_against")
+    if not isinstance(f8, dict) or f8.get("status") != "ok" or not isinstance(f8.get("variants"), dict):
+        return {"status": "MISSING", "reason": "this report has no family 8 block (run backtest.py --families)"}
+    rows = {}
+    for mode in ("ignore", "half", "skip"):
+        v = f8["variants"].get(mode) or {}
+        rows[mode] = {k: v.get(k) for k in FAMILY8_FIELDS}
+        if mode == "ignore" and rows[mode]["buys"] is None:       # the model's own run
+            rows[mode]["buys"] = (((report.get("variants") or {}).get(MODEL_KEY) or {}).get("metrics") or {}).get("buys")
+        if mode in bt.SECTOR_AGAINST_COUNT_FIELD:
+            f = bt.SECTOR_AGAINST_COUNT_FIELD[mode]
+            rows[mode][f] = v.get(f, v.get("sector_against_buys"))
+    return {"status": "ok", "label": "research only, in-sample - nothing adopted (D85)", "variants": rows,
+            "rule": f8.get("rule"), "note": bt.FAMILY8_NOTE,
+            "counts": {"half": "buys placed at half size", "skip": "candidate entries not bought (one stock can be "
+                                                                   "skipped on several check days)"}}
+
+
+# ------------------------------------------------------------------ MB-1b: the 6.11 factor TRIs beside the model
+FACTOR_TRIS = ("NIFTY ALPHA LOW-VOLATILITY 30", "NIFTY500 MULTIFACTOR MQVLV 50", "NIFTY100 LOW VOLATILITY 30",
+               "NIFTY LOW VOLATILITY 50", "NIFTY500 MULTICAP MOMENTUM QUALITY 50", "NIFTY500 MOMENTUM 50")
+
+
+def factor_tris(bench_dir, window: dict) -> dict:
+    """G079 (6.11): each factor TRI's yearly growth and max drawdown over the model's window, from the committed
+    niftyindices files (engine/config/benchmarks; sha256 checked by algo.data.load_benchmark_dir). An index pays no
+    costs or tax and is not investable without a fund. A file missing or not covering the window -> MISSING."""
+    rows = []
+    if bench_dir is None:
+        return {"status": "MISSING", "reason": "no benchmarks folder given", "rows": []}
+    from algo.data import load_benchmark_dir
+    res = load_benchmark_dir(bench_dir)
+    tri = res.get("TRI") or {}
+    a, z = window.get("from"), window.get("to")
+    for name in FACTOR_TRIS:
+        pts = (tri.get(name) or {}).get("points") or {}
+        row = {"index": name, "costs": "index", "status": "MISSING", "cagr": None, "max_drawdown": None}
+        curve = [(d, pts[d]) for d in sorted(pts) if a <= d <= z]
+        if not pts:
+            row["reason"] = "no committed TRI file for this index (benchmarks-probe route)"
+        elif not curve or min(pts) > a or max(pts) < z:
+            row["reason"] = f"the file ({min(pts)} to {max(pts)}) does not cover the window {a} to {z}"
+        else:
+            row.update(status="ok", cagr=cagr(curve), max_drawdown=max_drawdown(curve), first=curve[0][0],
+                       last=curve[-1][0])
+        rows.append(row)
+    return {"status": "ok" if any(r["status"] == "ok" for r in rows) else "MISSING",
+            "label": "factor indices (TRI, no costs, no tax) - research only, beside the model; not investable without "
+                     "a fund", "source": res.get("source"), "manifest_sha256": res.get("manifest_sha256"),
+            "window": {"from": a, "to": z}, "rows": rows}
+
+
+REPORT_BLOCKS = ("costs", "cost_drag", "worst_rolling_gap", "rolling_3y_gap", "per_regime", "variant_table",
+                 "risk_controls", "family8", "factor_tris")
+
+
+def report_blocks(report: dict, bench_dir=None) -> dict:
+    """The evidence blocks computed from the report alone (plus the committed benchmark files): no placebo, bootstrap
+    or trial history. MB-1b: `--reuse-evidence` adds exactly these to a stored, audited evidence doc."""
+    var = report["variants"][MODEL_KEY]
+    mcurve = var["equity_curve_post_tax"]
+    n50c = (report["benchmarks"].get(N50) or {}).get("equity_curve") or []
+    return {"costs": costs_block(),                                          # G144 (S1)
+            "cost_drag": cost_drag(var.get("trades") or [], mcurve),
+            # G079 (PLAN-7 7.5, 7.1): worst rolling 5-year gap vs the NIFTY 50 TRI; model vs TRI by regime month
+            "worst_rolling_gap": worst_rolling_gap(mcurve, n50c, years=5),
+            # G057 rest (MB-1): the rolling 3-year view - worst and median 3-year gap vs the NIFTY 50 TRI
+            "rolling_3y_gap": worst_rolling_gap(mcurve, n50c, years=3),
+            "per_regime": _per_regime_of(report, mcurve, n50c, bench_dir),
+            "variant_table": variant_table(report),                         # G079 (7.6)
+            "risk_controls": risk_controls(report),                         # G079 (7.10)
+            "family8": family8_site(report),                                # G253
+            "factor_tris": factor_tris(bench_dir, {"from": mcurve[0][0], "to": mcurve[-1][0]})}   # G079 (6.11)
 
 
 def grade_split_block(report: dict) -> dict:
@@ -916,7 +1124,21 @@ def site_json(doc: dict, report_location: str) -> dict:
             # DH-4 (G167): the setup-grade split for the Performance page (no trades, only per-grade totals)
             "setup_grade_split": _clean({k: v for k, v in (doc.get("setup_grade_split") or
                                                            {"status": "MISSING", "reason": "not in the evidence doc"}).items()
-                                         if k != "price_only"})}
+                                         if k != "price_only"}),
+            # MB-1b: the 6.10 variant table and the risk-control labels (G079), family 8 (G253), the 6.11 factor TRIs
+            **{k: _round_all(doc.get(k) or {"status": "MISSING", "reason": "not in the evidence doc"})
+               for k in ("variant_table", "risk_controls", "family8", "factor_tris")}}
+
+
+def _round_all(o, n: int = 6):
+    """Every float rounded to n places (non-finite -> None), recursively: the page file stays small and stable."""
+    if isinstance(o, float):
+        return round(o, n) if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _round_all(v, n) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_round_all(v, n) for v in o]
+    return o
 
 
 def _round_years(t: dict, r) -> dict:
@@ -934,6 +1156,58 @@ def _clean(o):
     if isinstance(o, (list, tuple)):
         return [_clean(v) for v in o]
     return o
+
+
+def write_site_json(doc: dict, report_location: str, site_path: Path, report_name: str) -> None:
+    """The Performance page file from the evidence doc; keeps the hand-written audit line of the same report and the
+    hand-entered blocks (HAND_BLOCKS) of another one (MB-4)."""
+    sdoc = site_json(doc, report_location)
+    try:     # MB-4: keep the hand-written audit line (same report) and the hand-entered blocks (latest_rerun)
+        old = json.loads(site_path.read_text(encoding="utf-8"))
+        if old.get("report") == report_name and old.get("step5_audit"):
+            sdoc["step5_audit"] = old["step5_audit"]
+        for k in HAND_BLOCKS:     # a hand block about THIS report is superseded by the tool's own numbers
+            v = old.get(k)
+            if isinstance(v, dict) and v.get("report") != report_name:
+                sdoc[k] = v
+    except (OSError, ValueError):
+        pass
+    site_path.write_text(json.dumps(_clean(sdoc), indent=1) + "\n", encoding="utf-8")
+
+
+def _comparison_in_order(rows: dict) -> dict:
+    """A stored evidence doc is written with sorted keys: put the comparison rows back in build()'s order (model rows,
+    the index TRIs, the blend, the shadows) and give a row written before G144 its costs kind (net / index / fund)."""
+    order = ["model_after_costs_and_tax", "model_after_costs_before_tax", N50, MOM, QUAL, BLEND]
+    order += [k for k in rows if k.startswith("index fund shadow")]
+    order += [k for k in rows if k not in order]
+    out = {}
+    for k in order:
+        if k in rows:
+            kind = "net" if k.startswith("model_") else "fund" if k.startswith("index fund shadow") else "index"
+            out[k] = {**rows[k], "costs": rows[k].get("costs") or kind}
+    return out
+
+
+def _reuse(a, rp: Path, report: dict) -> int:
+    """MB-1b --reuse-evidence: the stored evidence doc of this report + the report-only blocks, recomputed."""
+    doc = json.loads(Path(a.reuse_evidence).read_text(encoding="utf-8"))
+    if doc.get("report_sha256") != report.get("report_sha256") or not report.get("report_sha256"):
+        print(f"--reuse-evidence: {a.reuse_evidence} is not the evidence of {rp.name} (report_sha256 differs)")
+        return 2
+    doc = _clean({**doc, **report_blocks(report, Path(a.benchmarks)), "report": rp.name})
+    doc["comparison"] = _comparison_in_order(doc.get("comparison") or {})
+    doc["reused"] = {"evidence": Path(a.reuse_evidence).name, "recomputed": list(REPORT_BLOCKS),
+                     "rule": "placebo, bootstrap, deflated Sharpe and trial inventory exactly as stored (audited); the "
+                             "listed blocks recomputed from the report and the committed benchmark files (MB-1b)"}
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"
+    ep.write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
+    if a.site_json:
+        write_site_json(doc, a.report_location, Path(a.site_json), rp.name)
+    print(f"evidence {ep.name}: reused {Path(a.reuse_evidence).name}; recomputed {', '.join(REPORT_BLOCKS)}")
+    return 0
 
 
 def main(argv=None) -> int:
@@ -955,9 +1229,15 @@ def main(argv=None) -> int:
     ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
     ap.add_argument("--verdict-out", help="write the decision-28 verdict file here (default: next to the evidence)")
     ap.add_argument("--reviewed-on", default=None, help="G220: the review date (YYYY-MM-DD); default today in IST")
+    ap.add_argument("--reuse-evidence", help="MB-1b: the stored evidence_<run>.json of THIS report (same report_sha256): "
+                                             "its statistics (placebo, bootstrap, deflated Sharpe, trials) stay exactly "
+                                             "as audited; only the report-only blocks (REPORT_BLOCKS) are added or "
+                                             "recomputed. Writes the evidence doc and --site-json; never the verdict file")
     a = ap.parse_args(argv)
     rp = Path(a.report)
     report = json.loads(rp.read_text(encoding="utf-8"))
+    if a.reuse_evidence:
+        return _reuse(a, rp, report)
     placebo = None
     if a.placebo_file:
         placebo = json.loads(Path(a.placebo_file).read_text(encoding="utf-8"))
@@ -974,7 +1254,8 @@ def main(argv=None) -> int:
         hist = [h for h in load_trial_history(Path(a.trial_history))
                 if h["report"].get("report_sha256") != report.get("report_sha256")]
     algo = load_algo_stats(Path(a.algo_stats)) if a.algo_stats else None
-    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist, algo_stats=algo))
+    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist, algo_stats=algo,
+                       bench_dir=Path(a.benchmarks)))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"
@@ -997,18 +1278,7 @@ def main(argv=None) -> int:
         pass
     vp.write_text(json.dumps(_clean(vdoc), indent=1) + "\n", encoding="utf-8")
     if a.site_json:
-        sdoc = site_json(doc, a.report_location)
-        try:     # MB-4: keep the hand-written audit line (same report) and the hand-entered blocks (latest_rerun)
-            old = json.loads(Path(a.site_json).read_text(encoding="utf-8"))
-            if old.get("report") == rp.name and old.get("step5_audit"):
-                sdoc["step5_audit"] = old["step5_audit"]
-            for k in HAND_BLOCKS:     # a hand block about THIS report is superseded by the tool's own numbers
-                v = old.get(k)
-                if isinstance(v, dict) and v.get("report") != rp.name:
-                    sdoc[k] = v
-        except (OSError, ValueError):
-            pass
-        Path(a.site_json).write_text(json.dumps(_clean(sdoc), indent=1) + "\n", encoding="utf-8")
+        write_site_json(doc, a.report_location, Path(a.site_json), rp.name)
     sw = doc["switch_on_test1"]
     dsr = doc['deflated_sharpe']['dsr']
     print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {'NOT_COMPUTED' if dsr is None else f'{dsr:.4f}'} (trials "

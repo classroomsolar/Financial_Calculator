@@ -7,7 +7,8 @@ Sources (method references, not numbers for the engine):
   * t-statistic hurdle 3.0 ............ Harvey, Liu & Zhu, Review of Financial Studies 29(1), 2016
   * PSR / DSR / MinTRL ................ Bailey & Lopez de Prado, J. Portfolio Management 40(5), 2014
                                          and J. Risk 15(2), 2012 (Sharpe ratio efficient frontier)
-  * moving-block bootstrap ............ Kunsch, Annals of Statistics 17(3), 1989
+  * moving-block bootstrap ............ Kunsch, Annals of Statistics 17(3), 1989; circular (wrap-around) blocks:
+                                         Politis & Romano, 1992 (G254, MB-1b)
 Thresholds in DEFAULT_BAR are the research proposal (decision R1, Sir's choice, OFF until he says yes).
 Batch 6A.6 (review C1 #7, D38): no publication-decay multiplier is applied or printed any more; the realistic range
 of the edge is the 90% moving-block bootstrap range of the yearly excess (evaluate()["bootstrap_range_yearly_excess"]).
@@ -138,11 +139,26 @@ def placebo_percentile(stat, placebo_stats):
     return 100.0 * (below + 0.5 * ties) / len(ps)
 
 
-def block_bootstrap_ci(xs, periods_per_year, level=0.90, block=None, n_boot=2000, seed=20261210):
-    """Moving-block bootstrap interval for the ANNUALISED mean of xs (e.g. weekly excess returns).
+def quantile_positions(n_boot: int, level: float) -> tuple[int, int]:
+    """0-based positions of the two ends of a `level` range in n_boot sorted values: (1 - level) / 2 x n_boot values
+    below the low end and as many above the high end (2,000 at 90% -> 100 and 1,899). The products are rounded to 9
+    places first, so a float like 99.99999999999999 is not floored to 99 (G254 (c))."""
+    lo_q, hi_q = (1 - level) / 2, 1 - (1 - level) / 2
+    lo = min(n_boot - 1, max(0, int(math.floor(round(lo_q * n_boot, 9)))))
+    hi = min(n_boot - 1, max(0, int(math.ceil(round(hi_q * n_boot, 9))) - 1))
+    return lo, hi
+
+
+def block_bootstrap_ci(xs, periods_per_year, level=0.90, block=None, n_boot=2000, seed=20261210, wrap=True):
+    """Block bootstrap interval for the ANNUALISED mean of xs (e.g. weekly excess returns).
 
     block defaults to round(n ** (1/3)) (a common rule of thumb; the block length is a choice, so
     the result records it). Seeded, so reruns give the same interval.
+    G254 (c), MB-1b (G250 audit, 18 Dec 2026): blocks WRAP around the end of the series (circular block bootstrap,
+    Politis & Romano 1992), so every period is drawn equally often - the plain moving-block draw (wrap=False, the
+    method before MB-1b) under-draws the first and last block-1 periods, which moved the centre of the G250 range
+    (0.0243 against an observed 0.0138). The quantile positions are worked out on rounded products, so the 5% end of
+    2,000 sorted means is position 100 (0-based; 100 values below it), not 99 from a float rounding.
     """
     xs = _check(xs, 4)
     n = len(xs)
@@ -150,21 +166,22 @@ def block_bootstrap_ci(xs, periods_per_year, level=0.90, block=None, n_boot=2000
         block = max(2, round(n ** (1.0 / 3.0)))
     block = min(block, n)
     rng = random.Random(seed)
-    starts = n - block + 1
+    starts = n if wrap else n - block + 1
     k = math.ceil(n / block)
+    ring = xs + xs[:block - 1] if wrap else xs
     means = []
     for _ in range(n_boot):
         sample = []
         for _ in range(k):
             s = rng.randrange(starts)
-            sample.extend(xs[s:s + block])
+            sample.extend(ring[s:s + block])
         means.append(statistics.fmean(sample[:n]) * periods_per_year)
     means.sort()
-    lo_q, hi_q = (1 - level) / 2, 1 - (1 - level) / 2
-    lo = means[min(n_boot - 1, max(0, int(math.floor(lo_q * n_boot))))]
-    hi = means[min(n_boot - 1, max(0, int(math.ceil(hi_q * n_boot)) - 1))]
+    i_lo, i_hi = quantile_positions(n_boot, level)
+    lo, hi = means[i_lo], means[i_hi]
     return {"mean_annual": statistics.fmean(xs) * periods_per_year, "lo": lo, "hi": hi,
-            "level": level, "block": block, "n_boot": n_boot, "seed": seed}
+            "level": level, "block": block, "n_boot": n_boot, "seed": seed,
+            "method": "circular block bootstrap (blocks wrap around the end)" if wrap else "moving-block bootstrap"}
 
 
 # ---------------------------------------------------------------- per-year consistency

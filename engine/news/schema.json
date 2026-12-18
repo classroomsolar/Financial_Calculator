@@ -789,7 +789,7 @@
      ],
      "minimum": 1,
      "maximum": 2000,
-     "description": "Optional. Text route only: the page number found in the text - the PDF page from Drive's own page-marker line (the same number the PDF route cites), or a printed page header where a text carries one; null = not known (the site then shows sec.<page>)."
+     "description": "Optional; its meaning depends on `unit`. unit text_section (the Claude reader's text route, OPS-08): the page the section was cut at - the PDF page from Drive's own page-marker line (the same number the PDF route cites), or a printed page header where a text carries one; null = not known (the site then shows sec.<page>). unit pdf_page (the Gemini reader, RU-1 / G113): the paper's own printed page number read from the page header of PDF page `page`, never guessed; null or absent = not seen (the site then shows p.<page>). The site shows a known printed number as 'p.<printed_page> (printed)', never as a bare p.N (engine/decision/newsfeed.page_label)."
     },
     "reader": {
      "type": "string",

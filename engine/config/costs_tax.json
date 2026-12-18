@@ -463,23 +463,228 @@
   "index_fund_tax_shadow": {
     "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
     "_added_on": "2026-12-10",
-    "_status": "TO_FILL at step 6.9",
+    "_status": "PARTLY FILLED 18 Dec 2026 (MB-1b): expense_ratio_pct from AMFI's TER page; exit_load_pct and exit_load_within_days stay null (no allowed source read in this batch) -> the shadow stays NOT_COMPUTED",
     "funds": {
-    "NIFTY 50 TRI": {
-      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
-      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
-      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+      "NIFTY 50 TRI": {
+        "expense_ratio_pct": {
+          "value": 0.22,
+          "effective_from": "2026-12-17",
+          "status": "VERIFIED",
+          "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'UTI Nifty 50 Index Fund' (NSDL code UTIM/O/O/EIN/00/03/0013); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+          "checked_on": "2026-12-18",
+          "review_by": "2027-01-31",
+          "shadow_fund": "UTI Nifty 50 Index Fund - Direct Plan (AMFI scheme code 120716)",
+          "choice": "Step 12 rule (G050, 13 Dec 2026): lowest direct-plan TER among G071's verified funds - the only NIFTY 50 index fund of engine/config/mf_watchlist.csv (UTI, G050 row); the 1-year tracking difference tie-break waits for the weekly mf_tracking.json (none committed on 18 Dec 2026)",
+          "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
+        },
+        "exit_load_pct": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+        },
+        "exit_load_within_days": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Days from purchase within which the exit load applies."
+        }
+      },
+      "NIFTY200 MOMENTUM 30 TRI": {
+        "expense_ratio_pct": {
+          "value": 0.5725,
+          "effective_from": "2026-12-14",
+          "status": "VERIFIED",
+          "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Momentum 30 Index Fund' (NSDL code KOTM/O/O/EIN/23/02/0104); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+          "checked_on": "2026-12-18",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Momentum 30 Index Fund - Direct Plan (AMFI scheme code 151781)",
+          "choice": "Step 12 rule (G050, 13 Dec 2026): lowest direct-plan TER among G071's verified funds - lowest direct-plan TER of the 7 NIFTY200 Momentum 30 funds read (UTI 148703 not in the AMFI rows); the 1-year tracking difference tie-break waits for the weekly mf_tracking.json (none committed on 18 Dec 2026)",
+          "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
+        },
+        "exit_load_pct": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+        },
+        "exit_load_within_days": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Days from purchase within which the exit load applies."
+        }
+      },
+      "NIFTY200 QUALITY 30 TRI": {
+        "expense_ratio_pct": {
+          "value": 0.3388,
+          "effective_from": "2026-12-14",
+          "status": "VERIFIED",
+          "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Quality 30 Index Fund' (NSDL code KOTM/O/O/OIN/25/01/0147); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+          "checked_on": "2026-12-18",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Quality 30 Index Fund - Direct Plan (AMFI scheme code 153660)",
+          "choice": "Step 12 rule (G050, 13 Dec 2026): lowest direct-plan TER among G071's verified funds - lowest direct-plan TER of the 4 NIFTY200 Quality 30 funds read (UTI 152859 not in the AMFI rows); the 1-year tracking difference tie-break waits for the weekly mf_tracking.json (none committed on 18 Dec 2026)",
+          "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
+        },
+        "exit_load_pct": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+        },
+        "exit_load_within_days": {
+          "value": null,
+          "effective_from": null,
+          "status": "TO_FILL",
+          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+          "note": "Days from purchase within which the exit load applies."
+        }
+      }
     },
-    "NIFTY200 MOMENTUM 30 TRI": {
-      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
-      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
-      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
-    },
-    "NIFTY200 QUALITY 30 TRI": {
-      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
-      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
-      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
-    }
+    "scheme_ter": {
+      "_about": "MB-1b (G050 rest, G231; 18 Dec 2026): the direct-plan TER (% a year) of each index fund of engine/config/mf_watchlist.csv, keyed by its AMFI scheme code, as AMFI's TER page lists it. The TER page carries no AMFI scheme code: each row is matched by fund house + index name (the 'scheme' field). Read by the probe only; a person copies a value here in a reviewed pull request (CLAUDE.md rule 2). Used by research/fund_check.proxy_rolling (G231, the PROXY line of a young fund) and to choose the shadow fund below. review_by: AMFI lists TERs month by month - re-read next month (judgement).",
+      "120716": {
+        "value": 0.22,
+        "effective_from": "2026-12-17",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'UTI Nifty 50 Index Fund' (NSDL code UTIM/O/O/EIN/00/03/0013); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "UTI Nifty 50 Index Fund",
+        "tracks": "NIFTY 50"
+      },
+      "148703": {
+        "value": null,
+        "effective_from": null,
+        "status": "TO_FILL",
+        "source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
+        "checked_on": "2026-12-18",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "150591": {
+        "value": 0.73,
+        "effective_from": "2026-12-17",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Bandhan Nifty200 Momentum 30 Index Fund' (NSDL code BNDN/O/E/EIN/22/07/0051); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Bandhan Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "152931": {
+        "value": 0.95,
+        "effective_from": "2026-12-17",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Baroda BNP Paribas Nifty200 Momentum 30 Index Fund' (NSDL code BBNP/O/O/EIN/24/07/0044); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Baroda BNP Paribas Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "152430": {
+        "value": 0.67,
+        "effective_from": "2026-12-16",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'HDFC NIFTY200 MOMENTUM 30 INDEX FUND' (NSDL code HDFC/O/E/EIN/23/12/0131); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "HDFC NIFTY200 MOMENTUM 30 INDEX FUND",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "150452": {
+        "value": 0.63,
+        "effective_from": "2026-12-16",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'ICICI Prudential Nifty 200 Momentum 30 Index Fund' (NSDL code ICIC/O/E/EIN/22/02/0146); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "ICICI Prudential Nifty 200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "151781": {
+        "value": 0.5725,
+        "effective_from": "2026-12-14",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Momentum 30 Index Fund' (NSDL code KOTM/O/O/EIN/23/02/0104); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Kotak Nifty 200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "149800": {
+        "value": 0.67,
+        "effective_from": "2026-12-17",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Motilal Oswal Nifty 200 Momentum 30 Index Fund' (NSDL code MOTO/O/O/EIN/21/12/0030); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Motilal Oswal Nifty 200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "153662": {
+        "value": 0.75,
+        "effective_from": "2026-12-16",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Momentum 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0192); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "SBI Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30"
+      },
+      "152859": {
+        "value": null,
+        "effective_from": null,
+        "status": "TO_FILL",
+        "source": "not in the AMFI TER rows of benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST (strCat 50 'Other Scheme - Index Funds'): the scheme may be listed under another category; nothing guessed",
+        "checked_on": "2026-12-18",
+        "tracks": "NIFTY200 Quality 30"
+      },
+      "153114": {
+        "value": 0.51,
+        "effective_from": "2026-12-17",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Bandhan Nifty 200 Quality 30 Index Fund' (NSDL code BNDN/O/E/EIN/24/08/0079); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Bandhan Nifty 200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30"
+      },
+      "153546": {
+        "value": 0.46,
+        "effective_from": "2026-12-16",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'ICICI Prudential Nifty200 Quality 30 Index Fund' (NSDL code ICIC/O/O/EIN/25/02/0193); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "ICICI Prudential Nifty200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30"
+      },
+      "153660": {
+        "value": 0.3388,
+        "effective_from": "2026-12-14",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'Kotak Nifty 200 Quality 30 Index Fund' (NSDL code KOTM/O/O/OIN/25/01/0147); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "Kotak Nifty 200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30"
+      },
+      "153555": {
+        "value": 0.41,
+        "effective_from": "2026-12-16",
+        "status": "VERIFIED",
+        "source": "AMFI 'TER of MF schemes' (www.amfiindia.com/ter-of-mf-schemes), data call /api/populate-te-rdata-revised?MF_ID=All&Month=12-2026&strCat=50&strType=-1 (strCat 50 = 'Other Scheme - Index Funds'), field D_TER (direct plan, % a year) of the row with the newest TER_Date for scheme 'SBI Nifty200 Quality 30 Index Fund' (NSDL code SBIM/O/O/EIN/25/01/0191); read by benchmarks-probe run 50266472900 (18 Dec 2026, ~15:05 IST), log lines LATEST",
+        "checked_on": "2026-12-18",
+        "review_by": "2027-01-31",
+        "scheme": "SBI Nifty200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30"
+      }
     }
   },
   "other_instruments": {

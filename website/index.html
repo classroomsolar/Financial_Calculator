@@ -321,6 +321,7 @@
               <option value="exit" data-term="algo_side_exit">EXIT signals</option>
             </select></label>
         </div>
+        <div id="algoAlarms"></div>
         <div class="kpis" id="algoKpis"></div>
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_page">Today's signals</span></h2><span id="algoBadge"></span></div>
           <p class="hint" id="algoCapitalNote"></p>
@@ -333,6 +334,10 @@
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_open_signals">Open signals</span></h2></div><div id="algoOpen"></div></div>
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_strategy">Strategies and their backtest</span></h2></div>
           <div id="algoLabels"></div><div id="algoStrategies"></div></div>
+        <div class="card flat"><div class="section-title"><h2><span data-term="algo_subledger">Paper sub-ledgers - one paper book per strategy (model only, pre-tax)</span></h2></div>
+          <div id="algoSubledgers"></div></div>
+        <div class="card flat"><div class="section-title"><h2><span data-term="algo_scale_out_compare">Whole exit vs half at 1R (research only)</span></h2></div>
+          <div id="algoScaleOut"></div></div>
       </section>
 
       <!-- ===================== STOCK DETAIL ===================== -->
@@ -366,6 +371,10 @@
             <div class="section-title"><h2><span data-term="papers_read">Papers read today</span></h2><span id="exPapersBadge"></span></div>
             <div id="exPapers"></div>
           </div>
+        </div>
+        <div class="card">
+          <div class="section-title"><h2><span data-term="market_context">Market context (display only - never a buy/sell rule)</span></h2><span id="exMarketCtxBadge"></span></div>
+          <div id="exMarketCtx"></div>
         </div>
         <div class="card flat">
           <div class="section-title pad"><h2><span data-term="stock_call">Stock calls in today's papers</span></h2><span id="callsBadge"></span></div>
@@ -446,6 +455,29 @@
           </div>
         </div>
         <div class="learn-grid">
+          <article class="card learn" id="learn-morning-guide">
+            <h2><span data-term="morning_guide">Your morning in 5 steps</span></h2>
+            <ol>
+              <li><b>Open the Today page</b> after about 10:40 IST on a market day. The list is published once in the morning; before that you see the last one.</li>
+              <li><b>Read the list</b> from the top: what to sell or trim, then the BUY candidates and the WATCH rows with their reasons. Read the line that says the signals use the close of a date: the list was worked out from that day's closing prices.</li>
+              <li><b>Check the live price</b> before every order. Prices have moved since that close; if a stock has run far past its entry or fallen through its stop, think again.</li>
+              <li><b>Place any order yourself</b> in your broker app. The site never places, changes or cancels an order and never asks for your broker password or keys.</li>
+              <li><b>Read the banners</b> at the top of the page. What each one means is listed below; most of them mean: hold what you have and buy nothing new today.</li>
+            </ol>
+            <ul class="evidence" id="guideBanners">
+              <li><b>Today's morning run failed</b> - the list shown is the last one published, not today's.</li>
+              <li><b>Published after the close</b> - the actions are for the next open, not for today.</li>
+              <li><b>SYNTHETIC test data</b> - the file comes from a test run, not the market. Ignore it.</li>
+              <li><b>Sample only mode</b> - every section shows fictional SAMPLE data, by your choice.</li>
+              <li><b>No real data loaded</b> - the day's file did not load; everything shown is fictional SAMPLE data.</li>
+              <li><b>Stale data - no new buys</b> - the prices are too old; hold, act only on sell rules.</li>
+              <li><b>Paused: hold, no new buys</b> - the kill switch is on.</li>
+              <li><b>NIFTY 50 regime</b> RISK_OFF or UNKNOWN - no new buys; holdings are not force-sold.</li>
+              <li><b>No new buys today</b> - another engine rule blocks buys today; its codes say which.</li>
+              <li><b>Note from the engine</b> - a reminder that blocks nothing.</li>
+              <li><b>Losing streak</b> (Algo Lab) - an algo strategy's paper book has lost more trades in a row than its backtest says is normal; watch only.</li>
+            </ul>
+          </article>
           <article class="card learn" id="learn-today">
             <h2><span data-term="today_page">1. Reading the Today page</span></h2>
             <ol>

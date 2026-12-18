@@ -1140,10 +1140,17 @@ function stopTimer_(reason, folder, s) {
              ', unread blocks ' + s.unread_blocks.length);
 }
 
-// Daily trigger (about 09:40 IST): weekdays only; starts the 5-minute timer and runs the first tick.
+// Daily trigger (about 09:40 IST): starts the 5-minute timer and runs the first tick. Weekends too (Jay, 18 Dec 2026:
+// Saturday's papers are read as well); Script Property READ_WEEKENDS = no turns weekend reading off. A weekend day
+// with no PDF stops at the cutoff like any day; the missing-paper e-mail stays weekdays only (reminderSkip_).
+function readWeekends_(value) { return String(value == null ? '' : value).trim().toLowerCase() !== 'no'; }
+
 function startDailyRead() {
   var day = istDay_();
-  if (day < 1 || day > 5) { Logger.log('weekend: no reading today'); return; }
+  if ((day < 1 || day > 5) && !readWeekends_(PropertiesService.getScriptProperties().getProperty('READ_WEEKENDS'))) {
+    Logger.log('weekend and READ_WEEKENDS = no: no reading today');
+    return;
+  }
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'readerTick') ScriptApp.deleteTrigger(t);
   });

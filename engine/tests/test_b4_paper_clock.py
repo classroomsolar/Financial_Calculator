@@ -115,7 +115,7 @@ def test_shadow_not_computed_while_costs_inputs_are_null(tmp_path):
     pub = run(tmp_path, "2026-12-18")["public"]
     sh = line(pub, "SHADOW " + N50)
     assert sh["status"] == "NOT_COMPUTED" and sh["return_since_start_pct"] is None
-    assert "expense_ratio_pct" in sh["reason"]
+    assert "exit_load_pct" in sh["reason"]        # MB-1b (G050): the TER is sourced, the exit loads are not yet
 
 
 def test_shadow_computed_when_inputs_are_filled(tmp_path):
@@ -528,7 +528,7 @@ def test_test2_computed_with_after_tax_value(tmp_path):
 def test_test2_not_computed_while_the_shadow_inputs_are_null(tmp_path):
     pub = _long_run(tmp_path, at_growth=0.02, costs=COSTS)
     t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]
-    assert t2["status"] == "NOT_COMPUTED" and "expense_ratio_pct" in t2["reason"]
+    assert t2["status"] == "NOT_COMPUTED" and "exit_load_pct" in t2["reason"]     # MB-1b: exit loads still null
 
 
 def test_test3_needs_a_reviewed_critical_bug_list(tmp_path):

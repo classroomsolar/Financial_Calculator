@@ -2470,6 +2470,125 @@ t("stt_fund_redemption", "STT on fund redemption", "planner", "learn-planner",
   formula="STT = redemption value x stt_equity_fund_redemption_rate")
 
 
+# ---------------- Website PR 1 (18 Dec 2026): RN-3 Algo Lab, MG-2 market context, G057 rolling 3 years, MG-1 guide ----------------
+for _k, _title, _plain, _defn, _ex, _f in [
+    ("turtle_50_20", "Turtle 50/20 (research)", "Buy a close above the highest high of the last 50 days; sell all below the 20-day low.",
+     "Research setting (algo.json research = true, D126): entry when the close is above the highest high of the previous 50 sessions, with no volume filter; a new 50-day-high close after an exit is a new signal (one position per symbol). Exit: the whole position at the next open after a close below the lowest low of the previous 20 sessions. The size uses that 20-day low on the signal day as the stop. Always Information only; its own paper sub-ledger; counted as trials in the deflated Sharpe (G164).",
+     "Illustration: 50-day high 880, close 885 -> BUY at the next open; later close 842 below the 20-day low 845 -> sell all.",
+     "entry when close > max(high, previous 50); exit when close < min(low, previous 20); sizing stop = min(low, previous 20) on the signal day"),
+    ("turtle_50_20_stop", "Turtle 50/20 with a 2 x ATR stop (research)", "The Turtle 50/20 rule with a hard stop 2 x ATR below the signal close.",
+     "Research setting (D126): the same entry and 20-day-low exit as Turtle 50/20, plus a hard stop = the higher of the 20-day low and close - 2 x ATR(14) on the signal day; the size uses that higher level. Always Information only; its own paper sub-ledger (G164).",
+     "Illustration: close 885, ATR 20 -> stop max(845, 845) = 845; with ATR 15 the stop is 855.",
+     "stop = max(min(low, previous 20), close - 2 x ATR(14)) on the signal day"),
+    ("donchian_55_half_1r", "Donchian 55 with half sold at 1R (research)", "The Donchian 55 breakout, but half is sold once the gain equals the first risk (1R).",
+     "Research setting (D126: not a core rule - the core model keeps 'no fixed take-profit'): entry as Donchian 55. 1R = entry - stop. After the first close at or above entry + 1R, half is sold at the next open; the rest exits on a stop that only moves up (the higher of the previous stop, the entry price and the highest close since entry - 2 x ATR(14)), on the 20-day-low exit or on the 2N stop (G165).",
+     "Illustration: entry 100, stop 90 (1R = 10); a close of 110 -> sell half at the next open, stop on the rest raised to at least 100.",
+     "1R = entry - stop; sell half when close >= entry + 1R; rest stop = max(previous stop, entry, highest close - 2 x ATR(14))")]:
+    t("algo_s_" + _k, _title, "algo", "learn-algo", _plain, _defn, _ex,
+      "A research setting Jay asked to see beside the standard rules; it never becomes actionable.", formula=_f)
+t("algo_research", "Research setting", "algo", "learn-algo",
+  "A strategy variant kept for research only. It is always Information only and never gives an actionable signal.",
+  "algo.json research = true (Jay, D126; G164, G165): the row is backtested, paper-traded in its own sub-ledger and counted as trials in the deflated Sharpe, but it is never ACTIVE, never actionable and never tracked in Open signals. The engine's validator refuses a research row that is ACTIVE.",
+  "Illustration: 'Turtle 50/20 (research)' shows its backtest and its paper book, with the Research tag and no actionable BUY.",
+  "Lets you see a rule you asked about without it ever turning into a live signal.",
+  formula="No formula - rule: research = true -> status INFORMATION_ONLY with RESEARCH_SETTING first in its reasons; never actionable")
+t("algo_subledger", "Paper sub-ledger (per strategy)", "algo", "learn-algo",
+  "A separate paper account for each BUY strategy, so you can see how each one does going forward.",
+  "RN-3 (G068): one paper book per BUY strategy (every status, research rows included) on a Rs 10 lakh notional, written by the evening run only (branch paper-ledger algo/subledgers.json). Each unblocked entry signal at the close becomes a paper order filled at the next open with the algo sizing; costs from engine/config/costs_tax.json; exits by the strategy's own rules; an entry without free cash is skipped (never borrowed). Model only, never your holdings; before tax. OK = advanced by the evening run; BROKEN = its record chain failed (shown, not advanced until repaired); NOT STARTED = no book yet.",
+  "Illustration: 'MA crossover 20/50 - OK since 2026-12-18, Rs 10,10,000 (+1.00%)'.",
+  "A backtest is the past; the sub-ledger shows each strategy on days that came after it was set up.",
+  formula="value = cash + open positions at the last close; return = value / notional - 1")
+t("algo_subledger_value", "Sub-ledger value and return", "algo", "learn-algo",
+  "What the strategy's paper book is worth now, and its return since it started (before tax).",
+  "value_inr = cash_inr + open_value_inr (checked by the engine's validator); return_pct = value / notional - 1, after trading costs and before tax. Cash interest, if any, is shown beside it.",
+  "Illustration: Rs 10,10,000 on Rs 10,00,000 -> +1.00%.",
+  "One number per strategy that you can compare with the others.",
+  formula="return % = (value_inr / notional_inr - 1) x 100")
+t("algo_subledger_trades", "Sub-ledger trades", "algo", "learn-algo",
+  "Open positions, orders waiting for the next open, and closed trades with how many won and lost.",
+  "open_positions, pending_orders (filled at the next open), closed_trades = wins + losses (a loss is a trade whose net result after costs is zero or below), and skipped_no_cash = entries skipped because the book had no free cash.",
+  "Illustration: 4 open, 1 pending; 10 closed (4 won, 6 lost).",
+  "Shows how busy the strategy is and how often it wins.",
+  formula="closed_trades = wins + losses; a loss = net after costs <= 0")
+t("algo_losing_streak", "Losing streak", "algo", "learn-algo",
+  "How many paper trades in a row the strategy has lost, next to what its backtest called normal and worst.",
+  "current_losing_streak = losing trades in a row in the sub-ledger, in exit order. Normal = the backtest's 95th-percentile longest losing run (over seeded random orders of the same trades); worst = the backtest's longest losing run. AMBER above normal, RED above worst. Watch only: it never changes the strategy's status (G153, Jay S10).",
+  "Illustration: 'losing streak 8 (normal <= 7, worst 9)' -> AMBER.",
+  "A long run of losses can be bad luck or a sign the rule stopped working; this tells you which is more likely.",
+  formula="AMBER when streak > p95 losing streak; RED when streak > max losing streak; else OK")
+t("algo_streak_alarm", "Losing-streak alarm", "algo", "learn-algo",
+  "A watch note when a strategy's paper losing streak is longer than its backtest says is normal.",
+  "latest.json algo.streak_alarms: one row per sub-ledger whose streak level is AMBER (above the backtest's p95 run) or RED (above its longest run). It is a WATCH only: the strategy's status does not change; you decide (G153).",
+  "Illustration: 'RSI(2) pullback: 8 losing paper trades in a row, above the normal 7' - amber.",
+  "Tells you early when a strategy behaves worse than its history.",
+  formula="No formula - rule: an alarm for every sub-ledger at AMBER or RED, at the same level; watch only")
+t("algo_scale_out_compare", "Whole exit vs half at 1R", "algo", "learn-algo",
+  "The same strategy backtested two ways: selling everything on its own exit, or selling half once the gain equals the first risk.",
+  "scale_out_compare (G165, Jay S14; research only, D126): whole_exit = the strategy's own rules; half_at_1r = sell the fraction at the next open after the first close at or above entry + 1 x (entry - stop), then trail the rest on a stop that only moves up. Both on the next-open fill, after costs; CAGR and drawdown after tax. It never changes the strategy's status.",
+  "Illustration: profit factor 1.30 whole exit vs 1.22 half at 1R; 41 of 100 trades sold the half.",
+  "Shows whether taking half off early would have helped, on our own data.",
+  formula="1R = entry - stop; half sold when close >= entry + at_r x 1R; rest stop = max(previous stop, entry, highest close - mult x ATR(14))")
+t("algo_scale_out_note", "Scale-out note", "algo", "learn-algo",
+  "On a tracked signal of a strategy with a half-at-1R rule: the note to sell part at about the next open and raise the stop.",
+  "scale_out_note on an open signal (G165): after the first close at or above 1R, the ticket text says which fraction to sell at about the next open and where to raise the GTT stop. The signal stays VALID. The tool never changes or places an order (AD8): you do it yourself.",
+  "Illustration: 'sell half at about the next open, then raise the GTT stop to 101.50'.",
+  "If you follow such a strategy, you know when its rule would take half off.",
+  formula="No formula - rule: shown only after the 1R close of a strategy with a scale_out block; the signal stays VALID")
+t("market_context", "Market context (display only)", "experts", "learn-experts",
+  "Numbers that describe the market as a whole - valuation and mood. They are never a buy or sell rule.",
+  "latest.json market_context (MG-2, G114; D82 #12 (b)): from the NSE official MCP endpoint, at most 2 calls a run - the Nifty 50 P/E, P/B and dividend yield (tool get_index_valuation) and the market mood (tool get_market_mood). Each part has its own as-of date; a part of another day than the list's signal close says so; a failed part says 'not available' with the reason. Never a rank input.",
+  "Illustration: 'Nifty 50 valuation as of 2026-12-04' beside a list whose signals use the close of 2026-12-04.",
+  "Context helps you read the day; it must never quietly change a decision.",
+  formula="No formula - rule: display only; each part keeps its tool name and its own date; MISSING with the reason")
+t("index_pe", "Nifty 50 P/E", "experts", "learn-experts",
+  "The index price divided by the earnings of its companies, as NSE publishes it. Higher means the market pays more for each rupee of profit.",
+  "Nifty 50 price-to-earnings from NSE's get_index_valuation tool. 'Lower on X% of days' = the share of trading days in the tool's own look-back window (shown as from - to, about 2 years; not a long-term average) on which the P/E was lower than today. Min and max carry the day they happened.",
+  "Illustration: P/E 20.90 - lower on 37.3% of days in the window; median 21.38.",
+  "Tells you whether the market is cheap or dear against its own recent past.",
+  formula="P/E = index market value / index earnings (NSE); percentile = share of window days with a lower P/E")
+t("index_pb", "Nifty 50 P/B", "experts", "learn-experts",
+  "The index price divided by the book value (net worth) of its companies, as NSE publishes it.",
+  "Nifty 50 price-to-book from NSE's get_index_valuation tool, with min, max, median and the share of window days it was lower, like the P/E.",
+  "Illustration: P/B 3.15 - lower on 23.7% of days in the window.",
+  "A second view of how dear the market is, less moved by one bad year of profits.",
+  formula="P/B = index market value / index book value (NSE)")
+t("index_div_yield", "Nifty 50 dividend yield", "experts", "learn-experts",
+  "Dividends of the index companies as a percent of the index price, as NSE publishes it.",
+  "Nifty 50 dividend yield from NSE's get_index_valuation tool, with min, max, median and the share of window days it was lower. A higher yield usually goes with a cheaper market.",
+  "Illustration: dividend yield 1.33% - lower on 64.9% of days in the window.",
+  "Another cheap-or-dear reading, from cash the companies pay out.",
+  formula="dividend yield % = index dividends over a year / index market value x 100 (NSE)")
+t("india_vix", "India VIX", "experts", "learn-experts",
+  "NSE's fear gauge: how big the market expects the Nifty 50's moves to be over the next month.",
+  "India VIX level and its day change from NSE's get_market_mood tool, its direction against 1 week and 1 month ago (with the base level and date), and the share of days in its one-year range on which it was lower. It describes the day; it is not a forecast and never a rule.",
+  "Illustration: VIX 14.16 (-2.85% on the day); 1 week falling; lower on 50.8% of days in its range 9.15 to 27.89.",
+  "A calm or a nervous market changes how you read a fall in your holdings.",
+  formula="change % = (today's level / base level - 1) x 100; percentile = share of range days with a lower level")
+t("market_breadth", "Market breadth", "experts", "learn-experts",
+  "How many stocks (or indices) rose and how many fell on the day.",
+  "From NSE's get_market_mood tool: up, down and unchanged counts for stocks and for equity indices, the share that rose, and the tool's fixed reading: broad advance, mixed or broad decline.",
+  "Illustration: stocks 1,420 up, 1,541 down - mixed.",
+  "A rise led by a few big stocks reads differently from a rise of most stocks.",
+  formula="up % = up / (up + down + unchanged) x 100; reading by the tool's fixed rule")
+t("benchmark_day_change", "Benchmarks on the day", "experts", "learn-experts",
+  "The close and day change of the main NSE indices.",
+  "From NSE's get_market_mood tool: Nifty 50, Nifty Next 50, Nifty 500, Midcap 100 and Smallcap 100 - close and percent change on the tool's date.",
+  "Illustration: Nifty 50 25,660.25 (-0.03%); Smallcap 100 (+0.92%).",
+  "Shows whether large, mid or small companies led the day.",
+  formula="change % = (close / previous close - 1) x 100 (NSE)")
+t("rolling_3y_gap", "Rolling 3-year gap vs the NIFTY 50 TRI", "performance", "learn-performance",
+  "For every 3-year stretch of the backtest, how much faster or slower the model grew than the NIFTY 50 with dividends. The worst and the middle stretch are shown.",
+  "G057 (MB-1): for every month-end start with a month-end exactly 36 months later on both curves, the model's yearly growth (after costs and tax) minus the NIFTY 50 TRI's yearly growth, in percentage points a year. Worst = the lowest such gap, with its window; median = the middle one; windows = how many were counted. MISSING while the backtest is shorter than 3 years. Research on past data, not a promise.",
+  "Illustration: worst -3.12 points a year (2022-01-31 to 2025-01-31), median +1.50 over 12 windows.",
+  "A whole-window average can hide a 3-year stretch in which the model trailed the index badly.",
+  formula="gap = 100 x ((model end / model start)^(1/3) - (TRI end / TRI start)^(1/3)), per 36-month window")
+t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
+  "A short routine for using the site on a market day, from opening Today to placing an order yourself.",
+  "MG-1 part 1: open Today; read the list and which close its signals use; check the live price; place any order yourself in your broker app; read the banners. The site never places an order (AD8).",
+  "Illustration: at 10:45 IST you open Today, see 'signals use the close of 17 Dec', check the live price in your broker app, and decide.",
+  "The same few steps every morning keep you from acting on an old price or a banner you missed.",
+  formula="No formula - rule: open Today -> read the list and its close date -> check the live price -> order yourself -> read the banners")
+
 # ---------------- G075 (D29; SW-3 tail, 17 Dec 2026): formula is required on every term ----------------
 # A real formula where one exists (it must match the code or rule it describes), else exactly
 # "No formula - rule: <the rule in words>" - never blank. These fill the terms written above without one; a term
