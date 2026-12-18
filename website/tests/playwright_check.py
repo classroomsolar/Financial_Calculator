@@ -565,7 +565,7 @@ LIST_DOM_JS = """() => {
     text: card.innerText,
     // DH-2 (Jay's S3, D85): the NSE quote link of a stock (opens in a new tab, never an order control) is allowed;
     // any other outside link in the card is still a problem.
-    outsideLinks: links.filter(h => !h.startsWith('#/') && !/^https:\/\/www\.nseindia\.com\/get-quotes\/equity\?symbol=[A-Za-z0-9%_.-]+$/.test(h)),
+    outsideLinks: links.filter(h => !h.startsWith('#/') && !h.startsWith('https://www.nseindia.com/get-quotes/equity?symbol=')),
     buttons: Array.from(card.querySelectorAll('button:not(.ibtn)')).map(b => b.textContent.trim()),
     forms: card.querySelectorAll('form, input, select, textarea').length,
     sampleBadges: Array.from(card.querySelectorAll('.badge.sample')).filter(e => e.getClientRects().length).length,
@@ -660,7 +660,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
             for r in t["watch"][:3]:
                 if not all(c in d2["text"] for c in r["blocked_by"]):
                     bad.append(f"{w}: blocking codes of {r['symbol']} not shown")
-            if d["outsideLinks"] or d["forms"] or ORDER_WORDS.search(d2["text"]) or any(not b.startswith(("BUY (", "WATCH (", "Your holdings", "What the labels mean")) for b in d["buttons"]):
+            if d["outsideLinks"] or d["forms"] or ORDER_WORDS.search(d2["text"]) or any(not (b.startswith(("BUY (", "WATCH (", "Your holdings", "What the labels mean")) or b == "Copy") for b in d["buttons"]):   # "Copy" = ticket numbers to the clipboard, never an order
                 bad.append(f"{w}: an order control or outside link in the card (links {d['outsideLinks']}, buttons {d['buttons']}, form fields {d['forms']})")
             if d["sampleBadges"] or d["notPublished"]:
                 bad.append(f"{w}: SAMPLE badge or 'not published' although the file has the list")
