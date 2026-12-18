@@ -1,5 +1,18 @@
 {
-  "_note": "placeholder",
+  "_note": "NR-1 web articles (G015, G130, ST9-1, ST9-3; D51, D93: an optional last-resort backup). One entry per news site. An article body is read only when terms.verdict is ALLOWS (read and dated by Claude, re-read every 6 months) AND robots.txt allows the path for our user agent; FORBIDS or NOT_VERIFIED = TERMS_BLOCKED and nothing of the site is fetched. A site may only be ALLOWS with its paywall_markers recorded (else read as NOT_VERIFIED). body_allowed and scheduled are derived by engine/news/web_articles.py load_sources(), never written here. 18 Dec 2026: no site ALLOWS, so the job is unscheduled (ST9-3) and titles keep coming from the D32 headline feeds.",
+  "schema_version": "web-sources-1.0",
+  "asof": "2026-12-18",
+  "terms_reread_months": 6,
+  "robots_probe": {
+    "workflow": "probe_sources.yml (workflow_dispatch on feat/nr1-web-articles)",
+    "runs": [
+      "50186928329",
+      "50199162200"
+    ],
+    "report": "branch probe-results, probe_report.txt lines ROBOTS_<SITE>",
+    "note": "Run 50199162200 (18 Dec 2026, 06:43 IST) checked a real article path from each direct RSS feed: robotparser ALLOW for our user agent on ET, Mint, CNBC-TV18, BusinessLine and FT; BS and FE robots.txt answer HTTP 403 to the runner. robots.txt allowing a path is not consent (BS terms 1.1(4)); the terms verdict decides first."
+  },
+  "user_agent_from": "engine/config/news_feeds.json user_agent",
   "sites": [
     {
       "id": "et",
@@ -13,7 +26,20 @@
       "robots_url": "https://economictimes.indiatimes.com/robots.txt",
       "sample_path": "/markets/stocks/news/sample/articleshow/1.cms",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://economictimes.indiatimes.com/termsofuse.cms",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 203 Disallow lines; named groups only for ad/news/Meta bots"
       }
     },
     {
@@ -27,7 +53,21 @@
       "robots_url": "https://www.livemint.com/robots.txt",
       "sample_path": "/market/stock-market-news/sample-11700000000000.html",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.livemint.com/termsofuse",
+        "read_on": "2026-12-13",
+        "rechecked_on": "2026-12-18",
+        "read_by": "Claude",
+        "copy": "HT Digital terms version 20260811_rev01 via the tracker toolongdidnotread.it (hindustantimes.com/termsofuse and livemint.com/termsofuse not reachable by Claude's fetcher). 18 Dec 2026: the tracker still lists rev01 as newest (last verified 16 Dec 2026); its scope names LiveMint and 'RSS feeds'; clause text not shown on the page that day.",
+        "verdict": "FORBIDS",
+        "clause": "Clauses 7A / 7B (rev01): no robots, crawlers or scrapers except public search engines.",
+        "feeds_clause": "RSS feeds are in the terms' scope; separate feed terms may apply and access can be revoked (7B). Feed use itself not explicitly forbidden - open question for the lead (D32 feeds kept).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 71 Disallow lines; groups include Google-Extended, meta-externalagent"
       }
     },
     {
@@ -41,7 +81,20 @@
       "robots_url": "https://www.cnbctv18.com/robots.txt",
       "sample_path": "/market/stocks/sample-19000000.htm",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.cnbctv18.com/terms-and-conditions/",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 94 Disallow lines; blocks AI and scraper bots by name (ClaudeBot, GPTBot, CCBot, Scrapy ...)"
       }
     },
     {
@@ -54,7 +107,20 @@
       "robots_url": "https://www.thehindubusinessline.com/robots.txt",
       "sample_path": "/markets/stock-markets/sample/article60000000.ece",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.thehindubusinessline.com/termsofuse/",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 61 Disallow lines; blocks AI bots by name (anthropic-ai, ClaudeBot, GPTBot ...)"
       }
     },
     {
@@ -67,7 +133,20 @@
       "robots_url": "https://www.ft.com/robots.txt",
       "sample_path": "/content/00000000-0000-0000-0000-000000000000",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://help.ft.com/legal-privacy/terms-and-conditions/",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 200, 34 Disallow lines; blocks AI bots by name"
       }
     },
     {
@@ -80,7 +159,20 @@
       "robots_url": "https://www.business-standard.com/robots.txt",
       "sample_path": "/markets/news/sample-126121800001_1.html",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.business-standard.com/terms-conditions",
+        "read_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "copy": "WebFetch stored copy of 23 Oct 2026 (page last modified 5 Oct 2026; terms published 1 Jun 2016)",
+        "verdict": "FORBIDS",
+        "clause": "Prohibited Use 1.1(2): no robots, spiders, scripts or other automated tools to data-mine, scrape or collect content without prior written consent; 1.1(4): robots.txt is not written consent; 1.1(5): no caching or archiving (public search engines excepted).",
+        "feeds_clause": "No RSS-specific clause; the footer links an RSS listing. Direct RSS answers HTTP 403 to runners; titles come via Google News (D32).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 403 to the runner (robots.txt not readable)"
       }
     },
     {
@@ -93,7 +185,20 @@
       "robots_url": "https://www.financialexpress.com/robots.txt",
       "sample_path": "/market/sample/3600000/",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.financialexpress.com/terms-and-conditions/",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "HTTP 403 to the runner (robots.txt not readable)"
       }
     },
     {
@@ -106,7 +211,37 @@
       "robots_url": "https://www.moneycontrol.com/robots.txt",
       "sample_path": "/news/business/markets/sample-13000000.html",
       "terms": {
-        "verdict": "NOT_VERIFIED"
+        "url": "https://www.moneycontrol.com/terms-conditions",
+        "read_on": null,
+        "tried_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "verdict": "NOT_VERIFIED",
+        "clause": null,
+        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
+        "description_use": false
+      },
+      "paywall_markers": [],
+      "robots": {
+        "probe_run": "50199162200",
+        "date": "2026-12-18",
+        "result": "Inconsistent: run 50186928329 HTTP 200, 1,728 bytes, 41 Disallow lines (blocks GPTBot, CCBot, Google-Extended ...); run 50199162200 HTTP 200, 3,951 bytes, 0 Disallow lines and no Sitemap lines (probably not the robots file) - re-probe before any use"
+      }
+    }
+  ],
+  "feed_hosts": [
+    {
+      "id": "gnews",
+      "host": "news.google.com",
+      "robots_url": "https://news.google.com/robots.txt",
+      "sample_path": "/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+      "terms": {
+        "url": "https://policies.google.com/terms",
+        "read_on": "2026-12-18",
+        "read_by": "Claude (NR-1 builder)",
+        "effective": "2026-07-30",
+        "verdict": "NOT_VERIFIED",
+        "clause": "Google Terms of Service: no automated access to content 'in violation of the machine-readable instructions' (robots.txt).",
+        "note": "Whether robots.txt allows /rss/search for our user agent is read by the runner probe (ROBOTS_GNEWS); Claude's fetcher was refused by that robots.txt."
       }
     }
   ]

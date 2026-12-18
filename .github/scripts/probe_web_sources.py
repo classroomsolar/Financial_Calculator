@@ -48,7 +48,8 @@ def first_link(feed_url: str) -> str | None:
 
 
 def robots() -> None:
-    sites = json.loads((ROOT / "engine/config/web_sources.json").read_text(encoding="utf-8"))["sites"]
+    cfg = json.loads((ROOT / "engine/config/web_sources.json").read_text(encoding="utf-8"))
+    sites = cfg["sites"] + cfg.get("feed_hosts", [])
     feeds = {f["id"]: f for f in json.loads((ROOT / "engine/config/news_feeds.json").read_text(encoding="utf-8"))["feeds"]}
     for s in sites:
         sid, rurl = s["id"], s["robots_url"]
