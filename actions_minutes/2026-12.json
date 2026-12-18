@@ -3500,6 +3500,30 @@
   "50223685186": {
    "milli_usd": 0,
    "minutes": 0
+  },
+  "50223685188": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50228837303": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50228898830": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50231707294": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50231750579": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "50231750915": {
+   "milli_usd": 0,
+   "minutes": 0
   }
  },
  "schema": "actions_minutes 1"
