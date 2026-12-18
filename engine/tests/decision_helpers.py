@@ -9,7 +9,7 @@ if str(ENGINE) not in sys.path:
 
 import json  # noqa: E402
 
-import build_latest as bl  # noqa: E402
+import loaders as bl  # noqa: E402  (OH-3: load_model moved from build_latest)
 import costs_tax  # noqa: E402
 from decision import synthetic  # noqa: E402
 from sources.nse_mcp import IST  # noqa: E402

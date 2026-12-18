@@ -16,7 +16,7 @@ sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from decision_helpers import COSTS, HOLIDAYS, IST, NOW, env, run  # noqa: E402
 
-import build_latest as bl  # noqa: E402
+import loaders as bl  # noqa: E402  (OH-3: the texts moved from build_latest)
 import costs_tax  # noqa: E402
 import validate_latest_json as vlj  # noqa: E402
 from decision import calendar as cal  # noqa: E402
@@ -171,7 +171,7 @@ def test_validator_refuses_an_expired_rate_that_looks_current(tmp_path):
 # ---------------------------------------------------------------- CODE-18: hygiene
 def test_published_texts_no_longer_name_the_retired_digest():
     assert "07:45" not in bl.BLOCKED_FROM_CI and "09:30 reader task's filings step" in bl.BLOCKED_FROM_CI
-    for rel in ("build_latest.py", "decision/redfeed.py", "news/filings_mode.py", "redflags/filings.py", "redflags/rules.py"):
+    for rel in ("loaders.py", "decision/redfeed.py", "news/filings_mode.py", "redflags/filings.py", "redflags/rules.py"):
         src = (ENGINE / rel).read_text(encoding="utf-8")
         for old in ("07:45 digest", "the 07:30 run", "Claude 10:30 digest", "via the 10:30 digest"):
             assert old not in src, (rel, old)

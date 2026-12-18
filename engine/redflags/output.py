@@ -1,4 +1,4 @@
-"""red_flags.json writer. The file loads through build_latest.load_red_flags UNCHANGED:
+"""red_flags.json writer. The file loads through loaders.load_red_flags UNCHANGED:
 
   generated_at_ist  tz-aware ISO time
   items[]           one per (symbol, event type): symbol, type (scoring.ADVERSE_EVENT_TYPES -> veto),

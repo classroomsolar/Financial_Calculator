@@ -102,7 +102,7 @@ def market_hours_now(now: dt.datetime, holidays=None) -> str | None:
     t = now.astimezone(IST)
     if holidays is None:
         try:
-            from build_latest import load_holidays
+            from decision.calendar import load_holidays
             holidays = set((load_holidays().get("dates") or {}).keys())
         except Exception:  # noqa: BLE001 - no list: weekdays count as sessions (the safe side: skip)
             holidays = set()
@@ -354,7 +354,7 @@ def _holiday_set(holidays=None) -> set:
     count as sessions, the same safe side as market_hours_now)."""
     if holidays is None:
         try:
-            from build_latest import load_holidays
+            from decision.calendar import load_holidays
             holidays = (load_holidays().get("dates") or {}).keys()
         except Exception:  # noqa: BLE001
             holidays = ()
@@ -542,7 +542,7 @@ def expected_session_info(now: dt.datetime, manifest=None, head_subject: str = "
     session."""
     from sources.nse_mcp import expected_session as nse_expected
     if holidays is None:
-        from build_latest import load_holidays
+        from decision.calendar import load_holidays
         holidays = load_holidays()
     model = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
     dates = set(holidays.get("dates") or {})
