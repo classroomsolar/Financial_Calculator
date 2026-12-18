@@ -92,6 +92,21 @@ def long_name(key: str) -> str:
 # (map_name lists the nearest names when it does not, so the run log says what to use).
 PROBE_ONLY_SERIES = {
     "nifty500_multifactor_mqvlv50_tri": ("NIFTY500 MULTIFACTOR MQVLV 50", "tri", "2021-12-01"),
+    # MB-1b (G079, PROJECT_MASTER 6.11 / plan v3 6D.5): the factor TRIs shown beside the model, research only
+    "nifty100_lowvol30_tri": ("NIFTY100 LOW VOLATILITY 30", "tri", "2021-12-01"),
+    "nifty_lowvol50_tri": ("NIFTY LOW VOLATILITY 50", "tri", "2021-12-01"),
+    "nifty500_multicap_mq50_tri": ("NIFTY500 MULTICAP MOMENTUM QUALITY 50", "tri", "2021-12-01"),
+    "nifty500_momentum50_tri": ("NIFTY500 MOMENTUM 50", "tri", "2021-12-01"),
+}
+# MB-1b: other spellings tried, in order, when the name above is not in IndexMapping.json (the site's own map; each is
+# matched exactly as map_name does, never by a guess on parts of words); the manifest keeps the name above as
+# index_name and the request names the site's map gave in request_names
+NAME_ALIASES = {
+    "nifty100_lowvol30_tri": ("NIFTY100 LOW VOL 30", "NIFTY 100 LOW VOLATILITY 30 INDEX"),
+    "nifty_lowvol50_tri": ("NIFTY LOW VOL 50", "NIFTY LOW VOLATILITY 50 INDEX"),
+    "nifty500_multicap_mq50_tri": ("NIFTY500 MULTICAP MQ 50", "NIFTY MULTICAP MOMENTUM QUALITY 50",
+                                   "NIFTY500 MULTICAP MOMENTUM QUALITY 50 INDEX"),
+    "nifty500_momentum50_tri": ("NIFTY500 MOM 50", "NIFTY500 MOMENTUM 50 INDEX"),
 }
 
 
@@ -304,6 +319,19 @@ def map_name(mapping: list[dict], display: str) -> dict:
     raise BenchmarkError(f"{display!r} not found in IndexMapping.json ({len(mapping)} entries); nearest: {near}")
 
 
+def resolve_names(mapping: list[dict], key: str, display: str) -> dict:
+    """MB-1b: map_name for the series' own name, then each NAME_ALIASES spelling in turn; the first exact match wins.
+    None matches -> BenchmarkError listing every spelling tried and the nearest entries of the first try."""
+    tried, first_err = [], None
+    for name in (display, *NAME_ALIASES.get(key, ())):
+        try:
+            return map_name(mapping, name)
+        except BenchmarkError as e:
+            tried.append(name)
+            first_err = first_err or e
+    raise BenchmarkError(f"{key}: none of {tried} is in IndexMapping.json. {first_err}")
+
+
 # ---------------------------------------------------------------- request / reply
 def ni_date(d: dt.date) -> str:
     """niftyindices date style in its forms and replies: 01-Dec-2021."""
@@ -395,9 +423,10 @@ def _key(row: dict, *cands) -> str | None:
     return None
 
 
-def normalise(rows: list[dict], kind: str, index_name: str) -> tuple[list[dict], dict]:
+def normalise(rows: list[dict], kind: str, index_name: str, also=()) -> tuple[list[dict], dict]:
     """Reply rows -> sorted bars with the CSV columns; also returns the key mapping used (for the manifest).
-    A row of another index (some replies carry 'Index Name') is refused, never mixed in."""
+    A row of another index (some replies carry 'Index Name') is refused, never mixed in. `also` (MB-1b): the other
+    names the site's own IndexMapping.json gave for the SAME request (long name, trading name), accepted too."""
     if not rows:
         return [], {}
     r0 = rows[0]
@@ -415,11 +444,12 @@ def normalise(rows: list[dict], kind: str, index_name: str) -> tuple[list[dict],
                             "TotalReturnIndex", "TOTAL_RETURN_INDEX", "Total Return Index", "TRI_INDEX_VAL")}
         if keys["tri"] is None:
             raise BenchmarkError(f"no total-return column in {sorted(r0)}")
+    ok_names = {re.sub(r"\s+", "", str(n).upper()) for n in (index_name, *also) if n}
     out = []
     for r in rows:
         for nk in nks:
             v = str(r.get(nk) or "").strip()
-            if v and re.sub(r"\s+", "", v.upper()) != re.sub(r"\s+", "", index_name.upper()):
+            if v and re.sub(r"\s+", "", v.upper()) not in ok_names:
                 raise BenchmarkError(f"row of another index: {v!r} (asked {index_name!r})")
         b = {"date": parse_date(r[dk])}
         for col, k in keys.items():
@@ -470,7 +500,9 @@ def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float =
                     "Content-Type": "application/json; charset=utf-8", "Accept": "application/json, text/javascript, */*",
                     "Referer": PAGE}, note=f"{key} {a}..{b}")
                 rows = reply_rows(data)
-                got, mapping = normalise(rows, kind, index_name)
+                got, mapping = normalise(rows, kind, index_name,
+                                         also=[names.get(k) for k in ("name", "indexName", "Index_long_name",
+                                                                      "Trading_Index_Name")])
             except (net.HttpError, BenchmarkError) as e:
                 errors.append(f"{url} {a}..{b}: {str(e)[:200]}")
                 ok = False
@@ -683,7 +715,7 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
         start = long_from or fixed_start
         urls = discovery.get("picked", {}).get(kind, [])
         try:
-            names = map_name(mapping, name) if mapping else None
+            names = resolve_names(mapping, key, name) if mapping else None
             r = fetch_series(http, urls, key, today, sleep=sleep, names=names, start=start)
         except BenchmarkError as e:
             man["failures"][key] = str(e)[:1500] + (" (optional series: not required)" if key in OPTIONAL_SERIES else "")
