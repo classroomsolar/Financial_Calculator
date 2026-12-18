@@ -1,0 +1,31 @@
+daily-run success | mode morning | event workflow_dispatch | commit 64112d6bcd816258d893c0f6ee6e49b6e4e34d16 | run 50223328690 | 2026-12-18T04:18:30Z
+--- pytest
+todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:ffgfdiamjhek
+sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, live_prices=disabled
+PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+--- news feeds
+news feeds ok: 12 ok, 0 empty, 0 failed of 12; 432 headlines (514 before de-duplication), 30 with an NSE symbol, 0 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-18/news_feeds_2026-12-18.json
+window 2026-12-17T15:30:00+05:30 .. 2026-12-18T09:47:11+05:30
+  et_markets: ok (21 in window of 50)
+--- NSE filings runner (RU-2)
+filings-runner: morning -> 2026-12-18 (mode proof, window from 2026-12-17T15:30+05:30)
+filings-runner: feeds Announcements=ok, Financial Results=stale_source, Corporate Actions=ok, Board Meetings=quiet, Reason For Encumbrance=undated, Insider Trading=quiet
+filings-runner: 281 item(s) in the window, 0 red-flag fact(s) built, 0 unresolved, 0 rejected; file 0 item(s) (0 new), status OK
+filings-runner: pushed to filings-facts
+--- run_daily
+live prices PARTIAL: 3 of 500 symbols without a usable live price: their tickets say price not checked
+live-price guard NOT_APPLICABLE: no BUY row to check
+red-flag archive: wrote 3 file(s) (2026-12-14/official_2026-12-14.json, 2026-12-18/official_2026-12-18.json, 2026-12-18/run_2026-12-18_morning.json)
+paper ledger: 40 event(s), head 6339-507b-f077-605a-af21-1f01-faca-47a6-30bc-7280-88cf-5437-da02-e1f7-6991-a9ca, anchor checked
+price_history.json written: /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/price_history.json (500 symbols x 260 sessions)
+mode morning
+NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (14 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
+data_asof 2026-12-17 (expected session 2026-12-17), regime RISK_ON, paused False, no_new_buys none
+watchlist AVOID 448, BUY 19, HOLD 21, INSUFFICIENT_DATA 12 | ranked 438 | MF NAVs 14 | news 444
+actions none | red flags 13 | newspapers FE=FAILED ET=PARTIAL Mint=PARTIAL BS=PARTIAL
+actions valid MARKET_HOURS: session 2026-12-18 (planned 2026-12-18; signal close 2026-12-17; finished 2026-12-18T09:47:44+05:30); paper orders fill at none
+todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=MISSING ET=PARTIAL Mint=PARTIAL BS=PARTIAL NSE_FILINGS=READ OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:aecmlnfpbolp
+sources market_data_store=ok, universe_list=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=ok, red_flags_archive=ok, filings_link=ok, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, mf_review=stale, case_against_stats=ok, case_against_events=ok, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, live_prices=stale
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 14 MF NAVs, 444 news clusters, regime RISK_ON, schema 2.1: 0 actions, 13 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+run_daily exit=0
+PASS website/data/latest.json: 500 watchlist, 14 MF NAVs, 444 news clusters, regime RISK_ON, schema 2.1: 0 actions, 13 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
