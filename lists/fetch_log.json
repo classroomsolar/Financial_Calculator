@@ -1,0 +1,148 @@
+{
+ "retrieved_at_ist": "2026-12-19T02:26:53+05:30",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "lists": {
+  "nifty500": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
+   "file": "ind_nifty500list.csv",
+   "http": 200,
+   "bytes": 32711,
+   "sha256": "f010a10a22caf7cf7fbf7c61fa75a50976b568e0f5cea1bb485744aa1d818c23",
+   "rows": 500,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv",
+   "file": "ind_niftybanklist.csv",
+   "http": 200,
+   "bytes": 916,
+   "sha256": "eac5d4d5a1d9cfdbfceca604b274bcc999a1f1f36405263569cc2466ef55c64f",
+   "rows": 14,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_private_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty_privatebanklist.csv",
+   "file": "ind_nifty_privatebanklist.csv",
+   "http": 200,
+   "bytes": 669,
+   "sha256": "082756a2101687020380fd7718a7c59afa9a76b5f753c7b6ff7320da1a083eb6",
+   "rows": 10,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_psu_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypsubanklist.csv",
+   "file": "ind_niftypsubanklist.csv",
+   "http": 200,
+   "bytes": 760,
+   "sha256": "2358aa7e864324e4798d3176fecddf2dd5f6829420a1c9c98e082fb59c4944c8",
+   "rows": 12,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_nbfc": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyNBFC_list.csv",
+   "file": "ind_niftyNBFC_list.csv",
+   "http": 200,
+   "bytes": 1512,
+   "sha256": "1f3a6a3912a1363807fea57634416720a61329da710f2d4a5a626b57e37a4a59",
+   "rows": 21,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_housing_finance": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv",
+   "file": "ind_niftyHousingFinance_list.csv",
+   "http": 200,
+   "bytes": 774,
+   "sha256": "a91469a320d6a9152c6446e30398bd8fecd8679153b7a29c8fa516ac8672b2a9",
+   "rows": 10,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_insurance": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv",
+   "file": "ind_niftyInsurance_list.csv",
+   "http": 200,
+   "bytes": 919,
+   "sha256": "9f305a13548db8fbd1469ed337a6b724048edd1f81b218fe19b0f9e1bf30c936",
+   "rows": 11,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_capital_markets": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalMarkets_list.csv",
+   "file": "ind_niftyCapitalMarkets_list.csv",
+   "http": 200,
+   "bytes": 1289,
+   "sha256": "0c3ff0f1c0404be7074afcf11db17489aad7683f3cdf7895d295cb53f7ff6d62",
+   "rows": 17,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_fin_services_ex_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
+   "file": "ind_niftyfinancialservicesexbank_list.csv",
+   "http": 200,
+   "bytes": 2166,
+   "sha256": "e73f93c32c412f38d28375d41bb95029e530c69b6b5d692820efc9bbd7b177a6",
+   "rows": 30,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_cement": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_NiftyCement_list.csv",
+   "file": "ind_NiftyCement_list.csv",
+   "http": 200,
+   "bytes": 860,
+   "sha256": "316acb534d400d00439fb04663dafdf4f0937c6fbc1e9dd7fdb95a60506ca981",
+   "rows": 12,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_hospitals": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHospitals_list.csv",
+   "file": "ind_niftyHospitals_list.csv",
+   "http": 200,
+   "bytes": 761,
+   "sha256": "d25210fe9a0120e50824654056dea1a658f650a8325e729e36f9863ddc9e04a2",
+   "rows": 11,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_pharma": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypharmalist.csv",
+   "file": "ind_niftypharmalist.csv",
+   "http": 200,
+   "bytes": 1198,
+   "sha256": "9013c84ddc85388dae3554d0e0cef4c56114e622d72ca2b0fdb3e544137a9f89",
+   "rows": 20,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_retail": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv",
+   "file": "ind_niftyRetail_list.csv",
+   "http": 200,
+   "bytes": 1566,
+   "sha256": "d4a27a5683be9dff9f904469a5f78dff391e2aa0d2c9a9b7da0bc666dc230bf4",
+   "rows": 24,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_total_market": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv",
+   "file": "ind_niftytotalmarket_list.csv",
+   "http": 200,
+   "bytes": 49134,
+   "sha256": "285cb48ff48e33d02a3b7eeb158a39dbe08dfd1a2bd599b44d4570f8b2952f62",
+   "rows": 751,
+   "problems": [
+    "line 196: ISIN 'DUM510W01014' is not a 12-character Indian ISIN"
+   ],
+   "status": "failed"
+  }
+ }
+}

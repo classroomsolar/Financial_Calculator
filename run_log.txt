@@ -1,0 +1,76 @@
+market-data run 50386696955 | event schedule | ref refs/heads/main | publish true | sha 949ff46357834589b106299475c4990559f6513e | 2026-12-18T20:57:55Z
+exit codes: run 0 | verify 4 | liquidity 0 | classify 0 | quality lists 0 (NOT_DUE) carry 0 | symbol master 0
+--- lists
+nifty500: ok 500 rows 
+nifty_bank: ok 14 rows 
+nifty_private_bank: ok 10 rows 
+nifty_psu_bank: ok 12 rows 
+nifty_nbfc: ok 21 rows 
+nifty_housing_finance: ok 10 rows 
+nifty_insurance: ok 11 rows 
+nifty_capital_markets: ok 17 rows 
+nifty_fin_services_ex_bank: ok 30 rows 
+nifty_cement: ok 12 rows 
+nifty_hospitals: ok 11 rows 
+nifty_pharma: ok 20 rows 
+nifty_retail: ok 24 rows 
+nifty_total_market: failed 751 rows  | line 196: ISIN 'DUM510W01014' is not a 12-character Indian ISIN
+--- universe status
+UNIVERSE ok: the fresh niftyindices list has the same symbols as the committed universe file
+--- quality lists refresh
+STATUS NOT_DUE last verified 2026-12-15 (4 days ago, refresh at 6+ days)
+{
+ "status": "NOT_DUE",
+ "detail": "last verified 2026-12-15 (4 days ago, refresh at 6+ days)",
+ "snapshot": null,
+ "fingerprint": null,
+ "now_ist": "2026-12-19T02:27:20+05:30",
+ "last_verified_at_ist": "2026-12-15T18:41:13+05:30",
+ "run_id": "50386696955"
+}
+--- symbol master
+SYMBOL_MASTER OK rows=3175 fetched=3175 expected=3179 leaf_rows=3179 calls=41 names=519 | rows covered = cm_get_allstocks_status EQUITY count; 4 duplicate row(s) of the same symbol merged (duplicate_rows) | duplicates ['BRAHMVIRAT:BE/BE', 'EVONILE:EQ/EQ', 'EVONILE:EQ/EQ', 'EVONILE:EQ/EQ'] | two series {}
+--- run (last 80 lines)
+index Nifty 50: ok 2024-10-07..2026-12-18 rows 540
+index Nifty 500: ok 2024-10-07..2026-12-18 rows 540
+index Nifty200 Momentum 30: ok 2024-10-07..2026-12-18 rows 540
+index NIFTY200 Quality 30: ok 2024-10-07..2026-12-18 rows 540
+target 2026-12-18: 500/500 complete, 0 pending, 0 without a bar for the target (limit 15), 1 calls this run
+pass 1 exit 0 pending 0 2026-12-18T20:57:22Z
+--- verify
+COVERAGE: 0 RED symbol(s) (gap > 5 sessions in the last 260); S4 gate excludes 1: M&MFIN
+{
+ "symbols_ok": 500,
+ "missing": 0,
+ "ca_unverified": 0,
+ "adjusted_jumps": 15,
+ "gap_summary": {
+  "symbols_with_missing_sessions": 107,
+  "missing_sessions_total": 5302,
+  "symbols_starting_late": 141,
+  "symbols_ending_early": 0,
+  "gap_rule": "a calendar session counts as missing only when the next bar's own previous close differs from the last stored close (data proves a lost bar); equal closes = NOT_TRADED (batch 6C step 6.2, DATA-04)",
+  "not_traded_sessions_total": 13,
+  "unproven_missing_sessions_total": 0,
+  "missing_sessions_by_cause": {
+   "SOURCE_SERIES_COLLISION": 5228,
+   "REPAIR_PENDING": 0,
+   "NO_ROW_FROM_SOURCE": 74
+  },
+  "pre_first_date_collision_sessions": 2677
+ },
+ "spot_checks": "19/20",
+ "tri": [],
+ "coverage_red": [],
+ "s4_excluded": [
+  "M&MFIN"
+ ],
+ "verify_failures": [
+  "SPOT_CHECK_MISMATCH APARINDS 2021-12-13: stored 721.45 vs NSE None"
+ ]
+}
+VERIFY FAILED: 1 problem(s); exit 4
+--- liquidity
+asof 2026-12-18: ranked 500, dropped 50, missing 0, eligible 450
+--- classify
+500 rows -> logdir/nifty500_classified.csv; filled {'sector': 500, 'industry': 195, 'basic_industry': 63, 'macro_sector': 500}; financial {'is_financial_yes': 98, 'by_type': {'bank': 26, 'nbfc': 38, 'insurer': 10, 'other_financial': 24}, 'type_unresolved': 0}; lists missing []; conflicts 0
