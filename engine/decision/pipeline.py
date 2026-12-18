@@ -1305,12 +1305,16 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                 stats_err = f"{sp.name} missing: no strategy can pass its screen (run engine/algo/algo_backtest.py)"
         except (OSError, ValueError) as e:
             stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can pass its screen"
-        open_doc = None
+        open_doc = sub_doc = None
         if ledger_dir is not None:
             try:
                 open_doc = algo_live.load_json(Path(ledger_dir) / algo_live.OPEN_FILE)
             except (OSError, ValueError):
                 open_doc = None
+            try:                                     # RN-3 (G068): per-strategy paper sub-ledgers
+                sub_doc = algo_live.load_json(Path(ledger_dir) / algo_live.SUBLEDGER_FILE)
+            except (OSError, ValueError):
+                sub_doc = None
         levels = {}
         for sym, rows in (flags_by or {}).items():
             levels[sym] = "CONFIRMED" if any(r.get("level") == "CONFIRMED" for r in rows) else "SUSPECTED"
@@ -1325,6 +1329,6 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                                sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
                                bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
                                red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
-                               label=label, stats=stats, stats_error=stats_err)
+                               label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
     except Exception as e:  # noqa: BLE001 - fail closed, never stop the daily run
         return algo_live.not_available(asof, f"algo engine error: {type(e).__name__}: {e}")

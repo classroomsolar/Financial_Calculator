@@ -203,23 +203,37 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 if ex["waited"] >= max_wait:
                     ex["expired_once"] = True
                 continue
-            p = pos.pop(sym)
-            value = p["qty"] * px
+            # G165 (S14): SCALE_OUT sells `fraction` of the position (a partial leg); any other state sells the rest
+            part = ex["state"] == "SCALE_OUT"
+            p = pos[sym] if part else pos.pop(sym)
+            frac = float(ex.get("fraction") or 0.5) if part else 1.0
+            value = p["qty"] * frac * px
             cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=bucket(sym, ex["signal_date"]),
                                       constants=costs)
             rate_flags.update(f for f in cs["flags"] if f.startswith("EXPIRED_RATE:"))
             c = cs["total_inr"]
             cash += value - c
-            gain = value - c - p["basis"]                       # net P&L of the trade (cash, STT included)
+            gain = value - c - p["basis"] * frac                # net P&L of the leg (cash, STT included)
             # the tax gain keeps STT out of the basis and the sale deductions (6A.1, costs_tax.STT_TAX_RULE)
-            tax_gain = value - cs["tax_deductible_inr"] - p["tax_basis"]
+            tax_gain = value - cs["tax_deductible_inr"] - p["tax_basis"] * frac
             realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": tax_gain})
-            trades.append({"symbol": sym, "entry_date": p["entry_date"], "exit_date": day, "exit_reason": ex["state"],
-                           "sessions": p["sessions"], "net_pnl_inr": gain, "basis_inr": p["basis"],
-                           "tax_gain_inr": tax_gain,
-                           "net_return": gain / p["basis"],
-                           "r_multiple": (px - p["entry_price"]) / (p["entry_price"] - p["stop"])})
+            # one trade = the whole round trip: the legs' rupees add up; R = the legs' R weighted by the share sold
+            p["legs_gain"] = p.get("legs_gain", 0.0) + gain
+            p["legs_tax_gain"] = p.get("legs_tax_gain", 0.0) + tax_gain
+            p["legs_r"] = p.get("legs_r", 0.0) + p["left"] * frac * (px - p["entry_price"]) / (p["entry_price"] - p["stop0"])
             del exits[sym]
+            if part:
+                p["qty"] *= 1 - frac
+                p["basis"] *= 1 - frac
+                p["tax_basis"] *= 1 - frac
+                p["left"] *= 1 - frac
+                p["scaled"] = True
+                continue
+            trades.append({"symbol": sym, "entry_date": p["entry_date"], "exit_date": day, "exit_reason": ex["state"],
+                           "sessions": p["sessions"], "net_pnl_inr": p["legs_gain"], "basis_inr": p["basis0"],
+                           "tax_gain_inr": p["legs_tax_gain"],
+                           "net_return": p["legs_gain"] / p["basis0"],
+                           "r_multiple": p["legs_r"], "scaled_out": bool(p.get("scaled"))})
         for e in entries:
             sym = e["symbol"]
             if sym in pos or len(pos) >= maxpos:
@@ -249,8 +263,9 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             rate_flags.update(f for f in (cb or {}).get("flags") or [] if f.startswith("EXPIRED_RATE:"))
             cash -= value + c
             pos[sym] = {"qty": value / px, "entry_price": px, "entry_date": day, "basis": value + c,
-                        "tax_basis": value + cb["tax_deductible_inr"],
-                        "stop": e["stop"], "target": e["target"], "high_close": None, "sessions": 0}
+                        "basis0": value + c, "tax_basis": value + cb["tax_deductible_inr"], "left": 1.0,
+                        "stop": e["stop"], "stop0": e["stop"], "target": e["target"], "high_close": None,
+                        "sessions": 0}
         entries = []
         # 2. marks at the close
         invested = 0.0
@@ -283,14 +298,16 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 continue
             if d.series[sym].pos.get(day) is None:
                 continue
-            res = eng.exit_on(sid, sym, day, p)
+            res = eng.exit_on(sid, sym, day, p, strat=strat)
             if res:
-                exits[sym] = {"state": res[0], "signal_date": day, "waited": 0}
+                exits[sym] = {"state": res[0], "signal_date": day, "waited": 0,
+                              "fraction": float((strat.get("scale_out") or {}).get("fraction", 0.5))
+                              if res[0] == "SCALE_OUT" else 1.0}
         if regime is not None and regime.state(day) != "RISK_ON":
             if signals.get(day):
                 cancelled["regime"] += len(signals[day])
             continue
-        slots = maxpos - len(pos) + len(exits)
+        slots = maxpos - len(pos) + sum(1 for q in exits.values() if q["state"] != "SCALE_OUT")
         for s in signals.get(day) or ():
             if slots <= 0:
                 break
@@ -301,6 +318,45 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
             "cash_interest_inr": round(interest, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
+
+
+# ============================================================================ G153 (S10): losing streaks
+STREAK_SEED = 20261219
+STREAK_DRAWS = 1000
+
+
+def max_losing_streak(outcomes) -> int:
+    """Longest run of losing trades (net result <= 0 after costs; a scratch trade counts as a loss, the same split
+    as trade_metrics) in the order given."""
+    best = run_ = 0
+    for o in outcomes:
+        run_ = run_ + 1 if o <= 0 else 0
+        best = max(best, run_)
+    return best
+
+
+def losing_streak_stats(trades: list[dict], *, key: str, draws: int = STREAK_DRAWS) -> dict:
+    """G153 (Sir S10, D85): the backtest's normal losing streak. max = the longest run of losing trades in the real
+    exit order (exit date, then symbol); p95 = the 95th percentile of the longest run over `draws` seeded random
+    orders of the same trades (a bootstrap of the trade ORDER: same wins and losses, shuffled; seed from the
+    strategy and variant, so the numbers are reproducible). The live paper sub-ledger compares its current streak
+    with these (subledger.streak_level): above p95 = AMBER, above max = RED; never a change of status."""
+    seq = [t["net_pnl_inr"] for t in sorted(trades, key=lambda t: (t["exit_date"], t["symbol"]))]
+    out = {"trades": len(seq), "losses": sum(1 for v in seq if v <= 0), "max_losing_streak": max_losing_streak(seq),
+           "p95_losing_streak": None, "draws": draws, "seed": f"{STREAK_SEED}:{key}",
+           "method": "max = longest run of losing trades (net <= 0 after costs, pre-tax) in exit order; p95 = 95th "
+                     "percentile of the longest run over seeded random orders of the same trades"}
+    if not seq:
+        return out
+    rng = random.Random(out["seed"])
+    xs = list(seq)
+    runs = []
+    for _ in range(draws):
+        rng.shuffle(xs)
+        runs.append(max_losing_streak(xs))
+    runs.sort()
+    out["p95_losing_streak"] = runs[max(0, math.ceil(0.95 * draws) - 1)]
+    return out
 
 
 # ============================================================================ metrics
@@ -427,10 +483,14 @@ BASIS_EXIT = ("event study on prices: forward return from the next open (or VWAP
               "traded)")
 
 
-def activation(stats_open: dict | None, rule: dict, side: str) -> tuple[str, list[str]]:
-    """ACTIVE / INFORMATION_ONLY with every failed criterion named (algo.json activation)."""
+def activation(stats_open: dict | None, rule: dict, side: str, research: bool = False) -> tuple[str, list[str]]:
+    """ACTIVE / INFORMATION_ONLY with every failed criterion named (algo.json activation). research = the strategy is
+    an algo.json research setting (RN-3, Jay D126): always INFORMATION_ONLY, reason RESEARCH_SETTING first."""
     if not stats_open:
-        return "INFORMATION_ONLY", ["NO_STATS"]
+        return "INFORMATION_ONLY", (["RESEARCH_SETTING"] if research else []) + ["NO_STATS"]
+    if research:
+        st, why = activation(stats_open, rule, side)
+        return "INFORMATION_ONLY", ["RESEARCH_SETTING"] + why
     why = []
     if side == "EXIT":
         if (stats_open.get("events") or 0) < int(rule["exit_min_events"]):
@@ -735,6 +795,29 @@ def cached_placebos(path, key: str) -> dict | None:
     return vals if all(isinstance(v, list) for v in vals.values()) else None
 
 
+# ============================================================================ G165 (S14): whole exit vs half at 1R
+def scale_out_setting(cfg: dict) -> dict | None:
+    so = ((cfg.get("research") or {}).get("scale_out_compare")) or None
+    return {k: so[k] for k in ("at_r", "fraction", "trail")} if so else None
+
+
+def _cmp_view(v: dict) -> dict:
+    return {k: v.get(k) for k in ("trades", "profit_factor", "avg_r_multiple", "cagr_pct_post_tax",
+                                  "max_drawdown_pct_post_tax", "tax_paid_inr", "expectancy_inr", "win_rate_pct")}
+
+
+def scale_out_compare(whole: dict, half: dict, setting: dict, scaled_trades: int) -> dict:
+    """Side by side (next_open fill): the strategy's own whole exit vs the same strategy with 'sell half at 1R, trail
+    the rest' (post-tax CAGR, drawdown, profit factor, average R, tax paid). Research only (D126)."""
+    return {"setting": dict(setting), "fill": "next_open",
+            "whole_exit": _cmp_view(whole), "half_at_1r": _cmp_view(half),
+            "half_at_1r_trades_scaled": scaled_trades,
+            "basis": "after costs; CAGR, drawdown and tax post-tax; profit factor, expectancy and average R pre-tax "
+                     "(the trade metrics' basis)",
+            "effect": "research only (Jay, D126: not a core rule; the core keeps 'no fixed take-profit'); never "
+                      "changes the strategy's status"}
+
+
 # ============================================================================ run
 def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg: dict | None = None,
         membership=None, fixed_universe=None, sectors=None, symbols=None, warmup: int = WARMUP_SESSIONS,
@@ -742,7 +825,11 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         model_evidence=MODEL_EVIDENCE) -> dict:
     """placebos: random-entry runs per strategy for the R1 placebo test (0 = not run: the placebo number is None and
     its test not passed); workers: processes for them; placebo_cache: an earlier stats file whose placebo values are
-    reused when its cache key matches (default: out_path)."""
+    reused when its cache key matches (default: out_path). run_date (YYYY-MM-DD) is required: no clock default
+    (G220 - the CLI passes today's IST date)."""
+    if not run_date:
+        raise ValueError("run_date is required (G220: run() never reads the clock; the CLI passes --run-date, "
+                         "default today's date in IST)")
     cfg = cfg or load_cfg()
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     bcfg = json.loads(BCFG.read_text(encoding="utf-8"))
@@ -824,6 +911,8 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     rule = cfg["activation"]
     out_s = {}
     series: dict = {}                           # G067: (strategy, variant) -> (monthly excess, (curve, TRI) on common days)
+    so_set = scale_out_setting(cfg)             # G165: the 'half at 1R' comparison setting (None = not run)
+    cmp_series: list = []                       # its monthly excess series (each a trial of the deflated Sharpe)
     exit_rows: dict = {}
     expired: set[str] = set()                   # G062 (MB-2): EXPIRED_RATE flags of every run, kept in labels
     for st in buy:
@@ -839,8 +928,21 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             # G067: the post-tax monthly series (so the model's trial inventory can count every algo run) and the
             # monthly excess vs the NIFTY 50 TRI that the R1 bar is computed on
             rec[var]["monthly_return_post_tax"] = _round_monthly(be.monthly_returns(post["curve"]))
+            rec[var]["losing_streak"] = losing_streak_stats(pre["trades"], key=f"{st['id']}:{var}")    # G153
             series[(st["id"], var)] = (monthly_excess(data, post["curve"]), tri_curve(data, post["curve"]))
-        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY")
+        if so_set and not st.get("scale_out"):          # G165: the same strategy with 'half at 1R' (research)
+            st_h = {**st, "scale_out": so_set}
+            kw = dict(variant="next_open", capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
+                      regime=regime if use_regime else None, cash_rate=cash_fn)
+            pre_h = simulate(eng, st_h, days, sigs[st["id"]], pay_tax=False, **kw)
+            post_h = simulate(eng, st_h, days, sigs[st["id"]], pay_tax=True, **kw)
+            expired.update(pre_h["rate_flags"] + post_h["rate_flags"])
+            rec["scale_out_compare"] = scale_out_compare(rec["next_open"], variant_stats(pre_h, post_h, data, start,
+                                                                                         stop_day), so_set,
+                                                         sum(1 for t in pre_h["trades"] if t.get("scaled_out")))
+            cmp_series.append(monthly_excess(data, post_h["curve"]))
+        rec["research"] = bool(st.get("research"))
+        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY", research=rec["research"])
         out_s[st["id"]] = rec
     for st in ex:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
@@ -850,16 +952,18 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
                                    variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
             exit_rows[(st["id"], var)] = rows
-        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT")
+        rec["research"] = bool(st.get("research"))
+        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
         out_s[st["id"]] = rec
     labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
     # ------------------------------------------------------------------ G067: R1 evidence for every strategy
     cfg_sha = hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest()
     man_sha = _sha(Path(store_dir) / "manifest.json")
     mt = model_trials(model_evidence)
-    n_algo_runs = len(cfg["strategies"]) * len(VARIANTS)
+    n_algo_runs = len(cfg["strategies"]) * len(VARIANTS) + len(cmp_series)    # RN-3: + each scale-out comparison
     n_trials = mt["without_algo"] + n_algo_runs
     srs_buy = [v for v in (_excess_sr([x for _, x in ex_]) for ex_, _c in series.values()) if v is not None]
+    srs_buy += [v for v in (_excess_sr([x for _, x in ex_]) for ex_ in cmp_series) if v is not None]
     srs_exit = [v for v in (_excess_sr([x for _, x in exit_monthly_edge(r)]) for r in exit_rows.values())
                 if v is not None]
     var_buy = statistics.pvariance(srs_buy) if len(srs_buy) > 1 else None
@@ -907,7 +1011,9 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         "bar": dict(ev.DEFAULT_BAR),
         "trials": {"n_trials": n_trials, "model": mt, "algo_runs_in_this_file": n_algo_runs,
                    "rule": "model evidence n_trials without its algo row + every algo run of this file (each "
-                           "strategy x each fill variant)",
+                           "strategy x each fill variant, research settings included, + each BUY strategy's "
+                           "'half at 1R' comparison run, RN-3)",
+                   "scale_out_compare_runs": len(cmp_series),
                    "var_trial_sharpe_per_month_buy": var_buy, "runs_in_variance_buy": len(srs_buy),
                    "var_trial_sharpe_per_month_exit": var_exit, "runs_in_variance_exit": len(srs_exit),
                    "var_basis": "variance of the per-month Sharpe ratios of each run's monthly excess (BUY: vs the "
@@ -925,7 +1031,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         "about": "W5 strategy backtest results (engine/algo/algo_backtest.py). ACTIVE/INFORMATION_ONLY per "
                  "engine/config/algo.json activation (design choice 9 Dec 2026, W5). Rs figures are on the Rs 10 lakh "
                  "notional account; never a forecast.",
-        "run_date": run_date or dt.date.today().isoformat(),
+        "run_date": run_date,
         "engine_sha": bt.git_commit(),
         "algo_config_sha256": hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest(),
         "costs_tax_sha256": _sha(costs_tax.CONFIG_PATH),
@@ -959,6 +1065,15 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     return doc
 
 
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def today_ist(now: dt.datetime | None = None) -> str:
+    """G220: the one place the algo backtest reads the clock - the CLI's default run_date, in IST (the runner's
+    clock is UTC; between 00:00 and 05:30 IST its date is the day before, while the workflow gate compares IST)."""
+    return (now or dt.datetime.now(dt.timezone.utc)).astimezone(IST).date().isoformat()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="W5 algo strategy backtest -> engine/config/algo_stats.json")
     ap.add_argument("--store", required=True)
@@ -967,8 +1082,13 @@ def main(argv=None) -> int:
     ap.add_argument("--end")
     ap.add_argument("--placebos", type=int, default=0, help="random-entry runs per strategy for the R1 placebo test")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--run-date", help="YYYY-MM-DD written as run_date (default: today's date in IST, the date the "
+                                       "workflow gate engine/ops/weekly_chain.py compares; G220)")
     a = ap.parse_args(argv)
-    doc = run(a.store, out_path=a.out, bench_dir=a.benchmarks, end=a.end, placebos=a.placebos, workers=a.workers)
+    run_date = a.run_date or today_ist()
+    dt.date.fromisoformat(run_date)                  # a malformed --run-date stops here
+    doc = run(a.store, out_path=a.out, bench_dir=a.benchmarks, end=a.end, placebos=a.placebos, workers=a.workers,
+              run_date=run_date)
     print(f"algo backtest {doc['data_window']['from']}..{doc['data_window']['to']} stats_hash {doc['stats_hash'][:12]}")
     for sid, r in doc["strategies"].items():
         o = r["next_open"]

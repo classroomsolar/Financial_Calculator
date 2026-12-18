@@ -45,7 +45,7 @@ def build_indicators(x) -> dict:
         "rsi2": I.rsi(c, 2), "rsi14": I.rsi(c, 14), "atr14": I.atr(h, lo, c, 14),
         "bb_mid": mid, "bb_up": up, "bb_low": low_b, "bb_bw": bw,
         "bw_prior_min126": I.prior_min(bw_filled, 126),
-        "don_high55": I.prior_max(h, 55), "don_low20": I.prior_min(lo, 20),
+        "don_high55": I.prior_max(h, 55), "don_high50": I.prior_max(h, 50), "don_low20": I.prior_min(lo, 20),
         "close_prior_max252": I.prior_max(c, 252), "close_prior_min252": I.prior_min(c, 252),
         "vol_avg20": I.prior_mean(v, 20), "vol_avg50": I.prior_mean(v, 50),
         "ret63": I.ret(c, 63), "ret126": I.ret(c, 126), "ret252": I.ret(c, 252),
@@ -82,6 +82,15 @@ def stop_level(rule: dict, x, ind, i):
         return x.l[i]
     if t == "gap_fill":
         return None          # set by the entry function (the close before the gap)
+    if t == "channel_low":   # G164 (S13): the prior N-day low (today excluded) - the level that really ends the trade
+        n = int(rule.get("lookback", 20))
+        key = f"don_low{n}"
+        if key not in ind:
+            raise ValueError(f"channel_low lookback {n} has no indicator {key}")
+        return ind[key][i]
+    if t == "max_of":        # G164 (S13 'with hard stop'): the HIGHER of several stop levels (the nearer one ends it)
+        lv = [stop_level(r, x, ind, i) for r in rule.get("rules") or ()]
+        return None if not lv or any(v is None for v in lv) else max(lv)
     raise ValueError(f"unknown stop type {t}")
 
 
@@ -175,20 +184,32 @@ def e_breakout_52w(x, ind, i, ctx, p):
 
 
 def e_donchian(x, ind, i, ctx, p):
-    hi, va = ind["don_high55"][i], ind["vol_avg50"][i]
+    """Donchian breakout. params (G164, S13): entry_lookback (55 default; 50 = Sir's Turtle 50/20), volume_filter
+    (true default: volume above its 50-day average). Defaults keep donchian_55 exactly as before."""
+    n = int(p.get("entry_lookback", 55))
+    hi = ind[f"don_high{n}"][i]
+    if not p.get("volume_filter", True):
+        if not _ok(hi):
+            return None
+        if x.c[i] > hi:
+            return {"strength": x.c[i] / hi - 1,
+                    "reasons": [f"close {_f(x.c[i])} above the {n}-day Donchian high {_f(hi)} (no volume filter)"]}
+        return None
+    va = ind["vol_avg50"][i]
     if not _ok(hi, va) or va <= 0:
         return None
     if x.c[i] > hi and x.v[i] > va:
         return {"strength": x.v[i] / va,
-                "reasons": [f"close {_f(x.c[i])} above the 55-day Donchian high {_f(hi)}",
+                "reasons": [f"close {_f(x.c[i])} above the {n}-day Donchian high {_f(hi)}",
                             f"volume {x.v[i] / va:.1f}x its 50-day average"]}
     return None
 
 
 def r_donchian(x, ind, i, ctx, p, pos):
-    lo = ind["don_low20"][i]
+    n = int(p.get("exit_lookback", 20))
+    lo = ind[f"don_low{n}"][i]
     if _ok(lo) and x.c[i] < lo:
-        return f"close {_f(x.c[i])} below the 20-day Donchian low {_f(lo)}"
+        return f"close {_f(x.c[i])} below the {n}-day Donchian low {_f(lo)}"
     return None
 
 
@@ -371,6 +392,10 @@ ENTRY = {
     "rs_momentum": (e_rs_momentum, r_rs_momentum),
     "breakout_52w": (e_breakout_52w, None),
     "donchian_55": (e_donchian, r_donchian),
+    # G164 (S13) and G165 (S14): research settings of the built Donchian rule (algo.json "research": true)
+    "turtle_50_20": (e_donchian, r_donchian),
+    "turtle_50_20_stop": (e_donchian, r_donchian),
+    "donchian_55_half_1r": (e_donchian, r_donchian),
     "rsi2_pullback": (e_rsi2, r_rsi2),
     "rsi14_oversold": (e_rsi14, r_rsi14),
     "bollinger_reentry": (e_bollinger, r_bollinger),
@@ -403,13 +428,40 @@ def entry_signal(strat: dict, x, ind, i, ctx) -> dict | None:
     return {**sig, "stop": stop, "target": target_level(strat.get("target"), c, stop)}
 
 
+def scale_out_trigger(strat: dict, pos: dict):
+    """G165 (S14): the close at or above which part of the position is sold = entry + at_r x (entry - initial stop).
+    None when the strategy has no scale_out block, the position already scaled out, or entry / initial stop are
+    unknown (an open signal before its reference entry)."""
+    so = strat.get("scale_out")
+    e, s0 = pos.get("entry_price"), pos.get("stop0", pos.get("stop"))
+    if not so or pos.get("scaled") or not isinstance(e, (int, float)) or not isinstance(s0, (int, float)) or e <= s0:
+        return None
+    return e + float(so.get("at_r", 1.0)) * (e - s0)
+
+
 def exit_check(strat: dict, x, ind, i, ctx, pos: dict) -> tuple[str, str] | None:
     """Exit rules at the close of bar i for an open position/signal pos {stop, target, high_close, sessions}:
-    (state, reason) with state STOPPED | TARGET_HIT | EXITED | EXPIRED, else None. Order: stop (initial or
-    trailing) -> target -> signal reversal -> time exit. Trailing stop = highest close since entry -
-    mult x ATR(14) today, never below the initial stop."""
+    (state, reason) with state STOPPED | TARGET_HIT | EXITED | EXPIRED | SCALE_OUT, else None. Order: stop (initial
+    or trailing) -> target -> signal reversal -> time exit -> scale-out. Trailing stop = highest close since entry -
+    mult x ATR(14) today, never below the initial stop.
+    G165 (S14, algo research only - Jay, D126): a strategy with a "scale_out" block {at_r, fraction, trail} sells
+    `fraction` of the position (state SCALE_OUT, at the next fill like every exit) on the first close at or above
+    entry + at_r x (entry - initial stop) when no whole exit fires that close; pos needs entry_price (and stop0 = the
+    initial stop when pos["stop"] can move). Once pos["scaled"] is set (by the caller, after the partial fill) the
+    stop of the rest = max(previous stop, entry price, highest close since entry - trail.mult x ATR(14)), recomputed
+    at every close and never lowered (written back to pos["stop"])."""
     c = x.c[i]
-    eff, kind = pos["stop"], "initial stop"
+    so = strat.get("scale_out")
+    if so and pos.get("scaled"):
+        lv = [pos["stop"]]
+        if isinstance(pos.get("entry_price"), (int, float)):
+            lv.append(pos["entry_price"])
+        tr2 = so.get("trail") or {}
+        a = ind["atr14"][i]
+        if tr2.get("type") == "atr_from_highest_close" and a is not None and pos.get("high_close") is not None:
+            lv.append(pos["high_close"] - float(tr2["mult"]) * a)
+        pos["stop"] = max(lv)                         # ratchet: never lowered
+    eff, kind = pos["stop"], ("raised stop after the partial sale" if so and pos.get("scaled") else "initial stop")
     tr = strat.get("trailing")
     if tr and tr.get("type") == "atr_from_highest_close":
         a = ind["atr14"][i]
@@ -430,4 +482,9 @@ def exit_check(strat: dict, x, ind, i, ctx, pos: dict) -> tuple[str, str] | None
     n = strat.get("time_exit_sessions")
     if n and pos.get("sessions", 0) >= int(n):
         return "EXPIRED", f"time exit after {pos['sessions']} sessions (rule {n})"
+    trig = scale_out_trigger(strat, pos)
+    if trig is not None and c >= trig:
+        return "SCALE_OUT", (f"close {_f(c)} reached {so.get('at_r', 1.0):g}R ({_f(trig)} = entry {_f(pos['entry_price'])}"
+                             f" + {so.get('at_r', 1.0):g} x risk): sell {100 * float(so.get('fraction', 0.5)):g}% at the "
+                             "next fill, then trail the rest")
     return None

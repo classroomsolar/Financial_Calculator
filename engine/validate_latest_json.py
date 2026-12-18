@@ -790,6 +790,46 @@ def _check_algo(doc, flagged, paused, nnb, state) -> list[str]:
     for i, o in enumerate(a.get("open_signals") or []):
         if o.get("state") == "VALID" and o.get("symbol") in flagged and not o.get("blocked_by"):
             errors.append(f"FAIL algo.open_signals[{i}] {o.get('symbol')}: red flag without blocked_by")
+    errors += _check_algo_rn3(a, strat)
+    return errors
+
+
+def _check_algo_rn3(a, strat) -> list[str]:
+    """RN-3 (additive 2.1): a research setting (strategies[].research true, Jay D126) is never ACTIVE; a paper
+    sub-ledger row adds up (value = cash + open value) and its streak level follows its own numbers (G153: RED above
+    the backtest maximum, AMBER above its p95); every AMBER / RED row has its STRATEGY_STREAK alarm and every alarm a
+    sub-ledger row of a known strategy at the same level (an alarm is a watch note: it never changes a status)."""
+    errors = []
+    for r in a.get("strategies") or []:
+        if r.get("research") is True and r.get("status") == "ACTIVE":
+            errors.append(f"FAIL algo.strategies {r.get('id')}: a research setting is ACTIVE (D126: research only)")
+    levels = {}
+    for i, b in enumerate(a.get("subledgers") or []):
+        p = f"algo.subledgers[{i}] {b.get('strategy')}"
+        if b.get("strategy") not in strat:
+            errors.append(f"FAIL {p}: strategy not in algo.strategies")
+        if b.get("status") != "OK":
+            continue
+        v, c, o = b.get("value_inr"), b.get("cash_inr"), b.get("open_value_inr")
+        if not all(isinstance(q, (int, float)) for q in (v, c, o)) or abs(v - (c + o)) > 0.05:
+            errors.append(f"FAIL {p}: value_inr {v} != cash_inr {c} + open_value_inr {o}")
+        cur, p95, mx = b.get("current_losing_streak"), b.get("backtest_p95_losing_streak"), b.get("backtest_max_losing_streak")
+        want = None
+        if isinstance(cur, int) and isinstance(p95, int):
+            want = "RED" if isinstance(mx, int) and cur > mx else ("AMBER" if cur > p95 else "OK")
+        if b.get("streak_level") != want:
+            errors.append(f"FAIL {p}: streak_level {b.get('streak_level')} != {want} from its own numbers")
+        levels[b.get("strategy")] = b.get("streak_level")
+    alarmed = {}
+    for i, al in enumerate(a.get("streak_alarms") or []):
+        sid = al.get("strategy")
+        alarmed[sid] = al.get("level")
+        if al.get("code") != "STRATEGY_STREAK" or al.get("level") not in ("AMBER", "RED") or levels.get(sid) != al.get("level"):
+            errors.append(f"FAIL algo.streak_alarms[{i}] {sid}: not a STRATEGY_STREAK AMBER/RED alarm matching its "
+                          "sub-ledger row")
+    for sid, lvl in levels.items():
+        if lvl in ("AMBER", "RED") and alarmed.get(sid) != lvl:
+            errors.append(f"FAIL algo.subledgers {sid}: streak {lvl} without its STRATEGY_STREAK alarm")
     return errors
 
 
