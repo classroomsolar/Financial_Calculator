@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from build_latest import load_red_flags
+from loaders import load_red_flags
 from redflags import company_map, news_adapter, rules, run as rf_run, sources
 
 ENGINE = Path(__file__).resolve().parents[1]

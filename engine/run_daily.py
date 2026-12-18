@@ -57,12 +57,12 @@ from pathlib import Path
 ENGINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ENGINE))
 
-import build_latest  # noqa: E402
 import costs_tax  # noqa: E402
 import validate_latest_json  # noqa: E402
-from build_latest import load_holidays, load_model, session_dates  # noqa: E402
+from decision.calendar import load_holidays, session_dates  # noqa: E402  (OH-3: moved from build_latest)
 from decision import ledger as led  # noqa: E402
 from decision import latest21, pipeline, prices, redfeed  # noqa: E402
+from loaders import load_model  # noqa: E402
 from news import feeds as news_feeds  # noqa: E402
 from sources import mf_nav  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)

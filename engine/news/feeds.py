@@ -108,8 +108,8 @@ def load_config(path=CONFIG) -> dict:
 
 
 def load_holidays(path=HOLIDAYS) -> dict:
-    import build_latest   # local import: heavy module, only needed for the holiday file
-    return build_latest.load_holidays(path)
+    from decision.calendar import load_holidays   # local import: only needed for the holiday file
+    return load_holidays(path)
 
 
 def window(date: dt.date, now: dt.datetime, holidays: dict, close: str = "15:30") -> dict:

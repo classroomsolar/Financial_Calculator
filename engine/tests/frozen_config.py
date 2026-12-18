@@ -41,21 +41,21 @@ def costs(folder: Path = FROZEN) -> dict:
 
 
 def holidays(folder: Path = FROZEN) -> dict:
-    import build_latest as bl
-    return bl.load_holidays(Path(folder) / "nse_holidays.json")
+    from decision import calendar as cal
+    return cal.load_holidays(Path(folder) / "nse_holidays.json")
 
 
 def use(monkeypatch, folder: Path = FROZEN) -> Path:
     """Point the engine's config loaders at `folder` for one test (monkeypatch undoes it)."""
-    import build_latest as bl
     import costs_tax
     import run_daily
+    from decision import calendar as cal
     from ops import expiry
     folder = Path(folder)
     monkeypatch.setattr(costs_tax, "CONFIG_PATH", folder / "costs_tax.json")
     monkeypatch.setattr(costs_tax, "_HISTORY_CACHE", {})
     monkeypatch.setattr(expiry.report, "__defaults__", (folder, None))
     monkeypatch.setattr(run_daily, "load_holidays",
-                        lambda path=None: bl.load_holidays(folder / "nse_holidays.json"))
+                        lambda path=None: cal.load_holidays(folder / "nse_holidays.json"))
     return folder
 

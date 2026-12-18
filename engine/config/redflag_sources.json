@@ -7,7 +7,7 @@
   "lookback_note": "Items older than this (by published date) are dropped as stale. Decision 2D: 30 calendar days, long enough for a buy-block after an allegation, short enough that an old event does not keep blocking for ever. VERIFY in the Step 4 backtest/Step 6 rehearsal.",
   "future_tolerance_hours": 2,
   "newspaper_link_mode": "off",
-  "newspaper_link_note": "Newspaper-only red flags have no https link. 'off' (default) = they go to the 'newspaper_only' list, which build_latest.load_red_flags ignores. 'nse_quote' = Step 3 switch: link to the company's official NSE quote page (pattern below, checked 7 Dec 2026) plus source_ref such as 'FE 2026-12-08 p.5'.",
+  "newspaper_link_note": "Newspaper-only red flags have no https link. 'off' (default) = they go to the 'newspaper_only' list, which loaders.load_red_flags ignores. 'nse_quote' = Step 3 switch: link to the company's official NSE quote page (pattern below, checked 7 Dec 2026) plus source_ref such as 'FE 2026-12-08 p.5'.",
   "nse_quote_url_pattern": "https://www.nseindia.com/get-quotes/equity?symbol={symbol}",
   "nse_quote_url_verified_from": "https://www.nseindia.com/get-quotes/equity?symbol=RELIANCE answered HTTP 200 (redirects to NSE's canonical company page), 7 Dec 2026",
   "sources": [

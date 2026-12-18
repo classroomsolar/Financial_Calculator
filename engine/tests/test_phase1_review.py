@@ -9,15 +9,14 @@ import pytest
 
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
-import build_latest as bl  # noqa: E402
+import loaders  # noqa: E402  (OH-3: load_red_flags moved from build_latest)
 import run_daily  # noqa: E402
 from sources import mf_nav  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient, SourceDataError, adjust_for_corporate_actions  # noqa: E402
-from sources.synthetic_mcp import SyntheticNse, synthetic_nav_get, write_red_flags  # noqa: E402
+from sources.synthetic_mcp import SyntheticNse, synthetic_nav_get  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 7, 7, 30, tzinfo=IST)
 ASOF = dt.date(2026, 12, 4)
-SAMPLES = ENGINE / "samples"
 
 
 def bars(dates_closes):
@@ -67,26 +66,25 @@ class OneShot:
         return self.base(url, payload, headers)
 
 
-def _build(post):
-    m = bl.load_model(ENGINE / "config" / "model.json")
-    fund, prob = bl.load_fundamentals(SAMPLES / "SYNTHETIC_ONLY_fundamentals.csv")
-    return bl.build(NseMcpClient(post=post), watchlist=bl.load_watchlist(SAMPLES / "SYNTHETIC_ONLY_watchlist.csv"),
-                    mf_codes=[], fundamentals=fund, fundamentals_problems=prob, red_flags_path=None,
-                    model=m, now=NOW, synthetic=True)
+def _client(post):
+    c = NseMcpClient(post=post)
+    c.initialize()
+    return c
 
 
+# OH-3 (G098): these two once went through the retired legacy 2.0 builder; they now check the NSE MCP client
+# directly (the 2.1 engine reads the market-data store, so the client is what still meets raw MCP bars).
 def test_history_with_only_non_eq_series_excludes_symbol_instead_of_crashing():
-    doc = _build(OneShot([{"symbol": "SYNTH_ALPHA", "series": "BE", "close": 10.0, "date": "2026-12-04"}]))
-    row = {w["symbol"]: w for w in doc["watchlist"]}["SYNTH_ALPHA"]
-    assert row["reasons"] == ["PRICE_SOURCE_FAILED"]
+    c = _client(OneShot([{"symbol": "SYNTH_ALPHA", "series": "BE", "close": 10.0, "date": "2026-12-04"}]))
+    with pytest.raises(SourceDataError, match="no usable bars in series EQ"):
+        c.stock_history("SYNTH_ALPHA", 14)
 
 
 def test_history_bar_without_close_is_dropped_not_crashing():
     good = [{"symbol": "SYNTH_ALPHA", "series": "EQ", "close": 10.0, "date": "2026-12-03"},
             {"symbol": "SYNTH_ALPHA", "series": "EQ", "close": None, "date": "2026-12-04"}]
-    doc = _build(OneShot(good))
-    row = {w["symbol"]: w for w in doc["watchlist"]}["SYNTH_ALPHA"]
-    assert row["decision"] == "INSUFFICIENT_DATA"           # short history; no TypeError
+    bars_ = _client(OneShot(good)).stock_history("SYNTH_ALPHA", 14)
+    assert [b["date"] for b in bars_] == ["2026-12-03"]           # short history; no TypeError
 
 
 # ---- mf_nav staleness ----
@@ -112,7 +110,7 @@ def test_red_flag_with_non_https_link_is_skipped(tmp_path):
     p.write_text(json.dumps({"generated_at_ist": NOW.isoformat(), "items": [
         {"symbol": "X", "type": "auditor_resignation", "title": "t", "link": "javascript:alert(1)",
          "source": "s", "published_ist": NOW.isoformat()}]}))
-    by, news, st = bl.load_red_flags(p, NOW, 96)
+    by, news, st = loaders.load_red_flags(p, NOW, 96)
     assert by == {} and news == [] and "skipped" in st["error"]
 
 

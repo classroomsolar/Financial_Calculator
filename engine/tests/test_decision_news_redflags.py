@@ -9,7 +9,7 @@ import pytest
 
 from decision_helpers import ENGINE, NOW, RF_CFG, env, run
 from sources.nse_mcp import IST
-import build_latest as bl
+import loaders as bl  # OH-3: load_red_flags moved from build_latest
 from decision import calendar as cal, latest21, newsfeed, redfeed, scorecard, synthetic
 from news import validate as news_validate
 

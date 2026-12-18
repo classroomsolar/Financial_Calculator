@@ -28,8 +28,8 @@ import json
 import tempfile
 from pathlib import Path
 
-import build_latest as bl
 import fundamentals as fund_mod
+import loaders
 import quality_lists
 from decision import calendar as cal
 from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
@@ -37,7 +37,7 @@ from decision import todays_list as tl
 from ops import expiry
 from news import feeds as news_feeds
 from scoring import rank_universe
-from sources import mf_tracking
+from sources import mf_nav, mf_tracking
 from sources.nse_mcp import IST, check_session
 
 SCHEMA_VERSION = "2.1"
@@ -266,7 +266,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     now = now.astimezone(IST)
     label = "SYNTHETIC_TEST_ONLY" if synthetic else "NSE official MCP"
     status, notes = {}, []
-    expected, naive = bl.session_dates(now, model, holidays)
+    expected, naive = cal.session_dates(now, model, holidays)
     market_note = None
     if naive != expected and naive in (holidays or {}).get("dates", {}):
         market_note = (f"NSE trading holiday on {naive.isoformat()} ({holidays['dates'][naive]}); "
@@ -332,7 +332,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["liquidity_screen"] = {"status": "ok", "error": None, "asof": asof,
                                   **{k: liq["summary"][k] for k in ("ranked", "dropped", "missing", "eligible_count")}}
     liq_rank = {s: r.get("liquidity_rank") for s, r in liq["by_symbol"].items()}
-    fund_rows, fprob, fres = bl.load_fundamentals_files(fundamentals_files, today=now.date())
+    fund_rows, fprob, fres = loaders.load_fundamentals_files(fundamentals_files, today=now.date())
     quality_source = model.get("quality_source", "fundamentals")
     qsc, q_note = {}, None
     if quality_source == "nse_quality_lists":
@@ -416,12 +416,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     rf_unresolved, rf_unresolved_total = redfeed.unresolved_for_latest(rf_doc)
     # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
-    # (bl.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
+    # (loaders.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
     flags_by = redfeed.levels_by_symbol(rf_rows)
     with tempfile.TemporaryDirectory(prefix="fc_rf_") as td:        # removed again (was left behind every run)
         tmp = Path(td) / "red_flags.json"
         tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
-        red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
+        red_events, red_news, status["red_flags_loader"] = loaders.load_red_flags(
             tmp, now, float(model.get("red_flags_max_age_hours", 96)))
     fixed = {k: v for k, v in rf_cleaned.items() if k != "rows" and v}
     if fixed:
@@ -465,7 +465,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
                        "quality": qsc.get(sym) or {"score": None, "status": "QUALITY_LISTS_MISSING"},
-                       "fundamentals": {k: f.get(k) for k in bl.ALL_FUND_FIELDS}, "closes": p["closes"],
+                       "fundamentals": {k: f.get(k) for k in loaders.ALL_FUND_FIELDS}, "closes": p["closes"],
                        "news": {"feed_available": feed_ok, "events": red_events.get(sym, [])}})
     cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
            "quality_source": quality_source, "rank_method": model.get("rank_method", "zscore"),
@@ -780,7 +780,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             notes.append("PAPER_CLOCK_FAILED: " + clock_block["reason"])
 
     # ---------- 9. assemble ----------
-    navs, nav_status = bl.fetch_navs(list(mf_codes), get=nav_get, today=now.date()) if mf_codes else ([], {})
+    navs, nav_status = mf_nav.fetch_navs(list(mf_codes), get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
     mf_doc = None
     if benchmarks_dir is not None and any(n.get("tracks") for n in navs):
@@ -833,7 +833,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
                                        "403, probe 9 Dec 2026); BS headlines come via Google News site search "
                                        "(news_feeds gnews_bs)"}
-    status["nse_filings_rss"] = {"status": "disabled", "error": bl.BLOCKED_FROM_CI}
+    status["nse_filings_rss"] = {"status": "disabled", "error": loaders.BLOCKED_FROM_CI}
     status["engine_mode"] = {"status": "ok", "error": None, "mode": mode, "weekly_check": weekly,
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
                              "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL")),
@@ -878,12 +878,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
         "mf_navs": navs,
-        "news": bl._news_section(red_news) + _headline_rows(nf_doc),
+        "news": loaders.news_section(red_news) + _headline_rows(nf_doc),
         "pipeline_status": {"expected_session": expected.isoformat(),
                             "market_open": False if market_note else (True if asof == expected.isoformat() else None),
                             **({"market_closed_reason": market_note} if market_note else {}),
                             "sources": status},
-        "disclaimer": bl.DISCLAIMER + " Actions are for a MODEL (paper) portfolio, never Sir's holdings.",
+        "disclaimer": loaders.DISCLAIMER + " Actions are for a MODEL (paper) portfolio, never Sir's holdings.",
     }
     # market_outlook is ALWAYS written (audit 9 Dec 2026, WEB-05): null with a reason when no paper gave a market
     # view, so the website can say "not available today" instead of ever showing SAMPLE text for a missing section.

@@ -666,7 +666,7 @@ def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str |
     G216: every month keeps the date of its close; "gaps" = months between the first and the last month with no bar
     at all (shown as missing, never as an earlier close); "early" = complete months (not the last) whose close is from
     before that month's last NSE session (the stock did not trade at the month end). G217: the month's last session
-    skips NSE holidays (holidays = build_latest.load_holidays), so a holiday on the last weekday is not partial."""
+    skips NSE holidays (holidays = decision.calendar.load_holidays), so a holiday on the last weekday is not partial."""
     first_month = _month_add(asof[:7], -(months - 1))
     lo = max(first_month + "-01", start or "")
     use = [b for b in bars if isinstance(b, dict) and lo <= str(b.get("date") or "") <= asof and _good(b.get("close"))]
