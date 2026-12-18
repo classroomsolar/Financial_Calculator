@@ -194,7 +194,9 @@ jobs:
           esac
           git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
           [ -f /tmp/bm/out/manifest.json ] || { echo "::error::validate passed but there is no manifest"; exit 1; }
-          if [ -n "$START" ]; then LOG=probe_log_long.json; else LOG=probe_log.json; fi
+          # MB-1: a long fetch of named series (input only) keeps its own log, so the first long fetch's log stays
+          if [ -n "$START" ] && [ -n "$ONLY" ]; then LOG="probe_log_long_${GITHUB_RUN_ID}.json"
+          elif [ -n "$START" ]; then LOG=probe_log_long.json; else LOG=probe_log.json; fi
           export LOG
           python - <<'EOF'
           import json
@@ -222,7 +224,7 @@ jobs:
             # long history: ADD the <key>_long.csv files to the committed manifest (exit 5 = refused, nothing written)
             python engine/benchmarks.py merge-long --stored engine/config/benchmarks --fetched /tmp/bm/out \
               --validation validate.txt --run-id "$GITHUB_RUN_ID" || { echo "::error::merge-long refused"; exit 1; }
-            cp /tmp/bm/out/probe_log_long.json engine/config/benchmarks/
+            cp "/tmp/bm/out/$LOG" engine/config/benchmarks/
           else
             cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
           fi

@@ -193,7 +193,8 @@ def test_committed_files_match_their_manifest_and_pass_checks():
     five = {n for n in man["files"] if not n.endswith(bm.LONG_SUFFIX + ".csv")}
     assert five == {f"{k}.csv" for k in bm.SERIES}
     for n in set(man["files"]) - five:
-        assert n in {bm.long_name(k) for k in bm.long_series()} and man["files"][n]["history"] == "long", n
+        # MB-1: a probe-only series (PROBE_ONLY_SERIES, e.g. the MQVLv 50 TRI) merged by a `--only` long fetch counts
+        assert n in {bm.long_name(k) for k in bm.long_series(list(bm.all_series()))} and man["files"][n]["history"] == "long", n
         assert n in man["long_history"]["files"], n
     for name, e in man["files"].items():
         data = (COMMITTED / name).read_bytes()
@@ -487,3 +488,22 @@ def test_loader_refused_long_file_drops_itself_refused_five_year_file_drops_the_
     assert "NIFTY200 QUALITY 30" not in r2["TRI"] and "NIFTY 50" in r2["TRI"]
     assert any("NIFTY200 QUALITY 30: its 5-year file was refused" in x for x in r2["problems"])
     assert clean["problems"] == []
+
+
+def test_a_second_long_merge_keeps_the_first_record(tmp_path):
+    """MB-1: merging one more long file (a `--only` fetch) lists every long file and keeps the first record."""
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    keep = fetched / "nifty_alpha_lowvol30_tri_long.csv"
+    second = tmp_path / "second"
+    second.mkdir()
+    fman = json.loads((fetched / "manifest.json").read_text(encoding="utf-8"))
+    (second / keep.name).write_bytes(keep.read_bytes())
+    keep.unlink()
+    one = dict(fman, files={keep.name: fman["files"].pop(keep.name)})
+    (fetched / "manifest.json").write_text(json.dumps(fman), encoding="utf-8")
+    (second / "manifest.json").write_text(json.dumps(one), encoding="utf-8")
+    first = bm.merge_long(stored, fetched, validation={"ok": True}, run_id="1")["long_history"]
+    lh = bm.merge_long(stored, second, validation={"ok": True}, run_id="2")["long_history"]
+    assert lh["fetched_files"] == [keep.name] and set(lh["files"]) == set(first["files"]) | {keep.name}
+    assert lh["earlier"] == [first] and lh["github_run_id"] == "2"

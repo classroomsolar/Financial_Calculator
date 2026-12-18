@@ -759,9 +759,16 @@ def merge_long(stored: Path, fetched: Path, validation: dict | None, run_id: str
     man = json.loads(sraw)
     for name, (_, e) in add.items():
         man["files"][name] = e
-    man["long_history"] = {**fman["long_history"], "files": sorted(add), "retrieved_at_ist": fman.get("retrieved_at_ist"),
+    # MB-1: a second long fetch (e.g. `--only` one new index) must not drop the record of the first: `files` lists
+    # EVERY long file (benchmark rules check each is listed), `fetched_files` this fetch's, `earlier` the old records
+    old = man.get("long_history") if isinstance(man.get("long_history"), dict) else None
+    old_files = list((old or {}).get("files") or [])
+    man["long_history"] = {**fman["long_history"], "files": sorted(set(old_files) | set(add)),
+                           "fetched_files": sorted(add), "retrieved_at_ist": fman.get("retrieved_at_ist"),
                            "validation": validation, "failures": fman.get("failures") or {},
                            "previous_manifest_sha256": sha256(sraw)}
+    if old:
+        man["long_history"]["earlier"] = list(old.pop("earlier", None) or []) + [old]
     if run_id:
         man["long_history"]["github_run_id"] = str(run_id)
     written = []
