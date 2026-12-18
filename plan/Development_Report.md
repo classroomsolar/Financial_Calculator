@@ -1935,6 +1935,21 @@ does not).
 * Independent audit (india-backtest-auditor, 18 Dec 2026 about 03:45 IST): AUDIT_CONFIRMED - re-run byte-identical (2m25s), every metric and criterion recomputed (C1 needs 12.41%; C2-C5 pass), evidence recomputed from the curves, grade split recomputed from its own replay of the 205 buys, sector check look-ahead 0 of 101, all 4 family 8 runs counted in the trials. Findings: G252 (missing sector reading counts as weak), G247 (PROXY members), D134 note (inputs moved by D125 / TR-1), G254 (low). Not checked: M10, M11.
 * Live proof: none needed (research file and page); the next Vercel deploy shows the split on the Performance page.
 
+### 3A.36 Jay's fast track and batch A (18 Dec 2026, #183-#187; register D135, D136)
+
+* Fast track (#183 `3143758`, D135, Jay 18 Dec 2026 about 04:37 / 04:45 IST): gates P3, P4 and P5 are 3 days each (reader_compare 3 counted weekdays, fully read on all 3; filings proof 3 sessions; daily chain 3 weekdays). Fresh clone `3105 passed, 2 skipped`.
+* Batch A: four builders on separate branches (one sub-agent each, test-first), lead review of every diff, merged on Jay's yes (18 Dec 2026 about 06:44 IST) one after another; each merged tree tested in a fresh clone (stacks tested before the update-branch merges; the updated branches were byte-identical to the tested trees).
+
+| Order | Item | PR | main sha | What | Fresh clone |
+|---|---|---|---|---|---|
+| 1 | OH-3 (G098) | #184 | `d29880d` | `build_latest.py`, `watchlist.csv` retired; helpers to `decision/calendar.py`, `loaders.py`; `test_no_legacy_imports.py`; dry run byte-identical | `3100 passed, 2 skipped in 593.00s` |
+| 2 | OH-5 (G067, G086, G127, G129) | #185 | `648539a` | R1 evidence per algo strategy (100 placebos, 1,085 trials, Algo Lab column); weekly jobs chained to the weekly run + same-day gate; exact excess fallback; repo-relative benchmarks dir | stack OH-3 + OH-5 `3111 passed, 2 skipped in 561.61s` |
+| 3 | RN-6 (G077) | #186 | `dd0e436` | per-demat FIFO lots (`account` column), set-off, Feb-Mar harvest preview, idle cash FD vs liquid vs arbitrage after tax; Act 2025 constants (s.90(7), s.98, s.108, s.111, s.198, read 18 Dec 2026; lead spot-checked s.98 and s.198); lead follow-up: the two keys in latest21 `TAX_KEYS` (optional) | stack + RN-6 `3116 passed, 2 skipped in 544.82s`, node 471/471 |
+| 4 | NR-1 (G015, G130, G131, G148) | #187 | `75df22c` | web-article terms + robots gate (fail closed), `web_articles.yml` unscheduled (no site ALLOWS), feed terms records, `web-facts` no-deploy, CLAUDE.md rule 3; G148 probe failed (DH-6 closed); lead fix: FT placeholder path tripped the secret scan (AADHAAR_LIKE) | first run `1 failed, 3133 passed` (secret scan) -> after the fix `3134 passed, 2 skipped in 553.52s` |
+
+* Dry run every time: `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL`. GitHub checks green on every merged head.
+* Open: G086 live proof (gate P9, Sat 19 Dec weekly run); `algo_stats.json` gets its first `evidence` then; G255 (Jay: Google News feeds against news.google.com robots.txt), G256 (web facts into the engine when a site allows), G257 (six terms pages unread); PROJECT_MASTER.md lines 238, 254, 266, 824-825 still describe the old builder (an old record; a plan file wins).
+
 
 ### 3B.0 The news engine in one picture (plain words)
 
