@@ -65,6 +65,7 @@ import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
 from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
+from decision.order_size import min_order_inr, too_small  # noqa: E402  (G174: one minimum order for both engines)
 from market_engine import ema  # noqa: E402
 from universe import dividends, membership_check, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
@@ -697,7 +698,9 @@ def default_settings(model: dict) -> Settings:
                     score="model", buy_top=None, stop_mode="fixed", atr_mult=3.0, trend="off", near_pct=0.10,
                     trim_to=sr["trim_to_weight_pct"] / 100, trim_check_only=False, winner="today",
                     # DH-4 (S16 part 5, G166): family 8 sector-against buys - "ignore" (full size) IS the model
-                    sector_against="ignore")
+                    sector_against="ignore",
+                    # MB-1 (G174): model.json min_order_value_inr, the same rule as the live rules
+                    min_order_inr=min_order_inr(model))
 
 
 # =====================================================================================  RN-2: research families
@@ -1005,7 +1008,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         if (is_check or not st.get("trim_check_only")) and total > 0 and p["value"] / total > st["trim_above"]:
             keep_w = weight if trim_to is None else float(trim_to)       # base: model.json trim_to_weight_pct (D125)
             frac = round(1 - keep_w / (p["value"] / total), 6)
-            if p["value"] * frac >= p["close"]:     # audit Q1B M4: same sub-one-share guard as live rules.py (TR-1)
+            # audit Q1B M4 + G174 (MB-1): the same guard as live rules.py - one share and the minimum order
+            if not too_small(p["value"] * frac, p["close"], float(st.get("min_order_inr") or 0.0)):
                 order("trim", s, "trim", fraction=frac)
     if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
@@ -1511,6 +1515,7 @@ class Engine:
         div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
         held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
+        buys_below_min = []              # G174 (MB-1): buys not placed, smaller than one share / the minimum order
 
         def mark(s, day):
             p = pos[s]
@@ -1607,6 +1612,11 @@ class Engine:
                     c = costs_tax.trade_cost("buy", want, day, liquidity_bucket=o["bucket"],
                                              slippage_multiplier=slip, constants=costs)["total_inr"]
                     invest = want - c if want + c > cash else want
+                    if too_small(invest, raw_open, float(st.get("min_order_inr") or 0.0)):
+                        # G174 (MB-1): no leftover-cash dust buy (RN-2: PRAJIND Rs 0.41); the cash stays cash
+                        buys_below_min.append({"symbol": s, "signal_date": o["signal"], "fill_date": day,
+                                               "value_inr": round(invest, 2)})
+                        continue
                     cb = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
                                               slippage_multiplier=slip, constants=costs)
                     rate_flags.update(f for f in cb.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
@@ -1738,6 +1748,7 @@ class Engine:
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
                 "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
+                "buys_below_min_order": buys_below_min,
                 "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
                 "member_share_series": member_share,

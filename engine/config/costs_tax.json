@@ -21,7 +21,11 @@
         "valid_until": "2027-03-31",
         "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
-        "source": "https://zerodha.com/charges/",
+        "source": "https://www.incometaxindia.gov.in/w/section-98-55",
+        "source_title": "Securities Transaction Tax, Chapter VII of the Finance (No. 2) Act 2004, section 98 (rate table: delivery-based purchase and sale of an equity share in a recognised stock exchange)",
+        "checked_on": "2026-12-12",
+        "source_note": "MB-1 (G058): primary text recorded in plan/Gaps_list.md section 18.1 G058 (read 12 Dec 2026 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach the host.",
+        "secondary_source_before_mb1": "https://zerodha.com/charges/",
         "note": "0.1% on buy value, delivery. Budget 2026 changed only F&O STT. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
       }
     ],
@@ -32,7 +36,11 @@
         "valid_until": "2027-03-31",
         "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
-        "source": "https://zerodha.com/charges/",
+        "source": "https://www.incometaxindia.gov.in/w/section-98-55",
+        "source_title": "Securities Transaction Tax, Chapter VII of the Finance (No. 2) Act 2004, section 98 (rate table: delivery-based purchase and sale of an equity share in a recognised stock exchange)",
+        "checked_on": "2026-12-12",
+        "source_note": "MB-1 (G058): primary text recorded in plan/Gaps_list.md section 18.1 G058 (read 12 Dec 2026 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach the host.",
+        "secondary_source_before_mb1": "https://zerodha.com/charges/",
         "note": "0.1% on sell value, delivery. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
       }
     ],
@@ -56,6 +64,17 @@
         "note": "Audit A (AUD-A-12). NSE cash market Rs 3.25 per lakh, each side, first slab (up to Rs 1,250 crore a month; incremental slabs Rs 3.20 to 3.00), circular NSE/FA/56129 dated 24 Mar 2023, effective 1 Apr 2023. verified_until: NSE's board disclosure of 11 Mar 2024 (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Disclosure_11.03.2024_Clean.pdf) cut overall transaction charges by 1% from 1 Apr 2024, but the per-slab circular (NSE/FA/61137) could not be read from a primary copy in this session, so no 1 Apr 2024 value is entered; 1 Apr - 30 Sep 2024 carries this value and the backtest flags it APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30."
       },
       {
+        "value": 3.22e-05,
+        "effective_from": "2024-04-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA61137.pdf",
+        "source_title": "NSE circular 2/2024, NSE/FA/61137, 14 Mar 2024, effective 1 Apr 2024: cash market transaction charges per slab",
+        "as_printed": "first slab Rs 3.22 per lakh of traded value each side (incremental slabs Rs 3.17 / 3.12 / 3.07 / 3.02 / 2.97)",
+        "checked_on": "2026-12-12",
+        "source_note": "MB-1 (G059): recorded in plan/Gaps_list.md section 18.1 G059 (read 12 Dec 2026 by the step-7 session from the primary copy); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach nsearchives.nseindia.com.",
+        "note": "MB-1 (G059): the 1 Apr - 30 Sep 2024 value that the 2023-04-01 entry's verified_until left open (it was flagged APPROXIMATE_RATE). The first (highest) slab rate is used: the conservative choice for costs, as in the entries above. The IPFT contribution is a separate key (ipft_contribution_rate, G060)."
+      },
+      {
         "value": 2.97e-05,
         "effective_from": "2024-10-01",
         "status": "VERIFIED",
@@ -69,7 +88,36 @@
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
-        "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026."
+        "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026. MB-1 (G060): this printed total already holds the Rs 0.01 IPFT contribution, so ipft_contribution_rate from 2026-03-01 adds 0 (the value here is not edited)."
+      }
+    ],
+    "ipft_contribution_rate": [
+      {
+        "value": 1e-09,
+        "effective_from": "2021-01-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "checked_on": "2026-12-12",
+        "note": "MB-1 (G060): NSE Investor Protection Fund Trust (IPFT) contribution Rs 0.01 per crore of traded value each side, before 1 Apr 2023 (circular NSE/FA/56129's 'existing' column). Effective date = the earliest exchange_txn_rate entry (earlier history not checked). Added to the exchange transaction charge in costs_tax.trade_cost and inside the GST base, as the circulars show it within the transaction charges. Values recorded in plan/Gaps_list.md section 18.1 G060 (read 12 Dec 2026 by the step-7 session); not re-read in MB-1 (the sandbox cannot reach nsearchives.nseindia.com)."
+      },
+      {
+        "value": 1e-06,
+        "effective_from": "2023-04-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "also_shown_by": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf ('existing: transaction charges Rs 297 + IPFT Rs 10 = Rs 307 per crore each side')",
+        "checked_on": "2026-12-12",
+        "note": "MB-1 (G060): Rs 10 per crore each side from 1 Apr 2023 (circular NSE/FA/56129 of 24 Mar 2023, NOT 1 Jan 2021), still in force 1 Oct 2024 - 28 Feb 2026 (NSE/FA/73061). Recorded in plan/Gaps_list.md section 18.1 G060; not re-read in MB-1."
+      },
+      {
+        "value": 0.0,
+        "effective_from": "2026-03-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+        "checked_on": "2026-12-12",
+        "note": "MB-1 (G060): from 1 Mar 2026 NSE/FA/73061 prints Rs 306.99 transaction charge + Rs 0.01 IPFT = Rs 307 per crore each side; the exchange_txn_rate 2026-03-01 entry already holds that Rs 307 total, so 0 is ADDED here (not 'IPFT is zero'). Chosen over re-labelling the old exchange entry (plan/Gaps_list.md 18.1 G060's wording) so no old value is edited and the browser's cost (which reads exchange_txn_rate only) stays exact. Recorded in plan/Gaps_list.md section 18.1 G060; not re-read in MB-1."
       }
     ],
     "sebi_fee_rate": [
@@ -136,8 +184,12 @@
         "review_by": "2027-12-06",
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
-        "source": "https://zerodha.com/charges/",
-        "note": "18% on brokerage + SEBI fee + exchange transaction charge."
+        "source": "https://gstcouncil.gov.in/sites/default/files/2024-05/download_4.pdf",
+        "source_title": "Notification No. 11/2017-Central Tax (Rate), 28 June 2017, heading 9971 item (v) 'Financial and related services other than (i) to (iv)': CGST 9% (+ SGST / UTGST 9%) = 18%",
+        "checked_on": "2026-12-12",
+        "source_note": "MB-1 (G058): primary text recorded in plan/Gaps_list.md section 18.1 G058 (read 12 Dec 2026 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach the host.",
+        "secondary_source_before_mb1": "https://zerodha.com/charges/",
+        "note": "18% on brokerage + SEBI fee + exchange transaction charge (+ the IPFT contribution, inside the transaction charges, G060)."
       }
     ],
     "dp_charge_per_scrip_sell_inr": [
@@ -284,9 +336,13 @@
         "effective_from": "2024-04-01",
         "valid_until": "2027-03-31",
         "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
-        "status": "SECONDARY",
-        "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
-        "note": "Raised by Finance (No.2) Act 2024; treated as Rs 1.25 lakh aggregate for FY 2024-25 onwards."
+        "status": "VERIFIED",
+        "source": "https://egazette.gov.in/WriteReadData/2024/255676.pdf",
+        "source_title": "Finance (No. 2) Bill 2024 as printed in the Gazette of India, clause 31 substituting s.112A(2)(i): 'exceeding one lakh twenty-five thousand rupees', deemed from 23 Jul 2024, with a proviso that the limit covers the year's aggregate of the 10% and 12.5% gains (the enacted Act copy not read)",
+        "checked_on": "2026-12-12",
+        "source_note": "MB-1 (G058): primary text recorded in plan/Gaps_list.md section 18.1 G058 (read 12 Dec 2026 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach the host. Reading of effective_from: the annual figure applies to the whole FY 2024-25 because the proviso covers the year's aggregate.",
+        "secondary_source_before_mb1": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+        "note": "Raised by Finance (No.2) Act 2024; Rs 1.25 lakh aggregate for FY 2024-25 onwards."
       },
       {
         "value": 125000,

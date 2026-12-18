@@ -366,7 +366,8 @@ def test_review_block_for_latest_json(tmp_path):
     assert set(blk["funds"]) == {"152859"}                     # only published rows; 999 is not in mf_navs
     assert blk["funds"]["152859"]["rolling_3y"] == {"status": "NO_DATA"}
     assert blk["index_lists"]["NIFTY200 Quality 30"]["status"] == "OK"
-    assert blk["index_lists"]["NIFTY 50"]["status"] == "MISSING"
+    n50 = blk["index_lists"]["NIFTY 50"]              # MB-1 (G227): the committed engine/config/index_lists list
+    assert n50["status"] == "OK" and len(n50["members"]) == 50
     assert set(blk["rules"]) == {"rolling", "fall_capture", "overlap", "guidance"}
     assert mf_tracking.review_block(navs, tdoc, today=dt.date(2027, 1, 20), snap_dir=snap)["stale"] is True
     none = mf_tracking.review_block(navs, None, today=dt.date(2026, 12, 21), snap_dir=snap)

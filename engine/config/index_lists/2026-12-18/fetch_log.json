@@ -1,0 +1,83 @@
+{
+ "snapshot_date": "2026-12-18",
+ "retrieved_at_ist": "2026-12-18T12:50:10+05:30",
+ "results": [
+  {
+   "key": "nifty50",
+   "index": "NIFTY 50",
+   "status": "OK",
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty50list.csv",
+   "url_basis": "read from the index's niftyindices page https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50 ('Index Constituent' link) on the runner",
+   "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50",
+   "page_http": 200,
+   "rows": 50,
+   "problems": [],
+   "sha256": "f5ba4027d935ae72879d5c24bbebf0e8439ec8ed504ffdf4175fde69206244b3",
+   "bytes": 3344
+  },
+  {
+   "key": "nifty200_momentum30",
+   "index": "NIFTY200 Momentum 30",
+   "status": "OK",
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Momentum30_list.csv",
+   "url_basis": "read from the index's niftyindices page https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-momentum-30 ('Index Constituent' link) on the runner",
+   "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-momentum-30",
+   "page_http": 200,
+   "rows": 30,
+   "problems": [],
+   "sha256": "4e5313eb91ffcaf178c8ee7c4528f6a78978f2e2e517b03b360e1d3b65f59678",
+   "bytes": 1922
+  }
+ ],
+ "requests": [
+  {
+   "url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50",
+   "method": "GET",
+   "note": "NIFTY 50 index page",
+   "at_utc": "2026-12-18T07:20:10+00:00",
+   "attempt": 1,
+   "http": 200,
+   "bytes": 213983,
+   "sha256": "d1186a0fdf32e01c0ec18870624045b32c242b762532e6b218de803622f47adf",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.35
+  },
+  {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty50list.csv",
+   "method": "GET",
+   "note": "NIFTY 50 constituent CSV",
+   "at_utc": "2026-12-18T07:20:10+00:00",
+   "attempt": 1,
+   "http": 200,
+   "bytes": 3344,
+   "sha256": "f5ba4027d935ae72879d5c24bbebf0e8439ec8ed504ffdf4175fde69206244b3",
+   "content_type": "application/octet-stream",
+   "seconds": 0.07
+  },
+  {
+   "url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-momentum-30",
+   "method": "GET",
+   "note": "NIFTY200 Momentum 30 index page",
+   "at_utc": "2026-12-18T07:20:10+00:00",
+   "attempt": 1,
+   "http": 200,
+   "bytes": 198460,
+   "sha256": "5578885ce4f862d0e6ca73ffbaa38358b02eec810f2e15b5ec105e1cd39a4d4c",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.72
+  },
+  {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Momentum30_list.csv",
+   "method": "GET",
+   "note": "NIFTY200 Momentum 30 constituent CSV",
+   "at_utc": "2026-12-18T07:20:11+00:00",
+   "attempt": 1,
+   "http": 200,
+   "bytes": 1922,
+   "sha256": "4e5313eb91ffcaf178c8ee7c4528f6a78978f2e2e517b03b360e1d3b65f59678",
+   "content_type": "application/octet-stream",
+   "seconds": 0.33
+  }
+ ],
+ "snapshot_dir": "/tmp/il/2026-12-18"
+}

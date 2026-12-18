@@ -87,8 +87,35 @@ def long_name(key: str) -> str:
     return f"{key}{LONG_SUFFIX}.csv"
 
 
-def long_series() -> dict:
-    """The series a long-history fetch asks for: the TRI ones only (required + optional)."""
+# MB-1 (G051 rest, PLAN-2): TRI series fetched ONLY when a long-history probe names them with `--only` (never by the
+# 5-year route, the weekly refresh or a plain long fetch). The index name must match niftyindices' own IndexMapping.json
+# (map_name lists the nearest names when it does not, so the run log says what to use).
+PROBE_ONLY_SERIES = {
+    "nifty500_multifactor_mqvlv50_tri": ("NIFTY500 MULTIFACTOR MQVLV 50", "tri", "2021-12-01"),
+}
+
+
+def all_series() -> dict:
+    return {**SERIES, **OPTIONAL_SERIES, **PROBE_ONLY_SERIES}
+
+
+def parse_only(text) -> list[str] | None:
+    """--only KEY[,KEY]: the long-history series to fetch (None = every required + optional TRI as before)."""
+    if text is None or not str(text).strip():
+        return None
+    keys = [k.strip() for k in str(text).split(",") if k.strip()]
+    tri = {k for k, v in all_series().items() if v[1] == "tri"}
+    bad = [k for k in keys if k not in tri]
+    if bad:
+        raise argparse.ArgumentTypeError(f"--only: unknown TRI series {bad} (known: {sorted(tri)})")
+    return keys
+
+
+def long_series(only=None) -> dict:
+    """The series a long-history fetch asks for: the TRI ones only (required + optional); `only` (MB-1) = exactly
+    these keys, which may include PROBE_ONLY_SERIES."""
+    if only:
+        return {k: v for k, v in all_series().items() if k in set(only) and v[1] == "tri"}
     return {k: v for k, v in {**SERIES, **OPTIONAL_SERIES}.items() if v[1] == "tri"}
 
 
@@ -98,7 +125,7 @@ def long_start(text: str) -> str:
         d = dt.date.fromisoformat(str(text))
     except ValueError:
         raise argparse.ArgumentTypeError(f"--start {text!r} is not a YYYY-MM-DD date")
-    floor = min(v[2] for v in long_series().values())
+    floor = min(v[2] for v in long_series(list(all_series())).values())
     if d.isoformat() >= floor:
         raise argparse.ArgumentTypeError(f"--start {text} must be before {floor} (the 5-year files already start there)")
     return d.isoformat()
@@ -269,7 +296,12 @@ def map_name(mapping: list[dict], display: str) -> dict:
         if key in (lo, tr):
             return {"name": str(r["Trading_Index_Name"]).upper().strip(), "indexName": display,
                     "Index_long_name": r.get("Index_long_name"), "Trading_Index_Name": r.get("Trading_Index_Name")}
-    raise BenchmarkError(f"{display!r} not found in IndexMapping.json ({len(mapping)} entries)")
+    # MB-1: name the nearest entries so a probe run says which name to use (never picked automatically)
+    words = [w for w in re.split(r"\s+", display.upper()) if len(w) >= 4 and not w.isdigit()]
+    near = [f"{r.get('Index_long_name')} | {r.get('Trading_Index_Name')}" for r in mapping
+            if any(w in str(r.get("Index_long_name", "")).upper() or w in str(r.get("Trading_Index_Name", "")).upper()
+                   for w in words[1:] or words)][:12]
+    raise BenchmarkError(f"{display!r} not found in IndexMapping.json ({len(mapping)} entries); nearest: {near}")
 
 
 # ---------------------------------------------------------------- request / reply
@@ -423,7 +455,7 @@ def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float =
     """Try each discovered method URL in turn for every yearly chunk. -> {bars, chunks, url, mapping} or raises.
     `start` (MB-4b long history) replaces the series' fixed start; None = the fixed start."""
     # B0b, gap G143 (run 49025905432): an OPTIONAL_SERIES key must be found too, not crash the fetch with KeyError
-    index_name, kind, fixed_start = {**SERIES, **OPTIONAL_SERIES}[key]
+    index_name, kind, fixed_start = all_series()[key]
     start = start or fixed_start
     names = names or {"name": index_name.upper(), "indexName": index_name}
     if not urls:
@@ -532,12 +564,13 @@ def read_gz_csv(path: Path) -> list[dict]:
         return [{k: (v if k == "date" else num(v)) for k, v in r.items()} for r in csv.DictReader(fh)]
 
 
-def validate_long_dir(d: Path, long_from: str, mcp_index_dir: Path | None = None) -> dict:
+def validate_long_dir(d: Path, long_from: str, mcp_index_dir: Path | None = None, only=None) -> dict:
     """MB-4b: checks of a long-history fetch folder (<key>_long.csv only). Required: the three TRI of SERIES; the
-    optional one only when its file exists. Each result says published_from = the first date the file holds."""
+    optional one only when its file exists. Each result says published_from = the first date the file holds.
+    `only` (MB-1): exactly these series are required (and checked)."""
     res, weekends = {}, {}
-    req = {k for k, v in SERIES.items() if v[1] == "tri"}
-    for key, (_, _kind, start) in long_series().items():
+    req = set(only) if only else {k for k, v in SERIES.items() if v[1] == "tri"}
+    for key, (_, _kind, start) in long_series(only).items():
         f = d / long_name(key)
         rk = f"{key}{LONG_SUFFIX}"
         if not f.exists():
@@ -560,6 +593,8 @@ def validate_long_dir(d: Path, long_from: str, mcp_index_dir: Path | None = None
                                               "from": common_from, "sessions": sorted(set().union(*sets.values()))}
     if mcp_index_dir is not None:
         for key, mf in MCP_INDEX_FILES.items():
+            if key not in long_series(only):
+                continue
             pf, lf = Path(mcp_index_dir) / mf, d / long_name(key)
             if pf.exists() and lf.exists():
                 res[f"{key}{LONG_SUFFIX}_vs_nse_mcp_price_index"] = check_tri_vs_price(read_csv(lf), read_gz_csv(pf))
@@ -569,12 +604,12 @@ def validate_long_dir(d: Path, long_from: str, mcp_index_dir: Path | None = None
     return res
 
 
-def validate_dir(d: Path, mcp_index_dir: Path | None = None, long_from: str | None = None) -> dict:
+def validate_dir(d: Path, mcp_index_dir: Path | None = None, long_from: str | None = None, only=None) -> dict:
     """All checks; `mcp_index_dir` = the index/ folder of branch market-data (NSE MCP price-index history,
     from 2024-10-07): NIFTY 50 price must match it within 0.01%, and each TRI must stay >= its price index.
     `long_from` (MB-4b): check a long-history fetch folder instead (validate_long_dir)."""
     if long_from is not None:
-        return validate_long_dir(Path(d), long_from, mcp_index_dir)
+        return validate_long_dir(Path(d), long_from, mcp_index_dir, only=only)
     res, weekends = {}, {}
     opt = {k: v for k, v in OPTIONAL_SERIES.items() if (d / f"{k}.csv").exists()}
     for key, (_, kind, start) in list(SERIES.items()) + list(opt.items()):
@@ -614,7 +649,7 @@ def validate_dir(d: Path, mcp_index_dir: Path | None = None, long_from: str | No
 
 # ---------------------------------------------------------------- CLI
 def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, sleep=time.sleep,
-              start: str | None = None) -> dict:
+              start: str | None = None, only=None) -> dict:
     """`start` None = the 5-year files exactly as before. `start` given (MB-4b) = the long-history fetch: the TRI
     series only, from `start`, into <key>_long.csv, each entry marked history "long" with published_from."""
     http = http or Http()
@@ -639,11 +674,11 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
             man.setdefault("index_mapping_errors", []).append(f"{mu}: {str(e)[:200]}")
     long_from = start
     if long_from is not None:
-        man["long_history"] = {"requested_from": long_from, "requested_to": today, "series": sorted(long_series()),
+        man["long_history"] = {"requested_from": long_from, "requested_to": today, "series": sorted(long_series(only)),
                                "rule": "opt-in long-history fetch (MB-4b, G051 files): new <key>_long.csv files, merged "
                                        "next to the 5-year files by `merge-long`; published_from = the first date "
                                        "niftyindices serves"}
-    plan = long_series() if long_from is not None else {**SERIES, **OPTIONAL_SERIES}
+    plan = long_series(only) if long_from is not None else {**SERIES, **OPTIONAL_SERIES}
     for key, (name, kind, fixed_start) in plan.items():
         start = long_from or fixed_start
         urls = discovery.get("picked", {}).get(kind, [])
@@ -724,9 +759,16 @@ def merge_long(stored: Path, fetched: Path, validation: dict | None, run_id: str
     man = json.loads(sraw)
     for name, (_, e) in add.items():
         man["files"][name] = e
-    man["long_history"] = {**fman["long_history"], "files": sorted(add), "retrieved_at_ist": fman.get("retrieved_at_ist"),
+    # MB-1: a second long fetch (e.g. `--only` one new index) must not drop the record of the first: `files` lists
+    # EVERY long file (benchmark rules check each is listed), `fetched_files` this fetch's, `earlier` the old records
+    old = man.get("long_history") if isinstance(man.get("long_history"), dict) else None
+    old_files = list((old or {}).get("files") or [])
+    man["long_history"] = {**fman["long_history"], "files": sorted(set(old_files) | set(add)),
+                           "fetched_files": sorted(add), "retrieved_at_ist": fman.get("retrieved_at_ist"),
                            "validation": validation, "failures": fman.get("failures") or {},
                            "previous_manifest_sha256": sha256(sraw)}
+    if old:
+        man["long_history"]["earlier"] = list(old.pop("earlier", None) or []) + [old]
     if run_id:
         man["long_history"]["github_run_id"] = str(run_id)
     written = []
@@ -754,10 +796,13 @@ def main(argv=None) -> int:
     f.add_argument("--today", default=None)
     f.add_argument("--start", type=long_start, default=None,
                    help="MB-4b long history: TRI series only, from this date, into new <key>_long.csv files")
+    f.add_argument("--only", type=parse_only, default=None,
+                   help="MB-1: with --start, fetch exactly these TRI series (comma keys; may name PROBE_ONLY_SERIES)")
     v = sub.add_parser("validate")
     v.add_argument("--dir", default=str(OUT_DIR))
     v.add_argument("--mcp-index-dir", default=None, help="index/ folder of a market-data checkout")
     v.add_argument("--start", type=long_start, default=None, help="check a long-history fetch folder")
+    v.add_argument("--only", type=parse_only, default=None, help="MB-1: with --start, the series fetched with --only")
     m = sub.add_parser("merge-long")
     m.add_argument("--stored", default=str(OUT_DIR))
     m.add_argument("--fetched", required=True)
@@ -785,7 +830,11 @@ def main(argv=None) -> int:
         today = a.today or dt.datetime.now(IST).date().isoformat()
         http = Http()
         # the default call stays exactly as before (MB-4b: the long option is passed only when given)
-        man = cmd_fetch(Path(a.out), disc, today, http, start=a.start) if a.start else cmd_fetch(Path(a.out), disc, today, http)
+        if a.only and not a.start:
+            print("--only needs --start (a long-history fetch)")
+            return 2
+        man = (cmd_fetch(Path(a.out), disc, today, http, start=a.start, only=a.only) if a.start
+               else cmd_fetch(Path(a.out), disc, today, http))
         (Path(a.out) / "fetch_requests.json").write_text(json.dumps(http.log, indent=1) + "\n", encoding="utf-8")
         for k, e in man["files"].items():
             print(f"{k}: rows {e['rows']} {e['first_date']}..{e['last_date']} sha256 {e['sha256']} url {e['source_url']}")
@@ -794,7 +843,8 @@ def main(argv=None) -> int:
         # B4-9: only a REQUIRED series failing makes the exit non-zero; an OPTIONAL series (never required, see
         # OPTIONAL_SERIES) is recorded in failures but must not stop the four required files from being committed
         # (long history: the required ones are the three TRI of SERIES)
-        return 0 if not (set(man["failures"]) & (set(SERIES) & set(long_series() if a.start else SERIES))) else 2
+        need = set(a.only) if a.only else (set(SERIES) & set(long_series() if a.start else SERIES))
+        return 0 if not (set(man["failures"]) & need) else 2
     if a.cmd == "merge-long":
         try:
             validation = json.loads(Path(a.validation).read_text(encoding="utf-8"))
@@ -807,7 +857,8 @@ def main(argv=None) -> int:
             print(f"merged {n}: rows {e['rows']} published_from {e['published_from']} (requested "
                   f"{e['requested_from']}) .. {e['last_date']} sha256 {e['sha256']}")
         return 0
-    res = validate_dir(Path(a.dir), Path(a.mcp_index_dir) if a.mcp_index_dir else None, long_from=a.start)
+    res = validate_dir(Path(a.dir), Path(a.mcp_index_dir) if a.mcp_index_dir else None, long_from=a.start,
+                       only=a.only if a.start else None)
     print(json.dumps(res, indent=1))
     return 0 if res["ok"] else 4
 

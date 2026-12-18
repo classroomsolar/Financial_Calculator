@@ -30,7 +30,8 @@ Signals use the close of the signal session T (data_asof); every action executes
              (never for D22b or D22c)
   TRIM D22d  a holding above 10% of the model portfolio -> back to 10% (D125, Jay 17 Dec 2026; both numbers read
              from model.json sell_rules). Daily; not ordered again while an earlier TRIM of the same stock is still
-             waiting for its fill; a trim worth less than one share (at the close) is a WATCH row, never an order (TR-1)
+             waiting for its fill; a trim worth less than one share (at the close) or the minimum order
+             (model.json min_order_value_inr, G174) is a WATCH row, never an order (TR-1)
   BUY  D21   at the weekly check: watchlist decision BUY (top 20, every gate passed, no red flag of either
              level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
@@ -57,6 +58,7 @@ import datetime as dt
 
 import costs_tax
 from decision import calendar as cal
+from decision import order_size
 from decision import ledger as led
 from decision import prices as price_mod
 
@@ -195,7 +197,8 @@ def liquidity_bucket(rank):
 
 
 def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
-                  costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None) -> list[dict]:
+                  costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None,
+                  min_order: float | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
     or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys.
     income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
@@ -204,6 +207,7 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
     the same value rules.nav gives it (G126) - and marked value_status ESTIMATED_DEMERGER <ex-date>: the post-ex open
     of the unadjusted series would book the demerged part as a false realised loss."""
     new = []
+    min_inr = order_size.min_order_inr() if min_order is None else float(min_order)     # G174 (MB-1)
     state = led.replay(events, start_value, income=income)
     for o in sorted(state["pending"], key=lambda o: (o["execute_date"], SIDE_ORDER[o["side"]], o["symbol"])):
         if o["execute_date"] > asof:
@@ -244,6 +248,13 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 continue
             c = tc["total_inr"]
             invest = want - c if want + c > st["cash"] else want
+            small = order_size.too_small(invest, raw.get("open"), min_inr)
+            if small:
+                # G174 (MB-1): a leftover-cash buy no investor would make (RN-2: Rs 0.41 with Rs 15 of charges);
+                # the cash stays cash - the same rule as the backtest
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": f"below the minimum order: {small}"})
+                continue
             c = costs_tax.trade_cost("buy", invest, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
             new.append({**fill, "value_inr": round(invest, 2), "cost_inr": round(c, 2), "fraction": 1.0})
         else:
@@ -631,14 +642,17 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             # hides a SELL: the red-flag, stop-loss and rank-exit checks above have already run.
             if w > sr["trim_above_weight_pct"] and (sym, "TRIM") not in pending:
                 frac = 1 - sr["trim_to_weight_pct"] / w
-                if m["value"] * frac < m["close"]:
-                    # TR-1 churn guard: back to 10% a holding just above the line would be trimmed by a sliver over
-                    # and over. Less than one share to sell -> information only (G174 / MB-1 owns a minimum order)
+                min_inr = ctx["min_order_inr"] if ctx.get("min_order_inr") is not None else order_size.min_order_inr()
+                small = order_size.too_small(m["value"] * frac, m["close"], min_inr)
+                if small:
+                    # TR-1 churn guard + G174 (MB-1): back to 10% a holding just above the line would be trimmed by a
+                    # sliver over and over. Below one share or the minimum order -> information only
                     emit(sym, "WATCH", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
-                         f"{sr['trim_above_weight_pct']}%, but the trim back to {sr['trim_to_weight_pct']}% is less than "
-                         "one share: no order.",
+                         f"{sr['trim_above_weight_pct']}%, but the trim back to {sr['trim_to_weight_pct']}% is too small "
+                         "(less than one share or the minimum order): no order.",
                          [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close): "
-                                      f"worth Rs {m['value'] * frac:,.0f}, one share is {m['close']:.2f}.", src, asof)])
+                                      f"worth Rs {m['value'] * frac:,.0f}, one share is {m['close']:.2f}; {small}.",
+                              src, asof)])
                 else:
                     emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
                          f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",

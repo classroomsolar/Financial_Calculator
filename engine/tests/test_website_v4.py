@@ -1845,8 +1845,16 @@ def test_profit_review_vectors_equal_the_engine():
                                 {"value": h["quantity"] * v["close"]}, v["today"], v["today"], consts,
                                 {"goal_daily_pct": v["goal_daily_pct"]}, "top_100")
         assert r["meets"] == e["meets"] and r["term"] == e["term"] and r["days"] == e["days"], v["id"]
+        # MB-1 (G060): the engine prices the buy at the buy date's rates, which since 18 Dec 2026 include NSE's IPFT
+        # contribution (Rs 10 per crore, 1 Apr 2023 - 28 Feb 2026) + its GST; the browser uses today's rates (the
+        # vector note: 'paise apart'). The IPFT difference is added back to the browser's numbers, nothing else.
+        def ipft_gst(day):
+            p = costs_tax.trade_cost("buy", h["quantity"] * h["avg_cost"], day, constants=consts)["parts_inr"]
+            return p["ipft"] * (1 + costs_tax.rate_on(consts["trading_costs_equity_delivery_nse"]["gst_rate"], day)[0])
+        adj = ipft_gst(h["buy_date"]) - ipft_gst(v["today"])
+        want = dict(e, buy_cost=e["buy_cost"] + adj, net=e["net"] - adj)
         for k in ("gain", "buy_cost", "sell_cost", "tax", "net"):
-            assert abs(r[k] - e[k]) < 0.01, (v["id"], k, r[k], e[k])
+            assert abs(r[k] - want[k]) < 0.01, (v["id"], k, r[k], want[k])
         assert abs(r["goal_pct"] - e["goal_pct"]) < 1e-4, v["id"]
     assert {v["id"] for v in V["profit_review"]} >= {"PR1", "PR6", "PR7", "PR8"}
     assert "W.profitReview(it.h, it.close, today, T.tc, goalDaily" in APP and "profit_review_goal_daily_pct" in APP

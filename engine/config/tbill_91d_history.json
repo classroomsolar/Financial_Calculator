@@ -7,12 +7,9 @@
  "coverage": {
   "first_auction": "2022-08-03",
   "last_auction": "2026-12-02",
-  "entries": 221,
-  "auctions_not_reached": [
-   "2026-10-21",
-   "2026-11-11"
-  ],
-  "auctions_not_reached_note": "No RBI page for these two weekly results was found (search and press-release listing, 11 Dec 2026); the previous auction's yield stays in force for that week (7 days, inside the 91-day tenor). Not estimated. Fill from the December 2026 RBI Bulletin table 26 when it is out.",
+  "entries": 223,
+  "auctions_not_reached": [],
+  "auctions_not_reached_note": "MB-1 (18 Dec 2026, G061): the two weeks missing on 11 Dec 2026 are entered from RBI's press releases (21 Oct 2026: no bids accepted, value null; 11 Nov 2026: 5.8681%). None missing now.",
   "gaps_as_printed": "RBI's tables print no 91-day auction between 11-Sep-2024 and 03-Oct-2024, between 24-Dec-2025 and 07-Jan-2026, and none with a result on 29-Mar-2023, 20-Feb-2025 and 25-Mar-2026 ('-'); the previous yield stays in force (all gaps under 91 days)."
  },
  "checks": "Every row: (100 / cut-off price - 1) x 365 / 91 agrees with the printed yield within the price's rounding (2-decimal handbook/bulletin prices: 0.025 percentage point; 4-decimal press-release prices: 0.0001). Rows printed in two editions are identical (Jul-Aug 2023, Jul-Aug 2024, Jul 2025, Jun 2026; Sep 30 2026 bulletin = press release prid=63696). Every table was transcribed twice from the page text and both copies agree. Test: engine/tests/test_b6c_money.py.",
@@ -121,6 +118,20 @@
    "released": "2026-12-02",
    "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
    "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63955": {
+   "url": "https://www.rbi.org.in/SCRIPTs/BS_PressReleaseDisplay.aspx?prid=63955",
+   "title": "RBI press release '91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off', dated 2026-11-11 (full result: prid=63956)",
+   "released": "2026-11-11",
+   "rows_as_printed": "91-day cut-off price 98.5581 (4 decimals), implicit yield (YTM) 5.8681%",
+   "read": "2026-12-12 IST (as recorded in plan/Gaps_list.md section 18.1 G061 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach rbi.org.in"
+  },
+  "PR_63838": {
+   "url": "https://www.rbi.org.in/SCRIPTs/BS_PressReleaseDisplay.aspx?prid=63838",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', dated 2026-10-21 (cut-off release: prid=63837)",
+   "released": "2026-10-21",
+   "rows_as_printed": "91-day: cut-off 'NA', accepted 'NIL' (67 competitive bids for Rs 15,366.6 crore, none accepted)",
+   "read": "2026-12-12 IST (as recorded in plan/Gaps_list.md section 18.1 G061 by the step-7 session); not re-read in MB-1 (18 Dec 2026): this build's sandbox cannot reach rbi.org.in"
   }
  },
  "entries": [
@@ -2134,6 +2145,15 @@
    "source": "PR_63804"
   },
   {
+   "effective_from": "2026-10-21",
+   "value": null,
+   "auction_date": "2026-10-21",
+   "cut_off_price_inr": "-",
+   "implicit_yield_pct": "-",
+   "source": "PR_63838",
+   "note": "auction: no bids accepted (RBI 21 Oct 2026; cut-off printed 'NA', accepted 'NIL') - no value; the 14 Oct 2026 yield stays in force (MB-1, G061)"
+  },
+  {
    "effective_from": "2026-10-28",
    "value": 0.059337,
    "auction_date": "2026-10-28",
@@ -2148,6 +2168,15 @@
    "cut_off_price_inr": "98.5511",
    "implicit_yield_pct": "5.8970",
    "source": "PR_63918"
+  },
+  {
+   "effective_from": "2026-11-11",
+   "value": 0.058681,
+   "auction_date": "2026-11-11",
+   "cut_off_price_inr": "98.5581",
+   "implicit_yield_pct": "5.8681",
+   "source": "PR_63955",
+   "note": "MB-1 (G061): check (100 / 98.5581 - 1) x 365 / 91 = 5.868% agrees with the printed 5.8681%"
   },
   {
    "effective_from": "2026-11-18",
