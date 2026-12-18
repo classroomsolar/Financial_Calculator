@@ -1,0 +1,4140 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-18",
+ "generated_at_ist": "2026-12-18T09:45:30+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 19,
+   "pages_read": 2,
+   "pages_unconfirmed": [],
+   "note": "17 of 19 section(s) UNREADABLE (1-15, 17, 19): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 17,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-18T09:31:41+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 35,
+   "pages_read": 35,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 94,
+    "fixed": 6,
+    "deleted": 3
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-18T09:31:41+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "PARTIAL",
+   "pages_total": 28,
+   "pages_read": 28,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 103,
+    "fixed": 8,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-18T09:31:42+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 41,
+   "pages_read": 36,
+   "pages_unconfirmed": [],
+   "note": "5 of 41 section(s) UNREADABLE (4, 12, 16-18); text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 5,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 111,
+    "fixed": 6,
+    "deleted": 1
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-18T08:29:52+05:30",
+   "unit": "text sections"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 101,
+ "pages_unreadable": 22,
+ "files": [
+  {
+   "paper": "FE",
+   "file_name": "Delhi_FE_18-12-2026_extracted_12180650.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 19,
+   "created_time": "2026-12-18T04:01:41.807Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "ET",
+   "file_name": "Delhi_ET_18-12-2026_extracted_12180656.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 35,
+   "created_time": "2026-12-18T04:01:41.544Z",
+   "time_source": "drive",
+   "printed_page_headers": 20
+  },
+  {
+   "paper": "Mint",
+   "file_name": "DELHI_Mint_18-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 28,
+   "created_time": "2026-12-18T04:01:42.021Z",
+   "time_source": "drive",
+   "printed_page_headers": 7
+  },
+  {
+   "paper": "BS",
+   "file_name": "BS Delhi 18-12-2026_extracted_12180715.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 41,
+   "created_time": "2026-12-18T02:59:52.431Z",
+   "time_source": "drive",
+   "printed_page_headers": 22
+  }
+ ],
+ "items_kept": {
+  "market_views": 2,
+  "views": 113,
+  "stock_calls": 3,
+  "company_news": 103,
+  "red_flags": 7,
+  "macro_figures": 78
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "PASS": 298,
+   "REMOVED_COPY_RUN": 3,
+   "TRIMMED": 1,
+   "NO_SUMMARY": 4
+  },
+  "log": [
+   {
+    "paper": "ET",
+    "page": 26,
+    "kind": "views",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "ET",
+    "page": 26,
+    "kind": "company_news",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "ET",
+    "page": 25,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "ET",
+    "page": 32,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "BS",
+    "page": 24,
+    "kind": "views",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "BS",
+    "page": 10,
+    "kind": "company_news",
+    "status": "TRIMMED",
+    "detail": "summary trimmed from 41 to 40 words"
+   },
+   {
+    "paper": "BS",
+    "page": 13,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "BS",
+    "page": 41,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   }
+  ]
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_NAME": 59,
+   "ALIAS": 6,
+   "ALL_NSE_SYMBOL": 2,
+   "UNRESOLVED": 34,
+   "EXACT_SYMBOL": 3,
+   "SHORT_NAME": 2,
+   "NOT_IN_NSE_EQUITY_LIST": 7
+  }
+ },
+ "pdfs_downloaded": 4,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-18",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "FAILED",
+    "pages_read": 2,
+    "pages_total": 19,
+    "pages_unreadable": 17,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "lead",
+     "checked": 0,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-18T09:31:41+05:30",
+    "items": 0
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "PARTIAL",
+    "pages_read": 35,
+    "pages_total": 35,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 94,
+     "fixed": 6,
+     "deleted": 3
+    },
+    "uploaded_at_ist": "2026-12-18T09:31:41+05:30",
+    "items": 93
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "PARTIAL",
+    "pages_read": 28,
+    "pages_total": 28,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 103,
+     "fixed": 8,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-18T09:31:42+05:30",
+    "items": 103
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "PARTIAL",
+    "pages_read": 36,
+    "pages_total": 41,
+    "pages_unreadable": 5,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 111,
+     "fixed": 6,
+     "deleted": 1
+    },
+    "uploaded_at_ist": "2026-12-18T08:29:52+05:30",
+    "items": 110
+   }
+  ],
+  "red_flags": {
+   "total": 7,
+   "by_source": {
+    "ET": 2,
+    "Mint": 3,
+    "BS": 2
+   }
+  },
+  "expert_calls": 3,
+  "expert_stocks": 1,
+  "expert_calls_unresolved": 0,
+  "themes": [
+   "auto_ev",
+   "aviation",
+   "banking",
+   "cement",
+   "coal",
+   "crude_oil",
+   "defence",
+   "gold",
+   "infrastructure",
+   "it_services",
+   "pharma",
+   "renewables",
+   "shipping_ports",
+   "steel",
+   "sugar",
+   "textiles"
+  ],
+  "theme_mentions": 47
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "BS-p39-call-1",
+    "symbol": "VOLTAS",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Voltas",
+    "action": "HOLD",
+    "call": "HOLD",
+    "expert": "Sanjeev Kumar Singh",
+    "firm": "Motilal Oswal Research",
+    "source_id": "sanjeev-kumar-singh--motilal-oswal-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 1150.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "~1,150",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 39,
+    "page_label": "p.21",
+    "date": "2026-12-18",
+    "summary": "Positive on long-term room AC opportunity, but intensifying competition and near-term margin pressure are key monitorables; expects gradual margin recovery from softer commodity costs, price hikes and operating leverage.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p39-call-2",
+    "symbol": "VOLTAS",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Voltas",
+    "action": "HOLD",
+    "call": "HOLD",
+    "expert": null,
+    "firm": "Centrum Research",
+    "source_id": "none--centrum-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 1200.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "1,200",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 39,
+    "page_label": "p.21",
+    "date": "2026-12-18",
+    "summary": "Key challenges are unitary cooling margin expansion amid high competition and West Asian issues for projects business.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p39-call-3",
+    "symbol": "VOLTAS",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Voltas",
+    "action": "REDUCE",
+    "call": "REDUCE",
+    "expert": "Keshav Lahoti",
+    "firm": "HDFC Securities",
+    "source_id": "keshav-lahoti--hdfc-securities",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 1145.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "~1,145",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 39,
+    "page_label": "p.21",
+    "date": "2026-12-18",
+    "summary": "Elevated room AC competition and commodity price volatility will weigh on profitability; the VoltasBeko joint venture is still loss-making and its turnaround depends on reaching scale.",
+    "scorecard": null
+   }
+  ],
+  "themes": [
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Banking Corporate Governance Reforms Bill 2026",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 11,
+    "page_label": "p.7",
+    "date": "2026-12-18",
+    "summary": "Listed bill would amend banking laws and the SBI Act to align public sector bank governance with global standards and ease access to global capital and technology.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p11-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Defence revenue procurement powers",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 11,
+    "page_label": "p.7",
+    "date": "2026-12-18",
+    "summary": "Armed forces get higher financial limits; CDS can clear revenue buys up to Rs 1,000 cr per item, up from Rs 750 cr, to speed ammunition, fuel and stores purchases.",
+    "expert": "Rajnath Singh",
+    "firm": null,
+    "item_id": "ET-p11-view-3",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Auto components exports and EV parts",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 13,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "Reader-engagement feature: auto-component turnover reached 7.6 lakh crore in FY26 and exports rose 8% in FY25; EV adoption and technology investment seen opening new opportunities.",
+    "expert": "Mukesh Vasani",
+    "firm": null,
+    "item_id": "ET-p13-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "World Bank private capital push for India infrastructure",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 13,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "World Bank aims to leverage its India lending 1:2.5 to 1:5 with private money via SPVs, credit enhancement and a $1 billion MIGA guarantee expected to mobilise $3-4 billion from pension funds and insurers.",
+    "expert": "Johannes Zutt",
+    "firm": "World Bank",
+    "item_id": "ET-p13-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "World Bank private capital push for India infrastructure",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 13,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "World Bank aims to leverage its India lending 1:2.5 to 1:5 with private money via SPVs, credit enhancement and a $1 billion MIGA guarantee expected to mobilise $3-4 billion from pension funds and insurers.",
+    "expert": "Johannes Zutt",
+    "firm": "World Bank",
+    "item_id": "ET-p13-view-2",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "textiles",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Textile exports",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 14,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "Textiles ministry set up quarterly monitoring toward a $100 billion textile export target and $350 billion market size by 2030.",
+    "expert": "Giriraj Singh",
+    "firm": null,
+    "item_id": "ET-p14-view-1",
+    "label": "Textiles",
+    "stocks": [
+     {
+      "symbol": "KPRMILL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PAGEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TRIDENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VTL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WELSPUNLIV",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "GLOBAL",
+    "subject_text": "US Basel 3 final rules and bank capital",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 18,
+    "page_label": "p.10",
+    "date": "2026-12-18",
+    "summary": "Column says final US rules cut large banks' CET1 needs about 4.1%, a win for Wall Street but risky; RBI, whose Basel 3 rules start April 2027, should resist following.",
+    "expert": "Krishnan Ranganathan",
+    "firm": null,
+    "item_id": "ET-p18-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian IT services labour-arbitrage model",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-18",
+    "summary": "Column argues AI is compressing billable-hour IT work and the industry must move to IP, products and better pay for young engineers rather than headcount billing.",
+    "expert": "M Muneer",
+    "firm": "Medici Institute for Innovation",
+    "item_id": "ET-p19-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "BULLISH",
+    "kind": "COMMODITY",
+    "subject_text": "Maize and broken rice feedstock for ethanol",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 21,
+    "page_label": "p.11",
+    "date": "2026-12-18",
+    "summary": "With sugar diversion to ethanol stopped in 2026-27 due to drought, maize is at record prices; GEMA seeks a one-year ban on broken rice exports and 40 lakh tonnes reserved for ethanol makers.",
+    "expert": null,
+    "firm": "Grain-Based Ethanol Manufacturers Association",
+    "item_id": "ET-p21-view-1",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Tata Group IT stocks (TCS, Tata Technologies)",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 24,
+    "page_label": "p.13",
+    "date": "2026-12-18",
+    "summary": "Group IT businesses underperformed on AI's deflationary impact on traditional IT services and slower growth, leading to valuation derating; partial recovery after September 2026 as money rotated out of global AI trades.",
+    "expert": "Sunny Agrawal",
+    "firm": "SBICAPS Securities",
+    "item_id": "ET-p24-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "RATES",
+    "subject_text": "Banking system liquidity",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 25,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": "Liquidity deficit hit Rs 2.85 lakh crore, widest in nearly two years, after advance tax outflows; experts expect it to stay tight without durable RBI infusion, with CD rates near 8.40%.",
+    "expert": "Madan Sabnavis",
+    "firm": "Bank of Baroda",
+    "item_id": "ET-p25-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "SME credit growth",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 26,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": "SME credit growth may slow up to 200 bps in the March quarter as the ECLGS 5.0 pool is exhausted and rates rise; 17-17.5% still seen as healthy.",
+    "expert": "Shekhar Bhandari",
+    "firm": "Kotak Mahindra Bank",
+    "item_id": "ET-p26-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "MACRO",
+    "subject_text": "Bank credit growth FY27",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 26,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": "CareEdge expects bank credit growth to moderate to 15%-16% in FY27 with upward bias, after some demand destruction from tightening.",
+    "expert": "Vineet Jain",
+    "firm": "CareEdge Ratings",
+    "item_id": "ET-p26-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "textiles",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Textile exporters under India-US and India-EU trade pacts",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 26,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": null,
+    "expert": null,
+    "firm": "Motilal Oswal",
+    "item_id": "ET-p26-view-3",
+    "label": "Textiles",
+    "stocks": [
+     {
+      "symbol": "KPRMILL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PAGEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TRIDENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VTL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WELSPUNLIV",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Autos and auto components under trade pacts",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 26,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": "Bharat Forge, Happy Forgings and Sona Comstar may gain from US quotas; Maruti Suzuki and Hyundai India seen as EU beneficiaries, while Tata Motors and M&M face premium import competition.",
+    "expert": null,
+    "firm": "ET Intelligence Group",
+    "item_id": "ET-p26-view-5",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Pharma under India-US trade deal",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 26,
+    "page_label": "p.14",
+    "date": "2026-12-18",
+    "summary": "Pharma sees little extra gain from the US deal as generics already enter duty-free; the EU pact could help through market access and faster approvals.",
+    "expert": null,
+    "firm": "ET Intelligence Group",
+    "item_id": "ET-p26-view-6",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "ABBOTINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AJANTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WOCKPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NEUTRAL",
+    "kind": "RATES",
+    "subject_text": "Bank of England rates",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 33,
+    "page_label": "p.18",
+    "date": "2026-12-18",
+    "summary": "BoE unexpectedly held rates at 4% on a 5-4 vote and cut its peak inflation forecast to 4%, but signalled a possible February hike; markets price about 80% odds.",
+    "expert": null,
+    "firm": "Bank of England",
+    "item_id": "ET-p33-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Auto sector and trade deals (UK, EU, Canada, US)",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 1,
+    "page_label": "sec.1",
+    "date": "2026-12-18",
+    "summary": "Primer: trade deals may help auto part exports to Europe and US and spur partnerships; EV gains delayed as tariff cuts start after five years; Chinese competition in Europe remains a challenge.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p1-view-2",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "gold",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "Gold / sovereign gold bonds",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 2,
+    "page_label": "sec.2",
+    "date": "2026-12-18",
+    "summary": "Sovereign gold bond holders are holding on rather than redeeming early, even though gold is 27% off its January high; analysts see gold range-bound.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p2-view-1",
+    "label": "Gold",
+    "stocks": [
+     {
+      "symbol": "KALYANKJIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "THANGAMAYL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TITAN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "shipping_ports",
+    "direction": "BULLISH",
+    "kind": "GLOBAL",
+    "subject_text": "Shipping costs / marine insurance",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 2,
+    "page_label": "sec.2",
+    "date": "2026-12-18",
+    "summary": "Marine insurance premiums fell to about 0.01% of consignment value from 0.05% peak; freight rates seen softening, which could help exports and ease imported inflation.",
+    "expert": "Anil Devli",
+    "firm": "Indian National Shipowners' Association",
+    "item_id": "Mint-p2-view-3",
+    "label": "Shipping and ports",
+    "stocks": [
+     {
+      "symbol": "ADANIPORTS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GESHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCI",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "aviation",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Windfall tax on diesel exports and ATF",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 3,
+    "page_label": "sec.3",
+    "date": "2026-12-18",
+    "summary": "Windfall levy on diesel exports lowered to 50 paise a litre from ₹8, and the ₹7.5 a litre ATF levy removed, after global oil prices softened.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p3-view-2",
+    "label": "Aviation",
+    "stocks": [
+     {
+      "symbol": "GMRAIRPORT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INDIGO",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "crude_oil",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Windfall tax on diesel exports and ATF",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 3,
+    "page_label": "sec.3",
+    "date": "2026-12-18",
+    "summary": "Windfall levy on diesel exports lowered to 50 paise a litre from ₹8, and the ₹7.5 a litre ATF levy removed, after global oil prices softened.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p3-view-2",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "NOT_STATED",
+    "kind": "COMMODITY",
+    "subject_text": "Sugar imports",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 3,
+    "page_label": "sec.3",
+    "date": "2026-12-18",
+    "summary": "India may import 2-3 million tonnes of raw sugar to contain high retail prices amid lower output and falling opening stocks.",
+    "expert": "Sanjeev Chopra",
+    "firm": "Department of food and public distribution",
+    "item_id": "Mint-p3-view-3",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "coal",
+    "direction": "BULLISH",
+    "kind": "COMMODITY",
+    "subject_text": "Global coal demand",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 4,
+    "page_label": "sec.4",
+    "date": "2026-12-18",
+    "summary": "IEA expects coal consumption to hit a record 8.9 billion tonnes in 2026 as gas price surge pushed nations to switch to coal.",
+    "expert": null,
+    "firm": "International Energy Agency",
+    "item_id": "Mint-p4-view-2",
+    "label": "Coal",
+    "stocks": [
+     {
+      "symbol": "BHARATCOAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COALINDIA",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Defence innovation (iDEX) expansion",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 6,
+    "page_label": "p.3",
+    "date": "2026-12-18",
+    "summary": "Centre may widen iDEX around Republic Day to include established MSME manufacturers; defence production hit ₹1.78 trillion in FY26 but defence tech private funding fell to $73 million in 2026.",
+    "expert": "Vinod Kumar",
+    "firm": "India SME Forum",
+    "item_id": "Mint-p6-view-1",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "cement",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Cement and industrials (capex cycle)",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 7,
+    "page_label": "p.3",
+    "date": "2026-12-18",
+    "summary": "Cement stocks fell 11-34% this year on fuel and packaging costs; lower coal and petcoke costs or price hikes could trigger earnings upgrades; Kotak Mahindra AMC sees industrials benefiting from the capex cycle.",
+    "expert": "Ravi Sodah",
+    "firm": "Elara Capital",
+    "item_id": "Mint-p7-view-1",
+    "label": "Cement",
+    "stocks": [
+     {
+      "symbol": "ACC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AMBUJACEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DALBHARAT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GRASIM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIACEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKCEMENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWCEMENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NUVOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RAMCOCEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHREECEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ULTRACEMCO",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "cement",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Cement demand and prices",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 8,
+    "page_label": "p.3",
+    "date": "2026-12-18",
+    "summary": "Cement prices cooled in November with demand, tempering hopes of a Q3 margin recovery; Systematix sees demand picking up and price hikes after January; transmission names like Siemens Energy and Hitachi Energy steady.",
+    "expert": "Varun Lohchab",
+    "firm": "HDFC Securities",
+    "item_id": "Mint-p8-view-1",
+    "label": "Cement",
+    "stocks": [
+     {
+      "symbol": "ACC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AMBUJACEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DALBHARAT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GRASIM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIACEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKCEMENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWCEMENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NUVOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RAMCOCEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHREECEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ULTRACEMCO",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Government infrastructure spending",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 8,
+    "page_label": "p.3",
+    "date": "2026-12-18",
+    "summary": "Agrawal sees better second-half tax receipts giving the Centre room for more infrastructure outlays, which would lift demand for cement and steel.",
+    "expert": "Raamdeo Agrawal",
+    "firm": null,
+    "item_id": "Mint-p8-view-2",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "aviation",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Indian aviation competition",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 9,
+    "page_label": "p.5",
+    "date": "2026-12-18",
+    "summary": "Adani Group is in exploratory talks with IndiGo co-founder Rakesh Gangwal on a new airline; IndiGo and Air India control about 90% of domestic traffic.",
+    "expert": null,
+    "firm": "Reuters",
+    "item_id": "Mint-p9-view-1",
+    "label": "Aviation",
+    "stocks": [
+     {
+      "symbol": "GMRAIRPORT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INDIGO",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "renewables",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Renewable energy: storage and transmission",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 13,
+    "page_label": "p.7",
+    "date": "2026-12-18",
+    "summary": "Next phase of transition centres on storage, hybrid and FDRE bids and grid expansion; India eyes about 47GW of BESS and 100GW pumped storage; Green Energy Corridor-III outlay ₹1.86 trillion.",
+    "expert": "Sumant Sinha",
+    "firm": "ReNew",
+    "item_id": "Mint-p13-view-1",
+    "label": "Renewable energy",
+    "stocks": [
+     {
+      "symbol": "ACMESOLAR",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CLEANMAX",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INOXWIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NTPCGREEN",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "crude_oil",
+    "direction": "MIXED",
+    "kind": "COMMODITY",
+    "subject_text": "India crude oil sourcing",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 14,
+    "page_label": "p.7",
+    "date": "2026-12-18",
+    "summary": "S&P base case sees West Asian supply recovering in 2027 with competitive pricing, but Hormuz flows stay exposed; Russia expected to remain the largest supplier; refiners to weigh reliability with price.",
+    "expert": "Premasish Das",
+    "firm": "S&P Global Energy CERA",
+    "item_id": "Mint-p14-view-1",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "renewables",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Renewable project awards and transmission",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 15,
+    "page_label": "p.7",
+    "date": "2026-12-18",
+    "summary": "Over 150GW under construction while 40-50GW awarded lacks buyers; new awards fell below 5GW this fiscal; storage, FDRE and hybrids to lead as transmission lags.",
+    "expert": "Sanjeev Aggarwal",
+    "firm": "Hexa Climate",
+    "item_id": "Mint-p15-view-1",
+    "label": "Renewable energy",
+    "stocks": [
+     {
+      "symbol": "ACMESOLAR",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CLEANMAX",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INOXWIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NTPCGREEN",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "shipping_ports",
+    "direction": "BULLISH",
+    "kind": "GLOBAL",
+    "subject_text": "Ocean freight rates",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 19,
+    "page_label": "p.11",
+    "date": "2026-12-18",
+    "summary": "Xeneta sees global spot ocean freight about 30% lower by 2027 and contract rates about 5% lower; Goldman expects freight to ease; container rates still elevated and war risk premiums persist.",
+    "expert": null,
+    "firm": "Xeneta; Goldman Sachs",
+    "item_id": "Mint-p19-view-1",
+    "label": "Shipping and ports",
+    "stocks": [
+     {
+      "symbol": "ADANIPORTS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GESHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCI",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "OTHER",
+    "subject_text": "Bank deposits vs market investments",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 22,
+    "page_label": "p.13",
+    "date": "2026-12-18",
+    "summary": "Bank deposits' share of household financial savings fell from over 55% a decade ago to 35.2% by FY25; banks must compete through pricing and broader services; TMB applies a haircut on gold loans.",
+    "expert": "Salee S. Nair",
+    "firm": "Tamilnad Mercantile Bank",
+    "item_id": "Mint-p22-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "steel",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Indian steel industry",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 22,
+    "page_label": "p.13",
+    "date": "2026-12-18",
+    "summary": "Guest view: India's steel demand to grow 5-7% versus under 1% globally, but 2047 capacity needs $350-400 billion capex with regret-capital risk from carbon rules; urges right product mix, raw material security and clusters.",
+    "expert": "Rajat Gupta & Amit Aggarwal",
+    "firm": "McKinsey",
+    "item_id": "Mint-p22-view-2",
+    "label": "Steel",
+    "stocks": [
+     {
+      "symbol": "GALLANTT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GPIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JINDALSTEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWSTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NSLNISP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VISL",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "NOT_STATED",
+    "kind": "GLOBAL",
+    "subject_text": "Japan defence spending",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 27,
+    "page_label": "p.15",
+    "date": "2026-12-18",
+    "summary": "PM Takaichi set a ¥66.3 trillion five-year defence target between hawks' ¥80 trillion and finance ministry's ¥50 trillion; columnist sees a chance to rebuild Japan's defence industry.",
+    "expert": "Gearoid Reidy",
+    "firm": "Bloomberg Opinion",
+    "item_id": "Mint-p27-view-1",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "RATES",
+    "subject_text": "Banking system liquidity",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 7,
+    "page_label": "p.5",
+    "date": "2026-12-18",
+    "summary": "Net liquidity deficit widened to about 2.85 trillion, highest since January 2025, as advance tax outflows drained funds; call rate rose to 6.11 per cent and pressure expected to persist with GST payments due.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p7-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "BEARISH",
+    "kind": "POLICY",
+    "subject_text": "Pharma data exclusivity",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 7,
+    "page_label": "p.5",
+    "date": "2026-12-18",
+    "summary": "IPA says India needs no data exclusivity beyond patents; it could delay generic launches after patent expiry, while domestic firms eye off-patent opportunities between 2025 and 2032. OPPI argued the opposite.",
+    "expert": "Sudarshan Jain",
+    "firm": "Indian Pharmaceutical Alliance",
+    "item_id": "BS-p7-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "ABBOTINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AJANTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WOCKPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BEARISH",
+    "kind": "POLICY",
+    "subject_text": "Highway contractor rating system",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 13,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "Highway builders' federation asks NHAI to defer ratings already issued and apply the MoRTH rating system only to projects awarded after the February 3 circular, as ratings now affect bidding ability.",
+    "expert": null,
+    "firm": "NHIBF",
+    "item_id": "BS-p13-view-4",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "renewables",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Green hydrogen incentive scheme",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 14,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "MNRE to introduce an Assured Offtake Hydrogen Incentive Scheme of ₹1,200 crore to support small green ammonia producers, targeting 10,000 tonnes of green hydrogen.",
+    "expert": "Pralhad Joshi",
+    "firm": null,
+    "item_id": "BS-p14-view-1",
+    "label": "Renewable energy",
+    "stocks": [
+     {
+      "symbol": "ACMESOLAR",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CLEANMAX",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INOXWIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NTPCGREEN",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Winter session bills (GST amendments, bank governance)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 14,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "Six new bills listed, including three GST amendment bills from the 57th GST Council meeting and a Banking Corporate Governance Reforms Bill for public sector banks.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p14-view-3",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Autos - India-EU FTA car quota",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 14,
+    "page_label": "p.8",
+    "date": "2026-12-18",
+    "summary": "India may limit EU car quota to traditional European makers to keep out Chinese firms producing in EU; quota of 100,000 ICE vehicles rising to 160,000 over 10 years, EV concessions from fifth year; expert doubts it stops Chinese entry.",
+    "expert": "Biswajit Dhar",
+    "firm": null,
+    "item_id": "BS-p14-view-5",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "RATES",
+    "subject_text": "Banking liquidity and short-term rates",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 19,
+    "page_label": "p.12",
+    "date": "2026-12-18",
+    "summary": "Liquidity deficit near two-year high on advance tax; 12-month CD rate at 8.54 per cent, highest since October 2018; tightness may persist as deposits lag credit; Axis Bank warns conditions could tighten further by H2FY28.",
+    "expert": "Madan Sabnavis",
+    "firm": "Bank of Baroda",
+    "item_id": "BS-p19-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BEARISH",
+    "kind": "THEME",
+    "subject_text": "Cloud infrastructure in India",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 19,
+    "page_label": "p.12",
+    "date": "2026-12-18",
+    "summary": "Global cloud outages rose from 4 in 2020 to 18 in 2026; Indian cloud infra firms are 11 per cent of global registrations but only 1.7 per cent of funding; Microsoft and AWS dominate.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p19-view-2",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "BEARISH",
+    "kind": "COMMODITY",
+    "subject_text": "Sugar",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 20,
+    "page_label": "p.12",
+    "date": "2026-12-18",
+    "summary": "Food Secretary says India may import 2-3 million tonnes of sugar this marketing year to meet a production shortfall and expects retail prices to fall from about ~60 per kg; import cap lifted.",
+    "expert": "Sanjeev Chopra",
+    "firm": null,
+    "item_id": "BS-p20-view-3",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Defence procurement powers",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 20,
+    "page_label": "p.12",
+    "date": "2026-12-18",
+    "summary": "Defence ministry raises financial powers of specific authorities, facilitating procurement worth more than ~1.25 trillion; DMA secretary gets ~1,000 crore more spending power.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p20-view-4",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Pharma R&D incentives",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 22,
+    "page_label": "p.13",
+    "date": "2026-12-18",
+    "summary": "IPA notes over 55 blockbuster drugs worth about $300 billion in peak sales lose exclusivity in 2025-2032; urges fiscal support such as restoring the 200 per cent weighted R&D tax deduction instead of data exclusivity.",
+    "expert": "Sudarshan Jain",
+    "firm": "Indian Pharmaceutical Alliance",
+    "item_id": "BS-p22-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "ABBOTINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AJANTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WOCKPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     }
+    ]
+   }
+  ]
+ },
+ "papers_kept": null
+}
