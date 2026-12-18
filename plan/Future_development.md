@@ -597,3 +597,37 @@ ticket's stop) and the `max_stock_pct` field; S17 needs S4 (G147), S16 (G166), S
   branch is rebased. Rebased onto `main` `7153894` on 14 Dec 2026: G164-G167 and D85 still free (main uses G156-G163,
   D86-D89), next free gap ID G168; counts on that base - open gap rows 119 -> 131 (S1-S12) -> 135 (S13-S17),
   register 432 -> 433 rows (D85, NOT DONE 58 -> 59) [High - counted on the rebased files].
+
+## 14. Features considered (V028 / V029 desk study, MG-4, 18 Dec 2026; register D143)
+
+**What was studied.** V028: functional ideas from investor sites and apps in the US, UK, Europe, Australia and New
+Zealand. V029: other online, downloadable and spreadsheet calculators. One desk study by Claude, Rs 0, no Actions
+minutes (Jay, D82 #9). V022 (hourly refresh) is not here: Jay cut it with his own yes (D82 #9).
+
+**How each idea was judged.** It is ADOPTED (new gap row) only if all five hold: (1) it helps the Today list or Jay's
+own decisions; (2) it needs only allowed data (CLAUDE.md rule 3), no paid data or spending (rule 4); (3) it changes no
+rule Jay decided (rule 8); (4) every number it shows has a source - no assumed returns (rule 2); (5) personal data stays
+in the browser (rule 5). Otherwise REJECTED with the reason. Pages were read through web search on 18 Dec 2026 from the
+vendors' own public pages and help pages; no feature was tried with a login [Medium - features as described by the
+vendors, not tested].
+
+| # | Idea (plain words) | Where seen (country; page; read) | What MarketMind has now | Verdict | Why / gap row |
+|---|---|---|---|---|---|
+| 14.1 | A yearly return of Jay's own money that counts when each buy was made and its size (money-weighted, like XIRR), set beside the index | Sharesight (New Zealand); help.sharesight.com/performance_calculation_method/ and sharesight.com blog "Time-weighted vs. money-weighted"; 18 Dec 2026 | Model CAGR and paper-ledger numbers; My Portfolio shows the gain per lot, no yearly rate for Jay's own holdings | **ADOPT** | **G268** - XIRR of the holdings from `holdings.csv` buy dates, quantities and prices plus the latest close, beside the same rupees on the same dates in the NIFTY 50 TRI (published benchmark file); browser only; dividends counted only when the file has them, else the line says "dividends not counted" |
+| 14.2 | The rupee cost of a fund's fees, not just the % | Pew Charitable Trusts fee calculator (US), pew.org "How fees affect retirement savings over time"; Empower Retirement Fee Analyzer (US), support-personalwealth.empower.com; justETF savings-plan calculator (Germany), "cost at fund level" line; 18 Dec 2026 | MF review shows each TER % and the lowest-TER direct plan of the index (MB-1b, AMFI TER page) | **ADOPT** | **G269** - per held fund: (its TER minus the lowest-TER direct plan of the same index) x Jay's current value = rupees a year now; a 10 / 20-year figure only with a growth rate Jay types himself, shown as his assumption (rule 2) |
+| 14.3 | A decision journal: what I did with each idea and why, then which choices paid | justETF free version (Germany), "keep track of your investment decisions in a journal", justetf.com free page; TraderSync (North America), setup and mistake tags with results per tag; 18 Dec 2026 | The paper ledger tracks the MODEL; expert calls are tracked; nothing records what Jay did with a Today row | **ADOPT** | **G270** - per Today row: taken / skipped / changed + a short reason, kept in the browser and saved as a CSV Jay keeps (like `holdings.csv`, never committed); the Performance page later shows taken vs skipped rows against the published closes; display only, never a rule or rank input |
+| 14.4 | Look through every stock inside your funds plus your own stocks (stock intersection) | Morningstar Portfolio X-Ray, "Stock Intersection" (US / UK); portfolio.morningstar.com X-Ray page; 18 Dec 2026 | `pickFundOverlap`: a pick inside an index your fund tracks (list membership, MB-1b) | REJECT | The weight of each stock in a fund needs the AMC's monthly portfolio files - not an allowed source (rule 3); index funds are already covered by list membership |
+| 14.5 | Add a value factor to the rank (Quality + Value + Momentum) | Stockopedia StockRanks (UK); stockopedia.com academy "What are the StockRanks"; 18 Dec 2026 | Rank = 50% NSE quality-list membership + 50% momentum | REJECT | The rank formula is Jay's rule (rule 8); value needs company accounts that no allowed source gives; it could only come back as a research variant (RN-2) with his yes |
+| 14.6 | One picture per stock from many pass / fail checks | Simply Wall St "Snowflake" (Australia); support.simplywall.st "How does the Snowflake work"; 18 Dec 2026 | Case against (nine checks per BUY row), red flags, setup grade | REJECT | Already built in our own terms; their valuation and growth checks need analyst forecasts (paid, not allowed) |
+| 14.7 | Monte Carlo: "% chance of reaching my goal" | Portfolio Visualizer (US), Monte Carlo tool as described in its reviews (aaii.com, robberger.com); 18 Dec 2026 | Planner and the 0.033%/day goal monitor (Jay's rule) | REJECT | Needs an assumed return and spread (rule 2) or resampling of a short Indian TRI history; a precise-looking % would rest on that guess; adds nothing to the Today list |
+| 14.8 | Historical withdrawal success for retirement | FIRECalc (US), firecalc.com FAQ (US history since 1871); cFIREsim (US); 18 Dec 2026 | None | REJECT | Drawing down a corpus is not in this project's scope; the Indian TRI files we hold start far later, too few independent 30-year periods |
+| 14.9 | Rebalance-to-target-weights calculator | White Coat Investor rebalancing spreadsheet (US); extraETF rebalancing calculator (Germany); freefincal rebalancing simulator (India, spreadsheet); 18 Dec 2026 | Model sizes and trims by rule (trim above 10%, sell rules); planner core / satellite amounts | REJECT | A free target-weight tool would compete with Jay's decided trim and sell rules |
+| 14.10 | Upcoming dividends ("future income") | Sharesight performance report page (New Zealand); 18 Dec 2026 | CASH_EVENT_CHECK alerts from the store's corporate actions | REJECT | Covered where it matters for a decision (ex-dates as alerts); an income forecast gives no buy or sell reason |
+
+**Coverage.** US: Portfolio Visualizer, FIRECalc / cFIREsim, Empower, Pew, White Coat Investor; UK: Stockopedia,
+Morningstar UK; Europe: justETF, extraETF; Australia: Simply Wall St; New Zealand: Sharesight. Calculators and
+spreadsheets (V029): Pew, justETF savings plan, FIRECalc, White Coat Investor, extraETF, freefincal.
+
+**Result.** 3 adopted (G268-G270, all low, browser and display only; after Check 3, never on gate P5's path - display
+changes may merge during P5), 7 rejected. The requirements CSV rows V022 / V028 / V029 still say "Cut (by Claude)";
+PF-3 rewrites them with G104's CSV part (Jay's yes D82 #9 for V022; this section for V028 / V029).

@@ -1982,6 +1982,16 @@ does not).
 * Jay's decisions the same day: D138 (reader image-first, option A) and D140 (Claude 09:30 reader cut to red flags + stock calls until GR-4; his paste pending).
 * Open from these items: G261-G267 (`plan/Gaps_list.md`), website PR 2 (G266), Jay's RU-1 paste and D140 paste before Mon 21.
 
+### 3A.39 Records batch E (18 Dec 2026; NR-4, MG-4, G222 #206; register D143)
+
+| Order | Item | PR | main sha | What | Fresh clone |
+|---|---|---|---|---|---|
+| 1 | G222 | #206 | `ea68110` | upload-artifact v7.0.2 / download-artifact v8.0.2 pins (replaces Dependabot #145, closed unmerged); `benchmarks_weekly` run 50333865059 green, guard step included | GitHub green |
+| 2 | NR-4 (G014) | records PR | - | after 6 Jan 2027 the papers come from the Gemini reader (D93); register R.4 note | records PR checks |
+| 3 | MG-4 (G104 builds; V028 / V029) | records PR | - | desk study `plan/Future_development.md` section 14: 10 ideas, 3 adopted (G268-G270), 7 rejected | records PR checks |
+
+* No engine or website code changed in the records PR; the CSV wording for V022 / V028 / V029 stays with PF-3.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
