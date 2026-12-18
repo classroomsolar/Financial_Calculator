@@ -784,6 +784,13 @@ t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
   "A design assumption per side by liquidity bucket (engine constants, status ASSUMPTION).",
   "Illustration: you expect 1,000 but fill at 999.50.",
   "Real costs are higher than statutory charges alone.")
+# RN-4 (G144, Jay's S1, D85): the yearly cost-drag line on the Performance page
+t("cost_drag", "Cost drag (yearly)", "portfolio", "learn-tax",
+  "How much of the money the model had was eaten by trading costs in one year.",
+  "The year's trade costs of the backtest (brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge and assumed slippage, all from engine constants) divided by the year's average capital. Every return on the Performance page is already after these costs; this line only shows their size.",
+  "Illustration: costs of 660 in a year when the model held 110,000 on average = 0.6% cost drag.",
+  "High turnover can turn a good-looking strategy into a poor one; this line shows how much the costs took.",
+  formula="cost drag % = the year's trade costs / the average of the model's curve values that year x 100")
 t("brokerage", "Brokerage", "portfolio", "learn-tax",
   "Your broker's fee.",
   "{tax:brokerage_rate} for delivery in the engine constants (broker-specific).",

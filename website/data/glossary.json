@@ -1607,6 +1607,17 @@
    "india": null,
    "learn": "learn-tax"
   },
+  "cost_drag": {
+   "title": "Cost drag (yearly)",
+   "category": "portfolio",
+   "plain": "How much of the money the model had was eaten by trading costs in one year.",
+   "definition": "The year's trade costs of the backtest (brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge and assumed slippage, all from engine constants) divided by the year's average capital. Every return on the Performance page is already after these costs; this line only shows their size.",
+   "formula": "cost drag % = the year's trade costs / the average of the model's curve values that year x 100",
+   "example": "Illustration: costs of 660 in a year when the model held 110,000 on average = 0.6% cost drag.",
+   "why": "High turnover can turn a good-looking strategy into a poor one; this line shows how much the costs took.",
+   "india": null,
+   "learn": "learn-tax"
+  },
   "brokerage": {
    "title": "Brokerage",
    "category": "portfolio",
