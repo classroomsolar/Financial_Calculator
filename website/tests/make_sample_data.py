@@ -930,6 +930,26 @@ def sample_mf_review(doc: dict) -> dict:
     return blk
 
 
+def sample_market_context(doc: dict) -> dict:
+    """MG-2 (G114): SAMPLE market_context built by the ENGINE'S OWN builder (engine/sources/market_context.py) from the
+    NSE MCP replies recorded by the MG-2 probe (engine/tests/fixtures/recorded_2026_12_18_mg2), every date moved back
+    13 days onto this sample's calendar (data date 2026-12-17 -> the sample's 2026-12-04); labelled SAMPLE."""
+    import re
+    from sources import market_context as mc
+    rec = ROOT / "engine" / "tests" / "fixtures" / "recorded_2026_12_18_mg2"
+
+    def call(tool, args):
+        body = json.loads((rec / f"mcp_{tool}.txt").read_text(encoding="utf-8").split("BODY ", 1)[1])
+        text = re.sub(r"\d{4}-\d{2}-\d{2}", lambda m: (dt.date.fromisoformat(m.group(0))
+                                                        - dt.timedelta(days=13)).isoformat(),
+                      body["result"]["content"][0]["text"])
+        return json.loads(text)
+    blk = mc.build(call, signal_close=doc["data_asof"], checked_ist=GENERATED)
+    blk["source"] = ("SAMPLE DATA - not real - " + blk["source"] + " (numbers copied from the reply recorded by the "
+                     "MG-2 probe on 18 Dec 2026, dates moved to this sample's calendar)")
+    return blk
+
+
 def sw2_sections(doc: dict) -> dict:
     """SW-2 (B4-2) blocks, built by the ENGINE'S OWN functions from the sample document: peak_staircase over the
     sample price_history (G073; the sample has no dividend factors), switch_on from a SAMPLE evidence block with no
@@ -950,7 +970,8 @@ def sw2_sections(doc: dict) -> dict:
     return {"peak_staircase": latest21.peak_staircase_block(st, ASOF),
             "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp,
             "month_end_closes": sample_month_end(doc),         # DH-2b (G146), after the list
-            "mf_review": sample_mf_review(doc)}                # RN-5 (G155, G071 page, G132)
+            "mf_review": sample_mf_review(doc),                # RN-5 (G155, G071 page, G132)
+            "market_context": sample_market_context(doc)}      # MG-2 (G114): display only
 
 
 def main() -> None:

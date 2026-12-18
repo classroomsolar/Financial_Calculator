@@ -25,6 +25,9 @@ DEFAULT_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 HISTORY_CHUNK_MONTHS = {"get_stock_history": 3, "get_index_history": 12}
 BULK_MAX = 50
+# MG-2 (G114, D82 #12): the display-only market context asks at most this many tool calls a run
+# (get_index_valuation + get_market_mood, one each; engine/sources/market_context.py)
+MARKET_CONTEXT_MAX_CALLS = 2
 
 
 class McpError(Exception):
@@ -179,6 +182,15 @@ class NseMcpClient:
     def index_history(self, index_name: str, months: int, end_date: str = "today") -> list[dict]:
         return _usable(self._history("get_index_history", "indexName", index_name, months, end_date),
                        f"index history {index_name}")
+
+    def index_valuation(self, index_name: str = "Nifty 50", months: int = 0, date: str = "today") -> dict:
+        """MG-2 (G114): NSE-published P/E, P/B, dividend yield of an index and their place in the look-back window
+        (months 0 = the tool's default). Display only (D82 #12)."""
+        return self.call("get_index_valuation", {"indexName": index_name, "months": int(months), "date": date})
+
+    def market_mood(self, date: str = "today") -> dict:
+        """MG-2 (G114): India VIX, index / stock breadth and the main benchmarks' day change. Display only."""
+        return self.call("get_market_mood", {"date": date})
 
     def corporate_actions(self, symbol: str, from_date: str, to_date: str) -> list[dict]:
         data = self.call("get_corporate_actions", {"symbol": symbol.upper(), "fromDate": from_date, "toDate": to_date})
