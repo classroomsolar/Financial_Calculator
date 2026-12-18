@@ -80,7 +80,7 @@ def test_fetch_all_records_each_list_and_never_raises(tmp_path):
             return 200, b"<html>blocked</html>"
         raise constituents.net.HttpError(f"{url}: HTTP 403")
 
-    log = constituents.fetch_all(tmp_path, request=fake_get)
+    log = constituents.fetch_all(tmp_path, request=fake_get, now=constituents.dt.datetime(2026, 12, 18, 10, 0, tzinfo=constituents.IST))
     assert log["lists"]["nifty500"]["status"] == "ok" and (tmp_path / "ind_nifty500list.csv").read_bytes() == good
     assert log["lists"]["nifty_insurance"]["status"] == "failed" and "HTML" in log["lists"]["nifty_insurance"]["error"]
     assert log["lists"]["nifty_bank"]["status"] == "failed"

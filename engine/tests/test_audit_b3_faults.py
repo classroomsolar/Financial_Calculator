@@ -142,7 +142,8 @@ def test_quality_list_refresh_with_non_utf8_bytes_is_fetch_failed(tmp_path):
 
 
 def test_constituent_fetch_all_records_a_non_utf8_list_as_failed(tmp_path):
-    log = constituents.fetch_all(tmp_path, request=lambda url: (200, BAD_LIST))
+    log = constituents.fetch_all(tmp_path, request=lambda url: (200, BAD_LIST),
+                                 now=constituents.dt.datetime(2026, 12, 18, 10, 0, tzinfo=constituents.IST))
     assert log["lists"] and all(e["status"] == "failed" and "not UTF-8" in e["error"] for e in log["lists"].values())
 
 

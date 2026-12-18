@@ -227,7 +227,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
-        redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None) -> dict:
+        redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None,
+        market_context_call="default") -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -253,6 +254,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     run and the list are otherwise unchanged (W9: the engine never needs Claude).
     evidence_file: the backtest evidence with switch-on test 1 (default website/data/performance_evidence.json,
     read only) for the SW-2 switch_on block (G070); missing -> test 1 NOT_COMPUTED, status NOT_MET.
+    market_context_call: MG-2 (G114) - "default" = the live NSE MCP endpoint for a real run (synthetic False and no
+    injected redflag_http), not asked otherwise (block MISSING); a test passes its own call(tool, arguments).
     verdict_file: the dated backtest verdict the list quotes (default engine/config/backtest_verdict.json);
     missing -> the list says "verdict not available", never a typed number.
     Today's list (W7, audit batch 5): step 10 adds the additive 2.1 sections stock_news, experts_themes and
@@ -908,6 +911,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status))
     _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
+    _market_context(doc, status, market_context_call if market_context_call != "default" else
+                    (None if synthetic or redflag_http is not None else "live"), now)    # MG-2 (G114): display only
     _surveillance_series(doc, ps)                         # NR-3 (G022 rest): BE / BZ symbols outside the store
     _tag_grade_orders(doc, to_persist, ledger, side, status)    # DH-4 (G167): BUY orders carry the list's grade
     return {"doc": doc, "live_ticks": _live_ticks(ps, doc, asof, holidays, costs, status), "ledger_events": to_persist, "side_files": side, "notes": notes,
@@ -1050,6 +1055,23 @@ def _month_end_closes(doc, ps, asof, status, holidays=None):
         doc.pop("month_end_closes", None)
         status["month_end_closes"] = {"status": "failed", "asof": None,
                                       "error": f"month-end closes not built ({type(e).__name__}: {str(e)[:160]})"}
+
+
+def _market_context(doc, status, call, now):
+    """MG-2 (G114, D82 #12): latest.json market_context - Nifty 50 P/E and the market mood from the NSE official MCP
+    endpoint (engine/sources/market_context.py), DISPLAY ONLY: written after every rule and the list, read by nothing
+    in the engine. call: "live" (a real run: at most 2 tool calls), a test's own caller, or None (a SYNTHETIC dry run
+    or a test with an injected reader: not asked, the block says MISSING). A fault -> MISSING with the reason."""
+    from sources import market_context as mc
+    checked = now.astimezone(IST).isoformat(timespec="seconds")      # the run's own clock: a re-run is identical
+    try:
+        blk = mc.build(mc.live_call() if call == "live" else call, signal_close=doc.get("data_asof"),
+                       checked_ist=checked)
+    except Exception as e:  # noqa: BLE001 - a display block never stops the run
+        blk = mc.build(None, signal_close=doc.get("data_asof"), checked_ist=checked,
+                       reason_if_not_asked=f"market context not built ({type(e).__name__}: {str(e)[:120]})")
+    doc["market_context"] = blk
+    status["market_context"] = mc.status_entry(blk)
 
 
 def _surveillance_series(doc, ps, master=None):

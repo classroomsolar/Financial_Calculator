@@ -313,7 +313,7 @@ def test_switch_on_and_tier_are_computed_with_every_number():
     assert doc["provisional_tier"]["years"] == pytest.approx(5.0, abs=0.05)
     assert sw["status"] in ("MET", "NOT_MET")
     assert "0.42" not in json.dumps(be.site_json(doc, "loc"))
-    v = be.verdict_file(rep, doc, "SYN.json", "loc")
+    v = be.verdict_file(rep, doc, "SYN.json", "loc", reviewed_on="2026-12-18")
     assert v["schema"] == "backtest-verdict-1.0" and v["rank_model"]["failed_criteria"] == ["C1"]
     from decision import todays_list
     assert todays_list.honesty_block(v)["rank_model"]["available"]
@@ -398,13 +398,13 @@ def test_verdict_has_your_execution_block():
     assert ye["source"] == "report execution_variants.default_50q_50m_post_tax.t1_vwap"
     site = be.site_json(doc, "loc")
     assert site["your_execution"]["cagr"] == 0.1042 and site["your_execution"]["next_open"]["cagr"] == 0.1097
-    v = be.verdict_file(rep, doc, "SYN.json", "loc")["rank_model"]
+    v = be.verdict_file(rep, doc, "SYN.json", "loc", reviewed_on="2026-12-18")["rank_model"]
     assert v["your_execution"]["return_pct_per_year_after_tax"] == 10.42
     assert v["your_execution"]["verdict_information_only"] == "FAIL" and v["verdict"] == "FAIL"
     del rep["execution_variants"]
     doc = be.build(rep, None)
     assert doc["your_execution"]["status"] == "MISSING" and doc["your_execution"].get("cagr") is None
-    assert be.verdict_file(rep, doc, "SYN.json", "loc")["rank_model"]["your_execution"]["status"] == "MISSING"
+    assert be.verdict_file(rep, doc, "SYN.json", "loc", reviewed_on="2026-12-18")["rank_model"]["your_execution"]["status"] == "MISSING"
 
 
 def test_per_year_rows_compound_to_total():

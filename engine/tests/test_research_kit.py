@@ -208,7 +208,7 @@ def test_one_lakh_round_trip_statutory_cost_matches_research():
     s = costs_tax.trade_cost("sell", 100000, "2026-06-15", include_slippage=False)
     statutory = b["total_inr"] + s["total_inr"] - s["parts_inr"]["dp_charge"]
     assert statutory == pytest.approx(222.4812, abs=1e-3)
-    assert b["parts_inr"]["exchange_txn"] == pytest.approx(3.07)
+    assert b["parts_inr"]["exchange_txn"] + b["parts_inr"]["ipft"] == pytest.approx(3.07)   # MB-1 (G060) split
 
 
 # ------------------------------------------------------------------ DH-4 (G167): the setup-grade scorecard split

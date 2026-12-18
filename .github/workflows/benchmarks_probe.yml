@@ -21,6 +21,13 @@
 # to the committed manifest next to the 5-year files (never overwrites; common dates must agree within 0.01%,
 # D110 (9)). Empty `start` = exactly the 5-year route above.
 #
+# MB-1 (18 Dec 2026): input `only` (with `start`) fetches exactly the named TRI series - e.g. the Nifty500 Multifactor
+# MQVLv 50 TRI (G051 rest, PLAN-2; engine/benchmarks.py PROBE_ONLY_SERIES) - and merge-long adds just that file. Input
+# `constituents` fetches the NIFTY 50 and NIFTY200 Momentum 30 constituent lists (G227, G240;
+# engine/sources/index_lists.py) and commits the dated snapshot under engine/config/index_lists/ to `commit_branch`
+# (same guards). Input `amfi_ter` runs the AMFI TER page discovery (G050, G231; engine/sources/amfi_ter.py): log only,
+# nothing committed. Input `skip_tri` skips the TRI steps (a constituents / AMFI-only run).
+#
 # Triggers: by hand only. NO schedule (a refresh for the backtest and the Performance block is made by running it
 # by hand; the engine says when the TRI file is more than 7 sessions old, DATA-11).
 name: benchmarks-probe
@@ -37,6 +44,31 @@ on:
         required: false
         type: string
         default: ""
+      only:
+        description: "With start: only these TRI series (comma keys, e.g. nifty500_multifactor_mqvlv50_tri); empty = all"
+        required: false
+        type: string
+        default: ""
+      skip_tri:
+        description: "Skip the TRI discover / fetch / commit steps"
+        required: false
+        type: boolean
+        default: false
+      constituents:
+        description: "Also fetch the NIFTY 50 and NIFTY200 Momentum 30 constituent lists (G227, G240)"
+        required: false
+        type: boolean
+        default: false
+      amfi_ter:
+        description: "Also run the AMFI TER page discovery (G050; log only)"
+        required: false
+        type: boolean
+        default: false
+      ter_try:
+        description: "AMFI TER: 'rows' = read the tracked index funds' TER rows (logs only); else a URL to GET and log"
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: write                # only to commit engine/config/benchmarks/ to the input branch (guarded below)
 concurrency:
@@ -49,12 +81,16 @@ jobs:
     env:
       COMMIT_BRANCH: ${{ inputs.commit_branch }}
       START: ${{ inputs.start }}
+      ONLY: ${{ inputs.only }}
+      SKIP_TRI: ${{ inputs.skip_tri }}
+      TER_TRY: ${{ inputs.ter_try }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Discover the Historical Data endpoints (niftyindices.com)
+        if: ${{ !inputs.skip_tri }}
         run: |
           rc=0; python engine/benchmarks.py discover --out /tmp/bm > discover.txt 2>&1 || rc=$?
           cat discover.txt; echo "DISCOVER_RC=$rc" >> "$GITHUB_ENV"
@@ -78,6 +114,7 @@ jobs:
               print("HIT", h["keyword"], "|", h["found_in"].rsplit("/", 1)[-1], "|", h["pos"], "|", h["context"].replace("\n", " "))
           EOF
       - name: Read-only copy of market-data (NSE MCP NIFTY 50 index history)
+        if: ${{ !inputs.skip_tri }}
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -85,9 +122,12 @@ jobs:
           git clone -q --depth 1 --branch market-data "$URL" /tmp/md && git -C /tmp/md remote set-url --push origin PUSH-DISABLED \
             || echo "::warning::market-data not readable; the MCP cross-check is skipped"
       - name: Fetch and validate
+        if: ${{ !inputs.skip_tri }}
         run: |
+          ONLY_ARG=""; [ -n "$ONLY" ] && ONLY_ARG="--only $ONLY"
+          if [ -n "$ONLY" ] && [ -z "$START" ]; then echo "::error::only needs start"; exit 1; fi
           if [ -n "$START" ]; then
-            frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json --start "$START" > fetch.txt 2>&1 || frc=$?
+            frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json --start "$START" $ONLY_ARG > fetch.txt 2>&1 || frc=$?
           else
             frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json > fetch.txt 2>&1 || frc=$?
           fi
@@ -95,12 +135,52 @@ jobs:
           echo "--- every fetch request (URL, HTTP, bytes)"
           python -c "import json;[print(json.dumps({k:r.get(k) for k in ('method','url','note','http','bytes','error','head')})) for r in json.load(open('/tmp/bm/out/fetch_requests.json'))]" || true
           if [ -n "$START" ]; then
-            vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index --start "$START" > validate.txt 2>&1 || vrc=$?
+            vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index --start "$START" $ONLY_ARG > validate.txt 2>&1 || vrc=$?
           else
             vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index > validate.txt 2>&1 || vrc=$?
           fi
           cat validate.txt
           { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
+      - name: Constituent lists (G227, G240; niftyindices pages, then the CSV)
+        if: ${{ inputs.constituents }}
+        run: |
+          crc=0; python engine/sources/index_lists.py --out /tmp/il --log /tmp/index_lists_log.json > constituents.txt 2>&1 || crc=$?
+          cat constituents.txt; echo "CONSTITUENTS_RC=$crc" >> "$GITHUB_ENV"
+      - name: Commit the constituent snapshot to the input branch (never main; only the checked lists)
+        if: ${{ inputs.constituents }}
+        run: |
+          b="$COMMIT_BRANCH"
+          [ -n "$b" ] || { echo "no commit_branch input: nothing committed (probe only)"; exit 0; }
+          ls /tmp/il/*/manifest.json >/dev/null 2>&1 || { echo "::warning::no checked list: nothing committed"; exit 0; }
+          case "$b" in
+            main|master|refs/*|-*|*..*|*" "*|market-data*|news-facts|filings-facts|news-feeds|paper-ledger|redflag-archive|probe-results|samples|*-log)
+              echo "::error::commit_branch '$b' refused: never main, never a data or log branch"; exit 1;;
+          esac
+          git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
+          git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin "$b" && git checkout -q -B "$b" FETCH_HEAD
+          else
+            git checkout -q -b "$b"
+          fi
+          mkdir -p engine/config/index_lists
+          cp -r /tmp/il/* engine/config/index_lists/
+          cp /tmp/index_lists_log.json "engine/config/index_lists/$(ls /tmp/il | head -1)/fetch_log.json"
+          git add engine/config/index_lists
+          if [ -n "$(git diff --cached --name-only | grep -v '^engine/config/index_lists/')" ]; then echo "::error::refused: files outside engine/config/index_lists/ staged"; exit 1; fi
+          git commit -qm "Index constituent lists from niftyindices.com (run $GITHUB_RUN_ID; G227, G240)" || { echo "nothing changed"; exit 0; }
+          for i in 1 2 3; do git push -q origin "HEAD:refs/heads/$b" && { echo "committed to $b"; exit 0; }; sleep 10; done; exit 1
+      - name: AMFI TER page discovery (G050, G231; log only)
+        if: ${{ inputs.amfi_ter }}
+        continue-on-error: true
+        run: |
+          TRY=""; [ -n "$TER_TRY" ] && TRY="--try $TER_TRY"
+          if [ "$TER_TRY" = "rows" ]; then
+            timeout 600 python engine/sources/amfi_ter.py --rows --log /tmp/amfi_ter_log.json > amfi_ter.txt 2>&1 || true
+          else
+            timeout 300 python engine/sources/amfi_ter.py --log /tmp/amfi_ter_log.json $TRY > amfi_ter.txt 2>&1 || true
+          fi
+          cat amfi_ter.txt
       - name: Commit to the input branch (never main; only when discover, fetch and validate succeeded)
         run: |
           b="$COMMIT_BRANCH"
@@ -114,7 +194,9 @@ jobs:
           esac
           git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
           [ -f /tmp/bm/out/manifest.json ] || { echo "::error::validate passed but there is no manifest"; exit 1; }
-          if [ -n "$START" ]; then LOG=probe_log_long.json; else LOG=probe_log.json; fi
+          # MB-1: a long fetch of named series (input only) keeps its own log, so the first long fetch's log stays
+          if [ -n "$START" ] && [ -n "$ONLY" ]; then LOG="probe_log_long_${GITHUB_RUN_ID}.json"
+          elif [ -n "$START" ]; then LOG=probe_log_long.json; else LOG=probe_log.json; fi
           export LOG
           python - <<'EOF'
           import json
@@ -142,7 +224,7 @@ jobs:
             # long history: ADD the <key>_long.csv files to the committed manifest (exit 5 = refused, nothing written)
             python engine/benchmarks.py merge-long --stored engine/config/benchmarks --fetched /tmp/bm/out \
               --validation validate.txt --run-id "$GITHUB_RUN_ID" || { echo "::error::merge-long refused"; exit 1; }
-            cp /tmp/bm/out/probe_log_long.json engine/config/benchmarks/
+            cp "/tmp/bm/out/$LOG" engine/config/benchmarks/
           else
             cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
           fi
@@ -153,6 +235,7 @@ jobs:
       - name: Result
         if: always()
         run: |
-          echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run}"
-          { echo "### benchmarks probe"; echo '```'; cat discover.txt fetch.txt validate.txt 2>/dev/null | tail -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run} | constituents ${CONSTITUENTS_RC:-not run}"
+          { echo "### benchmarks probe"; echo '```'; cat discover.txt fetch.txt validate.txt constituents.txt 2>/dev/null | tail -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ inputs.skip_tri }}" = "true" ]; then [ "${CONSTITUENTS_RC:-0}" = 0 ]; exit; fi
           [ "${DISCOVER_RC:-1}" = 0 ] && [ "${FETCH_RC:-1}" = 0 ] && [ "${VALIDATE_RC:-1}" = 0 ]

@@ -4050,7 +4050,7 @@
     "value": 0.001,
     "effective_from": "2020-01-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
     "valid_until": "2027-03-31",
     "expired": false
    },
@@ -4058,7 +4058,7 @@
     "value": 0.001,
     "effective_from": "2020-01-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
     "valid_until": "2027-03-31",
     "expired": false
    },
@@ -4090,7 +4090,7 @@
     "value": 0.18,
     "effective_from": "2017-07-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://gstcouncil.gov.in/sites/default/files/2024-05/download_4.pdf",
     "review_by": "2027-12-06",
     "expired": false
    },
@@ -20906,15 +20906,136 @@
   },
   "index_lists": {
    "NIFTY200 Momentum 30": {
-    "status": "MISSING",
-    "asof": null,
-    "file": null,
-    "source_url": null,
-    "sha256": null,
-    "members": [],
+    "status": "OK",
+    "asof": "2026-12-18",
+    "file": "2026-12-18/ind_nifty200Momentum30_list.csv",
+    "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Momentum30_list.csv",
+    "sha256": "4e5313eb91ffcaf178c8ee7c4528f6a78978f2e2e517b03b360e1d3b65f59678",
+    "members": [
+     {
+      "symbol": "ABB",
+      "isin": "INE117A01022"
+     },
+     {
+      "symbol": "ADANIENSOL",
+      "isin": "INE931S01010"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "isin": "INE364U01010"
+     },
+     {
+      "symbol": "ADANIPOWER",
+      "isin": "INE814H01029"
+     },
+     {
+      "symbol": "ABCAPITAL",
+      "isin": "INE674K01013"
+     },
+     {
+      "symbol": "BSE",
+      "isin": "INE118H01025"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "isin": "INE465A01025"
+     },
+     {
+      "symbol": "BHEL",
+      "isin": "INE257A01026"
+     },
+     {
+      "symbol": "CGPOWER",
+      "isin": "INE067A01029"
+     },
+     {
+      "symbol": "CUMMINSIND",
+      "isin": "INE298A01020"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "isin": "INE171A01029"
+     },
+     {
+      "symbol": "GVT&D",
+      "isin": "INE200A01026"
+     },
+     {
+      "symbol": "GLENMARK",
+      "isin": "INE935A01035"
+     },
+     {
+      "symbol": "HINDALCO",
+      "isin": "INE038A01020"
+     },
+     {
+      "symbol": "POWERINDIA",
+      "isin": "INE07Y701011"
+     },
+     {
+      "symbol": "KEI",
+      "isin": "INE878B01027"
+     },
+     {
+      "symbol": "LTF",
+      "isin": "INE498L01015"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "isin": "INE947Q01028"
+     },
+     {
+      "symbol": "MCX",
+      "isin": "INE745G01043"
+     },
+     {
+      "symbol": "NTPC",
+      "isin": "INE733E01010"
+     },
+     {
+      "symbol": "NATIONALUM",
+      "isin": "INE139A01034"
+     },
+     {
+      "symbol": "POLYCAB",
+      "isin": "INE455K01017"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "isin": "INE775A01035"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "isin": "INE721A01047"
+     },
+     {
+      "symbol": "SOLARINDS",
+      "isin": "INE343H01029"
+     },
+     {
+      "symbol": "SAIL",
+      "isin": "INE114A01011"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "isin": "INE081A01020"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "isin": "INE685A01028"
+     },
+     {
+      "symbol": "VEDL",
+      "isin": "INE205A01025"
+     },
+     {
+      "symbol": "IDEA",
+      "isin": "INE669E01016"
+     }
+    ],
     "weights": null,
     "note": "names only: the niftyindices constituent list carries no weights",
-    "reason": "no committed constituent list for NIFTY200 Momentum 30 (the constituent list is not loaded: no allowed fetch is built yet, nothing is guessed)"
+    "reason": null
    },
    "NIFTY200 Quality 30": {
     "status": "OK",
@@ -20948,6 +21069,131 @@
     "note": "names only: the niftyindices constituent list carries no weights",
     "reason": null
    }
+  }
+ },
+ "market_context": {
+  "status": "ok",
+  "reason": null,
+  "source": "SAMPLE DATA - not real - NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp (numbers copied from the reply recorded by the MG-2 probe on 18 Dec 2026, dates moved to this sample's calendar)",
+  "rule": "Display only (D82 #12, G114): context for reading the market, never a buy / sell rule and never a rank input. Percentiles describe the tool's own look-back window (window_from - window_to), not a long-term average. The market mood describes the day; it is not a forecast.",
+  "checked_ist": "2026-12-07T07:42:00+05:30",
+  "signal_close": "2026-12-04",
+  "calls": 2,
+  "max_calls": 2,
+  "valuation": {
+   "status": "ok",
+   "tool": "get_index_valuation",
+   "index": "Nifty 50",
+   "asof": "2026-12-04",
+   "pe": {
+    "current": 20.9,
+    "min": 18.99,
+    "max": 23.04,
+    "median": 21.38,
+    "mean": 21.35,
+    "percentile": 37.3,
+    "observations": 493,
+    "min_date": "2026-10-15",
+    "max_date": "2025-06-14"
+   },
+   "pb": {
+    "current": 3.15,
+    "min": 2.73,
+    "max": 3.73,
+    "median": 3.37,
+    "mean": 3.32,
+    "percentile": 23.7,
+    "observations": 493,
+    "min_date": "2026-09-25",
+    "max_date": "2025-06-14"
+   },
+   "div_yield_pct": {
+    "current": 1.33,
+    "min": 1.09,
+    "max": 1.53,
+    "median": 1.3,
+    "mean": 1.3,
+    "percentile": 64.9,
+    "observations": 493,
+    "min_date": "2025-05-13",
+    "max_date": "2026-09-29"
+   },
+   "close": 25660.25,
+   "trading_days": 493,
+   "window_from": "2024-12-05",
+   "window_to": "2026-12-04",
+   "warning": null,
+   "matches_signal_close": true
+  },
+  "mood": {
+   "status": "ok",
+   "tool": "get_market_mood",
+   "asof": "2026-12-04",
+   "india_vix": {
+    "level": 14.16,
+    "change_1d_pct": -2.85,
+    "vs_1w_ago": {
+     "change_pct": -2.48,
+     "base_level": 14.52,
+     "base_date": "2026-11-27",
+     "direction": "falling"
+    },
+    "vs_1m_ago": {
+     "change_pct": -8.76,
+     "base_level": 15.52,
+     "base_date": "2026-11-04",
+     "direction": "falling"
+    },
+    "range": {
+     "min": 9.15,
+     "max": 27.89,
+     "mean": 14.82,
+     "percentile": 50.8,
+     "trading_days": 246,
+     "window_from": "2025-12-04",
+     "window_to": "2026-12-04"
+    }
+   },
+   "index_breadth": {
+    "up": 82,
+    "down": 64,
+    "unchanged": 0,
+    "up_pct": 56.2,
+    "equity_indices": 146,
+    "reading": "mixed"
+   },
+   "stock_breadth": {
+    "up": 1420,
+    "down": 1541,
+    "unchanged": 55,
+    "up_pct": 47.1,
+    "stocks": 3016,
+    "reading": "mixed"
+   },
+   "benchmarks": {
+    "Nifty 50": {
+     "close": 25660.25,
+     "change_pct": -0.03
+    },
+    "Nifty Next 50": {
+     "close": 72793.85,
+     "change_pct": 0.08
+    },
+    "Nifty 500": {
+     "close": 24029.6,
+     "change_pct": 0.12
+    },
+    "NIFTY Midcap 100": {
+     "close": 62106.75,
+     "change_pct": 0.39
+    },
+    "NIFTY Smallcap 100": {
+     "close": 19839.15,
+     "change_pct": 0.92
+    }
+   },
+   "warning": null,
+   "matches_signal_close": true
   }
  }
 }

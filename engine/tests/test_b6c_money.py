@@ -373,7 +373,8 @@ def test_sells_either_side_of_each_sebi_fee_change_date():
 
 def test_sells_either_side_of_the_exchange_charge_change_date():
     assert _part("sell", "2026-02-27", "exchange_txn") == pytest.approx(297.0)
-    assert _part("sell", "2026-03-02", "exchange_txn") == pytest.approx(307.0)
+    # MB-1 (G060): Rs 307 per crore = Rs 306.99 transaction charge + Rs 0.01 IPFT contribution (own key)
+    assert _part("sell", "2026-03-02", "exchange_txn") + _part("sell", "2026-03-02", "ipft") == pytest.approx(307.0)
 
 
 def test_stamp_duty_either_side_of_1_july_2020_and_only_on_buys():

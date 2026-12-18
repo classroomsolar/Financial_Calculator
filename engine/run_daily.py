@@ -213,6 +213,7 @@ OPTIONAL_DISPLAY_FIELDS = {
     "nse_tick_size": ("nse_tick_size",),
     "order_helpers": ("order_helper_skipped", "order_helpers", "lows_10", "atr14", "store_date", "nse_tick"),
     "month_end_closes": ("month_end_closes",),
+    "market_context": ("market_context",),            # MG-2 (G114): the display-only market context
     "mf_review": ("mf_review",),                      # RN-5 (G155, G071 page, G132): the MF review block
     # DH-4 (G167): the setup grade (re-derived from sector_trend / case_against, so a drop of either above can expose
     # it - the next round drops the grade too; the site then shows no grade and the switch reads OFF)
@@ -220,7 +221,7 @@ OPTIONAL_DISPLAY_FIELDS = {
 }
 _SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
                     "order_helpers": "order_helpers", "month_end_closes": "month_end_closes",
-                    "mf_review": "mf_review"}
+                    "mf_review": "mf_review", "market_context": "market_context"}
 
 
 def display_field_of(err: str) -> str | None:
@@ -256,7 +257,7 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
     fails (no field, no rule line, its source 'failed')."""
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     keys = list(OPTIONAL_DISPLAY_FIELDS[field])
-    if field in ("live_prices", "month_end_closes", "mf_review"):
+    if field in ("live_prices", "month_end_closes", "mf_review", "market_context"):
         doc.pop(field, None)
     elif field == "nse_tick_size":
         vals = (doc.get("tax_constants") or {}).get("values")

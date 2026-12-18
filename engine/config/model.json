@@ -39,6 +39,13 @@
   "price_history_sessions": 260,
   "price_history_note": "latest.json price_history: adjusted closes for the last 260 store sessions (about 12 months) so the browser can find the highest close since Sir's buy date (D22b); older buy dates show 'at least'.",
   "trim_to_weight_note": "D125 (Jay, 17 Dec 2026, S11 / G154): a holding above trim_above_weight_pct of the model portfolio is trimmed back to trim_to_weight_pct = 10 (it was 5 until 17 Dec 2026). Both numbers are read from here by engine/decision/rules.py, the backtest (engine/backtest.py default_settings) and the website (latest.json sell_rules); never typed elsewhere. A trim worth less than one share gives a WATCH row, no order (TR-1).",
+  "min_order_value_inr": {
+    "value": 1000,
+    "set_on": "2026-12-18",
+    "status": "ASSUMPTION",
+    "source": "MB-1 design choice (G174, register D116 (13), TR-1 note D128 (6)); Jay may overrule",
+    "note": "G174: ONE minimum order size for the live rules / paper ledger and the backtest (engine/decision/order_size.py). A BUY fill or a TRIM worth less than one share at its price OR less than this many rupees is not placed: a BUY's cash stays cash (the fill is cancelled with the reason), a TRIM is a WATCH row (live) and no order (backtest). Exits (stop-loss, red flag, rank exit) are never blocked. Rs 1,000 is a judgement, not a market number: it is the cut RN-2's grade split already uses for leftover-cash buys (D116 (13): PRAJIND Rs 0.41 with Rs 15 of charges), and at Rs 1,000 the flat sell-side DP charge in costs_tax.json (Rs 15.34 per scrip per sell day) is already about 1.5% of the order. Options not taken: one share only (keeps Rs 1-999 dust buys), a percentage of the portfolio (changes with its size; no source)."
+  },
   "sell_rules": {
     "buy_top_n": 20,
     "hold_rank": 40,

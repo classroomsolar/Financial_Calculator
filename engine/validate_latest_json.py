@@ -323,6 +323,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_month_end(doc)
     errors += check_mf_review(doc)
     errors += _check_surveillance_series(doc)
+    errors += _check_market_context(doc)
     codes =[p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -345,6 +346,57 @@ def validate_2_1(doc) -> list[str]:
 
 
 UNRESOLVED_FLAGS_MAX = 40
+MARKET_CONTEXT_TOOLS = {"valuation": "get_index_valuation", "mood": "get_market_mood"}   # MG-2 (G114)
+MARKET_CONTEXT_HOST = "https://mcp.nseindia.in/"                                         # CLAUDE.md rule 3
+
+
+def _check_market_context(doc) -> list[str]:
+    """MG-2 (G114, D82 #12): the optional, display-only market_context block (the contract checks the shapes): only
+    the allowed NSE MCP endpoint, at most 2 calls, each part with its own tool and as-of date (never after the run's
+    day), a MISSING part with its reason, and a block status that agrees with its parts."""
+    mc = doc.get("market_context")
+    if mc is None:
+        return []
+    if not isinstance(mc, dict):
+        return ["FAIL market_context must be an object"]
+    errors = []
+    if MARKET_CONTEXT_HOST not in str(mc.get("source") or ""):
+        errors.append(f"FAIL market_context.source must be the NSE official MCP endpoint ({MARKET_CONTEXT_HOST})")
+    calls = mc.get("calls")
+    if not isinstance(calls, int) or isinstance(calls, bool) or not 0 <= calls <= 2:
+        errors.append(f"FAIL market_context.calls {calls!r} outside the budget of 2 (G114)")
+    run_day = str(doc.get("generated_at_ist") or "")[:10]
+    oks = []
+    for key, tool in MARKET_CONTEXT_TOOLS.items():
+        part = mc.get(key)
+        if not isinstance(part, dict):
+            errors.append(f"FAIL market_context.{key} must be an object")
+            continue
+        if part.get("tool") != tool:
+            errors.append(f"FAIL market_context.{key}.tool must be {tool}, got {part.get('tool')!r}")
+        if part.get("status") == "ok":
+            oks.append(key)
+            asof = part.get("asof")
+            if not isinstance(asof, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", asof):
+                errors.append(f"FAIL market_context.{key}: an ok part needs its as-of date")
+            elif run_day and asof > run_day:
+                errors.append(f"FAIL market_context.{key}.asof {asof} is after the run's day {run_day}")
+            if part.get("matches_signal_close") is not (asof == doc.get("data_asof")):
+                errors.append(f"FAIL market_context.{key}.matches_signal_close disagrees with asof {asof} vs "
+                              f"data_asof {doc.get('data_asof')}")
+        elif part.get("status") == "MISSING":
+            if not part.get("reason"):
+                errors.append(f"FAIL market_context.{key} is MISSING without a reason")
+        else:
+            errors.append(f"FAIL market_context.{key}.status must be ok or MISSING")
+    want = "ok" if len(oks) == 2 else ("partial" if oks else "MISSING")
+    if mc.get("status") != want:
+        errors.append(f"FAIL market_context.status {mc.get('status')!r} disagrees with its parts (want {want})")
+    if want != "ok" and not mc.get("reason"):
+        errors.append("FAIL market_context is not ok but has no reason")
+    if len(oks) > calls if isinstance(calls, int) else False:
+        errors.append(f"FAIL market_context has {len(oks)} ok parts from {calls} call(s)")
+    return errors
 
 
 def _check_surveillance_series(doc) -> list[str]:

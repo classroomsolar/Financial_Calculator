@@ -131,7 +131,7 @@ def test_missing_or_tampered_snapshot_gives_no_score(tmp_path):
 def test_snapshot_refused_when_a_list_fails_or_is_missing(tmp_path):
     cfg = json.loads(json.dumps(CFG))                           # real expected counts: 3 rows is not 50
     src = tmp_path / "dl"
-    log = ql.fetch_all(src, cfg, request=_fake_request(cfg, SYN))
+    log = ql.fetch_all(src, cfg, request=_fake_request(cfg, SYN), now=ql.dt.datetime(2026, 12, 18, 10, 0, tzinfo=ql.IST))
     assert log["lists"]["nifty500_quality50"]["status"] == "failed"
     with pytest.raises(ValueError, match="snapshot refused"):
         ql.make_snapshot(src, "2026-12-08", "SYNTHETIC", config=cfg, root=tmp_path / "s")
