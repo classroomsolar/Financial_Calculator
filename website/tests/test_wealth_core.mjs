@@ -560,6 +560,7 @@ test('Algo position alerts (AP1-AP14) and news alerts (NP1-NP5)', () => {
     assert.deepEqual(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect, v.id);
   }
   for (const v of V.news_position_alerts) assert.deepEqual(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect, v.id);
+  for (const v of V.surveillance_position_alerts) assert.deepEqual(W.surveillancePositionAlerts(v.symbol, v.list).map(a => [a.code, a.severity]), v.expect, v.id);   // NR-3 (G022)
   // an algo exit on a row NOT marked as an algo position never sells; on a marked row it does
   const algo = { status: 'OK', signals: [{ symbol: 'SYNTH_A', strategy: 'trend_break', side: 'EXIT', status: 'ACTIVE', signal_at: '2026-12-04' }], open_signals: [] };
   const plain = W.algoPositionAlerts({ id: 'SYNTH_A', buy_date: '2026-06-01', algo_strategy: null }, algo, '2026-12-04');
