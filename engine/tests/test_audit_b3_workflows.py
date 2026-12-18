@@ -91,7 +91,7 @@ def test_every_data_branch_push_step_writes_the_no_deploy_marker(name):
             assert MARK in before and "website/vercel.json" in before, f"{name}: push without the marker: {ln.strip()}"
             checked += 1
     expected = {"market_data.yml": 1, "past_members.yml": 1, "daily_run.yml": 3, "redflag_probe.yml": 1,
-                "fundamentals_probe.yml": 1, "health_check.yml": 1}         # B3 step H: health/<date>.json on daily-log
+                "fundamentals_probe.yml": 1, "health_check.yml": 1, "web_articles.yml": 1}         # B3 step H: health/<date>.json on daily-log
     assert checked >= expected.get(name, 0), f"{name}: expected at least {expected.get(name, 0)} marked push line(s)"
 
 
@@ -103,10 +103,11 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # gemini_import.yml 0: GR-2 pushes news-facts from engine/news/gemini_import.py publish (marker via nodeploy)
     # reader_compare.yml 0: GR-3 writes probe-results only through push_log.sh (marker inside the script)
     # benchmarks_weekly.yml 1: B4-9 weekly append-only push of engine/config/benchmarks/ to main (HEAD:main)
+    # web_articles.yml 1: NR-1 (G015) push of <date>/web_facts_<date>.json to web-facts (marker, whitelist)
     # filings_fetch.yml 0: RU-2 pushes filings-facts from engine/news/filings_build.py (marker via nodeploy)
     assert counts == {"benchmarks_probe.yml": 1, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_fetch.yml": 0, "filings_headline_probe.yml": 0,
                       "fundamentals_probe.yml": 1, "gemini_import.yml": 0, "health_check.yml": 1, "intraday_probe.yml": 0, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
-                      "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1}
+                      "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1}
 
 
 def test_log_branches_are_written_only_through_push_log_sh():
