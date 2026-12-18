@@ -601,3 +601,13 @@ def test_report_carries_the_gr4_pass_block(tmp_path):
     assert set(p["criteria"]) == {"red_flags_only_claude_zero", "red_flags_type_differs_zero",
                                   "stock_calls_gemini_found_ge_0_90", "stock_calls_number_agree_ge_0_95",
                                   "papers_fully_read_on_every_day"}
+
+
+def test_identical_short_names_pair():
+    """RU-1 lead fix (G259, 17 Dec 2026): TVS and GMR on the same page never paired - every word was under 4 letters."""
+    base = {"kind": "stock_calls", "resolved": False, "ticker": None, "symbol": None}
+    a = dict(base, names=[rc.name_core("TVS")])
+    b = dict(base, names=[rc.name_core("TVS")])
+    c = dict(base, names=[rc.name_core("GMR")])
+    assert a["names"] and rc.same_company(a, b) == "name"
+    assert rc.same_company(a, c) is None
