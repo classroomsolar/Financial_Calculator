@@ -1951,6 +1951,18 @@ does not).
 * Open: G086 live proof (gate P9, Sat 19 Dec weekly run); `algo_stats.json` gets its first `evidence` then; G255 (Jay: Google News feeds against news.google.com robots.txt), G256 (web facts into the engine when a site allows), G257 (six terms pages unread); PROJECT_MASTER.md lines 238, 254, 266, 824-825 still describe the old builder (an old record; a plan file wins).
 
 
+### 3A.37 Batch B and the gate reads of Fri 18 Dec 2026 (#189-#192; register D137)
+
+| Order | Item | PR | main sha | What | Fresh clone |
+|---|---|---|---|---|---|
+| 1 | RN-4 (G177, G179, G144 part, G079 part) | #189 | `bfa7646` | honest numbers: paper-clock reason, long TRI entries skipped live, costs labels + cost-drag line, rolling 5-year gap + per-regime table (MISSING until data); lead fix: glossary generator = glossary.json | `3155 passed, 2 skipped` |
+| 2 | Small follow-ups (G244, G235, G224) | #190 | `64112d6` | `sell_rules.source` cites register rows; rights typed OTHER seen as cash events (fail closed); Nifty Pharma scope read | `3155 passed, 2 skipped` (not deployed: Vercel daily cap) |
+| 3 | NR-3 (G022, G175) | #192 | `028e0bf` | `surveillance_series` on latest.json (pipeline hookup added by the lead), WATCH note, masked Board Meetings shapes; ASM files dropped (forbidden route) | `3170 passed, 2 skipped in 689.48s` |
+| 4 | Vercel main only (G260) | #191 | `acd0ac5` | `"**": false` in `git.deploymentEnabled` | stack main + #191 `3170 passed, 2 skipped in 1579.02s` |
+
+* Dry run every time: `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL`.
+* Gate reads 18 Dec 2026 about 12:45 IST: the morning list deployed (8558a01, Vercel READY; FINAL, 0 BUY, 20 WATCH, RISK_ON); **P4** 2 of 3 (18 Dec: evening, late, morning fetches OK); **P6 PASSED** (PARKHOSPS 22 Dec parsed); **P3** Gemini read 0 pages (Google 503, G258), 17 Dec fails the mark (G259) -> RU-1 built now, dates moved (D137 (6)); `sector_trend` stale on the list: 1 of 20 sectors without a value (Diversified: 1 member stock, 3 needed for a PROXY trend) - display only, check 7 says so.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
