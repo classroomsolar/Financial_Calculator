@@ -2141,3 +2141,180 @@ def test_pf2_broker_import_is_browser_only_and_labelled():
     sample = (DATA / "sample_holdings_GROWW_SYNTHETIC.csv").read_text(encoding="utf-8")
     assert sample.startswith("SAMPLE - SYNTHETIC") and "NOT a real Groww file" in sample
     assert set(re.findall(r"\bIN[A-Z0-9]{10}\b", sample)) <= set(V["broker_import_sample"]["isin_map"])
+
+
+# ---------------- Website PR 1 (18 Dec 2026): display parts of RN-3, MG-2, G057 (MB-1) and the MG-1 guide ----------------
+# The same node vm as _PERF_HARNESS, but any read-only hook group of window.MM (algo, market, perf).
+_HOOK_HARNESS = r"""
+const vm = require('vm'), fs = require('fs');
+const ctx = { window: { WealthCore: {}, MMHelp: {} }, document: { readyState: 'loading', addEventListener() {} },
+  location: { protocol: 'https:', hostname: 'site.invalid', search: '' }, console };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[3], 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const arg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+process.stdout.write(ctx.window.MM[arg.group][arg.fn].apply(null, arg.args));
+"""
+
+
+def _hook_html(group, fn, args, tmp_path):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        import pytest
+        pytest.skip("node not available")
+    arg = tmp_path / f"{group}_{fn}.json"
+    arg.write_text(json.dumps({"group": group, "fn": fn, "args": args}), encoding="utf-8")
+    r = subprocess.run([node, "-e", _HOOK_HARNESS, str(SITE / "assets" / "app.js"), str(arg),
+                        str(SITE / "assets" / "wealth_core.js")], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    h = r.stdout
+    assert "undefined" not in h and "NaN" not in h and "[object Object]" not in h and ">null<" not in h, h[:400]
+    return h
+
+
+def _no_order_words(h):
+    low = h.lower()
+    for bad in ("<button", "<form", "<a href=\"http", "kite.", "zerodha", "upstox", "groww", "angel one", "login"):
+        assert bad not in low, bad
+
+
+def test_rn3_algo_lab_subledgers_streak_research_and_scale_out(tmp_path):
+    """RN-3 display (G068, G153, G164, G165; D126): one paper sub-ledger row per strategy with value, return, open /
+    closed trades, costs and 'losing streak X (normal <= p95, worst max)' coloured AMBER / RED; the streak alarm
+    banner (watch only); a Research tag on research rows; the whole-exit vs half-at-1R table; the scale_out_note."""
+    a = copy.deepcopy(_sample()["algo"])
+    h = _hook_html("algo", "subledgersHtml", [a], tmp_path)
+    assert 'id="algoSubledgerTable"' in h
+    for x in a["subledgers"]:
+        assert f'data-strategy="{x["strategy"]}"' in h
+    assert "Rs 10,10,000" in h and "1.00%" in h                          # ma_cross_20_50: value and return
+    assert "losing streak 8 (normal &lt;= 7, worst 9)" in h and 'class="pill amberpill"' in h and ">AMBER<" in h
+    assert ">NOT STARTED<" in h and "no paper sub-ledger yet" in h       # research books not started, reason shown
+    assert h.count(">Research<") == 3                                     # the three research rows
+    assert a["subledgers_source"] in h and "pre-tax" in h
+    _no_order_words(h)
+    # RED above the backtest's worst; a BROKEN book shows its reason and no number
+    b = copy.deepcopy(a)
+    b["subledgers"][0].update(current_losing_streak=10, streak_level="RED")
+    b["subledgers"][1].update(status="BROKEN", reason="hash chain failed at event 12", streak_level=None)
+    h = _hook_html("algo", "subledgersHtml", [b], tmp_path)
+    assert "losing streak 10 (normal &lt;= 7, worst 9)" in h and 'class="pill badpill"' in h and ">RED<" in h
+    assert ">BROKEN<" in h and "hash chain failed at event 12" in h
+    # a failed sub-ledger read says so, never a blank or SAMPLE number
+    c = copy.deepcopy(a)
+    c["subledgers"], c["subledgers_status"] = [], {"status": "failed", "error": "paper-ledger branch not readable"}
+    h = _hook_html("algo", "subledgersHtml", [c], tmp_path)
+    assert "could not be read" in h and "paper-ledger branch not readable" in h and "Rs " not in h
+    c.pop("subledgers"); c.pop("subledgers_status")
+    assert "not in this file" in _hook_html("algo", "subledgersHtml", [c], tmp_path)
+    # streak alarm banner
+    h = _hook_html("algo", "alarmsHtml", [a], tmp_path)
+    assert 'class="banner amber"' in h and a["streak_alarms"][0]["text"].replace("'", "&#39;") in h and "watch only" in h
+    a2 = copy.deepcopy(a)
+    a2["streak_alarms"][0]["level"] = "RED"
+    assert 'class="banner red"' in _hook_html("algo", "alarmsHtml", [a2], tmp_path)
+    a2["streak_alarms"] = []
+    assert _hook_html("algo", "alarmsHtml", [a2], tmp_path) == ""
+    # Research tag on the strategy table rows, and the whole-exit vs half-at-1R table
+    h = _hook_html("algo", "strategyRows", [a["strategies"]], tmp_path)
+    assert h.count(">Research<") == sum(1 for r in a["strategies"] if r.get("research"))
+    h = _hook_html("algo", "scaleOutHtml", [a], tmp_path)
+    so = next(r for r in a["strategies"] if r.get("scale_out_compare"))["scale_out_compare"]
+    assert 'id="algoScaleOutTable"' in h and "Whole exit" in h and "Half at 1R" in h
+    assert f">{so['half_at_1r_trades_scaled']}<" in h and "1.30" in h and "1.22" in h and "research only" in h
+    assert "never changes the strategy" in h
+    a3 = copy.deepcopy(a)
+    for r in a3["strategies"]:
+        r.pop("scale_out_compare", None)
+    assert "No strategy in this file" in _hook_html("algo", "scaleOutHtml", [a3], tmp_path)
+    # scale_out_note on an open signal
+    op = copy.deepcopy(a["open_signals"])
+    op[0]["scale_out_note"] = "sell half at about the next open, then raise the GTT stop to 101.5 (SAMPLE)"
+    h = _hook_html("algo", "openRows", [op], tmp_path)
+    assert "sell half at about the next open" in h and 'data-term="algo_scale_out_note"' in h
+
+
+def test_rn3_research_strategies_have_glossary_terms():
+    assert "algo_s_turtle_50_20" in _used_terms() and "algo_s_donchian_55_half_1r" in _used_terms()
+    for k in ("algo_s_turtle_50_20", "algo_s_turtle_50_20_stop", "algo_s_donchian_55_half_1r", "algo_subledger",
+              "algo_losing_streak", "algo_streak_alarm", "algo_research", "algo_scale_out_compare", "algo_scale_out_note"):
+        assert k in GLOSSARY, k
+    assert "20" in GLOSSARY["algo_s_turtle_50_20"]["definition"] and "50" in GLOSSARY["algo_s_turtle_50_20"]["definition"]
+    assert "ATR" in GLOSSARY["algo_s_turtle_50_20_stop"]["definition"]
+    assert "1R" in GLOSSARY["algo_s_donchian_55_half_1r"]["definition"]
+    assert "D126" in GLOSSARY["algo_research"]["definition"]
+
+
+def test_mg2_market_context_card(tmp_path):
+    """MG-2 display (G114, D82 #12): the card says display only, dates each part, shows the P/E with its percentile
+    and window, min / max with dates, median, P/B, dividend yield, India VIX with its 1-week and 1-month direction and
+    range percentile, stock and index breadth with the reading and the benchmarks' day change; another day than the
+    list's close is said; a MISSING part says why."""
+    mc = copy.deepcopy(_sample()["market_context"])
+    h = _hook_html("market", "contextHtml", [mc], tmp_path)
+    assert "display only - never a buy/sell rule" in h
+    assert "20.90" in h and "lower on 37.3% of days, 2024-12-05 to 2026-12-04" in h
+    assert "min 18.99 (2026-10-15)" in h and "max 23.04 (2025-06-14)" in h and "median 21.38" in h
+    assert "3.15" in h and "1.33%" in h
+    assert "14.16" in h and "-2.85%" in h and "1 week: falling" in h and "1 month: falling" in h and "50.8" in h
+    assert "1,420 up" in h and "1,541 down" in h and "mixed" in h and "82 up" in h and "64 down" in h
+    for name, b in mc["mood"]["benchmarks"].items():
+        assert name in h
+    assert "+0.92%" in h and "-0.03%" in h
+    assert h.count("as of 2026-12-04") >= 2 and "not the list" not in h
+    assert "get_index_valuation" in h and "get_market_mood" in h
+    _no_order_words(h)
+    mc2 = copy.deepcopy(mc)
+    mc2["valuation"]["matches_signal_close"] = False
+    mc2["mood"] = {"status": "MISSING", "tool": "get_market_mood", "asof": None, "reason": "tool call failed: timeout"}
+    h = _hook_html("market", "contextHtml", [mc2], tmp_path)
+    assert "of 2026-12-04, not the list&#39;s close" in h
+    assert "not available: tool call failed: timeout" in h and "1,420" not in h
+    # the dry-run shape: both parts MISSING with the reason
+    mc3 = {"status": "MISSING", "reason": "x", "source": "s", "rule": "r", "checked_ist": "2026-12-18T09:00:00+05:30",
+           "signal_close": "2026-12-17", "calls": 0, "max_calls": 2,
+           "valuation": {"status": "MISSING", "tool": "get_index_valuation", "asof": None, "reason": "not asked in this run"},
+           "mood": {"status": "MISSING", "tool": "get_market_mood", "asof": None, "reason": "not asked in this run"}}
+    h = _hook_html("market", "contextHtml", [mc3], tmp_path)
+    assert h.count("not available: not asked in this run") == 2
+    assert "Market context" in INDEX_HTML and 'id="exMarketCtx"' in INDEX_HTML
+    for k in ("market_context", "index_pe", "index_pb", "index_div_yield", "india_vix", "market_breadth", "benchmark_day_change"):
+        assert k in GLOSSARY and k in _used_terms(), k
+
+
+def test_g057_rolling_3y_line_on_performance(tmp_path):
+    """G057 rest (MB-1): the worst and median rolling 3-year gap vs the NIFTY 50 TRI, with its window, labelled
+    research, not a promise; MISSING with the reason; an older file without the field says so."""
+    d = copy.deepcopy(_load("performance_evidence.json"))
+    d["rolling_3y_gap"] = {"status": "ok", "years": 3, "basis": "rolling 3-year windows between month ends",
+                           "worst_gap_pp_a_year": -3.1234, "worst_window": {"from": "2022-01-31", "to": "2025-01-31"},
+                           "median_gap_pp_a_year": 1.5, "windows": 12}
+    h = _perf_html("evidenceHtml", d, tmp_path, core=True)
+    seg = h.split('id="perfRolling3y"')[1][:900]
+    assert "Rolling 3-year gap vs the NIFTY 50 TRI" in seg and "worst -3.12 points a year (2022-01-31 to 2025-01-31)" in seg
+    assert "median 1.50 points a year" in seg and "12 windows" in seg and "research, not a promise" in seg
+    d["rolling_3y_gap"] = {"status": "MISSING", "years": 3, "reason": "needs 3 years of model history (the curve has 30 months)"}
+    seg = _perf_html("evidenceHtml", d, tmp_path, core=True).split('id="perfRolling3y"')[1][:600]
+    assert "MISSING" in seg and "needs 3 years of model history" in seg
+    d.pop("rolling_3y_gap")
+    seg = _perf_html("evidenceHtml", d, tmp_path, core=True).split('id="perfRolling3y"')[1][:600]
+    assert "not in this file" in seg
+    assert "rolling_3y_gap" in GLOSSARY
+
+
+def test_mg1_morning_guide_on_learn():
+    """MG-1 part 1: the morning guide is a Learn card (HTML, no .md) with 5 plain steps; the banners it lists are the
+    real banner titles of app.js."""
+    seg = INDEX_HTML.split('id="learn-morning-guide"')[1].split("</article>")[0]
+    assert seg.count("<li") >= 5 + 1
+    steps = seg.split("<ol>")[1].split("</ol>")[0]
+    assert len(re.findall(r"^\s*<li>", steps, re.M)) == 5
+    assert "signals use the close of" in steps and "live price" in steps and "broker app" in steps
+    banners = re.findall(r"<b>([^<]+)</b>", seg.split('id="guideBanners"')[1])
+    assert len(banners) >= 8
+    for b in banners:
+        assert b.replace("&amp;", "&") in APP + CORE, b
+    _no_order_words(seg)
+    assert not list(ROOT.glob("website/**/*.md"))
