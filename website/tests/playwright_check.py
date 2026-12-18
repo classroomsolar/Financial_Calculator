@@ -221,6 +221,9 @@ VECTOR_JS = """async () => {
   for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const v of V.checks_passed) if (!same(W.checksPassed(v.inputs), v.expect)) bad.push(v.id + ' checks');
+  // PF-2 / G230: the one CSV tokenizer and the broker-export import, in the page's own WealthCore
+  for (const v of V.csv_tokenize || []) { const r = W.csvRows(v.text); if (!same(r.rows.map(x => x.cells), v.expect.rows) || !same(r.rows.map(x => x.line), v.expect.lines) || !same(r.errors, v.expect.errors)) bad.push(v.id + ' csv tokenizer'); }
+  for (const v of V.broker_import || []) { const r = W.importBrokerHoldings(v.text, { isinMap: v.isin_map }); if (!same(r.errors, v.expect.errors) || !same(r.unmapped, v.expect.unmapped) || !same(r.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]), v.expect.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]))) bad.push(v.id + ' broker import'); }
   for (const v of V.check_inputs) if (!same(W.checkInputs(v.latest, v.symbol), v.expect)) bad.push(v.id + ' check inputs');
   for (const v of V.taxable_gain) { const sc = W.tradeCost('sell', v.sell.value, V.constants[v.sell.on], { includeSlippage: v.sell.include_slippage, bucket: v.sell.bucket });
     const bc = W.tradeCost('buy', v.buy.value, V.constants[v.buy.on], { includeSlippage: v.buy.include_slippage, bucket: v.buy.bucket });
@@ -780,6 +783,39 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     ctx.close(); srv.shutdown()
     problems += [f"holdings-verdicts: {b}" for b in bad]
     out.append(f"holdings verdicts in the browser (marked algo exit SELL, unmarked WATCH, daily rank WATCH, trim TRIM): {'OK' if not bad else 'FAIL'}")
+
+    # (f1) PF-2 (G080): a SYNTHETIC broker-style export through the page's own picker: one public ISIN from the served
+    #      data/isin_map.json becomes its NSE symbol, a fictional ISIN is listed (never guessed), a fund row keeps its
+    #      AMFI code; the only extra request is a GET of data/isin_map.json with no query (nothing of the file is sent).
+    imap = json.loads((SITE / "data" / "isin_map.json").read_text(encoding="utf-8"))["map"]
+    pub_isin, pub_sym = next(iter(imap.items()))
+    broker_csv = ("SAMPLE - SYNTHETIC broker-style export,,,\nStock Name,ISIN,Scheme Code,Quantity,Average buy price\n"
+                  f"Public list company,{pub_isin},,10,\"1,234.50\"\nSample Outside Ltd (fictional),INZSMPL00045,,5,99\n"
+                  "Sample Momentum Fund (fictional),,999901,100,10\nTotal,,,,\n")
+    srv, base = served(base_doc)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio")
+    reqs = []
+    page.on("request", lambda r: reqs.append((r.method, r.url)))
+    page.set_input_files("#brokerFile", {"name": "groww_export.csv", "mimeType": "text/csv", "buffer": broker_csv.encode("utf-8")})
+    bad = []
+    try:
+        page.wait_for_function("() => window.MM.state().holdings === 2", timeout=10000)
+    except Exception:                                                     # noqa: BLE001 - reported below
+        bad.append("the two importable rows did not load")
+    box = page.evaluate("document.getElementById('brokerImport').textContent")
+    for want in ("2 holding(s) read", "1 holding(s) not imported", "INZSMPL00045", "Download as holdings.csv", "not verified"):
+        if want not in box:
+            bad.append(f"import box lacks {want!r}")
+    if pub_sym not in page.evaluate("document.getElementById('page-portfolio').textContent"):
+        bad.append(f"{pub_sym} (from the ISIN list) is not on My Portfolio")
+    extra = [(m, u.replace(base, "")) for m, u in reqs]
+    if extra != [("GET", "/data/isin_map.json")]:
+        bad.append(f"requests during the import: {extra}")
+    if errors:
+        bad.append(f"console errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"broker-import: {b}" for b in bad]
+    out.append(f"broker export import in the browser (ISIN list, unmapped row listed, fund code kept, one GET): {'OK' if not bad else 'FAIL'}")
 
     # (f2) batch 6A: the same file as a weekly-check list and as a midweek list (D40). The midweek list has no BUY
     #      row: every candidate is a Monday candidate (NEXT_WEEKLY_CHECK), shown first under WATCH, with its pills.

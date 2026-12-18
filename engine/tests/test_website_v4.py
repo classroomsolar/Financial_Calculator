@@ -1943,3 +1943,201 @@ def test_every_input_has_term():
     tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
     for m in re.finditer(r"<(input|select)\b[^>]*>", tools):
         assert "data-term" in m.group(0), m.group(0)
+
+
+# ---------------- PF-2 (G080) broker export import and G230 the one CSV tokenizer ----------------
+# Independent re-statement (AD4 second implementation): the tokenizer through Python's own csv module, the import
+# through a short Python copy of the rules written from the wealth_core.js comments. SYNTHETIC vectors only.
+def _py_csv_rows(text):
+    """Python's csv module (skipinitialspace) -> (rows [(line, cells)], errors), the rules csvRows documents."""
+    import csv
+    import io
+    text = text[1:] if text.startswith("\ufeff") else text
+    rows, errors, last = [], [], 0
+    rd = csv.reader(io.StringIO(text, newline=""), skipinitialspace=True, strict=True)
+    while True:
+        try:
+            row = next(rd)
+        except StopIteration:
+            break
+        except csv.Error as e:
+            if "unexpected end of data" in str(e):            # a quote never closed: refused with the row's line
+                errors.append(f"UNCLOSED_QUOTE:LINE_{last + 1}")
+                break
+            # strict mode also stops at text after a closing quote; the browser keeps that text (non-strict rule)
+            return _py_csv_rows_lenient(text)
+        cells = [c.strip() for c in row]
+        if any(cells):
+            rows.append((last + 1, cells))
+        last = rd.line_num
+    return rows, errors
+
+
+def _py_csv_rows_lenient(text):
+    import csv
+    import io
+    rows, last = [], 0
+    rd = csv.reader(io.StringIO(text, newline=""), skipinitialspace=True)
+    for row in rd:
+        cells = [c.strip() for c in row]
+        if any(cells):
+            rows.append((last + 1, cells))
+        last = rd.line_num
+    return rows, []
+
+
+def test_g230_csv_tokenizer_vectors_match_python_csv_module():
+    assert len(V["csv_tokenize"]) >= 5
+    for v in V["csv_tokenize"]:
+        rows, errors = _py_csv_rows(v["text"])
+        assert [c for _, c in rows] == v["expect"]["rows"], v["id"]
+        assert [ln for ln, _ in rows] == v["expect"]["lines"], v["id"]
+        assert errors == v["expect"]["errors"], v["id"]
+
+
+def test_g230_one_tokenizer_for_every_csv_the_browser_reads():
+    assert "function splitCsvLine" not in CORE and ".split(/\\r?\\n/)" not in CORE
+    for fn in ("function parseHoldingsCsv(text) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
+               "function importBrokerHoldings(text, opts) {"):
+        assert fn in CORE, fn
+    tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
+    assert "window.WealthCore.csvRows(text)" in tools and "split('\\n')" not in tools
+    html = INDEX_HTML
+    assert html.index("assets/wealth_core.js") < html.index("assets/tools.js")     # tools.js uses the core's tokenizer
+
+
+_PY_BROKER_COLS = {
+    "name": ["name", "stock name", "company name", "company", "security name", "security", "instrument", "scrip name", "scrip", "scheme name", "fund name"],
+    "isin": ["isin", "isin code", "isin no", "isin number"],
+    "symbol": ["symbol", "nse symbol", "trading symbol", "tradingsymbol", "ticker", "nse code"],
+    "scheme_code": ["scheme code", "amfi code", "amfi scheme code"],
+    "quantity": ["quantity", "qty", "shares", "units", "no of shares", "quantity available", "total quantity", "units held", "balance units"],
+    "avg_cost": ["average buy price", "avg buy price", "average price", "avg price", "average cost", "avg cost", "average cost price", "buy average", "buy avg price"],
+    "buy_date": ["buy date", "purchase date", "date of purchase"],
+}
+
+
+def _py_broker_number(v):
+    t = re.sub(r"^(\u20b9|rs\.?|inr)\s*", "", (v or "").strip(), flags=re.I)
+    if not re.fullmatch(r"(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d+)?", t):
+        return None
+    return float(t.replace(",", ""))
+
+
+def _py_import(text, isin_map):
+    """Python re-statement of importBrokerHoldings -> (errors, header_line, skipped, rows, unmapped)."""
+    rows_in, errs = _py_csv_rows(text)
+    if errs:
+        return errs, None, 0, [], []
+    if not rows_in:
+        return ["EMPTY_FILE"], None, 0, [], []
+    best = None
+    for idx, (ln, cells) in enumerate(rows_in[:30]):
+        col, dup = {}, []
+        for j, h in enumerate(cells):
+            k = re.sub(r" (rs|inr)$", "", re.sub(r"[^a-z0-9%]+", " ", h.lower()).strip())
+            for role, names in _PY_BROKER_COLS.items():
+                if k in names:
+                    if role in col:
+                        dup.append(role) if role not in dup else None
+                    else:
+                        col[role] = j
+        missing = ([] if {"isin", "symbol", "scheme_code"} & set(col) else ["isin_or_symbol_or_scheme_code"]) + \
+                  [r for r in ("quantity", "avg_cost") if r not in col]
+        cand = (len(col), col, dup, missing, idx, ln)
+        if not missing:
+            best = cand
+            break
+        if best is None or cand[0] > best[0]:
+            best = cand
+    _, col, dup, missing, at, hline = best
+    if missing:
+        return ["MISSING_COLUMNS:" + ",".join(missing)], None, 0, [], []
+    if dup:
+        return ["AMBIGUOUS_COLUMN:" + ",".join(dup)], None, 0, [], []
+    errors, skipped, rows, unmapped = [], 0, [], []
+    for ln, c in rows_in[at + 1:]:
+        cell = lambda r: (c[col[r]] if r in col and col[r] < len(c) else "")  # noqa: E731
+        name, isin, sym, code = re.sub(r"\s+", " ", cell("name")), cell("isin").upper(), cell("symbol").upper(), cell("scheme_code")
+        isin = isin if re.fullmatch(r"IN[A-Z0-9]{10}", isin) else ""
+        qty, avg = _py_broker_number(cell("quantity")), _py_broker_number(cell("avg_cost"))
+        if not (isin or sym or code) and qty is None:
+            skipped += 1
+            continue
+        typ = ident = why = None
+        if code:
+            typ, ident, why = ("MF", code, None) if re.fullmatch(r"\d{3,7}", code) else (None, None, "NO_ID")
+        elif sym:
+            if not re.fullmatch(r"[A-Z0-9&\-_.]{1,20}", sym):
+                why = "NO_ID"
+            elif isin and isin_map and isin_map.get(isin) and isin_map[isin].upper() != sym:
+                why = "SYMBOL_ISIN_DIFFER"
+            else:
+                typ, ident = "STOCK", sym
+        elif isin:
+            m = (isin_map or {}).get(isin, "").upper() if isin_map is not None else ""
+            why = "MAP_NOT_LOADED" if isin_map is None else (None if m else "ISIN_NOT_IN_MAP")
+            typ, ident = ("STOCK", m) if not why else (None, None)
+        else:
+            why = "NO_ID"
+        bad = [k for k, x in (("quantity", qty), ("avg_cost", avg)) if x is None or x <= 0]
+        if bad:
+            errors.append(f"LINE_{ln}_INVALID:" + ",".join(bad))
+            continue
+        if why:
+            unmapped.append({"line": ln, "name": name, "isin": isin or None, "reason": why})
+            continue
+        bd = cell("buy_date")
+        rows.append({"type": typ, "id": ident, "name": name, "quantity": qty, "avg_cost": avg,
+                     "buy_date": bd if re.fullmatch(r"\d{4}-\d{2}-\d{2}", bd) else None})
+    if not rows:
+        errors.append("NO_HOLDINGS_FOUND")
+    return errors, hline, skipped, rows, unmapped
+
+
+def test_pf2_broker_import_vectors_match_python_restatement():
+    assert [v["id"] for v in V["broker_import"]] == ["BI1", "BI2", "BI3", "BI4", "BI5", "BI6"]
+    for v in V["broker_import"]:
+        e = v["expect"]
+        errors, hline, skipped, rows, unmapped = _py_import(v["text"], v["isin_map"])
+        assert errors == e["errors"] and hline == e["header_line"] and skipped == e["skipped"], (v["id"], errors, hline, skipped)
+        assert rows == e["rows"] and unmapped == e["unmapped"], (v["id"], rows, unmapped)
+        if "text2" in v:
+            assert _py_import(v["text2"], v["isin_map"])[0] == v["expect2_errors"]
+    # the SYNTHETIC broker-style sample gives the SYNTHETIC holdings (the node test checks the JS side)
+    text = (DATA / "sample_holdings_GROWW_SYNTHETIC.csv").read_text(encoding="utf-8")
+    errors, hline, skipped, rows, unmapped = _py_import(text, V["broker_import_sample"]["isin_map"])
+    assert errors == [] and unmapped == [] and hline == 3 and skipped == 1
+    with (DATA / "sample_holdings_SYNTHETIC.csv").open(newline="", encoding="utf-8") as f:
+        want = [(r["type"], r["id"], float(r["quantity"]), float(r["avg_cost"]), r["buy_date"]) for r in __import__("csv").DictReader(f)]
+    assert [(r["type"], r["id"], r["quantity"], r["avg_cost"], r["buy_date"]) for r in rows] == want
+
+
+def test_pf2_isin_map_is_the_generator_output_and_public():
+    spec = importlib.util.spec_from_file_location("make_isin_map", SITE / "tests" / "make_isin_map.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    text = (DATA / "isin_map.json").read_text(encoding="utf-8")
+    assert text == mod.build(), "website/data/isin_map.json is stale: run python website/tests/make_isin_map.py"
+    d = json.loads(text)
+    assert d["schema"] == "isin-map-1" and d["count"] == len(d["map"]) >= 450 and d["asof"]
+    assert all(re.fullmatch(r"IN[A-Z0-9]{10}", k) and re.fullmatch(r"[A-Z0-9&\-_.]{1,20}", s) for k, s in d["map"].items())
+    # the fictional ISINs of the vectors and the sample never collide with a real one
+    fict = set(V["broker_import_sample"]["isin_map"]) | {k for v in V["broker_import"] for k in (v["isin_map"] or {})}
+    assert fict and all(k.startswith("INZSMPL") for k in fict) and not fict & set(d["map"])
+
+
+def test_pf2_broker_import_is_browser_only_and_labelled():
+    assert 'id="brokerFile"' in INDEX_HTML and 'data-term="broker_export_file"' in INDEX_HTML and 'id="brokerImport"' in INDEX_HTML
+    assert "broker_export_file" in GLOSSARY and "never matched by the company name" in GLOSSARY["broker_export_file"]["definition"]
+    assert "not verified" in GLOSSARY["broker_export_file"]["definition"]
+    assert "getJson('data/isin_map.json')" in APP and "readFile(e.target, function (t, name) { importBroker(t, name); })" in APP
+    assert "[Low - layout not verified" in CORE
+    # every file-level import note has plain words on the page (the WEB-19 planner-words test covers planner codes only)
+    codes = re.findall(r"'([A-Z_]+)'", CORE.split("var BROKER_WARNING = {")[1].split("};")[0])
+    words = APP.split("function showBrokerImport(r, name) {")[1].split("function downloadBrokerCsv")[0]
+    assert codes == ["NO_BUY_DATE_COLUMN", "MF_KIND_NOT_IN_EXPORT"] and all(f"r.warnings.indexOf('{c}') >= 0" in words for c in codes)
+    assert "_BUY_DATE_NOT_READ$" in words
+    sample = (DATA / "sample_holdings_GROWW_SYNTHETIC.csv").read_text(encoding="utf-8")
+    assert sample.startswith("SAMPLE - SYNTHETIC") and "NOT a real Groww file" in sample
+    assert set(re.findall(r"\bIN[A-Z0-9]{10}\b", sample)) <= set(V["broker_import_sample"]["isin_map"])
