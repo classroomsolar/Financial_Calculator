@@ -2,7 +2,9 @@
 
 What it publishes (no quantity, no personal data - the browser sizes the order from Sir's private profile):
   strategies[]   every strategy of engine/config/algo.json with its status (ACTIVE / INFORMATION_ONLY from
-                 engine/config/algo_stats.json, design choice 9 Dec 2026), its rules and its backtest stats
+                 engine/config/algo_stats.json, design choice 9 Dec 2026), its rules, its backtest stats and its R1
+                 evidence numbers (G067: t-stat, deflated Sharpe, placebo percentile, bootstrap range, label - shown,
+                 information only, never a change of status)
   signals[]      today's signals at the close of data_asof: symbol, strategy, side BUY | EXIT, status, actionable,
                  blocked_by, entry rule ("at next open"), stop-loss, target / trailing rule, risk per share, the
                  sizing rule, reasons and the stats reference
@@ -87,22 +89,54 @@ BASIS_VIEW_BUY = {k: BASIS[k] for k in ("trades", "cagr_pct_pre_tax", "cagr_pct_
 
 
 def _post_tax_excess(v: dict, doc: dict | None) -> tuple[float | None, str | None]:
-    """excess_return_pct_post_tax of a BUY strategy (batch 6A.5): from the stats file when it has the field (runs
-    after 6A), else worked out from the file's OWN numbers - only when the benchmark comparison spans exactly the
-    stats window (then the strategy's post-tax curve starts at capital_inr on its first session, so its return is
-    end_value_inr_post_tax / capital_inr - 1). Otherwise None (missing, never a guess)."""
+    """excess_return_pct_post_tax of a BUY strategy (batch 6A.5), exact or missing (G127, AR-A07):
+      1. the stats file's own field (runs after 6A);
+      2. else the file's post-tax comparison vs_benchmark_post_tax.excess_return_pct (the same number, same window
+         and sessions as the field);
+      3. else worked out from the file's own numbers ONLY when the pre-tax comparison spans exactly the stats window
+         (same first and last session): end_value_inr_post_tax / the post-tax curve's first value - 1 minus
+         vs_benchmark.index_return_pct; the first value is start_value_inr_post_tax, or capital_inr in a file without
+         it (the curve starts at capital: no fill and no interest on the first session).
+    Otherwise None (missing, never a guess: an end value at the window end over a comparison that ends earlier gave
+    -2.5223 for ma_cross_20_50 against the file's own -3.6947 on the 13 Dec record)."""
     if isinstance(v.get("excess_return_pct_post_tax"), (int, float)):
         return v["excess_return_pct_post_tax"], "algo_stats.json excess_return_pct_post_tax"
+    vp = v.get("vs_benchmark_post_tax") or {}
+    if vp.get("status") == "OK" and isinstance(vp.get("excess_return_pct"), (int, float)):
+        return vp["excess_return_pct"], "algo_stats.json vs_benchmark_post_tax.excess_return_pct"
     vb, dw = v.get("vs_benchmark") or {}, (doc or {}).get("data_window") or {}
-    cap, end = (doc or {}).get("capital_inr"), v.get("end_value_inr_post_tax")
-    idx = vb.get("index_return_pct")
+    start = v.get("start_value_inr_post_tax")
+    if not isinstance(start, (int, float)):
+        start = (doc or {}).get("capital_inr")
+    end, idx = v.get("end_value_inr_post_tax"), vb.get("index_return_pct")
     if vb.get("status") != "OK" or not vb.get("covers_whole_window") or vb.get("from") != dw.get("from") \
-            or vb.get("to") != dw.get("to") or not isinstance(cap, (int, float)) or cap <= 0 \
+            or vb.get("to") != dw.get("to") or not isinstance(start, (int, float)) or start <= 0 \
             or not isinstance(end, (int, float)) or not isinstance(idx, (int, float)):
         return None, None
-    return (round(100 * (end / cap - 1) - idx, 4),
-            "derived from algo_stats.json: end_value_inr_post_tax / capital_inr - 1 minus vs_benchmark.index_return_pct "
-            "(same window)")
+    return (round(100 * (end / start - 1) - idx, 4),
+            "derived from algo_stats.json: end_value_inr_post_tax / the post-tax curve's first value - 1 minus "
+            "vs_benchmark.index_return_pct (comparison = the whole stats window)")
+
+
+EVIDENCE_KEYS = ("status", "label", "effect", "basis", "months", "years", "t_stat", "t_needed", "dsr",
+                 "sharpe_per_month", "sr0", "n_trials", "placebo_percentile", "placebo_runs",
+                 "bootstrap_range_yearly_excess", "mean_excess_annual", "years_beaten_share", "max_single_year_share",
+                 "min_track_record_years", "tier", "tests", "reason")
+
+
+def _evidence_view(rec: dict | None, doc: dict | None = None) -> dict | None:
+    """G067 (OH-5): the R1 evidence numbers of one strategy for latest.json algo.strategies[].evidence (the stats
+    file's evidence block without the placebo values and the per-year rows). Information only: R1 failing any test
+    = information only; the row's status is the activation rule's, never this label. None for a stats file written
+    before OH-5 (missing, never a stand-in)."""
+    e = (rec or {}).get("evidence")
+    if not isinstance(e, dict):
+        return None
+    out = {k: e.get(k) for k in EVIDENCE_KEYS}
+    pl = ((doc or {}).get("evidence") or {}).get("placebos") or {}
+    out["placebos_reused_from_cache"] = pl.get("reused_from_cache")
+    out["source"] = f"engine/config/algo_stats.json strategies.<id>.evidence (run {(doc or {}).get('run_date') or 'n/a'})"
+    return out
 
 
 def _stats_view(rec: dict | None, variant: str, side: str, doc: dict | None = None) -> dict | None:
@@ -284,7 +318,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
                            "status_reasons": reasons,
                            "rules_summary": rules_summary(st),
                            "stats": _stats_view(rec, "next_open", st["side"], stats),
-                           "stats_vwap": _stats_view(rec, "vwap", st["side"], stats)})
+                           "stats_vwap": _stats_view(rec, "vwap", st["side"], stats),
+                           "evidence": _evidence_view(rec, stats)})
     status_of = {r["id"]: r["status"] for r in strat_rows}
     sigs = []
     if asof in data.cal_pos:

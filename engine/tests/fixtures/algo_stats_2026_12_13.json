@@ -1,0 +1,137 @@
+{
+ "about": "Pinned copy (G127, OH-5) of the committed engine/config/algo_stats.json of the 12 Dec 2026 weekly run (committed 13 Dec 2026, stats_hash 589c85b88e8b): the top-level fields the live view reads and the ma_cross_20_50 record (next_open only). Real backtest output on the market-data store; a test input only.",
+ "run_date": "2026-12-12",
+ "stats_hash": "589c85b88e8bf3d90b30976dcd4a7cc22124d42ddca0d7a19a338d2dab8525bc",
+ "capital_inr": 1000000.0,
+ "data_window": {
+  "from": "2022-12-22",
+  "to": "2026-12-11",
+  "sessions": 978,
+  "warmup_sessions": 260,
+  "store_first_session": "2021-12-07",
+  "store_target_session": "2026-12-11",
+  "store_manifest_sha256": "12c07956311dac539c66a69f0690673ed77cbf96e351714309e1c16410781088",
+  "symbols_loaded": 684,
+  "past_members_loaded": 184,
+  "past_members_partial": 15,
+  "past_members_skipped": 0
+ },
+ "activation": {
+  "decided": "design choice 9 Dec 2026, W5",
+  "rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
+  "min_expectancy_inr": 0.0,
+  "min_profit_factor": 1.2,
+  "min_trades": 60,
+  "max_drawdown_pct": 35.0,
+  "min_last_12m_return_pct": 0.0,
+  "exit_event_horizon_sessions": 20,
+  "exit_min_events": 60,
+  "missing_stats": "no engine/config/algo_stats.json (or unreadable, or a strategy missing from it) -> that strategy is INFORMATION_ONLY and latest.json algo.status = NOT_AVAILABLE when the whole file is missing"
+ },
+ "strategies": {
+  "ma_cross_20_50": {
+   "name": "Moving-average crossover 20/50",
+   "family": "trend_following",
+   "side": "BUY",
+   "status": "ACTIVE",
+   "status_reasons": [],
+   "next_open": {
+    "trades": 195,
+    "win_rate_pct": 31.2821,
+    "avg_win_pct": 21.4039,
+    "avg_loss_pct": -6.4983,
+    "profit_factor": 1.3661,
+    "profit_factor_note": null,
+    "expectancy_inr": 2074.31,
+    "expectancy_pct": 2.2301,
+    "avg_r_multiple": 0.4273,
+    "avg_holding_sessions": 41.86,
+    "trades_per_year": 49.12,
+    "net_pnl_inr": 404490.55,
+    "exit_reasons": {
+     "EXITED": 110,
+     "STOPPED": 85
+    },
+    "open_at_end": 10,
+    "exposure_pct": 86.1083,
+    "cagr_pct_pre_tax": 12.1226,
+    "cagr_pct_post_tax": 10.212,
+    "max_drawdown_pct_pre_tax": -21.6367,
+    "max_drawdown_pct_post_tax": -25.1447,
+    "volatility_pct_pre_tax": 18.8034,
+    "tax_paid_inr": 85299.46,
+    "end_value_inr_pre_tax": 1574983.59,
+    "end_value_inr_post_tax": 1471105.83,
+    "last_12m": {
+     "from": "2025-12-11",
+     "to": "2026-12-11",
+     "net_return_pct": 2.4329,
+     "basis": "pre-tax equity curve after costs",
+     "trades_closed": 39,
+     "expectancy_inr": 1836.0
+    },
+    "vs_benchmark": {
+     "index": "Nifty 50 TRI",
+     "kind": "TRI",
+     "source": "niftyindices.com TRI file (engine/config/benchmarks)",
+     "status": "OK",
+     "basis": "pre-tax, after costs",
+     "from": "2022-12-22",
+     "to": "2026-12-08",
+     "covers_whole_window": true,
+     "strategy_return_pct": 56.2432,
+     "index_return_pct": 49.6329,
+     "excess_return_pct": 6.6103,
+     "strategy_cagr_pct": 11.9229,
+     "index_cagr_pct": 10.7083
+    },
+    "vs_benchmark_post_tax": {
+     "index": "Nifty 50 TRI",
+     "kind": "TRI",
+     "source": "niftyindices.com TRI file (engine/config/benchmarks)",
+     "status": "OK",
+     "basis": "post-tax, after costs",
+     "from": "2022-12-22",
+     "to": "2026-12-08",
+     "covers_whole_window": true,
+     "strategy_return_pct": 45.9383,
+     "index_return_pct": 49.6329,
+     "excess_return_pct": -3.6947,
+     "strategy_cagr_pct": 10.0118,
+     "index_cagr_pct": 10.7083
+    },
+    "vs_nifty500_price": {
+     "index": "Nifty 500",
+     "kind": "PRICE",
+     "source": "market-data store index/ (NSE MCP get_index_history, price index)",
+     "status": "OK",
+     "basis": "pre-tax, after costs",
+     "from": "2024-10-07",
+     "to": "2026-12-11",
+     "covers_whole_window": false,
+     "strategy_return_pct": 7.833,
+     "index_return_pct": 4.5091,
+     "excess_return_pct": 3.3239,
+     "strategy_cagr_pct": 3.5255,
+     "index_cagr_pct": 2.047
+    },
+    "cash_interest_inr_pre_tax": 47562.76,
+    "fills_cancelled": {
+     "no_bar": 0,
+     "at_or_below_stop": 0,
+     "no_cash": 0,
+     "regime": 1088
+    },
+    "basis": {
+     "trades, win_rate_pct, profit_factor, expectancy_inr, expectancy_pct": "after costs, pre-tax",
+     "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs",
+     "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs",
+     "vs_benchmark.excess_return_pct": "pre-tax, after costs (strategy) vs the index total return",
+     "excess_return_pct_post_tax": "post-tax, after costs (strategy) vs the index total return"
+    },
+    "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax",
+    "excess_return_pct_post_tax": -3.6947
+   }
+  }
+ }
+}

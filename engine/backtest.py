@@ -2527,7 +2527,7 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
 
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
-        families: bool = False, trial_history: Path | None = None) -> tuple[dict, Path]:
+        families: bool = False, trial_history: Path | None = None, algo_stats: Path | None = None) -> tuple[dict, Path]:
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
     families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
     6.12 circuit-hit list (report key research_rn2)."""
@@ -3035,7 +3035,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     # algo strategies. Information for the deflated Sharpe; it never changes the verdict above.
     from research import backtest_evidence as be
     hist = be.load_trial_history(trial_history) if trial_history else None
-    ti = be.trial_inventory(json.loads(json.dumps(report)), history=hist)
+    ti = be.trial_inventory(json.loads(json.dumps(report)), history=hist,     # G067: every algo run when given
+                            algo_stats=be.load_algo_stats(algo_stats) if algo_stats else None)
     report["trial_inventory"] = {k: v for k, v in ti.items() if k != "runs"}
     if ti["history"]["flag"]:
         report["flags"] = sorted(set(report["flags"]) | {ti["history"]["flag"]})
@@ -3057,10 +3058,13 @@ def main(argv=None) -> int:
     ap.add_argument("--families", action="store_true", help="RN-2: D44 families, walk-forward, grade replay, 6.12 list")
     ap.add_argument("--trial-history", help="AR-D31: folder of every earlier report (branch backtest-log); their "
                                             "distinct runs count in the report's trial_inventory (D44 'every trial')")
+    ap.add_argument("--algo-stats", help="G067 (OH-5): an algo_stats.json written since OH-5 (engine/config/algo_stats.json); "
+                                         "its every run replaces the flat 17-strategy row of trial_inventory")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
     rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
-                    families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None)
+                    families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None,
+                    algo_stats=Path(a.algo_stats) if a.algo_stats else None)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")

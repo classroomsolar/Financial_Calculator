@@ -3,20 +3,53 @@
 # main (a push to main deploys website/ on Vercel; the site is unchanged by this file). The live engine labels stats
 # older than STATS_STALE_DAYS (engine/algo/live.py, 10 calendar days) as STALE and shows every strategy as
 # "Information only" until this job runs again - a missed run is visible, never silent.
+# G067 (OH-5): the run also computes the R1 evidence bar of every strategy (t-stat, deflated Sharpe with every trial
+# counted, placebo percentile vs 100 seeded random-entry runs per strategy, bootstrap range, per-year, tier) - shown on
+# the Algo Lab, information only. Placebos are re-run only when algo.json, the window's end month or the store
+# manifest changes (cache key in algo_stats.json evidence.placebos). Minutes (measured 18 Dec 2026 on a 2-CPU
+# sandbox, real store): backtest 35 s; 20 placebos per strategy on 2 workers 42 s -> 100 about 3.5 min; the whole job
+# about 7 minutes, under the 15-minute limit of the step 12 decision.
 # Reads: branch market-data (read-only clone). Writes: main, engine/config/algo_stats.json only (refused otherwise).
-# Triggers: Saturday 10:43 IST (odd minute, after the 09:05 timer / 09:27 cron weekly run) and manual dispatch.
+# Triggers (G086, OH-5): after every successful "daily-run mode weekly" run on main (workflow_run; GitHub's Saturday
+# crons were not delivered on 12 Dec 2026), with the Saturday 10:43 IST cron and manual dispatch kept as the fallback.
+# Job gate (ubuntu-slim) skips the run when algo_stats.json run_date is already today (IST), so the second weekly run
+# of a normal Saturday (the gated-out 09:27 fallback still ends 'success') and the cron never run it twice
+# (engine/ops/weekly_chain.py; a manual dispatch is never skipped).
 name: algo-stats
 on:
   schedule:
-    - cron: "13 5 * * 6"       # 10:43 IST Saturday
+    - cron: "13 5 * * 6"       # 10:43 IST Saturday (fallback)
   workflow_dispatch: {}
+  workflow_run:
+    workflows: [daily-run]
+    types: [completed]
 permissions:
   contents: write                # only for the one-file commit to main (see the guard in the step)
 concurrency:
   group: algo-stats
   cancel-in-progress: false
 jobs:
+  gate:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode weekly'))
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Skip when algo_stats.json was already refreshed today (G086)
+        id: g
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 engine/ops/weekly_chain.py --kind algo-stats --file engine/config/algo_stats.json --event "$EVENT"
   stats:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -43,7 +76,7 @@ jobs:
       - name: Algo backtest -> engine/config/algo_stats.json
         run: |
           python engine/algo/algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json \
-            --benchmarks engine/config/benchmarks
+            --benchmarks engine/config/benchmarks --placebos 100 --workers 2
       - name: Commit algo_stats.json to main (that file only)
         run: |
           git config user.name "algo-stats-bot"; git config user.email "algo-stats-bot@users.noreply.github.com"

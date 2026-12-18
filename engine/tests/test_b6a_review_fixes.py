@@ -349,36 +349,62 @@ def test_algo_buy_signals_are_research_only_and_exits_still_block(base):
 
 # ============================================================================ 6A.5 algo stats basis + EXIT stats
 def test_post_tax_excess_is_derived_only_from_the_stats_files_own_numbers():
-    # The weekly algo-stats job (first run 12 Dec 2026) now writes excess_return_pct_post_tax itself, so the live file
-    # no longer exercises the derived path. Both paths are pinned on a copy of the live record (13 Dec 2026, found
-    # while merging D80): without the field -> derived from the file's own numbers; with it -> the file's value wins.
+    # The weekly algo-stats job (first run 12 Dec 2026) writes excess_return_pct_post_tax itself; the fallbacks for an
+    # older file are pinned on a copy of that record (G127: engine/tests/fixtures/algo_stats_2026_12_13.json).
     import copy
     from algo import live
-    live_stats = json.loads((ENGINE / "config" / "algo_stats.json").read_text(encoding="utf-8"))
-    stats = copy.deepcopy(live_stats)
+    stats = json.loads((ENGINE / "tests" / "fixtures" / "algo_stats_2026_12_13.json").read_text(encoding="utf-8"))
     rec = stats["strategies"]["ma_cross_20_50"]
-    n = rec["next_open"]
-    n.pop("excess_return_pct_post_tax", None)
-    n.pop("vs_benchmark_post_tax", None)
-    stats["data_window"] = {**(stats.get("data_window") or {}), "from": n["vs_benchmark"]["from"], "to": n["vs_benchmark"]["to"]}
-    v = live._stats_view(rec, "next_open", "BUY", stats)
-    want = round(100 * (n["end_value_inr_post_tax"] / stats["capital_inr"] - 1) - n["vs_benchmark"]["index_return_pct"], 4)
-    assert v["excess_return_pct_post_tax"] == want and "derived" in v["excess_post_tax_source"]
-    lrec = live_stats["strategies"]["ma_cross_20_50"]
-    if isinstance(lrec["next_open"].get("excess_return_pct_post_tax"), (int, float)):
-        lv = live._stats_view(lrec, "next_open", "BUY", live_stats)
-        assert lv["excess_return_pct_post_tax"] == lrec["next_open"]["excess_return_pct_post_tax"]
-        assert lv["excess_post_tax_source"] == "algo_stats.json excess_return_pct_post_tax"
-    assert v["basis"]["excess_return_pct"].startswith("pre-tax") and v["basis"]["excess_return_pct_post_tax"].startswith("post-tax")
-    assert v["vs_benchmark"]["basis"].startswith("pre-tax")
-    # a window that does not match: missing, never a guess
-    other = copy.deepcopy(stats)
-    other["data_window"]["from"] = "2023-01-02"
-    assert live._stats_view(rec, "next_open", "BUY", other)["excess_return_pct_post_tax"] is None
-    # a stats file written after 6A carries the field itself
+    lv = live._stats_view(rec, "next_open", "BUY", stats)
+    assert lv["excess_return_pct_post_tax"] == rec["next_open"]["excess_return_pct_post_tax"]
+    assert lv["excess_post_tax_source"] == "algo_stats.json excess_return_pct_post_tax"
+    assert lv["basis"]["excess_return_pct"].startswith("pre-tax") and lv["basis"]["excess_return_pct_post_tax"].startswith("post-tax")
+    assert lv["vs_benchmark"]["basis"].startswith("pre-tax")
+    # a stats file written after 6A carries the field itself: it wins
     rec2 = copy.deepcopy(rec)
     rec2["next_open"]["excess_return_pct_post_tax"] = -1.25
     assert live._stats_view(rec2, "next_open", "BUY", stats)["excess_return_pct_post_tax"] == -1.25
+
+
+def test_post_tax_excess_fallback_matches_stats_comparison_g127(tmp_path):
+    """G127 (AR-A07): on the pinned 13 Dec copy the fallback for ma_cross_20_50 equals the file's own -3.6947 (the
+    post-tax comparison), never the old -2.5223 (end value at the window end 11 Dec over a comparison ending 8 Dec).
+    Without the post-tax comparison the derivation runs only when the comparison spans exactly the stats window, from
+    the post-tax curve's first value; otherwise the number is missing, never a guess."""
+    import copy
+    from algo import live
+    stats = json.loads((ENGINE / "tests" / "fixtures" / "algo_stats_2026_12_13.json").read_text(encoding="utf-8"))
+    rec = copy.deepcopy(stats["strategies"]["ma_cross_20_50"])
+    n = rec["next_open"]
+    assert n["excess_return_pct_post_tax"] == -3.6947 and n["vs_benchmark"]["to"] == "2026-12-08"
+    n.pop("excess_return_pct_post_tax")
+    v = live._stats_view(rec, "next_open", "BUY", stats)
+    assert v["excess_return_pct_post_tax"] == -3.6947 and "vs_benchmark_post_tax" in v["excess_post_tax_source"]
+    # no post-tax comparison: the window ends 11 Dec, the comparison 8 Dec -> missing (not -2.5223)
+    n.pop("vs_benchmark_post_tax")
+    v = live._stats_view(rec, "next_open", "BUY", stats)
+    assert v["excess_return_pct_post_tax"] is None and v["excess_post_tax_source"] is None
+    # SYNTHETIC run whose comparison spans the whole window: the derived number equals the post-tax comparison
+    from algo import algo_backtest as ab
+    from tests import backtest_fixtures as bf
+    info = bf.write_store(tmp_path / "a", n_syms=24, n_sessions=420, seed=11)
+    syms = info["symbols"]
+    res = ab.run(tmp_path / "a", fixed_universe=syms, sectors={s: bf.SECTORS[i % len(bf.SECTORS)] for i, s in
+                                                               enumerate(syms)}, warmup=260, run_date="2026-12-09")
+    checked = 0
+    for sid, r in res["strategies"].items():
+        if r["side"] != "BUY" or (r["next_open"].get("vs_benchmark_post_tax") or {}).get("status") != "OK":
+            continue
+        want = r["next_open"]["vs_benchmark_post_tax"]["excess_return_pct"]
+        assert r["next_open"]["start_value_inr_post_tax"] == res["capital_inr"]
+        r2 = copy.deepcopy(r)
+        r2["next_open"].pop("excess_return_pct_post_tax")
+        r2["next_open"].pop("vs_benchmark_post_tax")
+        got = live._stats_view(r2, "next_open", "BUY", res)
+        assert got["excess_return_pct_post_tax"] == pytest.approx(want, abs=1.5e-4), sid
+        assert "derived" in got["excess_post_tax_source"]
+        checked += 1
+    assert checked >= 3
 
 
 def test_exit_strategies_show_their_own_event_stats_and_too_few_events():
