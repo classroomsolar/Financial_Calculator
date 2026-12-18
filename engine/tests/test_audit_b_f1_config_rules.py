@@ -355,7 +355,7 @@ def test_a_planted_x10_value_fails_the_plausibility_bounds():
     hit = 0
     for section in expiry.COSTS_FAMILIES:
         for key, entries in live[section].items():
-            if not isinstance(entries, list) or isinstance(entries[-1].get("value"), (bool, dict, list)):
+            if not isinstance(entries, list) or isinstance(entries[-1].get("value"), (bool, dict, list, str)):   # RN-6: a date (str) is not a rate
                 continue
             if not entries[-1]["value"]:
                 continue                                          # a true zero (brokerage, surcharge) has no x10

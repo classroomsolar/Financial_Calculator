@@ -1195,9 +1195,9 @@
     },
     "ltcg_annual_exemption_inr": {
      "value": 125000,
-     "effective_from": "2024-04-01",
-     "status": "SECONDARY",
-     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+     "effective_from": "2026-04-01",
+     "status": "VERIFIED",
+     "source": "https://www.incometaxindia.gov.in/w/section-198-78",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -1227,9 +1227,9 @@
     },
     "loss_carry_forward_years": {
      "value": 8,
-     "effective_from": "2000-04-01",
-     "status": "SECONDARY",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+     "effective_from": "2026-04-01",
+     "status": "VERIFIED",
+     "source": "https://www.incometaxindia.gov.in/w/section-111-102",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -18414,5 +18414,976 @@
     "dp_charges": 1
    }
   }
- ]
+ ],
+ "capital_gains_setoff": [
+  {
+   "id": "CS1",
+   "note": "Income-tax Act 2025 s.108(2)(a): STCL 25,000 first against STCG 10,000, the 15,000 left against LTCG; s.108(2)(b): LTCL 30,000 only against LTCG. LTCG 2,00,000 - 30,000 - 15,000 = 1,55,000; s.198(2)(a): taxed above Rs 1,25,000 -> 30,000 x 12.5% x 1.04 = 3,900",
+   "position": {
+    "stcg": 10000,
+    "stcl": 25000,
+    "ltcg": 200000,
+    "ltcl": 30000
+   },
+   "carried": null,
+   "surcharge_pct": 0,
+   "expect": {
+    "net_stcg": 0.0,
+    "net_ltcg": 155000.0,
+    "exemption_used": 125000.0,
+    "exemption_unused": 0.0,
+    "taxable_ltcg": 30000.0,
+    "tax": 3900.0,
+    "carry_forward": {
+     "stcl": 0.0,
+     "ltcl": 0.0
+    },
+    "surcharge_applied_pct": 0.0,
+    "ok": true
+   }
+  },
+  {
+   "id": "CS2",
+   "note": "s.111(1)(a): carried-forward LTCL 40,000 only against LTCG, carried STCL 20,000 against STCG (none) then LTCG: LTCG 50,000 is used up although it was inside the exemption (set-off comes first, s.198 taxes only the rest); 10,000 STCL still carried",
+   "position": {
+    "stcg": 0,
+    "stcl": 0,
+    "ltcg": 50000,
+    "ltcl": 0
+   },
+   "carried": {
+    "stcl": 20000,
+    "ltcl": 40000
+   },
+   "surcharge_pct": 0,
+   "expect": {
+    "net_stcg": 0.0,
+    "net_ltcg": 0.0,
+    "exemption_used": 0.0,
+    "exemption_unused": 125000.0,
+    "taxable_ltcg": 0.0,
+    "tax": 0.0,
+    "carry_forward": {
+     "stcl": 10000.0,
+     "ltcl": 0.0
+    },
+    "surcharge_applied_pct": 0.0,
+    "ok": true
+   }
+  },
+  {
+   "id": "CS3",
+   "note": "a 25% surcharge is capped at 15% on these gains (surcharge_cap_on_these_gains): 1,00,000 STCG x 20% x 1.15 x 1.04 = 23,920",
+   "position": {
+    "stcg": 100000
+   },
+   "carried": null,
+   "surcharge_pct": 25,
+   "expect": {
+    "net_stcg": 100000.0,
+    "net_ltcg": 0.0,
+    "exemption_used": 0.0,
+    "exemption_unused": 125000.0,
+    "taxable_ltcg": 0.0,
+    "tax": 23920.0,
+    "carry_forward": {
+     "stcl": 0.0,
+     "ltcl": 0.0
+    },
+    "surcharge_applied_pct": 15.0,
+    "ok": true
+   }
+  },
+  {
+   "id": "CS4",
+   "note": "no STCG rate in the data: not computed (never a default rate)",
+   "drop": [
+    "stcg_rate"
+   ],
+   "position": {
+    "stcg": 100000
+   },
+   "carried": null,
+   "surcharge_pct": 0,
+   "expect": {
+    "ok": false,
+    "reason": "CONSTANTS_NOT_AVAILABLE",
+    "missing": [
+     "stcg_rate"
+    ]
+   }
+  }
+ ],
+ "holdings_account_column": [
+  {
+   "id": "AC1",
+   "note": "optional account column (your own label for a demat); a blank cell = the one default account (null)",
+   "csv": "type,id,name,quantity,avg_cost,buy_date,account\nSTOCK,SYN_A,A,10,100,2025-01-02,Demat-1\nSTOCK,SYN_A,A,5,120,2025-03-04,\nSTOCK,SYN_B,B,1,50,2025-01-02, Family main \n",
+   "expect": {
+    "accounts": [
+     "Demat-1",
+     null,
+     "Family main"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "AC2",
+   "note": "a file without the column: every row in one account (null)",
+   "csv": "type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYN_A,A,10,100,2025-01-02\n",
+   "expect": {
+    "accounts": [
+     null
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "AC3",
+   "note": "an account label with other characters than letters, digits, space, dot, - and _ (or over 40 characters) is an error, never guessed",
+   "csv": "type,id,name,quantity,avg_cost,buy_date,account\nSTOCK,SYN_A,A,10,100,2025-01-02,<b>x</b>\n",
+   "expect": {
+    "accounts": [],
+    "errors": [
+     "LINE_2_INVALID:account"
+    ]
+   }
+  }
+ ],
+ "fifo_two_demats": [
+  {
+   "id": "FD1",
+   "note": "CBDT Circular 768 (24 Jun 1998) para 5(b): FIFO is applied account-wise. Selling 60 SYN_A from the Demat-1 demat takes its own oldest lot (50 of 2024-05-10, long-term: 50 x (120 - 100) = 1,000) then 10 of 2026-06-01 (short-term: 10 x (120 - 150) = -300); the older Demat-2 lot of 2023 is not touched (a pooled FIFO would have sold it first). One sell of one ISIN in one demat on one day = one DP charge",
+   "rows": [
+    {
+     "account": "Demat-1",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 50,
+     "avg_cost": 100,
+     "buy_date": "2024-05-10",
+     "line": 2
+    },
+    {
+     "account": "Demat-2",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 40,
+     "avg_cost": 80,
+     "buy_date": "2023-01-05",
+     "line": 3
+    },
+    {
+     "account": "Demat-1",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 30,
+     "avg_cost": 150,
+     "buy_date": "2026-06-01",
+     "line": 4
+    }
+   ],
+   "prices": {
+    "SYN_A": 120
+   },
+   "today": "2026-12-18",
+   "sell": {
+    "account": "Demat-1",
+    "quantity": 60
+   },
+   "expect": {
+    "groups": [
+     {
+      "account": "Demat-1",
+      "id": "SYN_A",
+      "quantity": 80,
+      "cost": 9500,
+      "value": 9600,
+      "gain": 100,
+      "lots": [
+       [
+        "2024-05-10",
+        50,
+        "LONG_TERM"
+       ],
+       [
+        "2026-06-01",
+        30,
+        "SHORT_TERM"
+       ]
+      ]
+     },
+     {
+      "account": "Demat-2",
+      "id": "SYN_A",
+      "quantity": 40,
+      "cost": 3200,
+      "value": 4800,
+      "gain": 1600,
+      "lots": [
+       [
+        "2023-01-05",
+        40,
+        "LONG_TERM"
+       ]
+      ]
+     }
+    ],
+    "sale": {
+     "ok": true,
+     "lines": [
+      [
+       "2024-05-10",
+       50,
+       "LONG_TERM",
+       1000
+      ],
+      [
+       "2026-06-01",
+       10,
+       "SHORT_TERM",
+       -300
+      ]
+     ],
+     "st_gain": -300,
+     "lt_gain": 1000,
+     "dp_charges": 1
+    }
+   }
+  },
+  {
+   "id": "FD2",
+   "note": "selling more than the demat holds (90 > 80 in Demat-1, though 120 in both together) is refused: shares in another demat cannot be delivered from this one",
+   "rows": [
+    {
+     "account": "Demat-1",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 50,
+     "avg_cost": 100,
+     "buy_date": "2024-05-10",
+     "line": 2
+    },
+    {
+     "account": "Demat-2",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 40,
+     "avg_cost": 80,
+     "buy_date": "2023-01-05",
+     "line": 3
+    },
+    {
+     "account": "Demat-1",
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 30,
+     "avg_cost": 150,
+     "buy_date": "2026-06-01",
+     "line": 4
+    }
+   ],
+   "prices": {
+    "SYN_A": 120
+   },
+   "today": "2026-12-18",
+   "sell": {
+    "account": "Demat-1",
+    "quantity": 90
+   },
+   "expect": {
+    "sale": {
+     "ok": false,
+     "reason": "QUANTITY_ABOVE_DEMAT_HOLDING"
+    }
+   }
+  },
+  {
+   "id": "FD3",
+   "note": "Income-tax Act 2025 s.90(7): a lot bought before 1 Feb 2018 is flagged (its cost may be the 31 Jan 2018 value); the site never computes that value. A lot without a buy date leaves its demat FIFO unknown",
+   "rows": [
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_OLD",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2017-06-01",
+     "line": 2
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_ND",
+     "quantity": 5,
+     "avg_cost": 100,
+     "buy_date": null,
+     "line": 3
+    }
+   ],
+   "prices": {
+    "SYN_OLD": 150,
+    "SYN_ND": 90
+   },
+   "today": "2026-12-18",
+   "sell": {
+    "account": null,
+    "id": "SYN_ND",
+    "quantity": 5
+   },
+   "expect": {
+    "flags": {
+     "SYN_OLD": [
+      "GRANDFATHERED_COST_NOT_APPLIED"
+     ]
+    },
+    "fifo_ok": {
+     "SYN_OLD": true,
+     "SYN_ND": false
+    },
+    "sale": {
+     "ok": false,
+     "reason": "LOT_INVALID"
+    }
+   }
+  }
+ ],
+ "harvest_preview": [
+  {
+   "id": "HP1",
+   "note": "Feb-Mar window open (FY ends 31 Mar 2027). Booked so far: STCG 30,000, LTCG 1,40,000 -> tax (30,000 x 20% + (1,40,000 - 1,25,000) x 12.5%) x 1.04 = 8,190. Selling SYN_LOSS_ST books STCL 10,000 against STCG (s.108(2)(a)): 2,000 x 1.04 = 2,080 saved; SYN_LOSS_LT books LTCL 5,000 against the taxable LTCG (s.108(2)(b)): 625 x 1.04 = 650 saved; both 2,730. Costs off in this vector; the debt fund is left out (slab rate, s.76); the 2017 lot is flagged (s.90(7))",
+   "rows": [
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_ST",
+     "quantity": 100,
+     "avg_cost": 500,
+     "buy_date": "2026-09-01",
+     "line": 2
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_LT",
+     "quantity": 50,
+     "avg_cost": 1000,
+     "buy_date": "2025-06-10",
+     "line": 3
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_WIN",
+     "quantity": 100,
+     "avg_cost": 200,
+     "buy_date": "2024-03-01",
+     "line": 4
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_WIN",
+     "quantity": 50,
+     "avg_cost": 300,
+     "buy_date": "2026-11-01",
+     "line": 5
+    },
+    {
+     "account": null,
+     "type": "MF",
+     "id": "999901",
+     "quantity": 1000,
+     "avg_cost": 10,
+     "buy_date": "2024-01-15",
+     "mf_kind": "equity",
+     "line": 6
+    },
+    {
+     "account": null,
+     "type": "MF",
+     "id": "999904",
+     "quantity": 100,
+     "avg_cost": 10,
+     "buy_date": "2024-01-15",
+     "mf_kind": "debt",
+     "line": 7
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_OLD",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2017-06-01",
+     "line": 8
+    }
+   ],
+   "prices": {
+    "SYN_LOSS_ST": 400,
+    "SYN_LOSS_LT": 900,
+    "SYN_WIN": 1000,
+    "999901": 25,
+    "999904": 12,
+    "SYN_OLD": 150
+   },
+   "today": "2027-02-15",
+   "opts": {
+    "realised": {
+     "stcg": 30000,
+     "ltcg": 140000,
+     "stcl": 0,
+     "ltcl": 0
+    },
+    "carried": null,
+    "surchargePct": 0,
+    "includeCosts": false
+   },
+   "expect": {
+    "window": "OPEN",
+    "fy_end": "2027-03-31",
+    "days_to_fy_end": 44,
+    "base_tax": 8190.0,
+    "exemption_unused": 0.0,
+    "losses": [
+     [
+      "SYN_LOSS_ST",
+      -10000,
+      2080.0,
+      0
+     ],
+     [
+      "SYN_LOSS_LT",
+      -5000,
+      650.0,
+      0
+     ]
+    ],
+    "all_losses_saved": 2730.0,
+    "fill": [],
+    "excluded": [
+     "999904"
+    ],
+    "flags_include": [
+     "SAME_DAY_REBUY_NETTED",
+     "FIFO_PER_DEMAT",
+     "ESTIMATE_NOT_ADVICE"
+    ],
+    "lot_flags": {
+     "SYN_OLD": [
+      "GRANDFATHERED_COST_NOT_APPLIED"
+     ]
+    }
+   }
+  },
+  {
+   "id": "HP2",
+   "note": "Booked so far only LTCG 20,000: Rs 1,05,000 of the exemption unused (s.198(2)(a)). Booking a loss now saves nothing (the gain it must be set off against, s.108, is already tax-free) -> NO_SAVING_GAINS_ALREADY_EXEMPT. Filling the exemption, each holding on its own, oldest long-term lots only (FIFO): SYN_WIN 100 shares x 800 = 80,000 (future tax avoided 80,000 x 12.5% x 1.04 = 10,400; the next lot is short-term, so stop); fund 999901 1,000 units x 15 = 15,000 (1,950); SYN_OLD 10 x 50 = 500 (65)",
+   "rows": [
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_ST",
+     "quantity": 100,
+     "avg_cost": 500,
+     "buy_date": "2026-09-01",
+     "line": 2
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_LT",
+     "quantity": 50,
+     "avg_cost": 1000,
+     "buy_date": "2025-06-10",
+     "line": 3
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_WIN",
+     "quantity": 100,
+     "avg_cost": 200,
+     "buy_date": "2024-03-01",
+     "line": 4
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_WIN",
+     "quantity": 50,
+     "avg_cost": 300,
+     "buy_date": "2026-11-01",
+     "line": 5
+    },
+    {
+     "account": null,
+     "type": "MF",
+     "id": "999901",
+     "quantity": 1000,
+     "avg_cost": 10,
+     "buy_date": "2024-01-15",
+     "mf_kind": "equity",
+     "line": 6
+    },
+    {
+     "account": null,
+     "type": "MF",
+     "id": "999904",
+     "quantity": 100,
+     "avg_cost": 10,
+     "buy_date": "2024-01-15",
+     "mf_kind": "debt",
+     "line": 7
+    },
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_OLD",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2017-06-01",
+     "line": 8
+    }
+   ],
+   "prices": {
+    "SYN_LOSS_ST": 400,
+    "SYN_LOSS_LT": 900,
+    "SYN_WIN": 1000,
+    "999901": 25,
+    "999904": 12,
+    "SYN_OLD": 150
+   },
+   "today": "2027-02-15",
+   "opts": {
+    "realised": {
+     "stcg": 0,
+     "ltcg": 20000,
+     "stcl": 0,
+     "ltcl": 0
+    },
+    "carried": null,
+    "surchargePct": 0,
+    "includeCosts": false
+   },
+   "expect": {
+    "window": "OPEN",
+    "base_tax": 0,
+    "exemption_unused": 105000,
+    "losses": [
+     [
+      "SYN_LOSS_ST",
+      -10000,
+      0,
+      0
+     ],
+     [
+      "SYN_LOSS_LT",
+      -5000,
+      0,
+      0
+     ]
+    ],
+    "loss_flags": [
+     "NO_SAVING_GAINS_ALREADY_EXEMPT"
+    ],
+    "fill": [
+     [
+      "SYN_WIN",
+      100,
+      80000,
+      10400.0
+     ],
+     [
+      "999901",
+      1000,
+      15000,
+      1950.0
+     ],
+     [
+      "SYN_OLD",
+      10,
+      500,
+      65.0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "HP3",
+   "note": "December (outside the Feb-Mar window) and nothing booked entered: the preview says so (REALISED_NOT_ENTERED, none assumed). A loss with no gain to absorb it is carried forward (s.111, up to 8 tax years) - no saving this year",
+   "rows": [
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_ST",
+     "quantity": 100,
+     "avg_cost": 500,
+     "buy_date": "2026-09-01",
+     "line": 2
+    }
+   ],
+   "prices": {
+    "SYN_LOSS_ST": 400,
+    "SYN_LOSS_LT": 900,
+    "SYN_WIN": 1000,
+    "999901": 25,
+    "999904": 12,
+    "SYN_OLD": 150
+   },
+   "today": "2026-12-18",
+   "opts": {
+    "realised": null,
+    "carried": null,
+    "surchargePct": 0,
+    "includeCosts": false
+   },
+   "expect": {
+    "window": "PREVIEW",
+    "fy_end": "2027-03-31",
+    "base_tax": 0,
+    "flags_include": [
+     "REALISED_NOT_ENTERED"
+    ],
+    "losses": [
+     [
+      "SYN_LOSS_ST",
+      -10000,
+      0,
+      10000
+     ]
+    ],
+    "loss_flags": [
+     "LOSS_CARRIED_FORWARD"
+    ]
+   }
+  },
+  {
+   "id": "HP4",
+   "note": "costs on: selling 100 SYN_LOSS_ST at 400 (Rs 40,000) costs the NSE delivery sell charges (one DP charge); all but STT reduce the gain (STT is not deductible, s.48 proviso), so the loss is 10,000 + the deductible charges; round trip = sell + rebuy charges (engine/costs_tax.py trade_cost, same date)",
+   "rows": [
+    {
+     "account": null,
+     "type": "STOCK",
+     "id": "SYN_LOSS_ST",
+     "quantity": 100,
+     "avg_cost": 500,
+     "buy_date": "2026-09-01",
+     "line": 2
+    }
+   ],
+   "prices": {
+    "SYN_LOSS_ST": 400,
+    "SYN_LOSS_LT": 900,
+    "SYN_WIN": 1000,
+    "999901": 25,
+    "999904": 12,
+    "SYN_OLD": 150
+   },
+   "today": "2027-02-15",
+   "opts": {
+    "realised": {
+     "stcg": 30000,
+     "ltcg": 140000,
+     "stcl": 0,
+     "ltcl": 0
+    },
+    "carried": null,
+    "surchargePct": 0,
+    "includeCosts": true
+   },
+   "expect": {
+    "losses": [
+     [
+      "SYN_LOSS_ST",
+      -10016.84,
+      2083.5,
+      0
+     ]
+    ],
+    "round_trip_cost": 104.33
+   }
+  }
+ ],
+ "idle_cash_one_month": [
+  {
+   "id": "IC1",
+   "note": "Rs 1,00,000 for 30 days at slab 30%: FD interest and the liquid-fund gain are taxed at the slab x 1.04 (a liquid fund is a specified mutual fund, Income-tax Act 2025 s.76: short-term at the slab whatever the period); the arbitrage fund (equity-oriented) pays its exit load (0.25% within 30 days - day 30 counts as within), STT on redemption 0.001% (s.98 row 5, not deductible) and STCG s.196 20% x 1.04 on the gain. Surcharge not set -> 0, said so",
+   "amount": 100000,
+   "days": 30,
+   "today": "2026-12-18",
+   "rates": {
+    "FD": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "LIQUID": {
+     "value": 6.5,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "ARBITRAGE": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01",
+     "exit_load_pct": 0.25,
+     "exit_load_within_days": 30
+    }
+   },
+   "opts": {
+    "slabRatePct": 30,
+    "surchargePct": null,
+    "ltcgExemptionRemaining": null
+   },
+   "expect": {
+    "rows": {
+     "FD": {
+      "ok": true,
+      "gross_gain": 557.65,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 173.99,
+      "net_gain": 383.66,
+      "post_tax_pct": 4.77
+     },
+     "LIQUID": {
+      "ok": true,
+      "gross_gain": 518.94,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 161.91,
+      "net_gain": 357.03,
+      "post_tax_pct": 4.43
+     },
+     "ARBITRAGE": {
+      "ok": true,
+      "gross_gain": 557.65,
+      "exit_load": 251.39,
+      "stt": 1.0,
+      "tax": 63.7,
+      "net_gain": 241.55,
+      "post_tax_pct": 2.98,
+      "term": "SHORT_TERM"
+     }
+    },
+    "best": "FD",
+    "flags_include": [
+     "SURCHARGE_NOT_SET",
+     "EXIT_LOAD_NOT_SET:LIQUID"
+    ]
+   }
+  },
+  {
+   "id": "IC2",
+   "note": "Rs 1,00,000 for 400 days: the arbitrage fund is long-term (held more than 12 months) and its gain fits inside the Rs 1,25,000 exemption left (s.198), so no tax; FD and liquid fund still at the slab. No exit loads entered -> not included, said so",
+   "amount": 100000,
+   "days": 400,
+   "today": "2026-12-18",
+   "rates": {
+    "FD": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "LIQUID": {
+     "value": 6.5,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "ARBITRAGE": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    }
+   },
+   "opts": {
+    "slabRatePct": 30,
+    "surchargePct": 0,
+    "ltcgExemptionRemaining": 125000
+   },
+   "expect": {
+    "rows": {
+     "FD": {
+      "ok": true,
+      "gross_gain": 7696.45,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 2401.29,
+      "net_gain": 5295.16,
+      "post_tax_pct": 4.82
+     },
+     "LIQUID": {
+      "ok": true,
+      "gross_gain": 7145.07,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 2229.26,
+      "net_gain": 4915.8,
+      "post_tax_pct": 4.48
+     },
+     "ARBITRAGE": {
+      "ok": true,
+      "gross_gain": 7696.45,
+      "exit_load": 0.0,
+      "stt": 1.08,
+      "tax": 0.0,
+      "net_gain": 7695.38,
+      "post_tax_pct": 7.0,
+      "term": "LONG_TERM"
+     }
+    },
+    "best": "ARBITRAGE",
+    "flags_include": [
+     "EXIT_LOAD_NOT_SET:ARBITRAGE"
+    ]
+   }
+  },
+  {
+   "id": "IC3",
+   "note": "no STT rate for fund redemptions in the data: the arbitrage row is not computed (never a default), the other two are",
+   "amount": 100000,
+   "days": 30,
+   "today": "2026-12-18",
+   "rates": {
+    "FD": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "LIQUID": {
+     "value": 6.5,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "ARBITRAGE": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01",
+     "exit_load_pct": 0.25,
+     "exit_load_within_days": 30
+    }
+   },
+   "opts": {
+    "slabRatePct": 30,
+    "surchargePct": 0,
+    "ltcgExemptionRemaining": null
+   },
+   "no_extra": true,
+   "expect": {
+    "rows": {
+     "FD": {
+      "ok": true,
+      "gross_gain": 557.65,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 173.99,
+      "net_gain": 383.66,
+      "post_tax_pct": 4.77
+     },
+     "LIQUID": {
+      "ok": true,
+      "gross_gain": 518.94,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 161.91,
+      "net_gain": 357.03,
+      "post_tax_pct": 4.43
+     },
+     "ARBITRAGE": {
+      "ok": false,
+      "reason": "STT_RATE_MISSING"
+     }
+    },
+    "best": "FD"
+   }
+  },
+  {
+   "id": "IC4",
+   "note": "surcharge 25%: on slab-taxed FD interest and liquid-fund gains it applies in full (not capped); on the arbitrage STCG it is capped at 15%",
+   "amount": 500000,
+   "days": 90,
+   "today": "2026-12-18",
+   "rates": {
+    "FD": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "LIQUID": {
+     "value": 6.5,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01"
+    },
+    "ARBITRAGE": {
+     "value": 7.0,
+     "source": "EXAMPLE ONLY",
+     "asof": "2026-12-01",
+     "exit_load_pct": 0.25,
+     "exit_load_within_days": 30
+    }
+   },
+   "opts": {
+    "slabRatePct": 30,
+    "surchargePct": 25,
+    "ltcgExemptionRemaining": null
+   },
+   "expect": {
+    "rows": {
+     "FD": {
+      "ok": true,
+      "gross_gain": 8411.45,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 3280.46,
+      "net_gain": 5130.98,
+      "post_tax_pct": 4.23
+     },
+     "LIQUID": {
+      "ok": true,
+      "gross_gain": 7824.61,
+      "exit_load": 0.0,
+      "stt": 0.0,
+      "tax": 3051.6,
+      "net_gain": 4773.01,
+      "post_tax_pct": 3.93
+     },
+     "ARBITRAGE": {
+      "ok": true,
+      "gross_gain": 8411.45,
+      "exit_load": 0.0,
+      "stt": 5.08,
+      "tax": 2012.02,
+      "net_gain": 6394.34,
+      "post_tax_pct": 5.29,
+      "term": "SHORT_TERM"
+     }
+    },
+    "best": "ARBITRAGE"
+   }
+  }
+ ],
+ "rn6_tc_extra": {
+  "_about": "RN-6 (G077): constants read from engine/config/costs_tax.json (resolved for 2026-12-04) that latest.json tax_constants does not carry yet (engine/decision/latest21.py TAX_KEYS); the RN-6 vectors use constants[2026-12-04] plus these. engine/tests/test_rn6_tax_features.py checks they equal the costs file.",
+  "day": "2026-12-04",
+  "values": {
+   "stt_equity_fund_redemption_rate": {
+    "value": 1e-05,
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
+    "valid_until": "2027-03-31",
+    "expired": false
+   },
+   "ltcg_grandfathering_acquired_before": {
+    "value": "2018-02-01",
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-90-114",
+    "valid_until": "2027-03-31",
+    "expired": false
+   }
+  }
+ }
 }

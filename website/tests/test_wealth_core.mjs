@@ -320,7 +320,7 @@ test('holdings.csv optional columns: cost_basis and mf_kind (blank = default; an
   // the old six-column file still parses, with the defaults
   const old = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYNTH_A,A,1,2,2025-03-10\nMF,1,F,1,2,2025-03-10\n');
   assert.deepEqual(old.rows.map(x => [x.cost_basis, x.mf_kind]), [['broker_adjusted', null], ['broker_adjusted', 'equity']]);
-  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked']);
+  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account']);
   assert.deepEqual(old.rows.map(x => x.algo_strategy), [null, null]);        // blank = not an algo position
 });
 
@@ -1317,3 +1317,103 @@ for (const v of V.trim_two_lots) {
     assert.match(t.text, /oldest lot first \(FIFO\)/);
   });
 }
+
+// ---------------- RN-6 (G077): tax features - per-demat FIFO lots, set-off order, Feb-Mar harvest preview, idle cash ----------------
+const rn6Tc = (opts = {}) => {
+  const base = V.constants[V.rn6_tc_extra.day];
+  const values = Object.assign({}, base.values, opts.noExtra ? {} : V.rn6_tc_extra.values);
+  for (const k of opts.drop || []) delete values[k];
+  return Object.assign({}, base, { values });
+};
+const near = (a, b, what) => assert.ok(a !== null && a !== undefined && Math.abs(a - b) <= 0.011, `${what}: ${a} vs ${b}`);
+test('RN-6: holdings account column is optional (OPTIONAL_HOLDINGS_COLUMNS)', () => {
+  assert.ok(W.OPTIONAL_HOLDINGS_COLUMNS.includes('account'));
+});
+for (const v of V.holdings_account_column) {
+  test(`${v.id}: account column - ${v.note}`, () => {
+    const r = W.parseHoldingsCsv(v.csv);
+    assert.deepEqual(r.rows.map((x) => x.account), v.expect.accounts);
+    assert.deepEqual(r.errors, v.expect.errors);
+  });
+}
+for (const v of V.capital_gains_setoff) {
+  test(`${v.id}: capital-gains set-off - ${v.note}`, () => {
+    const r = W.gainsSetOff(v.position, v.carried, rn6Tc({ drop: v.drop }), { surchargePct: v.surcharge_pct });
+    const e = v.expect;
+    assert.equal(r.ok, e.ok);
+    if (!e.ok) { assert.equal(r.reason, e.reason); assert.deepEqual(r.missing, e.missing); return; }
+    for (const k of ['net_stcg', 'net_ltcg', 'exemption_used', 'exemption_unused', 'taxable_ltcg', 'tax', 'surcharge_applied_pct']) near(r[k], e[k], k);
+    near(r.carry_forward.stcl, e.carry_forward.stcl, 'cf stcl'); near(r.carry_forward.ltcl, e.carry_forward.ltcl, 'cf ltcl');
+    assert.ok(Array.isArray(r.steps) && r.steps.length >= 3);
+  });
+}
+for (const v of V.fifo_two_demats) {
+  test(`${v.id}: FIFO per demat - ${v.note}`, () => {
+    const L = W.taxLots(v.rows, v.prices, v.today, rn6Tc());
+    const e = v.expect;
+    if (e.groups) {
+      assert.deepEqual(L.groups.map((g) => [g.account, g.id, g.quantity, g.cost, g.value, g.gain]), e.groups.map((g) => [g.account, g.id, g.quantity, g.cost, g.value, g.gain]));
+      assert.deepEqual(L.groups.map((g) => g.lots.map((l) => [l.buy_date, l.quantity, l.term])), e.groups.map((g) => g.lots));
+    }
+    if (e.flags) for (const [id, fl] of Object.entries(e.flags)) assert.deepEqual(L.groups.find((g) => g.id === id).lots[0].flags, fl);
+    if (e.fifo_ok) for (const [id, ok] of Object.entries(e.fifo_ok)) assert.equal(L.groups.find((g) => g.id === id).fifo_ok, ok, id);
+    const g = L.groups.find((x) => x.account === v.sell.account && (!v.sell.id || x.id === v.sell.id));
+    const s = W.fifoSale(g, v.sell.quantity);
+    assert.equal(s.ok, e.sale.ok);
+    if (!e.sale.ok) { assert.equal(s.reason, e.sale.reason); return; }
+    assert.deepEqual(s.lines.map((l) => [l.buy_date, l.quantity, l.term, l.gain]), e.sale.lines);
+    assert.equal(s.st_gain, e.sale.st_gain); assert.equal(s.lt_gain, e.sale.lt_gain); assert.equal(s.dp_charges, e.sale.dp_charges);
+    assert.match(s.text, /FIFO/);
+  });
+}
+for (const v of V.harvest_preview) {
+  test(`${v.id}: harvest preview - ${v.note}`, () => {
+    const tc = rn6Tc();
+    const L = W.taxLots(v.rows, v.prices, v.today, tc);
+    const r = W.harvestPreview(L, tc, v.today, v.opts), e = v.expect;
+    assert.equal(r.ok, true, r.reason);
+    if (e.window) assert.equal(r.window, e.window);
+    if (e.fy_end) assert.equal(r.fy_end, e.fy_end);
+    if ('days_to_fy_end' in e) assert.equal(r.days_to_fy_end, e.days_to_fy_end);
+    if ('base_tax' in e) near(r.base.tax, e.base_tax, 'base tax');
+    if ('exemption_unused' in e) near(r.base.exemption_unused, e.exemption_unused, 'unused exemption');
+    assert.deepEqual(r.losses.map((c) => c.id), e.losses.map((x) => x[0]));
+    e.losses.forEach((x, i) => { near(r.losses[i].realised, x[1], 'loss'); near(r.losses[i].tax_saved, x[2], 'saved'); near(r.losses[i].carry_forward_added, x[3], 'cf added'); });
+    for (const f of e.loss_flags || []) assert.ok(r.losses.every((c) => c.flags.includes(f)), f);
+    if ('all_losses_saved' in e) near(r.all_losses.tax_saved, e.all_losses_saved, 'all losses');
+    if (e.fill) { assert.deepEqual(r.fill.map((f) => [f.id, f.quantity]), e.fill.map((x) => [x[0], x[1]])); e.fill.forEach((x, i) => { near(r.fill[i].gain, x[2], 'fill gain'); near(r.fill[i].future_tax_avoided, x[3], 'avoided'); }); }
+    if (e.excluded) assert.deepEqual(r.excluded.map((x) => x.id), e.excluded);
+    for (const f of e.flags_include || []) assert.ok(r.flags.includes(f), f);
+    if (e.lot_flags) for (const [id, fl] of Object.entries(e.lot_flags)) assert.deepEqual(L.groups.find((g) => g.id === id).lots[0].flags, fl);
+    if ('round_trip_cost' in e) near(r.losses[0].round_trip_cost, e.round_trip_cost, 'round trip');
+    assert.match(r.notes.join(' '), /same day/i);
+    assert.equal(r.real_trading_authorized, false);
+  });
+}
+for (const v of V.idle_cash_one_month) {
+  test(`${v.id}: idle cash - ${v.note}`, () => {
+    const r = W.idleCashCompare(v.amount, v.days, v.rates, rn6Tc({ noExtra: v.no_extra }), Object.assign({ today: v.today }, v.opts)), e = v.expect;
+    assert.equal(r.ok, true, r.reason);
+    for (const [p, x] of Object.entries(e.rows)) {
+      const row = r.rows.find((y) => y.product === p);
+      assert.equal(row.ok, x.ok, p);
+      if (!x.ok) { assert.equal(row.reason, x.reason); continue; }
+      for (const k of ['gross_gain', 'exit_load', 'stt', 'tax', 'net_gain', 'post_tax_pct']) near(row[k], x[k], p + ' ' + k);
+      if (x.term) assert.equal(row.term, x.term);
+      assert.ok(row.math && row.math.length > 10);
+    }
+    assert.equal(r.best, e.best);
+    for (const f of e.flags_include || []) assert.ok(r.flags.includes(f), f);
+  });
+}
+test('RN-6: idle cash refuses a bad amount or horizon, and a missing slab blocks only the slab-taxed rows', () => {
+  const v = V.idle_cash_one_month[0];
+  assert.equal(W.idleCashCompare(0, 30, v.rates, rn6Tc(), { today: v.today, slabRatePct: 30 }).ok, false);
+  assert.equal(W.idleCashCompare(100000, 0, v.rates, rn6Tc(), { today: v.today, slabRatePct: 30 }).ok, false);
+  const r = W.idleCashCompare(100000, 30, v.rates, rn6Tc(), { today: v.today, slabRatePct: null });
+  assert.deepEqual(r.rows.map((x) => [x.product, x.ok, x.reason || null]), [['FD', false, 'SLAB_MISSING'], ['LIQUID', false, 'SLAB_MISSING'], ['ARBITRAGE', true, null]]);
+});
+test('RN-6: trim across two demats = one DP charge per demat', () => {
+  const t = W.trimLots([{ index: 0, quantity: 10, buy_date: '2025-01-01', account: 'A' }, { index: 1, quantity: 10, buy_date: '2025-02-01', account: 'B' }], 20, 5);
+  assert.equal(t.ok, true); assert.equal(t.dp_charges, 2); assert.deepEqual(t.lines.map((l) => l.account), ['A', 'B']);
+});

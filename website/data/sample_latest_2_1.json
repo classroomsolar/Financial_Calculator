@@ -3029,9 +3029,9 @@
    },
    "ltcg_annual_exemption_inr": {
     "value": 125000,
-    "effective_from": "2024-04-01",
-    "status": "SECONDARY",
-    "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-198-78",
     "valid_until": "2027-03-31",
     "expired": false
    },
@@ -3061,9 +3061,9 @@
    },
    "loss_carry_forward_years": {
     "value": 8,
-    "effective_from": "2000-04-01",
-    "status": "SECONDARY",
-    "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+    "effective_from": "2026-04-01",
+    "status": "VERIFIED",
+    "source": "https://www.incometaxindia.gov.in/w/section-111-102",
     "valid_until": "2027-03-31",
     "expired": false
    },

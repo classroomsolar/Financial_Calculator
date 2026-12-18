@@ -803,7 +803,7 @@
       if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
       // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
       var lots = v === 'TRIM' && it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
-        var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
+        var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
       var qty = v === 'SELL' ? it.pos.quantity : lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
       // G074: the live price from latest.json live_prices (same IST day only); none -> no limit printed, with the reason
       var tkt = W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null,
@@ -1177,6 +1177,7 @@
       el('pfPriceBadge').innerHTML = '';
       el('pfConventions').innerHTML = '';
       el('pfTaxNote').innerHTML = taxNote(T);
+      renderTaxLots(pf);
       return;
     }
     var tot = pf.tot, pnl = tot.pnl, nPriced = S.holdings.length - tot.unpriced_count;
@@ -1254,6 +1255,7 @@
           td(pc(g.net_pct) + '<br><small>' + esc(g.math) + (g.exemption_used > 0 ? '; LTCG exemption used here ' + inr(g.exemption_used) : '') + '</small>', 'after_cost_check', 'num wrap ' + sgn(g.net_pct)) +
           td(g.meets_simple ? '<span class="pill good">yes</span>' : '<span class="pill">no</span>', 'goal_simple') + td(g.meets_compound ? '<span class="pill good">yes</span>' : '<span class="pill">no</span>', 'goal_compound') + '</tr>';
       }), 'wide') + exemptionLine(pf);
+    renderTaxLots(pf);
     el('pfTaxNote').innerHTML = taxNote(T);
   }
   // One portfolio-level line: how the single yearly LTCG exemption was shared out (WEB-13).
@@ -1276,6 +1278,100 @@
     return '<span' + tm('trade_costs') + '>Tax and cost constants</span> from ' + esc(T.tc.source_file) + ' (reviewed ' + esc(T.tc.reviewed_on) + ', resolved for ' + esc(T.tc.resolved_for) + ') ' + badge(T.o) +
       (T.o === 'SAMPLE' ? ' - the copy in the SAMPLE file; a test keeps it identical to engine/config/costs_tax.json.' : '') +
       ' Surcharge is not modelled. Confirm tax decisions with a CA.';
+  }
+
+  /* ---------- RN-6 (G077): tax lots per demat + Feb-Mar harvest preview (My Portfolio) ---------- */
+  // Information only: estimates from your own files and the dated constants; never an order, not tax advice.
+  var RN6_FLAG_TEXT = {
+    SURCHARGE_NOT_SET: 'Surcharge not set in your profile (tax.surchargePct): taken as 0.',
+    LTCG_EXEMPTION_NOT_SET: 'LTCG exemption left this FY not set in your profile: none assumed.',
+    COSTS_NOT_AVAILABLE: 'trade-cost constants not available: costs not included',
+    FUND_COSTS_NOT_INCLUDED: 'fund exit load and STT on redemption not included',
+    GRANDFATHERED_COST_NOT_APPLIED: 'bought before the 2018 grandfathering date: the cost may be the 31 Jan 2018 value (s.90(7)); shown on your own cost',
+    NO_SAVING_GAINS_ALREADY_EXEMPT: 'no saving this year: the loss must be set off against gains that are already inside the exemption',
+    LOSS_CARRIED_FORWARD: 'part or all carried forward (s.111)'
+  };
+  function rn6Flag(f) {
+    var m = /^EXIT_LOAD_NOT_SET:(\w+)$/.exec(f);
+    if (m) return 'No exit load entered for ' + m[1] + ' (rates.' + m[1] + '.exit_load_pct and exit_load_within_days, from the scheme document): not included.';
+    return RN6_FLAG_TEXT[f] || f;
+  }
+  function rn6Profile() { var t = (S.profile && S.profile.tax) || {}; return { realised: t.realised_this_fy || null, carried: t.carried_forward || null, surchargePct: isNum(t.surchargePct) ? t.surchargePct : null }; }
+  function taxLotsInputs(pf) {
+    var prices = {}, rows = pf.items.map(function (it, i) {
+      if (isNum(it.close) && it.pos && it.pos.ok) prices[it.h.id] = it.close;
+      return { account: it.h.account || null, type: it.h.type, id: it.h.id, name: it.h.name, mf_kind: it.h.mf_kind, buy_date: it.h.buy_date, line: it.h.line || i + 2,
+        quantity: it.pos && it.pos.ok ? it.pos.quantity : null, avg_cost: it.pos && it.pos.ok ? it.pos.avg_cost : null };
+    });
+    return { rows: rows, prices: prices };
+  }
+  function taxLotsHtml(L, H, tcOrigin) {
+    var acc = function (a) { return a ? esc(a) : '<small>one account</small>'; };
+    var lotRows = [];
+    L.groups.forEach(function (g) {
+      g.lots.forEach(function (l, k) {
+        lotRows.push([k === 0 ? acc(g.account) : '', k === 0 ? '<a class="sym" href="#/stock/' + encodeURIComponent(g.id) + '">' + esc(g.id) + '</a>' : '',
+          esc(l.buy_date || 'no date') + (k === 0 && g.lots.length > 1 ? '<br><small>sold first (FIFO)</small>' : ''), nf(l.quantity, g.type === 'MF' ? 3 : 0), f2(l.avg_cost),
+          g.slab_fund ? '<small' + tm('mf_kind') + '>slab rate (debt / liquid fund, s.76)</small>' : l.term ? (l.term === 'LONG_TERM' ? 'LTCG' : 'STCG' + (l.long_term_from ? '<br><small>long-term from ' + esc(l.long_term_from) + '</small>' : '')) : '<small>' + esc(l.term_reason || 'n/a') + '</small>',
+          l.gain === null || l.gain === undefined ? '<small>no price</small>' : '<span class="' + sgn(l.gain) + '">' + inr(l.gain) + '</span>',
+          l.flags.map(function (f) { return '<small' + (f === 'GRANDFATHERED_COST_NOT_APPLIED' ? tm('grandfathered_cost') : '') + '>' + esc(rn6Flag(f)) + '</small>'; }).join('<br>')]);
+      });
+    });
+    var out = '<p class="hint pad"><span' + tm('tax_lots_fifo') + '>Your lots, grouped per demat account</span> (holdings.csv <code>account</code> column; blank = one account), oldest first: a sale in a demat takes its oldest shares first (FIFO per demat, CBDT Circular 768). Gains at the latest close, before costs and tax. ' + badge(tcOrigin) + '</p>' +
+      rtable([['Demat', 'demat_account_column'], ['Holding', 'tax_lots_fifo'], ['Lot bought', 'tax_lots_fifo'], ['Qty', 'quantity', 'num'], ['Avg cost', 'avg_cost', 'num'], ['Term', 'tax_term'], ['Gain at close', 'unrealised_pnl', 'num'], ['Notes', 'tax_lots_fifo']], lotRows);
+    if (L.notes.indexOf('GRANDFATHERING_DATE_NOT_LOADED') >= 0) out += '<p class="hint pad"><small' + tm('grandfathered_cost') + '>The 2018 grandfathering date is not in this data file yet, so lots bought before it are not marked.</small></p>';
+    if (!H.ok) return out + '<p class="bad pad">Harvest preview not computed: ' + esc(H.reason) + (H.missing ? ' (' + esc(H.missing.join(', ')) + ')' : '') + '.</p>';
+    var b = H.base;
+    out += '<h3 class="pad"><span' + tm('harvest_preview') + '>Feb-Mar harvest preview</span> <small>' + esc(H.fy) + ', ends ' + esc(H.fy_end) + ' (' + H.days_to_fy_end + ' days)' + (H.window === 'OPEN' ? ' - <b>window open</b>' : ' - preview; the window is 1 Feb to 31 Mar') + '</small></h3>' +
+      '<p class="pad"><span' + tm('realised_this_fy') + '>Booked so far this FY</span> (your profile): ' + (H.flags.indexOf('REALISED_NOT_ENTERED') >= 0 ? '<b class="warntxt">not entered - none assumed</b>' :
+        'net short-term ' + inr(b.net_stcg) + ', net long-term ' + inr(b.net_ltcg)) + '; <span' + tm('loss_setoff_order') + '>after the set-off</span> the estimated tax on these gains is <b>' + inr(b.tax, 2) + '</b>; <span' + tm('ltcg_exemption') + '>exemption unused</span> ' + inr(b.exemption_unused) + '.<br><small>' + esc(b.steps.join('; ')) + '</small></p>';
+    out += '<h4 class="pad"><span' + tm('harvest_preview') + '>Losses you could book</span></h4>' + (H.losses.length ? rtable([['Holding', 'harvest_preview'], ['Demat', 'demat_account_column'], ['Loss booked', 'harvest_preview', 'num'], ['Tax this year down by', 'loss_setoff_order', 'num'], ['Carried forward', 'loss_setoff_order', 'num'], ['Sell + rebuy costs', 'trade_costs', 'num'], ['How', 'harvest_preview']],
+      H.losses.map(function (c) { return [esc(c.id), acc(c.account), inr(c.realised, 2), '<b>' + inr(c.tax_saved, 2) + '</b>', inr(c.carry_forward_added, 2), c.round_trip_cost === null ? '<small>not included</small>' : inr(c.round_trip_cost, 2),
+        esc(c.text) + (c.flags.length ? '<br><small>' + esc(c.flags.map(rn6Flag).join('; ')) + '</small>' : '')]; })) +
+      (H.all_losses ? '<p class="pad">All of them together: tax this year down by about <b>' + inr(H.all_losses.tax_saved, 2) + '</b>.</p>' : '') : empty('No holding would book a loss if sold today.'));
+    out += '<h4 class="pad"><span' + tm('unused_exemption_fill') + '>Unused exemption: long-term gains you could book</span></h4>' + (H.fill.length ? rtable([['Holding', 'unused_exemption_fill'], ['Demat', 'demat_account_column'], ['Shares / units', 'quantity', 'num'], ['Gain booked', 'unused_exemption_fill', 'num'], ['Later tax avoided', 'unused_exemption_fill', 'num'], ['Sell + rebuy costs', 'trade_costs', 'num'], ['How', 'unused_exemption_fill']],
+      H.fill.map(function (f) { return [esc(f.id), acc(f.account), nf(f.quantity, f.type === 'MF' ? 3 : 0), inr(f.gain, 2), inr(f.future_tax_avoided, 2), f.round_trip_cost === null ? '<small>not included</small>' : inr(f.round_trip_cost, 2),
+        esc(f.text) + (f.flags.length ? '<br><small>' + esc(f.flags.map(rn6Flag).join('; ')) + '</small>' : '')]; })) : empty(b.exemption_unused > 0 ? 'No long-term gain to book.' : 'The exemption is used up by what you booked this FY.'));
+    if (H.excluded.length) out += '<p class="hint pad">Left out: ' + esc(H.excluded.map(function (x) { return x.id + ' (' + x.text + ')'; }).join('; ')) + '.</p>';
+    out += '<ul class="evidence pad"><li' + tm('same_day_rebuy') + '>' + esc(W.HARVEST_NOTES.SAME_DAY_REBUY_NETTED) + '</li>' + H.notes.filter(function (n) { return n !== W.HARVEST_NOTES.SAME_DAY_REBUY_NETTED; }).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') +
+      H.flags.filter(function (f) { return f === 'SURCHARGE_NOT_SET'; }).map(function (f) { return '<li>' + esc(rn6Flag(f)) + '</li>'; }).join('') + '</ul>';
+    return out;
+  }
+  function renderTaxLots(pf) {
+    var box = el('taxLotsOut');
+    if (!box) return;
+    if (!S.holdings.length) { box.innerHTML = empty('Tax lots and the harvest preview appear after you load holdings.'); return; }
+    box.innerHTML = safeCall(function () {
+      var T = pf.T, inp = taxLotsInputs(pf), today = todayIst(), pr = rn6Profile();
+      var L = W.taxLots(inp.rows, inp.prices, today, T.tc), H = W.harvestPreview(L, T.tc, today, { realised: pr.realised, carried: pr.carried, surchargePct: pr.surchargePct });
+      return taxLotsHtml(L, H, T.o);
+    }, 'tax lots');
+  }
+
+  /* ---------- RN-6 (G077): idle cash - FD vs liquid fund vs arbitrage fund, post-tax (Planner) ---------- */
+  function idleCashHtml(r) {
+    if (!r.ok) return '<p class="bad pad">Not computed: ' + esc(r.reason) + '.</p>';
+    var names = { FD: ['FD', 'sweep_fd'], LIQUID: ['Liquid fund', 'liquid_fund'], ARBITRAGE: ['Arbitrage fund', 'arbitrage_fund'] };
+    var rows = r.rows.map(function (x) {
+      var n = names[x.product];
+      if (!x.ok) return ['<span' + tm(n[1]) + '>' + n[0] + '</span>', '<span class="bad"' + tm('needs_data') + '>' + esc(x.reason === 'STT_RATE_MISSING' ? 'STT rate on fund redemptions not in this data file yet' : x.reason) + '</span>', '', '', '', '', '', '', ''];
+      return ['<span' + tm(n[1]) + '>' + n[0] + '</span>' + (r.best === x.product ? ' <span class="pill good">highest after tax</span>' : ''), pc(x.pre_tax_pct) + '<br><small>' + esc(x.source) + ', ' + esc(x.asof) + '</small>', inr(x.gross_gain, 2), inr(x.exit_load, 2), inr(x.stt, 2), inr(x.tax, 2), '<b>' + inr(x.net_gain, 2) + '</b>', '<b>' + pc(x.post_tax_pct) + '</b>', '<small>' + esc(x.math) + '</small>'];
+    });
+    return rtable([['Product', 'idle_cash_compare'], ['Pre-tax % a year (your rate)', 'rate_source', 'num'], ['Gain', 'idle_cash_compare', 'num'], ['Exit load', 'exit_load', 'num'], ['STT', 'stt_fund_redemption', 'num'], ['Tax', 'post_tax_yield', 'num'], ['Net gain', 'idle_cash_compare', 'num'], ['Post-tax % a year', 'post_tax_yield', 'num'], ['Arithmetic', 'idle_cash_compare']], rows) +
+      (r.flags.length ? '<ul class="planwarn pad">' + r.flags.map(function (f) { return '<li class="warntxt">' + esc(rn6Flag(f)) + '</li>'; }).join('') + '</ul>' : '') + '<p class="tiny pad">' + esc(r.note) + '</p>';
+  }
+  function renderIdleCash(T, p, today) {
+    var box = el('idleCashOut');
+    if (!box) return;
+    if (!p) { box.innerHTML = empty('The comparison appears after you load a profile (it uses your FD, liquid and arbitrage rates and your slab).'); return; }
+    box.innerHTML = safeCall(function () {
+      var st = (p.allocation && p.allocation.short_term_need) || {}, a = Number(el('idleAmount').value), d = Number(el('idleDays').value);
+      if (!(el('idleAmount').value.trim() && a > 0) && isNum(st.amount)) a = st.amount;
+      if (!(el('idleDays').value.trim() && d > 0) && isNum(st.months)) d = W.daysBetween(today, W.addMonths(today, st.months));
+      var pt = p.tax || {};
+      return '<p class="hint pad">For ' + inr(a) + ' over ' + esc(d) + ' days' + (el('idleAmount').value.trim() || el('idleDays').value.trim() ? '' : ' (your profile\'s short-term need; type other numbers above)') + '.</p>' +
+        idleCashHtml(W.idleCashCompare(a, d, p.rates || {}, T.tc, { today: today, slabRatePct: pt.slabRatePct, surchargePct: isNum(pt.surchargePct) ? pt.surchargePct : null, ltcgExemptionRemaining: pt.ltcgExemptionRemaining }));
+    }, 'idle cash');
   }
 
   /* ---------- PLANNER ---------- */
@@ -1382,6 +1478,7 @@
       el('planOut').innerHTML = empty('No profile loaded. Pick your user_profile.json above, or press "Load SAMPLE files".');
       el('ratesOut').innerHTML = empty('Rates appear after you load a profile.');
       el('taxOut').innerHTML = taxInputsHtml(T, null);
+      renderIdleCash(T, null, today);
       return;
     }
     var tax = plannerTax(T, p);
@@ -1408,6 +1505,7 @@
         td('<span class="pill ' + (st.status === 'EXPIRED' || st.status === 'MISSING' ? 'badpill' : 'good') + '">' + esc(st.status) + (st.valid_until ? ' to ' + esc(st.valid_until) : '') + '</span>', 'ppf_rate_expiry') + '</tr>';
     }));
     el('taxOut').innerHTML = taxInputsHtml(T, p);
+    renderIdleCash(T, p, today);
   }
   function plannerTax(T, p) {
     var pt = p.tax || {}, t = T.tax || {};
@@ -2192,6 +2290,7 @@
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
     el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    ['idleAmount', 'idleDays'].forEach(function (id) { el(id).addEventListener('input', function () { renderIdleCash(taxCtx(), S.profile, todayIst()); }); });   // RN-6
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).
     el('algoMaxPos').addEventListener('input', function () { var n = Number(el('algoMaxPos').value); S.algoMaxPositions = el('algoMaxPos').value.trim() !== '' && isFinite(n) && n >= 1 ? Math.floor(n) : null; renderAlgo(); });
@@ -2280,7 +2379,7 @@
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
-    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml },
+    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml }, tax: { taxLotsHtml: taxLotsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
         c = c || {};

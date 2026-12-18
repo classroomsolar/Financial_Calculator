@@ -801,7 +801,12 @@ def profile() -> dict:
                   "ARBITRAGE": {"value": 7.0, "source": ex, "asof": "2026-12-01"},
                   "PPF": {"value": 7.1, "source": ex + " (quarterly small-savings notification)", "asof": "2026-10-01"}},
         "tax": {"slabRatePct": 30, "ltcgExemptionRemaining": 125000, "ppfAnnualCap": 150000,
-                "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption", "asof": "2026-12-01"},
+                "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption", "asof": "2026-12-01",
+                # RN-6 (G077): optional, for the Feb-Mar harvest preview (SYNTHETIC example figures)
+                "surchargePct": 0,
+                "realised_this_fy": {"stcg": 30000, "ltcg": 20000, "stcl": 0, "ltcl": 0,
+                                     "_note": "SYNTHETIC example - your own gains and losses booked since 1 April, from your broker's tax P&L"},
+                "carried_forward": {"stcl": 0, "ltcl": 0, "_note": "SYNTHETIC example - losses carried forward in your earlier returns"}},
         "broker": {"dp_charge_inr": None,
                    "_note": "Your own broker's DP charge per scrip per sell day, in rupees, from your broker's tariff page. Left empty here on purpose: the order ticket then says 'DP charge not set' and leaves it out (never guessed)."},
         "algo": {"capital_inr": 500000, "risk_per_trade_pct": 1.0, "max_position_weight_pct": 10.0,

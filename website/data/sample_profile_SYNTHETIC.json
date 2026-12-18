@@ -47,7 +47,20 @@
   "ltcgExemptionRemaining": 125000,
   "ppfAnnualCap": 150000,
   "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption",
-  "asof": "2026-12-01"
+  "asof": "2026-12-01",
+  "surchargePct": 0,
+  "realised_this_fy": {
+   "stcg": 30000,
+   "ltcg": 20000,
+   "stcl": 0,
+   "ltcl": 0,
+   "_note": "SYNTHETIC example - your own gains and losses booked since 1 April, from your broker's tax P&L"
+  },
+  "carried_forward": {
+   "stcl": 0,
+   "ltcl": 0,
+   "_note": "SYNTHETIC example - losses carried forward in your earlier returns"
+  }
  },
  "broker": {
   "dp_charge_inr": null,
