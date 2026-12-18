@@ -13,7 +13,7 @@ files: `Development_Report.md` (everything built), `Audit_report.md` (open audit
 once (a changed decision replaces its row; old wording to the history section).
 
 **No scheduled task except the 09:30 newspaper reader** (Claude creates no check-ins or other scheduled tasks). No
-build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 switches the papers to Gemini (planned with Jay's fast track, D135: last window Mon 21 Dec 2026); after that, build at any hour.
+build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 switches the papers to Gemini (planned with Jay's fast track, D135; after the gate P3 read of 18 Dec 2026, D137 (6), GR-4 is Wed 23 Dec 2026 at the earliest, so that is the last window); after that, build at any hour.
 
 `PROJECT_MASTER.md` (section 6 = the reader steps; section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md`
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
