@@ -2896,7 +2896,7 @@
     "value": 0.001,
     "effective_from": "2020-01-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
     "valid_until": "2027-03-31",
     "expired": false
    },
@@ -2904,7 +2904,7 @@
     "value": 0.001,
     "effective_from": "2020-01-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://www.incometaxindia.gov.in/w/section-98-55",
     "valid_until": "2027-03-31",
     "expired": false
    },
@@ -2936,7 +2936,7 @@
     "value": 0.18,
     "effective_from": "2017-07-01",
     "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
+    "source": "https://gstcouncil.gov.in/sites/default/files/2024-05/download_4.pdf",
     "review_by": "2027-12-06",
     "expired": false
    },
@@ -19752,15 +19752,136 @@
   },
   "index_lists": {
    "NIFTY200 Momentum 30": {
-    "status": "MISSING",
-    "asof": null,
-    "file": null,
-    "source_url": null,
-    "sha256": null,
-    "members": [],
+    "status": "OK",
+    "asof": "2026-12-18",
+    "file": "2026-12-18/ind_nifty200Momentum30_list.csv",
+    "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Momentum30_list.csv",
+    "sha256": "4e5313eb91ffcaf178c8ee7c4528f6a78978f2e2e517b03b360e1d3b65f59678",
+    "members": [
+     {
+      "symbol": "ABB",
+      "isin": "INE117A01022"
+     },
+     {
+      "symbol": "ADANIENSOL",
+      "isin": "INE931S01010"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "isin": "INE364U01010"
+     },
+     {
+      "symbol": "ADANIPOWER",
+      "isin": "INE814H01029"
+     },
+     {
+      "symbol": "ABCAPITAL",
+      "isin": "INE674K01013"
+     },
+     {
+      "symbol": "BSE",
+      "isin": "INE118H01025"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "isin": "INE465A01025"
+     },
+     {
+      "symbol": "BHEL",
+      "isin": "INE257A01026"
+     },
+     {
+      "symbol": "CGPOWER",
+      "isin": "INE067A01029"
+     },
+     {
+      "symbol": "CUMMINSIND",
+      "isin": "INE298A01020"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "isin": "INE171A01029"
+     },
+     {
+      "symbol": "GVT&D",
+      "isin": "INE200A01026"
+     },
+     {
+      "symbol": "GLENMARK",
+      "isin": "INE935A01035"
+     },
+     {
+      "symbol": "HINDALCO",
+      "isin": "INE038A01020"
+     },
+     {
+      "symbol": "POWERINDIA",
+      "isin": "INE07Y701011"
+     },
+     {
+      "symbol": "KEI",
+      "isin": "INE878B01027"
+     },
+     {
+      "symbol": "LTF",
+      "isin": "INE498L01015"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "isin": "INE947Q01028"
+     },
+     {
+      "symbol": "MCX",
+      "isin": "INE745G01043"
+     },
+     {
+      "symbol": "NTPC",
+      "isin": "INE733E01010"
+     },
+     {
+      "symbol": "NATIONALUM",
+      "isin": "INE139A01034"
+     },
+     {
+      "symbol": "POLYCAB",
+      "isin": "INE455K01017"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "isin": "INE775A01035"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "isin": "INE721A01047"
+     },
+     {
+      "symbol": "SOLARINDS",
+      "isin": "INE343H01029"
+     },
+     {
+      "symbol": "SAIL",
+      "isin": "INE114A01011"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "isin": "INE081A01020"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "isin": "INE685A01028"
+     },
+     {
+      "symbol": "VEDL",
+      "isin": "INE205A01025"
+     },
+     {
+      "symbol": "IDEA",
+      "isin": "INE669E01016"
+     }
+    ],
     "weights": null,
     "note": "names only: the niftyindices constituent list carries no weights",
-    "reason": "no committed constituent list for NIFTY200 Momentum 30 (the constituent list is not loaded: no allowed fetch is built yet, nothing is guessed)"
+    "reason": null
    },
    "NIFTY200 Quality 30": {
     "status": "OK",

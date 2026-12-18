@@ -841,7 +841,7 @@
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://www.incometaxindia.gov.in/w/section-98-55",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -849,7 +849,7 @@
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://www.incometaxindia.gov.in/w/section-98-55",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -881,7 +881,7 @@
      "value": 0.18,
      "effective_from": "2017-07-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://gstcouncil.gov.in/sites/default/files/2024-05/download_4.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },
@@ -975,8 +975,8 @@
     "ltcg_annual_exemption_inr": {
      "value": 125000,
      "effective_from": "2024-04-01",
-     "status": "SECONDARY",
-     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+     "status": "VERIFIED",
+     "source": "https://egazette.gov.in/WriteReadData/2024/255676.pdf",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -1062,7 +1062,7 @@
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://www.incometaxindia.gov.in/w/section-98-55",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -1070,7 +1070,7 @@
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://www.incometaxindia.gov.in/w/section-98-55",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -1102,7 +1102,7 @@
      "value": 0.18,
      "effective_from": "2017-07-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/",
+     "source": "https://gstcouncil.gov.in/sites/default/files/2024-05/download_4.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },

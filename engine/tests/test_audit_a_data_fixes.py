@@ -301,8 +301,8 @@ def test_pre_october_2024_nse_charge_comes_from_nse_circular_56129():
     assert part("2023-03-31")["parts_inr"]["exchange_txn"] == pytest.approx(345.0)
     assert part("2023-04-03")["parts_inr"]["exchange_txn"] == pytest.approx(325.0)     # Rs 3.25 per lakh
     assert part("2024-10-01")["parts_inr"]["exchange_txn"] == pytest.approx(297.0)     # unchanged later entries
-    p26 = part("2026-03-02")["parts_inr"]                                              # MB-1 (G060): 306.99 + 0.01 IPFT
-    assert p26["exchange_txn"] + p26["ipft"] == pytest.approx(307.0) and p26["ipft"] == pytest.approx(0.01)
+    p26 = part("2026-03-02")["parts_inr"]                      # MB-1 (G060): Rs 307 already holds the Rs 0.01 IPFT
+    assert p26["exchange_txn"] == pytest.approx(307.0) and p26["ipft"] == 0.0
     assert not [f for f in part("2022-12-22")["flags"] if f.startswith("APPROXIMATE_RATE:exchange")]
 
 

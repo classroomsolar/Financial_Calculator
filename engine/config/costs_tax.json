@@ -82,13 +82,13 @@
         "note": "NSE cash 0.00297% from 1 Oct 2024 (as stated in the 2026 revision circular). Earlier rates: the entries above (Audit A, AUD-A-12); dates before 2021-01-01 use the earliest entry and are flagged APPROXIMATE."
       },
       {
-        "value": 3.0699e-05,
+        "value": 3.07e-05,
         "effective_from": "2026-03-01",
         "review_by": "2027-12-06",
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
-        "note": "NSE cash Rs 307 per crore each side in total, circular NSE/FA/73061 dated 27 Feb 2026. MB-1 (G060, 18 Dec 2026): re-labelled from 3.07e-05 to 3.0699e-05 (Rs 306.99 transaction charge) because the Rs 0.01 IPFT contribution is now its own key (ipft_contribution_rate); the total per crore stays Rs 307, so no cost changes (the only edit of an old value in this file: a split of one printed total into its two printed parts, plan/Gaps_list.md 18.1 G060)."
+        "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026. MB-1 (G060): this printed total already holds the Rs 0.01 IPFT contribution, so ipft_contribution_rate from 2026-03-01 adds 0 (the value here is not edited)."
       }
     ],
     "ipft_contribution_rate": [
@@ -110,14 +110,14 @@
         "note": "MB-1 (G060): Rs 10 per crore each side from 1 Apr 2023 (circular NSE/FA/56129 of 24 Mar 2023, NOT 1 Jan 2021), still in force 1 Oct 2024 - 28 Feb 2026 (NSE/FA/73061). Recorded in plan/Gaps_list.md section 18.1 G060; not re-read in MB-1."
       },
       {
-        "value": 1e-09,
+        "value": 0.0,
         "effective_from": "2026-03-01",
         "review_by": "2027-12-06",
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
         "checked_on": "2026-12-12",
-        "note": "MB-1 (G060): Rs 0.01 per crore each side from 1 Mar 2026 (NSE/FA/73061); with the Rs 306.99 transaction charge (exchange_txn_rate 2026-03-01) the total stays Rs 307 per crore. Recorded in plan/Gaps_list.md section 18.1 G060; not re-read in MB-1."
+        "note": "MB-1 (G060): from 1 Mar 2026 NSE/FA/73061 prints Rs 306.99 transaction charge + Rs 0.01 IPFT = Rs 307 per crore each side; the exchange_txn_rate 2026-03-01 entry already holds that Rs 307 total, so 0 is ADDED here (not 'IPFT is zero'). Chosen over re-labelling the old exchange entry (plan/Gaps_list.md 18.1 G060's wording) so no old value is edited and the browser's cost (which reads exchange_txn_rate only) stays exact. Recorded in plan/Gaps_list.md section 18.1 G060; not re-read in MB-1."
       }
     ],
     "sebi_fee_rate": [

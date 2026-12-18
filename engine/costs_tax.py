@@ -156,7 +156,7 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     """Rupee cost of one NSE equity-delivery trade (one scrip, one day).
 
     Worked example (Rs 1,00,000 buy on 2026-03-02, no slippage):
-      STT 100.00 + exchange 3.0699 + IPFT 0.0001 + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
+      STT 100.00 + exchange 3.07 (IPFT inside it since 1 Mar 2026) + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
       total = 118.74, i.e. about 0.1187%.
     A rate in force past its entry's `verified_until` (a known later change whose value was not readable) gives
     APPROXIMATE_RATE:<key> like a date before the first entry (MB-1, G059: one rule for every caller)."""
