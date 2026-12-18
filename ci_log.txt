@@ -1,6 +1,4 @@
-ci tests skipped on this push | commit 028e0bf1c1f514a6b2499d04a371cb4a482de70d | run 50248015553 | 2026-12-18T07:26:05Z | same tree already tested by green pull_request run 50245798930
---- log text of that pull_request run follows
-ci success | commit d32ac5a263b6758c6dcb5f17508bdc1130ff7f5a | run 50245798930 | 2026-12-18T07:24:39Z
+ci success | commit acd0ac5f16a0c940d9064b0fd60ce23808ac22de | run 50251731400 | 2026-12-18T08:02:58Z
 --- pytest (last 25 lines)
 ........................................................................ [ 59%]
 ........................................................................ [ 61%]
@@ -25,22 +23,20 @@ ci success | commit d32ac5a263b6758c6dcb5f17508bdc1130ff7f5a | run 50245798930 |
 =========================== short test summary info ============================
 SKIPPED [1] engine/tests/test_backtest_index_history.py:114: real market-data checkout not present
 SKIPPED [1] engine/tests/test_batch_o_expiry.py:54: base commit not in this clone
-3170 passed, 2 skipped in 858.16s (0:14:18)
+3170 passed, 2 skipped in 583.33s (0:09:43)
 pytest exit=0
 --- dry run
 DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.
-live prices NOT_APPLICABLE: dry run (SYNTHETIC data): no live price is asked for
-live-price guard NOT_APPLICABLE: dry run (SYNTHETIC data): no live quote is asked for
-paper ledger: appended 2 event(s) (1 orders, 1 fills/cancels)
-paper ledger: 19 event(s), head 0575-5198-8bcd-69d4-c755-ee75-b92a-ee0f-7b1c-560f-1330-1b25-6d41-9987-bff1-6d1e, anchor checked
+paper ledger: appended 4 event(s) (3 orders, 1 fills/cancels)
+paper ledger: 21 event(s), head dbcf-c449-5968-6947-efb5-2601-f85c-bf67-6e0f-92f4-b036-9f95-b394-de66-d88b-ceb2, anchor checked
 price_history.json written: /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.price_history.json (141 symbols x 260 sessions)
-mode morning
+mode evening
 NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (14 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
 data_asof 2026-12-17 (expected session 2026-12-17), regime RISK_ON, paused False, no_new_buys none
 watchlist AVOID 97, BUY 17, HOLD 23, INSUFFICIENT_DATA 5 | ranked 121 | MF NAVs 1 | news 7
 actions SELL D22b x1, SELL D22c x1, TRIM D22d x1, WATCH D20 x4 | red flags 5 | newspapers FE=READ ET=READ Mint=PARTIAL BS=READ
-actions valid MARKET_HOURS: session 2026-12-18 (planned 2026-12-18; signal close 2026-12-17; finished 2026-12-18T12:54:37+05:30); paper orders fill at 2026-12-21
-todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:ffgfdiamjhek
-sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, live_prices=disabled
-PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+actions valid MARKET_HOURS: session 2026-12-18 (planned 2026-12-18; signal close 2026-12-17; finished 2026-12-18T13:32:57+05:30); paper orders fill at 2026-12-21
+todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:ffgfdiamjhek
+sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
 dry-run exit=0
