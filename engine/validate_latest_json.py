@@ -890,7 +890,8 @@ TL_HARD_REASONS = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING", "PRICE_GA
                    "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL", "COMPLETENESS_GATE",
                    "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "DEMERGER_UNADJUSTED_REVIEW",
                    "NEWS_VETO_REVIEW_REQUIRED", "SURVEILLANCE_SERIES")
-_PAGE_LABEL = re.compile(r"(p|sec)\.\d{1,4}")
+# G113 (MG-1): same pattern as engine/decision/newsfeed.PAGE_LABEL_PATTERN (test_g113_page_labels checks they match)
+_PAGE_LABEL = re.compile(r"(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\)")
 
 
 def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:

@@ -69,3 +69,18 @@ def test_facts_schema_describes_printed_page_for_both_units():
     text = find(d)
     assert text and "Text route only" not in text
     assert "unit pdf_page" in text and "unit text_section" in text and "(printed)" in text and "never guessed" in text
+
+
+def test_validator_and_website_accept_the_printed_page_label():
+    """MG-1 merge blocker: the validator and the site take the same page-label forms as newsfeed (printed included)."""
+    import re as _re
+    from pathlib import Path as _P
+    import validate_latest_json as v
+    from decision import newsfeed as nf
+    assert v._PAGE_LABEL.pattern == nf.PAGE_LABEL_PATTERN
+    for ok in ("p.12", "sec.3", "p.12 (printed)"):
+        assert v._PAGE_LABEL.fullmatch(ok)
+    for bad in ("sec.3 (printed)", "p.12(printed)", "page 12", "p.12345"):
+        assert not v._PAGE_LABEL.fullmatch(bad)
+    js = (_P(__file__).resolve().parents[2] / "website" / "assets" / "app.js").read_text(encoding="utf-8")
+    assert js.count(r"/^(?:(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\))$/") == 2 and r"/^(p|sec)\.\d{1,4}$/" not in js

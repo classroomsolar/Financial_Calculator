@@ -115,7 +115,7 @@
   // A newspaper citation (audit 9 Dec 2026, OPS-08): the engine's page_label ("p.14" = a PDF page or the paper's
   // own printed page; "sec.16" = a text section of a paper read from its Drive text, printed page not known).
   // A file written before 10 Dec 2026 has no page_label: the page number is shown as before.
-  function pageLabel(v) { return v && typeof v.page_label === 'string' && /^(p|sec)\.\d{1,4}$/.test(v.page_label) ? v.page_label : (v && isNum(v.page) ? 'p.' + v.page : ''); }
+  function pageLabel(v) { return v && typeof v.page_label === 'string' && /^(?:(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\))$/.test(v.page_label) ? v.page_label : (v && isNum(v.page) ? 'p.' + v.page : ''); }
   function pageLabelHtml(v) { var l = pageLabel(v); return l ? ' <span' + tm('page_label') + '>' + esc(l) + '</span>' : ''; }
   function isNum(x) { return typeof x === 'number' && isFinite(x); }
   function inr(x, d) { if (!isNum(x)) return 'n/a'; d = d === undefined ? 0 : d; return (x < 0 ? '-' : '') + 'Rs ' + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); }
@@ -388,7 +388,7 @@
    * W.demergerAlert and W.triageAlert, and their pills from W.checksPassed(W.checkInputs(file, symbol)).
    * No order button, no broker link (AD8). */
   function cite(x) {
-    var l = x && typeof x.page_label === 'string' && /^(p|sec)\.\d{1,4}$/.test(x.page_label) ? x.page_label : '';
+    var l = x && typeof x.page_label === 'string' && /^(?:(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\))$/.test(x.page_label) ? x.page_label : '';
     return '<small class="cite">' + esc([x && x.paper, l, x && x.date].filter(Boolean).join(' ')) + '</small>';
   }
   // A table whose rows stack into labelled blocks on a phone (CSS table.rt): every cell carries its column label.
