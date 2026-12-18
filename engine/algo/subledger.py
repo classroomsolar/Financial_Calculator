@@ -1,0 +1,384 @@
+"""Per-strategy paper sub-ledgers (RN-3: G068 PLAN-5 / O035, G153 Sir S10, G164 / G165 research settings).
+
+Plain words: every BUY strategy of engine/config/algo.json (every status, the research settings included) gets its
+own paper account on a Rs 10 lakh notional (model.json paper_ledger.start_value_inr, as the backtest). The EVENING
+run walks it forward on each new close with exactly the backtest's rules (engine/algo/algo_backtest.simulate):
+  1. paper orders from an earlier close fill at the next session's open: exits first (a SCALE_OUT order sells its
+     fraction, G165), then buys in signal-strength order. A buy is sized so that its stop loses 1% of the account's
+     value at the previous close, capped at 10% of it (algo.json sizing) and by free cash; less than Rs 1,000 free
+     -> SKIPPED_NO_CASH (never leveraged, step 12 F2-3). A buy whose open is at or below its stop, or with no bar,
+     is cancelled. Costs: costs_tax.trade_cost on every fill (engine/config/costs_tax.json; slippage = assumption).
+  2. the close marks every position; the strategy's own exits (stop, trailing stop, target, signal reversal, time
+     exit, scale-out) are checked on the close and become paper orders for the next open (algo.json exit_checks).
+  3. today's entry signals of the strategy (not blocked by regime, pause, no-new-buys or a red flag - the live hard
+     rules) become paper BUY orders, as many as the free position slots (max_positions) allow.
+Idle cash earns the point-in-time 91-day T-bill yield from costs_tax.json (costs_tax.cash_yield_on), as the backtest.
+Pre-tax: tax is not deducted here (the backtest's trade metrics are pre-tax too).
+
+Storage: branch paper-ledger algo/subledgers.json (one JSON side file, written by the evening run only - the morning
+run reads it and never writes it). Each strategy's book keeps a state snapshot (cash, positions, pending orders,
+closed trades) and an append-only event list hash-chained exactly like the model ledger (engine/decision/ledger.py:
+{seq, prev, event, ..., sha = sha256(prev + canonical body)}). A broken chain marks that book BROKEN: shown, never
+advanced again until repaired (fail closed). A re-run on a close already processed changes nothing (idempotent).
+
+Streak alarm (G153, Sir S10): the current losing streak (closed paper trades with net <= 0 after costs, newest
+first) against the backtest's losing-streak figures of the same strategy (algo_stats.json next_open.losing_streak):
+above p95 -> AMBER, above the maximum -> RED. A watch note only: it never changes a strategy's status (Jay decides).
+
+MODEL only: these are paper results of a rule, never Jay's holdings; latest.json carries only the summary (no
+quantity). No order is ever sent (AD8).
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import math
+
+from . import strategies as S
+
+FILE = "algo/subledgers.json"
+SCHEMA = "algo-subledgers-1.0"
+MIN_VALUE_INR = 1000.0          # as algo_backtest.simulate: less than Rs 1,000 free = no position
+EVENTS = ("ORDER", "FILL", "CANCEL")
+BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next "
+         "open after the signal close; algo.json sizing on the notional")
+
+
+# ============================================================================ hash chain (engine/decision/ledger.py)
+def _led():
+    from decision import ledger as led          # engine/ on sys.path in every caller (pipeline, tests, CLI)
+    return led
+
+
+def chain_ok(events: list[dict]) -> str | None:
+    """None when the event list is an unbroken chain, else the reason."""
+    led, prev = _led(), ""
+    for n, rec in enumerate(events, start=1):
+        body = {k: v for k, v in rec.items() if k != "sha"}
+        if rec.get("seq") != n or rec.get("prev") != prev or rec.get("sha") != led._sha(prev, body):
+            return f"event {n}: hash chain broken (edited, deleted or reordered)"
+        prev = rec["sha"]
+    return None
+
+
+def _append(book: dict, ev: dict) -> dict:
+    led = _led()
+    prev = book["events"][-1]["sha"] if book["events"] else ""
+    body = {"seq": len(book["events"]) + 1, "prev": prev, **ev}
+    rec = {**body, "sha": led._sha(prev, body)}
+    book["events"].append(rec)
+    return rec
+
+
+# ============================================================================ books
+def new_doc() -> dict:
+    return {"schema": SCHEMA, "last_asof": None, "written_by": None, "books": {},
+            "note": "Per-strategy PAPER sub-ledgers of the algo engine (engine/algo/subledger.py): model results of "
+                    "each rule on a notional account, never Jay's holdings. Written by the evening run only."}
+
+
+def new_book(sid: str, notional: float, started: str) -> dict:
+    return {"strategy": sid, "status": "OK", "reason": None, "started": started, "last_asof": None,
+            "notional_inr": float(notional), "cash_inr": float(notional), "nav_prev_inr": float(notional),
+            "interest_inr": 0.0, "costs_inr": 0.0, "positions": {}, "pending": [], "closed": [],
+            "skipped_no_cash": 0, "events": []}
+
+
+def load_checked(doc: dict | None) -> dict:
+    """A deep copy of the stored document with every book's chain checked (a broken book -> status BROKEN)."""
+    out = copy.deepcopy(doc) if isinstance(doc, dict) and doc.get("schema") == SCHEMA else new_doc()
+    for sid, b in (out.get("books") or {}).items():
+        why = chain_ok(b.get("events") or [])
+        if why:
+            b["status"], b["reason"] = "BROKEN", f"{why}; this sub-ledger is not advanced until repaired"
+    return out
+
+
+# ============================================================================ helpers
+def _cost(side, value, day, bucket, costs):
+    import costs_tax
+    c = costs_tax.trade_cost(side, value, day, liquidity_bucket=bucket, constants=costs)
+    return c, [f for f in c["flags"] if f.startswith("EXPIRED_RATE:")]
+
+
+def _worth(p: dict, close: float) -> float:
+    return p["entry_value_inr"] * p["left"] * close / p["entry_price"]
+
+
+def _demerger_ex(x, after: str, upto: str) -> str | None:
+    """G125 rule (live.update_open): an unadjusted demerger ex-date in (after, upto] - the adjusted series falls
+    there without a loss, so nothing is decided across it."""
+    for f in (x.entry.get("flags") or []) if x is not None else []:
+        if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1 and after < f.split()[1] <= upto:
+            return f.split()[1]
+    return None
+
+
+def current_losing_streak(closed: list[dict]) -> int:
+    n = 0
+    for t in sorted(closed, key=lambda t: (t["exit_date"], t["symbol"]), reverse=True):
+        if t["net_inr"] > 0:
+            break
+        n += 1
+    return n
+
+
+def streak_level(current: int, p95, mx) -> str | None:
+    """G153: RED above the backtest maximum, AMBER above its p95, else OK; None without backtest figures."""
+    if not isinstance(p95, int):
+        return None
+    if isinstance(mx, int) and current > mx:
+        return "RED"
+    return "AMBER" if current > p95 else "OK"
+
+
+# ============================================================================ one strategy, one session
+def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizing: dict, costs: dict,
+             cash_rate, hits: list[dict] | None) -> None:
+    d = eng.d
+    sid = st["id"]
+    maxpos = int(st.get("max_positions") or 10)
+    risk = float(sizing["risk_per_trade_pct"]) / 100
+    maxw = float(sizing["max_position_weight_pct"]) / 100
+    pos, pend = book["positions"], book["pending"]
+    # 0. idle cash earns the sourced yield in force on the previous session (0 where not sourced)
+    if prev_day and book["cash_inr"] > 0 and cash_rate is not None:
+        y = cash_rate(prev_day) or 0.0
+        if y:
+            g = book["cash_inr"] * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(prev_day)).days / 365.0
+            book["cash_inr"] += g
+            book["interest_inr"] += g
+    # 1. fills at this session's open: exits first, then buys (in the order recorded = signal strength)
+    keep = []
+    for o in [q for q in pend if q["side"] == "SELL"] + [q for q in pend if q["side"] == "BUY"]:
+        if o["signal_date"] >= day:
+            keep.append(o)
+            continue
+        x = d.series.get(o["symbol"])
+        i = x.pos.get(day) if x is not None else None
+        px = x.o[i] if i is not None else None
+        if o["side"] == "SELL":
+            p = pos.get(o["symbol"])
+            if p is None:                             # nothing left to sell (already closed): drop the order
+                continue
+            if not px:
+                o["waited"] = int(o.get("waited") or 0) + 1
+                keep.append(o)
+                continue
+            frac = float(o.get("fraction") or 1.0)
+            value = _worth(p, px) * frac
+            c, fl = _cost("sell", value, day, o["bucket"], costs)
+            book["cash_inr"] += value - c["total_inr"]
+            book["costs_inr"] += c["total_inr"]
+            gain = value - c["total_inr"] - p["basis_inr"] * frac
+            p["legs_net_inr"] += gain
+            p["legs_r"] += p["left"] * frac * (px - p["entry_price"]) / (p["entry_price"] - p["stop0"])
+            ev = {"event": "FILL", "strategy": sid, "order_id": o["order_id"], "side": "SELL", "symbol": o["symbol"],
+                  "date": day, "adj_open": round(px, 4), "fraction": frac, "value_inr": round(value, 2),
+                  "cost_inr": round(c["total_inr"], 2), "leg_net_inr": round(gain, 2)}
+            if fl:
+                ev["cost_status"], ev["cost_flags"] = "OUT_OF_DATE", fl
+            if frac < 1.0:
+                p["basis_inr"] *= 1 - frac
+                p["left"] *= 1 - frac
+                p["scaled"] = True
+                ev["scale_out"] = True
+            else:
+                del pos[o["symbol"]]
+                t = {"symbol": o["symbol"], "entry_date": p["entry_date"], "exit_date": day, "exit_reason": o["reason"],
+                     "net_inr": round(p["legs_net_inr"], 2), "net_return_pct": round(100 * p["legs_net_inr"] / p["basis0_inr"], 4),
+                     "r_multiple": round(p["legs_r"], 4), "scaled_out": bool(p.get("scaled"))}
+                book["closed"].append(t)
+                ev["trade_net_inr"], ev["trade_r_multiple"] = t["net_inr"], t["r_multiple"]
+            _append(book, ev)
+            continue
+        # BUY
+        if o["symbol"] in pos:
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "ALREADY_HELD"})
+            continue
+        if len(pos) >= maxpos:
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "MAX_POSITIONS"})
+            continue
+        if not px:
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "NO_BAR"})
+            continue
+        if px <= o["stop"]:
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "AT_OR_BELOW_STOP", "adj_open": round(px, 4)})
+            continue
+        nav = book["nav_prev_inr"]
+        value = min(nav * risk / (px - o["stop"]) * px, nav * maxw)
+        c, fl = _cost("buy", value, day, o["bucket"], costs) if value > 0 else ({"total_inr": 0.0}, [])
+        if value + c["total_inr"] > book["cash_inr"]:
+            value = book["cash_inr"] - c["total_inr"]
+            if value > 0:
+                c, fl = _cost("buy", value, day, o["bucket"], costs)
+        if value <= MIN_VALUE_INR:                    # never leveraged (P2, step 12 F2-3)
+            book["skipped_no_cash"] += 1
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "SKIPPED_NO_CASH",
+                           "cash_inr": round(book["cash_inr"], 2)})
+            continue
+        book["cash_inr"] -= value + c["total_inr"]
+        book["costs_inr"] += c["total_inr"]
+        pos[o["symbol"]] = {"entry_date": day, "entry_price": px, "entry_value_inr": value, "left": 1.0,
+                            "basis_inr": value + c["total_inr"], "basis0_inr": value + c["total_inr"],
+                            "stop": o["stop"], "stop0": o["stop"], "target": o.get("target"), "high_close": None,
+                            "sessions": 0, "last_close": px, "scaled": False, "legs_net_inr": 0.0, "legs_r": 0.0,
+                            "signal_date": o["signal_date"]}
+        ev = {"event": "FILL", "strategy": sid, "order_id": o["order_id"], "side": "BUY", "symbol": o["symbol"],
+              "date": day, "adj_open": round(px, 4), "value_inr": round(value, 2), "cost_inr": round(c["total_inr"], 2),
+              "stop": round(o["stop"], 4)}
+        if fl:
+            ev["cost_status"], ev["cost_flags"] = "OUT_OF_DATE", fl
+        _append(book, ev)
+    book["pending"] = pend = keep
+    # 2. marks at the close, then the exit rules on the close (orders for the next open)
+    selling = {o["symbol"] for o in pend if o["side"] == "SELL"}
+    for sym in sorted(pos):
+        p = pos[sym]
+        x = d.series.get(sym)
+        i = x.pos.get(day) if x is not None else None
+        if i is None:
+            continue
+        ex = _demerger_ex(x, prev_day or p["entry_date"], day)
+        if ex and sym not in selling:
+            # G125 / G156 rule: valued at the last close before the ex-date, closed there (estimated), never a loss
+            # read off the unadjusted fall
+            value = _worth(p, p["last_close"])
+            book["cash_inr"] += value
+            gain = value - p["basis_inr"]
+            p["legs_net_inr"] += gain
+            del pos[sym]
+            t = {"symbol": sym, "entry_date": p["entry_date"], "exit_date": day, "exit_reason": "DEMERGER_UNADJUSTED",
+                 "net_inr": round(p["legs_net_inr"], 2), "net_return_pct": round(100 * p["legs_net_inr"] / p["basis0_inr"], 4),
+                 "r_multiple": None, "scaled_out": bool(p.get("scaled")), "value_status": f"ESTIMATED_DEMERGER {ex}"}
+            book["closed"].append(t)
+            _append(book, {"event": "FILL", "strategy": sid, "order_id": f"{sid}:SELL:{sym}:{day}", "side": "SELL",
+                           "symbol": sym, "date": day, "value_inr": round(value, 2), "cost_inr": 0.0,
+                           "value_status": f"ESTIMATED_DEMERGER {ex}", "trade_net_inr": t["net_inr"],
+                           "note": "unadjusted demerger ex-date: closed at the last close before it, no cost assumed"})
+            continue
+        p["last_close"] = x.c[i]
+        p["high_close"] = x.c[i] if p["high_close"] is None else max(p["high_close"], x.c[i])
+        p["sessions"] += 1
+        if sym in selling:
+            continue
+        chk = {"stop": p["stop"], "stop0": p["stop0"], "target": p.get("target"), "high_close": p["high_close"],
+               "sessions": p["sessions"], "entry_price": p["entry_price"], "scaled": p["scaled"]}
+        res = S.exit_check(st, x, eng.ind(sym), i, eng.context(day), chk)
+        p["stop"] = chk["stop"]                       # a raised stop after a partial sale never moves down
+        p["effective_stop"] = chk.get("effective_stop")
+        if res:
+            frac = float((st.get("scale_out") or {}).get("fraction", 0.5)) if res[0] == "SCALE_OUT" else 1.0
+            o = {"order_id": f"{sid}:SELL:{sym}:{day}", "side": "SELL", "symbol": sym, "signal_date": day,
+                 "reason": res[0], "fraction": frac, "bucket": d.liquidity_bucket(sym, day)}
+            pend.append(o)
+            _append(book, {"event": "ORDER", "strategy": sid, "order_id": o["order_id"], "side": "SELL", "symbol": sym,
+                           "signal_date": day, "rule": res[0], "reason": res[1], "fraction": frac})
+    # 3. today's entry signals -> paper BUY orders for the next open (free slots only, as the backtest)
+    if hits:
+        slots = maxpos - len(pos) - sum(1 for o in pend if o["side"] == "BUY") \
+            + sum(1 for o in pend if o["side"] == "SELL" and float(o.get("fraction") or 1.0) >= 1.0)
+        held = set(pos) | {o["symbol"] for o in pend}
+        for h in hits:
+            if slots <= 0:
+                break
+            if h["symbol"] in held:
+                continue
+            o = {"order_id": f"{sid}:BUY:{h['symbol']}:{day}", "side": "BUY", "symbol": h["symbol"], "signal_date": day,
+                 "stop": h["stop"], "target": h.get("target"), "bucket": d.liquidity_bucket(h["symbol"], day)}
+            pend.append(o)
+            held.add(h["symbol"])
+            slots -= 1
+            _append(book, {"event": "ORDER", "strategy": sid, "order_id": o["order_id"], "side": "BUY",
+                           "symbol": h["symbol"], "signal_date": day, "stop": round(h["stop"], 4),
+                           "target": None if h.get("target") is None else round(h["target"], 4),
+                           "reasons": [str(r) for r in h.get("reasons") or []][:3]})
+    # 4. the account's value at this close (the next session's sizing base)
+    book["nav_prev_inr"] = book["cash_inr"] + sum(_worth(p, p["last_close"]) for p in pos.values())
+
+
+# ============================================================================ the evening step
+def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: dict, notional: float,
+            cash_rate=None, mode: str = "evening") -> dict:
+    """Walk every BUY strategy's book forward through each store session after its last close up to `asof`.
+    hits: {strategy id: [entry signals at the close of asof, not blocked by the live hard rules, strongest first,
+    each {symbol, stop, target, reasons}]}. A book already at `asof` is not touched (idempotent); a BROKEN book is
+    never advanced. Only the evening run calls this (live.build); returns a new document."""
+    out = load_checked(doc)
+    cal = eng.d.calendar
+    for st in cfg["strategies"]:
+        if st["side"] != "BUY":
+            continue
+        sid = st["id"]
+        b = out["books"].get(sid)
+        if b is None:
+            b = out["books"][sid] = new_book(sid, notional, asof)
+        if b["status"] != "OK" or (b["last_asof"] and b["last_asof"] >= asof):
+            continue
+        days = [x for x in cal if (b["last_asof"] or "") < x <= asof] if b["last_asof"] else \
+            ([asof] if asof in eng.d.cal_pos else [])
+        prev = b["last_asof"]
+        for day in days:
+            _session(b, st, eng, day, prev, sizing=cfg["sizing"], costs=costs, cash_rate=cash_rate,
+                     hits=(hits.get(sid) or []) if day == asof else None)
+            prev = day
+        if days:
+            b["last_asof"] = days[-1]
+    out["last_asof"] = asof
+    out["written_by"] = mode
+    return out
+
+
+# ============================================================================ latest.json view (no quantity)
+def view(doc: dict | None, cfg: dict, stats: dict | None) -> tuple[list[dict], list[dict]]:
+    """-> (algo.subledgers rows, algo.streak_alarms rows) for latest.json. Rupee summaries only."""
+    doc = load_checked(doc)
+    srec = (stats or {}).get("strategies") or {}
+    rows, alarms = [], []
+    for st in cfg["strategies"]:
+        if st["side"] != "BUY":
+            continue
+        sid = st["id"]
+        b = (doc.get("books") or {}).get(sid)
+        ls = ((srec.get(sid) or {}).get("next_open") or {}).get("losing_streak") or {}
+        p95, mx = ls.get("p95_losing_streak"), ls.get("max_losing_streak")
+        if b is None:
+            rows.append({"strategy": sid, "status": "NOT_STARTED", "research": bool(st.get("research")),
+                         "reason": "no paper sub-ledger yet: the first evening run after RN-3 starts it",
+                         "backtest_p95_losing_streak": p95, "backtest_max_losing_streak": mx, "streak_level": None,
+                         "basis": BASIS})
+            continue
+        open_value = sum(_worth(p, p["last_close"]) for p in b["positions"].values())
+        value = b["cash_inr"] + open_value
+        closed = b["closed"]
+        cur = current_losing_streak(closed)
+        lvl = streak_level(cur, p95, mx) if b["status"] == "OK" else None
+        last = b["events"][-1]["sha"] if b["events"] else ""
+        rows.append({"strategy": sid, "status": b["status"], "research": bool(st.get("research")),
+                     "reason": b.get("reason"), "started": b["started"], "last_asof": b["last_asof"],
+                     "notional_inr": round(b["notional_inr"], 2), "value_inr": round(value, 2),
+                     "cash_inr": round(b["cash_inr"], 2), "open_value_inr": round(open_value, 2),
+                     "return_pct": round(100 * (value / b["notional_inr"] - 1), 4),
+                     "open_positions": len(b["positions"]), "pending_orders": len(b["pending"]),
+                     "closed_trades": len(closed), "wins": sum(1 for t in closed if t["net_inr"] > 0),
+                     "losses": sum(1 for t in closed if t["net_inr"] <= 0),
+                     "closed_net_inr": round(sum(t["net_inr"] for t in closed), 2),
+                     "costs_inr": round(b["costs_inr"], 2), "cash_interest_inr": round(b["interest_inr"], 2),
+                     "skipped_no_cash": b["skipped_no_cash"],
+                     "current_losing_streak": cur, "backtest_p95_losing_streak": p95, "backtest_max_losing_streak": mx,
+                     "streak_level": lvl, "events": len(b["events"]),
+                     "head_sha": _led().grouped(last) or None, "basis": BASIS})
+        if lvl in ("AMBER", "RED"):
+            alarms.append({"code": "STRATEGY_STREAK", "level": lvl, "strategy": sid, "current_losing_streak": cur,
+                           "backtest_p95_losing_streak": p95, "backtest_max_losing_streak": mx,
+                           "text": (f"{st['name']}: {cur} losing paper trades in a row, "
+                                    + (f"above the backtest's longest streak of {mx}" if lvl == "RED" else
+                                       f"above the backtest's normal (p95) streak of {p95}")
+                                    + " - watch it; the strategy's status is unchanged (Jay decides)."),
+                           "effect": "watch only: never changes the strategy's status"})
+    return rows, alarms

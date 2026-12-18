@@ -1,0 +1,315 @@
+"""RN-3 (G068, G153, G164, G165): per-strategy paper sub-ledgers (engine/algo/subledger.py). SYNTHETIC data only.
+
+Covers: a stop books exactly one exit fill at the next open with costs_tax.trade_cost; an entry without free cash is
+SKIPPED_NO_CASH (never leveraged) and max_positions caps the orders; a re-run on the same close changes nothing; the
+morning run never writes the file; a partial (scale-out) fill is booked once; the Turtle book is net of costs; a broken
+hash chain stops that book (fail closed); the streak alarm (AMBER above p95, RED above the max) never changes a status;
+the validator's RN-3 checks; the pipeline writes the file in a persisted evening run.
+"""
+import copy
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import backtest_fixtures as bf  # noqa: E402
+import costs_tax  # noqa: E402
+import validate_latest_json as v  # noqa: E402
+from algo import algo_backtest as ab  # noqa: E402
+from algo import live  # noqa: E402
+from algo import strategies as S  # noqa: E402
+from algo import subledger as SL  # noqa: E402
+from algo.data import AlgoData  # noqa: E402
+from algo.signals import SignalEngine  # noqa: E402
+
+import decision_helpers as H  # noqa: E402
+
+CFG = ab.load_cfg()
+MODEL = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+BCFG = json.loads((ENGINE / "config" / "backtest.json").read_text(encoding="utf-8"))
+COSTS = costs_tax.load_constants()
+NOTIONAL = float(MODEL["paper_ledger"]["start_value_inr"])
+
+
+@pytest.fixture(scope="module")
+def fx(tmp_path_factory):
+    root = tmp_path_factory.mktemp("subledger_store")
+    info = bf.write_store(root / "a", n_syms=24, n_sessions=420, seed=11)
+    syms = info["symbols"]
+    sectors = {s: bf.SECTORS[i % len(bf.SECTORS)] for i, s in enumerate(syms)}
+    d = AlgoData.from_store(root / "a", sectors=sectors, fixed_universe=syms, model=MODEL, bcfg=BCFG)
+    return {"store": root / "a", "syms": syms, "sectors": sectors, "data": d}
+
+
+def strat(sid):
+    return next(s for s in CFG["strategies"] if s["id"] == sid)
+
+
+def one(cfg_strat):
+    """A config with one BUY strategy (the book under test) and the shared sizing."""
+    return {**CFG, "strategies": [cfg_strat]}
+
+
+def adv(doc, fx, cfg, asof, hits=None):
+    eng = SignalEngine(fx["data"], cfg)
+    return SL.advance(doc, eng=eng, cfg=cfg, asof=asof, hits=hits or {}, costs=COSTS, notional=NOTIONAL)
+
+
+def events(doc, sid, kind=None):
+    return [e for e in doc["books"][sid]["events"] if kind is None or e["event"] == kind]
+
+
+def _stop_day(fx):
+    """A (symbol, k) where the session after k closes below 99.9% of its own open (the stop will be hit)."""
+    d = fx["data"]
+    cal = d.calendar
+    for k in range(300, len(cal) - 3):
+        for sym in fx["syms"]:
+            x = d.series[sym]
+            i = x.pos.get(cal[k + 1])
+            if i is not None and x.pos.get(cal[k + 2]) is not None and x.c[i] < 0.998 * x.o[i]:
+                return sym, k
+    raise AssertionError("no SYNTHETIC stop day")
+
+
+def test_stop_books_exactly_one_exit_fill_at_next_open_with_costs(fx):
+    d, cal = fx["data"], fx["data"].calendar
+    sym, k = _stop_day(fx)
+    x = d.series[sym]
+    st = strat("ma_cross_20_50")
+    cfg = one(st)
+    stop = 0.999 * x.o[x.pos[cal[k + 1]]]
+    doc = adv(None, fx, cfg, cal[k], {st["id"]: [{"symbol": sym, "stop": stop, "target": None, "reasons": ["t"]}]})
+    assert [e["event"] for e in events(doc, st["id"])] == ["ORDER"]
+    doc = adv(doc, fx, cfg, cal[k + 2])
+    fills = events(doc, st["id"], "FILL")
+    assert [f["side"] for f in fills] == ["BUY", "SELL"]
+    sell = fills[1]
+    i2 = x.pos[cal[k + 2]]
+    assert sell["date"] == cal[k + 2] and sell["adj_open"] == round(x.o[i2], 4)          # the next open
+    buy_value = fills[0]["value_inr"]
+    want = costs_tax.trade_cost("sell", sell["value_inr"], cal[k + 2],
+                                liquidity_bucket=d.liquidity_bucket(sym, cal[k + 1]), constants=COSTS)["total_inr"]
+    assert sell["cost_inr"] == round(want, 2) and buy_value > 0
+    sells = [e for e in events(doc, st["id"], "ORDER") if e["side"] == "SELL"]
+    assert len(sells) == 1 and sells[0]["rule"] == "STOPPED"
+    book = doc["books"][st["id"]]
+    assert book["positions"] == {} and len(book["closed"]) == 1 and book["closed"][0]["exit_reason"] == "STOPPED"
+    assert SL.chain_ok(book["events"]) is None
+
+
+def _tight_hits(fx, k, n):
+    d, cal = fx["data"], fx["data"].calendar
+    out = []
+    for sym in fx["syms"]:
+        x = d.series[sym]
+        i = x.pos.get(cal[k + 1])
+        if i is not None and x.pos.get(cal[k]) is not None:
+            out.append({"symbol": sym, "stop": 0.995 * x.o[i], "target": None, "reasons": ["t"]})
+        if len(out) == n:
+            return out
+    raise AssertionError("not enough symbols")
+
+
+def test_twelve_signals_on_ten_lakh_stop_at_cash_and_max_positions(fx):
+    cal = fx["data"].calendar
+    k = 320
+    # max_positions 10 (the config): only 10 of 12 signals become orders (free slots, as the backtest)
+    st = strat("ma_cross_20_50")
+    doc = adv(None, fx, one(st), cal[k], {st["id"]: _tight_hits(fx, k, 12)})
+    assert len(events(doc, st["id"], "ORDER")) == 10
+    # 12 slots: risk 0.5% of price -> each buy capped at 10% of Rs 10 lakh; the cash runs out -> SKIPPED_NO_CASH
+    st12 = {**st, "max_positions": 12}
+    doc = adv(None, fx, one(st12), cal[k], {st["id"]: _tight_hits(fx, k, 12)})
+    doc = adv(doc, fx, one(st12), cal[k + 1])
+    book = doc["books"][st["id"]]
+    fills = events(doc, st["id"], "FILL")
+    skipped = [e for e in events(doc, st["id"], "CANCEL") if e["reason"] == "SKIPPED_NO_CASH"]
+    assert len(fills) + len(skipped) == 12 and len(skipped) >= 1 and book["skipped_no_cash"] == len(skipped)
+    assert all(f["value_inr"] <= 0.10 * NOTIONAL + 0.01 for f in fills)
+    assert book["cash_inr"] >= 0                                                         # never leveraged
+    assert sum(f["value_inr"] + f["cost_inr"] for f in fills) <= NOTIONAL + 0.01
+
+
+def test_rerun_is_idempotent(fx):
+    cal = fx["data"].calendar
+    st = strat("ma_cross_20_50")
+    doc = adv(None, fx, one(st), cal[330], {st["id"]: _tight_hits(fx, 330, 3)})
+    doc = adv(doc, fx, one(st), cal[335])
+    again = adv(doc, fx, one(st), cal[335], {st["id"]: _tight_hits(fx, 335, 3)})
+    assert again["books"] == doc["books"]                   # same close: nothing changes, no new orders
+    older = adv(doc, fx, one(st), cal[333])
+    assert older["books"] == doc["books"]                   # an older close never rewinds a book
+
+
+def test_partial_fill_booked_once(fx):
+    d, cal = fx["data"], fx["data"].calendar
+    st = strat("donchian_55_half_1r")
+    eng = SignalEngine(d, one(st))
+    for k in range(300, 380):
+        found = None
+        for sym in fx["syms"]:
+            x = d.series[sym]
+            i = x.pos.get(cal[k])
+            if i is None or x.pos.get(cal[k + 1]) is None:
+                continue
+            entry = x.c[i] / 1.05
+            chk = {"stop": entry * 0.97, "stop0": entry * 0.97, "target": None, "high_close": x.c[i], "sessions": 1,
+                   "entry_price": entry}
+            if (S.exit_check(st, x, eng.ind(sym), i, eng.context(cal[k]), dict(chk)) or ("",))[0] == "SCALE_OUT":
+                found = (sym, i, entry)
+                break
+        if found:
+            break
+    assert found, "no SYNTHETIC scale-out day"
+    sym, i, entry = found
+    doc = SL.new_doc()
+    b = doc["books"][st["id"]] = SL.new_book(st["id"], NOTIONAL, cal[k - 1])
+    b["last_asof"] = cal[k - 1]
+    b["cash_inr"] = NOTIONAL - 100_000
+    b["positions"][sym] = {"entry_date": cal[k - 1], "entry_price": entry, "entry_value_inr": 100_000.0, "left": 1.0,
+                           "basis_inr": 100_100.0, "basis0_inr": 100_100.0, "stop": entry * 0.97, "stop0": entry * 0.97,
+                           "target": None, "high_close": None, "sessions": 0, "last_close": entry, "scaled": False,
+                           "legs_net_inr": 0.0, "legs_r": 0.0, "signal_date": cal[k - 2]}
+    doc = SL.advance(doc, eng=eng, cfg=one(st), asof=cal[k + 20], hits={}, costs=COSTS, notional=NOTIONAL)
+    partial = [e for e in events(doc, st["id"], "FILL") if e.get("scale_out")]
+    assert len(partial) == 1 and partial[0]["fraction"] == 0.5 and partial[0]["date"] == cal[k + 1]
+    assert partial[0]["cost_inr"] > 0                       # the partial leg pays its own costs
+    orders = [e for e in events(doc, st["id"], "ORDER") if e.get("rule") == "SCALE_OUT"]
+    assert len(orders) == 1
+
+
+def test_turtle_subledger_net_of_costs(fx):
+    cal = fx["data"].calendar
+    st = strat("turtle_50_20")
+    hits = _tight_hits(fx, 340, 1)
+    doc = adv(None, fx, one(st), cal[340], {st["id"]: hits})
+    doc = adv(doc, fx, one(st), cal[341])
+    b = doc["books"][st["id"]]
+    f = events(doc, st["id"], "FILL")[0]
+    want = costs_tax.trade_cost("buy", f["value_inr"], cal[341],
+                                liquidity_bucket=fx["data"].liquidity_bucket(hits[0]["symbol"], cal[340]),
+                                constants=COSTS)["total_inr"]
+    assert f["cost_inr"] == round(want, 2) and b["costs_inr"] == pytest.approx(want)
+    pos = b["positions"][hits[0]["symbol"]]
+    assert pos["basis_inr"] == pytest.approx(f["value_inr"] + want, abs=0.01)   # the cost is in the basis
+    rows, _ = SL.view(doc, one(st), None)
+    assert rows[0]["costs_inr"] == round(want, 2) and rows[0]["research"] is True
+
+
+def test_broken_chain_is_shown_and_never_advanced(fx):
+    cal = fx["data"].calendar
+    st = strat("ma_cross_20_50")
+    doc = adv(None, fx, one(st), cal[330], {st["id"]: _tight_hits(fx, 330, 2)})
+    bad = copy.deepcopy(doc)
+    bad["books"][st["id"]]["events"][0]["symbol"] = "EDITED"
+    out = adv(bad, fx, one(st), cal[336])
+    b = out["books"][st["id"]]
+    assert b["status"] == "BROKEN" and "hash chain broken" in b["reason"] and b["last_asof"] == cal[330]
+    rows, alarms = SL.view(out, one(st), None)
+    assert rows[0]["status"] == "BROKEN" and rows[0]["streak_level"] is None and alarms == []
+
+
+def _book_with_losses(n_loss, sid="ma_cross_20_50"):
+    doc = SL.new_doc()
+    b = doc["books"][sid] = SL.new_book(sid, NOTIONAL, "2026-01-01")
+    b["last_asof"] = "2026-03-01"
+    b["closed"] = [{"symbol": "W", "entry_date": "2026-01-02", "exit_date": "2026-01-05", "exit_reason": "EXITED",
+                    "net_inr": 500.0, "net_return_pct": 1.0, "r_multiple": 1.0, "scaled_out": False}]
+    b["closed"] += [{"symbol": f"L{j}", "entry_date": "2026-01-06", "exit_date": f"2026-02-{j + 1:02d}",
+                     "exit_reason": "STOPPED", "net_inr": -100.0, "net_return_pct": -1.0, "r_multiple": -1.0,
+                     "scaled_out": False} for j in range(n_loss)]
+    return doc
+
+
+def _stats(p95, mx):
+    return {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+            "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "vwap": {},
+                                     "next_open": {"losing_streak": {"p95_losing_streak": p95,
+                                                                     "max_losing_streak": mx}}}
+                           for s in CFG["strategies"]}}
+
+
+def test_streak_alarm_above_p95_only():
+    cfg = one(strat("ma_cross_20_50"))
+    for n, want in ((3, "OK"), (4, "AMBER"), (5, "AMBER"), (6, "RED")):
+        rows, alarms = SL.view(_book_with_losses(n), cfg, _stats(3, 5))
+        assert rows[0]["current_losing_streak"] == n and rows[0]["streak_level"] == want, n
+        assert [a["level"] for a in alarms] == ([] if want == "OK" else [want])
+        if alarms:
+            assert alarms[0]["code"] == "STRATEGY_STREAK" and "status is unchanged" in alarms[0]["text"]
+    rows, alarms = SL.view(_book_with_losses(9), cfg, None)      # no backtest figures: no level, no alarm
+    assert rows[0]["streak_level"] is None and alarms == []
+    assert SL.current_losing_streak([]) == 0 and SL.streak_level(2, None, None) is None
+
+
+def test_alarm_never_changes_status(fx):
+    d = fx["data"]
+    asof = d.calendar[-1]
+    sec, side, _ = live.build(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL,
+                              bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={},
+                              open_doc=None, mode="morning", persist=True, label="SYNTHETIC_TEST_ONLY",
+                              stats=_stats(3, 5), subledger_doc=_book_with_losses(6))
+    row = next(r for r in sec["strategies"] if r["id"] == "ma_cross_20_50")
+    assert row["status"] == "ACTIVE"                                         # RED streak, status unchanged
+    assert [(a["strategy"], a["level"]) for a in sec["streak_alarms"]] == [("ma_cross_20_50", "RED")]
+    assert side == {}                                                         # the morning run never writes
+    doc = {"schema_version": "2.1", "data_asof": asof, "regime": {"state": "RISK_ON"}, "algo": sec,
+           "freshness": {"no_new_buys": False}, "paused": False, "red_flags": []}
+    assert v._check_algo(doc, set(), False, False, "RISK_ON") == []
+    bad = copy.deepcopy(doc)
+    bad["algo"]["streak_alarms"] = []
+    assert any("without its STRATEGY_STREAK alarm" in e for e in v._check_algo(bad, set(), False, False, "RISK_ON"))
+    bad2 = copy.deepcopy(doc)
+    r2 = next(r for r in bad2["algo"]["subledgers"] if r["strategy"] == "ma_cross_20_50")
+    r2["value_inr"] += 5
+    assert any("value_inr" in e for e in v._check_algo(bad2, set(), False, False, "RISK_ON"))
+    txt = json.dumps(sec["subledgers"])
+    assert '"quantity"' not in txt and '"qty"' not in txt and '"units"' not in txt
+
+
+def test_morning_run_never_writes_and_evening_persist_does(fx):
+    d = fx["data"]
+    asof = d.calendar[-1]
+    kw = dict(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,
+              regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={}, open_doc=None,
+              label="SYNTHETIC_TEST_ONLY", stats=_stats(3, 5))
+    _, side_m, _ = live.build(mode="morning", persist=True, **kw)
+    assert live.SUBLEDGER_FILE not in side_m
+    sec_e, side_e, _ = live.build(mode="evening", persist=True, **kw)
+    doc = side_e[live.SUBLEDGER_FILE]
+    assert doc["written_by"] == "evening" and doc["last_asof"] == asof
+    buy_ids = {s["id"] for s in CFG["strategies"] if s["side"] == "BUY"}
+    assert set(doc["books"]) == buy_ids and {r["strategy"] for r in sec_e["subledgers"]} == buy_ids
+    _, side_np, _ = live.build(mode="evening", persist=False, **kw)
+    assert live.SUBLEDGER_FILE not in side_np                                 # shown, not written
+    sec_m, _, _ = live.build(mode="morning", persist=False, subledger_doc=doc, **kw)
+    assert [r["events"] for r in sec_m["subledgers"]] == [r["events"] for r in sec_e["subledgers"]]
+
+
+def test_subledger_error_never_stops_the_algo_section(fx, monkeypatch):
+    d = fx["data"]
+    monkeypatch.setattr(SL, "advance", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    sec, side, pst = live.build(data=d, asof=d.calendar[-1], eligible=set(fx["syms"]), sectors=fx["sectors"],
+                                model=MODEL, bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False,
+                                red_flags={}, open_doc=None, mode="evening", persist=True, label="SYNTHETIC_TEST_ONLY",
+                                stats=_stats(3, 5))
+    assert sec["status"] == "OK" and sec["subledgers"] == [] and sec["subledgers_status"]["status"] == "failed"
+    assert live.SUBLEDGER_FILE not in side
+
+
+def test_pipeline_evening_persist_writes_the_subledger_file(tmp_path):
+    e = H.env(tmp_path)
+    res = H.run(e, mode="evening", persist=True)
+    doc = res["doc"]
+    assert v.validate(doc, require_version="2.1") == []
+    assert doc["algo"]["status"] == "OK" and doc["algo"]["subledgers_status"]["status"] == "ok"
+    assert live.SUBLEDGER_FILE in res["side_files"] and doc["algo"]["subledgers"]
+    res2 = H.run(e, mode="morning", persist=True)
+    assert live.SUBLEDGER_FILE not in res2["side_files"]

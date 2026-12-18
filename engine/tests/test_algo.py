@@ -493,14 +493,17 @@ def test_algo_engine_error_never_stops_the_run(tmp_path, monkeypatch):
 def test_committed_algo_stats_file_is_labelled_and_complete():
     p = ENGINE / "config" / "algo_stats.json"
     s = json.loads(p.read_text(encoding="utf-8"))
-    assert set(s["strategies"]) == {x["id"] for x in CFG["strategies"]}
+    # RN-3: research settings (algo.json "research": true) may be missing until the weekly algo-stats job runs
+    # (shown NO_STATS, Information only); every other strategy must be in the file
+    research = {x["id"] for x in CFG["strategies"] if x.get("research")}
+    assert {x["id"] for x in CFG["strategies"]} - research <= set(s["strategies"]) <= {x["id"] for x in CFG["strategies"]}
     assert s["run_date"] and s["engine_sha"] and s["data_window"]["from"] and s["data_window"]["to"]
     labels = " ".join(s["labels"])
     assert "SURVIVORSHIP_BIASED" in labels or s["data_window"]["past_members_loaded"] > 0
     assert "BENCHMARK" in labels
     for sid, r in s["strategies"].items():
         assert r["status"] in ("ACTIVE", "INFORMATION_ONLY")
-        assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"])[0], sid
+        assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"], research=sid in research)[0], sid
         assert set(("next_open", "vwap")) <= set(r)
 
 
@@ -599,8 +602,11 @@ def test_stats_carry_r1_evidence(fx, tmp_path):
     assert ev_["bar"]["t_min"] == 3.0 and ev_["bar"]["dsr_min"] == 0.95 and ev_["bar"]["placebo_pct_min"] == 95.0
     mt = ev_["trials"]["model"]
     assert mt["status"] == "OK" and mt["source"] == "website/data/performance_evidence.json"
-    assert ev_["trials"]["algo_runs_in_this_file"] == len(CFG["strategies"]) * 2
-    assert ev_["trials"]["n_trials"] == mt["n_trials"] - mt["algo_rows"] + len(CFG["strategies"]) * 2
+    # RN-3: + one 'half at 1R' comparison run per BUY strategy without its own scale_out block (G165)
+    n_cmp = sum(1 for x in CFG["strategies"] if x["side"] == "BUY" and not x.get("scale_out"))
+    assert ev_["trials"]["scale_out_compare_runs"] == n_cmp
+    assert ev_["trials"]["algo_runs_in_this_file"] == len(CFG["strategies"]) * 2 + n_cmp
+    assert ev_["trials"]["n_trials"] == mt["n_trials"] - mt["algo_rows"] + len(CFG["strategies"]) * 2 + n_cmp
     assert ev_["placebos"]["n"] == 5 and ev_["placebos"]["reused_from_cache"] is False
     computed = 0
     for sid, rec in a["strategies"].items():
@@ -609,7 +615,8 @@ def test_stats_carry_r1_evidence(fx, tmp_path):
             assert k in e, (sid, k)
         assert e["label"] in R1_LABELS and e["effect"].startswith("information only")
         assert e["n_trials"] == ev_["trials"]["n_trials"]
-        assert rec["status"] == ab.activation(rec["next_open"], a["activation"], rec["side"])[0], sid
+        assert rec["status"] == ab.activation(rec["next_open"], a["activation"], rec["side"],
+                                             research=rec["research"])[0], sid
         if rec["side"] == "BUY":
             for var in ("next_open", "vwap"):
                 m = rec[var]["monthly_return_post_tax"]
@@ -681,3 +688,218 @@ def test_r1_evidence_that_cannot_be_computed_is_shown_not_a_crash(monkeypatch):
     few = ab.strategy_evidence(xs[:3], None, n_trials=40, var_trial_sr=0.01, placebo_values=None, n50_curve=[],
                                basis="SYNTHETIC")
     assert few["status"] == "NOT_COMPUTED" and few["t_stat"] is None
+
+
+# ============================================================================ RN-3: G164 Turtle 50/20, G165 scale-out,
+# ============================================================================ G153 losing streaks, research rows, G220
+def _turtle_series():
+    """SYNTHETIC: 60 flat bars (high 101, low 99), a breakout close 105 (bar 60), 25 bars at 110 (high 111, low 109),
+    a close 108 below the prior 20-day low 109 (bar 86), then a climb to 115 (bar 90, a new 50-day high)."""
+    closes = [100.0] * 60 + [105.0] + [110.0] * 25 + [108.0] + [109.0, 110.0, 111.0] + [115.0]
+    highs = [c + 1 for c in closes]
+    lows = [c - 1 for c in closes]
+    return mk_series(closes, highs=highs, lows=lows, opens=closes), closes
+
+
+def test_turtle_50_20_entry_and_exit_known_answer():
+    x, closes = _turtle_series()
+    ind = S.build_indicators(x)
+    t = strat("turtle_50_20")
+    assert t["research"] is True and t["params"] == {"entry_lookback": 50, "volume_filter": False, "exit_lookback": 20}
+    hits = [i for i in range(len(closes)) if S.entry_signal(t, x, ind, i, {})]
+    assert hits[0] == 60                                   # close 105 > prior 50-day high 101, flat volume allowed
+    sig = S.entry_signal(t, x, ind, 60, {})
+    assert sig["stop"] == 99.0                             # Sir's exact rule: sizing on the prior 20-day low
+    assert S.entry_signal(strat("donchian_55"), x, ind, 60, {}) is None     # volume filter: flat volume -> no signal
+    # the hard-stop setting sizes on the HIGHER of the 20-day low and close - 2 x ATR(14)
+    sig_b = S.entry_signal(strat("turtle_50_20_stop"), x, ind, 60, {})
+    assert sig_b["stop"] == pytest.approx(max(99.0, 105.0 - 2 * ind["atr14"][60]))
+    # exit: close 108 below the prior 20-day low 109 -> the whole position (EXITED), never a partial
+    pos = {"stop": 99.0, "target": None, "high_close": 110.0, "sessions": 26, "entry_price": 106.0}
+    assert S.exit_check(t, x, ind, 85, {}, dict(pos)) is None
+    res = S.exit_check(t, x, ind, 86, {}, dict(pos))
+    assert res[0] == "EXITED" and "20-day Donchian low 109.00" in res[1]
+
+
+def test_turtle_reentry_on_next_50_day_high():
+    x, closes = _turtle_series()
+    ind = S.build_indicators(x)
+    t = strat("turtle_50_20")
+    assert S.entry_signal(t, x, ind, 90, {}) is not None   # 115 > prior 50-day high 111: a new signal, no cool-down
+    assert S.entry_signal(t, x, ind, 89, {}) is None       # 111 is not above the prior high 111
+
+
+def test_donchian_55_unchanged_by_params(fx):
+    d = data_for(fx["store"], fx)
+    base = strat("donchian_55")
+    explicit = {**base, "params": {"entry_lookback": 55, "volume_filter": True, "exit_lookback": 20}}
+    n = 0
+    for sym in fx["syms"][:8]:
+        x, ind = d.series[sym], S.build_indicators(d.series[sym])
+        for i in range(len(x.c)):
+            a, b = S.entry_signal(base, x, ind, i, {}), S.entry_signal(explicit, x, ind, i, {})
+            assert a == b
+            n += a is not None
+            pos = {"stop": x.c[i] * 0.5, "target": None, "high_close": x.c[i], "sessions": 1}
+            assert S.exit_check(base, x, ind, i, {}, dict(pos)) == S.exit_check(explicit, x, ind, i, {}, dict(pos))
+    assert n > 0
+
+
+def test_scale_out_sells_half_at_1r_known_answer():
+    x = mk_series([100.0] * 30 + [109.0, 110.0, 111.0], highs=[101.0] * 30 + [110.0, 111.0, 112.0],
+                  lows=[99.0] * 30 + [108.0, 109.0, 110.0])
+    ind = S.build_indicators(x)
+    h = strat("donchian_55_half_1r")
+    assert h["scale_out"] == {"at_r": 1.0, "fraction": 0.5, "trail": {"type": "atr_from_highest_close", "mult": 2.0}}
+    pos = {"stop": 90.0, "stop0": 90.0, "target": None, "high_close": 109.0, "sessions": 1, "entry_price": 100.0}
+    assert S.scale_out_trigger(h, pos) == 110.0            # entry 100 + 1 x (100 - 90)
+    assert S.exit_check(h, x, ind, 30, {}, dict(pos)) is None          # close 109 < 110
+    res = S.exit_check(h, x, ind, 31, {}, dict(pos, high_close=110.0))
+    assert res[0] == "SCALE_OUT" and "sell 50%" in res[1]
+    # whole-exit rules win over the partial on the same close (stop first)
+    assert S.exit_check(h, x, ind, 31, {}, dict(pos, stop=110.5, high_close=110.0))[0] == "STOPPED"
+    # a strategy without the block never scales out
+    assert S.exit_check(strat("donchian_55"), x, ind, 31, {}, dict(pos, high_close=110.0)) is None
+
+
+def test_trailing_stop_never_moves_down():
+    x = mk_series([100.0] * 30 + [120.0, 112.0, 140.0, 101.0], highs=[101.0] * 30 + [121.0, 125.0, 141.0, 130.0],
+                  lows=[99.0] * 30 + [110.0, 100.0, 120.0, 95.0])
+    ind = S.build_indicators(x)
+    h = strat("donchian_55_half_1r")
+    pos = {"stop": 90.0, "stop0": 90.0, "target": None, "high_close": 120.0, "sessions": 5, "entry_price": 100.0,
+           "scaled": True}
+    seen = []
+    for i in (30, 31, 32):
+        pos["high_close"] = max(pos["high_close"], x.c[i])
+        res = S.exit_check(h, x, ind, i, {}, pos)
+        seen.append(pos["stop"])
+        assert pos["stop"] >= max(100.0, pos["high_close"] - 2 * ind["atr14"][i]) - 1e-9
+    assert seen == sorted(seen) and seen[0] >= 100.0       # never below the entry once half is sold, never lowered
+    res = S.exit_check(h, x, ind, 33, {}, pos)             # close 101 below the raised stop -> the rest is sold
+    assert res[0] == "STOPPED" and "raised stop" in res[1]
+
+
+def test_scale_out_both_legs_pay_costs_and_tax(fx, monkeypatch):
+    import costs_tax
+    d = data_for(fx["store"], fx)
+    eng = SignalEngine(d, CFG)
+    days = d.calendar[260:]
+    sigs = {}
+    for day in days:
+        for hh in eng.signals_on(day, ["donchian_55"]):
+            sigs.setdefault(day, []).append(hh)
+    calls, rows = [], []
+    real_cost, real_tax = costs_tax.trade_cost, costs_tax.fy_tax
+
+    def cost(side, *a, **k):
+        calls.append(side)
+        return real_cost(side, *a, **k)
+
+    def tax(realised, **k):
+        rows.extend(realised)
+        return real_tax(realised, **k)
+    monkeypatch.setattr(costs_tax, "trade_cost", cost)
+    monkeypatch.setattr(costs_tax, "fy_tax", tax)
+    half = {**strat("donchian_55"), "scale_out": CFG["research"]["scale_out_compare"]}
+    kw = dict(variant="next_open", capital=1_000_000.0, sizing=CFG["sizing"], costs=costs_tax.load_constants(),
+              max_wait=5, regime=None, cash_rate=None)
+    res = ab.simulate(eng, half, days, sigs, pay_tax=True, **kw)
+    scaled = [t for t in res["trades"] if t["scaled_out"]]
+    assert scaled, "the SYNTHETIC store must give at least one trade that reached 1R"
+    sells = calls.count("sell")
+    # each partial leg is a separate sale with its own costs (a position still open at the end may have sold its half)
+    assert len(res["trades"]) + len(scaled) <= sells <= len(res["trades"]) + len(scaled) + res["open_at_end"]
+    assert len(rows) == sells                              # ... and its own realised row for the FY tax
+    whole = ab.simulate(eng, strat("donchian_55"), days, sigs, pay_tax=True, **kw)
+    assert not any(t["scaled_out"] for t in whole["trades"])
+
+
+def test_losing_streak_known_answer():
+    assert ab.max_losing_streak([5, -1, -2, 0, 3, -4, -1]) == 3        # a scratch (0) counts as a loss
+    assert ab.max_losing_streak([]) == 0
+    tr = [{"symbol": f"S{k}", "exit_date": f"2025-01-{k + 1:02d}", "net_pnl_inr": v}
+          for k, v in enumerate([5, -1, -2, -3, 4, -1, -1])]
+    a = ab.losing_streak_stats(tr, key="x:next_open", draws=200)
+    b = ab.losing_streak_stats(list(reversed(tr)), key="x:next_open", draws=200)
+    assert a == b                                          # exit order is rebuilt from the dates; seeded draws
+    assert a["max_losing_streak"] == 3 and a["losses"] == 5 and 1 <= a["p95_losing_streak"] <= 5
+    allloss = ab.losing_streak_stats([dict(t, net_pnl_inr=-1) for t in tr], key="y", draws=50)
+    assert allloss["max_losing_streak"] == allloss["p95_losing_streak"] == 7
+    assert ab.losing_streak_stats([], key="z")["p95_losing_streak"] is None
+
+
+def test_backtest_writes_streaks_compare_and_research_rows(fx):
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09")
+    a = ab.run(fx["store"], **kw)
+    for sid, rec in a["strategies"].items():
+        assert rec["research"] == bool(strat(sid).get("research"))
+        if rec["side"] != "BUY":
+            continue
+        ls = rec["next_open"]["losing_streak"]
+        assert ls["trades"] == rec["next_open"]["trades"] and isinstance(ls["max_losing_streak"], int)
+        if strat(sid).get("scale_out"):
+            assert "scale_out_compare" not in rec
+        else:
+            c = rec["scale_out_compare"]
+            assert c["whole_exit"]["cagr_pct_post_tax"] == rec["next_open"]["cagr_pct_post_tax"]
+            assert set(c["half_at_1r"]) >= {"cagr_pct_post_tax", "max_drawdown_pct_post_tax", "profit_factor",
+                                            "avg_r_multiple", "tax_paid_inr"}
+            assert c["effect"].startswith("research only")
+        if rec["research"]:
+            assert rec["status"] == "INFORMATION_ONLY" and rec["status_reasons"][0] == "RESEARCH_SETTING"
+
+
+def test_research_setting_is_never_active():
+    rule = CFG["activation"]
+    good = {"expectancy_inr": 10.0, "profit_factor": 1.3, "trades": 60, "max_drawdown_pct_post_tax": -35.0,
+            "last_12m": {"net_return_pct": 0.1}}
+    assert ab.activation(good, rule, "BUY", research=True) == ("INFORMATION_ONLY", ["RESEARCH_SETTING"])
+    assert ab.activation(None, rule, "BUY", research=True) == ("INFORMATION_ONLY", ["RESEARCH_SETTING", "NO_STATS"])
+
+
+def test_live_research_rows_information_only_even_if_the_stats_file_says_active(fx):
+    sec, _, _ = live_build(fx)                             # the helper's stats mark EVERY strategy ACTIVE
+    rows = {r["id"]: r for r in sec["strategies"]}
+    for sid in ("turtle_50_20", "turtle_50_20_stop", "donchian_55_half_1r"):
+        assert rows[sid]["status"] == "INFORMATION_ONLY" and rows[sid]["research"] is True
+        assert rows[sid]["status_reasons"][0] == "RESEARCH_SETTING"
+    assert not any(s["actionable"] for s in sec["signals"] if rows[s["strategy"]]["research"])
+    assert v._check_algo(doc_with(sec), set(), False, False, "RISK_ON") == []
+    bad = copy.deepcopy(sec)
+    next(r for r in bad["strategies"] if r["id"] == "turtle_50_20")["status"] = "ACTIVE"
+    assert any("research setting" in e for e in v._check_algo(doc_with(bad), set(), False, False, "RISK_ON"))
+
+
+# ---------------------------------------------------------------------------- G220 (algo half): no clock default
+def test_algo_backtest_run_needs_a_run_date_and_the_cli_date_is_ist(fx):
+    with pytest.raises(ValueError, match="run_date is required"):
+        ab.run(fx["store"], fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date=None)
+    utc = dt.timezone.utc
+    assert ab.today_ist(dt.datetime(2026, 12, 18, 20, 0, tzinfo=utc)) == "2026-12-19"   # 01:30 IST next day
+    assert ab.today_ist(dt.datetime(2026, 12, 18, 18, 29, tzinfo=utc)) == "2026-12-18"  # 23:59 IST
+
+
+ALGO_CLOCK_CALLS = {("ab", "run"): "run_date", ("algo_backtest", "run"): "run_date"}
+
+
+def _unpinned_algo(path):
+    import ast
+    bad = []
+    for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)
+                and (n.func.value.id, n.func.attr) in ALGO_CLOCK_CALLS):
+            if not any(k.arg in (ALGO_CLOCK_CALLS[(n.func.value.id, n.func.attr)], None) for k in n.keywords):
+                bad.append(f"{path.name}:{n.lineno}")
+    return bad
+
+
+def test_no_algo_backtest_run_call_without_run_date(tmp_path):
+    """G220 guard, algo side: every test call of algo_backtest.run passes run_date= (or **kw that carries it)."""
+    bad = []
+    for p in sorted(Path(__file__).parent.glob("test_*.py")):
+        bad += _unpinned_algo(p)
+    assert not bad, "ab.run( without run_date=: " + ", ".join(bad)
+    f = tmp_path / "t.py"
+    f.write_text("ab.run(s,\n  warmup=1)\nab.run(s, run_date='2026-12-09')\nab.run(s, **kw)\n")
+    assert _unpinned_algo(f) == ["t.py:1"]
