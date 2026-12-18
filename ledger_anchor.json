@@ -2,8 +2,8 @@
  "schema": 1,
  "events": 40,
  "head_sha": "6339507bf077605aaf211f01faca47a630bc728088cf5437da02e1f76991a9ca",
- "written_ist": "2026-12-17T19:22:22+05:30",
- "written_by": "evening",
+ "written_ist": "2026-12-18T09:47:44+05:30",
+ "written_by": "morning",
  "data_asof": "2026-12-17",
  "nav_inr": 982431.45,
  "runs": [
@@ -130,6 +130,13 @@
    "data_asof": "2026-12-17",
    "mode": "evening",
    "recorded_ist": "2026-12-17T19:22:22+05:30",
+   "orders": 0,
+   "fills": 0
+  },
+  {
+   "data_asof": "2026-12-17",
+   "mode": "morning",
+   "recorded_ist": "2026-12-18T09:47:44+05:30",
    "orders": 0,
    "fills": 0
   }
