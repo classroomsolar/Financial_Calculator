@@ -709,7 +709,7 @@ def test_turtle_50_20_entry_and_exit_known_answer():
     hits = [i for i in range(len(closes)) if S.entry_signal(t, x, ind, i, {})]
     assert hits[0] == 60                                   # close 105 > prior 50-day high 101, flat volume allowed
     sig = S.entry_signal(t, x, ind, 60, {})
-    assert sig["stop"] == 99.0                             # Sir's exact rule: sizing on the prior 20-day low
+    assert sig["stop"] == 99.0                             # Jay's exact rule: sizing on the prior 20-day low
     assert S.entry_signal(strat("donchian_55"), x, ind, 60, {}) is None     # volume filter: flat volume -> no signal
     # the hard-stop setting sizes on the HIGHER of the 20-day low and close - 2 x ATR(14)
     sig_b = S.entry_signal(strat("turtle_50_20_stop"), x, ind, 60, {})

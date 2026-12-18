@@ -374,3 +374,21 @@ def test_young_fund_gets_the_proxy_line_only_with_a_sourced_ter():
     v, src = mf_tracking.scheme_ter("151781")
     assert v is not None and "amfiindia.com" in src
     assert mf_tracking.scheme_ter("148703")[0] is None                       # UTI Momentum 30: not in the AMFI rows
+
+
+def test_g229_live_run_passes_the_store_to_the_mf_review(monkeypatch, tmp_path):
+    """G229 live wiring (lead review): the run's mf_review uses the ranker's snapshot choice - the market-data store
+    copy (store_dir/quality_lists) is handed to review_block, not only the committed folder."""
+    import datetime as _dt
+    from decision import pipeline
+    seen = {}
+
+    def fake(navs, doc, **kw):
+        seen.update(kw)
+        raise RuntimeError("stop here")
+    monkeypatch.setattr(pipeline.mf_tracking, "review_block", fake)
+    status, notes = {}, []
+    pipeline._mf_review({}, [{"tracks": "NIFTY 50"}], None, tmp_path, _dt.datetime(2026, 12, 21, 18, 0),
+                        status, notes, tmp_path / "store")
+    assert seen["store_root"] == tmp_path / "store" / pipeline.quality_lists.STORE_SUBDIR
+    assert status["mf_review"]["status"] == "failed"
