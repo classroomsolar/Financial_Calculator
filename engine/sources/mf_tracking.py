@@ -73,7 +73,8 @@ def tri_series(bench_dir, tracks: str) -> tuple[dict | None, dict]:
     want = mf_nav.norm(tracks)
     hit = next(((n, f) for n, f in sorted((man.get("files") or {}).items())
                 if isinstance(f, dict) and mf_nav.norm(f.get("index_name")) == want
-                and "total return" in str(f.get("kind", "")).lower()), None)
+                and "total return" in str(f.get("kind", "")).lower()
+                and f.get("history") != "long"), None)          # G179: never the frozen long file
     if hit is None:
         info["error"] = f"the benchmarks manifest lists no TRI file for {tracks}"
         return None, info

@@ -75,7 +75,8 @@ def load_levels(bench_dir, lines: dict, asof: str | None = None) -> tuple[dict, 
         want = str(spec.get("manifest_index_name", "")).upper()
         name, e = next(((n, f) for n, f in sorted(files.items()) if isinstance(f, dict)
                         and str(f.get("index_name", "")).upper() == want
-                        and "total return" in str(f.get("kind", "")).lower()), (None, None))
+                        and "total return" in str(f.get("kind", "")).lower()
+                        and f.get("history") != "long"), (None, None))   # G179: never the frozen long file
         if name is None:
             notes[key] = f"the manifest lists no total-return file for {want}"
             continue

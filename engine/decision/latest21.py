@@ -118,7 +118,8 @@ def benchmark_tri(folder, asof: str | None = None) -> dict:
         files = man.get("files") if isinstance(man, dict) else None
         name, e = next(((n, f) for n, f in sorted((files or {}).items())
                         if isinstance(f, dict) and str(f.get("index_name", "")).upper() == TRI_INDEX
-                        and "total return" in str(f.get("kind", "")).lower()), (None, None))
+                        and "total return" in str(f.get("kind", "")).lower()
+                        and f.get("history") != "long"), (None, None))   # G179: never the frozen long file
         if name is None:
             out["error"] = f"the manifest lists no total-return file for {TRI_INDEX}"
             return out
@@ -149,6 +150,15 @@ def benchmark_tri(folder, asof: str | None = None) -> dict:
     return out
 
 
+# G177 (RN-4, D112 / D114): since MB-3 the after-tax line (model before and after investor tax next to the index
+# lines, switch-on test 2) is published in performance.paper_clock; this block only names the TRI file.
+PERFORMANCE_REASON_TAIL = ("The model's returns before and after investor tax, next to the index lines, are in "
+                           "performance.paper_clock (the forward test, switch-on test 2); the backtest evidence is in "
+                           "website/data/performance_evidence.json; the paper-ledger figures are kept on branch "
+                           "paper-ledger.")
+PERFORMANCE_REASON_OK = "Official Nifty 50 TRI file found. " + PERFORMANCE_REASON_TAIL
+
+
 def performance_block(bench, asof: str | None = None, calendar=None) -> dict:
     """latest.json `performance` while the after-tax comparison is not built: NOT_AVAILABLE with the reason and,
     when the official TRI file is there, a `benchmark` block that says which file, its dates and how many store
@@ -160,8 +170,7 @@ def performance_block(bench, asof: str | None = None, calendar=None) -> dict:
         why = f" ({bench['error']}.)" if bench.get("error") else ""
         return {"status": "NOT_AVAILABLE", "reason": TRI_NOT_AVAILABLE + why, "asof": None}
     out = {"status": "NOT_AVAILABLE", "asof": None,
-           "reason": "Official Nifty 50 TRI file found, but the after-tax comparison is built in Step 4/6 "
-                     "(backtest and rehearsal); the paper-ledger figures are kept on branch paper-ledger."}
+           "reason": PERFORMANCE_REASON_OK}
     last = bench.get("last_date")
     if not last:
         return out
@@ -172,9 +181,8 @@ def performance_block(bench, asof: str | None = None, calendar=None) -> dict:
     out["benchmark"] = {"index": bench.get("index"), "file": bench.get("file"), "source": bench.get("source"),
                         "first_date": bench.get("first_date"), "last_date": last, "rows": bench.get("rows"),
                         "retrieved_at_ist": bench.get("retrieved_at_ist"), "sessions_behind": behind, "stale": stale}
-    out["reason"] = (f"Official Nifty 50 TRI file found ({bench.get('first_date')} to {last}, niftyindices.com), but "
-                     "the after-tax comparison is built in Step 4/6 (backtest and rehearsal); the paper-ledger "
-                     "figures are kept on branch paper-ledger.")
+    out["reason"] = (f"Official Nifty 50 TRI file found ({bench.get('first_date')} to {last}, niftyindices.com). "
+                     + PERFORMANCE_REASON_TAIL)
     if stale:
         out["reason"] += (f" The TRI file ends {last}, {behind} sessions before the data date {asof} (limit "
                           f"{TRI_MAX_SESSIONS_BEHIND}): it must be refreshed first (the weekly job "

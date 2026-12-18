@@ -2066,11 +2066,11 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
 def long_history_benchmarks(bench: dict, rf, end: str | None = None) -> dict:
     """G051 reading (MB-2): the benchmark TRIs over the LONGEST history their niftyindices files give (not cut to the
     backtest window), and the same B2-4 blend rule on the common span of the two factor TRIs. Information only: the
-    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4.
+    verdict compares over the backtest window (bench_section). The long files are on main since #127 (MB-4).
     end (AR-D37): no point after the run's --end date (the report never changes on a later re-run)."""
     tri = (bench or {}).get("TRI") or {}
-    out = {"note": "information only - each index over its longest file history; the verdict uses the backtest "
-                   "window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)"}
+    out = {"note": "information only - each index over its longest file history (the 5-year file joined with its "
+                   "long-history file, engine/config/benchmarks); the verdict uses the backtest window (benchmarks)"}
     curves = {}
     for key, idx in (("NIFTY 50 TRI", "NIFTY 50"), ("NIFTY200 MOMENTUM 30 TRI", "NIFTY200 MOMENTUM 30"),
                      ("NIFTY200 QUALITY 30 TRI", "NIFTY200 QUALITY 30")):
