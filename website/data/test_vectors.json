@@ -19401,5 +19401,386 @@
     "expired": false
    }
   }
+ },
+ "csv_tokenize": [
+  {
+   "id": "CT1",
+   "note": "G230: BOM stripped, a quoted cell with a comma, a doubled quote, CRLF line ends, cells trimmed",
+   "text": "﻿type,name\r\nSTOCK,\"Alpha, Beta Ltd\"\r\nMF, \"Say \"\"hi\"\" Fund\" \r\n",
+   "expect": {
+    "rows": [
+     [
+      "type",
+      "name"
+     ],
+     [
+      "STOCK",
+      "Alpha, Beta Ltd"
+     ],
+     [
+      "MF",
+      "Say \"hi\" Fund"
+     ]
+    ],
+    "lines": [
+     1,
+     2,
+     3
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "CT2",
+   "note": "G230 (RN-5 review M3): a quoted cell with a line break is ONE cell of ONE row; the next row keeps its own line number",
+   "text": "isin,name,weight\nINZSMPL00011,\"Sample A\nLtd\",4.5\nINZSMPL00029,Sample B,3\n",
+   "expect": {
+    "rows": [
+     [
+      "isin",
+      "name",
+      "weight"
+     ],
+     [
+      "INZSMPL00011",
+      "Sample A\nLtd",
+      "4.5"
+     ],
+     [
+      "INZSMPL00029",
+      "Sample B",
+      "3"
+     ]
+    ],
+    "lines": [
+     1,
+     2,
+     4
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "CT3",
+   "note": "G230: blank rows and all-empty rows (',,' as Excel writes them) are dropped; lone CR line ends (old Mac Excel) read as line ends",
+   "text": "a,b\r\r1,2\r,,\r3,4",
+   "expect": {
+    "rows": [
+     [
+      "a",
+      "b"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "3",
+      "4"
+     ]
+    ],
+    "lines": [
+     1,
+     3,
+     5
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "CT4",
+   "note": "G230: a quote opens a quoted cell only at the start of a cell (after spaces); inside a cell it is a plain character; text after a closing quote is kept; a trailing comma gives an empty last cell",
+   "text": "a,5\" screen,\"ab\"c,\n",
+   "expect": {
+    "rows": [
+     [
+      "a",
+      "5\" screen",
+      "abc",
+      ""
+     ]
+    ],
+    "lines": [
+     1
+    ],
+    "errors": []
+   }
+  },
+  {
+   "id": "CT5",
+   "note": "G230: a quote that is never closed swallows the rest of the file - the file is refused with the line, never half-read",
+   "text": "type,id\nSTOCK,\"SYN_A\nSTOCK,SYN_B\n",
+   "expect": {
+    "rows": [
+     [
+      "type",
+      "id"
+     ]
+    ],
+    "lines": [
+     1
+    ],
+    "errors": [
+     "UNCLOSED_QUOTE:LINE_2"
+    ]
+   }
+  }
+ ],
+ "holdings_csv_quoted": [
+  {
+   "id": "HQ1",
+   "note": "G230: holdings.csv read through the shared tokenizer - a quoted name with a comma and a line break stays one row; the error line is the row's own line in the file",
+   "csv": "type,id,name,quantity,avg_cost,buy_date\r\nSTOCK,SYN_A,\"Syn A, Ltd\",10,100,2025-01-02\r\nSTOCK,SYN_B,\"Syn B\r\nLtd\",5,50,2025-01-02\r\n\r\nSTOCK,SYN_C,Syn C,0,50,2025-01-02\r\n",
+   "expect": {
+    "ids": [
+     "SYN_A",
+     "SYN_B"
+    ],
+    "names": [
+     "Syn A, Ltd",
+     "Syn B\r\nLtd"
+    ],
+    "errors": [
+     "LINE_6_INVALID:quantity"
+    ]
+   }
+  },
+  {
+   "id": "HQ2",
+   "note": "G230: an unclosed quote refuses the whole holdings file (no holding silently lost)",
+   "csv": "type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYN_A,\"Syn A,10,100,2025-01-02\nSTOCK,SYN_B,Syn B,5,50,2025-01-02\n",
+   "expect": {
+    "ids": [],
+    "names": [],
+    "errors": [
+     "UNCLOSED_QUOTE:LINE_2"
+    ]
+   }
+  },
+  {
+   "id": "HQ3",
+   "note": "G230: a fund portfolio sheet with a quoted multi-line name reads every holding (the RN-5 M3 case)",
+   "fund_text": "Name of the Instrument,ISIN Code,% to NAV\n\"Sample A\nLtd\",INZSMPL00011,60\nSample B,INZSMPL00029,40\n",
+   "expect": {
+    "fund_rows": [
+     {
+      "isin": "INZSMPL00011",
+      "weight_pct": 60
+     },
+     {
+      "isin": "INZSMPL00029",
+      "weight_pct": 40
+     }
+    ],
+    "fund_status": "OK"
+   }
+  }
+ ],
+ "broker_import": [
+  {
+   "id": "BI1",
+   "note": "G080: a SYNTHETIC broker export (layout NOT verified against a real Groww file): title rows above the header, ISIN column mapped to the NSE symbol by the ISIN map, Indian digit grouping and a rupee sign in quoted cells, a Total line skipped, an ISIN outside the map listed for Jay to fill in, never guessed by name",
+   "isin_map": {
+    "INZSMPL00011": "SMPL_ALPHA",
+    "INZSMPL00029": "SMPL_DELTA",
+    "INZSMPL00037": "SMPL_RHO"
+   },
+   "text": "SAMPLE - fictional statement,,,,\nHoldings as on 2026-12-18,,,,\n,,,,\nStock Name,ISIN,Quantity,Average buy price,Closing price\nSample Alpha Ltd,INZSMPL00011,120,\"₹1,210.00\",1300\n\"Sample Delta, Ltd\",INZSMPL00029,\"1,50,000\",415.5,400\nSample Outside Ltd,INZSMPL00045,10,99,100\nTotal,,,\"₹1,23,456.00\",\n",
+   "expect": {
+    "errors": [],
+    "header_line": 4,
+    "skipped": 1,
+    "columns": {
+     "name": "Stock Name",
+     "isin": "ISIN",
+     "quantity": "Quantity",
+     "avg_cost": "Average buy price"
+    },
+    "rows": [
+     {
+      "type": "STOCK",
+      "id": "SMPL_ALPHA",
+      "name": "Sample Alpha Ltd",
+      "quantity": 120,
+      "avg_cost": 1210,
+      "buy_date": null
+     },
+     {
+      "type": "STOCK",
+      "id": "SMPL_DELTA",
+      "name": "Sample Delta, Ltd",
+      "quantity": 150000,
+      "avg_cost": 415.5,
+      "buy_date": null
+     }
+    ],
+    "unmapped": [
+     {
+      "line": 7,
+      "name": "Sample Outside Ltd",
+      "isin": "INZSMPL00045",
+      "reason": "ISIN_NOT_IN_MAP"
+     }
+    ],
+    "warnings": [
+     "NO_BUY_DATE_COLUMN"
+    ]
+   }
+  },
+  {
+   "id": "BI2",
+   "note": "G080: header names are matched case-, space- and punctuation-insensitively (Avg. Price (Rs.)); a symbol column is used as given; a fund row with an AMFI scheme code column becomes an MF row; a buy date that is not YYYY-MM-DD is left blank with a warning, never read as day-first or month-first",
+   "isin_map": {},
+   "text": "  SYMBOL , Scheme Code ,Company Name,Qty,Avg. Price (Rs.),Buy Date\nSMPL_RHO,,Sample Rho Ltd,60,872,2025-12-27\n,999901,Sample Momentum Fund,\"1,000.5\",10,05/06/2025\n",
+   "expect": {
+    "errors": [],
+    "header_line": 1,
+    "skipped": 0,
+    "columns": {
+     "symbol": "SYMBOL",
+     "scheme_code": "Scheme Code",
+     "name": "Company Name",
+     "quantity": "Qty",
+     "avg_cost": "Avg. Price (Rs.)",
+     "buy_date": "Buy Date"
+    },
+    "rows": [
+     {
+      "type": "STOCK",
+      "id": "SMPL_RHO",
+      "name": "Sample Rho Ltd",
+      "quantity": 60,
+      "avg_cost": 872,
+      "buy_date": "2025-12-27"
+     },
+     {
+      "type": "MF",
+      "id": "999901",
+      "name": "Sample Momentum Fund",
+      "quantity": 1000.5,
+      "avg_cost": 10,
+      "buy_date": null
+     }
+    ],
+    "unmapped": [],
+    "warnings": [
+     "LINE_3_BUY_DATE_NOT_READ",
+     "MF_KIND_NOT_IN_EXPORT"
+    ]
+   }
+  },
+  {
+   "id": "BI3",
+   "note": "G080: a file whose header has no quantity or average-price column is refused with the missing columns named (Invested value is never turned into an average price)",
+   "isin_map": {
+    "INZSMPL00011": "SMPL_ALPHA",
+    "INZSMPL00029": "SMPL_DELTA",
+    "INZSMPL00037": "SMPL_RHO"
+   },
+   "text": "Scheme Name,ISIN,Units,Invested Value,Current Value\nSample Fund,INZSMPL00011,10,1000,1100\n",
+   "expect": {
+    "errors": [
+     "MISSING_COLUMNS:avg_cost"
+    ],
+    "header_line": null,
+    "skipped": 0,
+    "rows": [],
+    "unmapped": []
+   }
+  },
+  {
+   "id": "BI4",
+   "note": "G080: two columns that both mean quantity are refused (never pick one); a file with no id column at all is refused",
+   "isin_map": {
+    "INZSMPL00011": "SMPL_ALPHA",
+    "INZSMPL00029": "SMPL_DELTA",
+    "INZSMPL00037": "SMPL_RHO"
+   },
+   "text": "Stock Name,ISIN,Quantity,Qty,Average price\nSample Alpha Ltd,INZSMPL00011,10,10,100\n",
+   "text2": "Stock Name,Quantity,Average price\nSample Alpha Ltd,10,100\n",
+   "expect": {
+    "errors": [
+     "AMBIGUOUS_COLUMN:quantity"
+    ],
+    "header_line": null,
+    "skipped": 0,
+    "rows": [],
+    "unmapped": []
+   },
+   "expect2_errors": [
+    "MISSING_COLUMNS:isin_or_symbol_or_scheme_code"
+   ]
+  },
+  {
+   "id": "BI5",
+   "note": "G080: unreadable numbers are row errors, never guessed: '1,2' (1.2 or 12?), a negative, zero, text; a symbol that disagrees with the ISIN map is listed, not chosen",
+   "isin_map": {
+    "INZSMPL00011": "SMPL_ALPHA",
+    "INZSMPL00029": "SMPL_DELTA",
+    "INZSMPL00037": "SMPL_RHO"
+   },
+   "text": "Symbol,ISIN,Quantity,Average Price\nSMPL_ALPHA,INZSMPL00011,\"1,2\",100\nSMPL_ALPHA,INZSMPL00011,10,-5\nSMPL_ALPHA,INZSMPL00011,0,abc\nSMPL_TAU,INZSMPL00011,10,100\nSMPL_ALPHA,INZSMPL00011,\"12,345\",\"1,00,000.25\"\n",
+   "expect": {
+    "errors": [
+     "LINE_2_INVALID:quantity",
+     "LINE_3_INVALID:avg_cost",
+     "LINE_4_INVALID:quantity,avg_cost"
+    ],
+    "header_line": 1,
+    "skipped": 0,
+    "rows": [
+     {
+      "type": "STOCK",
+      "id": "SMPL_ALPHA",
+      "name": "",
+      "quantity": 12345,
+      "avg_cost": 100000.25,
+      "buy_date": null
+     }
+    ],
+    "unmapped": [
+     {
+      "line": 5,
+      "name": "",
+      "isin": "INZSMPL00011",
+      "reason": "SYMBOL_ISIN_DIFFER"
+     }
+    ]
+   }
+  },
+  {
+   "id": "BI6",
+   "note": "G080: when the ISIN map could not be loaded every ISIN-only row is listed with that reason; nothing is imported and the file says so",
+   "isin_map": null,
+   "text": "Stock Name,ISIN,Quantity,Average buy price\nSample Alpha Ltd,INZSMPL00011,120,1210\n",
+   "expect": {
+    "errors": [
+     "NO_HOLDINGS_FOUND"
+    ],
+    "header_line": 1,
+    "skipped": 0,
+    "rows": [],
+    "unmapped": [
+     {
+      "line": 2,
+      "name": "Sample Alpha Ltd",
+      "isin": "INZSMPL00011",
+      "reason": "MAP_NOT_LOADED"
+     }
+    ]
+   }
+  }
+ ],
+ "broker_import_sample": {
+  "note": "G080: website/data/sample_holdings_GROWW_SYNTHETIC.csv (a SYNTHETIC broker-style export, fictional ISINs INZSMPL...) with this fictional ISIN map imports to the same stock holdings (id, quantity, avg_cost) as sample_holdings_SYNTHETIC.csv; the fund rows of the sample keep their AMFI codes through the scheme-code column",
+  "isin_map": {
+   "INZSMPL00011": "SMPL_ALPHA",
+   "INZSMPL00029": "SMPL_DELTA",
+   "INZSMPL00037": "SMPL_RHO",
+   "INZSMPL00045": "SMPL_SIGMA",
+   "INZSMPL00052": "SMPL_TAU",
+   "INZSMPL00060": "SMPL_GAMMA",
+   "INZSMPL00078": "SMPL_GAPS"
+  }
  }
 }

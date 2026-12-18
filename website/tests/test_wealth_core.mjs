@@ -1419,3 +1419,61 @@ test('RN-6: trim across two demats = one DP charge per demat', () => {
   const t = W.trimLots([{ index: 0, quantity: 10, buy_date: '2025-01-01', account: 'A' }, { index: 1, quantity: 10, buy_date: '2025-02-01', account: 'B' }], 20, 5);
   assert.equal(t.ok, true); assert.equal(t.dp_charges, 2); assert.deepEqual(t.lines.map((l) => l.account), ['A', 'B']);
 });
+
+// ---------- PF-2 / G230: one CSV tokenizer for every CSV the browser reads; the broker (Groww) export import ----------
+for (const v of V.csv_tokenize) {
+  test(`${v.id}: csv tokenizer - ${v.note}`, () => {
+    const r = W.csvRows(v.text);
+    assert.deepEqual(r.rows.map((x) => x.cells), v.expect.rows);
+    assert.deepEqual(r.rows.map((x) => x.line), v.expect.lines);
+    assert.deepEqual(r.errors, v.expect.errors);
+  });
+}
+for (const v of V.holdings_csv_quoted) {
+  test(`${v.id}: ${v.note}`, () => {
+    if (v.csv !== undefined) {
+      const r = W.parseHoldingsCsv(v.csv);
+      assert.deepEqual(r.rows.map((x) => x.id), v.expect.ids);
+      assert.deepEqual(r.rows.map((x) => x.name), v.expect.names);
+      assert.deepEqual(r.errors, v.expect.errors);
+    }
+    if (v.fund_text !== undefined) {
+      const r = W.parseFundPortfolioCsv(v.fund_text);
+      assert.deepEqual(r.errors, []); assert.equal(r.status, v.expect.fund_status);
+      assert.equal(r.rows.length, v.expect.fund_rows.length);
+      v.expect.fund_rows.forEach((x, i) => { for (const [k, val] of Object.entries(x)) assert.equal(r.rows[i][k], val, k); });
+    }
+  });
+}
+for (const v of V.broker_import) {
+  test(`${v.id}: broker import - ${v.note}`, () => {
+    const r = W.importBrokerHoldings(v.text, { isinMap: v.isin_map }), e = v.expect;
+    assert.deepEqual(r.errors, e.errors);
+    assert.equal(r.header_line, e.header_line); assert.equal(r.skipped, e.skipped);
+    if (e.columns) assert.deepEqual(r.columns, e.columns);
+    assert.deepEqual(r.rows.map((x) => ({ type: x.type, id: x.id, name: x.name, quantity: x.quantity, avg_cost: x.avg_cost, buy_date: x.buy_date })), e.rows);
+    assert.deepEqual(r.unmapped, e.unmapped);
+    if (e.warnings) assert.deepEqual(r.warnings, e.warnings);
+    assert.equal(r.ok, e.rows.length > 0 && !r.errors.some((x) => !/^LINE_/.test(x)));
+    // the generated holdings.csv text goes through the ONE holdings parser and gives back exactly these rows
+    const back = W.parseHoldingsCsv(r.csv);
+    assert.deepEqual(back.errors, []);
+    assert.deepEqual(back.rows.map((x) => [x.type, x.id, x.name, x.quantity, x.avg_cost, x.buy_date]), r.rows.map((x) => [x.type, x.id, x.name, x.quantity, x.avg_cost, x.buy_date]));
+    if (v.text2) assert.deepEqual(W.importBrokerHoldings(v.text2, { isinMap: v.isin_map }).errors, v.expect2_errors);
+  });
+}
+test('PF-2 (G080): the SYNTHETIC broker-style sample imports to the same holdings as sample_holdings_SYNTHETIC.csv', () => {
+  const g = W.importBrokerHoldings(readFileSync(join(here, '..', 'data', 'sample_holdings_GROWW_SYNTHETIC.csv'), 'utf8'), { isinMap: V.broker_import_sample.isin_map });
+  const h = W.parseHoldingsCsv(readFileSync(join(here, '..', 'data', 'sample_holdings_SYNTHETIC.csv'), 'utf8'));
+  assert.deepEqual(g.errors, []); assert.deepEqual(g.unmapped, []); assert.equal(g.skipped, 1); assert.equal(g.header_line, 3);
+  const key = (x) => [x.type, x.id, x.quantity, x.avg_cost, x.buy_date];
+  assert.deepEqual(g.rows.map(key), h.rows.map(key));
+});
+test('PF-2 (G080): an empty or header-less file is refused with a reason; the map never comes from a name', () => {
+  assert.deepEqual(W.importBrokerHoldings('', { isinMap: {} }).errors, ['EMPTY_FILE']);
+  assert.deepEqual(W.importBrokerHoldings('a,b\n1,2\n', { isinMap: {} }).errors, ['MISSING_COLUMNS:isin_or_symbol_or_scheme_code,quantity,avg_cost']);
+  const r = W.importBrokerHoldings('Stock Name,Quantity,Average price,ISIN\nSMPL_ALPHA,1,1,\n', { isinMap: { X: 'SMPL_ALPHA' } });
+  assert.deepEqual(r.rows, []); assert.equal(r.unmapped[0].reason, 'NO_ID');
+  // the holdings.csv text quotes a name with a comma or a quote, so it reads back the same
+  assert.equal(W.csvCell('A, "B"'), '"A, ""B"""'); assert.equal(W.csvCell('plain'), 'plain');
+});

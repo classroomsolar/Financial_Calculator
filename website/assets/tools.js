@@ -62,13 +62,16 @@
 
   /* ---- indicator analyser (v3) ---- */
   function parseCSV(text) {
-    var lines = text.replace(/^﻿/, '').replace(/\r/g, '').split('\n').filter(function (x) { return x.trim(); });
+    // G230: the one CSV tokenizer of the site (wealth_core.js csvRows: quotes, commas and line breaks inside quotes,
+    // CRLF / CR, BOM); a quote never closed refuses the file.
+    var t = window.WealthCore.csvRows(text);
+    if (t.errors.length) throw Error('a quote is never closed (' + t.errors[0].replace('UNCLOSED_QUOTE:', '') + ').');
+    var lines = t.rows;
     if (lines.length < 2) return [];
-    function parse(l) { var out = [], cur = '', q = false; for (var i = 0; i < l.length; i++) { var k = l[i]; if (k === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (k === ',' && !q) { out.push(cur.trim()); cur = ''; } else cur += k; } out.push(cur.trim()); return out; }
-    var cols = parse(lines[0]).map(function (x) { return x.toLowerCase().replace(/[ _-]/g, ''); });
+    var cols = lines[0].cells.map(function (x) { return x.toLowerCase().replace(/[ _-]/g, ''); });
     var keys = ['date', 'open', 'high', 'low', 'close', 'volume'], ids = keys.map(function (x) { return cols.indexOf(x); });
     if (ids.some(function (x) { return x < 0; })) throw Error('Required columns: Date, Open, High, Low, Close, Volume');
-    return lines.slice(1).map(function (line) { var arr = parse(line), o = {}; keys.forEach(function (k, i) { o[k] = arr[ids[i]]; }); o.ts = Date.parse(o.date + 'T00:00:00Z'); keys.slice(1).forEach(function (k) { o[k] = Number(o[k]); }); return o; });
+    return lines.slice(1).map(function (line) { var arr = line.cells, o = {}; keys.forEach(function (k, i) { o[k] = arr[ids[i]]; }); o.ts = Date.parse(o.date + 'T00:00:00Z'); keys.slice(1).forEach(function (k) { o[k] = Number(o[k]); }); return o; });
   }
   function sma(a, n) { if (a.length < n) return NaN; return a.slice(-n).reduce(function (x, y) { return x + y; }, 0) / n; }
   function ema(a, n) { if (a.length < n) return NaN; var s = a.slice(0, n).reduce(function (x, y) { return x + y; }, 0) / n; for (var i = n; i < a.length; i++) s = a[i] * (2 / (n + 1)) + s * (1 - 2 / (n + 1)); return s; }

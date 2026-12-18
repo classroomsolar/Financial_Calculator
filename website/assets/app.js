@@ -2252,12 +2252,52 @@
     var html = [MSG.h, MSG.p].filter(Boolean).map(function (m) { return '<p class="' + (MSG.bad ? 'bad' : 'good') + '">' + esc(m) + '</p>'; }).join('');
     ['loadStatus', 'loadStatus2'].forEach(function (id) { el(id).innerHTML = html; });
   }
-  function setHoldings(text, origin) {
+  function setHoldings(text, origin, fromBroker) {
     var r = W.parseHoldingsCsv(text);
+    if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
     S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;
     status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
       (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
     S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
+  }
+  // PF-2 (G080): Jay's broker holdings export (plan item PF-2), saved as CSV, read here with FileReader and turned into
+  // holdings.csv rows in this tab. The public ISIN -> NSE symbol list (data/isin_map.json, no query, nothing of Jay's
+  // is sent) turns the ISIN column into symbols; rows it cannot place are listed for Jay to add by hand.
+  var BROKER_FILE_MAX_BYTES = 2000000;
+  var BROKER_REASON_WORDS = { ISIN_NOT_IN_MAP: 'ISIN not in the Nifty 500 list - add the NSE symbol yourself',
+    MAP_NOT_LOADED: 'the ISIN list did not load - add the NSE symbol yourself, or try again',
+    SYMBOL_ISIN_DIFFER: 'the symbol and the ISIN point to different stocks - check which is right',
+    NO_ID: 'no NSE symbol, ISIN or AMFI scheme code the site can read' };
+  function importBroker(text, name) {
+    getJson('data/isin_map.json').then(function (d) { return d && d.schema === 'isin-map-1' && d.map ? d.map : null; }, function () { return null; })
+      .then(function (map) { showBrokerImport(W.importBrokerHoldings(text, { isinMap: map }), name); });
+  }
+  function showBrokerImport(r, name) {
+    S.brokerCsv = r.ok ? r.csv : null;
+    var box = el('brokerImport'), parts = [];
+    if (r.ok) setHoldings(r.csv, 'USER', true);
+    var fileErr = r.errors.filter(function (e) { return !/^LINE_/.test(e); }), rowErr = r.errors.filter(function (e) { return /^LINE_/.test(e); });
+    parts.push('<p class="' + (r.ok ? 'good' : 'bad') + '"><span' + tm('broker_export_file') + '>' + esc(name) + ': ' +
+      (r.ok ? r.rows.length + ' holding(s) read from the broker export (header on line ' + r.header_line + '), in this tab only' : 'not imported - ' + esc(fileErr.join('; ') || 'no holding found')) + '.</span></p>');
+    if (r.ok) parts.push('<p class="hint">Columns used: ' + Object.keys(r.columns).map(function (k) { return esc(k) + ' = "' + esc(r.columns[k]) + '"'; }).join(', ') +
+      '. Check them once against your file: the broker column layout is not verified yet.</p>');
+    if (r.warnings.indexOf('NO_BUY_DATE_COLUMN') >= 0) parts.push('<p class="warntxt">The export has no buy date: the tax term and the stop-loss from entry cannot be worked out until you add buy dates (Download as holdings.csv, fill <code>buy_date</code>, load it above).</p>');
+    if (r.warnings.indexOf('MF_KIND_NOT_IN_EXPORT') >= 0) parts.push('<p class="warntxt">Fund rows are read as equity funds: add <code>mf_kind</code> (debt or liquid) in the downloaded file for any other fund.</p>');
+    var badDates = r.warnings.filter(function (w) { return /_BUY_DATE_NOT_READ$/.test(w); });
+    if (badDates.length) parts.push('<p class="warntxt">' + badDates.length + ' buy date(s) not in YYYY-MM-DD form were left blank (a date like 05/06/2025 is never guessed).</p>');
+    if (rowErr.length) parts.push('<p class="bad">Rows not read (a number the site cannot read for sure): ' + esc(rowErr.join(', ')) + '.</p>');
+    if (r.skipped) parts.push('<p class="hint">' + r.skipped + ' line(s) without a holding (totals, notes) skipped.</p>');
+    if (r.unmapped.length) parts.push('<p class="warntxt">' + r.unmapped.length + ' holding(s) not imported - add them to the downloaded holdings.csv yourself:</p><ul class="mini">' +
+      r.unmapped.map(function (u) { return '<li>line ' + u.line + ': ' + esc(u.name || '(no name)') + (u.isin ? ' (' + esc(u.isin) + ')' : '') + ' - ' + esc(BROKER_REASON_WORDS[u.reason] || u.reason) + '</li>'; }).join('') + '</ul>');
+    if (r.ok) parts.push('<div class="btnrow"><button type="button" class="btn ghost" id="brokerCsvDownload"' + tm('broker_export_file') + '>Download as holdings.csv</button></div>');
+    box.innerHTML = parts.join('');
+    if (r.ok) renderPage(S.page);
+  }
+  function downloadBrokerCsv() {
+    if (!S.brokerCsv) return;
+    var blob = new Blob([S.brokerCsv], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'holdings_from_broker_' + todayIst() + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
   function setProfile(text, origin) {
     try { S.profile = JSON.parse(text); S.filesOrigin = S.filesOrigin || origin; status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p'); }
@@ -2307,6 +2347,12 @@
     el('mobileMore').addEventListener('click', function () { el('sidebar').classList.add('open'); el('menuToggle').setAttribute('aria-expanded', 'true'); var f = el('sidebar').querySelector('button'); if (f) f.focus(); });
     el('dataMode').addEventListener('change', function () { S.mode = el('dataMode').value; S.stock = null; renderPage(S.page); });
     el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
+    el('brokerFile').addEventListener('change', function (e) {   // PF-2 (G080)
+      var f = e.target.files && e.target.files[0];
+      if (f && f.size > BROKER_FILE_MAX_BYTES) { el('brokerImport').innerHTML = '<p class="bad">' + esc(f.name) + ' is larger than 2 MB: not read (a holdings export is a few kB).</p>'; e.target.value = ''; return; }
+      readFile(e.target, function (t, name) { importBroker(t, name); });
+    });
+    el('brokerImport').addEventListener('click', function (e) { if (e.target && e.target.id === 'brokerCsvDownload') downloadBrokerCsv(); });
     el('profileFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('mfPortfolioFile').addEventListener('change', function (e) {
@@ -2319,7 +2365,7 @@
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
     ['idleAmount', 'idleDays'].forEach(function (id) { el(id).addEventListener('input', function () { renderIdleCash(taxCtx(), S.profile, todayIst()); }); });   // RN-6
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).

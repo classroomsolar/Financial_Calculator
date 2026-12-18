@@ -1002,6 +1002,17 @@
    "india": null,
    "learn": "learn-privacy"
   },
+  "broker_export_file": {
+   "title": "Groww holdings export",
+   "category": "portfolio",
+   "plain": "Your broker's holdings file, saved as CSV, turned into holdings.csv rows in this tab. It never leaves your device.",
+   "definition": "Open the export in Excel and save it as CSV (the site reads no XLSX). Title lines above the column names are skipped. The site needs a quantity column (Quantity, Qty, Units), an average-price column (Average buy price, Avg price) and an id column: an NSE symbol (Symbol), an ISIN (ISIN) or an AMFI scheme code (Scheme Code). Column names are matched without caring about capitals, spaces, dots or '(Rs.)'; two columns with the same meaning are refused, never one picked. An ISIN becomes the NSE symbol through the public Nifty 500 list (data/isin_map.json, downloaded with no detail of yours); an ISIN outside that list, a symbol that disagrees with its ISIN, or a row with no id is listed for you to add by hand - never matched by the company name. Numbers are read with or without a rupee sign and with Indian (1,23,456) or international (123,456) commas; a cell like '1,2' is not read. Invested or current value is never turned into an average price. A buy date is read only as YYYY-MM-DD; most exports have none, so the tax term and the stop-loss from entry wait until you add buy dates in the downloaded holdings.csv. The Groww column names are not verified yet: check the 'Columns used' line once against your own file.",
+   "formula": "No formula - rule: id = the AMFI scheme code column (a fund), else the NSE symbol column, else the ISIN looked up in the Nifty 500 ISIN list; quantity and average price read as plain numbers; anything unclear is listed, never guessed",
+   "example": "Illustration: Stock Name,ISIN,Quantity,Average buy price / Sample Alpha Ltd,INZSMPL00011,120,\"1,210.00\" -> STOCK row with the NSE symbol from the list.",
+   "why": "Typing every holding by hand invites mistakes; the export already has the quantities and average prices.",
+   "india": null,
+   "learn": "learn-privacy"
+  },
   "profile_file": {
    "title": "user_profile.json",
    "category": "planner",

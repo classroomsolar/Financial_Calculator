@@ -158,36 +158,68 @@
     return round4(sv - sd - sh * (pv + bd));
   }
 
-  /* ---------- holdings.csv ---------- */
-  function splitCsvLine(line) {
-    var out = [], cur = '', q = false;
-    for (var i = 0; i < line.length; i++) {
-      var ch = line[i];
-      if (q) {
-        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-        else if (ch === '"') q = false;
-        else cur += ch;
-      } else if (ch === '"') q = true;
-      else if (ch === ',') { out.push(cur); cur = ''; }
-      else cur += ch;
+  /* ---------- CSV: ONE tokenizer for every CSV the browser reads (G230) ---------- */
+  // Whole-file reader (the rules of Python's csv module with skipinitialspace, which re-states it in
+  // engine/tests/test_website_v4.py): a BOM at the start is dropped; CRLF, LF and a lone CR end a row; a double quote
+  // opens a quoted cell only at the start of a cell (after spaces), inside it "" is one quote and commas and line breaks
+  // are plain text; after the closing quote the rest of the cell is kept; every cell is trimmed. Rows whose cells are
+  // all empty (a blank line, or ',,,' as Excel writes one) are dropped. Each row keeps the file line it starts on, so an
+  // error names the line Jay sees in his editor. A quote never closed would swallow the rest of the file: refused
+  // (UNCLOSED_QUOTE:LINE_n), never half-read.
+  function csvRows(text) {
+    var s = String(text === null || text === undefined ? '' : text).replace(/^\uFEFF/, '');
+    var rows = [], errors = [], cells = [], cur = '', q = false, atStart = true, line = 1, rowLine = 1;
+    function endCell() { cells.push(cur.trim()); cur = ''; atStart = true; }
+    function endRow() {
+      endCell();
+      if (cells.some(function (c) { return c !== ''; })) rows.push({ cells: cells, line: rowLine });
+      cells = [];
     }
-    out.push(cur);
-    return out.map(function (s) { return s.trim(); });
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (q) {
+        if (ch === '"') { if (s[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else {
+          if (ch === '\n' || (ch === '\r' && s[i + 1] !== '\n')) line++;
+          cur += ch;
+        }
+        continue;
+      }
+      if (ch === '"' && atStart) { q = true; atStart = false; cur = ''; continue; }
+      if (ch === ',') { endCell(); continue; }
+      if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && s[i + 1] === '\n') i++;
+        endRow(); line++; rowLine = line; continue;
+      }
+      if (ch !== ' ') atStart = false;
+      cur += ch;
+    }
+    if (q) { errors.push('UNCLOSED_QUOTE:LINE_' + rowLine); cells = []; }
+    else if (cur !== '' || cells.length) endRow();
+    return { rows: rows, errors: errors };
+  }
+  // One cell for a CSV file this site writes (the holdings.csv made from a broker export): quoted when it holds a
+  // comma, a quote or a line break, or starts / ends with a space, so csvRows reads it back unchanged.
+  function csvCell(v) {
+    var t = v === null || v === undefined ? '' : String(v);
+    return /[",\r\n]|^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }
 
+  /* ---------- holdings.csv ---------- */
   function parseHoldingsCsv(text) {
-    var lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    var t = csvRows(text), lines = t.rows;
     var errors = [], rows = [];
+    if (t.errors.length) return { rows: rows, errors: t.errors };
     if (!lines.length) return { rows: rows, errors: ['EMPTY_FILE'] };
-    var head = splitCsvLine(lines[0]).map(function (h) { return h.toLowerCase(); });
+    var head = lines[0].cells.map(function (h) { return h.toLowerCase(); });
     var missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
     if (missingCols.length) return { rows: rows, errors: ['MISSING_COLUMNS:' + missingCols.join(',')] };
     for (var i = 1; i < lines.length; i++) {
-      var cells = splitCsvLine(lines[i]), r = {};
+      var cells = lines[i].cells, r = {};
       head.forEach(function (h, j) { r[h] = cells[j]; });
       var row = {
         type: String(r.type || '').toUpperCase(), id: String(r.id || '').toUpperCase(), name: r.name || '',
-        quantity: num(r.quantity), avg_cost: num(r.avg_cost), buy_date: r.buy_date || null, line: i + 1
+        quantity: num(r.quantity), avg_cost: num(r.avg_cost), buy_date: r.buy_date || null, line: lines[i].line
       };
       var bad = [];
       // Optional columns: blank = default; an unknown word is an error (never guessed).
@@ -215,6 +247,114 @@
       else rows.push(row);
     }
     return { rows: rows, errors: errors };
+  }
+
+  /* ---------- PF-2 (G080): a broker holdings export -> holdings.csv, in the browser only ---------- */
+  // Jay's broker's export layout is NOT recorded anywhere this repo can check (G080: its help pages give no column list), so
+  // this is a tolerant header map, not a fixed layout [Low - layout not verified until Jay loads his own export]. Header
+  // cells are compared in lower case with every run of other characters as one space and a trailing 'rs' / 'inr'
+  // dropped ('Avg. Price (Rs.)' -> 'avg price'). Needed: a quantity column, an average-price column and an id column (an
+  // NSE symbol, an ISIN or an AMFI scheme code). Value columns (invested / current value, P&L) are never turned into an
+  // average price. Two columns with the same meaning = refused (never pick one). Jay saves the export as CSV (no XLSX
+  // library under the CSP); the title rows above the header are skipped (the header is looked for in the first 30 rows).
+  var BROKER_COLS = {
+    name: ['name', 'stock name', 'company name', 'company', 'security name', 'security', 'instrument', 'scrip name', 'scrip', 'scheme name', 'fund name'],
+    isin: ['isin', 'isin code', 'isin no', 'isin number'],
+    symbol: ['symbol', 'nse symbol', 'trading symbol', 'tradingsymbol', 'ticker', 'nse code'],
+    scheme_code: ['scheme code', 'amfi code', 'amfi scheme code'],
+    quantity: ['quantity', 'qty', 'shares', 'units', 'no of shares', 'quantity available', 'total quantity', 'units held', 'balance units'],
+    avg_cost: ['average buy price', 'avg buy price', 'average price', 'avg price', 'average cost', 'avg cost', 'average cost price', 'buy average', 'buy avg price'],
+    buy_date: ['buy date', 'purchase date', 'date of purchase']
+  };
+  var BROKER_ID_ROLES = ['isin', 'symbol', 'scheme_code'], BROKER_HEADER_SCAN = 30, SCHEME_CODE_RE = /^\d{3,7}$/;
+  // File-level notes of an import (app.js showBrokerImport words each one; row notes are LINE_n_BUY_DATE_NOT_READ).
+  var BROKER_WARNING = { noBuyDate: 'NO_BUY_DATE_COLUMN', mfKind: 'MF_KIND_NOT_IN_EXPORT' };
+  function brokerHeaderKey(h) {
+    return String(h || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim().replace(/ (rs|inr)$/, '');
+  }
+  function brokerHeader(cells) {
+    var col = {}, dup = [], hits = 0;
+    cells.forEach(function (h, j) {
+      var k = brokerHeaderKey(h);
+      Object.keys(BROKER_COLS).forEach(function (role) {
+        if (BROKER_COLS[role].indexOf(k) < 0) return;
+        if (col[role] !== undefined) { if (dup.indexOf(role) < 0) dup.push(role); } else { col[role] = j; hits++; }
+      });
+    });
+    var missing = [];
+    if (!BROKER_ID_ROLES.some(function (r) { return col[r] !== undefined; })) missing.push('isin_or_symbol_or_scheme_code');
+    ['quantity', 'avg_cost'].forEach(function (r) { if (col[r] === undefined) missing.push(r); });
+    return { col: col, dup: dup, missing: missing, hits: hits };
+  }
+  // A money or quantity cell: an optional rupee sign / Rs / INR, then a plain number or a number with correct Indian
+  // (1,23,456.7) or international (123,456.7) digit grouping. Anything else ('1,2', '-5', 'abc', '1e3') = unreadable.
+  function brokerNumber(v) {
+    var t = String(v === null || v === undefined ? '' : v).trim().replace(/^(\u20b9|rs\.?|inr)\s*/i, '');
+    if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d+)?$/.test(t)) return null;
+    var n = Number(t.replace(/,/g, ''));
+    return isFinite(n) ? n : null;
+  }
+  // text = the export saved as CSV; opts.isinMap = {ISIN: NSE symbol} from data/isin_map.json (null = not loaded).
+  // -> {ok, header_line, columns, rows, unmapped, skipped, errors, warnings, csv}. rows are holdings.csv rows (STOCK
+  // with the NSE symbol, MF with the AMFI scheme code); a row with no id the site can trust goes to unmapped with the
+  // reason (ISIN_NOT_IN_MAP, MAP_NOT_LOADED, SYMBOL_ISIN_DIFFER, NO_ID) for Jay to add by hand - never matched by
+  // name. csv = the holdings.csv text of the rows (read back by parseHoldingsCsv, the one holdings parser).
+  function importBrokerHoldings(text, opts) {
+    opts = opts || {};
+    var map = opts.isinMap && typeof opts.isinMap === 'object' ? opts.isinMap : null;
+    var out = { ok: false, header_line: null, columns: {}, rows: [], unmapped: [], skipped: 0, errors: [], warnings: [], csv: HOLDINGS_COLUMNS.join(',') + '\n' };
+    var t = csvRows(text);
+    if (t.errors.length) { out.errors = t.errors; return out; }
+    if (!t.rows.length) { out.errors.push('EMPTY_FILE'); return out; }
+    var best = null, at = -1;
+    for (var i = 0; i < Math.min(t.rows.length, BROKER_HEADER_SCAN); i++) {
+      var h = brokerHeader(t.rows[i].cells);
+      if (!h.missing.length) { best = h; at = i; break; }
+      if (!best || h.hits > best.hits) best = h;
+    }
+    if (at < 0) { out.errors.push('MISSING_COLUMNS:' + best.missing.join(',')); return out; }
+    if (best.dup.length) { out.errors.push('AMBIGUOUS_COLUMN:' + best.dup.join(',')); return out; }
+    var col = best.col, head = t.rows[at].cells;
+    out.header_line = t.rows[at].line;
+    Object.keys(BROKER_COLS).forEach(function (r) { if (col[r] !== undefined) out.columns[r] = head[col[r]]; });
+    if (col.buy_date === undefined) out.warnings.push(BROKER_WARNING.noBuyDate);
+    var lines = [], anyMf = false;
+    function cell(c, r) { return col[r] === undefined ? '' : String(c[col[r]] === undefined ? '' : c[col[r]]); }
+    for (var k = at + 1; k < t.rows.length; k++) {
+      var c = t.rows[k].cells, ln = t.rows[k].line;
+      var name = cell(c, 'name').replace(/\s+/g, ' '), isinRaw = cell(c, 'isin').toUpperCase(), sym = cell(c, 'symbol').toUpperCase();
+      var code = cell(c, 'scheme_code'), isin = ISIN_RE.test(isinRaw) ? isinRaw : '';
+      var qRaw = cell(c, 'quantity'), aRaw = cell(c, 'avg_cost');
+      if (!isin && !sym && !code && brokerNumber(qRaw) === null) { out.skipped++; continue; }   // title, total or note line
+      var type = null, id = null, why = null;
+      if (code) {
+        if (SCHEME_CODE_RE.test(code)) { type = 'MF'; id = code; } else why = 'NO_ID';
+      } else if (sym) {
+        if (!SYMBOL_RE.test(sym)) why = 'NO_ID';
+        else if (isin && map && map[isin] && String(map[isin]).toUpperCase() !== sym) why = 'SYMBOL_ISIN_DIFFER';
+        else { type = 'STOCK'; id = sym; }
+      } else if (isin) {
+        var m = map ? String(map[isin] || '').toUpperCase() : '';
+        if (!map) why = 'MAP_NOT_LOADED';
+        else if (!m || !SYMBOL_RE.test(m)) why = 'ISIN_NOT_IN_MAP';
+        else { type = 'STOCK'; id = m; }
+      } else why = 'NO_ID';
+      var qty = brokerNumber(qRaw), avg = brokerNumber(aRaw), bad = [];
+      if (qty === null || qty <= 0) bad.push('quantity');
+      if (avg === null || avg <= 0) bad.push('avg_cost');
+      if (bad.length) { out.errors.push('LINE_' + ln + '_INVALID:' + bad.join(',')); continue; }
+      if (why) { out.unmapped.push({ line: ln, name: name, isin: isin || null, reason: why }); continue; }
+      var bd = cell(c, 'buy_date'), buy = null;
+      if (bd) { if (isDate(bd)) buy = bd; else out.warnings.push('LINE_' + ln + '_BUY_DATE_NOT_READ'); }
+      if (type === 'MF') anyMf = true;
+      out.rows.push({ type: type, id: id, name: name, quantity: qty, avg_cost: avg, buy_date: buy, line: ln });
+      lines.push([type, id, name, qty, avg, buy || ''].map(csvCell).join(','));
+    }
+    if (anyMf) out.warnings.push(BROKER_WARNING.mfKind);
+    out.csv += lines.length ? lines.join('\n') + '\n' : '';
+    if (!out.rows.length) out.errors.push('NO_HOLDINGS_FOUND');
+    out.ok = out.rows.length > 0;
+    return out;
   }
 
   /* ---------- post-tax yields (planner) ---------- */
@@ -2232,17 +2372,18 @@
   // with the status WEIGHT_TOTAL_OUT_OF_RANGE.
   var WEIGHT_RE = /^\d+(\.\d+)?$/, WEIGHT_TOTAL_RANGE = [50, 101];
   function parseFundPortfolioCsv(text) {
-    var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    var t = csvRows(text), lines = t.rows;
     var out = { rows: [], errors: [], warnings: [], skipped: 0, weighted: false, total_weight_pct: null, weight_unreadable: 0, status: 'REFUSED' };
+    if (t.errors.length) { out.errors = t.errors; return out; }
     if (!lines.length) { out.errors.push('EMPTY_FILE'); return out; }
-    var head = splitCsvLine(lines[0]).map(function (h) { return h.toLowerCase().replace(/\s+/g, ' ').trim(); }), col = {};
+    var head = lines[0].cells.map(function (h) { return h.toLowerCase().replace(/\s+/g, ' ').trim(); }), col = {};
     Object.keys(FUND_COLS).forEach(function (k) {
       for (var i = 0; i < head.length; i++) if (FUND_COLS[k].indexOf(head[i]) >= 0) { col[k] = i; break; }
     });
     if (col.isin === undefined && col.symbol === undefined) { out.errors.push('MISSING_COLUMNS:isin_or_symbol'); return out; }
     var hasW = col.weight_pct !== undefined, byKey = {}, order = [];
     for (var i = 1; i < lines.length; i++) {
-      var c = splitCsvLine(lines[i]);
+      var c = lines[i].cells, ln = lines[i].line;
       var isin = col.isin === undefined ? '' : String(c[col.isin] || '').toUpperCase().trim();
       var sym = col.symbol === undefined ? '' : String(c[col.symbol] || '').toUpperCase().trim();
       if (!ISIN_RE.test(isin)) isin = '';
@@ -2259,7 +2400,7 @@
         var sum = round4(ex.weight_pct + w);
         if (sum > 100) bad = true; else ex.weight_pct = sum;
       }
-      if (bad && hasW) { if (!ex.bad) out.warnings.push('LINE_' + (i + 1) + '_UNREADABLE_WEIGHT'); ex.bad = true; ex.weight_pct = null; }
+      if (bad && hasW) { if (!ex.bad) out.warnings.push('LINE_' + ln + '_UNREADABLE_WEIGHT'); ex.bad = true; ex.weight_pct = null; }
     }
     out.rows = order.map(function (k) { var r = byKey[k]; return { isin: r.isin, symbol: r.symbol, name: r.name, weight_pct: r.bad ? null : r.weight_pct }; });
     out.weight_unreadable = order.filter(function (k) { return byKey[k].bad; }).length;
@@ -2579,7 +2720,7 @@
         (unchecked.length ? ' ' + unchecked.length + ' fund(s) not (fully) checked - see below' + (hits.length ? '' : '; this is not a \'none\'') + '.' : '') };
   }
 
-  var api = { parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
+  var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
