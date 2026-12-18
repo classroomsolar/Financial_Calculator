@@ -134,6 +134,10 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
     prev = (previous or {}).get("funds") or {}
     funds = {}
     bench = _joined_tri(bench_dir)
+    try:
+        costs = json.loads(COSTS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        costs = {}
     for w in watch:
         if not w.get("tracks"):
             continue
@@ -157,7 +161,7 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
             funds[code] = {**base, "status": "NAME_MISMATCH", "pct": None, "reason": f"MFapi {why}"[:160]}
             continue
         try:                                                              # RN-5 (G155): the same history call
-            base["fund_check"] = fund_check_of(rows, w["tracks"], bench)
+            base["fund_check"] = fund_check_of(rows, w["tracks"], bench, scheme_ter(code, costs))
         except Exception as e:                       # noqa: BLE001 - the tracking difference must still be written
             base["note"] = f"fund check not worked out ({type(e).__name__}: {e})"[:160]
         if tri is None:
@@ -184,23 +188,98 @@ def _joined_tri(bench_dir) -> dict:
         return {}
 
 
-def fund_check_of(rows: list[dict], tracks: str, bench: dict) -> dict:
+COSTS_FILE = Path(__file__).resolve().parents[1] / "config" / "costs_tax.json"
+
+
+def scheme_ter(code, costs: dict | None = None) -> tuple[float | None, str | None]:
+    """G231 (MB-1b): (direct-plan TER % a year, source text) of one watch-list fund from costs_tax.json
+    index_fund_tax_shadow.scheme_ter (filled from AMFI's TER page, G050); (None, reason) when not sourced."""
+    if costs is None:
+        try:
+            costs = json.loads(COSTS_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None, "engine/config/costs_tax.json not readable"
+    e = (((costs.get("index_fund_tax_shadow") or {}).get("scheme_ter") or {}).get(str(code))) or {}
+    v = e.get("value")
+    if e.get("status") != "VERIFIED" or isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None, e.get("source") or "no TER entry for this scheme in costs_tax.json index_fund_tax_shadow.scheme_ter"
+    return float(v), f"{e.get('source')} (in force from {e.get('effective_from')})"[:400]
+
+
+def fund_check_of(rows: list[dict], tracks: str, bench: dict, ter: tuple | None = None) -> dict:
     """RN-5 (G155, S12): rolling 3- / 5-year returns vs the fund's own index TRI and the fall capture vs the
-    Nifty 50 TRI, from the MFapi rows [{date, nav}] already fetched (definitions: engine/research/fund_check.py)."""
+    Nifty 50 TRI, from the MFapi rows [{date, nav}] already fetched (definitions: engine/research/fund_check.py).
+    G231 (MB-1b): a window the fund is too young for (NEW_FUND_LT_<N>Y) also carries `proxy` - its own index TRI less
+    its TER (fund_check.proxy_rolling, labelled PROXY); ter = (pct, source) from scheme_ter, None = not sourced."""
     navs = {r["date"]: r["nav"] for r in rows if r.get("date") and r.get("nav")}
     idx = bench.get(str(tracks).upper()) or None
     nifty = bench.get(NIFTY_TRI) or {}
     out = {"rolling_3y": fund_check.rolling_returns(navs, 3, idx), "rolling_5y": fund_check.rolling_returns(navs, 5, idx),
            "fall_capture": fund_check.fall_capture(navs, nifty, idx)}
+    pct, src = ter if ter else (None, None)
+    for key, yrs in (("rolling_3y", 3), ("rolling_5y", 5)):
+        if out[key].get("status") == f"NEW_FUND_LT_{yrs}Y":
+            out[key]["proxy"] = fund_check.proxy_rolling(idx, yrs, pct, src)
     if idx is None:
         out["note"] = f"no usable TRI file for {tracks}: the index comparison is missing"
     return out
 
 
-def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir) -> dict:
+def lists_snapshot(today: dt.date, snap_dir=None, snapshot: dict | None = None, store_root=None) -> dict:
+    """G229 (MB-1b, D128 (5)): the quality-list snapshot the RANKER uses - quality_lists.select_snapshot (the weekly-
+    verified one: staleness from its latest verification when the market-data store is given), or `snapshot` when the
+    caller already has that result. snap_dir (the old argument) only names the folder the snapshots are in.
+    -> {status OK | OUT_OF_DATE | MISSING, asof, verified_on, location, unreviewed, dir, reason}."""
+    import quality_lists
+    sel = snapshot
+    if sel is None:
+        sel = quality_lists.select_snapshot(today=today, store_root=Path(store_root) if store_root else None,
+                                            config_root=Path(snap_dir).parent if snap_dir else None)
+    st = sel.get("status")
+    status = "OK" if st == "ok" else "OUT_OF_DATE" if st == "QUALITY_LISTS_STALE" else "MISSING"
+    reason = None
+    if status == "OUT_OF_DATE":
+        reason = f"list out of date: {sel.get('error') or 'the quality-list snapshot is stale'}"
+    elif status == "MISSING":
+        reason = f"no usable quality-list snapshot: {sel.get('error') or st}"
+    return {"status": status, "asof": (sel.get("manifest") or {}).get("snapshot_date"),
+            "verified_on": sel.get("verified_on"), "location": sel.get("location"),
+            "unreviewed": bool(sel.get("unreviewed")), "dir": sel.get("dir"), "reason": (reason or None) and reason[:240]}
+
+
+def _expire_lists(lists: dict, snap: dict, today: dt.date) -> dict:
+    """G229: a list read from the quality snapshot is shown only when that snapshot is the ranker's usable one; a list
+    from another committed snapshot (engine/config/index_lists, G227 / G240) expires by the same max_age_months rule
+    from its own date. An expired list keeps its date and gets no members and the reason (validator: MISSING)."""
+    import quality_lists
+    max_age = quality_lists.load_config().get("max_age_months", 7)
+    qname = Path(snap["dir"]).name if snap.get("dir") else None
+    for li in lists.values():
+        f = str(li.get("file") or "")
+        if li.get("status") != "OK":
+            continue
+        if qname and f.startswith(qname + "/"):
+            if snap["status"] != "OK":
+                li.update(status="MISSING", members=[], reason=snap["reason"])
+            continue
+        try:
+            age = quality_lists._months_between(dt.date.fromisoformat(str(li.get("asof"))), today)
+        except (TypeError, ValueError):
+            li.update(status="MISSING", members=[], reason="list out of date: the snapshot has no valid date")
+            continue
+        if age > max_age:
+            li.update(status="MISSING", members=[],
+                      reason=f"list out of date: the constituent snapshot of {li.get('asof')} is {age:.1f} months old "
+                             f"(> {max_age}): a reconstitution may have been missed")
+    return lists
+
+
+def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir=None, snapshot: dict | None = None,
+                 store_root=None) -> dict:
     """RN-5: latest.json `mf_review` (optional, display only): the weekly fund check of every PUBLISHED mf_navs row
     with `tracks`, the constituent lists for overlap (a) and the rule texts. The weekly file missing -> status
-    NOT_COMPUTED, no fund numbers (the lists are still given)."""
+    NOT_COMPUTED, no fund numbers (the lists are still given). G229 (MB-1b): the lists come from the ranker's own
+    snapshot (lists_snapshot), whose date is shown in `lists_snapshot`; an old one is expired with a reason."""
     tracked = [n for n in navs if n.get("tracks")]
     funds_doc = (doc or {}).get("funds") or {}
     funds, computed = {}, []
@@ -220,11 +299,13 @@ def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir
         reason = "no weekly tracking file yet (benchmarks-weekly, Saturdays)"
     elif not funds:
         reason = "the weekly tracking file has no fund check yet (the first benchmarks-weekly after RN-5)"
+    snap = lists_snapshot(today, snap_dir, snapshot, store_root)
+    lists = _expire_lists(fund_check.index_lists([n["tracks"] for n in tracked], snap["dir"]), snap, today)
     return {"schema": REVIEW_SCHEMA, "status": "OK" if funds else "NOT_COMPUTED", "computed_on": on,
             "stale": stale, "reason": reason, "source": SOURCE, "core_indices": list(CORE_INDICES),
             "core_basis": "D66 (11 Dec 2026): real money = a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund core",
-            "rules": dict(REVIEW_RULES), "funds": funds,
-            "index_lists": fund_check.index_lists([n["tracks"] for n in tracked], snap_dir)}
+            "rules": dict(REVIEW_RULES), "funds": funds, "index_lists": lists,
+            "lists_snapshot": {k: v for k, v in snap.items() if k != "dir"}}
 
 
 def load(path) -> dict | None:

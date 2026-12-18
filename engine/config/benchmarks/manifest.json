@@ -1849,6 +1849,1130 @@
    "retrieved_at_ist": "2026-12-18T12:49:28+05:30",
    "history": "long",
    "published_from": "2005-04-01"
+  },
+  "nifty100_lowvol30_tri_long.csv": {
+   "index_name": "NIFTY100 LOW VOLATILITY 30",
+   "request_names": {
+    "name": "NIFTY100 LOWVOL30",
+    "indexName": "NIFTY100 LOW VOLATILITY 30",
+    "Index_long_name": "Nifty100 Low Volatility 30",
+    "Trading_Index_Name": "NIFTY100 LOWVOL30"
+   },
+   "kind": "total return index (TRI)",
+   "source_url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "request": {
+    "method": "POST",
+    "content_type": "application/json; charset=utf-8",
+    "body_template": "{\"cinfo\": \"{'name':NAME,'startDate':DD-Mon-YYYY,'endDate':DD-Mon-YYYY,'indexName':NAME}\"}"
+   },
+   "requested_from": "2005-04-01",
+   "requested_to": "2026-12-18",
+   "chunks": [
+    {
+     "from": "2005-04-01",
+     "to": "2005-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Apr-2005','endDate':'31-Dec-2005','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "8eb4930cc113d2e0c43d592d324037be5a3b46fea4e2743607ca01f2b8769b36",
+     "reply_bytes": 29049,
+     "rows": 190,
+     "first": "2005-04-01",
+     "last": "2005-12-30"
+    },
+    {
+     "from": "2006-01-01",
+     "to": "2006-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2006','endDate':'31-Dec-2006','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "4d7eeaf9470141024e128adb05e62df54237a98794393b4f03ec1b1b525d5c3c",
+     "reply_bytes": 38251,
+     "rows": 250,
+     "first": "2006-01-02",
+     "last": "2006-12-29"
+    },
+    {
+     "from": "2007-01-01",
+     "to": "2007-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2007','endDate':'31-Dec-2007','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "25955156b6f2f3958485c1eac50df3816979867e5c230f0b8af1896cf079a6b4",
+     "reply_bytes": 38098,
+     "rows": 249,
+     "first": "2007-01-02",
+     "last": "2007-12-31"
+    },
+    {
+     "from": "2008-01-01",
+     "to": "2008-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2008','endDate':'31-Dec-2008','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "bf1b149caff77c59d868a748c61858ca16c26a270abba76f3ca857722efa75e9",
+     "reply_bytes": 37639,
+     "rows": 246,
+     "first": "2008-01-01",
+     "last": "2008-12-31"
+    },
+    {
+     "from": "2009-01-01",
+     "to": "2009-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2009','endDate':'31-Dec-2009','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "fb0437e8a21bb1545b483e66a7eda07800cc1f8b75bbbb4125f6738304b8c646",
+     "reply_bytes": 37180,
+     "rows": 243,
+     "first": "2009-01-01",
+     "last": "2009-12-31"
+    },
+    {
+     "from": "2010-01-01",
+     "to": "2010-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2010','endDate':'31-Dec-2010','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "e7eecd9c31de0bf80f0bb961fe6a45afe3b9fa10a6167335f374d6a4ae4a1900",
+     "reply_bytes": 38557,
+     "rows": 252,
+     "first": "2010-01-04",
+     "last": "2010-12-31"
+    },
+    {
+     "from": "2011-01-01",
+     "to": "2011-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2011','endDate':'31-Dec-2011','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "79f4dabf2ede60589f4a1d69b4cf66b5118e03049717a3b6d0e0172c5b4a0f74",
+     "reply_bytes": 37792,
+     "rows": 247,
+     "first": "2011-01-03",
+     "last": "2011-12-30"
+    },
+    {
+     "from": "2012-01-01",
+     "to": "2012-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2012','endDate':'31-Dec-2012','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "c4a8bc6b17a931505cb1d8d214873415093a52a45a87ea6a10939df8a2be82d9",
+     "reply_bytes": 38404,
+     "rows": 251,
+     "first": "2012-01-02",
+     "last": "2012-12-31"
+    },
+    {
+     "from": "2013-01-01",
+     "to": "2013-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2013','endDate':'31-Dec-2013','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "19fdf6510c3a2497440931855af3099d99107c4c9d3f7b96df03cd89a31635b9",
+     "reply_bytes": 38251,
+     "rows": 250,
+     "first": "2013-01-01",
+     "last": "2013-12-31"
+    },
+    {
+     "from": "2014-01-01",
+     "to": "2014-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2014','endDate':'31-Dec-2014','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "3cb1a216f0126daabdb9f9c921411a6078ae595ad4f790db310951fadc14b807",
+     "reply_bytes": 37333,
+     "rows": 244,
+     "first": "2014-01-01",
+     "last": "2014-12-31"
+    },
+    {
+     "from": "2015-01-01",
+     "to": "2015-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2015','endDate':'31-Dec-2015','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "ff0d2acbb500c57973148c6870cbf4999121535dec596c73eb292cf8d6f2829e",
+     "reply_bytes": 37945,
+     "rows": 248,
+     "first": "2015-01-01",
+     "last": "2015-12-31"
+    },
+    {
+     "from": "2016-01-01",
+     "to": "2016-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2016','endDate':'31-Dec-2016','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "2005c50c96bd35bf0c73d3881697d0b232b7745996d272414181d587df5d673b",
+     "reply_bytes": 37792,
+     "rows": 247,
+     "first": "2016-01-01",
+     "last": "2016-12-30"
+    },
+    {
+     "from": "2017-01-01",
+     "to": "2017-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2017','endDate':'31-Dec-2017','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "3a2728816a67710c05885e028d681fc8e007c7c4759e74ca17efe302258236cc",
+     "reply_bytes": 37946,
+     "rows": 248,
+     "first": "2017-01-02",
+     "last": "2017-12-29"
+    },
+    {
+     "from": "2018-01-01",
+     "to": "2018-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2018','endDate':'31-Dec-2018','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "de5137ea5c0ddf854bc43d8bb80ddc8378e48b81fdf8b760cd026ef0ceaf4e6e",
+     "reply_bytes": 37852,
+     "rows": 246,
+     "first": "2018-01-01",
+     "last": "2018-12-31"
+    },
+    {
+     "from": "2019-01-01",
+     "to": "2019-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2019','endDate':'31-Dec-2019','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "c6f23fa42f7c8e36b7acc3f0a8016649f3f18c15c7d7d5b02dd15dd36e0b4839",
+     "reply_bytes": 37731,
+     "rows": 245,
+     "first": "2019-01-01",
+     "last": "2019-12-31"
+    },
+    {
+     "from": "2020-01-01",
+     "to": "2020-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2020','endDate':'31-Dec-2020','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "2aa5e5855e867ea18e2be87ea9d430d5323b2a7ac04568386e38a484cadc46f5",
+     "reply_bytes": 38761,
+     "rows": 252,
+     "first": "2020-01-01",
+     "last": "2020-12-31"
+    },
+    {
+     "from": "2021-01-01",
+     "to": "2021-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2021','endDate':'31-Dec-2021','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "9e93432e0d85cabd2f7f6be0bbb7e81fc787f395a73addbc8082ab437bbe98b4",
+     "reply_bytes": 38193,
+     "rows": 248,
+     "first": "2021-01-01",
+     "last": "2021-12-31"
+    },
+    {
+     "from": "2022-01-01",
+     "to": "2022-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "8d05b9e24e00db80aad6ea382ab63f019dd5b547142e0029e1eaa51573845ba3",
+     "reply_bytes": 38193,
+     "rows": 248,
+     "first": "2022-01-03",
+     "last": "2022-12-30"
+    },
+    {
+     "from": "2023-01-01",
+     "to": "2023-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "9246fdfb7b1b1e87a3d54ede11275e881ca0e822b61a502f89380a7b87ed374d",
+     "reply_bytes": 37885,
+     "rows": 246,
+     "first": "2023-01-02",
+     "last": "2023-12-29"
+    },
+    {
+     "from": "2024-01-01",
+     "to": "2024-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "1cf0744b13c56c73885fc5771b6a1d2afd20c4715222582413108e2f1e1afeea",
+     "reply_bytes": 38347,
+     "rows": 249,
+     "first": "2024-01-01",
+     "last": "2024-12-31"
+    },
+    {
+     "from": "2025-01-01",
+     "to": "2025-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "436897a970143c4198657eb28f9f7ded86de1d9974f156fe840d082b828536ba",
+     "reply_bytes": 38347,
+     "rows": 249,
+     "first": "2025-01-01",
+     "last": "2025-12-31"
+    },
+    {
+     "from": "2026-01-01",
+     "to": "2026-12-18",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY100 LOWVOL30','startDate':'01-Jan-2026','endDate':'18-Dec-2026','indexName':'NIFTY100 LOW VOLATILITY 30'}\"}",
+     "http": 200,
+     "reply_sha256": "37edd3a427941ff4011c2a5459c8a17b8dcc4967c21a98df9720b3585736a3ec",
+     "reply_bytes": 36653,
+     "rows": 238,
+     "first": "2026-01-01",
+     "last": "2026-12-17"
+    }
+   ],
+   "reply_field_mapping": {
+    "date": "Date",
+    "index_name": [
+     "Index Name"
+    ],
+    "tri": "TotalReturnsIndex"
+   },
+   "columns": [
+    "date",
+    "tri"
+   ],
+   "rows": 5386,
+   "first_date": "2005-04-01",
+   "last_date": "2026-12-17",
+   "sha256": "24c422932e5cd02b832bc9d64c49624221b49d835046dc5d28250539448aff61",
+   "bytes": 104462,
+   "retrieved_at_ist": "2026-12-18T14:59:00+05:30",
+   "history": "long",
+   "published_from": "2005-04-01"
+  },
+  "nifty_lowvol50_tri_long.csv": {
+   "index_name": "NIFTY LOW VOLATILITY 50",
+   "request_names": {
+    "name": "NIFTY LOW VOL 50",
+    "indexName": "NIFTY LOW VOLATILITY 50",
+    "Index_long_name": "Nifty Low Volatility 50",
+    "Trading_Index_Name": "Nifty Low Vol 50"
+   },
+   "kind": "total return index (TRI)",
+   "source_url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "request": {
+    "method": "POST",
+    "content_type": "application/json; charset=utf-8",
+    "body_template": "{\"cinfo\": \"{'name':NAME,'startDate':DD-Mon-YYYY,'endDate':DD-Mon-YYYY,'indexName':NAME}\"}"
+   },
+   "requested_from": "2005-04-01",
+   "requested_to": "2026-12-18",
+   "chunks": [
+    {
+     "from": "2005-04-01",
+     "to": "2005-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Apr-2005','endDate':'31-Dec-2005','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d733ae762c8517445655d75b5819375ba78838f0fc4aa9047ce3939ebd002b22",
+     "reply_bytes": 28501,
+     "rows": 190,
+     "first": "2005-04-01",
+     "last": "2005-12-30"
+    },
+    {
+     "from": "2006-01-01",
+     "to": "2006-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2006','endDate':'31-Dec-2006','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "5d2758b9d57b77a74644610c43666646ad6a40f524ee63b3b172fed3c0b3fa66",
+     "reply_bytes": 37501,
+     "rows": 250,
+     "first": "2006-01-02",
+     "last": "2006-12-29"
+    },
+    {
+     "from": "2007-01-01",
+     "to": "2007-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2007','endDate':'31-Dec-2007','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "92bc176a958b7a0c5397260dc9feed45447a4b0b49fbba35a31686a022b4ba21",
+     "reply_bytes": 37351,
+     "rows": 249,
+     "first": "2007-01-02",
+     "last": "2007-12-31"
+    },
+    {
+     "from": "2008-01-01",
+     "to": "2008-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2008','endDate':'31-Dec-2008','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "ce67cbb534ece9431936763872d062b78df362c5c8456faf13f6bb0f609fc88a",
+     "reply_bytes": 36901,
+     "rows": 246,
+     "first": "2008-01-01",
+     "last": "2008-12-31"
+    },
+    {
+     "from": "2009-01-01",
+     "to": "2009-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2009','endDate':'31-Dec-2009','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "891d52ad19d984a63dceca1ab87327f9f6e04131378daab232e6f8dd0845e21e",
+     "reply_bytes": 36451,
+     "rows": 243,
+     "first": "2009-01-01",
+     "last": "2009-12-31"
+    },
+    {
+     "from": "2010-01-01",
+     "to": "2010-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2010','endDate':'31-Dec-2010','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "172af6589c060c2f21334a1b7914e3db54a426f4e3ef2e79c3e0d0f87474ec5a",
+     "reply_bytes": 37801,
+     "rows": 252,
+     "first": "2010-01-04",
+     "last": "2010-12-31"
+    },
+    {
+     "from": "2011-01-01",
+     "to": "2011-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2011','endDate':'31-Dec-2011','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "6b43b9015996bf546a86cf6c84c76fa7320aea271b0625fe4844e3ff7a4dcd37",
+     "reply_bytes": 37051,
+     "rows": 247,
+     "first": "2011-01-03",
+     "last": "2011-12-30"
+    },
+    {
+     "from": "2012-01-01",
+     "to": "2012-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2012','endDate':'31-Dec-2012','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d5b63a3431388c8e57baa4774f8384c447d1908f05b4762ec7d0a9b9fc776985",
+     "reply_bytes": 37651,
+     "rows": 251,
+     "first": "2012-01-02",
+     "last": "2012-12-31"
+    },
+    {
+     "from": "2013-01-01",
+     "to": "2013-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2013','endDate':'31-Dec-2013','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "e92267dac3d459320a67eacd3dab3f6a0bf26b925132db7210a66ef4f46603c6",
+     "reply_bytes": 37501,
+     "rows": 250,
+     "first": "2013-01-01",
+     "last": "2013-12-31"
+    },
+    {
+     "from": "2014-01-01",
+     "to": "2014-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2014','endDate':'31-Dec-2014','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d382caeb17cf9f90dc7f12b94762134f45c6395c885a528531748bb92f59dbf5",
+     "reply_bytes": 36601,
+     "rows": 244,
+     "first": "2014-01-01",
+     "last": "2014-12-31"
+    },
+    {
+     "from": "2015-01-01",
+     "to": "2015-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2015','endDate':'31-Dec-2015','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "a208b23645280f4f28e98cbfd1ac48724be4c55c10742f838bdae2deb3c3ce3b",
+     "reply_bytes": 37201,
+     "rows": 248,
+     "first": "2015-01-01",
+     "last": "2015-12-31"
+    },
+    {
+     "from": "2016-01-01",
+     "to": "2016-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2016','endDate':'31-Dec-2016','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "72da4f1cd8d6be2209ad3ef36d7c24a172f965cebd8077e4152c1e576f817f6f",
+     "reply_bytes": 37121,
+     "rows": 247,
+     "first": "2016-01-01",
+     "last": "2016-12-30"
+    },
+    {
+     "from": "2017-01-01",
+     "to": "2017-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2017','endDate':'31-Dec-2017','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "e9b99ffd9d4129a7979619aa12721f613ccaee60bb9cd1c238bd94f65efffc44",
+     "reply_bytes": 37430,
+     "rows": 248,
+     "first": "2017-01-02",
+     "last": "2017-12-29"
+    },
+    {
+     "from": "2018-01-01",
+     "to": "2018-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2018','endDate':'31-Dec-2018','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "dd1501e663bd422fb11851dd61c45d3f74248724324af9ff860098dc1f00133d",
+     "reply_bytes": 37147,
+     "rows": 246,
+     "first": "2018-01-01",
+     "last": "2018-12-31"
+    },
+    {
+     "from": "2019-01-01",
+     "to": "2019-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2019','endDate':'31-Dec-2019','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "4d2defea330a1a8d5ac39573e8f3f97bef8927e9075689eb754cf5f68e0b63d2",
+     "reply_bytes": 36996,
+     "rows": 245,
+     "first": "2019-01-01",
+     "last": "2019-12-31"
+    },
+    {
+     "from": "2020-01-01",
+     "to": "2020-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2020','endDate':'31-Dec-2020','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "7b8da54ffebcf7a0a96df0e04337eff41ec492c4240b8fff357b7c34d66c8c3d",
+     "reply_bytes": 38053,
+     "rows": 252,
+     "first": "2020-01-01",
+     "last": "2020-12-31"
+    },
+    {
+     "from": "2021-01-01",
+     "to": "2021-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2021','endDate':'31-Dec-2021','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "6e56b03d2502603a18304553a78dd91c16a7c6ae8fb9bea66f87a2dde5a173a2",
+     "reply_bytes": 37449,
+     "rows": 248,
+     "first": "2021-01-01",
+     "last": "2021-12-31"
+    },
+    {
+     "from": "2022-01-01",
+     "to": "2022-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "514c58505dc13e004010f2ae452da1c96890fbeb004f9b57a354c85457b06a1b",
+     "reply_bytes": 37449,
+     "rows": 248,
+     "first": "2022-01-03",
+     "last": "2022-12-30"
+    },
+    {
+     "from": "2023-01-01",
+     "to": "2023-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "c53987be5c0580c9462f3477d8ca292da4f2ebf948ff4bfab404ff33ffa55b17",
+     "reply_bytes": 37147,
+     "rows": 246,
+     "first": "2023-01-02",
+     "last": "2023-12-29"
+    },
+    {
+     "from": "2024-01-01",
+     "to": "2024-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "ce534172a5391a86274c3cc14bce93752eba3797b2ca065a882b19df9cba1b34",
+     "reply_bytes": 37600,
+     "rows": 249,
+     "first": "2024-01-01",
+     "last": "2024-12-31"
+    },
+    {
+     "from": "2025-01-01",
+     "to": "2025-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "33c52d09250f5b53384e5b1080784fc8e29f4cd07698d7fa63557c4c245d2489",
+     "reply_bytes": 37600,
+     "rows": 249,
+     "first": "2025-01-01",
+     "last": "2025-12-31"
+    },
+    {
+     "from": "2026-01-01",
+     "to": "2026-12-18",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY LOW VOL 50','startDate':'01-Jan-2026','endDate':'18-Dec-2026','indexName':'NIFTY LOW VOLATILITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d82944b5440faee88aa2101340e0fde6560a13f7d057a4832274abeeca64f151",
+     "reply_bytes": 35939,
+     "rows": 238,
+     "first": "2026-01-01",
+     "last": "2026-12-17"
+    }
+   ],
+   "reply_field_mapping": {
+    "date": "Date",
+    "index_name": [
+     "Index Name"
+    ],
+    "tri": "TotalReturnsIndex"
+   },
+   "columns": [
+    "date",
+    "tri"
+   ],
+   "rows": 5386,
+   "first_date": "2005-04-01",
+   "last_date": "2026-12-17",
+   "sha256": "5f18e0c76041ecb5d3e417b8e707051a177da62780190deef04133787d8a1f27",
+   "bytes": 104863,
+   "retrieved_at_ist": "2026-12-18T14:59:00+05:30",
+   "history": "long",
+   "published_from": "2005-04-01"
+  },
+  "nifty500_multicap_mq50_tri_long.csv": {
+   "index_name": "NIFTY500 MULTICAP MOMENTUM QUALITY 50",
+   "request_names": {
+    "name": "NIFTY MULTI MQ 50",
+    "indexName": "NIFTY500 MULTICAP MOMENTUM QUALITY 50",
+    "Index_long_name": "Nifty500 Multicap Momentum Quality 50",
+    "Trading_Index_Name": "Nifty Multi MQ 50"
+   },
+   "kind": "total return index (TRI)",
+   "source_url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "request": {
+    "method": "POST",
+    "content_type": "application/json; charset=utf-8",
+    "body_template": "{\"cinfo\": \"{'name':NAME,'startDate':DD-Mon-YYYY,'endDate':DD-Mon-YYYY,'indexName':NAME}\"}"
+   },
+   "requested_from": "2005-04-01",
+   "requested_to": "2026-12-18",
+   "chunks": [
+    {
+     "from": "2005-04-01",
+     "to": "2005-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Apr-2005','endDate':'31-Dec-2005','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "620dfe0aafe0eadce82d172ea148225fabf2b97c1031b77e8baf7fec70833f61",
+     "reply_bytes": 31135,
+     "rows": 190,
+     "first": "2005-04-01",
+     "last": "2005-12-30"
+    },
+    {
+     "from": "2006-01-01",
+     "to": "2006-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2006','endDate':'31-Dec-2006','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "221a6589d074c690a7f54c47471ff5271a4aab2f06cbe68e9dd978a4e61546f0",
+     "reply_bytes": 41001,
+     "rows": 250,
+     "first": "2006-01-02",
+     "last": "2006-12-29"
+    },
+    {
+     "from": "2007-01-01",
+     "to": "2007-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2007','endDate':'31-Dec-2007','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "869043e5d5f646042af8aca54f50692a5c34e5c25ed5260c85a972d67de80856",
+     "reply_bytes": 40837,
+     "rows": 249,
+     "first": "2007-01-02",
+     "last": "2007-12-31"
+    },
+    {
+     "from": "2008-01-01",
+     "to": "2008-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2008','endDate':'31-Dec-2008','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "f12f5216980d4f5ea23454a5a2d4f79fe003c4be03133546b974573d17c1358c",
+     "reply_bytes": 40345,
+     "rows": 246,
+     "first": "2008-01-01",
+     "last": "2008-12-31"
+    },
+    {
+     "from": "2009-01-01",
+     "to": "2009-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2009','endDate':'31-Dec-2009','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "10483e844f5b16839dc0ce9174921554effeb35c5f1bdd03f1812effebd08825",
+     "reply_bytes": 39853,
+     "rows": 243,
+     "first": "2009-01-01",
+     "last": "2009-12-31"
+    },
+    {
+     "from": "2010-01-01",
+     "to": "2010-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2010','endDate':'31-Dec-2010','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "1c05acb320844993e419be9e966a77819654feebd57a41c2662ce163648d98f7",
+     "reply_bytes": 41329,
+     "rows": 252,
+     "first": "2010-01-04",
+     "last": "2010-12-31"
+    },
+    {
+     "from": "2011-01-01",
+     "to": "2011-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2011','endDate':'31-Dec-2011','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d1957aee67f3dddfdec35a2696fd813ac061429e66906e11170cc846cfed7248",
+     "reply_bytes": 40509,
+     "rows": 247,
+     "first": "2011-01-03",
+     "last": "2011-12-30"
+    },
+    {
+     "from": "2012-01-01",
+     "to": "2012-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2012','endDate':'31-Dec-2012','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d3683b5f82d673ad657f99bdb84dd2e5bb0909d73f68e0dda92f3e1b08038e8f",
+     "reply_bytes": 41165,
+     "rows": 251,
+     "first": "2012-01-02",
+     "last": "2012-12-31"
+    },
+    {
+     "from": "2013-01-01",
+     "to": "2013-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2013','endDate':'31-Dec-2013','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "f740248599850be85369ad71b345e6a675f3c2608c1ad313ddb11cb141fd7c39",
+     "reply_bytes": 41001,
+     "rows": 250,
+     "first": "2013-01-01",
+     "last": "2013-12-31"
+    },
+    {
+     "from": "2014-01-01",
+     "to": "2014-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2014','endDate':'31-Dec-2014','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "865fc120b52e53c6b4e04542edd6d9f9a815b8628ff2391fe451fbc1b4600b65",
+     "reply_bytes": 40017,
+     "rows": 244,
+     "first": "2014-01-01",
+     "last": "2014-12-31"
+    },
+    {
+     "from": "2015-01-01",
+     "to": "2015-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2015','endDate':'31-Dec-2015','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "03e71e5d6d0a9aa3d49ca199b70f19d0835138c8b151bdc2fa41b6b184249984",
+     "reply_bytes": 40850,
+     "rows": 248,
+     "first": "2015-01-01",
+     "last": "2015-12-31"
+    },
+    {
+     "from": "2016-01-01",
+     "to": "2016-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2016','endDate':'31-Dec-2016','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "468c9b005b7568001f0e44b1a86b2dd73d3e3c20547a7938cce6a7f77df90bf5",
+     "reply_bytes": 40677,
+     "rows": 247,
+     "first": "2016-01-01",
+     "last": "2016-12-30"
+    },
+    {
+     "from": "2017-01-01",
+     "to": "2017-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2017','endDate':'31-Dec-2017','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "ac5fa0c11dfbbb0efee46e47ad0a13bda81e2c6f17c935c214d2f2590cd715ea",
+     "reply_bytes": 40921,
+     "rows": 248,
+     "first": "2017-01-02",
+     "last": "2017-12-29"
+    },
+    {
+     "from": "2018-01-01",
+     "to": "2018-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2018','endDate':'31-Dec-2018','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "41cda40601f51fdcfb0591a940a3788ff354c2906e9dc4f165ebdb8f34e63816",
+     "reply_bytes": 40591,
+     "rows": 246,
+     "first": "2018-01-01",
+     "last": "2018-12-31"
+    },
+    {
+     "from": "2019-01-01",
+     "to": "2019-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2019','endDate':'31-Dec-2019','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "a27c31c72bb0ae91026e9017d045e36a2953529f765ee997f76a910a6a0763fb",
+     "reply_bytes": 40426,
+     "rows": 245,
+     "first": "2019-01-01",
+     "last": "2019-12-31"
+    },
+    {
+     "from": "2020-01-01",
+     "to": "2020-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2020','endDate':'31-Dec-2020','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "7023da2f791c6bf2dca52597efe01861e5a5a7e9e1c8c52a8db2e9ae9c4ba908",
+     "reply_bytes": 41581,
+     "rows": 252,
+     "first": "2020-01-01",
+     "last": "2020-12-31"
+    },
+    {
+     "from": "2021-01-01",
+     "to": "2021-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2021','endDate':'31-Dec-2021','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "36f7bcde24f393c9f4b905810e6e6f98542691a1e25521a1e2a582ca7adb0bec",
+     "reply_bytes": 40921,
+     "rows": 248,
+     "first": "2021-01-01",
+     "last": "2021-12-31"
+    },
+    {
+     "from": "2022-01-01",
+     "to": "2022-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "aae122972193ca8e6056c2d67e615f2e6e60598403f09e75dafaeb16e3902567",
+     "reply_bytes": 40921,
+     "rows": 248,
+     "first": "2022-01-03",
+     "last": "2022-12-30"
+    },
+    {
+     "from": "2023-01-01",
+     "to": "2023-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "29883077eaec29e3e8d16925dc33a8a9ceb04fc8de1e83408514799c0ae9ce19",
+     "reply_bytes": 40591,
+     "rows": 246,
+     "first": "2023-01-02",
+     "last": "2023-12-29"
+    },
+    {
+     "from": "2024-01-01",
+     "to": "2024-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "448940a0b590dc71adf8c0c51d861ebbd0c0367d1a4c3ea6db1dcbe4248ec2b0",
+     "reply_bytes": 41086,
+     "rows": 249,
+     "first": "2024-01-01",
+     "last": "2024-12-31"
+    },
+    {
+     "from": "2025-01-01",
+     "to": "2025-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d82ce7336ba0d0491a2648df9ba814adeb74e0ada2960b75ecc24016c17a009b",
+     "reply_bytes": 41086,
+     "rows": 249,
+     "first": "2025-01-01",
+     "last": "2025-12-31"
+    },
+    {
+     "from": "2026-01-01",
+     "to": "2026-12-18",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY MULTI MQ 50','startDate':'01-Jan-2026','endDate':'18-Dec-2026','indexName':'NIFTY500 MULTICAP MOMENTUM QUALITY 50'}\"}",
+     "http": 200,
+     "reply_sha256": "61bf54c0fa6a0d88c1c0e71dcaa5c2bbcb3a527eb934b3fb8d62859d70e82893",
+     "reply_bytes": 39271,
+     "rows": 238,
+     "first": "2026-01-01",
+     "last": "2026-12-17"
+    }
+   ],
+   "reply_field_mapping": {
+    "date": "Date",
+    "index_name": [
+     "Index Name"
+    ],
+    "tri": "TotalReturnsIndex"
+   },
+   "columns": [
+    "date",
+    "tri"
+   ],
+   "rows": 5386,
+   "first_date": "2005-04-01",
+   "last_date": "2026-12-17",
+   "sha256": "f3c230f45c17cc353b736a6f0781647dcfb25c310a176349c8c31b2ea4b1a56d",
+   "bytes": 105131,
+   "retrieved_at_ist": "2026-12-18T14:59:00+05:30",
+   "history": "long",
+   "published_from": "2005-04-01"
+  },
+  "nifty500_momentum50_tri_long.csv": {
+   "index_name": "NIFTY500 MOMENTUM 50",
+   "request_names": {
+    "name": "NIFTY500MOMENTM50",
+    "indexName": "NIFTY500 MOMENTUM 50",
+    "Index_long_name": "Nifty500 Momentum 50",
+    "Trading_Index_Name": "Nifty500Momentm50"
+   },
+   "kind": "total return index (TRI)",
+   "source_url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "request": {
+    "method": "POST",
+    "content_type": "application/json; charset=utf-8",
+    "body_template": "{\"cinfo\": \"{'name':NAME,'startDate':DD-Mon-YYYY,'endDate':DD-Mon-YYYY,'indexName':NAME}\"}"
+   },
+   "requested_from": "2005-04-01",
+   "requested_to": "2026-12-18",
+   "chunks": [
+    {
+     "from": "2005-04-01",
+     "to": "2005-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Apr-2005','endDate':'31-Dec-2005','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "a55d2892e91c4a664f0d96f47341a78f4f8320294ac5c7fb849d3fce8bba7b3c",
+     "reply_bytes": 27918,
+     "rows": 190,
+     "first": "2005-04-01",
+     "last": "2005-12-30"
+    },
+    {
+     "from": "2006-01-01",
+     "to": "2006-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2006','endDate':'31-Dec-2006','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "74c6e1b4baabd70dee84cc85b6c398c3884355d5742a89cd4feecad13a7a7aa8",
+     "reply_bytes": 36751,
+     "rows": 250,
+     "first": "2006-01-02",
+     "last": "2006-12-29"
+    },
+    {
+     "from": "2007-01-01",
+     "to": "2007-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2007','endDate':'31-Dec-2007','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "bf92a1397f2cd55acc4985968302eca9060b9fd96089afde002b4c87ea5dfe74",
+     "reply_bytes": 36604,
+     "rows": 249,
+     "first": "2007-01-02",
+     "last": "2007-12-31"
+    },
+    {
+     "from": "2008-01-01",
+     "to": "2008-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2008','endDate':'31-Dec-2008','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "663c6b16a9b1e065c9c11e05059efd32a7571baf1b717dc7dcd2fd66827dd75c",
+     "reply_bytes": 36163,
+     "rows": 246,
+     "first": "2008-01-01",
+     "last": "2008-12-31"
+    },
+    {
+     "from": "2009-01-01",
+     "to": "2009-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2009','endDate':'31-Dec-2009','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "9ed411eb389d205a9974b60dd41c64a2c2b11f86810d8f502b02d9a54704138d",
+     "reply_bytes": 35722,
+     "rows": 243,
+     "first": "2009-01-01",
+     "last": "2009-12-31"
+    },
+    {
+     "from": "2010-01-01",
+     "to": "2010-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2010','endDate':'31-Dec-2010','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "c45829fadf4a96e6b1dd7f4726d77cec4e231b1399bbcad85ce5bf5a70c9de03",
+     "reply_bytes": 37045,
+     "rows": 252,
+     "first": "2010-01-04",
+     "last": "2010-12-31"
+    },
+    {
+     "from": "2011-01-01",
+     "to": "2011-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2011','endDate':'31-Dec-2011','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "1ac5f787003ff6ec1b47b734996bdbaf94a1d481d71906329fb542e4a294dc91",
+     "reply_bytes": 36310,
+     "rows": 247,
+     "first": "2011-01-03",
+     "last": "2011-12-30"
+    },
+    {
+     "from": "2012-01-01",
+     "to": "2012-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2012','endDate':'31-Dec-2012','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "c2425157f9278c9cbad131cfffda8dd373506958d70c6eee34fe12525640718c",
+     "reply_bytes": 36898,
+     "rows": 251,
+     "first": "2012-01-02",
+     "last": "2012-12-31"
+    },
+    {
+     "from": "2013-01-01",
+     "to": "2013-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2013','endDate':'31-Dec-2013','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "193ee22075f9fdc6078c371c78648d5c04d97e4b92d4835175d4044781869655",
+     "reply_bytes": 36751,
+     "rows": 250,
+     "first": "2013-01-01",
+     "last": "2013-12-31"
+    },
+    {
+     "from": "2014-01-01",
+     "to": "2014-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2014','endDate':'31-Dec-2014','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "403e8541e2b5bb0aa5eb103877876dc82e32aed4d1356da859fac65707644ad6",
+     "reply_bytes": 35881,
+     "rows": 244,
+     "first": "2014-01-01",
+     "last": "2014-12-31"
+    },
+    {
+     "from": "2015-01-01",
+     "to": "2015-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2015','endDate':'31-Dec-2015','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "86972def29c0b680c48c26d453b2976782757cb8fc21fc1ce051272a8244bf9a",
+     "reply_bytes": 36705,
+     "rows": 248,
+     "first": "2015-01-01",
+     "last": "2015-12-31"
+    },
+    {
+     "from": "2016-01-01",
+     "to": "2016-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2016','endDate':'31-Dec-2016','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "f886b0cd3ccca6a7ef7cfa2fa2676cfe8f7b6934dc9a585430ccbd12dfd0d45d",
+     "reply_bytes": 36543,
+     "rows": 247,
+     "first": "2016-01-01",
+     "last": "2016-12-30"
+    },
+    {
+     "from": "2017-01-01",
+     "to": "2017-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2017','endDate':'31-Dec-2017','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "65d37d8dc01b1afa97718269f4eb3006c8b224de798189b86bb607bd59894418",
+     "reply_bytes": 36705,
+     "rows": 248,
+     "first": "2017-01-02",
+     "last": "2017-12-29"
+    },
+    {
+     "from": "2018-01-01",
+     "to": "2018-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2018','endDate':'31-Dec-2018','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "8e7639f2aa5e27a19f96d41791fc65d4ae123e85ea47d3019b918b89fae15533",
+     "reply_bytes": 36409,
+     "rows": 246,
+     "first": "2018-01-01",
+     "last": "2018-12-31"
+    },
+    {
+     "from": "2019-01-01",
+     "to": "2019-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2019','endDate':'31-Dec-2019','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "b6b6ed13ea1ece2796dc0a2271f83486d0b0d2740dfc7dfa38c200ed23f5426e",
+     "reply_bytes": 36261,
+     "rows": 245,
+     "first": "2019-01-01",
+     "last": "2019-12-31"
+    },
+    {
+     "from": "2020-01-01",
+     "to": "2020-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2020','endDate':'31-Dec-2020','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "f627b823838b0c89c2ba69fdd1fd15c980bf5ac409b2c0c1a4dae317358daeaa",
+     "reply_bytes": 37297,
+     "rows": 252,
+     "first": "2020-01-01",
+     "last": "2020-12-31"
+    },
+    {
+     "from": "2021-01-01",
+     "to": "2021-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2021','endDate':'31-Dec-2021','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "97f417d6a0fd4bc6eda579362b5ef90a6bfc82a7e2d1491a24167f89a2e5a287",
+     "reply_bytes": 36705,
+     "rows": 248,
+     "first": "2021-01-01",
+     "last": "2021-12-31"
+    },
+    {
+     "from": "2022-01-01",
+     "to": "2022-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "18f8520b3ca2f84d40c6f0e6cc9331d0320d1a2a9c74afde155bc0288a8cbdd9",
+     "reply_bytes": 36705,
+     "rows": 248,
+     "first": "2022-01-03",
+     "last": "2022-12-30"
+    },
+    {
+     "from": "2023-01-01",
+     "to": "2023-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "d1dc64cb4faab03d64b16cd03bb483b5ef63a6e827205219b30d330c0e53695a",
+     "reply_bytes": 36409,
+     "rows": 246,
+     "first": "2023-01-02",
+     "last": "2023-12-29"
+    },
+    {
+     "from": "2024-01-01",
+     "to": "2024-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "24b8ba0d42ca8ec66be1f539f87abef0dadb501604769e3603a7f1298abc92f6",
+     "reply_bytes": 36853,
+     "rows": 249,
+     "first": "2024-01-01",
+     "last": "2024-12-31"
+    },
+    {
+     "from": "2025-01-01",
+     "to": "2025-12-31",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "c921b2bad9cba84e8bc7fa27867345aed67b6d3608c239748f7959178adadc0e",
+     "reply_bytes": 36853,
+     "rows": 249,
+     "first": "2025-01-01",
+     "last": "2025-12-31"
+    },
+    {
+     "from": "2026-01-01",
+     "to": "2026-12-18",
+     "request_body": "{\"cinfo\": \"{'name':'NIFTY500MOMENTM50','startDate':'01-Jan-2026','endDate':'18-Dec-2026','indexName':'NIFTY500 MOMENTUM 50'}\"}",
+     "http": 200,
+     "reply_sha256": "4bd18a000d8b2c4f1268febb96d279e7713fe6d0bf41144d88091f7862960afb",
+     "reply_bytes": 35225,
+     "rows": 238,
+     "first": "2026-01-01",
+     "last": "2026-12-17"
+    }
+   ],
+   "reply_field_mapping": {
+    "date": "Date",
+    "index_name": [
+     "Index Name"
+    ],
+    "tri": "TotalReturnsIndex"
+   },
+   "columns": [
+    "date",
+    "tri"
+   ],
+   "rows": 5386,
+   "first_date": "2005-04-01",
+   "last_date": "2026-12-17",
+   "sha256": "df72fff31bd1d531b8e7e410648fc9bff39b35ca9f42c2be41e4f653f62954bb",
+   "bytes": 105292,
+   "retrieved_at_ist": "2026-12-18T14:59:00+05:30",
+   "history": "long",
+   "published_from": "2005-04-01"
   }
  },
  "failures": {},
@@ -2016,19 +3140,146 @@
   "requested_from": "2005-04-01",
   "requested_to": "2026-12-18",
   "series": [
-   "nifty500_multifactor_mqvlv50_tri"
+   "nifty100_lowvol30_tri",
+   "nifty500_momentum50_tri",
+   "nifty500_multicap_mq50_tri",
+   "nifty_lowvol50_tri"
   ],
   "rule": "opt-in long-history fetch (MB-4b, G051 files): new <key>_long.csv files, merged next to the 5-year files by `merge-long`; published_from = the first date niftyindices serves",
   "files": [
+   "nifty100_lowvol30_tri_long.csv",
    "nifty200_momentum30_tri_long.csv",
    "nifty200_quality30_tri_long.csv",
+   "nifty500_momentum50_tri_long.csv",
+   "nifty500_multicap_mq50_tri_long.csv",
    "nifty500_multifactor_mqvlv50_tri_long.csv",
    "nifty50_tri_long.csv",
-   "nifty_alpha_lowvol30_tri_long.csv"
+   "nifty_alpha_lowvol30_tri_long.csv",
+   "nifty_lowvol50_tri_long.csv"
   ],
-  "retrieved_at_ist": "2026-12-18T12:49:28+05:30",
+  "fetched_files": [
+   "nifty100_lowvol30_tri_long.csv",
+   "nifty500_momentum50_tri_long.csv",
+   "nifty500_multicap_mq50_tri_long.csv",
+   "nifty_lowvol50_tri_long.csv"
+  ],
+  "retrieved_at_ist": "2026-12-18T14:59:00+05:30",
   "validation": {
-   "nifty500_multifactor_mqvlv50_tri_long": {
+   "nifty100_lowvol30_tri_long": {
+    "ok": true,
+    "problems": [],
+    "rows": 5386,
+    "weekend_sessions": [
+     "2005-06-04",
+     "2005-11-26",
+     "2006-04-29",
+     "2006-06-25",
+     "2006-10-21",
+     "2009-10-17",
+     "2010-02-06",
+     "2012-01-07",
+     "2012-03-03",
+     "2012-04-28",
+     "2012-09-08",
+     "2013-05-11",
+     "2013-11-03",
+     "2014-03-22",
+     "2015-02-28",
+     "2016-10-30",
+     "2019-10-27",
+     "2020-02-01",
+     "2020-11-14",
+     "2023-11-12",
+     "2024-01-20",
+     "2024-03-02",
+     "2024-05-18",
+     "2025-02-01",
+     "2026-02-01",
+     "2026-11-08"
+    ],
+    "requested_from": "2005-04-01",
+    "published_from": "2005-04-01",
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-17",
+    "note": null
+   },
+   "nifty_lowvol50_tri_long": {
+    "ok": true,
+    "problems": [],
+    "rows": 5386,
+    "weekend_sessions": [
+     "2005-06-04",
+     "2005-11-26",
+     "2006-04-29",
+     "2006-06-25",
+     "2006-10-21",
+     "2009-10-17",
+     "2010-02-06",
+     "2012-01-07",
+     "2012-03-03",
+     "2012-04-28",
+     "2012-09-08",
+     "2013-05-11",
+     "2013-11-03",
+     "2014-03-22",
+     "2015-02-28",
+     "2016-10-30",
+     "2019-10-27",
+     "2020-02-01",
+     "2020-11-14",
+     "2023-11-12",
+     "2024-01-20",
+     "2024-03-02",
+     "2024-05-18",
+     "2025-02-01",
+     "2026-02-01",
+     "2026-11-08"
+    ],
+    "requested_from": "2005-04-01",
+    "published_from": "2005-04-01",
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-17",
+    "note": null
+   },
+   "nifty500_multicap_mq50_tri_long": {
+    "ok": true,
+    "problems": [],
+    "rows": 5386,
+    "weekend_sessions": [
+     "2005-06-04",
+     "2005-11-26",
+     "2006-04-29",
+     "2006-06-25",
+     "2006-10-21",
+     "2009-10-17",
+     "2010-02-06",
+     "2012-01-07",
+     "2012-03-03",
+     "2012-04-28",
+     "2012-09-08",
+     "2013-05-11",
+     "2013-11-03",
+     "2014-03-22",
+     "2015-02-28",
+     "2016-10-30",
+     "2019-10-27",
+     "2020-02-01",
+     "2020-11-14",
+     "2023-11-12",
+     "2024-01-20",
+     "2024-03-02",
+     "2024-05-18",
+     "2025-02-01",
+     "2026-02-01",
+     "2026-11-08"
+    ],
+    "requested_from": "2005-04-01",
+    "published_from": "2005-04-01",
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-17",
+    "note": null
+   },
+   "nifty500_momentum50_tri_long": {
     "ok": true,
     "problems": [],
     "rows": 5386,
@@ -2101,11 +3352,7 @@
    "ok": true
   },
   "failures": {},
-  "previous_manifest_sha256": "58189f11096ad09b9d103496f721cdcc583cdfed27ff35650738c839b5fb163b",
-  "github_run_id": "50247108488",
-  "fetched_files": [
-   "nifty500_multifactor_mqvlv50_tri_long.csv"
-  ],
+  "previous_manifest_sha256": "0ce705bffbc0fdcef78d1fa0ee1b4a16c3231012fe19d46d74478e0b070dcefb",
   "earlier": [
    {
     "requested_from": "2005-04-01",
@@ -2338,8 +3585,104 @@
     "failures": {},
     "previous_manifest_sha256": "c157b1b5d97b581705833b2289b8370446d6df59d733c2c156adaddc9dcc3b43",
     "github_run_id": "49821963127"
+   },
+   {
+    "requested_from": "2005-04-01",
+    "requested_to": "2026-12-18",
+    "series": [
+     "nifty500_multifactor_mqvlv50_tri"
+    ],
+    "rule": "opt-in long-history fetch (MB-4b, G051 files): new <key>_long.csv files, merged next to the 5-year files by `merge-long`; published_from = the first date niftyindices serves",
+    "files": [
+     "nifty200_momentum30_tri_long.csv",
+     "nifty200_quality30_tri_long.csv",
+     "nifty500_multifactor_mqvlv50_tri_long.csv",
+     "nifty50_tri_long.csv",
+     "nifty_alpha_lowvol30_tri_long.csv"
+    ],
+    "retrieved_at_ist": "2026-12-18T12:49:28+05:30",
+    "validation": {
+     "nifty500_multifactor_mqvlv50_tri_long": {
+      "ok": true,
+      "problems": [],
+      "rows": 5386,
+      "weekend_sessions": [
+       "2005-06-04",
+       "2005-11-26",
+       "2006-04-29",
+       "2006-06-25",
+       "2006-10-21",
+       "2009-10-17",
+       "2010-02-06",
+       "2012-01-07",
+       "2012-03-03",
+       "2012-04-28",
+       "2012-09-08",
+       "2013-05-11",
+       "2013-11-03",
+       "2014-03-22",
+       "2015-02-28",
+       "2016-10-30",
+       "2019-10-27",
+       "2020-02-01",
+       "2020-11-14",
+       "2023-11-12",
+       "2024-01-20",
+       "2024-03-02",
+       "2024-05-18",
+       "2025-02-01",
+       "2026-02-01",
+       "2026-11-08"
+      ],
+      "requested_from": "2005-04-01",
+      "published_from": "2005-04-01",
+      "first_date": "2005-04-01",
+      "last_date": "2026-12-17",
+      "note": null
+     },
+     "weekend_sessions_consistent": {
+      "ok": true,
+      "from": "2005-04-01",
+      "sessions": [
+       "2005-06-04",
+       "2005-11-26",
+       "2006-04-29",
+       "2006-06-25",
+       "2006-10-21",
+       "2009-10-17",
+       "2010-02-06",
+       "2012-01-07",
+       "2012-03-03",
+       "2012-04-28",
+       "2012-09-08",
+       "2013-05-11",
+       "2013-11-03",
+       "2014-03-22",
+       "2015-02-28",
+       "2016-10-30",
+       "2019-10-27",
+       "2020-02-01",
+       "2020-11-14",
+       "2023-11-12",
+       "2024-01-20",
+       "2024-03-02",
+       "2024-05-18",
+       "2025-02-01",
+       "2026-02-01",
+       "2026-11-08"
+      ]
+     },
+     "ok": true
+    },
+    "failures": {},
+    "previous_manifest_sha256": "58189f11096ad09b9d103496f721cdcc583cdfed27ff35650738c839b5fb163b",
+    "github_run_id": "50247108488",
+    "fetched_files": [
+     "nifty500_multifactor_mqvlv50_tri_long.csv"
+    ],
+    "repair_note": "MB-1 (18 Dec 2026): written by the run's merge-long, which then replaced the first long fetch's record (D117); rebuilt by hand from main's manifest (previous_manifest_sha256 checks) with the fixed merge-long rule: files = every long file, fetched_files = this run's, earlier = the D117 record. The run's log is probe_log_long_50247108488.json."
    }
   ],
-  "repair_note": "MB-1 (18 Dec 2026): written by the run's merge-long, which then replaced the first long fetch's record (D117); rebuilt by hand from main's manifest (previous_manifest_sha256 checks) with the fixed merge-long rule: files = every long file, fetched_files = this run's, earlier = the D117 record. The run's log is probe_log_long_50247108488.json."
+  "github_run_id": "50266472900"
  }
 }

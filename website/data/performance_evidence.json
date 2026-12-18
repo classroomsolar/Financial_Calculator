@@ -13,65 +13,146 @@
    "cagr": 0.1155,
    "max_drawdown": -0.249,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "net"
   },
   {
    "name": "Model (after costs, before tax)",
    "cagr": 0.1211,
    "max_drawdown": -0.2406,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "net"
   },
   {
    "name": "NIFTY 50 TRI",
    "cagr": 0.1041,
    "max_drawdown": -0.1543,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "index"
   },
   {
    "name": "NIFTY200 MOMENTUM 30 TRI",
    "cagr": 0.1214,
    "max_drawdown": -0.3156,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "index"
   },
   {
    "name": "NIFTY200 QUALITY 30 TRI",
    "cagr": 0.1084,
    "max_drawdown": -0.2236,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "index"
   },
   {
    "name": "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI",
    "cagr": 0.1165,
    "max_drawdown": -0.2686,
    "status": "ok",
-   "reason": null
+   "reason": null,
+   "costs": "index"
   },
   {
    "name": "index fund shadow (NIFTY 50 TRI)",
    "cagr": null,
    "max_drawdown": null,
    "status": "NOT_COMPUTED",
-   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "costs": "fund"
   },
   {
    "name": "index fund shadow (NIFTY200 MOMENTUM 30 TRI)",
    "cagr": null,
    "max_drawdown": null,
    "status": "NOT_COMPUTED",
-   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "costs": "fund"
   },
   {
    "name": "index fund shadow (NIFTY200 QUALITY 30 TRI)",
    "cagr": null,
    "max_drawdown": null,
    "status": "NOT_COMPUTED",
-   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "costs": "fund"
   }
  ],
+ "costs": {
+  "costs": "net",
+  "slippage_status": "ASSUMPTION",
+  "label": "after all costs - brokerage, STT, exchange charge, SEBI fee, stamp duty, GST, DP charge and slippage (engine/config/costs_tax.json); slippage = assumption",
+  "source": "engine/config/costs_tax.json trading_costs_equity_delivery_nse"
+ },
+ "worst_rolling_gap": {
+  "status": "MISSING",
+  "years": 5,
+  "basis": "rolling 5-year windows between month ends; gap = model yearly growth - TRI yearly growth (percentage points a year)",
+  "worst_gap_pp_a_year": null,
+  "worst_window": null,
+  "median_gap_pp_a_year": null,
+  "windows": 0,
+  "reason": "needs 5 years of model history (the curve has 48 months)"
+ },
+ "rolling_3y_gap": {
+  "status": "ok",
+  "years": 3,
+  "basis": "rolling 3-year windows between month ends; gap = model yearly growth - TRI yearly growth (percentage points a year)",
+  "worst_gap_pp_a_year": -5.0294,
+  "worst_window": {
+   "from": "2023-11-30",
+   "to": "2026-11-30"
+  },
+  "median_gap_pp_a_year": 1.4863,
+  "windows": 13
+ },
+ "per_regime": {
+  "status": "ok",
+  "basis": "calendar-month returns grouped by the regime at the end of the previous month (NIFTY 50 vs its 200-EMA); mean monthly return in percent",
+  "RISK_OFF": {
+   "months": 13,
+   "model_mean_month_pct": -1.205,
+   "tri_mean_month_pct": 0.9542,
+   "gap_pp_a_month": -2.1592
+  },
+  "RISK_ON": {
+   "months": 35,
+   "model_mean_month_pct": 1.9171,
+   "tri_mean_month_pct": 0.9186,
+   "gap_pp_a_month": 0.9986
+  },
+  "series_source": "rebuilt from engine/config/benchmarks (NIFTY 50 PRICE, manifest sha256 7a8f7c24d0d7) with backtest.regime_series_from_points - the report predates config.regime_series; it matches the report's regime_detail (19 check-day changes, RISK_ON share of sessions 0.747454, 1474 closes)"
+ },
+ "cost_drag": {
+  "status": "ok",
+  "basis": "yearly cost drag = the calendar year's trade costs (costs_tax.trade_cost on every fill) / the year's average capital (mean of the model's after-tax curve values that year), percent",
+  "reason": null,
+  "rows": [
+   {
+    "year": 2022,
+    "cost_drag_pct": 0.2421
+   },
+   {
+    "year": 2023,
+    "cost_drag_pct": 0.9939
+   },
+   {
+    "year": 2024,
+    "cost_drag_pct": 1.0674
+   },
+   {
+    "year": 2025,
+    "cost_drag_pct": 1.1727
+   },
+   {
+    "year": 2026,
+    "cost_drag_pct": 0.7384
+   }
+  ]
+ },
  "bootstrap_range_yearly_excess": {
   "lo": -0.0701,
   "hi": 0.1171,
@@ -81,13 +162,14 @@
  "placebo_percentile": 31.7,
  "deflated_sharpe": 0.1695,
  "n_trials": 1068,
+ "n_trials_algo": 17,
  "evidence_label": "Insufficient history",
  "tier": "PROVISIONAL_LT_10Y_NOT_PASSED",
  "switch_on_test1": {
   "status": "NOT_MET",
   "parts": {
-   "beats_nifty50_tri": true,
    "beats_blend": false,
+   "beats_nifty50_tri": true,
    "drawdown_within_blend_plus_5": true,
    "provisional_tier": false
   }
@@ -97,102 +179,102 @@
   "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
  ],
  "verdict": {
-  "result": "FAIL",
+  "basis": "next_open",
+  "basis_note": "the published verdict fills at the next open (B8, D24)",
   "failed_criteria": [
    "C1"
   ],
-  "basis": "next_open",
-  "basis_note": "the published verdict fills at the next open (B8, D24)"
+  "result": "FAIL"
  },
  "your_execution": {
-  "status": "ok",
   "basis": "t1_vwap",
-  "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
-  "cagr": 0.1031,
-  "max_drawdown": -0.2558,
-  "sharpe": 0.3247,
-  "costs_inr": 58173.02,
   "buys": 206,
-  "trade_win_rate": 0.3763,
+  "cagr": 0.1031,
+  "costs_inr": 58173.02,
+  "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
+  "max_drawdown": -0.2558,
   "next_open": {
+   "buys": 205,
    "cagr": 0.1155,
+   "costs_inr": 59045.42,
    "max_drawdown": -0.249,
    "sharpe": 0.4004,
-   "costs_inr": 59045.42,
-   "buys": 205,
    "trade_win_rate": 0.3622
   },
-  "vwap_minus_open_cagr": -0.0124,
-  "verdict_information_only": "FAIL",
+  "sharpe": 0.3247,
+  "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap",
+  "status": "ok",
+  "trade_win_rate": 0.3763,
   "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
-  "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"
+  "verdict_information_only": "FAIL",
+  "vwap_minus_open_cagr": -0.0124
  },
  "model_risk_adjusted": {
+  "basis": "post-tax daily returns, backtest.curve_metrics (G057)",
   "sharpe": 0.4004,
-  "sortino": 0.5292,
-  "basis": "post-tax daily returns, backtest.curve_metrics (G057)"
+  "sortino": 0.5292
  },
  "per_year_returns": {
+  "basis": "calendar years; each year from the last close of the year before (the window's first close for the first year); model after costs and tax, indices total return (no costs, no tax); excess = model minus NIFTY 50 TRI, in percentage points of that year",
+  "compounds_to_total": true,
+  "partial_rule": "first / last year PARTIAL when the data starts after 7 Jan / ends before 25 Dec (AUD-A-10)",
   "rows": [
    {
-    "year": 2022,
+    "blend": -0.01542,
+    "excess_vs_nifty50_points": -0.012354,
     "from": "2022-12-16",
-    "to": "2022-12-30",
-    "partial": true,
     "model_post_tax": -0.021317,
     "nifty50_tri": -0.008963,
-    "blend": -0.01542,
-    "excess_vs_nifty50_points": -0.012354
+    "partial": true,
+    "to": "2022-12-30",
+    "year": 2022
    },
    {
-    "year": 2023,
+    "blend": 0.367237,
+    "excess_vs_nifty50_points": 0.223871,
     "from": "2022-12-30",
-    "to": "2023-12-29",
-    "partial": false,
     "model_post_tax": 0.436873,
     "nifty50_tri": 0.213002,
-    "blend": 0.367237,
-    "excess_vs_nifty50_points": 0.223871
+    "partial": false,
+    "to": "2023-12-29",
+    "year": 2023
    },
    {
-    "year": 2024,
+    "blend": 0.17969,
+    "excess_vs_nifty50_points": 0.106432,
     "from": "2023-12-29",
-    "to": "2024-12-31",
-    "partial": false,
     "model_post_tax": 0.207323,
     "nifty50_tri": 0.100891,
-    "blend": 0.17969,
-    "excess_vs_nifty50_points": 0.106432
+    "partial": false,
+    "to": "2024-12-31",
+    "year": 2024
    },
    {
-    "year": 2025,
+    "blend": 0.000995,
+    "excess_vs_nifty50_points": -0.223553,
     "from": "2024-12-31",
-    "to": "2025-12-31",
-    "partial": false,
     "model_post_tax": -0.104717,
     "nifty50_tri": 0.118836,
-    "blend": 0.000995,
-    "excess_vs_nifty50_points": -0.223553
+    "partial": false,
+    "to": "2025-12-31",
+    "year": 2025
    },
    {
-    "year": 2026,
+    "blend": -0.024007,
+    "excess_vs_nifty50_points": 0.014938,
     "from": "2025-12-31",
-    "to": "2026-12-11",
-    "partial": true,
     "model_post_tax": 0.017145,
     "nifty50_tri": 0.002207,
-    "blend": -0.024007,
-    "excess_vs_nifty50_points": 0.014938
+    "partial": true,
+    "to": "2026-12-11",
+    "year": 2026
    }
   ],
   "total": {
+   "blend": 0.551463,
    "model_post_tax": 0.546063,
-   "nifty50_tri": 0.483951,
-   "blend": 0.551463
-  },
-  "compounds_to_total": true,
-  "basis": "calendar years; each year from the last close of the year before (the window's first close for the first year); model after costs and tax, indices total return (no costs, no tax); excess = model minus NIFTY 50 TRI, in percentage points of that year",
-  "partial_rule": "first / last year PARTIAL when the data starts after 7 Jan / ends before 25 Dec (AUD-A-10)"
+   "nifty50_tri": 0.483951
+  }
  },
  "last_12_months_in_sample": {
   "caveat": "not unseen data (BA-3): the whole window, its last 12 months included, was seen while the model and its rules were chosen; the paper clock is the real test",
@@ -208,8 +290,6 @@
   "source": "report variants.default_50q_50m.last_12_months_in_sample"
  },
  "long_history": {
-  "status": "ok",
-  "note": "information only - each index over its longest file history; the verdict uses the backtest window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)",
   "lines": {
    "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": {
     "cagr": 0.17773128,
@@ -260,65 +340,405 @@
     "status": "ok",
     "years": 21.6947
    }
-  }
+  },
+  "note": "information only - each index over its longest file history; the verdict uses the backtest window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)",
+  "status": "ok"
  },
  "setup_grade_split": {
-  "status": "ok",
-  "label": "grade over checks (1) trend, (2) sector (the live sector_trend rule and map on the store's sectoral index history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = checks (1), (3), (5) as in RN-2 - never the live grade",
+  "adopt_min_closed_trades_per_grade": 60,
   "basis": "history replay of the verdict run's buys (family 8), closed round trips after all costs, pre-tax per trade",
+  "grades": {
+   "A+": {
+    "avg_net_return_pct": 2.751455,
+    "evidence": "information only",
+    "open": 7,
+    "profit_factor": 1.557591,
+    "too_few_trades": false,
+    "trades": 34,
+    "win_rate": 0.411765
+   },
+   "B": {
+    "avg_net_return_pct": 4.833759,
+    "evidence": "enough trades to propose",
+    "open": 11,
+    "profit_factor": 1.392568,
+    "too_few_trades": false,
+    "trades": 78,
+    "win_rate": 0.371795
+   },
+   "INCOMPLETE": {
+    "avg_net_return_pct": null,
+    "evidence": "too few trades",
+    "open": 0,
+    "profit_factor": null,
+    "too_few_trades": true,
+    "trades": 0,
+    "win_rate": null
+   },
+   "UNGRADED": {
+    "avg_net_return_pct": null,
+    "evidence": "too few trades",
+    "open": 0,
+    "profit_factor": null,
+    "too_few_trades": true,
+    "trades": 0,
+    "win_rate": null
+   },
+   "WATCH": {
+    "avg_net_return_pct": 3.73594,
+    "evidence": "enough trades to propose",
+    "open": 1,
+    "profit_factor": 1.387194,
+    "too_few_trades": false,
+    "trades": 70,
+    "win_rate": 0.342857
+   }
+  },
+  "halving_line": "Halving B quantities on tickets is proposed only at 60+ closed trades per grade (A+ and B) and Jay's yes (D85 choice 1); not yet.",
+  "label": "grade over checks (1) trend, (2) sector (the live sector_trend rule and map on the store's sectoral index history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = checks (1), (3), (5) as in RN-2 - never the live grade",
+  "min_trades_per_grade": 30,
   "not_replayed": {
    "results": "check (4) not replayed - no history of results dates in the store"
   },
-  "grades": {
-   "A+": {
-    "trades": 34,
-    "open": 7,
-    "win_rate": 0.411765,
-    "avg_net_return_pct": 2.751455,
-    "profit_factor": 1.557591,
-    "too_few_trades": false,
-    "evidence": "information only"
+  "proposal_ready": false,
+  "status": "ok"
+ },
+ "variant_table": {
+  "status": "ok",
+  "label": "research only, in-sample: the whole window was seen while the rules were chosen; every run is counted in the deflated Sharpe; nothing is adopted without Jay's decision (D44, D85)",
+  "rule": "D44 families 1-5 + family 6 (S4 trend filter) + family 7 (S11 / S14 winner handling) + 6.10f (5% cap); 6.10d regime on / off = the two study sections",
+  "trials": 16,
+  "basis": "post-tax, next open, all costs and Indian tax, the verdict window",
+  "rows": [
+   {
+    "key": "model",
+    "label": "the model: PIT quality (verdict basis)",
+    "family": null,
+    "post_tax_cagr": 0.115499,
+    "post_tax_cagr_minus_model": 0.0,
+    "post_tax_max_drawdown": -0.248979,
+    "post_tax_sharpe": 0.400416,
+    "annual_turnover": 2.172044,
+    "buys": 205
    },
-   "B": {
-    "trades": 78,
-    "open": 11,
-    "win_rate": 0.371795,
-    "avg_net_return_pct": 4.833759,
-    "profit_factor": 1.392568,
-    "too_few_trades": false,
-    "evidence": "enough trades to propose"
+   {
+    "key": "f1_nse_exact",
+    "label": "family 1: NSE's exact momentum score as the momentum half",
+    "family": 1,
+    "post_tax_cagr": 0.119525,
+    "post_tax_cagr_minus_model": 0.004026,
+    "post_tax_max_drawdown": -0.252618,
+    "post_tax_sharpe": 0.427157,
+    "annual_turnover": 2.105187,
+    "buys": 197
    },
-   "INCOMPLETE": {
-    "trades": 0,
-    "open": 0,
-    "win_rate": null,
-    "avg_net_return_pct": null,
-    "profit_factor": null,
-    "too_few_trades": true,
-    "evidence": "too few trades"
+   {
+    "key": "f2_half_yearly_15_45",
+    "label": "family 2: half-yearly check (Jun / Dec, NSE momentum months), 15 / 45",
+    "family": 2,
+    "post_tax_cagr": 0.088956,
+    "post_tax_cagr_minus_model": -0.026543,
+    "post_tax_max_drawdown": -0.210358,
+    "post_tax_sharpe": 0.295499,
+    "annual_turnover": 0.862821,
+    "buys": 73
    },
-   "UNGRADED": {
-    "trades": 0,
-    "open": 0,
-    "win_rate": null,
-    "avg_net_return_pct": null,
-    "profit_factor": null,
-    "too_few_trades": true,
-    "evidence": "too few trades"
+   {
+    "key": "f2_monthly_15_45",
+    "label": "family 2: monthly check, buy top 15, sell worse than 45",
+    "family": 2,
+    "post_tax_cagr": 0.131479,
+    "post_tax_cagr_minus_model": 0.01598,
+    "post_tax_max_drawdown": -0.197908,
+    "post_tax_sharpe": 0.527115,
+    "annual_turnover": 1.668902,
+    "buys": 151
    },
-   "WATCH": {
-    "trades": 70,
-    "open": 1,
-    "win_rate": 0.342857,
-    "avg_net_return_pct": 3.73594,
-    "profit_factor": 1.387194,
-    "too_few_trades": false,
-    "evidence": "enough trades to propose"
+   {
+    "key": "f2_quarterly_15_45",
+    "label": "family 2: quarterly check (Mar / Jun / Sep / Dec), 15 / 45",
+    "family": 2,
+    "post_tax_cagr": 0.128682,
+    "post_tax_cagr_minus_model": 0.013183,
+    "post_tax_max_drawdown": -0.16061,
+    "post_tax_sharpe": 0.573665,
+    "annual_turnover": 1.087173,
+    "buys": 94
+   },
+   {
+    "key": "f3_atr_trailing_3x",
+    "label": "family 3: ATR trailing stop (highest close - 3 x ATR14)",
+    "family": 3,
+    "post_tax_cagr": 0.10115,
+    "post_tax_cagr_minus_model": -0.014349,
+    "post_tax_max_drawdown": -0.191873,
+    "post_tax_sharpe": 0.327181,
+    "annual_turnover": 4.890085,
+    "buys": 425
+   },
+   {
+    "key": "f3_catastrophe_25_30",
+    "label": "family 3: catastrophe stop 25% from entry / 30% from the high",
+    "family": 3,
+    "post_tax_cagr": 0.115926,
+    "post_tax_cagr_minus_model": 0.000427,
+    "post_tax_max_drawdown": -0.294603,
+    "post_tax_sharpe": 0.379339,
+    "annual_turnover": 1.754983,
+    "buys": 174
+   },
+   {
+    "key": "f3_no_stop",
+    "label": "family 3: no fixed stop-loss",
+    "family": 3,
+    "post_tax_cagr": 0.127062,
+    "post_tax_cagr_minus_model": 0.011563,
+    "post_tax_max_drawdown": -0.312963,
+    "post_tax_sharpe": 0.426475,
+    "annual_turnover": 1.597294,
+    "buys": 162
+   },
+   {
+    "key": "f3_swing_atr",
+    "label": "family 3: swing-low stop (S6): lowest low of 10 sessions - 1 x ATR14",
+    "family": 3,
+    "post_tax_cagr": 0.103223,
+    "post_tax_cagr_minus_model": -0.012276,
+    "post_tax_max_drawdown": -0.284214,
+    "post_tax_sharpe": 0.319834,
+    "annual_turnover": 2.170375,
+    "buys": 216
+   },
+   {
+    "key": "f4_quality_gate_continuous",
+    "label": "family 4: quality-list gate + continuous score",
+    "family": 4,
+    "post_tax_cagr": 0.120757,
+    "post_tax_cagr_minus_model": 0.005258,
+    "post_tax_max_drawdown": -0.220342,
+    "post_tax_sharpe": 0.509501,
+    "annual_turnover": 1.978519,
+    "buys": 178
+   },
+   {
+    "key": "f5_alpha_lowvol",
+    "label": "family 5: Alpha + Low-Volatility price-only score",
+    "family": 5,
+    "post_tax_cagr": 0.092011,
+    "post_tax_cagr_minus_model": -0.023488,
+    "post_tax_max_drawdown": -0.269685,
+    "post_tax_sharpe": 0.31152,
+    "annual_turnover": 1.538885,
+    "buys": 142
+   },
+   {
+    "key": "f6_prefer_near_high_10",
+    "label": "family 6 (S4): skip long downtrends + prefer stocks within 10% of their 5-year monthly high",
+    "family": 6,
+    "post_tax_cagr": 0.119374,
+    "post_tax_cagr_minus_model": 0.003875,
+    "post_tax_max_drawdown": -0.235195,
+    "post_tax_sharpe": 0.427126,
+    "annual_turnover": 2.120305,
+    "buys": 200
+   },
+   {
+    "key": "f6_skip_downtrend",
+    "label": "family 6 (S4): no new BUY in a long downtrend (monthly close below a falling 10-month average)",
+    "family": 6,
+    "post_tax_cagr": 0.114948,
+    "post_tax_cagr_minus_model": -0.000551,
+    "post_tax_max_drawdown": -0.248979,
+    "post_tax_sharpe": 0.397745,
+    "annual_turnover": 2.15972,
+    "buys": 204
+   },
+   {
+    "key": "s610f_cap_5pct",
+    "label": "setting 6.10f: 5% single-stock cap at each rank check",
+    "family": "6.10f",
+    "post_tax_cagr": 0.115438,
+    "post_tax_cagr_minus_model": -6.1e-05,
+    "post_tax_max_drawdown": -0.23478,
+    "post_tax_sharpe": 0.412771,
+    "annual_turnover": 2.410541,
+    "buys": 205
+   },
+   {
+    "key": "f7_half_at_1r",
+    "label": "family 7 (S14) setting (4): sell half at 1R (18% of entry), trail the rest up-only",
+    "family": 7,
+    "post_tax_cagr": 0.113051,
+    "post_tax_cagr_minus_model": -0.002448,
+    "post_tax_max_drawdown": -0.211605,
+    "post_tax_sharpe": 0.411815,
+    "annual_turnover": 3.433585,
+    "buys": 288
+   },
+   {
+    "key": "s610d_regime_off",
+    "family": null,
+    "label": "setting 6.10d: the model with the regime filter off (diagnostic section)",
+    "post_tax_cagr": 0.123819,
+    "post_tax_cagr_minus_model": 0.00832,
+    "post_tax_max_drawdown": -0.294413,
+    "post_tax_sharpe": 0.427653,
+    "annual_turnover": 2.378733,
+    "buys": null
+   }
+  ],
+  "not_run": {
+   "f7_profit_review_silent_only": "G154 proposal (1) changes only the D22e WATCH row (no order): in a simulation it equals today's rules"
+  },
+  "family8": "in its own block (family8)"
+ },
+ "risk_controls": {
+  "status": "ok",
+  "basis": "post-tax, the verdict window, in-sample (6.10 runs of this report)",
+  "controls": {
+   "stop_loss": {
+    "control": "the model's fixed stop-loss (sell rules, engine/config/model.json)",
+    "status": "ok",
+    "without": "family 3: no fixed stop-loss",
+    "with": {
+     "post_tax_cagr": 0.115499,
+     "post_tax_max_drawdown": -0.248979,
+     "post_tax_sharpe": 0.400416
+    },
+    "without_numbers": {
+     "post_tax_cagr": 0.127062,
+     "post_tax_max_drawdown": -0.312963,
+     "post_tax_sharpe": 0.426475
+    },
+    "cagr_points_from_the_control": -1.1563,
+    "drawdown_points_saved_by_the_control": 6.3984,
+    "label": "risk control, not an edge"
+   },
+   "regime_filter": {
+    "control": "no new buys while NIFTY 50 is below its 200-session EMA",
+    "status": "ok",
+    "without": "the model with the regime filter off (diagnostic section)",
+    "with": {
+     "post_tax_cagr": 0.115499,
+     "post_tax_max_drawdown": -0.248979,
+     "post_tax_sharpe": 0.400416
+    },
+    "without_numbers": {
+     "post_tax_cagr": 0.123819,
+     "post_tax_max_drawdown": -0.294413,
+     "post_tax_sharpe": 0.427653
+    },
+    "cagr_points_from_the_control": -0.832,
+    "drawdown_points_saved_by_the_control": 4.5434,
+    "label": "risk control, not an edge"
+   }
+  }
+ },
+ "family8": {
+  "status": "ok",
+  "label": "research only, in-sample - nothing adopted (D85)",
+  "variants": {
+   "ignore": {
+    "label": "sector-against buys at full size (the model)",
+    "post_tax_cagr": 0.115499,
+    "post_tax_cagr_minus_model": 0.0,
+    "post_tax_max_drawdown": -0.248979,
+    "post_tax_sharpe": 0.400416,
+    "annual_turnover": 2.172044,
+    "buys": 205
+   },
+   "half": {
+    "label": "family 8 (S16): sector-against buys at half size",
+    "post_tax_cagr": 0.125853,
+    "post_tax_cagr_minus_model": 0.010353,
+    "post_tax_max_drawdown": -0.222614,
+    "post_tax_sharpe": 0.476315,
+    "annual_turnover": 2.002553,
+    "buys": 205,
+    "sector_against_buys_at_half_size": 54
+   },
+   "skip": {
+    "label": "family 8 (S16): sector-against buys skipped",
+    "post_tax_cagr": 0.1014,
+    "post_tax_cagr_minus_model": -0.014099,
+    "post_tax_max_drawdown": -0.235358,
+    "post_tax_sharpe": 0.318107,
+    "annual_turnover": 2.235899,
+    "buys": 206,
+    "sector_against_candidates_skipped": 221
    }
   },
-  "min_trades_per_grade": 30,
-  "adopt_min_closed_trades_per_grade": 60,
-  "halving_line": "Halving B quantities on tickets is proposed only at 60+ closed trades per grade (A+ and B) and Jay's yes (D85 choice 1); not yet.",
-  "proposal_ready": false
+  "rule": "sector against = the stock's sector view FALLING on the signal day (decision/sector_trend.build on index bars up to that day; the live map incl. bank_sub_map); every run counted in the deflated Sharpe; nothing is adopted without Jay's decision (D85)",
+  "note": "before the sectoral index history in the store (the back-fill, gate P8) only PROXY sectors - read from the industry's own stocks in the backtest data (D131 (6)) - can be 'against'; index-mapped sectors give NO_DATA there, so the three variants differ mostly from the back-fill's first usable session",
+  "counts": {
+   "half": "buys placed at half size",
+   "skip": "candidate entries not bought (one stock can be skipped on several check days)"
+  }
+ },
+ "factor_tris": {
+  "status": "ok",
+  "label": "factor indices (TRI, no costs, no tax) - research only, beside the model; not investable without a fund",
+  "source": "https://www.niftyindices.com/reports/historical-data",
+  "manifest_sha256": "7a8f7c24d0d749550236b6a3ade389371264f5ac2c18e918b95bb53d81018cfa",
+  "window": {
+   "from": "2022-12-16",
+   "to": "2026-12-11"
+  },
+  "rows": [
+   {
+    "index": "NIFTY ALPHA LOW-VOLATILITY 30",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.130077,
+    "max_drawdown": -0.246788,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   },
+   {
+    "index": "NIFTY500 MULTIFACTOR MQVLV 50",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.169316,
+    "max_drawdown": -0.229194,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   },
+   {
+    "index": "NIFTY100 LOW VOLATILITY 30",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.129195,
+    "max_drawdown": -0.180606,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   },
+   {
+    "index": "NIFTY LOW VOLATILITY 50",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.129677,
+    "max_drawdown": -0.167358,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   },
+   {
+    "index": "NIFTY500 MULTICAP MOMENTUM QUALITY 50",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.153286,
+    "max_drawdown": -0.299905,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   },
+   {
+    "index": "NIFTY500 MOMENTUM 50",
+    "costs": "index",
+    "status": "ok",
+    "cagr": 0.158576,
+    "max_drawdown": -0.316406,
+    "first": "2022-12-16",
+    "last": "2026-12-11"
+   }
+  ]
  }
 }

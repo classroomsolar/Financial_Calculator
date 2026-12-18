@@ -499,9 +499,13 @@ def test_index_fund_shadow_is_missing_not_zero_until_the_config_is_filled():
     for key, f in blk["funds"].items():
         for field in bt.SHADOW_FIELDS:
             e = f[field]
-            assert e["value"] is None and e["status"] == "TO_FILL" and "step 6.9" in e["source"], (key, field)
+            if e["value"] is not None:     # MB-1b (G050): filled only from a dated, sourced primary entry
+                assert field == "expense_ratio_pct" and e["status"] == "VERIFIED" and e["effective_from"] \
+                    and "amfiindia.com" in e["source"], (key, field)
+                continue
+            assert e["status"] == "TO_FILL" and "step 6.9" in e["source"], (key, field)
     r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS)
-    assert r["status"] == "NOT_COMPUTED" and "expense_ratio_pct" in r["reason"] and "step 6.9" in r["reason"]
+    assert r["status"] == "NOT_COMPUTED" and "exit_load_pct" in r["reason"] and "step 6.9" in r["reason"]
     assert r["end_value_after_tax"] is None and r["tax_inr"] is None and r["equity_curve"] == []
     # a partly filled block is still not computed (and a zero expense ratio, once sourced, is a real value)
     r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS,

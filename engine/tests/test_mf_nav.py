@@ -358,9 +358,12 @@ def test_review_block_for_latest_json(tmp_path):
             "funds": {"152859": {"tracks": "NIFTY200 Quality 30", "computed_on": "2026-12-19", "status": "OK",
                                  "fund_check": fc},
                       "999": {"tracks": "NIFTY 50", "computed_on": "2026-12-19", "status": "OK", "fund_check": fc}}}
+    # G229 (MB-1b): the lists come from the ranker's snapshot (quality_lists.select_snapshot); given here directly
+    ok = {"status": "ok", "dir": str(snap), "manifest": {"snapshot_date": "2026-12-08"}, "location": "config",
+          "verified_on": None}
     navs = [{"scheme_code": "152859", "tracks": "NIFTY200 Quality 30"}, {"scheme_code": "120716", "tracks": "NIFTY 50"},
             {"scheme_code": "5", "tracks": None}]
-    blk = mf_tracking.review_block(navs, tdoc, today=dt.date(2026, 12, 21), snap_dir=snap)
+    blk = mf_tracking.review_block(navs, tdoc, today=dt.date(2026, 12, 21), snapshot=ok)
     assert blk["schema"] == "mf-review-1" and blk["status"] == "OK" and blk["stale"] is False
     assert blk["core_indices"] == ["NIFTY200 Momentum 30", "NIFTY200 Quality 30"]
     assert set(blk["funds"]) == {"152859"}                     # only published rows; 999 is not in mf_navs
@@ -369,7 +372,7 @@ def test_review_block_for_latest_json(tmp_path):
     n50 = blk["index_lists"]["NIFTY 50"]              # MB-1 (G227): the committed engine/config/index_lists list
     assert n50["status"] == "OK" and len(n50["members"]) == 50
     assert set(blk["rules"]) == {"rolling", "fall_capture", "overlap", "guidance"}
-    assert mf_tracking.review_block(navs, tdoc, today=dt.date(2027, 1, 20), snap_dir=snap)["stale"] is True
-    none = mf_tracking.review_block(navs, None, today=dt.date(2026, 12, 21), snap_dir=snap)
+    assert mf_tracking.review_block(navs, tdoc, today=dt.date(2027, 1, 20), snapshot=ok)["stale"] is True
+    none = mf_tracking.review_block(navs, None, today=dt.date(2026, 12, 21), snapshot=ok)
     assert none["status"] == "NOT_COMPUTED" and none["funds"] == {} and "benchmarks-weekly" in none["reason"]
     assert none["index_lists"]["NIFTY200 Quality 30"]["status"] == "OK"      # the lists do not need the weekly file

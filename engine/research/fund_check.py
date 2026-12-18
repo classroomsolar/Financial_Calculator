@@ -17,8 +17,9 @@ Definitions (Jay, read these on the site under "i"):
   of (fund - index). The index line is worked out ONLY over the fund's own windows (identical start and end
   dates), with their date range (first window start - last window end) and count; the index's history before the
   fund's first window is not used (lead ruling I1, 17 Dec 2026). A fund younger
-  than N years gets NO fund number (NEW_FUND_LT_<N>Y) and so no index line either. The planned fund proxy (TRI less
-  the expense ratio, labelled PROXY) waits for an allowed TER source (MB-1, G050) - never a guessed TER.
+  than N years gets NO fund number (NEW_FUND_LT_<N>Y) and so no index line either; it gets the fund proxy instead (its
+  index TRI less its direct-plan TER from costs_tax.json index_fund_tax_shadow.scheme_ter, labelled PROXY; MB-1b,
+  G231) - MISSING for a fund without a sourced TER, never a guessed TER.
 * constituent lists for the overlap: engine/config/quality_lists/<date>/ and, since MB-1 (G227, G240), the newest
   engine/config/index_lists/<date>/ (NIFTY 50 and NIFTY200 Momentum 30, outside the quality half).
 * fall capture: a Nifty 50 TRI fall = the index closing at least `min_fall_pct` (default 10%) below its highest
@@ -42,7 +43,7 @@ from pathlib import Path
 MAX_GAP_DAYS = 7
 MAX_EPISODES = 12                  # newest falls kept in the published block (episodes_total counts all)
 YOUNG_INDEX_NOTE = ("no index line: it is shown only over the fund's own windows, and the fund is younger than the "
-                    "window; a fund proxy (index TRI less its TER) waits for an allowed TER source (MB-1, G050)")
+                    "window; see the PROXY line (index TRI less the fund's TER, G231) where its TER is sourced")
 INDEX_SAME_LABEL = "the fund's own index TRI over the same start and end dates as the fund's windows"
 
 
@@ -139,7 +140,7 @@ def proxy_rolling(index: dict | None, years: int, ter_pct, ter_source: str | Non
     """G231 (MB-1): for a fund younger than the window, a labelled proxy - the rolling `years`-year returns of its
     own index TRI less the fund's expense ratio (TER, % a year, accrued daily on calendar days: TRI_t x (1 - TER /
     100) ^ (days since the first TRI date / 365)). Never the fund's own number. ter_pct None (no dated, sourced TER
-    in engine/config/costs_tax.json - MB-1 left it MISSING: the AMFI TER route is found but not yet read) -> status
+    in engine/config/costs_tax.json index_fund_tax_shadow.scheme_ter, read from AMFI's TER page in MB-1b) -> status
     MISSING with the reason; nothing is guessed."""
     out = {"status": "MISSING", "label": PROXY_LABEL, "years": years, "ter_pct": None, "ter_source": ter_source,
            "windows": 0, "first_start": None, "last_end": None, **_stats([])}

@@ -14,7 +14,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import benchmarks  # noqa: E402
@@ -158,13 +158,94 @@ def page_code(http, page: str = PAGE, width: int = 1600) -> list[dict]:
     return out
 
 
+def _meta(doc) -> dict:
+    """The paging record of a populate-te-rdata-revised reply (the page code reads n[0].data.meta), or {}."""
+    first = doc[0] if isinstance(doc, list) and doc else doc
+    data = first.get("data") if isinstance(first, dict) else None
+    m = data.get("meta") if isinstance(data, dict) else None
+    return m if isinstance(m, dict) else {}
+
+
+def _meta_int(meta: dict, *keys) -> int | None:
+    for k in keys:
+        try:
+            v = int(meta.get(k))
+        except (TypeError, ValueError):
+            continue
+        if v >= 0:
+            return v
+    return None
+
+
+def _walk(o):
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from _walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _walk(v)
+
+
+def index_fund_categories(http, max_categories: int = 8) -> dict:
+    """MB-1b (G050): the strCat id of 'Index Funds', read from the page's own category calls (populate-sub-category
+    ?type=1 = open-ended, then ?category=<desc> for a category that may hold it); every reply is logged. -> {"ids":
+    [SchemeCat_Id ...], "tries": [...]}; no id -> the caller pages through every category (strCat -1)."""
+    out = {"ids": [], "tries": []}
+    cats = []
+
+    def get(u):
+        try:
+            st, b = http.request(u, note="TER categories")
+        except net.HttpError as e:
+            out["tries"].append({"url": u, "error": str(e)[:200]})
+            return None
+        out["tries"].append({"url": u, "http": st, "head": b[:800].decode("utf-8", "replace")})
+        return _json(b)
+
+    def pick(doc):
+        for d in _walk(doc):
+            desc = " ".join(str(d.get(k) or "") for k in ("SubCat_Desc", "SchemeCat_Desc")).lower()
+            if d.get("SchemeCat_Id") not in (None, "") and "index fund" in desc and str(d["SchemeCat_Id"]) not in out["ids"]:
+                out["ids"].append(str(d["SchemeCat_Id"]))
+            if d.get("SchemeCat_Desc") and d["SchemeCat_Desc"] not in cats:
+                cats.append(d["SchemeCat_Desc"])
+    pick(get(f"{SITE}/api/populate-sub-category?type=1"))
+    if not out["ids"]:
+        for c in [c for c in cats if re.search(r"other|index", str(c), re.I)][:max_categories]:
+            pick(get(f"{SITE}/api/populate-sub-category?category={quote(str(c))}"))
+            if out["ids"]:
+                break
+    return out
+
+
+def latest_per_scheme(rows: list[dict]) -> list[dict]:
+    """One row per scheme (NSDLSchemeCode, else the name): the one with the newest TER_Date - the TER in force on
+    the last date AMFI lists. Every field as served."""
+    best = {}
+    for r in rows:
+        k = r.get("NSDLSchemeCode") or r.get("Scheme_Name")
+        if k is None:
+            continue
+        if k not in best or str(r.get("TER_Date") or "") > str(best[k].get("TER_Date") or ""):
+            best[k] = r
+    return [best[k] for k in sorted(best, key=lambda k: str(best[k].get("Scheme_Name")))]
+
+
 def ter_rows(http, years=YEAR_FORMS, combos=(("-1", "-1"), ("All", "All")), page_size: int = 500,
-             max_pages: int = 40) -> dict:
+             max_pages: int = 120, pause: float = 0.3, sleep=None) -> dict:
     """MB-1 (G050): the page's own data calls, as its code builds them (run 50247811564): the month list
     /api/populate-ter-month?year=Y, then /api/populate-te-rdata-revised?MF_ID=All&Month=<MonthNumber>&strCat=..
     &strType=..&page=N&pageSize=M for the newest month. strCat / strType: the page's 'All' choices are tried in turn
-    (logged). Only rows naming an index fund we track (WANT) are kept, every field as served. Logs only."""
-    out = {"months": {}, "month_used": None, "tries": [], "rows": [], "row_fields": None}
+    (logged). Only rows naming an index fund we track (WANT) are kept, every field as served. Logs only.
+    MB-1b (run 50265735051): the server serves at most 100 rows a page whatever pageSize asks and lists one row per
+    scheme per TER date, so (1) the 'Index Funds' category id is read first (index_fund_categories) and tried before
+    the 'All' choices, (2) pages are read until an empty page, the meta total / page count, or a page shorter than
+    the first one (never 'shorter than pageSize'), at most max_pages, and (3) `latest` keeps the newest TER date per
+    tracked scheme."""
+    import time
+    sleep = sleep if sleep is not None else time.sleep
+    out = {"months": {}, "month_used": None, "tries": [], "rows": [], "row_fields": None, "latest": []}
     months = []
     for y in years:
         u = f"{SITE}/api/populate-ter-month?year={y}"
@@ -186,8 +267,10 @@ def ter_rows(http, years=YEAR_FORMS, combos=(("-1", "-1"), ("All", "All")), page
         return sorted(parts, key=lambda x: -x) if parts else [0]       # year first (the 4-digit part), then month
     newest = max(nums, key=_key)
     out["month_used"] = newest
-    for cat, typ in combos:
-        got = []
+    cats = index_fund_categories(http)
+    out["categories"] = cats
+    for cat, typ in [(c, "-1") for c in cats["ids"]] + list(combos):
+        got, first_n, complete = [], None, False
         for page in range(1, max_pages + 1):
             u = (f"{SITE}/api/populate-te-rdata-revised?MF_ID=All&Month={newest['MonthNumber']}&strCat={cat}"
                  f"&strType={typ}&page={page}&pageSize={page_size}")
@@ -196,16 +279,26 @@ def ter_rows(http, years=YEAR_FORMS, combos=(("-1", "-1"), ("All", "All")), page
             except net.HttpError as e:
                 out["tries"].append({"url": u, "error": str(e)[:200]})
                 break
-            rows = _rows(_json(b))
+            doc = _json(b)
+            rows, meta = _rows(doc), _meta(doc)
             out["tries"].append({"url": u, "http": st, "bytes": len(b), "rows": len(rows),
+                                 "meta": meta or None,
                                  "head": b[:600].decode("utf-8", "replace") if page == 1 else None})
             got += rows
-            if len(rows) < page_size:
+            first_n = len(rows) if first_n is None else first_n
+            total = _meta_int(meta, "total", "totalRecords", "totalCount", "total_records", "count")
+            pages = _meta_int(meta, "totalPages", "total_pages", "lastPage", "last_page", "pageCount")
+            if (not rows or (total is not None and len(got) >= total) or (pages is not None and page >= pages)
+                    or len(rows) < first_n):
+                complete = True
                 break
+            sleep(pause)
         if got:
             out["row_fields"] = sorted(got[0])
             out["rows_total"] = len(got)
+            out["complete"] = complete
             out["rows"] = [r for r in got if any(w in json.dumps(r).lower() for w in WANT)]
+            out["latest"] = latest_per_scheme(out["rows"])
             out["combo_used"] = [cat, typ]
             break
     return out
@@ -229,9 +322,11 @@ def main(argv=None) -> int:
         print("MONTH_USED", json.dumps(rep["month_used"]))
         for t in rep["tries"]:
             print("TRY", json.dumps(t)[:1200])
-        print("FIELDS", rep.get("row_fields"), "TOTAL", rep.get("rows_total"), "COMBO", rep.get("combo_used"))
-        for r in rep["rows"]:
-            print("ROW", json.dumps(r, ensure_ascii=False))
+        print("CATEGORIES", json.dumps(rep.get("categories"))[:3000])
+        print("FIELDS", rep.get("row_fields"), "TOTAL", rep.get("rows_total"), "COMPLETE", rep.get("complete"),
+              "COMBO", rep.get("combo_used"), "TRACKED_ROWS", len(rep["rows"]))
+        for r in rep["latest"]:          # MB-1b: one line per tracked scheme, its newest TER date (every field)
+            print("LATEST", json.dumps(r, ensure_ascii=False))
         return 0
     rep = discover(http)
     rep["tried"] = [try_url(http, u) for u in a.try_urls if u.startswith("https://www.amfiindia.com/")

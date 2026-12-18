@@ -897,7 +897,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         doc["synthetic"] = True
     _sw2_blocks(doc, ps=ps, symbols=sorted(set(closes_by) | history_syms), asof=asof, status=status,
                 evidence_file=evidence_file, notes=notes)
-    _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes)
+    _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes, store_dir)
 
     # ---------- 10. news sections + Today's list (additive 2.1; W7 / W9; never stops the run) ----------
     _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
@@ -978,14 +978,16 @@ def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
         notes.append("SWITCH_ON_FAILED: " + doc["switch_on"]["reason"])
 
 
-def _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes):
+def _mf_review(doc, navs, mf_doc, benchmarks_dir, now, status, notes, store_dir=None):
     """RN-5 (G155 S12, G071 page, G132 overlap (a)): the optional display block `mf_review` - the weekly fund check
     of the published index funds and the committed constituent lists. Only when the run has a benchmarks folder and
     a NAV row with `tracks`. Never stops the list: a fault leaves the block out, sources.mf_review failed."""
     if benchmarks_dir is None or not any(n.get("tracks") for n in navs):
         return
     try:
-        block = mf_tracking.review_block(navs, mf_doc, today=now.date(), snap_dir=quality_lists.latest_snapshot_dir())
+        # G229 (MB-1b): the same snapshot choice as the ranker (select_snapshot over the market-data store copy)
+        block = mf_tracking.review_block(navs, mf_doc, today=now.date(), store_root=(
+            Path(store_dir) / quality_lists.STORE_SUBDIR) if store_dir else None)
         size = latest21.compact_size(block)
         if size > mf_tracking.REVIEW_MAX_BYTES:
             raise ValueError(f"block is {size} bytes, over the cap {mf_tracking.REVIEW_MAX_BYTES}")
