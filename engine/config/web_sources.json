@@ -132,7 +132,7 @@
         "ft_markets"
       ],
       "robots_url": "https://www.ft.com/robots.txt",
-      "sample_path": "/content/00000000-0000-0000-0000-000000000000",
+      "sample_path": "/content/sample-article",
       "terms": {
         "url": "https://help.ft.com/legal-privacy/terms-and-conditions/",
         "read_on": null,
