@@ -162,7 +162,7 @@ def _snapshot(tmp_path, bad_sha=False):
 
 def test_index_lists_from_the_committed_snapshot(tmp_path):
     snap = _snapshot(tmp_path)
-    out = fund_check.index_lists(["NIFTY200 Quality 30", "NIFTY 50"], snap)
+    out = fund_check.index_lists(["NIFTY200 Quality 30", "NIFTY 50"], snap, extra_dirs=[])
     q = out["NIFTY200 Quality 30"]
     assert q["status"] == "OK" and q["asof"] == "2026-12-08" and q["file"] == "2026-12-08/ind_q30.csv"
     assert q["members"] == [{"symbol": "SMPLA", "isin": "INE000A01011"}, {"symbol": "SMPLB", "isin": "INE000B01012"}]
@@ -175,6 +175,22 @@ def test_index_list_with_a_bad_sha_is_not_used(tmp_path):
     out = fund_check.index_lists(["NIFTY200 Quality 30"], _snapshot(tmp_path, bad_sha=True))
     assert out["NIFTY200 Quality 30"]["status"] == "FAILED" and out["NIFTY200 Quality 30"]["members"] == []
     assert fund_check.index_lists(["NIFTY200 Quality 30"], None)["NIFTY200 Quality 30"]["status"] == "MISSING"
+
+
+def test_committed_nifty50_and_momentum30_lists_give_the_overlap():
+    """MB-1 (G227, G240): the niftyindices lists fetched by benchmarks-probe (run 50247108488) sit in
+    engine/config/index_lists/<date>/, sha256-checked, outside the quality half."""
+    snap = fund_check.latest_index_lists_dir()
+    assert snap is not None and snap.parent.name == "index_lists"
+    out = fund_check.index_lists(["NIFTY 50", "NIFTY200 Momentum 30"], None)
+    assert out["NIFTY 50"]["status"] == "OK" and len(out["NIFTY 50"]["members"]) == 50
+    assert out["NIFTY200 Momentum 30"]["status"] == "OK" and len(out["NIFTY200 Momentum 30"]["members"]) == 30
+    man = json.loads((snap / "manifest.json").read_text(encoding="utf-8"))
+    assert man["github_run_id"] and all("niftyindices.com/IndexConstituent/" in v["source_url"]
+                                        for v in man["lists"].values())
+    q = json.loads((fund_check.Path(fund_check.__file__).resolve().parents[1] / "config" / "quality_lists.json")
+                   .read_text(encoding="utf-8"))
+    assert not any("momentum" in k.lower() or "nifty50" == k for k in q["lists"])     # never in the quality half
 
 
 # ---- latest.json mf_review: validator + publish gate (optional display block) ----

@@ -19,6 +19,8 @@ Definitions (Jay, read these on the site under "i"):
   fund's first window is not used (lead ruling I1, 17 Dec 2026). A fund younger
   than N years gets NO fund number (NEW_FUND_LT_<N>Y) and so no index line either. The planned fund proxy (TRI less
   the expense ratio, labelled PROXY) waits for an allowed TER source (MB-1, G050) - never a guessed TER.
+* constituent lists for the overlap: engine/config/quality_lists/<date>/ and, since MB-1 (G227, G240), the newest
+  engine/config/index_lists/<date>/ (NIFTY 50 and NIFTY200 Momentum 30, outside the quality half).
 * fall capture: a Nifty 50 TRI fall = the index closing at least `min_fall_pct` (default 10%) below its highest
   close since the fund's first NAV (or since the last recovery). The fall's peak = that high, its trough = the
   lowest close before the index closes at or above the peak again (`recovered`); a fall not recovered by the last
@@ -193,24 +195,54 @@ def _norm(s) -> str:
     return "".join(ch for ch in str(s or "").lower() if ch.isalnum())
 
 
-def index_lists(tracks: list[str], snap_dir) -> dict:
-    """Overlap (a) (G132, Jay's #19): the constituent list of every tracked index that the committed niftyindices
-    snapshot holds (engine/config/quality_lists/<date>/, file sha256 = its manifest). -> {index name: {status OK |
-    MISSING | FAILED, asof, file, source_url, sha256, members [{symbol, isin}], weights None, note, reason}}.
+# MB-1 (G227, G240): the fund-overlap constituent lists (NIFTY 50, NIFTY200 Momentum 30) fetched by
+# engine/sources/index_lists.py through benchmarks-probe and merged by a reviewed pull request; kept OUT of
+# quality_lists so they never enter the quality half of the rank
+INDEX_LISTS_ROOT = Path(__file__).resolve().parents[1] / "config" / "index_lists"
+
+
+def latest_index_lists_dir(root=None) -> Path | None:
+    """The newest dated snapshot folder (YYYY-MM-DD with a manifest.json) under engine/config/index_lists/."""
+    r = Path(root) if root is not None else INDEX_LISTS_ROOT
+    try:
+        dirs = sorted(d for d in r.iterdir() if d.is_dir() and len(d.name) == 10 and (d / "manifest.json").exists())
+    except OSError:
+        return None
+    return dirs[-1] if dirs else None
+
+
+def _manifest(snap: Path | None) -> dict | None:
+    if snap is None:
+        return None
+    try:
+        return json.loads((snap / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def index_lists(tracks: list[str], snap_dir, extra_dirs=None) -> dict:
+    """Overlap (a) (G132, Jay's #19): the constituent list of every tracked index that a committed niftyindices
+    snapshot holds (engine/config/quality_lists/<date>/ = snap_dir, then - MB-1, G227 / G240 - the newest
+    engine/config/index_lists/<date>/ unless `extra_dirs` names others; file sha256 = its manifest; the first folder
+    that lists the index wins). -> {index name: {status OK | MISSING | FAILED, asof, file, source_url, sha256, members
+    [{symbol, isin}], weights None, note, reason}}.
     The lists carry no weights (niftyindices constituent CSVs list names only): overlap is by name only."""
     out = {}
-    man, snap = None, Path(snap_dir) if snap_dir else None
-    if snap is not None:
-        try:
-            man = json.loads((snap / "manifest.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            man = None
+    if extra_dirs is None:
+        extra_dirs = [d for d in (latest_index_lists_dir(),) if d is not None]
+    snaps = [Path(d) for d in ([snap_dir] if snap_dir else []) + list(extra_dirs)]
+    mans = [(s, _manifest(s)) for s in snaps]
     for name in dict.fromkeys(t for t in tracks if t):
         row = {"status": "MISSING", "asof": None, "file": None, "source_url": None, "sha256": None, "members": [],
                "weights": None, "note": "names only: the niftyindices constituent list carries no weights",
-               "reason": f"no committed constituent list for {name} (the constituent list is not loaded: no allowed fetch is built yet, nothing is guessed)"}
-        hit = next((v for v in ((man or {}).get("lists") or {}).values()
-                    if isinstance(v, dict) and _norm(v.get("index")) == _norm(name)), None)
+               "reason": f"no committed constituent list for {name} (nothing is guessed)"}
+        hit, snap, man = None, None, None
+        for s, m in mans:
+            hit = next((v for v in ((m or {}).get("lists") or {}).values()
+                        if isinstance(v, dict) and _norm(v.get("index")) == _norm(name)), None)
+            if hit is not None:
+                snap, man = s, m
+                break
         if hit is not None:
             f = snap / str(hit.get("file"))
             row.update(asof=man.get("snapshot_date"), file=f"{snap.name}/{hit.get('file')}",

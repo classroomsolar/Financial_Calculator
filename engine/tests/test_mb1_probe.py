@@ -117,3 +117,14 @@ def test_amfi_discovery_reads_the_page_chunk_first_and_tries_ter_api_paths():
     assert [s["url"] for s in rep["scripts"]] == [own]
     assert rep["api"][0]["path"] == "/api/ter-of-mf-schemes/list"
     assert rep["auto_tried"][0]["head"] == '{"data": []}'
+
+
+def test_amfi_ter_rows_keeps_only_tracked_index_funds():
+    months = b'[{"data": [{"MonthYear": "Oct-2026", "MonthNumber": "10-2026"}, {"MonthYear": "Nov-2026", "MonthNumber": "11-2026"}]}]'
+    rows = [{"Scheme_Name": "UTI Nifty 50 Index Fund", "TER": "0.18"}, {"Scheme_Name": "Some Flexi Cap", "TER": "0.6"}]
+    data = json.dumps([{"data": rows}]).encode()
+    base = amfi_ter.SITE + "/api/populate-te-rdata-revised?MF_ID=All&Month=11-2026&strCat=-1&strType=-1"
+    routes = {amfi_ter.SITE + "/api/populate-ter-month?year=2026": months, base + "&page=1&pageSize=500": data}
+    rep = amfi_ter.ter_rows(FakeHttp(routes))
+    assert rep["month_used"]["MonthNumber"] == "11-2026" and rep["rows_total"] == 2
+    assert rep["rows"] == [rows[0]] and rep["combo_used"] == ["-1", "-1"]

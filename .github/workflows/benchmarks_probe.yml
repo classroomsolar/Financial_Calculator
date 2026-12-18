@@ -65,7 +65,7 @@ on:
         type: boolean
         default: false
       ter_try:
-        description: "AMFI TER discovery: also GET this amfiindia.com URL and log its head"
+        description: "AMFI TER: 'rows' = read the tracked index funds' TER rows (logs only); else a URL to GET and log"
         required: false
         type: string
         default: ""
@@ -175,7 +175,11 @@ jobs:
         continue-on-error: true
         run: |
           TRY=""; [ -n "$TER_TRY" ] && TRY="--try $TER_TRY"
-          timeout 300 python engine/sources/amfi_ter.py --log /tmp/amfi_ter_log.json $TRY > amfi_ter.txt 2>&1 || true
+          if [ "$TER_TRY" = "rows" ]; then
+            timeout 600 python engine/sources/amfi_ter.py --rows --log /tmp/amfi_ter_log.json > amfi_ter.txt 2>&1 || true
+          else
+            timeout 300 python engine/sources/amfi_ter.py --log /tmp/amfi_ter_log.json $TRY > amfi_ter.txt 2>&1 || true
+          fi
           cat amfi_ter.txt
       - name: Commit to the input branch (never main; only when discover, fetch and validate succeeded)
         run: |

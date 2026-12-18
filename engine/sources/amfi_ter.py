@@ -104,12 +104,98 @@ def try_url(http, url: str) -> dict:
     return {"url": url, "http": st, "bytes": len(b), "head": b[:3000].decode("utf-8", "replace")}
 
 
+WANT = ("nifty 50 index", "momentum 30", "quality 30")
+SITE = "https://www.amfiindia.com"
+
+
+def _json(b: bytes):
+    try:
+        return json.loads(b.decode("utf-8", "replace"))
+    except ValueError:
+        return None
+
+
+def _rows(doc) -> list[dict]:
+    """The data rows of a populate-* reply: the page code reads e[0].data (a list), sometimes nested one level."""
+    first = doc[0] if isinstance(doc, list) and doc else doc
+    data = first.get("data") if isinstance(first, dict) else None
+    if isinstance(data, dict):
+        for v in data.values():
+            if isinstance(v, list):
+                return [r for r in v if isinstance(r, dict)]
+    return [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
+
+
+def ter_rows(http, years=("2026",), combos=(("-1", "-1"), ("All", "All")), page_size: int = 500,
+             max_pages: int = 40) -> dict:
+    """MB-1 (G050): the page's own data calls, as its code builds them (run 50247811564): the month list
+    /api/populate-ter-month?year=Y, then /api/populate-te-rdata-revised?MF_ID=All&Month=<MonthNumber>&strCat=..
+    &strType=..&page=N&pageSize=M for the newest month. strCat / strType: the page's 'All' choices are tried in turn
+    (logged). Only rows naming an index fund we track (WANT) are kept, every field as served. Logs only."""
+    out = {"months": {}, "month_used": None, "tries": [], "rows": [], "row_fields": None}
+    months = []
+    for y in years:
+        u = f"{SITE}/api/populate-ter-month?year={y}"
+        try:
+            st, b = http.request(u, note="TER months")
+        except net.HttpError as e:
+            out["months"][y] = {"error": str(e)[:200]}
+            continue
+        out["months"][y] = {"http": st, "head": b[:1500].decode("utf-8", "replace")}
+        months += _rows(_json(b))
+    nums = [m for m in months if m.get("MonthNumber")]
+    if not nums:
+        out["error"] = "no MonthNumber in the month list"
+        return out
+    def _key(m):
+        parts = [int(x) for x in re.findall(r"\d+", str(m.get("MonthNumber")))]
+        return sorted(parts, key=lambda x: -x) if parts else [0]       # year first (the 4-digit part), then month
+    newest = max(nums, key=_key)
+    out["month_used"] = newest
+    for cat, typ in combos:
+        got = []
+        for page in range(1, max_pages + 1):
+            u = (f"{SITE}/api/populate-te-rdata-revised?MF_ID=All&Month={newest['MonthNumber']}&strCat={cat}"
+                 f"&strType={typ}&page={page}&pageSize={page_size}")
+            try:
+                st, b = http.request(u, note="TER data")
+            except net.HttpError as e:
+                out["tries"].append({"url": u, "error": str(e)[:200]})
+                break
+            rows = _rows(_json(b))
+            out["tries"].append({"url": u, "http": st, "bytes": len(b), "rows": len(rows),
+                                 "head": b[:600].decode("utf-8", "replace") if page == 1 else None})
+            got += rows
+            if len(rows) < page_size:
+                break
+        if got:
+            out["row_fields"] = sorted(got[0])
+            out["rows_total"] = len(got)
+            out["rows"] = [r for r in got if any(w in json.dumps(r).lower() for w in WANT)]
+            out["combo_used"] = [cat, typ]
+            break
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="AMFI TER page discovery (G050, G231); logs only")
     ap.add_argument("--log", default="amfi_ter_log.json")
     ap.add_argument("--try", dest="try_urls", action="append", default=[], help="also GET this URL and log its head")
+    ap.add_argument("--rows", action="store_true", help="MB-1: read the TER rows of the tracked index funds (logs only)")
     a = ap.parse_args(argv)
     http = benchmarks.Http(retries=1)
+    if a.rows:
+        rep = ter_rows(http)
+        rep["requests"] = http.log
+        Path(a.log).write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8")
+        print("MONTHS", json.dumps(rep["months"])[:3000])
+        print("MONTH_USED", json.dumps(rep["month_used"]))
+        for t in rep["tries"]:
+            print("TRY", json.dumps(t)[:1200])
+        print("FIELDS", rep.get("row_fields"), "TOTAL", rep.get("rows_total"), "COMBO", rep.get("combo_used"))
+        for r in rep["rows"]:
+            print("ROW", json.dumps(r, ensure_ascii=False))
+        return 0
     rep = discover(http)
     rep["tried"] = [try_url(http, u) for u in a.try_urls if u.startswith("https://www.amfiindia.com/")
                     or u.startswith("https://portal.amfiindia.com/")]
