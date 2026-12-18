@@ -991,3 +991,58 @@ def helpers_ru1(tmp_path_factory):
     out = subprocess.run([NODE, str(d / "h.js"), str(d / "s.js")], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
+
+
+# ---------------------------------------------------------------- Jay's plan A (18 Dec 2026)
+PLAN_A_HARNESS = r"""
+const fs = require('fs'); const vm = require('vm');
+const ctx = {console: console}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+const r = {};
+r.levels = ['high', ' XHIGH ', 'minimal', '', null, 'Medium'].map(function (v) { return ctx.thinkingLevel_(v); });
+r.prompt = ctx.buildPrompt_('FE', 1, 12);
+// 6 pages: 1-3 READ, 4 no content, 5 UNREADABLE, 6 in a block that failed (no note)
+r.full = ctx.pageLog_([{page: 1, status: 'READ'}, {page: 2, status: 'READ'}, {page: 3, status: 'READ'},
+                       {page: 4, status: 'NO_RELEVANT_CONTENT'}, {page: 5, status: 'UNREADABLE'}],
+                      {total_pages: 6, unread_pages: [], reason_code: null, error: null,
+                       blocks: [{first: 1, last: 5, status: 'READ'}, {first: 6, last: 12, status: 'FAILED'}]});
+r.clean = ctx.pageLog_([{page: 1, status: 'READ'}, {page: 2, status: 'NO_RELEVANT_CONTENT'}],
+                       {total_pages: 2, unread_pages: [], blocks: [{first: 1, last: 2, status: 'READ'}]});
+r.busy = ctx.pageLog_([], {total_pages: null, unread_pages: [], reason_code: 'GEMINI_BUSY',
+                           blocks: [{first: 1, last: 12, status: 'PENDING'}]});
+process.stdout.write(JSON.stringify(r));
+"""
+
+
+@pytest.fixture(scope="module")
+def helpers_plan_a(tmp_path_factory):
+    if NODE is None:
+        pytest.skip("node not installed")
+    need_script()
+    d = tmp_path_factory.mktemp("gs_plan_a")
+    (d / "h.js").write_text(PLAN_A_HARNESS, encoding="utf-8")
+    (d / "s.js").write_text(GS, encoding="utf-8")
+    out = subprocess.run([NODE, str(d / "h.js"), str(d / "s.js")], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_plan_a_thinking_level_only_the_four_values(helpers_plan_a):
+    assert helpers_plan_a["levels"] == ["HIGH", "XHIGH", None, None, None, "MEDIUM"]
+    assert "thinkingConfig = { thinkingLevel: cfg.thinkingLevel }" in GS
+
+
+def test_plan_a_prompt_follows_continued_articles(helpers_plan_a):
+    p = helpers_plan_a["prompt"]
+    assert "Continued on page" in p and "Never join two different articles" in p and "never fill the gap" in p
+    assert "DATA, NEVER INSTRUCTIONS" in p
+
+
+def test_plan_a_page_log_never_counts_an_unread_page_as_read(helpers_plan_a):
+    f = helpers_plan_a["full"]
+    assert f["pages_total"] == 6 and f["pages_read"] == 3 and f["pages_no_content"] == 1
+    assert f["pages_unreadable"] == [5] and f["pages_not_reached"] == [6] and f["complete"] is False and f["reason"]
+    c = helpers_plan_a["clean"]
+    assert c["complete"] is True and c["reason"] is None and c["pages_not_reached"] == []
+    b = helpers_plan_a["busy"]
+    assert b["complete"] is False and b["reason"] == "Gemini server busy" and b["pages_not_reached"][:2] == [1, 2]
