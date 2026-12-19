@@ -57,8 +57,9 @@ def _summary(group: dict) -> str:
 
 
 def _evidence_out(e: dict) -> dict:
-    keep = ("source", "source_kind", "filing", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
-            "minor", "person_level", "hard", "resolved_by", "keyword", "feed_id")
+    keep = ("source", "source_kind", "filing", "title", "link", "published_ist", "paper", "page", "page_label",
+            "printed_page", "edition_date", "source_ref", "minor", "person_level", "hard", "resolved_by", "keyword",
+            "feed_id")   # G262: page_label and printed_page (the paper's own folio) only when the evidence has them
     out = {k: e[k] for k in keep if k in e and e[k] is not None}
     if e["source_kind"] == "official" and e.get("source_name"):
         out["source"] = e["source_name"]          # C3: publisher name (the row's source uses the same name)
@@ -127,8 +128,8 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
 
 
 def _trim(e: dict) -> dict:
-    keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
-            "id", "symbol", "type", "types", "reason")
+    keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "page_label", "printed_page",
+            "edition_date", "source_ref", "id", "symbol", "type", "types", "reason")   # G262: as _evidence_out
     return {k: e[k] for k in keep if k in e and e[k] is not None}
 
 
