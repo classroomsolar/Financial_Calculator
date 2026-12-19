@@ -19640,6 +19640,38 @@
     ],
     "fund_status": "OK"
    }
+  },
+  {
+   "id": "HQ4",
+   "note": "G264: quantity and avg_cost take only plain decimal numbers - digits, an optional minus (still refused as not above 0), optional thousands commas in Indian (1,00,000) or international (1,234.50) grouping and an optional decimal part. '0x10', '1e3', 'Infinity', '12abc' and a wrong grouping '1,0,00' are row errors, never read as a number.",
+   "csv": "type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYN_A,A,0x10,100,2025-01-02\nSTOCK,SYN_B,B,1e3,100,2025-01-02\nSTOCK,SYN_C,C,Infinity,100,2025-01-02\nSTOCK,SYN_D,D, 12abc,100,2025-01-02\nSTOCK,SYN_E,E,10,1e3,2025-01-02\nSTOCK,SYN_F,F,\"1,00,000\",\"1,234.50\",2025-01-02\nMF,123456,G,10.5,25.75,2025-01-02\nSTOCK,SYN_H,H,\"1,0,00\",100,2025-01-02\nSTOCK,SYN_I,I,-5,100,2025-01-02\n",
+   "expect": {
+    "ids": [
+     "SYN_F",
+     "123456"
+    ],
+    "names": [
+     "F",
+     "G"
+    ],
+    "quantities": [
+     100000,
+     10.5
+    ],
+    "avg_costs": [
+     1234.5,
+     25.75
+    ],
+    "errors": [
+     "LINE_2_INVALID:quantity",
+     "LINE_3_INVALID:quantity",
+     "LINE_4_INVALID:quantity",
+     "LINE_5_INVALID:quantity",
+     "LINE_6_INVALID:avg_cost",
+     "LINE_9_INVALID:quantity",
+     "LINE_10_INVALID:quantity"
+    ]
+   }
   }
  ],
  "broker_import": [
@@ -19848,5 +19880,177 @@
    "INZSMPL00060": "SMPL_GAMMA",
    "INZSMPL00078": "SMPL_GAPS"
   }
- }
+ },
+ "tickets_budget_charges": [
+  {
+   "id": "TC1",
+   "note": "G277 / AR-W23: free cash Rs 1,00,000 is the limit; two 60-share tickets at Rs 1,000. The fit counts the buy charges (tradeCost without slippage, the same statutory charges the order ticket shows, from tax_constants): A 60 shares = 60,000 + 71.24 charges; B is cut to 39 (39,000 + 46.31), because 40 shares (40,000 + 47.50) would pass the 39,928.76 left. Total with charges 99,117.55 <= 1,00,000.",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 60,
+      "buy_limit": 1000
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 60,
+      "buy_limit": 1000
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 100000,
+     "asof": "2026-12-16"
+    },
+    "tc_on": "2026-12-04"
+   },
+   "expect": {
+    "ok": true,
+    "budget": 100000,
+    "budget_by": "FREE_CASH",
+    "charges_counted": true,
+    "total_inr": 99000,
+    "buy_charges_inr": 117.55,
+    "total_with_charges_inr": 99117.55,
+    "cut": true,
+    "rows": {
+     "0": {
+      "quantity_before": 60,
+      "quantity": 60,
+      "cut": false,
+      "charges_inr": 71.24
+     },
+     "1": {
+      "quantity_before": 60,
+      "quantity": 39,
+      "cut": true,
+      "reason": "SUM_OVER_FREE_CASH",
+      "charges_inr": 46.31
+     }
+    }
+   }
+  },
+  {
+   "id": "TC2",
+   "note": "G277: the same tickets without tax_constants: the charges cannot be counted, so the fit is quantity x limit only (A 60, B 40 = 1,00,000) and the text says the charges are not counted - never a typed rate.",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 60,
+      "buy_limit": 1000
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 60,
+      "buy_limit": 1000
+     }
+    ],
+    "capital": 1000000,
+    "free_cash": {
+     "state": "OK",
+     "value": 100000,
+     "asof": "2026-12-16"
+    },
+    "tc_on": null
+   },
+   "expect": {
+    "ok": true,
+    "budget_by": "FREE_CASH",
+    "charges_counted": false,
+    "total_inr": 100000,
+    "buy_charges_inr": null,
+    "total_with_charges_inr": null,
+    "rows": {
+     "0": {
+      "quantity": 60,
+      "cut": false
+     },
+     "1": {
+      "quantity": 40,
+      "cut": true,
+      "reason": "SUM_OVER_FREE_CASH"
+     }
+    },
+    "text_includes": "buy charges are not counted"
+   }
+  },
+  {
+   "id": "TC3",
+   "note": "G277: free cash Rs 1,00,050 is just above the capital Rs 1,00,000, so the capital is the budget - but 100 shares at Rs 1,000 = 1,00,000 + 118.74 charges would pass the cash; the cash with charges cuts the ticket to 99 shares (99,000 + 117.55).",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 100,
+      "buy_limit": 1000
+     }
+    ],
+    "capital": 100000,
+    "free_cash": {
+     "state": "OK",
+     "value": 100050,
+     "asof": "2026-12-16"
+    },
+    "tc_on": "2026-12-04"
+   },
+   "expect": {
+    "ok": true,
+    "budget": 100000,
+    "budget_by": "CAPITAL",
+    "charges_counted": true,
+    "total_inr": 99000,
+    "buy_charges_inr": 117.55,
+    "total_with_charges_inr": 99117.55,
+    "rows": {
+     "0": {
+      "quantity_before": 100,
+      "quantity": 99,
+      "cut": true,
+      "reason": "SUM_OVER_FREE_CASH"
+     }
+    }
+   }
+  },
+  {
+   "id": "TC4",
+   "note": "G277: no free cash set - the stock-model capital is a model amount, not cash in the account, so it caps quantity x limit only (as before, D128 (9)): A 60, B 40.",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_A",
+      "quantity": 60,
+      "buy_limit": 1000
+     },
+     {
+      "symbol": "SYN_B",
+      "quantity": 60,
+      "buy_limit": 1000
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "tc_on": "2026-12-04"
+   },
+   "expect": {
+    "ok": true,
+    "budget_by": "CAPITAL",
+    "charges_counted": false,
+    "total_inr": 100000,
+    "rows": {
+     "0": {
+      "quantity": 60,
+      "cut": false
+     },
+     "1": {
+      "quantity": 40,
+      "cut": true,
+      "reason": "SUM_OVER_CAPITAL"
+     }
+    }
+   }
+  }
+ ]
 }
