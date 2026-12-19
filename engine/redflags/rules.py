@@ -530,6 +530,11 @@ def copy_check_why(fact: dict) -> str | None:
     return f"copy check {str(st)[:40]}: grounding on the page text not shown"
 
 
+# G262: the longest page label is 'p.1234 (printed)' (16 characters, news_adapter.page_label); the old cap of 12 cut
+# the Gemini reader's printed label to 'p.7 (printed' (13 characters).
+PAGE_LABEL_MAX = 16
+
+
 def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
     """One newspaper red-flag fact (Step 2B shape) -> (evidence, unresolved, ignored).
     B1-2 (G002): an item whose copy check is not PASS / TRIMMED (a scanned page, or no copy check at all) is
@@ -547,7 +552,10 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
             "published_ist": dt.datetime.fromisoformat(fact["edition_date"]).replace(tzinfo=IST).isoformat(),
             "company": fact.get("company"), "summary": summary or None, "id": fact.get("id")}
     if fact.get("page_label"):
-        base["page_label"] = str(fact["page_label"])[:12]
+        base["page_label"] = str(fact["page_label"])[:PAGE_LABEL_MAX]
+    pp = fact.get("printed_page")
+    if isinstance(pp, int) and not isinstance(pp, bool) and pp >= 1:
+        base["printed_page"] = pp          # G262: the paper's own folio, next to page_label; `page` stays the key
     found = classify(summary) if summary else {}
     if typ not in ADVERSE_EVENT_TYPES:
         adverse = [t for t, f in found.items() if not f["negated"]]
@@ -769,7 +777,8 @@ def unresolved_newspaper_groups(unresolved: list[dict], now: dt.datetime, lookba
             continue
         evs.append({**{k: u.get(k) for k in ("source", "source_kind", "paper", "page", "page_label", "edition_date",
                                               "source_ref", "published_ist", "company", "summary", "id", "reason")},
-                    **w, "symbol": company_key(u["company"])})
+                    **({"printed_page": u["printed_page"]} if u.get("printed_page") is not None else {}),
+                    **w, "symbol": company_key(u["company"])})   # G262: the folio rides along; the keys stay on page
     fresh, _ = within_window(evs, now, lookback_days, future_hours)
     seen, groups = set(), {}
     for e in fresh:

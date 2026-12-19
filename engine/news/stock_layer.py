@@ -83,9 +83,24 @@ def _own_red_flags(docs, filings_docs, universe, asof) -> list[dict]:
     return out
 
 
+def _pp(printed) -> dict:
+    """G262: {"printed_page": N} when the paper's own folio is a whole number >= 1, else {} - so a row without one is
+    copied exactly as before. `page` (the PDF page) stays the key for sorting, de-duplication and matching."""
+    return {"printed_page": printed} if isinstance(printed, int) and not isinstance(printed, bool) and printed >= 1 \
+        else {}
+
+
+def _printed_pages(doc: dict):
+    """-> source -> printed page or None for one facts file (engine/decision/newsfeed.printed_page: a PDF page's
+    folio only, never a text-route section's cut page). Imported here, as themes.page_labels does."""
+    from decision import newsfeed
+    tr = newsfeed.text_route_papers(doc)
+    return lambda source: newsfeed.printed_page(source, tr)
+
+
 def _ev_ref(e: dict) -> dict:
-    keep = ("source_kind", "source", "paper", "extra_source", "page", "edition_date", "source_ref", "link",
-            "published_ist", "title")
+    keep = ("source_kind", "source", "paper", "extra_source", "page", "printed_page", "edition_date", "source_ref",
+            "link", "published_ist", "title")       # G262: printed_page only when the evidence has one
     out = {k: e[k] for k in keep if k in e and e[k] is not None}
     if e.get("source_kind") == "official" and e.get("source_name"):
         out["source"] = e["source_name"]
@@ -117,13 +132,14 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
         if not e["symbol"]:
             unresolved["stock_calls"] += 1
             continue
-        slot(e["symbol"])["expert_calls"].append({k: e[k] for k in (
+        slot(e["symbol"])["expert_calls"].append({**{k: e[k] for k in (
             "id", "action", "call", "expert", "firm", "source_id", "call_type", "entry", "target", "stop_loss",
-            "entry_text", "target_text", "stop_loss_text", "horizon", "paper", "paper_name", "page", "page_label", "date",
-            "summary", "scorecard")})
+            "entry_text", "target_text", "stop_loss_text", "horizon", "paper", "paper_name", "page", "page_label")},
+            **_pp(e.get("printed_page")), **{k: e[k] for k in ("date", "summary", "scorecard")}})
     for doc in docs:
         pnames = themes.source_names(doc)
         lab = themes.page_labels(doc)
+        folio = _printed_pages(doc)
         for it in doc["items"].get("company_news") or []:
             sym = _sym_of(it)
             if not sym:
@@ -135,7 +151,7 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
             row["company_news"].append({"id": it.get("id"), "category": f.get("category"),
                                         "reader_sentiment": f.get("sentiment"), "polarity": cls, "rule": rule,
                                         "paper": s.get("paper"), "paper_name": pnames.get(s.get("paper")),
-                                        "page": s.get("page"), "page_label": lab(s),
+                                        "page": s.get("page"), "page_label": lab(s), **_pp(folio(s)),
                                         "date": s.get("date") or doc["date"],
                                         "summary": f.get("summary")})
             row["news_balance"][cls] += 1
