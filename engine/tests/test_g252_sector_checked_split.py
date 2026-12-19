@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 import backtest as bt
 from research import backtest_evidence as be
 from research import grade_replay as gr
@@ -182,7 +183,8 @@ def test_site_copy_passes_the_sub_block_through_and_keeps_the_committed_keys():
                                              "adopt_min_closed_trades_per_grade":
                                                  gs["adopt_min_closed_trades_per_grade"]}}}
     site = be.site_grade_split({"setup_grade_split": be.grade_split_block(old)})
-    assert {k: v for k, v in site.items() if k != "sector_checked"} == gs
+    assert {k: v for k, v in site.items() if k != "sector_checked"} == {k: v for k, v in gs.items()
+                                                                        if k != "sector_checked"}
     assert site["sector_checked"]["status"] == "MISSING" and "predates G252 (b)" in site["sector_checked"]["reason"]
     assert be.site_grade_split({})["status"] == "MISSING"
 
@@ -238,3 +240,17 @@ def test_glossary_says_what_the_second_table_is():
     g = json.loads((DATA / "glossary.json").read_text(encoding="utf-8"))
     text = g["terms"]["setup_grade_split"]["definition"]
     assert "real sector check" in text and "left out" in text
+
+
+def test_sector_checked_block_carries_the_sector_mix_caveat():
+    """Independent audit of 19 Dec 2026 (important 1): the left-out buys come mostly from sectors whose index history
+    starts late, so the sub-block must say the table also has a different sector mix."""
+    from research import backtest_evidence as be
+    rep = {"research_rn2": {"grade_replay": {
+        "split": {"A+": {"trades": 1, "open": 0}}, "split_sector_checked": {"A+": {"trades": 1, "open": 0}},
+        "grade_counts_sector_checked": {"A+": 1, "B": 0, "WATCH": 0, "INCOMPLETE": 0}, "sector_missing_buys": 0,
+        "min_trades_per_grade": 30, "adopt_min_closed_trades_per_grade": 60}}}
+    sc = be.grade_split_block(rep)["sector_checked"]
+    assert sc["status"] == "ok" and "sector mix" in sc["caveat"] and "not show the effect" in sc["caveat"]
+    js = (Path(__file__).resolve().parents[2] / "website" / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "sc.caveat" in js

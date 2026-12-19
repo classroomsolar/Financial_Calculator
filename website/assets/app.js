@@ -2168,6 +2168,7 @@
     var sc = gs && typeof gs === 'object' ? gs.sector_checked : null;
     if (!sc || typeof sc !== 'object') sc = { status: 'MISSING', reason: gs && gs.status === 'ok' ? SECTOR_CHECKED_PREDATES : 'not in this file' };
     var left = isNum(sc.sector_missing_buys) ? sc.sector_missing_buys + ' buys left out because they had no sector reading (check (2) MISSING); in the table above they count as weak.' : '';
+    if (sc.caveat) left = (left ? left + ' ' : '') + 'Caveat: ' + String(sc.caveat) + '.';
     return gradeSplitHtml(sc, title, id, { note: left, noHalving: true });
   }
   function gradeSplitHtml(block, title, id, opt) {

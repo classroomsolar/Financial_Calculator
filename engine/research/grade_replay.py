@@ -26,8 +26,9 @@ case_against.SETTINGS (the same registered values, read, not copied).
 The split scorecard (A+ vs B vs WATCH) uses closed round trips of a backtest run, after all costs: net return =
 (sell values - sell charges) / (buy value + buy charges) - 1; "too few trades" below 30 per grade (D85).
 
-G252 (b) (19 Dec 2026, register D144): a buy whose check (2) sector reading is MISSING (the store's sectoral index
-history starts 7 Oct 2024) still counts as weak, exactly as before - grade4 is unchanged and it never becomes
+G252 (b) (19 Dec 2026, register D144): a buy whose check (2) sector reading is MISSING (each sectoral index's history in the
+store starts on its own date - the first ones 7 Oct 2024, five of them only 15 Jun 2026 - so the left-out buys come
+mostly from a few sectors, not from one early period; independent audit of 19 Dec 2026) still counts as weak, exactly as before - grade4 is unchanged and it never becomes
 INCOMPLETE. In plain words, the split can now ALSO be worked out for only some of the buys: split(..., include=f) keeps
 a buy only when f(its grade record) is true. sector_checked is that filter for "buys that had a real sector check"
 (check (2) PASS or WEAK); a buy with no grade record (UNGRADED) is left out of a filtered split. With no filter the

@@ -972,6 +972,9 @@ def report_blocks(report: dict, bench_dir=None) -> dict:
 
 SECTOR_CHECKED_BASIS = ("only buys whose sector check (2) had a real reading - PASS or WEAK; buys with no sector "
                         "reading left out")
+SECTOR_CHECKED_CAVEAT = ("each sector index's history starts on its own date, so the left-out buys come mostly from a "
+                         "few sectors (those whose index starts late), not from one early period: this table also has "
+                         "a different sector mix, so it does not show the effect of the sector check alone")
 SECTOR_CHECKED_PREDATES = "this report predates G252 (b); re-run backtest.py --families"
 
 
@@ -1002,7 +1005,7 @@ def grade_split_block(report: dict) -> dict:
     # G252 (b): the same split for only the buys with a real sector check (2); a report made before it says MISSING
     if isinstance(gr.get("split_sector_checked"), dict):
         sc_grades, _ = grades_of(gr["split_sector_checked"])
-        sector_checked = {"status": "ok", "basis": SECTOR_CHECKED_BASIS, "label": gr.get("sector_checked_label"),
+        sector_checked = {"status": "ok", "basis": SECTOR_CHECKED_BASIS, "caveat": SECTOR_CHECKED_CAVEAT, "label": gr.get("sector_checked_label"),
                           "grades": sc_grades, "grade_counts": gr.get("grade_counts_sector_checked"),
                           "sector_missing_buys": gr.get("sector_missing_buys"), "min_trades_per_grade": lo,
                           "adopt_min_closed_trades_per_grade": hi}
