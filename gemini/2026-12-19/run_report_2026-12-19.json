@@ -1,0 +1,164 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-19",
+ "generated_at_ist": "2026-12-19T12:32:11+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "FE DELHI 19--12.pdf: FAILED (Gemini server busy (busy answers today: 503 x 9, timeout x 2) - a Google outage, not a reading fault; not read by the 12:30 IST stop); FE DELHI 19--12.pdf: total pages not known (later pages of this file not read); pages 1-12 not read (GEMINI_BUSY: Gemini server busy (bu",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "ET Delhi 19-12-2026 _extracted_12190702.pdf: FAILED (Gemini server busy (busy answers today: 503 x 9, timeout x 2) - a Google outage, not a reading fault; not read by the 12:30 IST stop); ET Delhi 19-12-2026 _extracted_12190702.pdf: total pages not known (later pages of this file not read); pages 1-",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "READ",
+   "pages_total": 16,
+   "pages_read": 16,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "BS",
+   "status": "READ",
+   "pages_total": 22,
+   "pages_read": 22,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 38,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS ● Delhi ● 19‹12‹2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "ET Delhi 19-12-2026 _extracted_12190702.pdf",
+   "paper": "ET",
+   "file_index": 1,
+   "status": "FAILED"
+  },
+  {
+   "name": "FE DELHI 19--12.pdf",
+   "paper": "FE",
+   "file_index": 1,
+   "status": "FAILED"
+  },
+  {
+   "name": "Mint Delhi 19-12-2026_extracted_12190710.pdf",
+   "paper": "Mint",
+   "file_index": 1,
+   "status": "READ"
+  }
+ ],
+ "items_kept": {
+  "market_views": 4,
+  "views": 60,
+  "stock_calls": 7,
+  "company_news": 62,
+  "red_flags": 3,
+  "macro_figures": 42
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 178
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "UNRESOLVED": 50,
+   "EXACT_NAME": 20,
+   "ALIAS": 1,
+   "ALL_NSE_SYMBOL": 1
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [
+  "Gemini server busy (busy answers today: 503 x 9, timeout x 2): ET, FE not fully read - a Google outage, not a reading fault (G258)"
+ ],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "HARD_STOP",
+ "gemini_requests": {
+  "used": 15,
+  "budget": 18
+ },
+ "gemini_transient": {
+  "requests": 11,
+  "uploads": 0,
+  "by_kind": {
+   "503": 9,
+   "timeout": 2
+  },
+  "busy_at_stop": true,
+  "papers_unread_busy": [
+   "ET",
+   "FE"
+  ],
+  "outage_only": true
+ },
+ "unread_blocks": [
+  {
+   "code": "ET",
+   "file": "ET Delhi 19-12-2026 _extracted_12190702.pdf",
+   "first": 1,
+   "last": 12,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 9, timeout x 2) - a Google outage, not a reading fault; not read by the 12:30 IST stop (later pages of this file not known)",
+   "transient": true
+  },
+  {
+   "code": "FE",
+   "file": "FE DELHI 19--12.pdf",
+   "first": 1,
+   "last": 12,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 9, timeout x 2) - a Google outage, not a reading fault; not read by the 12:30 IST stop (later pages of this file not known)",
+   "transient": true
+  }
+ ]
+}
