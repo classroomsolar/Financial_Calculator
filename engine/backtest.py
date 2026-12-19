@@ -2190,11 +2190,19 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     the gain by holding period with costs_tax.fy_tax (STCG / LTCG rates, the yearly LTCG exemption, cess - all
     from costs_tax.json). fund = {field: value} overrides the config values (tests); otherwise the values come
     from costs_tax.json index_fund_tax_shadow. Any value missing (null) -> status NOT_COMPUTED with the reason:
-    missing, never zero and never guessed."""
+    missing, never zero and never guessed. G267: a config value counts only when its entry's status is VERIFIED
+    (read from a dated primary document); a number with any other status is treated as missing (fail closed)."""
     cfg = shadow_config(index_key, costs)
-    vals = {}
+    vals, unverified = {}, []
     for k in SHADOW_FIELDS:
-        v = (fund or {}).get(k) if fund is not None and k in fund else (cfg.get(k) or {}).get("value")
+        if fund is not None and k in fund:
+            v = fund.get(k)
+        else:
+            entry = cfg.get(k) or {}
+            v = entry.get("value")
+            if v is not None and entry.get("status") != "VERIFIED":
+                unverified.append(k)
+                v = None
         vals[k] = v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
     src = {k: ("test input" if fund is not None and k in fund else (cfg.get(k) or {}).get("source")) for k in SHADOW_FIELDS}
     out = {"index": index_key, "status": "NOT_COMPUTED", "reason": None, "inputs": vals, "sources": src,
@@ -2205,7 +2213,9 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     missing = [k for k in SHADOW_FIELDS if vals[k] is None]
     if missing:
         out["reason"] = ("not computed: " + ", ".join(missing) + " missing in engine/config/costs_tax.json "
-                         "index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)")
+                         "index_fund_tax_shadow (to fill at step 6.9: TER from AMFI's TER page, exit load from the "
+                         "scheme's SID)"
+                         + (" - " + ", ".join(unverified) + " has a value that is not VERIFIED" if unverified else ""))
         return out
     pts = [(str(d), float(v)) for d, v in tri_curve or [] if isinstance(v, (int, float)) and v > 0]
     if len(pts) < 2:
@@ -2218,7 +2228,7 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     curve = [[d, round(start * v / v0 * keep ** ((dt.date.fromisoformat(d) - day0).days / 365.0), 2)] for d, v in pts]
     d1, end_val = curve[-1][0], float(curve[-1][1])
     held_days = (dt.date.fromisoformat(d1) - day0).days
-    load = end_val * vals["exit_load_pct"] / 100.0 if held_days < vals["exit_load_within_days"] else 0.0
+    load = end_val * vals["exit_load_pct"] / 100.0 if held_days <= vals["exit_load_within_days"] else 0.0  # SIDs: "on or before N days"
     gain = end_val - load - start
     tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
     lt, lt_flags = costs_tax.is_long_term_info(d0, d1, costs)

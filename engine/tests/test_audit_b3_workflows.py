@@ -106,7 +106,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # web_articles.yml 1: NR-1 (G015) push of <date>/web_facts_<date>.json to web-facts (marker, whitelist)
     # filings_fetch.yml 0: RU-2 pushes filings-facts from engine/news/filings_build.py (marker via nodeploy)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
-    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_fetch.yml": 0, "filings_headline_probe.yml": 0,
+    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "direct_push_check.yml": 0, "filings_fetch.yml": 0, "filings_headline_probe.yml": 0,
                       "fundamentals_probe.yml": 1, "gemini_import.yml": 0, "health_check.yml": 1, "intraday_probe.yml": 0, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
                       "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1}
 
@@ -486,10 +486,11 @@ def test_workflow_parse_test_fails_not_skips_in_ci_g117():
 
 def test_direct_push_step_asks_twice_before_failing_m6():
     # M6 (audit Q1): GitHub may not have linked a fresh squash commit to its PR yet; on 0 PRs wait 30 s and ask once more.
-    blk = step(job(CI, "changes"), "Direct push to main without a PR? (G102, AD16)")
-    assert "sleep 30" in blk and "attempt" in blk
-    assert blk.index("sleep 30") < blk.index("exit 1")                          # the wait comes before the failure
-    assert blk.count("exit 1") == 1
+    # G279: the check moved from ci.yml to .github/scripts/direct_push_check.py (run by direct_push_check.yml).
+    script = (REPO / ".github" / "scripts" / "direct_push_check.py").read_text(encoding="utf-8")
+    assert "WAIT_SECONDS = 30" in script and "sleep(WAIT_SECONDS)" in script
+    assert script.index("sleep(WAIT_SECONDS)") < script.index('res["no_pr"].append(sha)')   # the wait comes first
+    assert "Direct push to main without a PR" not in CI
 
 
 def test_planted_failure_writes_a_step_summary_line_m7():

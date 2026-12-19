@@ -367,6 +367,10 @@ def main(argv=None) -> int:
                                                            "rank / weekly files (morning, weekly)")
     ap.add_argument("--red-flags", help="use this 2D red_flags.json instead of reading the sources (tests)")
     ap.add_argument("--red-flags-out", help="also write the 2D red-flags document here (run log)")
+    ap.add_argument("--store-check", help="G272 (AR-O30): the market-data check written by engine/ops/store_verify.py "
+                                          "decide --out (daily_run.yml, morning and weekly). FALLBACK_PREV -> note "
+                                          "STORE_FALLBACK_PREV; NOT_VERIFIED or unreadable -> no new buys, "
+                                          "STORE_NOT_VERIFIED. Not given -> no check (evening, dry run)")
     ap.add_argument("--now", help="ISO time with offset, for tests (default: now in IST)")
     a = ap.parse_args(argv)
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
@@ -423,6 +427,11 @@ def main(argv=None) -> int:
         kw["redflag_archive_dir"] = arch if (a.redflag_archive or arch.exists()) else None
         ff = Path(a.filings_facts) if a.filings_facts else DATA / "filings-facts"
         kw["filings_dir"] = ff if (a.filings_facts or ff.exists()) else None
+    if a.store_check:
+        from ops import store_verify
+        kw["store_check"] = store_verify.engine_view(store_verify.load_check(a.store_check))
+        print(f"market-data store check: {kw['store_check']['state']} "
+              f"({(kw['store_check']['source'].get('error') or 'verified')[:160]})")
     try:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))

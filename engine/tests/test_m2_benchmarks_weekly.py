@@ -359,7 +359,10 @@ def test_workflow_write_permission_only_in_the_commit_job():
     assert re.search(r"permissions:\n      contents: read\n", _job("fetch"))
     assert "contents: write" not in _job("fetch")
     assert re.search(r"permissions:\n      contents: write", _job("commit"))
-    assert _code(WF).count("contents: write") == 1
+    # G261 (Batch H): the index_lists job also writes - only its bot branch, through the REST API (see
+    # test_g261_index_lists_refresh.py); gate and fetch never write
+    assert _code(WF).count("contents: write") == 2
+    assert "contents: write" in _code(_job("index_lists")) and "contents: write" not in _job("gate")
 
 
 def test_workflow_reuses_the_probe_code_and_never_writes_the_repo_in_fetch():

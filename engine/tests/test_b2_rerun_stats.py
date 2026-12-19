@@ -1,8 +1,10 @@
 """Batch B2 (old 6D): dividend rows in the store, backtest fixes, evidence statistics, index-fund shadow.
 
 Offline. Stores and replies are SYNTHETIC stand-ins (made-up prices and dividend rows); never market evidence."""
+import copy
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -549,6 +551,74 @@ def test_committed_performance_evidence_is_honest():
     assert v["failed_criteria"] == ["C1", "C2"] and v["model_return_pct_per_year_after_tax"] == 10.68
     assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
+    assert _verdict_drift(v, d) == []                     # G276: every shared field derived from the page file
+
+
+_READING = re.compile(r"^Evidence: t-statistic (-?\d+\.\d{2}); 90% range of the yearly excess (-?\d+\.\d)% to "
+                      r"(-?\d+\.\d)%; switch-on test 1 ([A-Z ]+)\.$")
+
+
+def _verdict_drift(v: dict, d: dict) -> list[str]:
+    """G276 (AR-D41, D134 (3)): the verdict file's rank_model fields that the page file also carries, derived from the
+    page file and compared - benchmark return, window (from, to, years) and the reading line (t-statistic, 90%
+    bootstrap range, switch-on test 1). Each file rounds on its own (page: cagr 4 places, t 3, bootstrap 4; verdict:
+    percent 2 places, t 2, range 1), so a number may differ by at most the two roundings together - any real drift
+    is far larger. Returns the list of mismatches (empty = equal)."""
+    bad = []
+    n50 = next((r for r in d["rows"] if r["name"] == v.get("benchmark")), None)
+    if n50 is None or n50.get("cagr") is None or v.get("benchmark_return_pct_per_year") is None:
+        bad.append("benchmark row or return missing")
+    elif abs(v["benchmark_return_pct_per_year"] - 100 * n50["cagr"]) > 0.005 + 0.005 + 1e-9:
+        bad.append(f"benchmark_return_pct_per_year {v['benchmark_return_pct_per_year']} vs page {n50['cagr']}")
+    if v.get("window_from") != d["window"]["from"]:
+        bad.append(f"window_from {v.get('window_from')} vs page {d['window']['from']}")
+    if v.get("window_to") != d["window"]["to"]:
+        bad.append(f"window_to {v.get('window_to')} vs page {d['window']['to']}")
+    if not isinstance(v.get("window_years"), (int, float)) or abs(v["window_years"] - d["window"]["years"]) > 0.00505:
+        bad.append(f"window_years {v.get('window_years')} vs page {d['window']['years']}")
+    m = _READING.match(v.get("reading") or "")
+    if not m:
+        return bad + [f"reading not in the verdict_file() form: {v.get('reading')!r}"]
+    t, lo, hi, sw = float(m[1]), float(m[2]), float(m[3]), m[4]
+    bs = d["bootstrap_range_yearly_excess"]
+    if abs(t - d["t_stat"]) > 0.005 + 0.0005 + 1e-9:
+        bad.append(f"reading t-statistic {t} vs page {d['t_stat']}")
+    if abs(lo - 100 * bs["lo"]) > 0.05 + 0.005 + 1e-9:
+        bad.append(f"reading range low {lo}% vs page {bs['lo']}")
+    if abs(hi - 100 * bs["hi"]) > 0.05 + 0.005 + 1e-9:
+        bad.append(f"reading range high {hi}% vs page {bs['hi']}")
+    if sw != d["switch_on_test1"]["status"].replace("_", " "):
+        bad.append(f"reading switch-on {sw!r} vs page {d['switch_on_test1']['status']!r}")
+    return bad
+
+
+def test_verdict_drift_check_catches_a_planted_drift_g276():
+    """G276: the check above fails on each planted drift (in-memory copies only; the committed files are never
+    edited)."""
+    d0 = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
+    v0 = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
+    assert _verdict_drift(v0, d0) == []
+    plants = [
+        ("v", lambda v, d: v.__setitem__("benchmark_return_pct_per_year", v["benchmark_return_pct_per_year"] + 0.1),
+         "benchmark_return"),
+        ("d", lambda v, d: next(r for r in d["rows"] if r["name"] == "NIFTY 50 TRI").__setitem__("cagr", 0.12),
+         "benchmark_return"),
+        ("v", lambda v, d: v.__setitem__("window_from", "2022-12-15"), "window_from"),
+        ("d", lambda v, d: d["window"].__setitem__("to", "2026-12-18"), "window_to"),
+        ("v", lambda v, d: v.__setitem__("window_years", v["window_years"] + 0.02), "window_years"),
+        ("d", lambda v, d: d.__setitem__("t_stat", d["t_stat"] + 0.1), "t-statistic"),
+        ("d", lambda v, d: d["bootstrap_range_yearly_excess"].__setitem__("lo", -0.0987), "range low"),
+        ("v", lambda v, d: v.__setitem__("reading", v["reading"].replace("to 10.2%", "to 11.2%")), "range high"),
+        ("d", lambda v, d: d["switch_on_test1"].__setitem__("status", "MET"), "switch-on"),
+        ("v", lambda v, d: v.__setitem__("reading", "Evidence: strong."), "reading not in"),
+    ]
+    for _who, plant, needle in plants:
+        v, d = copy.deepcopy(v0), copy.deepcopy(d0)
+        plant(v, d)
+        found = _verdict_drift(v, d)
+        assert found and any(needle in x for x in found), (needle, found)
+    # the committed files are untouched
+    assert json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8")) == d0
 
 
 def _check_sector_checked_sub_block(gs):

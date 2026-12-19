@@ -29,12 +29,13 @@ jobs:
     # artifact `tested-tree-<tree>` (Actions API, actions: read); test / website are skipped ONLY when it belongs to a
     # successful `ci` pull_request run of this repository. Any error or doubt = run everything. A pull_request run or
     # a manual run never skips this way.
+    # G279 (AR-O32): the direct-push check (G102) moved to its own workflow direct_push_check.yml - this workflow cancels
+    # an older run when main moves again, so the check here could be skipped; there every pushed commit is checked.
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read
-      pull-requests: read      # G102 (OH-1): the direct-push step lists the pull requests of the pushed commit
     outputs:
       code: ${{ steps.final.outputs.code }}
       pr_log_b64: ${{ steps.tested.outputs.pr_log_b64 }}
@@ -82,35 +83,9 @@ jobs:
           if [ "$EVENT" = "push" ] && [ "$TESTED" = "true" ]; then code=false; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "run test/website: $code (tree already tested by a green pull_request run: ${TESTED:-no})"
-      # G102 (OH-1, AD16): GitHub Free cannot block a direct push to main, so detect it. Last step, on a push to main
-      # only (a PR run, a manual run and the data-branch pushes never reach it). A squash or merge commit lists its
-      # merged PR here, so a normal merge is green; the bot's own pushes (actor github-actions[bot]) are allowed.
-      # An API or network error is a warning, never a red run: only a successful call that lists no PR fails.
-      - name: Direct push to main without a PR? (G102, AD16)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          # M6: right after a squash merge GitHub may not have linked the commit to its PR yet; on 0, wait 30 s, ask once more
-          for attempt in 1 2; do
-            if ! out="$(curl -fsS --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-                   -H "Accept: application/vnd.github+json" "${GITHUB_API_URL}/repos/${REPO}/commits/${SHA}/pulls")"; then
-              echo "::warning::direct-push check skipped: the pulls API call failed (not a red run)"; exit 0
-            fi
-            n="$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' <<< "$out")" || n=""
-            if [ -z "$n" ]; then echo "::warning::direct-push check skipped: unreadable API answer"; exit 0; fi
-            echo "pull requests listing commit ${SHA}: ${n}; actor: ${ACTOR} (try ${attempt})"
-            if [ "$n" != "0" ] || [ "$ACTOR" = "github-actions[bot]" ]; then exit 0; fi
-            if [ "$attempt" = "1" ]; then sleep 30; fi
-          done
-          echo "::error::direct push to main without a PR (AD16): commit ${SHA} pushed by ${ACTOR} is in no pull request"
-          exit 1
   test:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when job `changes` is red (G279: the direct-push check is now its own workflow)
     runs-on: ubuntu-latest
     timeout-minutes: 30          # AUD-A-13: pytest took 6:16 -> 7:58 on GitHub in two days; headroom
     permissions:
@@ -189,7 +164,7 @@ jobs:
     # Pinned: Playwright 1.63.0, which fixes the Chromium build it downloads. Node is the runner's own (18+).
     # No secrets, nothing committed, read-only token. Skipped for a documents-only change (job changes, G116).
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when job `changes` is red (G279: the direct-push check is now its own workflow)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
