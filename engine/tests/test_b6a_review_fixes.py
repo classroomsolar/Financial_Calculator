@@ -499,15 +499,20 @@ def test_index_fund_shadow_is_missing_not_zero_until_the_config_is_filled():
     for key, f in blk["funds"].items():
         for field in bt.SHADOW_FIELDS:
             e = f[field]
-            if e["value"] is not None:     # MB-1b (G050): filled only from a dated, sourced primary entry
-                assert field == "expense_ratio_pct" and e["status"] == "VERIFIED" and e["effective_from"] \
-                    and "amfiindia.com" in e["source"], (key, field)
+            if e["value"] is not None:     # MB-1b / G267 (G050): filled only from a dated, sourced primary entry
+                assert e["status"] == "VERIFIED" and e["effective_from"], (key, field)
+                assert ("amfiindia.com" in e["source"]) if field == "expense_ratio_pct" \
+                    else ("Scheme Information Document" in e["source"] and e["source_text"]), (key, field)
                 continue
-            assert e["status"] == "TO_FILL" and "step 6.9" in e["source"], (key, field)
-    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS)
+            assert e["status"] in ("TO_FILL", "MISSING"), (key, field)
+    empty = copy.deepcopy(COSTS)           # G267 filled the exit loads; a copy with them null = not filled yet
+    for f in empty["index_fund_tax_shadow"]["funds"].values():
+        for field in ("exit_load_pct", "exit_load_within_days"):
+            f[field].update(value=None, status="MISSING")
+    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=empty)
     assert r["status"] == "NOT_COMPUTED" and "exit_load_pct" in r["reason"] and "step 6.9" in r["reason"]
     assert r["end_value_after_tax"] is None and r["tax_inr"] is None and r["equity_curve"] == []
     # a partly filled block is still not computed (and a zero expense ratio, once sourced, is a real value)
-    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS,
+    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=empty,
                              fund={"expense_ratio_pct": 0.0})
     assert r["status"] == "NOT_COMPUTED" and "exit_load_pct" in r["reason"] and "expense_ratio_pct" not in r["reason"]
