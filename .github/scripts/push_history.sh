@@ -2,7 +2,7 @@
 # MG-1 (G081 part 2): add this run's trimmed latest.json to the orphan branch history-log.
 #
 #   bash .github/scripts/push_history.sh LATEST_JSON MODE
-#   e.g. push_history.sh website/data/latest.json morning
+#   e.g. push_history.sh website/data/latest.json morning   (MODE = morning, evening or weekly; G282)
 #
 # The file work is engine/ops/history_log.py (trim: no price_history, no news, no watchlist[].components; the
 # validator's privacy walk; history/<IST date>_<mode>.json.gz, deterministic gzip; newest 260 kept; the no-deploy
@@ -27,7 +27,7 @@ DAY="${HISTORY_DATE:-$(TZ=Asia/Kolkata date +%F)}"
 MONTH="${HISTORY_MONTH:-$(TZ=Asia/Kolkata date +%Y-%m)}"
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 PY="${PYTHON:-python}"
-case "$MODE" in morning|evening) ;; *) echo "::warning::push_history.sh: mode '$MODE' is not kept (morning, evening only)"; exit 2 ;; esac
+case "$MODE" in morning|evening|weekly) ;; *) echo "::warning::push_history.sh: mode '$MODE' is not kept (morning, evening, weekly only)"; exit 2 ;; esac
 [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::push_history.sh: bad date '$DAY'"; exit 2; }
 [[ "$MONTH" =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "::error::push_history.sh: bad month '$MONTH'"; exit 2; }
 [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "::error::push_history.sh: bad HISTORY_KEEP '$KEEP'"; exit 2; }

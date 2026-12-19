@@ -27,9 +27,18 @@ STR_N = {"type": ["string", "null"]}
 NUM_N = {"type": ["number", "null"]}
 INT_N = {"type": ["integer", "null"]}
 BOOL = {"type": "boolean"}
-PAGE_LABEL = {"type": ["string", "null"], "pattern": r"^(p|sec)\.\d{1,4}$",
+# G262 (D141 (2)): the same labels as engine/validate_latest_json._PAGE_LABEL and
+# engine/decision/newsfeed.PAGE_LABEL_PATTERN (engine/tests/test_g262c_contract_printed_label.py checks all three
+# agree), anchored because the contract check uses re.search. Every page_label of the contract uses this pattern.
+PAGE_LABEL_PATTERN = r"^(?:(?:p|sec)\.\d{1,4}|p\.\d{1,4} \(printed\))$"
+PAGE_LABEL = {"type": ["string", "null"], "pattern": PAGE_LABEL_PATTERN,
               "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text "
-                             "section of a paper read from its Drive text (audit OPS-08)."}
+                             "section of a paper read from its Drive text (audit OPS-08), 'p.7 (printed)' = the "
+                             "paper's own printed page number, read by the Gemini reader (G113, G262)."}
+PRINTED_PAGE = {"type": ["integer", "null"], "minimum": 1,
+                "description": "Optional (G262): the paper's own printed page number (a whole number, 1 or more) when "
+                               "the reader saw it on a PDF page; page_label then reads 'p.<printed_page> (printed)'. "
+                               "page stays the PDF page (the key for sorting and matching). Absent = not known."}
 SOURCE_CODE = {"type": ["string", "null"], "pattern": r"^(FE|ET|Mint|BS|MAG[1-9])$",
                "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."}
 MODE = {"type": "string", "enum": ["morning", "evening", "weekly"]}
@@ -70,8 +79,8 @@ SCORECARD_REF = {"type": ["object", "null"], "properties": {
 CALL = {"id": STR_N, "action": STR_N,
         "call": {"type": ["string", "null"], "enum": ["BUY", "SELL", "HOLD", "ACCUMULATE", "REDUCE", None]},
         "expert": STR_N, "firm": STR_N, "source_id": STR_N, "target": NUM_N, "stop_loss": NUM_N,
-        "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N, "page_label": PAGE_LABEL, "date": DATE_N,
-        "summary": SUMMARY, "scorecard": SCORECARD_REF}
+        "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N, "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE,
+        "date": DATE_N, "summary": SUMMARY, "scorecard": SCORECARD_REF}
 
 NEWS_SOURCE_ROW = obj({
     "source": {"type": "string", "pattern": r"^(FE|ET|Mint|BS|MAG[1-9]|NSE_FILINGS|OFFICIAL_RED_FLAGS|HEADLINES)$"},
@@ -105,9 +114,11 @@ NEWS_ITEM = obj({
     "polarity": {"type": ["string", "null"], "enum": ["POSITIVE", "NEGATIVE", "NEUTRAL", None]},
     "counted": dict(BOOL, description="false = shown but not counted in the news score (an expert BUY call of a "
                                       "source without rank weight in the scorecard, D18)."),
-    "rule": STR_N, "text": STR, "paper": SOURCE_CODE, "page_label": PAGE_LABEL, "date": DATE_N},
+    "rule": STR_N, "text": STR, "paper": SOURCE_CODE, "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE,
+    "date": DATE_N},
     ["kind", "text", "paper", "date"])
-THEME_REF = obj({"label": STR_N, "direction": STR_N, "paper": SOURCE_CODE, "page_label": PAGE_LABEL, "date": DATE_N})
+THEME_REF = obj({"label": STR_N, "direction": STR_N, "paper": SOURCE_CODE, "page_label": PAGE_LABEL,
+                 "printed_page": PRINTED_PAGE, "date": DATE_N})
 ROW_NEWS = obj({
     "status": NEWS_STATE, "mentions": {"type": "integer"}, "score": {"type": "integer"},
     "items": arr(NEWS_ITEM, maxItems=4), "items_total": {"type": "integer"},
@@ -288,7 +299,7 @@ LIVE_GUARD = obj({
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
 EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,
                          "stop_loss": NUM_N, "paper": SOURCE_CODE, "paper_name": STR_N,
-                         "page_label": PAGE_LABEL, "date": DATE},
+                         "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE},
                         ["paper", "page_label", "date"])
 EXPERT_CALLED_ROW = obj({
     "symbol": STR, "name": STR_N, "sector": STR_N,
@@ -408,8 +419,8 @@ STOCK_NEWS = obj({
         "company_news": arr(obj({"id": STR_N, "category": STR_N,
                                  "polarity": {"type": ["string", "null"], "enum": ["POSITIVE", "NEGATIVE", "NEUTRAL", None]},
                                  "rule": STR_N, "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N,
-                                 "page_label": PAGE_LABEL, "date": DATE_N, "summary": SUMMARY,
-                                 "filing_match": FILING_MATCH, "filing_ref": FILING_REF,
+                                 "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE_N,
+                                 "summary": SUMMARY, "filing_match": FILING_MATCH, "filing_ref": FILING_REF,
                                  "filing_match_reason": FILING_MATCH_REASON}), maxItems=6),
         "red_flags": arr(obj({"type": STR_N, "level": {"type": ["string", "null"]}}), maxItems=6),
         "filings": arr(obj({"type": STR_N, "title": STR_N, "link": {"type": ["string", "null"], "pattern": "^https://"},
@@ -432,7 +443,8 @@ EXPERTS_THEMES = obj({
     "experts_total": {"type": "integer"},
     "themes": arr(obj({"theme": STR_N, "label": STR_N, "group": STR_N, "direction": STR_N, "kind": STR_N,
                        "subject_text": STR_N, "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N,
-                       "page_label": PAGE_LABEL, "date": DATE_N, "summary": SUMMARY, "expert": STR_N, "firm": STR_N,
+                       "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE_N, "summary": SUMMARY,
+                       "expert": STR_N, "firm": STR_N,
                        "stocks_total": {"type": "integer"},
                        "stocks": arr({"type": "array", "minItems": 3, "maxItems": 3,
                                       "description": "[symbol, quant rank or null, match level]"}, maxItems=12)}),
@@ -564,6 +576,15 @@ def apply(contract: dict) -> dict:
                               "nse_tick_size bands), from the evening price store. The website rounds Jay's SELL / "
                               "TRIM limit DOWN on it, only in for_month; absent = the limit stays in paise with a "
                               "note. Re-derived by the validator.")
+    # G262 (D141 (2)): the two hand-kept newspaper citations (red_flags[] evidence, newspaper_views[]) use the same
+    # page-label pattern as the sections above (only these keys are touched). newspaper_views[] also describes the
+    # optional printed_page; red_flags[] evidence allows it (no additionalProperties: false) but its property list
+    # is pinned by engine/tests/test_website_v4.py::test_contract_c1_c2_c3_alignment, so it is described there
+    # only together with that test.
+    for o in (props["red_flags"]["items"]["properties"]["evidence"]["items"], props["newspaper_views"]["items"]):
+        o["properties"]["page_label"]["pattern"] = PAGE_LABEL_PATTERN
+    props["newspaper_views"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
+    props["red_flags"]["items"]["properties"]["evidence"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]
