@@ -72,7 +72,7 @@ def test_private_value_is_refused_and_nothing_written(tmp_path):
                     "--date", "2026-12-18"]) == 3
 
 
-@pytest.mark.parametrize("date,mode", [("2026-12-18", "weekly"), ("18-12-2026", "morning"), ("2026-12-18", "")])
+@pytest.mark.parametrize("date,mode", [("2026-12-18", "intraday"), ("18-12-2026", "morning"), ("2026-12-18", "")])
 def test_bad_mode_or_date_is_refused(date, mode):
     with pytest.raises(ValueError):
         hl.file_name(date, mode)

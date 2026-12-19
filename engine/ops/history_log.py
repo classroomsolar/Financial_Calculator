@@ -1,10 +1,14 @@
 """MG-1 engine part (G081 part 2, D-08): the dated history of latest.json on the orphan branch `history-log`.
 
-After each morning and evening daily run the workflow (.github/scripts/push_history.sh) adds a TRIMMED copy of the
-list it built to the branch, so any past day's list can be read again later (audit, Check 3, "what did the list say
-on 12 Jan?"):
+After each morning, evening and Saturday weekly daily run the workflow (.github/scripts/push_history.sh) adds a
+TRIMMED copy of the list it built to the branch, so any past day's list can be read again later (audit, Check 3, "what
+did the list say on 12 Jan?"):
 
-    history/<IST run date>_<mode>.json.gz        e.g. history/2026-12-18_morning.json.gz
+    history/<IST run date>_<mode>.json.gz        e.g. history/2026-12-18_morning.json.gz, history/2026-12-19_weekly.json.gz
+
+G282 (AR-O35, D141 (2)): the weekly list is kept too. It is never published (D62 keeps Friday's list on weekends), so
+before G282 the weekly BUY list could not be read again. The mode is in the file name, so a weekly copy never replaces
+the same day's morning or evening copy. The copy is a record only: it never publishes and the branch never deploys.
 
 Trimmed = the three big parts that are not the list are dropped: `price_history` (moved out by SW-3; dropped again if
 an older file still carries it), `watchlist[].components` and `news`. Everything else stays as built and validated.
@@ -14,8 +18,8 @@ absolute path); a copy that does not is refused (exit 3) and nothing is pushed.
 The gzip bytes are deterministic (mtime 0, no file name), so the same list gives the same file and a re-run that
 changes nothing adds no commit. A second run of the same mode on the same IST date replaces that day's file.
 
-Window: the newest KEEP (260, about six months of two runs a weekday) files are kept; older ones are removed at
-every add. The monthly reset (Gaps_list 18.1 G081, review row "AGREED (part)"): in the first run of a new IST month
+Window: the newest KEEP (260, about 5.5 months of two runs a weekday plus one weekly copy each Saturday) files are
+kept; older ones are removed at every add. The monthly reset (Gaps_list 18.1 G081, review row "AGREED (part)"): in the first run of a new IST month
 the push script makes ONE new orphan commit carrying the current tree - the newest 260 files - and force-pushes it
 with a lease; only the old git history is dropped, never a kept file. `reset_month.txt` on the branch holds the
 IST month of the last reset. The branch never deploys: every commit carries website/vercel.json (the marker Vercel
@@ -45,9 +49,9 @@ KEEP = 260
 HISTORY_DIR = "history"
 RESET_FILE = "reset_month.txt"
 ROOT_VERCEL = "vercel.json"
-MODES = ("morning", "evening")
-MODE_ORDER = {m: i for i, m in enumerate(MODES)}              # on one date the morning run comes first
-NAME_RE = re.compile(r"(\d{4}-\d{2}-\d{2})_(morning|evening)\.json\.gz")
+MODES = ("morning", "evening", "weekly")                     # G282: the Saturday weekly list is kept too
+MODE_ORDER = {m: i for i, m in enumerate(MODES)}              # on one date: morning, evening, then weekly
+NAME_RE = re.compile(r"(\d{4}-\d{2}-\d{2})_(" + "|".join(MODES) + r")\.json\.gz")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 DROPPED = ("price_history", "news", "watchlist[].components")
 
@@ -96,7 +100,7 @@ def _key(name: str):
 
 
 def prune(hist: Path, keep: int = KEEP) -> list[str]:
-    """Keep the newest `keep` history files (by date, then morning before evening); remove the rest and any file
+    """Keep the newest `keep` history files (by date, then morning, evening, weekly); remove the rest and any file
     that is not a history file. -> the removed names."""
     if keep < 1:
         raise ValueError("keep must be at least 1")
