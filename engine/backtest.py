@@ -2228,7 +2228,7 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     curve = [[d, round(start * v / v0 * keep ** ((dt.date.fromisoformat(d) - day0).days / 365.0), 2)] for d, v in pts]
     d1, end_val = curve[-1][0], float(curve[-1][1])
     held_days = (dt.date.fromisoformat(d1) - day0).days
-    load = end_val * vals["exit_load_pct"] / 100.0 if held_days < vals["exit_load_within_days"] else 0.0
+    load = end_val * vals["exit_load_pct"] / 100.0 if held_days <= vals["exit_load_within_days"] else 0.0  # SIDs: "on or before N days"
     gain = end_val - load - start
     tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
     lt, lt_flags = costs_tax.is_long_term_info(d0, d1, costs)

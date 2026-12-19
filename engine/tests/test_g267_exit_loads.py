@@ -171,3 +171,13 @@ def test_test_inputs_passed_directly_still_bypass_the_config_status():
     r = bt.index_fund_shadow(_tri(), index_key="NIFTY 50 TRI", costs=costs,
                              fund={"expense_ratio_pct": 0.5, "exit_load_pct": 0.0, "exit_load_within_days": 0})
     assert r["status"] == "ok" and set(r["sources"].values()) == {"test input"}
+
+
+def test_exit_load_applies_on_the_last_day_of_the_load_period():
+    """Lead fix: the SIDs say 'on or before N days' - a redemption ON day N still pays the load (held_days <= N);
+    day N+1 does not. SYNTHETIC inputs (test override)."""
+    for days, held_end, charged in ((15, "2023-01-17", True), (15, "2023-01-18", False)):
+        r = bt.index_fund_shadow(_tri(end=held_end, n=1), index_key="NIFTY 50 TRI", costs=LIVE,
+                                 fund={"expense_ratio_pct": 0.0, "exit_load_pct": 1.0, "exit_load_within_days": days})
+        assert r["status"] == "ok"
+        assert (r["exit_load_inr"] > 0) is charged, (held_end, r["exit_load_inr"])
