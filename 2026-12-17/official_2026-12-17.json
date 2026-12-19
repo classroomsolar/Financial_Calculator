@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-17",
- "updated_at_ist": "2026-12-17T19:22:12+05:30",
+ "updated_at_ist": "2026-12-19T09:12:56+05:30",
  "counts": {
-  "items": 16,
+  "items": 18,
   "by_source": {
    "ibbi_public_announcements": 2,
    "rbi_press_releases": 8,
-   "sebi_rss": 6
+   "sebi_rss": 8
   }
  },
  "items": [
@@ -115,6 +115,32 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Order in respect of Gharda Chemicals Ltd issued under RC-3747 of 2021 drawn against Chromatic India Ltd",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/order-in-respect-of-gharda-chemicals-ltd-issued-under-rc-3747-of-2021-drawn-against-chromatic-india-ltd_106356.html",
+   "published_ist": "2026-12-17T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Order in respect of Gharda Chemicals Ltd issued under RC-3747 of 2021 drawn against Chromatic India Ltd",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-19T09:12:56+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Order in respect of Vijay Chemical Industries India P Ltd issued under RC-3747 of 2021 drawn against Chromatic India Ltd",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/order-in-respect-of-vijay-chemical-industries-india-p-ltd-issued-under-rc-3747-of-2021-drawn-against-chromatic-india-ltd_106357.html",
+   "published_ist": "2026-12-17T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Order in respect of Vijay Chemical Industries India P Ltd issued under RC-3747 of 2021 drawn against Chromatic India Ltd",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-19T09:12:56+05:30"
   },
   {
    "source": "rbi_press_releases",
