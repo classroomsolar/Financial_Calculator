@@ -7,7 +7,8 @@ For each item in items.red_flags[]:
     symbol       = derived.resolution.nse_symbol   (null -> unresolved; 2D does not re-resolve it)
     hard_event   = derived.hard_event   (rules still decide from the summary text when there is one, AD6)
     paper        = source.paper         (normalised per contract C1: legacy "MINT" -> "Mint")
-    page         = source.page
+    page         = source.page          (the PDF page: the key for de-duplication and matching)
+    printed_page = source.printed_page  (G262: the paper's own folio of a PDF page, key absent when not seen)
     edition_date = source.date
     summary      = fact.summary
     reader       = "gemini" when source.reader says the Gemini reader read it (GR-2, D96; key absent otherwise)
@@ -58,6 +59,17 @@ def page_label(src: dict, text_route: set) -> str:
     return f"p.{pp} (printed)" if known else f"p.{page}"
 
 
+def printed_page(src: dict, text_route: set):
+    """G262: the paper's own printed page number of a PDF-page item (source.printed_page, G113), else None - the
+    same rule as engine/decision/newsfeed.printed_page (a test pins both). The flat fact carries it as
+    `printed_page` next to page_label; `page` stays the PDF page, the key rules use to de-duplicate and match
+    (rules._evidence_key). A text-route section's printed_page is the page it was cut at (OPS-08), not a folio."""
+    unit = src.get("unit") or ("text_section" if src.get("paper") in text_route else "pdf_page")
+    pp = src.get("printed_page")
+    known = isinstance(pp, int) and not isinstance(pp, bool) and pp >= 1
+    return pp if known and unit != "text_section" else None
+
+
 def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
     """2B facts_file -> (flat facts for rules.evaluate, ignored items with a reason).
     Raises ValueError when the document is not a news-facts-1.0 / 1.1 facts_file."""
@@ -98,6 +110,9 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
                 "hard_event": der.get("hard_event") is True, "paper": paper, "page": src.get("page"),
                 "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status"),
                 "page_label": label}
+        pp = printed_page(src, text_route)
+        if pp is not None:                         # G262: the folio beside the label; absent -> the old fact exactly
+            flat["printed_page"] = pp
         cc = it.get("copy_check")
         flat["copy_check_status"] = cc.get("status") if isinstance(cc, dict) and cc.get("status") else None
         if src.get("reader") == "gemini":          # GR-2 (D96): Gemini items stay SUSPECTED (rules.copy_check_why)
