@@ -183,8 +183,8 @@ def test_push_history_gives_up_with_a_warning_and_never_prints_the_remote(remote
     assert "missing.git" not in r.stdout + r.stderr
 
 
-def test_push_history_refuses_weekly_and_a_private_copy(remote, tmp_path):
-    assert push(remote, "weekly", "2026-12-19", "2026-12").returncode == 2
+def test_push_history_refuses_another_mode_and_a_private_copy(remote, tmp_path):
+    assert push(remote, "intraday", "2026-12-19", "2026-12").returncode == 2
     src = tmp_path / "latest.json"
     doc = latest_doc()
     doc["contact"] = "someone@example.com"
@@ -194,6 +194,16 @@ def test_push_history_refuses_weekly_and_a_private_copy(remote, tmp_path):
     r = subprocess.run(["bash", str(SCRIPT), str(src), "morning"], env=e, capture_output=True, text=True)
     assert r.returncode == 2 and "refused" in r.stdout
     assert git("branch", "--list", cwd=tmp_path / "remote.git").strip() == ""      # nothing pushed
+
+
+def test_push_history_keeps_the_weekly_copy_beside_the_same_days_morning_copy(remote):
+    # G282: a weekly run pushes history/<date>_weekly.json.gz; the mode in the name keeps both copies
+    assert push(remote, "morning", "2026-12-19", "2026-12", tag="m").returncode == 0
+    r = push(remote, "weekly", "2026-12-19", "2026-12", tag="w")
+    assert r.returncode == 0 and "history/2026-12-19_weekly.json.gz" in r.stdout, r.stdout + r.stderr
+    t = tree(remote)
+    assert "history/2026-12-19_weekly.json.gz" in t and "history/2026-12-19_morning.json.gz" in t
+    assert len(commits(remote)) == 2
 
 
 # ---------------------------------------------------------------- the workflow step
