@@ -970,28 +970,49 @@ def report_blocks(report: dict, bench_dir=None) -> dict:
             "factor_tris": factor_tris(bench_dir, {"from": mcurve[0][0], "to": mcurve[-1][0]})}   # G079 (6.11)
 
 
+SECTOR_CHECKED_BASIS = ("only buys whose sector check (2) had a real reading - PASS or WEAK; buys with no sector "
+                        "reading left out")
+SECTOR_CHECKED_PREDATES = "this report predates G252 (b); re-run backtest.py --families"
+
+
 def grade_split_block(report: dict) -> dict:
     """DH-4 (G167, Jay's S17, D85 choice 1): the setup-grade scorecard split from the report's family 8 grade replay
     (research_rn2.grade_replay, a --families report): A+ vs B vs WATCH (and INCOMPLETE on sector-outage days) - closed
     trades, win rate, average net return, profit factor, after all costs - with the evidence bar per grade ('too few
-    trades' below 30, 'information only' from 30, 'enough trades to propose' from 60). The halving line is shown only at 60+ closed trades in A+ and B, never adopted here. MISSING with the reason when the report has none."""
+    trades' below 30, 'information only' from 30, 'enough trades to propose' from 60). The halving line is shown only at 60+ closed trades in A+ and B, never adopted here. MISSING with the reason when the report has none.
+    G252 (b): sub-block sector_checked - the same grades, built the same way, for only the buys whose check (2) had a
+    real reading (PASS or WEAK), with their grade counts and the number of buys left out (sector_missing_buys); a
+    report made before G252 (b) gives status MISSING with the reason, never a guess."""
     from decision import setup_grade
     gr = (report.get("research_rn2") or {}).get("grade_replay")
     if not isinstance(gr, dict) or not isinstance(gr.get("split"), dict):
         return {"status": "MISSING", "reason": "this report has no family 8 grade replay (run backtest.py --families)"}
     lo = int(gr.get("min_trades_per_grade") or setup_grade.SETTINGS["show_min_closed_trades_per_grade"])
     hi = int(gr.get("adopt_min_closed_trades_per_grade") or setup_grade.SETTINGS["adopt_min_closed_trades_per_grade"])
-    line = setup_grade.evidence_line(gr["split"], show_min=lo, adopt_min=hi)
-    split = {g: {k: v.get(k) for k in ("trades", "open", "win_rate", "avg_net_return_pct", "profit_factor",
-                                       "too_few_trades")}
-             for g, v in gr["split"].items() if isinstance(v, dict)}
-    for g, v in split.items():
-        v["evidence"] = line["per_grade"].get(g, "too few trades" if (v.get("trades") or 0) < lo else "information only")
+    def grades_of(sp: dict) -> tuple[dict, dict]:
+        line = setup_grade.evidence_line(sp, show_min=lo, adopt_min=hi)
+        out = {g: {k: v.get(k) for k in ("trades", "open", "win_rate", "avg_net_return_pct", "profit_factor",
+                                         "too_few_trades")}
+               for g, v in sp.items() if isinstance(v, dict)}
+        for g, v in out.items():
+            v["evidence"] = line["per_grade"].get(g, "too few trades" if (v.get("trades") or 0) < lo
+                                                  else "information only")
+        return out, line
+    split, line = grades_of(gr["split"])
+    # G252 (b): the same split for only the buys with a real sector check (2); a report made before it says MISSING
+    if isinstance(gr.get("split_sector_checked"), dict):
+        sc_grades, _ = grades_of(gr["split_sector_checked"])
+        sector_checked = {"status": "ok", "basis": SECTOR_CHECKED_BASIS, "label": gr.get("sector_checked_label"),
+                          "grades": sc_grades, "grade_counts": gr.get("grade_counts_sector_checked"),
+                          "sector_missing_buys": gr.get("sector_missing_buys"), "min_trades_per_grade": lo,
+                          "adopt_min_closed_trades_per_grade": hi}
+    else:
+        sector_checked = {"status": "MISSING", "reason": SECTOR_CHECKED_PREDATES}
     return {"status": "ok", "label": gr.get("label"), "basis": "history replay of the verdict run's buys (family 8), "
             "closed round trips after all costs, pre-tax per trade", "not_replayed": gr.get("not_replayed"),
             "grades": split, "price_only": gr.get("split_price_only"), "min_trades_per_grade": lo,
             "adopt_min_closed_trades_per_grade": hi, "halving_line": line["halving_line"],
-            "proposal_ready": line["proposal_ready"]}
+            "proposal_ready": line["proposal_ready"], "sector_checked": sector_checked}
 
 
 def compare_w4(new: dict, old: dict) -> dict:
@@ -1122,12 +1143,18 @@ def site_json(doc: dict, report_location: str) -> dict:
                                          for k, v in (doc.get("last_12_months_in_sample") or {}).items()},
             "long_history": doc.get("long_history") or {"status": "MISSING", "reason": "not in the evidence doc"},
             # DH-4 (G167): the setup-grade split for the Performance page (no trades, only per-grade totals)
-            "setup_grade_split": _clean({k: v for k, v in (doc.get("setup_grade_split") or
-                                                           {"status": "MISSING", "reason": "not in the evidence doc"}).items()
-                                         if k != "price_only"}),
+            "setup_grade_split": site_grade_split(doc),
             # MB-1b: the 6.10 variant table and the risk-control labels (G079), family 8 (G253), the 6.11 factor TRIs
             **{k: _round_all(doc.get(k) or {"status": "MISSING", "reason": "not in the evidence doc"})
                for k in ("variant_table", "risk_controls", "family8", "factor_tris")}}
+
+
+def site_grade_split(doc: dict) -> dict:
+    """The setup-grade split as the Performance page file carries it: the evidence block without price_only (the
+    G252 (b) sub-block sector_checked passes through)."""
+    return _clean({k: v for k, v in (doc.get("setup_grade_split") or
+                                     {"status": "MISSING", "reason": "not in the evidence doc"}).items()
+                   if k != "price_only"})
 
 
 def _round_all(o, n: int = 6):

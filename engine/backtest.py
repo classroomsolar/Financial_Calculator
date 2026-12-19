@@ -2558,7 +2558,9 @@ SECTOR_AGAINST_COUNT_FIELD = {"half": "sector_against_buys_at_half_size", "skip"
 
 def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list) -> dict:
     """RN-2 report block: walk-forward over the model + every family (regime on), the family 8 grade replay of the
-    verdict run's buys, and the 6.12 circuit-hit list on the end date (PROXY unless a band source exists)."""
+    verdict run's buys, and the 6.12 circuit-hit list on the end date (PROXY unless a band source exists).
+    G252 (b): grade_replay also carries split_sector_checked (only buys whose check (2) is PASS or WEAK),
+    grade_counts_sector_checked, sector_missing_buys and sector_checked_label; every older key is unchanged."""
     from research import circuit_hits, grade_replay
     cands = {"model": S()}
     cands.update({k: S(**f["settings"]) for k, f in FAMILIES.items()})
@@ -2567,6 +2569,9 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
     grades = grade_replay.replay(eng, st, verdict_trades)
     sp = grade_replay.split(verdict_trades, grades)
     sp_price = grade_replay.split(verdict_trades, grades, key="grade_price_only")
+    # G252 (b): the same split for only the buys with a real sector check (2) - PASS or WEAK; MISSING left out
+    sp_sector = grade_replay.split(verdict_trades, grades, include=grade_replay.sector_checked)
+    checked = [v for v in grades.values() if grade_replay.sector_checked(v)]
     raw = {}
     for s_ in eng.d.live_symbols:
         bars = store.read_bars(store.raw_path(eng.d.root, s_))
@@ -2581,6 +2586,12 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
                              "grade_counts_price_only": {g: sum(1 for v in grades.values()
                                                                 if v["grade_price_only"] == g)
                                                          for g in ("A+", "B", "WATCH")},
+                             "split_sector_checked": sp_sector,
+                             "grade_counts_sector_checked": {g: sum(1 for v in checked if v["grade"] == g)
+                                                             for g in ("A+", "B", "WATCH", "INCOMPLETE")},
+                             "sector_missing_buys": sum(1 for v in grades.values()
+                                                        if (v.get("checks") or {}).get("sector") == "MISSING"),
+                             "sector_checked_label": grade_replay.SECTOR_CHECKED_LABEL,
                              "min_trades_per_grade": 30, "adopt_min_closed_trades_per_grade": 60},
             "circuit_hits": circuit_hits.hit_list(raw, end),
             "research_only": True}

@@ -536,12 +536,42 @@ def test_committed_performance_evidence_is_honest():
     assert gs["status"] == "ok" and "(2) sector" in gs["label"] and gs["proposal_ready"] is False
     assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 78, "WATCH": 70}
     assert "price_only" not in gs and "not yet" in gs["halving_line"]
+    _check_sector_checked_sub_block(gs)
     assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
     assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.55
     assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
+
+
+def _check_sector_checked_sub_block(gs):
+    """G252 (b): the sub-block 'buys with a real sector check only' is either absent (a page file made before G252 (b))
+    / MISSING with its reason, or built from the same records: same grade keys, each grade a subset of the main one."""
+    sc = gs.get("sector_checked")
+    if sc is None or sc.get("status") == "MISSING":
+        assert sc is None or "predates G252 (b)" in sc["reason"]
+        return
+    assert sc["status"] == "ok" and "PASS or WEAK" in sc["basis"] and "left out" in sc["basis"]
+    assert set(sc["grades"]) == set(gs["grades"])
+    for g, x in sc["grades"].items():
+        assert x["trades"] <= gs["grades"][g]["trades"] and x["open"] <= gs["grades"][g]["open"], g
+        assert x["evidence"] in ("too few trades", "information only", "enough trades to propose"), g
+    assert isinstance(sc["sector_missing_buys"], int) and sc["sector_missing_buys"] >= 0
+    assert set(sc["grade_counts"]) == {"A+", "B", "WATCH", "INCOMPLETE"}
+
+
+def test_sector_checked_sub_block_check_catches_a_bad_block():
+    gs = {"grades": {"A+": {"trades": 3, "open": 0}, "B": {"trades": 5, "open": 1}}}
+    good = {"status": "ok", "basis": "only buys ... PASS or WEAK; buys with no sector reading left out",
+            "grades": {"A+": {"trades": 2, "open": 0, "evidence": "too few trades"},
+                       "B": {"trades": 5, "open": 1, "evidence": "too few trades"}},
+            "grade_counts": {"A+": 2, "B": 6, "WATCH": 0, "INCOMPLETE": 0}, "sector_missing_buys": 1}
+    _check_sector_checked_sub_block({**gs, "sector_checked": good})
+    _check_sector_checked_sub_block(gs)
+    bad = {**good, "grades": {**good["grades"], "A+": {"trades": 4, "open": 0, "evidence": "too few trades"}}}
+    with pytest.raises(AssertionError):
+        _check_sector_checked_sub_block({**gs, "sector_checked": bad})
 
 
 # ------------------------------------------------------------------ AR-D31 (Check 2): cumulative trial inventory
