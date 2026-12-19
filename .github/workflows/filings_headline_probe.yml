@@ -1,6 +1,7 @@
 # Filings headline probe (Batch R step R.3 + GitHub-side recheck for R.1; 10 Dec 2026). RESEARCH ONLY.
 # Can free sources reachable from a GitHub runner stand in for the NSE filings feed after 6 Jan 2027?
-#   (a) Google News search RSS for fixed filing red-flag queries (engine/config/filings_headline_probe.json);
+#   (a) Google News search RSS for fixed filing red-flag queries (engine/config/filings_headline_probe.json) -
+#       SKIPPED since 19 Dec 2026 (G255 (a), D144): its robots.txt disallows /rss/search; the JSON records SKIPPED_FORBIDS;
 #   (b) the six NSE filings RSS URLs (engine/config/nse_filings_feeds.json), re-tried from the runner.
 # Headlines and links only, no article text. One JSON per run goes to branch probe-results as
 # filings_headline_probe/<IST date>_<run id>.json (+ filings_headline_probe_latest.json), through
@@ -9,9 +10,8 @@
 # Auto-stop: the probe skips itself after 2026-12-24 IST (stop_after in the config; --check-window).
 name: filings-headline-probe
 on:
+  # G255 (a), D144 (19 Dec 2026): the weekday 17:43 IST cron is removed; manual start only (NSE filings part)
   workflow_dispatch: {}
-  schedule:
-    - cron: "13 12 * * 1-5"      # weekdays 17:43 IST (12:13 UTC; odd minute to dodge the top-of-hour queue)
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
       - name: Stop date check (skips after 2026-12-24 IST)
         id: window
         run: python engine/research/filings_headline_probe.py --check-window | tee -a "$GITHUB_OUTPUT"
-      - name: Probe Google News queries and NSE filings feeds
+      - name: Probe NSE filings feeds (Google News part skipped, G255 (a))
         id: probe
         if: steps.window.outputs.run == 'true'
         run: |

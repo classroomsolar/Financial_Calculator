@@ -834,8 +834,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     elif sess["status"] == "unchecked" and (holidays or {}).get("status") == "ok":
         fresh_notes.append({"code": "SESSION_CHECK_UNCHECKED", "text": sess["text"][:400]})
     status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
-                                       "403, probe 9 Dec 2026); BS headlines come via Google News site search "
-                                       "(news_feeds gnews_bs)"}
+                                       "403, probe 9 Dec 2026); the Google News route was dropped on 19 Dec 2026 "
+                                       "(G255 (a), D144: robots.txt disallows it), so no BS headlines are read"}
     status["nse_filings_rss"] = {"status": "disabled", "error": loaders.BLOCKED_FROM_CI}
     status["engine_mode"] = {"status": "ok", "error": None, "mode": mode, "weekly_check": weekly,
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),

@@ -144,32 +144,34 @@ def test_parser_empty_channel_is_empty_not_failed():
 
 
 # ---------------------------------------------------------------- run: failures recorded honestly
-def test_run_records_every_query_and_feed_with_status_and_never_invents():
-    f = fake_fetch({"news.google.com/rss/search?q=auditor": (200, FIXTURE_GNEWS),
-                    "news.google.com/rss/search?q=site": (503, b"Service Unavailable"),
+def test_run_skips_google_news_with_a_recorded_state_and_still_probes_the_nse_feeds():
+    """G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and
+    Google's terms forbid automated access against robots.txt, so the probe never asks Google News; the NSE part runs."""
+    f = fake_fetch({"news.google.com/rss/search": (200, FIXTURE_GNEWS),
                     "nse.example.invalid/a.xml": (403, b"<html>Access Denied</html>"),
                     "nse.example.invalid/i.xml": urllib.error.URLError("timed out")})
     now = dt.datetime(2026, 12, 11, 17, 43, tzinfo=IST)
     out = probe.run(cfg(), nse_cfg(), fetch=f, sleep=lambda s: None, now=now)
     assert out["schema_version"] == "filings-headline-probe-1.0" and out["research_only"] is True
     assert out["run_time_ist"] == "2026-12-11T17:43:00+05:30" and out["date_ist"] == "2026-12-11"
-    g = {r["id"]: r for r in out["google_news"]}
-    assert set(g) == {q["id"] for q in cfg()["queries"]}
-    assert g["auditor_resignation"]["state"] == "ok" and g["auditor_resignation"]["http_status"] == 200
-    assert g["auditor_resignation"]["item_count"] == 3 and len(g["auditor_resignation"]["items"]) == 3
-    assert g["site_nseindia"]["state"] == "failed" and g["site_nseindia"]["http_status"] == 503
-    assert g["site_nseindia"]["items"] == [] and g["site_nseindia"]["bytes"] == len(b"Service Unavailable")
-    assert g["sebi_order"]["state"] == "failed" and g["sebi_order"]["http_status"] is None
-    assert "no route" in g["sebi_order"]["error"]
+    assert not [u for u, _ua in f.calls if "news.google.com" in u]           # never asked
+    assert out["google_news"] == [] and out["google_news_state"] == "SKIPPED_FORBIDS"
+    assert "G255 (a)" in out["google_news_skip_reason"] and "robots.txt" in out["google_news_skip_reason"]
     n = {r["name"]: r for r in out["nse_feeds"]}
     assert n["Announcements"]["state"] == "failed" and n["Announcements"]["http_status"] == 403
     assert n["Insider Trading"]["state"] == "failed" and n["Insider Trading"]["http_status"] is None
     assert "timed out" in n["Insider Trading"]["error"]
-    assert out["summary"] == {"google_news_ok": 1, "google_news_failed": 7, "google_news_empty": 0,
-                              "google_news_items": 3, "nse_feeds_ok": 0, "nse_feeds_failed": 2, "nse_feeds_empty": 0}
-    # the NSE feeds are sent the reader's exact user agent; Google News gets the probe's honest one
-    assert {ua for u, ua in f.calls if "nse.example.invalid" in u} == {"UA-NSE-FIXTURE"}
-    assert {ua for u, ua in f.calls if "news.google.com" in u} == {cfg()["user_agent"]}
+    assert out["summary"] == {"google_news_state": "SKIPPED_FORBIDS", "google_news_ok": 0, "google_news_failed": 0,
+                              "google_news_empty": 0, "google_news_items": 0, "nse_feeds_ok": 0, "nse_feeds_failed": 2,
+                              "nse_feeds_empty": 0}
+    # the NSE feeds are sent the reader's exact user agent
+    assert {ua for u, ua in f.calls} == {"UA-NSE-FIXTURE"}
+
+
+def test_config_records_the_google_news_skip():
+    c = probe.load_config()
+    assert c["google_news_state"] == "SKIPPED_FORBIDS" and "G255 (a)" in c["google_news_skip_reason"]
+    assert "G255 (a)" in c["_note"]
 
 
 def test_http_fetch_records_http_errors_and_network_errors():
@@ -247,7 +249,8 @@ def test_cli_writes_one_json_per_run(tmp_path, monkeypatch):
     out = tmp_path / "p.json"
     assert probe.main(["--out", str(out)]) == 0
     d = json.loads(out.read_text())
-    assert d["date_ist"] == "2026-12-11" and len(d["google_news"]) == 8 and len(d["nse_feeds"]) == 6
+    assert d["date_ist"] == "2026-12-11" and d["google_news"] == [] and len(d["nse_feeds"]) == 6
+    assert d["google_news_state"] == "SKIPPED_FORBIDS"
     assert all(len(i["title"]) <= 200 for r in d["google_news"] + d["nse_feeds"] for i in r["items"])
 
 
@@ -335,12 +338,11 @@ def test_compare_cli_writes_json_and_prints_table(tmp_path, capsys):
 
 
 # ---------------------------------------------------------------- workflow text
-def test_workflow_cron_is_one_weekday_odd_minute_and_dispatch_exists():
-    crons = re.findall(r'^\s*- cron: "([^"]+)"', WF, flags=re.M)
-    assert crons == ["13 12 * * 1-5"]                     # 12:13 UTC = 17:43 IST, Mon-Fri
-    minute = int(crons[0].split()[0])
-    assert minute % 2 == 1
+def test_workflow_has_no_schedule_only_dispatch_g255():
+    """G255 (a): the weekday cron is gone (its Google News part ran against robots.txt); a manual start stays."""
+    assert not re.findall(r'^\s*- cron:', WF, flags=re.M) and "schedule:" not in WF
     assert "workflow_dispatch: {}" in WF and "pull_request" not in WF
+    assert "news.google.com" not in WF and "G255 (a)" in WF
 
 
 def test_workflow_permissions_are_minimal():
