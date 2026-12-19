@@ -1992,6 +1992,22 @@ does not).
 
 * No engine or website code changed in the records PR; the CSV wording for V022 / V028 / V029 stays with PF-3.
 
+
+### 3A.40 Delegated choices G255, G234, G252 (19 Dec 2026, #209, #210, records PR; register D144)
+
+* What it is: Jay delegated three open choices to the lead (19 Dec 2026 about 13:34 IST). Lead's choices: G255 (a), G234 (a), G252 (b). Two builders on separate branches, one sub-agent each, test-first; the lead reviewed every diff; an independent india-backtest-auditor pass for the evidence re-run; merged on green fresh clones and GitHub checks (standing yes D83 and Jay's message).
+
+| Order | Item | PR | main sha | What | Fresh clone |
+|---|---|---|---|---|---|
+| 1 | G255 (a) | #209 | `667eb37` | `gnews_bs`, `gnews_fe`, `gnews_mc` to `dropped_feeds`; `load_config` refuses news.google.com and non-direct routes; dead `google_news` route code removed; GNEWS_* probes removed; filings headline probe unscheduled (Google News part SKIPPED_FORBIDS); status, subtitle and `web_sources.json` corrected. Daily-chain change, merged before Mon 21 Dec 09:15 IST | `3363 passed, 2 skipped in 640.29s`; dry run PASS schema 2.1 |
+| 2 | G252 (b) | #210 | `245be75` | `split(include=)` + `sector_checked`; report keys `split_sector_checked`, `grade_counts_sector_checked`, `sector_missing_buys`; evidence sub-block `sector_checked` with the sector-mix caveat; page table `perfGradeSplitSectorChecked`; glossary; page files from the re-run; SAMPLE honesty line; test pins | `3376 passed, 2 skipped in 598.33s`; dry run PASS schema 2.1; node 487/487 |
+
+* Evidence re-run (sandbox, 19 Dec 2026): engine 84e73b6 (main 1f19b46 + G252 (b)), market-data `9850781`, `--end 2026-12-11 --families --grid full`, 7 history reports, `--algo-stats engine/config/algo_stats.json`; backtest 2m24s, evidence with 1,000 placebos 1m12s; files on `backtest-log` `e460d22` (`backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json`, report_sha256 `5ee8c49a...`).
+* Numbers: post-tax CAGR 10.68% (G250 page: 11.55%), max drawdown -24.17%, Sharpe 0.350, Sortino 0.461; NIFTY 50 TRI 10.41%; FAIL [C1, C2]; trials 1,369, deflated Sharpe 0.1025, placebo percentile 22.4, bootstrap 90% -8.87% to 10.24%; switch-on test 1 NOT_MET; your execution (T+1 VWAP) 9.33% a year after tax.
+* Grade split: main (a missing sector reading counts as weak) A+ 34 / B 77 / WATCH 73 closed trades; buys with a real sector check only: A+ 34 (win 41%, PF 1.51, +2.74%), B 47 (PF 0.76, -0.77%), WATCH 26 (too few trades); 77 of 203 buys left out.
+* Independent audit (india-backtest-auditor, fresh clone, 19 Dec 2026): AUDIT_CONFIRMED - exact re-run byte-identical; CAGR, drawdown, criteria, trials, deflated Sharpe, placebo and both splits recomputed; look-ahead 0 of 203. The move from 11.55% is G174 (MB-1 #197 `a16cc37`: no buy below one share; 2 tiny buys removed, 205 -> 203; with that guard off the auditor got 11.5495% FAIL [1]); the new cost entries move it about 0.0004 points; the regime gate is unchanged. Findings: the left-out buys are mostly sectors whose index starts late (five on 15 Jun 2026; 28 Capital Goods, 16 FMCG), so the second table also differs in sector mix (caveat added to the page and the docstring); C2 is fragile (misses by 0.47 points; median placebo CAGR 13.70% above the model's). Not checked: M3, M6 (store unchanged since the 18 Dec audit).
+* Open: `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` still mention the Google News route (old records); `algo_stats.json` names the G250 report until the next weekly algo-stats run; the G266 row (#208) still needs its records.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
