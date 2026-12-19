@@ -324,13 +324,21 @@ def news_effective(news: dict) -> str:
 
 
 # ---------------------------------------------------------------- W6 sections (compact)
+def _pp(src: dict) -> dict:
+    """G262: {"printed_page": N} when a news source line carries the paper's own printed page (a whole number >= 1,
+    set upstream from the Gemini reader's folio), else {} - a line without one is copied exactly as before. Placed
+    right after page_label; `page` / page_label stay what sorting, citing and matching use."""
+    pp = src.get("printed_page") if isinstance(src, dict) else None
+    return {"printed_page": pp} if isinstance(pp, int) and not isinstance(pp, bool) and pp >= 1 else {}
+
+
 def _compact_call(c: dict) -> dict:
     sc = c.get("scorecard") or None
     return {"id": c.get("id"), "action": c.get("action"), "call": c.get("call"), "expert": c.get("expert"),
             "firm": c.get("firm"), "source_id": c.get("source_id"),
             "target": _num(c.get("target")), "stop_loss": _num(c.get("stop_loss")),
             "paper": c.get("paper"), "paper_name": c.get("paper_name"),
-            "page": c.get("page"), "page_label": c.get("page_label"), "date": c.get("date"),
+            "page": c.get("page"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date"),
             "summary": _words(c.get("summary")),
             "scorecard": ({k: sc.get(k) for k in ("calls_total", "calls_resolved", "hit_rate_shrunk_pct",
                                                   "avg_excess_return_pct", "eligible_for_weight") if k in sc}
@@ -348,7 +356,8 @@ def stock_news_section(layer: dict, *, status: str, mode: str, edition: str | No
             "expert_calls": [_compact_call(c) for c in r.get("expert_calls") or []][:n],
             "company_news": [{"id": x.get("id"), "category": x.get("category"), "polarity": x.get("polarity"),
                               "rule": x.get("rule"), "paper": x.get("paper"), "paper_name": x.get("paper_name"),
-                              "page": x.get("page"), "page_label": x.get("page_label"), "date": x.get("date"),
+                              "page": x.get("page"), "page_label": x.get("page_label"), **_pp(x),
+                              "date": x.get("date"),
                               "summary": _words(x.get("summary"))}
                              for x in r.get("company_news") or []][:n],
             "red_flags": [{"type": x.get("type"), "level": x.get("level")} for x in r.get("red_flags") or []][:n],
@@ -396,7 +405,8 @@ def experts_themes_section(analysis: dict, *, status: str, mode: str, edition: s
         themes.append({"theme": t.get("theme"), "label": t.get("label"), "group": t.get("group"),
                        "direction": t.get("direction"), "kind": t.get("kind"), "subject_text": t.get("subject_text"),
                        "paper": t.get("paper"), "paper_name": t.get("paper_name"), "page": t.get("page"),
-                       "page_label": t.get("page_label"), "date": t.get("date"), "summary": _words(t.get("summary")),
+                       "page_label": t.get("page_label"), **_pp(t), "date": t.get("date"),
+                       "summary": _words(t.get("summary")),
                        "expert": t.get("expert"), "firm": t.get("firm"), "stocks_total": len(stocks),
                        "stocks": [[s.get("symbol"), s.get("rank"), s.get("match")]
                                   for s in stocks[:LIMITS["theme_stocks"]]]})
@@ -418,8 +428,8 @@ def theme_index(analysis: dict) -> dict:
         for s in t.get("stocks") or []:
             out.setdefault(s["symbol"], []).append({"theme": t.get("theme"), "label": t.get("label"),
                                                     "direction": t.get("direction"), "paper": t.get("paper"),
-                                                    "page_label": t.get("page_label"), "date": t.get("date"),
-                                                    "match": s.get("match")})
+                                                    "page_label": t.get("page_label"), **_pp(t),
+                                                    "date": t.get("date"), "match": s.get("match")})
     return out
 
 
@@ -942,19 +952,19 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
                               + (f" by {c['expert']}" if c.get("expert") else "")
                               + (f" ({c['firm']})" if c.get("firm") else "")
                               + (f", target {_fmt(c.get('target'))}" if _num(c.get("target")) is not None else ""),
-                      "paper": c.get("paper"), "page_label": c.get("page_label"), "date": c.get("date")})
+                      "paper": c.get("paper"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date")})
     for x in r.get("company_news") or []:
         items.append({"kind": "COMPANY_NEWS", "polarity": x.get("polarity"), "counted": True,
                       "rule": "W6 " + str(x.get("rule") or "")[:2],
                       "text": (str(x.get("category") or "news").replace("_", " ").lower() + ": "
                                + (_words(x.get("summary"), 24) or "summary removed by the copy check")),
-                      "paper": x.get("paper"), "page_label": x.get("page_label"), "date": x.get("date")})
+                      "paper": x.get("paper"), "page_label": x.get("page_label"), **_pp(x), "date": x.get("date")})
     cited = [i for i in items if i.get("paper") and i.get("date") and PAGE_LABEL_RE.fullmatch(str(i.get("page_label") or ""))]
     uncited = len(items) - len(cited)            # never shown as a reason: a news reason needs paper, page and date
     items = cited
     items.sort(key=lambda i: (str(i.get("date") or ""), i["kind"], str(i.get("paper") or "")), reverse=True)
     th = [{"label": t.get("label") or t.get("theme"), "direction": t.get("direction"), "paper": t.get("paper"),
-           "page_label": t.get("page_label"), "date": t.get("date")} for t in (themes or [])]
+           "page_label": t.get("page_label"), **_pp(t), "date": t.get("date")} for t in (themes or [])]
     out = {"status": status, "mentions": sc["mentions"], "score": sc["score"],
            "items": items[:LIMITS["row_news_items"]], "themes": th[:LIMITS["row_themes"]]}
     if len(items) > len(out["items"]):
@@ -1084,8 +1094,8 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
         if not sym or e.get("date") != edition:
             continue
         calls.setdefault(sym, []).append(
-            {k: e.get(k) for k in ("call", "action", "expert", "firm", "target", "stop_loss", "paper", "paper_name",
-                                   "page_label", "date")})
+            {**{k: e.get(k) for k in ("call", "action", "expert", "firm", "target", "stop_loss", "paper", "paper_name",
+                                      "page_label")}, **_pp(e), "date": e.get("date")})
     rows = []
     for sym, cs in calls.items():
         w = rows_by.get(sym)
@@ -1108,7 +1118,7 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
                "calls": sorted(cs, key=lambda c: (str(c.get("paper") or ""), str(c.get("page_label") or "")))[:LIMITS["per_symbol"]],
                "calls_total": len(cs),
                "themes": [{"label": t.get("label") or t.get("theme"), "direction": t.get("direction"),
-                           "paper": t.get("paper"), "page_label": t.get("page_label"), "date": t.get("date"),
+                           "paper": t.get("paper"), "page_label": t.get("page_label"), **_pp(t), "date": t.get("date"),
                            "match": t.get("match")} for t in (themes_by_symbol.get(sym) or [])][:LIMITS["row_themes"]],
                "real_trading_authorized": False}
         if w is not None:
