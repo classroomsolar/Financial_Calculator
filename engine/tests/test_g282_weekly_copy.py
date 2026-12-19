@@ -121,5 +121,6 @@ def test_workflow_copy_never_fails_the_run_never_publishes_never_deploys():
     assert "bash .github/scripts/push_history.sh website/data/latest.json \"$MODE\"" in s
     # a record only: no push to main, no secret, and the step sits after the publish step (D62 decides publishing)
     assert "origin main" not in s and "HEAD:main" not in s and "secrets." not in s
-    assert DAILY.index("- name: Commit latest.json only") < DAILY.index(s) < DAILY.index("- name: Record the failed step")
+    at = DAILY.index(s)
+    assert DAILY.index("- name: Commit latest.json only") < at < DAILY.index("- name: Record the failed step")
     assert "history-log" in nodeploy.NO_DEPLOY_BRANCHES
