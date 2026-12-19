@@ -16,9 +16,14 @@
 # benchmarks_probe.yml stays the hand route (any change of history, a new series, a new review_by basis).
 # Triggers (G086, OH-5): after every successful "daily-run mode weekly" run on main (workflow_run; GitHub's Saturday
 # crons were not delivered on 12 Dec 2026), with the Saturday 11:13 IST cron and manual dispatch kept as the fallback;
-# main only. Job gate (ubuntu-slim) skips the run when manifest.json was already refreshed today (IST), so the second
-# weekly run of a normal Saturday (the gated-out 09:27 fallback still ends 'success') and the cron never run it twice
-# (engine/ops/weekly_chain.py; a manual dispatch is never skipped).
+# main only. Job gate (ubuntu-slim) skips the run when manifest.json was already refreshed or checked today (IST), so
+# the second weekly run of a normal Saturday (the gated-out 09:27 fallback still ends 'success') and the cron never run
+# it twice (engine/ops/weekly_chain.py; a manual dispatch is never skipped).
+# G086 / AR-O31 (fix of Sat 19 Dec 2026, when three runs found no new rows and all three passed the gate): the guard
+# writes manifest last_checked_ist on every completed run (new rows or NO_CHANGE) and the gate keys on it; a
+# mf_tracking.json change that is only its computed_at_ist line is dropped before the commit; the commit message is
+# built from this run's guard result. A NO_CHANGE run still commits the one stamp line (the gate reads main), at most
+# once per IST day.
 name: benchmarks-weekly
 on:
   schedule:
@@ -142,7 +147,9 @@ jobs:
           path: /tmp/bm
       - name: Append-only guard (engine/ops/benchmarks_refresh.py)
         run: |
-          grc=0; python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out --validation /tmp/bm/validate.json || grc=$?
+          # G086 (AR-O31): --stamp writes manifest last_checked_ist on every completed run (new rows or NO_CHANGE) - the
+          # same-day gate's key; --result keeps THIS run's outcome for the commit message.
+          grc=0; python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out --validation /tmp/bm/validate.json --stamp --result /tmp/guard_result.json || grc=$?
           echo "GUARD_RC=$grc" >> "$GITHUB_ENV"
           [ "$grc" = 0 ] || { echo "::error::guard refused (exit $grc): nothing committed"; exit 1; }
       - name: MF tracking difference (G071; MFapi.in NAV history, one call per tracked fund)
@@ -159,11 +166,59 @@ jobs:
           done
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::refused: not main"; exit 1; }
           git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
+          # G086: a mf_tracking.json rewrite that changes only its computed_at_ist line is dropped (no commit, no deploy)
+          python3 engine/ops/weekly_chain.py keep-if-only-stamp --file engine/config/benchmarks/mf_tracking.json --key computed_at_ist
           bad=$(git status --porcelain | grep -v ' engine/config/benchmarks/' || true)
           if [ -n "$bad" ]; then echo "::error::refused: files outside engine/config/benchmarks/ changed: $bad"; exit 1; fi
           git add engine/config/benchmarks
           if [ -n "$(git diff --cached --name-only | grep -v '^engine/config/benchmarks/')" ]; then echo "::error::refused: files outside engine/config/benchmarks/ staged"; exit 1; fi
-          git diff --cached --quiet && { echo "no new rows: nothing committed"; exit 0; }
-          git commit -qm "data: benchmarks weekly $(python -c 'import json;m=json.load(open("engine/config/benchmarks/manifest.json"));print(min(f["last_date"] for f in m["files"].values()), m["refresh"]["appended_rows"])') (run $GITHUB_RUN_ID)"
+          git diff --cached --quiet && { echo "nothing changed: nothing committed"; exit 0; }
+          # G086: the message comes from THIS run's guard result, never from the manifest's older refresh record
+          msg=$(python3 engine/ops/weekly_chain.py commit-message --result /tmp/guard_result.json --run-id "$GITHUB_RUN_ID")
+          echo "$msg"
+          git commit -qm "$msg"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           echo "::error::benchmarks push failed"; exit 1
+  index_lists:
+    # G261 (D66, D141): the NIFTY 50 and NIFTY200 Momentum 30 constituent lists (fund overlap) expire after
+    # max_age_months (7). Each weekly run fetches them through the SAME route as benchmarks-probe's constituents step
+    # (engine/sources/index_lists.py, niftyindices.com, exact bytes + sha256) and, only when a list's members changed
+    # or the newest committed snapshot is 120 days old or more, commits the dated snapshot to the bot branch
+    # index-lists-refresh and opens a pull request to main for review - through the GitHub REST API
+    # (engine/ops/weekly_chain.py index-lists-pr), never a push to main. No change -> nothing committed. Runs after the
+    # same-day gate, independent of the TRI fetch. A PR opened with GITHUB_TOKEN does not start CI by itself: its body
+    # says how the reviewer gets the checks (close and reopen, or an empty commit on the branch).
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write            # only for the REST git-data calls that write the bot branch index-lists-refresh (never main)
+      pull-requests: write       # only to open (or find) the review PR to main
+    steps:
+      - name: Guard - main only, never on pull_request
+        run: |
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::benchmarks-weekly never runs on pull_request"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::benchmarks-weekly runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Constituent lists (G227, G240 route; niftyindices pages, then the CSV)
+        run: |
+          crc=0; python engine/sources/index_lists.py --out /tmp/il --log /tmp/index_lists_log.json > constituents.txt 2>&1 || crc=$?
+          cat constituents.txt; echo "CONSTITUENTS_RC=$crc" >> "$GITHUB_ENV"
+          # the fetch log travels inside the snapshot, as benchmarks-probe's commit step does
+          for d in /tmp/il/*/; do [ -f "$d/manifest.json" ] && cp /tmp/index_lists_log.json "$d/fetch_log.json"; done; true
+      - name: Changed or old? (members against the newest committed snapshot)
+        id: decide
+        run: python3 engine/ops/weekly_chain.py index-lists-decide --fetched /tmp/il --committed engine/config/index_lists --rc "$CONSTITUENTS_RC"
+      - name: Commit the dated snapshot to index-lists-refresh and open a PR to main (REST API; only engine/config/index_lists/)
+        if: steps.decide.outputs.open_pr == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT: ${{ steps.decide.outputs.snapshot }}
+        run: python3 engine/ops/weekly_chain.py index-lists-pr --snapshot "$SNAPSHOT" --committed engine/config/index_lists --repo "$GITHUB_REPOSITORY"
