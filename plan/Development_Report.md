@@ -2019,12 +2019,13 @@ does not).
 
 | Part | What was read | Result |
 |---|---|---|
-| Gate P9 (G086) | weekly daily-runs 50439071257, 50471936795; algo-stats 50439248792, 50471966342; benchmarks-weekly 50439248826, 50471966343 | algo-stats once (second gated out); benchmarks-weekly twice (gate key unchanged when no new rows; AR-O31) - not passed in full; fix before Sat 26 Dec |
+| Gate P9 (G086) | weekly daily-runs 50439071257, 50471936795; algo-stats 50439248792, 50471966342; benchmarks-weekly 50439248826, 50471966343, 50479119897 | algo-stats once (second gated out); benchmarks-weekly three times - the third (commit 276b973, 16:31 IST) came after the Check 3 clone (gate key unchanged when no new rows; AR-O31) - not passed in full; fix before Sat 26 Dec |
 | Gemini Saturday read (D142 (1)) | gemini-import 50457502271, reader-compare 50457547547 | PARTIAL: Mint, BS read; FE, ET failed on Google 503 (G258); 178 items on news-facts `gemini/2026-12-19/`; morning run not dispatched; day not counted |
 | Market data Fri 18 Dec | market-data 50305585000, 50338671935, 50361168257, 50386696955 | all four slots VERIFY-FAILED on one out-of-window spot check (AR-D39); no Fri 18 Dec evening run; health RED; the weekly run then used the unverified store (AR-O30) |
 | Check 3 (D46) | four independent auditors, fresh clones of `1c77e0f` | `3376 passed, 2 skipped in 647.91s`; dry run PASS schema 2.1; node 487/487; Playwright + axe PASS; #210 re-run identical; 20 new audit rows (2 high, 3 medium, 15 low), gaps G271-G283; no critical |
 
 * No code changed in Batch G (Jay: fix nothing in this chat). Fixes = Batch H.
+* Live reads in the Check 3 row with no recorded result in this batch: Jay's PF-1 press, the MB-5 PC run and the RN-5 card on real fund numbers (audit R1 moved to Mon 21 Dec, Plan re-plan check (6)). Check 5 reads all three against the live runs; no finding is assumed either way.
 
 ### 3B.0 The news engine in one picture (plain words)
 
