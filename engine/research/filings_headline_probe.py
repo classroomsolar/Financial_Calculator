@@ -5,7 +5,10 @@ stand in for the NSE exchange-filing feed? For 5 weekdays the workflow .github/w
 runs this once a day and keeps one JSON per run on branch `probe-results` (folder filings_headline_probe/):
 
   (a) Google News search RSS for a small fixed list of queries aimed at filing red-flag events
-      (engine/config/filings_headline_probe.json; that config is NOT an allowed daily source);
+      (engine/config/filings_headline_probe.json; that config is NOT an allowed daily source). SKIPPED since
+      19 Dec 2026 (G255 (a), register D144): news.google.com/robots.txt disallows /rss/search for every bot, so run()
+      never fetches it and records google_news_state SKIPPED_FORBIDS with the reason (fail closed, whatever the
+      config says); the workflow has no schedule any more (manual start only);
   (b) the six NSE filings RSS URLs of engine/config/nse_filings_feeds.json, re-tried from the runner with the reader's
       own request (expected: blocked; the HTTP status and byte count are recorded as they are).
 
@@ -39,6 +42,10 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA_VERSION = "filings-headline-probe-1.0"
 ITEM_FIELDS = ("title", "link", "source", "pub_date")
 MAX_ERROR_CHARS = 200
+GOOGLE_NEWS_STATE = "SKIPPED_FORBIDS"
+GOOGLE_NEWS_SKIP_REASON = ("G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search "
+                           "for every bot and Google's terms forbid automated access against robots.txt (verdict "
+                           "FORBIDS, probe run 50200208220); the Google News part is never fetched.")
 
 
 def _now() -> dt.datetime:
@@ -144,11 +151,9 @@ def run(cfg: dict, nse: dict, fetch=None, sleep=time.sleep, now: dt.datetime | N
     out = {"schema_version": SCHEMA_VERSION, "kind": "filings_headline_probe", "research_only": True,
            "note": "Research probe (Batch R.3). Headlines and links only; no article text. Not a daily source.",
            "run_time_ist": now.isoformat(timespec="seconds"), "date_ist": now.date().isoformat(),
-           "config": "engine/config/filings_headline_probe.json", "google_news": [], "nse_feeds": []}
-    for q in cfg["queries"]:
-        rec = probe_one(query_url(cfg, q["q"]), cfg["user_agent"], cfg, fetch, sleep)
-        out["google_news"].append({"id": q["id"], "query": q["q"], **rec})
-        sleep(pause)
+           "config": "engine/config/filings_headline_probe.json", "google_news": [], "nse_feeds": [],
+           # G255 (a): the Google News queries are never sent (robots.txt FORBIDS); recorded, not silently empty
+           "google_news_state": GOOGLE_NEWS_STATE, "google_news_skip_reason": GOOGLE_NEWS_SKIP_REASON}
     for f in nse["feeds"]:
         rec = probe_one(f["url"], nse["user_agent"], cfg, fetch, sleep,
                         max_items=int(cfg.get("max_items_per_nse_feed", 300)))
@@ -162,7 +167,8 @@ def run(cfg: dict, nse: dict, fetch=None, sleep=time.sleep, now: dt.datetime | N
             s[f"{key}_{st}"] = sum(1 for r in rows if r["state"] == st)
         if key == "google_news":
             s["google_news_items"] = sum(len(r["items"]) for r in rows)
-    out["summary"] = {k: s[k] for k in ("google_news_ok", "google_news_failed", "google_news_empty", "google_news_items",
+    s["google_news_state"] = GOOGLE_NEWS_STATE
+    out["summary"] = {k: s[k] for k in ("google_news_state", "google_news_ok", "google_news_failed", "google_news_empty", "google_news_items",
                                         "nse_feeds_ok", "nse_feeds_failed", "nse_feeds_empty")}
     return out
 
@@ -186,6 +192,7 @@ def main(argv=None) -> int:
     nse = json.loads((REPO / cfg["nse_feeds_config"]).read_text(encoding="utf-8"))
     res = run(cfg, nse, fetch=lambda u, ua, t: http_fetch(u, ua, t), sleep=time.sleep, now=now)
     Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"gnews: {res['google_news_state']} ({res['google_news_skip_reason']})")
     for r in res["google_news"]:
         print(f"gnews {r['id']}: HTTP {r['http_status']} {r['bytes']} bytes {r['state']} items={r['item_count']}"
               + (f" ({r['error']})" if r["error"] else ""))

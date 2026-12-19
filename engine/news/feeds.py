@@ -1,9 +1,12 @@
-"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT; BS and FE via Google News).
+"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine, FT), each read directly from the publisher.
 
 Sir's instruction, 9 Dec 2026: the daily news from these publishers every day, from correct sources, real data
 only. The free GitHub runner reads them (probe run 48233071849, 9 Dec 2026: HTTP 200 valid RSS); the feeds and
-their proof are in engine/config/news_feeds.json. Business Standard and Financial Express block GitHub (HTTP 403),
-so they come only through Google News site search, labelled "BS via Google News" / "FE via Google News".
+their proof are in engine/config/news_feeds.json. Business Standard and Financial Express block GitHub (HTTP 403).
+Their Google News site-search route (and Moneycontrol's) was dropped on 19 Dec 2026 (G255 (a), register D144):
+news.google.com/robots.txt disallows /rss/search for every bot and Google's terms forbid automated access against
+robots.txt. load_config refuses (ValueError) any feed on news.google.com or on a route other than "direct", so the
+route cannot come back silently. BS and FE are still read as newspapers (reader facts); Moneycontrol has no route.
 
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD            # live (GitHub runner)
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD --fixtures <dir>   # offline: <dir>/<feed id>.xml
@@ -11,8 +14,7 @@ so they come only through Google News site search, labelled "BS via Google News"
 
 Output <out>/news_feeds_<date>.json (schema news-feeds-1.0). Per item it stores ONLY: source (all source tags
 after de-duplication), feed id(s), title (the headline as published, max 200 characters), link, published time
-in IST, NSE symbol (or null) and red-flag type (or null). Never article text: the RSS description is read only to
-find an original article link for Google News items and is then dropped.
+in IST, NSE symbol (or null) and red-flag type (or null). Never article text: the RSS description is never stored.
 
 Window: from 15:30 IST of the previous NSE trading session (the last session strictly before --date; weekends and
 engine/config/nse_holidays.json holidays skipped) until the run time.
@@ -73,7 +75,11 @@ HOLIDAYS = ENGINE / "config" / "nse_holidays.json"
 UNIVERSE = ENGINE / "config" / "universe" / "nifty500.csv"
 ALIASES = ENGINE / "news" / "aliases.csv"
 AMBIGUOUS = ENGINE / "news" / "ambiguous.csv"
-ROUTES = ("direct", "google_news")
+ROUTES = ("direct",)
+# G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and Google's
+# terms forbid automated access against robots.txt. Host-based (plus the route check), not verdict-based: Mint's
+# direct feeds carry verdict FORBIDS for a site-wide clause and stay listed by D32.
+FORBIDDEN_HOSTS = frozenset({"news.google.com"})
 FEED_STATES = ("ok", "empty", "failed")
 ITEM_KEYS = ("source", "sources", "feed_id", "feed_ids", "title", "link", "published_ist", "symbol", "redflag_type")
 # Rating agencies are the ACTOR in rating headlines ("CRISIL downgrades X"): never mapped as the subject.
@@ -96,9 +102,13 @@ def load_config(path=CONFIG) -> dict:
             if not f.get(k):
                 raise ValueError(f"news_feeds.json feed {f.get('id')!r} lacks {k!r}")
         if f["route"] not in ROUTES:
-            raise ValueError(f"news_feeds.json feed {f['id']}: route must be one of {ROUTES}")
+            raise ValueError(f"news_feeds.json feed {f['id']}: route must be one of {ROUTES} (the google_news "
+                             "route was dropped, G255 (a), D144)")
         if not f["url"].startswith("https://"):
             raise ValueError(f"news_feeds.json feed {f['id']}: url must be https")
+        if _host(f["url"]) in FORBIDDEN_HOSTS:
+            raise ValueError(f"news_feeds.json feed {f['id']}: host {_host(f['url'])} is refused - its robots.txt "
+                             "disallows the feed path for every bot (G255 (a), D144)")
         if f["id"] in ids:
             raise ValueError(f"news_feeds.json: duplicate feed id {f['id']}")
         ids.add(f["id"])
@@ -151,7 +161,6 @@ def http_get(url: str, *, user_agent: str, timeout: float, retries: int = 1, sle
 # ------------------------------------------------------------------ parse
 _TAG = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
-_HREF = re.compile(r"""href\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 
 def _local(tag: str) -> str:
@@ -228,32 +237,6 @@ def parse_pubdate(s: str) -> dt.datetime | None:
 
 def _host(url: str) -> str:
     return (urllib.parse.urlsplit(url or "").hostname or "").lower()
-
-
-def _on_site(url: str, site: str) -> bool:
-    h = _host(url)
-    return h == site or h.endswith("." + site)
-
-
-def google_news_item(raw: dict, site: str) -> tuple[str | None, str | None, str]:
-    """Google News item -> (title without the ' - Publisher' suffix, link, reason when dropped).
-    The link is the original article when the item carries one on `site` (in <link> or the description's
-    anchor), else the Google News link."""
-    if raw.get("source_url") and not _on_site(raw["source_url"], site):
-        return None, None, f"off-site source {_host(raw['source_url'])}"
-    title = raw.get("title") or ""
-    name = (raw.get("source_name") or "").strip()
-    if name and title.rstrip().endswith(" - " + name):
-        title = title.rstrip()[: -len(" - " + name)]
-    else:
-        title = re.sub(r"\s+-\s+[^-]{2,60}$", "", title.rstrip())
-    link = raw.get("link") or ""
-    if not _on_site(link, site):
-        for href in _HREF.findall(html.unescape(raw.get("description") or "")):
-            if _on_site(href, site):
-                link = href
-                break
-    return title, link, ""
 
 
 # ------------------------------------------------------------------ symbol mapping
@@ -525,13 +508,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
     counts = {"parsed": len(raw), "in_window": 0, "no_date": 0, "outside_window": 0, "no_link": 0, "dropped": 0}
     out = []
     for r in raw[: int(cfg.get("max_items_per_feed", 200))]:
-        if feed["route"] == "google_news":
-            title, link, why = google_news_item(r, feed.get("site") or "")
-            if why:
-                counts["dropped"] += 1
-                continue
-        else:
-            title, link = r["title"], r["link"]
+        title, link = r["title"], r["link"]
         title = clean_title(title, int(cfg.get("max_title_chars", 200)))
         link = https_link(link)
         if not title or not link:

@@ -47,7 +47,15 @@ def test_dry_run_shows_synthetic_headlines_and_feed_status(baseline):
     assert heads and all(h["title"].startswith("SYNTHETIC:") for h in heads)
     assert all(h["source"] and h["link"] and h["published_ist"].endswith("+05:30") for h in heads)
     st = baseline["pipeline_status"]["sources"]["news_feeds"]
-    assert st["status"] == "ok" and st["items"] == len(heads) and set(st["feeds"]) >= {"gnews_bs", "gnews_fe"}
+    assert st["status"] == "ok" and st["items"] == len(heads)
+    assert set(st["feeds"]) == {f["id"] for f in feeds.load_config()["feeds"]}
+    assert not set(st["feeds"]) & {"gnews_bs", "gnews_fe", "gnews_mc"}          # G255 (a): dropped 19 Dec 2026
+
+
+def test_g255_business_standard_status_no_longer_claims_a_google_news_route(baseline):
+    err = baseline["pipeline_status"]["sources"]["rss_business_standard"]["error"]
+    assert "HTTP 403" in err and "G255 (a)" in err and "D144" in err and "dropped" in err
+    assert "come via Google News" not in err and "gnews_bs)" not in err
 
 
 def test_headline_red_flag_blocks_the_buy_as_suspected_only(baseline, tmp_path):

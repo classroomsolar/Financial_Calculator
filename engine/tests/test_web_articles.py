@@ -258,6 +258,8 @@ def test_every_feed_has_terms_record_g131():
         assert t["description_use"] is False, f["id"]      # no terms read allow reuse of <description> (D32)
         if t["verdict"] == "FORBIDS":                      # never a silent keep: the record says why it is still listed
             assert re.search(r"pending Jay|not explicitly forbidden", t["clause"]), f["id"]
-    gn = {f["id"]: f["terms"]["verdict"] for f in cfg["feeds"] if f["route"] == "google_news"}
-    assert gn and set(gn.values()) == {"FORBIDS"}          # robots.txt of news.google.com disallows /rss/search
+    # G255 (a), D144 (19 Dec 2026): the three Google News feeds (FORBIDS) left the list; their verdict stays on record
+    assert not [f["id"] for f in cfg["feeds"] if f["route"] != "direct"]
+    gn = {d["id"]: d["terms"]["verdict"] for d in cfg["dropped_feeds"] if d["id"].startswith("gnews_")}
+    assert gn == {"gnews_bs": "FORBIDS", "gnews_fe": "FORBIDS", "gnews_mc": "FORBIDS"}
     assert "terms_note" in cfg

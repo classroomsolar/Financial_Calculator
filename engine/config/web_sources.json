@@ -154,9 +154,7 @@
       "id": "bs",
       "publisher": "Business Standard",
       "host": "www.business-standard.com",
-      "rss_feed_ids": [
-        "gnews_bs"
-      ],
+      "rss_feed_ids": [],
       "robots_url": "https://www.business-standard.com/robots.txt",
       "sample_path": "/markets/news/sample-126121800001_1.html",
       "terms": {
@@ -166,7 +164,7 @@
         "copy": "WebFetch stored copy of 23 Oct 2026 (page last modified 5 Oct 2026; terms published 1 Jun 2016)",
         "verdict": "FORBIDS",
         "clause": "Prohibited Use 1.1(2): no robots, spiders, scripts or other automated tools to data-mine, scrape or collect content without prior written consent; 1.1(4): robots.txt is not written consent; 1.1(5): no caching or archiving (public search engines excepted).",
-        "feeds_clause": "No RSS-specific clause; the footer links an RSS listing. Direct RSS answers HTTP 403 to runners; titles come via Google News (D32).",
+        "feeds_clause": "No RSS-specific clause; the footer links an RSS listing. Direct RSS answers HTTP 403 to runners; the Google News route was dropped on 19 Dec 2026 (G255 (a), D144), so no BS titles are read.",
         "description_use": false
       },
       "paywall_markers": [],
@@ -180,9 +178,7 @@
       "id": "fe",
       "publisher": "Financial Express (Indian Express group)",
       "host": "www.financialexpress.com",
-      "rss_feed_ids": [
-        "gnews_fe"
-      ],
+      "rss_feed_ids": [],
       "robots_url": "https://www.financialexpress.com/robots.txt",
       "sample_path": "/market/sample/3600000/",
       "terms": {
@@ -206,9 +202,7 @@
       "id": "moneycontrol",
       "publisher": "Moneycontrol (Network18)",
       "host": "www.moneycontrol.com",
-      "rss_feed_ids": [
-        "gnews_mc"
-      ],
+      "rss_feed_ids": [],
       "robots_url": "https://www.moneycontrol.com/robots.txt",
       "sample_path": "/news/business/markets/sample-13000000.html",
       "terms": {
@@ -242,7 +236,7 @@
         "effective": "2026-07-30",
         "verdict": "FORBIDS",
         "clause": "Google Terms of Service (effective 2026-07-30): no 'using automated means to access content from any of our services in violation of the machine-readable instructions' (robots.txt); news.google.com/robots.txt disallows /rss/search for '*' (probe run 50200208220).",
-        "note": "Affects the three D32 headline feeds gnews_bs, gnews_fe, gnews_mc. Not dropped by NR-1: dropping them removes all BS, FE and Moneycontrol headlines, a change to Jay's decided D32 / D103 - flagged for the lead and Jay."
+        "note": "The three D32 headline feeds gnews_bs, gnews_fe, gnews_mc were dropped 19 Dec 2026 (G255 (a), register D144) because of this verdict; their terms records stay in news_feeds.json dropped_feeds. Only this robots.txt is still read by the weekly probe; /rss/search is never fetched."
       },
       "robots": {
         "probe_run": "50200208220",

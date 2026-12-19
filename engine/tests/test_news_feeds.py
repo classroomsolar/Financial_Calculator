@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -35,7 +36,7 @@ def doc(cfg, mapper):
     # G023): it stays in this test run as a fixture-only feed so the parser cases it carries are still covered
     fixture_cfg = {**cfg, "feeds": cfg["feeds"] + [{"id": d["id"], "publisher": "Moneycontrol", "url": d["url"],
                                                     "route": "direct", "proven_by": "fixture only"}
-                                                   for d in cfg["dropped_feeds"]]}
+                                                   for d in cfg["dropped_feeds"] if d["id"].startswith("moneycontrol_")]}
     return feeds.run(fixture_cfg, date=DATE, now=NOW, holidays=NO_HOLIDAYS, mapper=mapper,
                      get=feeds._fixture_get(FIX))
 
@@ -54,32 +55,26 @@ def test_config_lists_only_the_probed_feeds_with_proof(cfg):
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml",
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml",
         "https://www.thehindubusinessline.com/markets/feeder/default.rss", "https://www.ft.com/markets?format=rss",
-        "https://news.google.com/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     }
     assert {f["url"] for f in cfg["feeds"]} == proven
-    assert cfg["asof"] == "2026-12-16"
+    assert cfg["asof"] == "2026-12-19"
     for f in cfg["feeds"]:
-        assert f["proven_by"] == ("probe run 49745143629 2026-12-16" if f["id"] == "gnews_mc"
-                                  else "probe run 48233071849 2026-12-09")
-        assert f["route"] in ("direct", "google_news")
-        # BS and FE are blocked from GitHub (403): only through Google News site search
-        assert ("business-standard.com" not in f["url"] and "financialexpress.com" not in f["url"]) or \
-            (f["route"] == "google_news" and f["url"].startswith("https://news.google.com/"))
-    labels = {f["publisher"] for f in cfg["feeds"] if f["route"] == "google_news"}
-    assert labels == {"BS via Google News", "FE via Google News", "Moneycontrol via Google News"}
+        assert f["proven_by"] == "probe run 48233071849 2026-12-09"
+        assert f["route"] == "direct"
+        # BS and FE block GitHub (HTTP 403) and their Google News route was dropped (G255 (a), D144): no feed
+        assert not any(h in f["url"] for h in ("business-standard.com", "financialexpress.com", "moneycontrol.com"))
 
 
 def test_config_has_no_stale_feed(cfg):
     """NF-3 (G023, D103): the two Moneycontrol direct feeds (HTTP 200 but stale 9-12 Dec 2026) are gone from the
-    config and from the weekly probe; Moneycontrol comes through Google News site search, which the probe checks."""
+    config and from the weekly probe. G255 (a) (D144, 19 Dec 2026): its Google News route is dropped too, and the
+    weekly probe no longer asks Google News (robots.txt disallows /rss/search)."""
     dead = {"https://www.moneycontrol.com/rss/latestnews.xml", "https://www.moneycontrol.com/rss/marketreports.xml"}
     assert not dead & {f["url"] for f in cfg["feeds"]}
-    assert dead == {d["url"] for d in cfg["dropped_feeds"]} and all(d["why"] and d["dropped"] for d in cfg["dropped_feeds"])
+    assert dead <= {d["url"] for d in cfg["dropped_feeds"]} and all(d["why"] and d["dropped"] for d in cfg["dropped_feeds"])
     probe = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "probe_sources.yml").read_text(encoding="utf-8")
     assert not any(u in probe for u in dead)
-    assert "probe GNEWS_MC_1D \"https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d" in probe
+    assert "GNEWS_" not in probe and "news.google.com/rss" not in probe
 
 
 # ---------------------------------------------------------------- parse
@@ -154,19 +149,6 @@ def test_near_identical_titles_across_publishers_merge_with_all_tags(doc):
     assert doc["counts"]["items_in_window"] == 9 and doc["counts"]["items"] == 7
 
 
-# ---------------------------------------------------------------- google news
-def test_google_news_label_suffix_link_and_site_filter(doc):
-    bs = [i for i in doc["items"] if i["source"] == "BS via Google News"]
-    assert len(bs) == 2
-    assert all(not i["title"].endswith("Business Standard") for i in bs)
-    beta = next(i for i in bs if "Beta Power" in i["title"])
-    assert beta["link"].startswith("https://www.business-standard.com/")       # original article link found
-    delta = next(i for i in bs if "Delta Finance" in i["title"])
-    assert delta["link"].startswith("https://news.google.com/")              # no original link: Google's
-    g = next(f for f in doc["feeds"] if f["id"] == "gnews_bs")
-    assert g["skipped"] == {"dropped": 1}                                    # off-site item
-
-
 # ---------------------------------------------------------------- symbols
 def test_symbol_mapping_is_conservative(doc, mapper):
     assert _by_title(doc, "SYNTHETIC: Synthetic Alpha Industries auditor")[0]["symbol"] == "SYNALPHA"
@@ -202,7 +184,7 @@ def test_headlines_are_suspected_only_never_confirmed():
     t = "SYNTHETIC: Synthetic Alpha Industries auditor resigns"
     heads = [{"symbol": "SYNALPHA", "type": "auditor_resignation", "title": t, "source": s, "feed_id": f,
               "link": f"https://example.invalid/{f}", "published_ist": "2026-12-09T09:00:00+05:30"}
-             for s, f in (("ET", "et_markets"), ("Mint", "mint_markets"), ("BS via Google News", "gnews_bs"))]
+             for s, f in (("ET", "et_markets"), ("Mint", "mint_markets"), ("BusinessLine", "businessline_markets"))]
     res = rules.evaluate([], [], resolve, now=NOW, headline_items=heads)
     (g,) = res["groups"]
     assert g["level"] == rules.SUSPECTED and g["hard_event"] is False      # auditor resignation, yet never hard
@@ -274,3 +256,74 @@ def test_news_rows_show_source_time_link_and_suspected_level(doc):
     flagged = [r for r in rows if r.get("type")]
     assert flagged and all(r["redflag_level"] == "SUSPECTED" and r["symbol"] for r in flagged)
     assert {i["symbol"] for i in feeds.redflag_items([doc])} == {"SYNALPHA", "SYNBETA", "SYNDELTA"}
+
+
+# ---------------------------------------------------------------- G255 (a): the Google News feeds are dropped
+REPO = Path(__file__).resolve().parents[2]
+GNEWS_IDS = {"gnews_bs", "gnews_fe", "gnews_mc"}
+
+
+def test_g255_no_feed_on_google_news_and_the_three_are_in_dropped_feeds(cfg):
+    """G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and
+    Google's terms forbid automated access against robots.txt, so the three feeds are dropped, with the verdict kept."""
+    assert cfg["asof"] == "2026-12-19"
+    assert not [f["id"] for f in cfg["feeds"] if feeds._host(f["url"]) == "news.google.com"]
+    assert not GNEWS_IDS & {f["id"] for f in cfg["feeds"]}
+    dropped = {d["id"]: d for d in cfg["dropped_feeds"]}
+    assert GNEWS_IDS <= set(dropped)
+    for i in GNEWS_IDS:
+        d = dropped[i]
+        assert d["dropped"] == "2026-12-19" and d["decision"] == "G255 (a), register D144"
+        assert d["url"].startswith("https://news.google.com/rss/search?q=site:")
+        assert "robots.txt" in d["why"] and "50200208220" in d["why"] and "Terms" in d["why"]
+        assert d["terms"]["verdict"] == "FORBIDS"                   # the verdict stays on record
+    for k in ("_note", "google_news_note", "terms_note"):
+        assert "G255 (a)" in cfg[k], k
+        assert not re.search(r"(come|comes|read|kept|stay)\b[^.]{0,40}(via|through) (the same )?Google News", cfg[k]), k
+
+
+@pytest.mark.parametrize("bad, why", [
+    ({"route": "direct", "url": "https://news.google.com/rss/search?q=site:example.invalid"}, "news.google.com"),
+    ({"route": "direct", "url": "https://NEWS.google.com/rss/x"}, "news.google.com"),
+    ({"route": "google_news", "url": "https://example.invalid/rss"}, "route"),
+])
+def test_g255_loader_refuses_a_google_news_feed_fail_closed(tmp_path, bad, why):
+    good = {"id": "syn", "publisher": "SYNTHETIC", "url": "https://example.invalid/ok", "route": "direct",
+            "proven_by": "fixture only"}
+    p = tmp_path / "news_feeds.json"
+    p.write_text(json.dumps({"feeds": [good, {**good, "id": "syn_bad", **bad}]}), encoding="utf-8")
+    with pytest.raises(ValueError, match=why):
+        feeds.load_config(p)
+
+
+def test_g255_guard_is_host_and_route_based_so_mint_stays(cfg):
+    """Mint's direct feeds carry verdict FORBIDS (site-wide robots / scraper clause; feed use itself not explicitly
+    forbidden, kept by D32 as an open question). The guard therefore keys on the host and the route, not on the
+    verdict: the real config still loads with both Mint feeds."""
+    mint = {f["id"]: f["terms"]["verdict"] for f in cfg["feeds"] if f["publisher"] == "Mint"}
+    assert mint == {"mint_markets": "FORBIDS", "mint_companies": "FORBIDS"}
+    assert feeds.ROUTES == ("direct",)
+    assert not hasattr(feeds, "google_news_item")              # the dead route code is gone (git history keeps it)
+    assert "via Google News" not in feeds.__doc__
+
+
+def test_g255_no_workflow_reads_news_google_com():
+    for p in sorted((REPO / ".github" / "workflows").glob("*.yml")):
+        text = p.read_text(encoding="utf-8")
+        assert "news.google.com" not in text, p.name
+        assert "via Google News" not in text, p.name
+
+
+def test_g255_web_sources_and_site_subtitle_tell_the_truth():
+    ws = json.loads((REPO / "engine" / "config" / "web_sources.json").read_text(encoding="utf-8"))
+    sites = {s["id"]: s for s in ws["sites"]}
+    for sid in ("bs", "fe", "moneycontrol"):
+        assert sites[sid]["rss_feed_ids"] == [], sid
+    assert "via Google News" not in sites["bs"]["terms"]["feeds_clause"]
+    gn = next(h for h in ws["feed_hosts"] if h["id"] == "gnews")
+    assert gn["terms"]["verdict"] == "FORBIDS" and gn["robots"]["probe_run"] == "50200208220"
+    assert "dropped 19 Dec 2026" in gn["terms"]["note"] and "G255 (a)" in gn["terms"]["note"] and "D144" in gn["terms"]["note"]
+    html_text = (REPO / "website" / "index.html").read_text(encoding="utf-8")
+    sub = re.search(r'data-term="headline_feeds">Today\'s headlines</span> <small>([^<]*)</small>', html_text).group(1)
+    assert sub == "ET · Mint · CNBC-TV18 · BusinessLine · FT"
+    assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine", "FT"}

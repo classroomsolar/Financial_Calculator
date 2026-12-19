@@ -203,7 +203,7 @@ def test_headlines_never_confirm_however_many(mapper):
     title = "SEBI bars Infosys promoters from securities market"
     items = [{"symbol": "INFY", "type": "sebi_or_regulator_order", "title": title, "source": s,
               "link": f"https://example.invalid/{i}", "published_ist": NOW.isoformat()}
-             for i, s in enumerate(["ET", "Mint", "BS via Google News", "Moneycontrol"])]
+             for i, s in enumerate(["ET", "Mint", "BusinessLine", "CNBC-TV18"])]
     g = rules.evaluate([], [], resolve, now=NOW, headline_items=items)["groups"][0]
     assert g["level"] == rules.SUSPECTED and g["hard_event"] is False and len(g["evidence"]) == 4
 

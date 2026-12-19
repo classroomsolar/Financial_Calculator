@@ -76,13 +76,7 @@ jobs:
           probe CNBCTV18_RSS_LATEST "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml"
           probe HBL_RSS_MARKETS "https://www.thehindubusinessline.com/markets/feeder/default.rss"
           probe FT_RSS_MARKETS "https://www.ft.com/markets?format=rss"
-          probe GNEWS_ET_1D "https://news.google.com/rss/search?q=site:economictimes.indiatimes.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
-          probe GNEWS_MINT_1D "https://news.google.com/rss/search?q=site:livemint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
-          # The two Google News routes the daily headline feeds use for BS and FE (engine/config/news_feeds.json)
-          probe GNEWS_BS_1D "https://news.google.com/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
-          probe GNEWS_FE_1D "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
-          # NF-3 (G023, D103): Moneycontrol only via Google News site search; its two direct feeds were stale 9-12 Dec 2026
-          probe GNEWS_MC_1D "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
+          # G255 (a), D144 (19 Dec 2026): no Google News search probes - its robots.txt disallows /rss/search for every bot
           # NR-3 (G022, PLAN-C2-2): NSE's ASM page links "List of scrips shortlisted in ASM" to this report page. Is a
           # static file (csv / xlsx / zip / json) behind it, or only www.nseindia.com/api/ (out under rule 3)? One
           # named URL; only the file-like link names found in the page are printed, none of them is fetched.
