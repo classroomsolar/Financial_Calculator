@@ -228,7 +228,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
         redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None,
-        market_context_call="default") -> dict:
+        market_context_call="default", store_check: dict | None = None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -237,6 +237,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
+    store_check: G272 (AR-O30) - ops/store_verify.engine_view() of the workflow's market-data check (None = not
+    asked: evening, dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
+    NOT_VERIFIED -> no_new_buys STORE_NOT_VERIFIED and its note; either way sources.market_data_verify.
     algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
     NOT_AVAILABLE, no strategy ACTIVE, the run still passes.
     news_feeds_dir: checkout of branch news-feeds (engine/news/feeds.py output, 9 Dec 2026). Today's headlines go
@@ -517,13 +520,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         ledger = None
         status["paper_ledger"] = {"status": "failed", "error": ("LEDGER_INVALID: " + str(e))[:400]}
         nnb.append("LEDGER_INVALID")
+    if store_check:
+        # G272 (AR-O30): the workflow's market-data check; NOT_VERIFIED = neither the head nor market-data-prev is a
+        # verified store -> no new buys (FALLBACK_PREV = a verified older store is used: a note only, further down)
+        status["market_data_verify"] = dict(store_check["source"])
+        if store_check.get("no_new_buys"):
+            nnb.append("STORE_NOT_VERIFIED")
 
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
     min_u = int(model.get("min_universe_for_buy", 100))
     prev = _prev_ranks(ledger_dir, asof)
     removed = prices.universe_removed(ps.manifest.get("universe"))      # G141 (B2-3)
     stale_buy_reason = {"PAUSED": "PAUSED_NO_NEW_BUYS", "STALE_DATA": "STALE_DATA_NO_NEW_BUYS",
-                        "RED_FLAG_CHECK_INCOMPLETE": "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID": "LEDGER_INVALID"}
+                        "RED_FLAG_CHECK_INCOMPLETE": "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID": "LEDGER_INVALID",
+                        "STORE_NOT_VERIFIED": "STORE_NOT_VERIFIED"}
     for r in ranked:
         sym = r["symbol"]
         r.update(meta[sym])
@@ -806,6 +816,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         fresh_notes.append({"code": hol_note["code"], "text": hol_note["text"]})
         notes.append(f"{hol_note['code']}: {hol_note['text']}")
     status["nse_holiday_calendar"] = hol
+    if store_check and store_check.get("note"):
+        # G272: STORE_FALLBACK_PREV (older verified store used) or STORE_NOT_VERIFIED (no new buys) - amber line
+        fresh_notes.append({"code": store_check["note"]["code"], "text": store_check["note"]["text"][:400]})
+        notes.append(f"{store_check['note']['code']}: {store_check['note']['text']}")
     # Batch O (O.4): every hand-maintained constant's end date (engine/ops/expiry.py). Each expired one is an
     # amber note "out of date since <date>"; the numbers it feeds are blocked where they are computed (costs_tax,
     # latest21.benchmark_tri, the website's tcv). The holiday list has its own HOLIDAY_LIST_MISSING note; a quality

@@ -9,7 +9,7 @@
 # manifest changes (cache key in algo_stats.json evidence.placebos). Minutes (measured 18 Dec 2026 on a 2-CPU
 # sandbox, real store): backtest 35 s; 20 placebos per strategy on 2 workers 42 s -> 100 about 3.5 min; the whole job
 # about 7 minutes, under the 15-minute limit of the step 12 decision.
-# Reads: branch market-data (read-only clone). Writes: main, engine/config/algo_stats.json only (refused otherwise).
+# Reads: branch market-data (read-only clone; skipped when not verified, G272). Writes: main, engine/config/algo_stats.json only (refused otherwise).
 # Triggers (G086, OH-5): after every successful "daily-run mode weekly" run on main (workflow_run; GitHub's Saturday
 # crons were not delivered on 12 Dec 2026), with the Saturday 10:43 IST cron and manual dispatch kept as the fallback.
 # Job gate (ubuntu-slim) skips the run when algo_stats.json run_date is already today (IST), so the second weekly run
@@ -66,18 +66,30 @@ jobs:
         run: |
           pip install -q pytest
           python -m pytest -q engine/tests/test_algo.py
+      # G272 (AR-O30, Check 3, D145): stats only from a VERIFIED store (engine/ops/store_verify.py, the same rule as the
+      # evening gate). Not verified -> the backtest and the commit are skipped, the job ends success with a notice and
+      # the old algo_stats.json stays (its STALE label after 10 days keeps a missed week visible).
       - name: Read-only clone of market-data
+        id: md
         env:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git clone -q --depth 1 --branch market-data "$URL" .data/market-data
           echo "market-data head $(git -C .data/market-data log -1 --format='%h %cI %s')"
+          python3 engine/ops/store_verify.py decide --head .data/market-data > /tmp/store_check.txt
+          cat /tmp/store_check.txt
+          v=$(sed -n 's/^verified=//p' /tmp/store_check.txt); echo "verified=${v:-false}" >> "$GITHUB_OUTPUT"
+          if [ "${v:-false}" != true ]; then
+            echo "::notice::algo-stats skipped: $(sed -n 's/^message=//p' /tmp/store_check.txt) - algo_stats.json not recomputed (G272)"
+          fi
       - name: Algo backtest -> engine/config/algo_stats.json
+        if: steps.md.outputs.verified == 'true'
         run: |
           python engine/algo/algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json \
             --benchmarks engine/config/benchmarks --placebos 100 --workers 2
       - name: Commit algo_stats.json to main (that file only)
+        if: steps.md.outputs.verified == 'true'
         run: |
           git config user.name "algo-stats-bot"; git config user.email "algo-stats-bot@users.noreply.github.com"
           bad=$(git status --porcelain | grep -v ' engine/config/algo_stats.json$' | grep -v ' \.data/' || true)
