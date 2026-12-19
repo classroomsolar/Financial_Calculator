@@ -4036,25 +4036,25 @@
      "key": "SHADOW NIFTY 50 TRI",
      "label": "Index-fund tax shadow of NIFTY 50 TRI (after fund costs and investor tax on redeeming)",
      "glossary": "index_fund_shadow",
-     "return_since_start_pct": null,
-     "status": "NOT_COMPUTED",
-     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "return_since_start_pct": 1.8295,
+     "status": "ok",
+     "reason": null
     },
     {
      "key": "SHADOW NIFTY200 MOMENTUM 30 TRI",
      "label": "Index-fund tax shadow of NIFTY200 Momentum 30 TRI (after fund costs and investor tax on redeeming)",
      "glossary": "index_fund_shadow",
-     "return_since_start_pct": null,
-     "status": "NOT_COMPUTED",
-     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "return_since_start_pct": 2.6993,
+     "status": "ok",
+     "reason": null
     },
     {
      "key": "SHADOW NIFTY200 QUALITY 30 TRI",
      "label": "Index-fund tax shadow of NIFTY200 Quality 30 TRI (after fund costs and investor tax on redeeming)",
      "glossary": "index_fund_shadow",
-     "return_since_start_pct": null,
-     "status": "NOT_COMPUTED",
-     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "return_since_start_pct": 1.3412,
+     "status": "ok",
+     "reason": null
     },
     {
      "key": "MODEL PAPER LEDGER AFTER TAX",
@@ -4069,9 +4069,9 @@
      "key": "SHADOW 50/50 MOMENTUM 30 + QUALITY 30 TRI",
      "glossary": "index_fund_shadow",
      "label": "Index-fund tax shadow, 50/50 Momentum 30 + Quality 30 funds (D39 test 2 comparator)",
-     "return_since_start_pct": null,
-     "status": "NOT_COMPUTED",
-     "reason": "not computed: exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+     "return_since_start_pct": 2.0202,
+     "status": "ok",
+     "reason": null
     }
    ],
    "marks": [

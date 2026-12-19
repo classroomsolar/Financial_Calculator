@@ -24,7 +24,11 @@ OH-2 (G008, G085, G089):
                     newspaper check: no line for today in news-facts runs.log (from either reader: the Claude 09:30
                     task, or the Gemini reader after GR-4) or a FAILED line = OPERATIONAL (D64 item 7); NO_PAPERS = note.
   timer_slots       (--timer-slots) every outside-timer slot's latest closed window must hold a run titled
-                    "... trigger timer" of its workflow (Actions API, actions: read); a missing one is a note, never red.
+                    "... trigger timer" of its workflow (Actions API, actions: read); a missing one is a note, never red
+                    (G281: the note says an older timer script may be installed and asks for the re-paste).
+  minutes           (G092 / G280) month-to-date Actions minutes; priced against the $12 allowance only for a PRIVATE
+                    repo (visibility from the REST repo endpoint); public (D87) = one 'free' line, unknown = no hold.
+  strategy_streaks  (G153 health part) AMBER on any AMBER/RED algo.streak_alarms row in latest.json; watch only.
   review            every NEW OPERATIONAL problem opens one issue in review/issues.jsonl (in the --append-to folder =
                     the daily-log clone); Claude closes it with investigate / fix / verify (close-issue below); open
                     issues older than 1 day are a note in every record (D53: no scheduled task).
@@ -455,6 +459,11 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     checks["quality_snapshot"], q_notes = quality_snapshot_check(latest)
     notes.extend(q_notes)
 
+    # 9d. G153 health part (AR-A10): a strategy's live paper losing streak above its backtest p95 / worst - amber note
+    # only (watch: never a problem, never a hold, never a strategy status change)
+    checks["strategy_streaks"], s_notes = streak_check(latest)
+    notes.extend(s_notes)
+
     # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))
@@ -493,6 +502,38 @@ def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
                      "(merging it is the review, ST8-4); the reviewed snapshot stays in use")
     return {"state": "AMBER" if (pend or unrev) else "OK", "pending_review": (pend or {}).get("snapshot"),
             "unreviewed": unrev}, notes
+
+
+def streak_check(latest) -> tuple[dict, list[str]]:
+    """G153 health part (AR-A10, D139 (2)): reads latest.json algo.streak_alarms (written by engine/algo/subledger.py
+    view(): one STRATEGY_STREAK row per sub-ledger whose streak level is AMBER (above the backtest p95) or RED (above
+    the backtest worst)). -> ({"state", "alarms" | "reason"}, notes).
+      NOT_APPLICABLE  no algo.streak_alarms block, or no paper sub-ledger started yet (today's state);
+      NOT_CHECKED     the sub-ledgers failed this run (algo.subledgers_status failed) - an empty list proves nothing;
+      AMBER           any AMBER or RED alarm (the alarm's own level is kept per row);
+      OK              sub-ledgers running, no alarm.
+    Watch only: never a problem (never red, never a hold); the strategy's status is never touched (Jay decides)."""
+    algo = latest.get("algo") if isinstance(latest, dict) else None
+    al = algo.get("streak_alarms") if isinstance(algo, dict) else None
+    if not isinstance(al, list):
+        return {"state": "NOT_APPLICABLE", "reason": "no algo.streak_alarms block in latest.json "
+                                                     "(no paper sub-ledger written yet)"}, []
+    sst = algo.get("subledgers_status") if isinstance(algo.get("subledgers_status"), dict) else {}
+    if sst.get("status") == "failed":
+        why = f"the paper sub-ledgers failed this run: {sst.get('error') or 'no reason given'}"
+        return {"state": "NOT_CHECKED", "reason": why}, [f"strategy losing streaks not checked: {why} (G153)"]
+    subs = [s for s in algo.get("subledgers") or [] if isinstance(s, dict)]
+    rows = [{"strategy": a.get("strategy"), "level": a.get("level"),
+             "current_losing_streak": a.get("current_losing_streak"),
+             "backtest_p95_losing_streak": a.get("backtest_p95_losing_streak"),
+             "backtest_max_losing_streak": a.get("backtest_max_losing_streak")}
+            for a in al if isinstance(a, dict) and a.get("code") == "STRATEGY_STREAK" and a.get("level") in ("AMBER", "RED")]
+    if not rows and not any(s.get("status") not in (None, "NOT_STARTED") for s in subs):
+        return {"state": "NOT_APPLICABLE", "reason": "no paper sub-ledger started yet"}, []
+    notes = [f"STRATEGY_STREAK {r['level']} {r['strategy']}: {r['current_losing_streak']} losing paper trades in a row "
+             f"(backtest p95 {r['backtest_p95_losing_streak']}, worst {r['backtest_max_losing_streak']}) - watch only: "
+             "the strategy's status is unchanged, no hold; Jay decides (G153)" for r in rows]
+    return {"state": "AMBER" if rows else "OK", "alarms": rows}, notes
 
 
 DEMERGER_AMBER_WEEKLY_CHECKS = 4
@@ -674,12 +715,24 @@ def totals_from_runs(by_run: dict, month: str, budget: Decimal = ACTIONS_BUDGET_
             **extra, "by_run": {k: dict(v) for k, v in by_run.items()}}
 
 
+PUBLIC_FREE_TEXT = "public repo - standard runners are free (D87)"
+
+
 def minutes_notes(block: dict) -> list[str]:
-    """Amber notes (never a problem) at 75% and 90% of the monthly allowance; one note, the highest level reached."""
+    """Amber notes (never a problem) at 75% and 90% of the monthly allowance; one note, the highest level reached.
+    G280 (AR-O33): the allowance applies ONLY to a private repo. Public (D87) = one line, no money note (so the ST8-3
+    75% hold can never be tripped); visibility unknown (or not in the block) = say so, not priced, no hold."""
     if not isinstance(block, dict):
         return []
     if block.get("minutes") is None:
         return [f"Actions minutes not counted this time: {block.get('reason') or 'unknown reason'}"]
+    vis = block.get("repo_visibility")
+    if vis == "public":
+        return [f"GitHub Actions: {block['minutes']} minutes this month; {PUBLIC_FREE_TEXT}"]
+    if vis != "private":
+        why = block.get("visibility_reason")
+        return [f"GitHub Actions: {block['minutes']} minutes this month; repository visibility unknown"
+                + (f" ({why})" if why else "") + " - not priced, no hold (G280)"]
     cost, budget = Decimal(str(block["cost_usd"])), Decimal(str(block["budget_usd"]))
     hit = [p for p in ACTIONS_NOTE_PERCENTS if cost * 100 >= budget * p]
     out = []
@@ -763,10 +816,34 @@ def github_json_fetcher(token: str):
     return fetch
 
 
+def repo_visibility(repo: str, fetch, token: str = "") -> tuple[str, str | None]:
+    """G280: 'public' | 'private' | 'unknown' from the REST repo endpoint (GET repos/<owner>/<repo>, readable with the
+    job's own token; `visibility` first, else the `private` boolean; GitHub Enterprise 'internal' is billed like
+    private). -> (visibility, reason when unknown). Never raises; the token never appears in the reason."""
+    if not repo:
+        return "unknown", "no repository name"
+    try:
+        doc = fetch(f"repos/{repo}")
+        v = doc.get("visibility") if isinstance(doc, dict) else None
+        if v in ("public", "private"):
+            return v, None
+        if v == "internal":
+            return "private", None
+        p = doc.get("private") if isinstance(doc, dict) else None
+        if isinstance(p, bool):
+            return ("private" if p else "public"), None
+        return "unknown", "the repo endpoint gave no visibility field"
+    except Exception as e:  # noqa: BLE001 - fail soft: unknown visibility = no money note, no hold
+        why = f"{type(e).__name__}: {e}"[:200]
+        return "unknown", (why.replace(token, "***") if token else why)
+
+
 def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None, token: str | None = None,
                           fetch=None) -> dict | None:
     """The block for the record, with the cache read from and written to <cache_root>/actions_minutes/<month>.json
-    (the daily-log clone). None = not requested (no cache_root). No token / repo = minutes None + reason."""
+    (the daily-log clone). None = not requested (no cache_root). No token / repo = minutes None + reason.
+    G280: the block also carries repo_visibility (public / private / unknown) and budget_applies (True only for a
+    private repo: only there is the $12 allowance a limit; D87)."""
     if not cache_root:
         return None
     repo = repo or os.environ.get("GITHUB_REPOSITORY") or ""
@@ -775,9 +852,14 @@ def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None,
     path = Path(cache_root) / ACTIONS_CACHE_DIR / f"{month}.json"
     if fetch is None:
         if not token or not repo:
-            return {"month": month, "minutes": None, "reason": "no token or repository in the environment"}
+            return {"month": month, "minutes": None, "reason": "no token or repository in the environment",
+                    "repo_visibility": "unknown", "budget_applies": False}
         fetch = github_json_fetcher(token)
+    vis, vis_why = repo_visibility(repo, fetch, token)
     block, new_cache = collect_actions_minutes(now, repo, fetch, read_json(path), token)
+    block["repo_visibility"], block["budget_applies"] = vis, vis == "private"
+    if vis_why:
+        block["visibility_reason"] = vis_why
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(new_cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -893,9 +975,11 @@ def timer_slots_check(now: dt.datetime, runs: list[dict]) -> tuple[dict, list[st
                    and (_run_ist(r) is not None and start <= _run_ist(r) <= end)]
             row.update(state="OK" if hit else "MISSING", run_id=hit[0].get("id") if hit else None)
             if not hit:
-                notes.append(f"timer slot {slot} ({d} {row['window_ist']} IST, {wf}): no run titled '... {marker}' - the "
-                             f"outside timer did not start it (GitHub's cron fallback still runs). Check the Executions "
-                             f"page of the Apps Script project '{TIMER_PROJECT}' (G085)")
+                # G281 (AR-O34): not "the timer did not start it" - an older script dispatches some slots untitled
+                notes.append(f"timer slot {slot} ({d} {row['window_ist']} IST, {wf}): no run titled '... {marker}' - an "
+                             f"older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the "
+                             f"Apps Script project '{TIMER_PROJECT}' and check its Executions page (GitHub's cron "
+                             f"fallback still runs) (G085, G281)")
         rows.append(row)
     state = "AMBER" if any(r["state"] == "MISSING" for r in rows) else "OK"
     return {"state": state, "slots": rows}, notes
@@ -1079,15 +1163,28 @@ def summary(rec: dict) -> list[str]:
         if k == "timer_slots" and isinstance(v.get("slots"), list):
             lines.append(f"  {k}: state={v['state']}, " + ", ".join(f"{s['slot']}={s['state']}" for s in v["slots"]))
             continue
+        if k == "strategy_streaks" and v.get("alarms"):
+            lines.append(f"  {k}: state={v['state']}, " + ", ".join(
+                f"{s['strategy']}={s['level']} {s['current_losing_streak']} (p95 {s['backtest_p95_losing_streak']}, "
+                f"worst {s['backtest_max_losing_streak']})" for s in v["alarms"]))
+            continue
         lines.append(f"  {k}: " + ", ".join(f"{a}={b}" for a, b in v.items() if b not in (None, [], "")))
     rv = rec.get("review")
     if isinstance(rv, dict):
         lines.append(f"  review: opened={','.join(rv.get('opened') or []) or 'none'}, open={rv.get('open')}")
     am = rec.get("actions_minutes")
     if isinstance(am, dict):
-        lines.append("  actions_minutes: " + (f"{am['minutes']} min this month (${am['cost_usd']:.2f} of "
-                                               f"${am['budget_usd']:.0f}, {am['percent_of_budget']}%)"
-                                               if am.get("minutes") is not None else f"not counted ({am.get('reason')})"))
+        vis = am.get("repo_visibility")
+        if am.get("minutes") is None:
+            txt = f"not counted ({am.get('reason')})"
+        elif vis == "private":
+            txt = (f"{am['minutes']} min this month (${am['cost_usd']:.2f} of ${am['budget_usd']:.0f}, "
+                   f"{am['percent_of_budget']}%)")
+        elif vis == "public":                                    # G280: free on a public repo (D87) - no price
+            txt = f"{am['minutes']} min this month ({PUBLIC_FREE_TEXT})"
+        else:
+            txt = f"{am['minutes']} min this month (repository visibility unknown - not priced)"
+        lines.append("  actions_minutes: " + txt)
     for p in rec["problems"]:
         lines.append(f"  {p['class']} {p['check']}: {p['text']}")
     for n in rec["notes"]:

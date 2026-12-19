@@ -1,0 +1,39 @@
+# G279 (AR-O32, Check 3, D145) - direct-push check on EVERY commit, never cancelled (G102, AD16).
+# GitHub Free cannot block a direct push to main, so detect it: every commit in github.event.before..after must be in a
+# merged pull request (GET /repos/{o}/{r}/commits/{sha}/pulls, the same rule the old ci.yml step used). A commit in no
+# merged PR turns this run red with its sha listed (GitHub e-mails Jay). Logic and tests: .github/scripts/
+# direct_push_check.py, engine/tests/test_g279_direct_push_check.py.
+# Before G279 this was the last step of ci.yml job `changes`; ci.yml cancels an older run when main moves again
+# (cancel-in-progress: true), so a second quick push skipped the check, and only the head sha was checked.
+# NO concurrency block on purpose: a concurrency group keeps only ONE pending run and cancels the older pending one,
+# so even cancel-in-progress: false could drop the middle run of three quick pushes. Each run is about 10 seconds.
+# before = all zeros (a new ref) or a force push: the head commit only, and the log says so. An API error is a
+# warning, never a red run. The bot's own pushes (actor github-actions[bot]) are exempt exactly as before; they use
+# the GITHUB_TOKEN, which does not start push workflows anyway. Data and log branches are not main: never checked.
+name: direct-push-check
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Every pushed commit in a merged PR? (G279, G102, AD16)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          FORCED: ${{ github.event.forced }}
+          ACTOR: ${{ github.actor }}
+        run: python3 .github/scripts/direct_push_check.py

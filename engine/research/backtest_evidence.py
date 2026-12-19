@@ -115,10 +115,19 @@ def load_algo_stats(path=ALGO_STATS) -> dict | None:
     return doc if isinstance(doc, dict) and isinstance(doc.get("strategies"), dict) else None
 
 
+def scale_out_compare_runs(algo_stats: dict | None) -> int:
+    """G275 (AR-D40, D139 (2)): the BUY strategies' 'half at 1R' comparison runs of RN-3 - one per strategy with a
+    non-empty scale_out_compare block. Each is a trial (D44 'every trial'); the file keeps no monthly series for
+    them, so they count in n_trials only (never in the variance)."""
+    strats = (algo_stats or {}).get("strategies") or {}
+    return sum(1 for rec in strats.values() if isinstance((rec or {}).get("scale_out_compare"), dict)
+               and rec["scale_out_compare"])
+
+
 def algo_runs(algo_stats: dict | None) -> tuple[list[dict], int, str] | None:
     """G067: every run of an algo_stats.json written since OH-5 -> (runs WITH a monthly post-tax series [{label,
-    monthly}], number of runs without one (EXIT event studies), note). None when the file holds no monthly series
-    (written before OH-5): the flat row of EARLIER_TRIALS stays."""
+    monthly}], number of runs without one (EXIT event studies and, G275, the 'half at 1R' comparison runs), note).
+    None when the file holds no monthly series (written before OH-5): the flat row of EARLIER_TRIALS stays."""
     strats = (algo_stats or {}).get("strategies") or {}
     with_s, without = [], 0
     for sid, rec in sorted(strats.items()):
@@ -132,9 +141,13 @@ def algo_runs(algo_stats: dict | None) -> tuple[list[dict], int, str] | None:
                 without += 1
     if not with_s:
         return None
+    n_cmp = scale_out_compare_runs(algo_stats)
+    events = without
+    without += n_cmp
     note = (f"every algo run of algo_stats.json (run {algo_stats.get('run_date')}, stats_hash "
             f"{str(algo_stats.get('stats_hash') or '')[:12]}): {len(with_s)} with a monthly post-tax series (in the "
-            f"variance), {without} event studies without one (in n_trials only)")
+            f"variance), {events} event studies without one and {n_cmp} 'half at 1R' comparison runs (RN-3, D139 (2)) "
+            f"- both in n_trials only")
     return with_s, without, note
 TRIAL_HISTORY_NOT_GIVEN = "TRIAL_HISTORY_NOT_GIVEN"
 
@@ -523,7 +536,8 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
     step4_given = any(src == "step4_report" for src, _n, _s, rep in sources if rep)
     extra = [dict(t) for t in EARLIER_TRIALS]
     if ar:
-        extra[1].update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2])
+        extra[1].update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2],
+                        scale_out_compare_runs=scale_out_compare_runs(algo_stats))     # G275: inside `runs`
     elif algo_stats is not None:
         extra[1]["note"] += " (the given algo_stats.json has no monthly series: written before OH-5; flat row kept)"
     n_algo = (len(ar[0]) + ar[1]) if ar else int(extra[1]["runs"])
@@ -948,7 +962,36 @@ def factor_tris(bench_dir, window: dict) -> dict:
 
 
 REPORT_BLOCKS = ("costs", "cost_drag", "worst_rolling_gap", "rolling_3y_gap", "per_regime", "variant_table",
-                 "risk_controls", "family8", "factor_tris")
+                 "risk_controls", "family8", "factor_tris", "model_losing_streak")
+
+MODEL_STREAK_BASIS = ("each sell fill of the model backtest (default_50q_50m, post-tax run; a trim or scale-out is its "
+                      "own fill) is one closed trade, in exit order (trade date, then symbol); a loss = "
+                      "realised_gain_inr <= 0 (the sale's gain after the buy and sell charges except STT - the same "
+                      "split as the report's trade_win_rate; a scratch counts as a loss)")
+
+
+def model_losing_streak(trades: list) -> dict:
+    """G153 model part (AR-A10, D139 (2)): the losing streak of the MODEL backtest's own closed trades, computed by the
+    same function RN-3 uses for the algo strategies (algo_backtest.losing_streak_stats: max = the longest run of
+    losing trades in exit order; p95 = the 95th percentile of the longest run over 1,000 seeded shuffles of the trade
+    order). No sells, or a sell without its realised gain -> MISSING (never guessed). Information only: no rule
+    reads it (the health-report amber of the spec is built elsewhere)."""
+    from algo import algo_backtest as ab     # here, not at the top: algo_backtest imports this module
+
+    sells = [t for t in trades or [] if t.get("side") == "sell"]
+    base = {"basis": MODEL_STREAK_BASIS, "variant": MODEL_KEY,
+            "effect": "information only: a yardstick for the model's live paper streak; never changes a rule, a rank "
+                      "or a verdict"}
+    miss = {"status": "MISSING", **base, "trades": len(sells), "losses": None, "max_losing_streak": None,
+            "p95_losing_streak": None}
+    if not sells:
+        return {**miss, "reason": "no closed (sell) trades in the report"}
+    if any(not isinstance(t.get("realised_gain_inr"), (int, float)) or not t.get("trade_date") for t in sells):
+        return {**miss, "reason": "a sell fill without realised_gain_inr or trade_date in the report"}
+    mapped = [{"symbol": str(t.get("symbol")), "exit_date": str(t["trade_date"]),
+               "net_pnl_inr": float(t["realised_gain_inr"])} for t in sells]
+    st = ab.losing_streak_stats(mapped, key=f"model:{MODEL_KEY}")
+    return {"status": "ok", **base, **st}
 
 
 def report_blocks(report: dict, bench_dir=None) -> dict:
@@ -967,7 +1010,8 @@ def report_blocks(report: dict, bench_dir=None) -> dict:
             "variant_table": variant_table(report),                         # G079 (7.6)
             "risk_controls": risk_controls(report),                         # G079 (7.10)
             "family8": family8_site(report),                                # G253
-            "factor_tris": factor_tris(bench_dir, {"from": mcurve[0][0], "to": mcurve[-1][0]})}   # G079 (6.11)
+            "factor_tris": factor_tris(bench_dir, {"from": mcurve[0][0], "to": mcurve[-1][0]}),   # G079 (6.11)
+            "model_losing_streak": model_losing_streak(var.get("trades") or [])}                 # G153 model part
 
 
 SECTOR_CHECKED_BASIS = ("only buys whose sector check (2) had a real reading - PASS or WEAK; buys with no sector "
@@ -1147,9 +1191,15 @@ def site_json(doc: dict, report_location: str) -> dict:
             "long_history": doc.get("long_history") or {"status": "MISSING", "reason": "not in the evidence doc"},
             # DH-4 (G167): the setup-grade split for the Performance page (no trades, only per-grade totals)
             "setup_grade_split": site_grade_split(doc),
-            # MB-1b: the 6.10 variant table and the risk-control labels (G079), family 8 (G253), the 6.11 factor TRIs
-            **{k: _round_all(doc.get(k) or {"status": "MISSING", "reason": "not in the evidence doc"})
-               for k in ("variant_table", "risk_controls", "family8", "factor_tris")}}
+            # MB-1b: the 6.10 variant table and the risk-control labels (G079), family 8 (G253), the 6.11 factor TRIs;
+            # G153 model part: the model backtest's own losing streak (additive; absent in an older page = MISSING)
+            **{k: site_block_or_missing(doc, k)
+               for k in ("variant_table", "risk_controls", "family8", "factor_tris", "model_losing_streak")}}
+
+
+def site_block_or_missing(doc: dict, key: str) -> dict:
+    """A report block of the evidence doc as the page file carries it (floats rounded), or MISSING with its reason."""
+    return _round_all(doc.get(key) or {"status": "MISSING", "reason": "not in the evidence doc"})
 
 
 def site_grade_split(doc: dict) -> dict:

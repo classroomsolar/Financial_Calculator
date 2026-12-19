@@ -5,8 +5,10 @@ only. The free GitHub runner reads them (probe run 48233071849, 9 Dec 2026: HTTP
 their proof are in engine/config/news_feeds.json. Business Standard and Financial Express block GitHub (HTTP 403).
 Their Google News site-search route (and Moneycontrol's) was dropped on 19 Dec 2026 (G255 (a), register D144):
 news.google.com/robots.txt disallows /rss/search for every bot and Google's terms forbid automated access against
-robots.txt. load_config refuses (ValueError) any feed on news.google.com or on a route other than "direct", so the
-route cannot come back silently. BS and FE are still read as newspapers (reader facts); Moneycontrol has no route.
+robots.txt. load_config refuses (ValueError) any feed on news.google.<any TLD> or any subdomain of it (host lower-cased,
+IDNA-mapped, trailing dot stripped), on a route other than "direct", or whose id is listed in dropped_feeds; http_get
+re-checks the host before following every redirect (G278, AR-N46). So the route cannot come back silently. BS and FE
+are still read as newspapers (reader facts); Moneycontrol has no route.
 
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD            # live (GitHub runner)
   python engine/news/feeds.py fetch --out <dir> --date YYYY-MM-DD --fixtures <dir>   # offline: <dir>/<feed id>.xml
@@ -50,6 +52,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -79,7 +82,10 @@ ROUTES = ("direct",)
 # G255 (a), register D144 (19 Dec 2026): news.google.com/robots.txt disallows /rss/search for every bot and Google's
 # terms forbid automated access against robots.txt. Host-based (plus the route check), not verdict-based: Mint's
 # direct feeds carry verdict FORBIDS for a site-wide clause and stay listed by D32.
+# G278 (AR-N46): every spelling is refused - news.google.<any TLD> (.com, .co.in, .com.au ...) and every subdomain of
+# it (www.news.google.com), after the host is normalised by _host (lower case, IDNA, trailing dot stripped).
 FORBIDDEN_HOSTS = frozenset({"news.google.com"})
+FORBIDDEN_LABELS = ("news", "google")      # these two labels in a row, followed by at least one more label
 FEED_STATES = ("ok", "empty", "failed")
 ITEM_KEYS = ("source", "sources", "feed_id", "feed_ids", "title", "link", "published_ist", "symbol", "redflag_type")
 # Rating agencies are the ACTOR in rating headlines ("CRISIL downgrades X"): never mapped as the subject.
@@ -97,6 +103,9 @@ class FeedError(Exception):
 def load_config(path=CONFIG) -> dict:
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
     ids = set()
+    # G278: a dropped feed stays dropped - its id cannot come back under any route or URL
+    dropped = {str(d.get("id") or "").strip().casefold() for d in cfg.get("dropped_feeds") or [] if isinstance(d, dict)}
+    dropped.discard("")
     for f in cfg.get("feeds") or []:
         for k in ("id", "publisher", "url", "route", "proven_by"):
             if not f.get(k):
@@ -106,9 +115,12 @@ def load_config(path=CONFIG) -> dict:
                              "route was dropped, G255 (a), D144)")
         if not f["url"].startswith("https://"):
             raise ValueError(f"news_feeds.json feed {f['id']}: url must be https")
-        if _host(f["url"]) in FORBIDDEN_HOSTS:
-            raise ValueError(f"news_feeds.json feed {f['id']}: host {_host(f['url'])} is refused - its robots.txt "
-                             "disallows the feed path for every bot (G255 (a), D144)")
+        if forbidden_host(f["url"]):
+            raise ValueError(f"news_feeds.json feed {f['id']}: host {_host(f['url'])} is refused - news.google.* "
+                             "robots.txt disallows the feed path for every bot (G255 (a), D144, G278)")
+        if str(f["id"]).strip().casefold() in dropped:
+            raise ValueError(f"news_feeds.json feed {f['id']}: this id is listed in dropped_feeds and is refused - a "
+                             "dropped feed cannot be re-added (G278, D144)")
         if f["id"] in ids:
             raise ValueError(f"news_feeds.json: duplicate feed id {f['id']}")
         ids.add(f["id"])
@@ -135,17 +147,46 @@ def window(date: dt.date, now: dt.datetime, holidays: dict, close: str = "15:30"
 
 
 # ------------------------------------------------------------------ fetch
+class GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """G278 (AR-N46): before a 30x is followed, the new URL's host is checked; a refused host raises FeedError, so
+    the forbidden page is never requested (the 30x body is closed unread)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urljoin(req.full_url, newurl)
+        if forbidden_host(target):
+            try:
+                fp.close()
+            except Exception:  # noqa: BLE001 - closing the unread 30x body is best effort
+                pass
+            raise FeedError(f"HTTP {code} redirect to refused host {_host(target)} not followed (G255 (a), D144, "
+                            "G278)")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def guarded_opener(*extra) -> urllib.request.OpenerDirector:
+    """urllib's default opener (proxy from the environment, https) with the redirect host check. `extra` handlers
+    are for tests (a fake https handler; no network)."""
+    return urllib.request.build_opener(GuardedRedirectHandler, *extra)
+
+
 def http_get(url: str, *, user_agent: str, timeout: float, retries: int = 1, sleep_s: float = 5,
              opener=None, sleep=time.sleep) -> bytes:
     """GET -> raw bytes (the XML declaration names the encoding). One retry for network errors, 429 and 5xx;
-    any other 4xx (e.g. 403 blocked) fails at once. Raises FeedError."""
-    open_ = opener or urllib.request.urlopen
+    any other 4xx (e.g. 403 blocked) fails at once. Raises FeedError.
+    G278: a URL on a refused host is never requested; the default opener re-checks the host before it follows any
+    redirect (GuardedRedirectHandler), and the final URL of any opener is checked before the body is read."""
+    if forbidden_host(url):
+        raise FeedError(f"refused host {_host(url)} (G255 (a), D144, G278): not requested")
+    open_ = opener or guarded_opener().open
     last = None
     for attempt in range(retries + 1):
         req = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "application/rss+xml, "
                                                    "application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"})
         try:
             with open_(req, timeout=timeout) as r:
+                final = r.geturl() if hasattr(r, "geturl") else None
+                if final and forbidden_host(final):
+                    raise FeedError(f"redirect to refused host {_host(final)} (G255 (a), D144, G278): body not read")
                 return r.read()
         except urllib.error.HTTPError as e:
             last = f"HTTP {e.code}"
@@ -235,8 +276,33 @@ def parse_pubdate(s: str) -> dt.datetime | None:
     return t.astimezone(IST)
 
 
+_IDNA_DOTS = re.compile("[\u002e\u3002\uff0e\uff61]")
+
+
 def _host(url: str) -> str:
-    return (urllib.parse.urlsplit(url or "").hostname or "").lower()
+    """The URL's host, normalised (G278): percent-decoded, IDNA-mapped (full-width letters and the ideographic full
+    stops become ASCII), lower case, trailing dot(s) stripped. A URL urllib cannot split gives ""."""
+    try:
+        host = urllib.parse.urlsplit(url or "").hostname or ""
+    except ValueError:
+        return ""
+    host = urllib.parse.unquote(host)
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:                          # e.g. an empty label ("a..b"): map by hand, still fail closed
+        host = _IDNA_DOTS.sub(".", unicodedata.normalize("NFKC", host))
+    return host.lower().rstrip(".")
+
+
+def forbidden_host(url_or_host: str) -> bool:
+    """True for news.google.<any TLD> and every subdomain of it (G255 (a), D144, G278). Accepts a URL or a bare
+    host; the host is normalised by _host first."""
+    s = url_or_host or ""
+    host = _host(s) if "://" in s else _host("https://" + s)
+    labels = [x for x in host.split(".") if x]
+    n = len(FORBIDDEN_LABELS)
+    return host in FORBIDDEN_HOSTS or any(tuple(labels[i:i + n]) == FORBIDDEN_LABELS and len(labels) > i + n
+                                          for i in range(len(labels)))
 
 
 # ------------------------------------------------------------------ symbol mapping

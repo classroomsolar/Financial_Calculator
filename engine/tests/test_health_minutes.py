@@ -74,6 +74,7 @@ def test_job_billable_minutes_edges():
 ])
 def test_notes_at_75_and_90_percent(minutes, levels):
     block = H.totals_from_runs({"1": {"minutes": minutes, "milli_usd": minutes * 6}}, "2026-12")
+    block["repo_visibility"] = "private"     # G280: the 75% / 90% notes are private-repo notes only (D87)
     notes = H.minutes_notes(block)
     if not levels:
         assert notes == []
@@ -152,13 +153,15 @@ def test_block_writes_and_reads_the_cache_file(tmp_path):
     assert b1["minutes"] == 2 and json.loads(f.read_text(encoding="utf-8"))["runs"] == {"1": {"minutes": 2, "milli_usd": 12}}
     n = len(api.calls)
     b2 = H.actions_minutes_block(NOW, tmp_path, repo="o/r", token="t", fetch=api)
-    assert b2["minutes"] == 2 and len(api.calls) - n == 1     # only the run list again
+    assert b2["minutes"] == 2 and len(api.calls) - n == 2     # the repo endpoint (G280 visibility) + the run list
+    assert api.calls[n] == "repos/o/r" and b2["repo_visibility"] == "unknown"   # the fake gives no visibility field
     assert H.actions_minutes_block(NOW, None) is None
     assert H.actions_minutes_block(NOW, tmp_path, repo="o/r", token="")["minutes"] is None
 
 
 def test_record_carries_the_block_and_its_note():
     block = H.totals_from_runs({"1": {"minutes": 1600, "milli_usd": 9600}}, "2026-12", complete=True)
+    block["repo_visibility"] = "private"     # G280: the $12 allowance note is a private-repo note only (D87)
     import frozen_config as frozen
     from ops import schedule_guard as g
     h = frozen.holidays()

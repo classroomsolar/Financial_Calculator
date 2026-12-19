@@ -35,9 +35,18 @@ fetch. It is still checked against its sha256, then carried over unchanged (byte
 top-level "long_history" record is kept, and it is left out of review_by's oldest last_date (its rows end where the
 probe run ended; the 5-year file of the same index carries the new rows, and MB-2's reader joins the two).
 
+Run stamp and result (G086, AR-O31): with --stamp, every COMPLETED run (UPDATED or NO_CHANGE) writes the top-level
+manifest key "last_checked_ist" (IST date-time of this run) and changes nothing else in the manifest; the same-day gate
+of the chained Saturday job (engine/ops/weekly_chain.py) keys on it, so a run that found no new rows still stops a
+second start the same day (on Sat 19 Dec 2026 three runs found no rows, retrieved_at_ist stayed 18 Dec and every start
+passed). A refused run writes no stamp (the next start tries again). With --result PATH the guard writes THIS run's
+outcome ({status, appended_rows, last_date, checked_at_ist}) for the commit message, which is never built from the
+manifest's older refresh record. Without --stamp a NO_CHANGE run still writes nothing.
+
 CLI:
   python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out \
-         --validation /tmp/bm/validate.json [--today YYYY-MM-DD] [--holidays engine/config/nse_holidays.json]
+         --validation /tmp/bm/validate.json [--today YYYY-MM-DD] [--holidays engine/config/nse_holidays.json] \
+         [--stamp] [--result /tmp/guard_result.json] [--now YYYY-MM-DDTHH:MM:SS+05:30]
   -> exit 0 (UPDATED or NO_CHANGE) | 5 (REFUSED)
 """
 from __future__ import annotations
@@ -256,6 +265,32 @@ def write(stored: Path, p: dict) -> None:
         raise
 
 
+STAMP_KEY = "last_checked_ist"
+
+
+def stamp(stored: Path, now: str) -> None:
+    """G086: set manifest.json top-level last_checked_ist = now; every other key and value stays as it is."""
+    mp = Path(stored) / "manifest.json"
+    man = json.loads(mp.read_text(encoding="utf-8"))
+    man[STAMP_KEY] = now
+    tmp = mp.with_name(".manifest.json.tmp")
+    tmp.write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, mp)
+
+
+def run_result(stored: Path, p: dict | None, now: str) -> dict:
+    """G086: THIS run's outcome for the commit message. last_date = the oldest last_date of the 5-year files after the
+    run (long-history files left out, as for review_by); appended_rows = this run's rows per file (0 on NO_CHANGE)."""
+    if p is not None:
+        files, appended = p["manifest"]["files"], dict(p["manifest"]["refresh"]["appended_rows"])
+    else:
+        files = json.loads((Path(stored) / "manifest.json").read_text(encoding="utf-8")).get("files") or {}
+        appended = {n: 0 for n, e in files.items() if not (isinstance(e, dict) and e.get("history") == "long")}
+    lasts = [e.get("last_date") for n, e in files.items() if n in appended and isinstance(e, dict) and e.get("last_date")]
+    return {"status": "UPDATED" if p is not None else "NO_CHANGE", "appended_rows": appended,
+            "last_date": min(lasts) if lasts else None, "checked_at_ist": now}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="append-only guard of the weekly benchmark refresh (B4-9)")
     ap.add_argument("--stored", default=str(ENGINE / "config" / "benchmarks"))
@@ -263,8 +298,13 @@ def main(argv=None) -> int:
     ap.add_argument("--validation", required=True, help="JSON written by `engine/benchmarks.py validate`")
     ap.add_argument("--today", default=None)
     ap.add_argument("--holidays", default=str(ENGINE / "config" / "nse_holidays.json"))
+    ap.add_argument("--stamp", action="store_true",
+                    help="G086: on a completed run (UPDATED or NO_CHANGE) write manifest last_checked_ist")
+    ap.add_argument("--result", default=None, help="G086: write this run's outcome (JSON) here")
+    ap.add_argument("--now", default=None, help="IST date-time of the run (tests); default now in IST")
     a = ap.parse_args(argv)
     today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(IST).date()
+    now = a.now or dt.datetime.now(IST).isoformat(timespec="seconds")
     try:
         try:
             validation = json.loads(Path(a.validation).read_text(encoding="utf-8"))
@@ -275,15 +315,23 @@ def main(argv=None) -> int:
         except (OSError, ValueError):
             holidays = None
         p = plan(Path(a.stored), Path(a.fetched), validation, today, holidays, os.environ.get("GITHUB_RUN_ID"))
-        if p is None:
-            print("NO_CHANGE: no new rows after the last stored dates; nothing written")
-            return 0
-        write(Path(a.stored), p)
+        if p is not None:
+            write(Path(a.stored), p)
     except Refused as e:
         print(f"REFUSED: {e}")
         return REFUSED_RC
+    res = run_result(Path(a.stored), p, now)
+    if a.stamp:
+        stamp(Path(a.stored), now)
+    if a.result:
+        Path(a.result).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    tail = f"; manifest {STAMP_KEY} {now}" if a.stamp else ""
+    if p is None:
+        print("NO_CHANGE: no new rows after the last stored dates; " + ("only the run stamp written" if a.stamp
+                                                                         else "nothing written") + tail)
+        return 0
     r = p["manifest"]["refresh"]
-    print(f"UPDATED: appended {r['appended_rows']}; review_by {p['manifest']['review_by']}")
+    print(f"UPDATED: appended {r['appended_rows']}; review_by {p['manifest']['review_by']}{tail}")
     return 0
 
 

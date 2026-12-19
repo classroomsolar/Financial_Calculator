@@ -463,7 +463,7 @@
   "index_fund_tax_shadow": {
     "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
     "_added_on": "2026-12-10",
-    "_status": "PARTLY FILLED 18 Dec 2026 (MB-1b): expense_ratio_pct from AMFI's TER page; exit_load_pct and exit_load_within_days stay null (no allowed source read in this batch) -> the shadow stays NOT_COMPUTED",
+    "_status": "FILLED 20 Dec 2026 (G267): exit loads read from each scheme's own SID - 11 of 14 funds VERIFIED, 3 MISSING (Bandhan Momentum 30 150591, Bandhan Quality 30 153114, SBI Quality 30 153555; reasons in exit_loads_all_funds); the three shadow funds are NIL per their SIDs, so with the AMFI TERs every shadow input is VERIFIED and index_fund_shadow() computes. Before: PARTLY FILLED 18 Dec 2026 (MB-1b): expense_ratio_pct from AMFI's TER page; exit loads null -> NOT_COMPUTED",
     "funds": {
       "NIFTY 50 TRI": {
         "expense_ratio_pct": {
@@ -478,18 +478,26 @@
           "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
         },
         "exit_load_pct": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+          "value": 0.0,
+          "effective_from": "2025-05-19",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, UTI Nifty 50 Index Fund (formerly UTI Nifty Index Fund), dated May 19, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jul-2025/1751629531917.pdf - Part I Highlights item XI 'Load Structure' (p. 5) and Section I Part III C 'Load Structure' (p. 26); read 20 Dec 2026 (G267)",
+          "source_text": "Load Structure Entry Load (As % of NAV) Exit Load (As % of NAV) Nil Nil",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "UTI Nifty 50 Index Fund - Direct Plan (AMFI scheme code 120716)",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days. NIL per the SID -> 0% within 0 days. Search also listed two sebi.gov.in files of Aug 2026 (mutualfundfile/aug-2026/1785819131304.pdf, 1785819199673.pdf) that may be newer UTI SIDs; both failed to load on 20 Dec 2026, so the newest SID read is the 19 May 2025 one."
         },
         "exit_load_within_days": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Days from purchase within which the exit load applies."
+          "value": 0,
+          "effective_from": "2025-05-19",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, UTI Nifty 50 Index Fund (formerly UTI Nifty Index Fund), dated May 19, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jul-2025/1751629531917.pdf - Part I Highlights item XI 'Load Structure' (p. 5) and Section I Part III C 'Load Structure' (p. 26); read 20 Dec 2026 (G267)",
+          "source_text": "Load Structure Entry Load (As % of NAV) Exit Load (As % of NAV) Nil Nil",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "UTI Nifty 50 Index Fund - Direct Plan (AMFI scheme code 120716)",
+          "note": "Days from allotment within which the exit load applies; 0 = no exit-load period (NIL per the SID)."
         }
       },
       "NIFTY200 MOMENTUM 30 TRI": {
@@ -505,18 +513,26 @@
           "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
         },
         "exit_load_pct": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+          "value": 0.0,
+          "effective_from": "2024-11-29",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, Kotak Nifty 200 Momentum 30 Index Fund, dated November 29, 2024 - https://www.sebi.gov.in/sebi_data/mutualfundfile/feb-2025/1739342892457.pdf - Highlights 'Exit Load' (p. 4) and Load Structure (p. 23); read 20 Dec 2026 (G267)",
+          "source_text": "Exit Load: NIL",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Momentum 30 Index Fund - Direct Plan (AMFI scheme code 151781)",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days. NIL per the SID -> 0% within 0 days; the SID adds that no exit load is charged on switches between plans/options."
         },
         "exit_load_within_days": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Days from purchase within which the exit load applies."
+          "value": 0,
+          "effective_from": "2024-11-29",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, Kotak Nifty 200 Momentum 30 Index Fund, dated November 29, 2024 - https://www.sebi.gov.in/sebi_data/mutualfundfile/feb-2025/1739342892457.pdf - Highlights 'Exit Load' (p. 4) and Load Structure (p. 23); read 20 Dec 2026 (G267)",
+          "source_text": "Exit Load: NIL",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Momentum 30 Index Fund - Direct Plan (AMFI scheme code 151781)",
+          "note": "Days from allotment within which the exit load applies; 0 = no exit-load period (NIL per the SID)."
         }
       },
       "NIFTY200 QUALITY 30 TRI": {
@@ -532,18 +548,26 @@
           "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."
         },
         "exit_load_pct": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."
+          "value": 0.0,
+          "effective_from": "2025-06-16",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, Kotak Nifty 200 Quality 30 Index Fund, dated June 16, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jun-2025/1750134144770.pdf - Part I Highlights item XI (p. 5) and Part III D 'Load Structure' (p. 26); read 20 Dec 2026 (G267)",
+          "source_text": "Exit Load: NIL",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Quality 30 Index Fund - Direct Plan (AMFI scheme code 153660)",
+          "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days. NIL per the SID -> 0% within 0 days. Cross-check: the newer SID of the same scheme dated November 27, 2026 (https://portal.amfiindia.com/spages/14241.pdf, p. 5 Highlights item XI) also reads 'Exit Load: NIL'."
         },
         "exit_load_within_days": {
-          "value": null,
-          "effective_from": null,
-          "status": "TO_FILL",
-          "source": "to fill at step 6.9 from the AMC factsheet / scheme information document",
-          "note": "Days from purchase within which the exit load applies."
+          "value": 0,
+          "effective_from": "2025-06-16",
+          "status": "VERIFIED",
+          "source": "Scheme Information Document, Kotak Nifty 200 Quality 30 Index Fund, dated June 16, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jun-2025/1750134144770.pdf - Part I Highlights item XI (p. 5) and Part III D 'Load Structure' (p. 26); read 20 Dec 2026 (G267)",
+          "source_text": "Exit Load: NIL",
+          "checked_on": "2026-12-20",
+          "review_by": "2027-01-31",
+          "shadow_fund": "Kotak Nifty 200 Quality 30 Index Fund - Direct Plan (AMFI scheme code 153660)",
+          "note": "Days from allotment within which the exit load applies; 0 = no exit-load period (NIL per the SID)."
         }
       }
     },
@@ -684,6 +708,151 @@
         "review_by": "2027-01-31",
         "scheme": "SBI Nifty200 Quality 30 Index Fund",
         "tracks": "NIFTY200 Quality 30"
+      }
+    },
+    "exit_loads_all_funds": {
+      "_about": "G267 (G050 rest, D141 (1); 20 Dec 2026): the exit load of each index fund of engine/config/mf_watchlist.csv that is NOT one of the three shadow funds above (those are in funds.<index>.exit_load_pct), keyed by AMFI scheme code, read in one sourced pass from the scheme's own Scheme Information Document (SID) on sebi.gov.in, the AMC's own website or (one fund, said in its note) AMFI's copy of the SID. exit_load_pct = % of the redemption value; exit_load_within_days = days from allotment; NIL -> 0 and 0. A factsheet, an aggregator or memory is never a source: a fund whose clause was not read stays null with status MISSING and the reason. review_by: the same convention as the TER rows (SIDs are updated yearly and loads can change by addendum - re-read then). Display / research input only; never an order.",
+      "148703": {
+        "scheme": "UTI Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2025-05-19",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, UTI Nifty200 Momentum 30 Index Fund, dated May 19, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jul-2025/1751629576226.pdf - Highlights 'Load Structure' (p. 4)",
+        "source_text": "Exit Load : Nil",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31"
+      },
+      "150591": {
+        "scheme": "Bandhan NIFTY200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": null,
+        "exit_load_within_days": null,
+        "effective_from": null,
+        "status": "MISSING",
+        "source": null,
+        "source_text": null,
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "reason": "No SID / KIM of this scheme could be read on 20 Dec 2026: web searches found Bandhan SIDs on sebi.gov.in dated 29 May 2025 only for other schemes (Nifty 500 Momentum 50 - 1750161042857.pdf, Nifty 100, Nifty 50, Nifty Bank, Midcap 150, Smallcap 250, Alpha 50, Nifty 50 ETF, Business Cycle, Innovation); the bandhanmutual.com fund pages need JavaScript, so no document link could be read; aggregator pages are not a source. Next: read the SID from bandhanmutual.com's downloads in a browser and add it in a reviewed pull request."
+      },
+      "152931": {
+        "scheme": "Baroda BNP Paribas Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 0.2,
+        "exit_load_within_days": 7,
+        "effective_from": "2025-11-28",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, Baroda BNP Paribas Nifty200 Momentum 30 Index Fund, dated November 28, 2025 - https://www.barodabnpparibasmf.in/assets/download_documents/SID-Baroda_BNP_Paribas_Nifty200_Momentum_30_Index_Fund_8621.pdf - Highlights item III 'Load Structure' (p. 3)",
+        "source_text": "Exit Load: 0.2%- If redeemed on or before 7 days from the date of allotment. Nil- If redeemed after 7 days from the date of allotment.",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "boundary": "on_or_before: the load applies when redeemed on or before the stated day (the clause's own words)",
+        "note": "The AMC's Scheme Summary Document (Baroda_BNP_Paribas_Nifty_200_Momentum_30_Index_Fund_11976.pdf, field 22) gives the same words."
+      },
+      "152430": {
+        "scheme": "HDFC NIFTY200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2024-11-21",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, HDFC NIFTY200 Momentum 30 Index Fund, dated November 21, 2024 - https://www.sebi.gov.in/sebi_data/mutualfundfile/nov-2024/1732794667794.pdf - Highlights item XI (p. 5) and Load Structure (p. 26)",
+        "source_text": "Exit Load: Nil",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31"
+      },
+      "150452": {
+        "scheme": "ICICI Prudential Nifty 200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2026-11-18",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, ICICI Prudential Nifty 200 Momentum 30 Index Fund, dated November 18, 2026 - https://www.icicipruamc.com/blob/downloads/Scheme%20Information%20Document(SID)/ICICI%20Prudential%20Nifty%20200%20Momentum%2030%20Index%20Fund.pdf - Highlights item XI (p. 6) and Part III D 'Load Structure' (p. 31)",
+        "source_text": "Exit Load is NIL",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "note": "The earlier SID dated May 17, 2025 (https://portal.amfiindia.com/spages/13101.pdf, p. 7) also reads 'Exit Load is NIL'."
+      },
+      "149800": {
+        "scheme": "Motilal Oswal Nifty 200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 1.0,
+        "exit_load_within_days": 15,
+        "effective_from": "2026-11-26",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, Motilal Oswal Nifty 200 Momentum 30 Index Fund, dated November 26, 2026 - https://www.motilaloswalmf.com/content/dam/motilal-mf/downloads/mf/sid/2026/nov/SID_Motilal%20Oswal%20Nifty%20200%20Momentum%2030%20Index%20Fund.pdf - Highlights (p. 8) and Load Structure (p. 34)",
+        "source_text": "1%- If redeemed on or before 15 days from the date of allotment. Nil- If redeemed after 15 days from the date of allotment.",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "boundary": "on_or_before: the load applies when redeemed on or before the stated day (the clause's own words)",
+        "note": "The earlier SID dated October 30, 2023 on the AMC site (c5d37-motilal-oswal-nifty-200-momentum-30-index-fund.pdf, p. 5) gives the same words."
+      },
+      "153662": {
+        "scheme": "SBI Nifty200 Momentum 30 Index Fund",
+        "tracks": "NIFTY200 Momentum 30",
+        "exit_load_pct": 0.25,
+        "exit_load_within_days": 15,
+        "effective_from": "2026-11-04",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, SBI Nifty200 Momentum 30 Index Fund, dated November 4, 2026 - https://portal.amfiindia.com/spages/14242.pdf (AMFI's copy of the SID) - Part I Highlights item XI (p. 4) and Part III D (p. 21)",
+        "source_text": "For exit on or before 15 days from the date of allotment – 0.25%; For exit after 15 days from the date of allotment – Nil",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "boundary": "on_or_before: the load applies when redeemed on or before the stated day (the clause's own words)",
+        "note": "Host choice: the final SID was found only on AMFI's portal (not on sbimf.com or sebi.gov.in); the draft SID filed with SEBI (https://www.sebi.gov.in/sebi_data/attachdocs/feb-2025/1740649158836.pdf, undated, p. 4 and p. 18) gives the same words. If only sebi.gov.in / the AMC site may be cited, set this row to MISSING."
+      },
+      "152859": {
+        "scheme": "UTI Nifty 200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2025-05-19",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, UTI Nifty200 Quality 30 Index Fund, dated May 19, 2025 - https://www.sebi.gov.in/sebi_data/mutualfundfile/jul-2025/1751631197612.pdf - Highlights 'Load Structure' (p. 5)",
+        "source_text": "Exit Load : Nil",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31"
+      },
+      "153114": {
+        "scheme": "Bandhan Nifty 200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30",
+        "exit_load_pct": null,
+        "exit_load_within_days": null,
+        "effective_from": null,
+        "status": "MISSING",
+        "source": null,
+        "source_text": null,
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "reason": "No SID / KIM of this scheme could be read from an allowed host on 20 Dec 2026: no copy found on sebi.gov.in (the Bandhan SIDs found there are other schemes); the bandhanmutual.com fund and NFO pages need JavaScript, so no document link could be read; the only copies found were on personalfn.com (an aggregator, not a source). Next: read the SID from bandhanmutual.com's downloads in a browser and add it in a reviewed pull request."
+      },
+      "153546": {
+        "scheme": "ICICI Prudential Nifty200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30",
+        "exit_load_pct": 0.0,
+        "exit_load_within_days": 0,
+        "effective_from": "2026-11-18",
+        "status": "VERIFIED",
+        "source": "Scheme Information Document, ICICI Prudential Nifty200 Quality 30 Index Fund, dated November 18, 2026 - https://www.icicipruamc.com/blob/downloads/Scheme%20Information%20Document(SID)/ICICI%20Prudential%20Nifty200%20Quality%2030%20Index%20Fund.pdf - Highlights item XI 'Load Structure' (p. 6) and Part III D (p. 31)",
+        "source_text": "Exit Load is NIL",
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31"
+      },
+      "153555": {
+        "scheme": "SBI Nifty200 Quality 30 Index Fund",
+        "tracks": "NIFTY200 Quality 30",
+        "exit_load_pct": null,
+        "exit_load_within_days": null,
+        "effective_from": null,
+        "status": "MISSING",
+        "source": null,
+        "source_text": null,
+        "checked_on": "2026-12-20",
+        "review_by": "2027-01-31",
+        "reason": "No SID / KIM of this scheme could be read on 20 Dec 2026: the sebi.gov.in SID found (mutualfundfile/dec-2024/1734343840027.pdf) is the SBI Nifty 200 Quality 30 ETF - a different, listed scheme whose exit load is 'Not applicable'; the AMFI SID copies tried (spages 14240, 14241, 14242, 14477) are other schemes; the sbimf.com SID address tried failed to load. Next: read the index fund's SID from sbimf.com and add it in a reviewed pull request."
       }
     }
   },

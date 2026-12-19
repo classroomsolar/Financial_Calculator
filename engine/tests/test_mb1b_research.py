@@ -356,7 +356,9 @@ def test_costs_tax_scheme_ters_are_sourced_and_the_shadow_uses_one_of_them():
         if er["value"] is not None:
             code = er["shadow_fund"].split("scheme code ")[1].rstrip(")")
             assert er["value"] == sh["scheme_ter"][code]["value"] and er["status"] == "VERIFIED"
-        assert f["exit_load_pct"]["value"] is None                      # no allowed exit-load source read yet
+        el = f["exit_load_pct"]                                         # G267: from the scheme's SID, or missing
+        assert el["value"] is None or (el["status"] == "VERIFIED" and el["source_text"]
+                                       and "Scheme Information Document" in el["source"])
 
 
 def test_young_fund_gets_the_proxy_line_only_with_a_sourced_ter():

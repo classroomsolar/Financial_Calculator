@@ -97,6 +97,28 @@ def page_label(source: dict | None, text_route: set | frozenset = frozenset()) -
     return f"p.{page}"
 
 
+def printed_page(source: dict | None, text_route: set | frozenset = frozenset()) -> int | None:
+    """G262: the paper's own printed page number of a PDF-page item (source.printed_page, the Gemini reader, G113),
+    else None. It goes on the published item as `printed_page` next to page_label (which then reads
+    'p.<printed_page> (printed)'); `page` stays the PDF page - the key for de-duplication and matching. A text-route
+    section's printed_page is the page it was cut at (OPS-08), already shown as a plain 'p.N', not a printed folio:
+    None. Same rule as engine/redflags/news_adapter.printed_page (a test pins both)."""
+    s = source or {}
+    unit = s.get("unit") or ("text_section" if s.get("paper") in text_route else "pdf_page")
+    pp = s.get("printed_page")
+    return pp if unit != "text_section" and _int_page(pp) else None
+
+
+def _pages(src: dict, text_route) -> dict:
+    """The page fields of one published item: page (PDF page, the key), page_label, and printed_page only when the
+    paper's own folio is known (G262; absent otherwise, so an item without one is published exactly as before)."""
+    out = {"page": src.get("page"), "page_label": page_label(src, text_route)}
+    pp = printed_page(src, text_route)
+    if pp is not None:
+        out["printed_page"] = pp
+    return out
+
+
 _UPGRADE = {}
 
 
@@ -357,7 +379,7 @@ def entry_session(doc: dict, holidays: dict | None) -> str | None:
 
 
 def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
-    """newspaper_views[] for one facts file (today's). holidays = build_latest.load_holidays() (for tracked_from)."""
+    """newspaper_views[] for one facts file (today's). holidays = decision.calendar.load_holidays() (tracked_from)."""
     if holidays is not None and not isinstance(holidays, dict):
         raise TypeError("views_for_day(doc, holidays): the second argument is the NSE holiday dict (G251)")
     if not doc:
@@ -373,7 +395,7 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
         f, d, s = it["fact"], it.get("derived") or {}, it["source"]
         sym = ((d.get("resolution") or {}).get("nse_symbol")) or None
         call = CALL_MAP.get(f.get("action"))
-        row = {"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+        row = {"id": it["id"], "paper": s["paper"], **_pages(s, tr),
                "kind": "STOCK_CALL", "symbol": sym,
                "resolved": sym is not None, "company_text": f.get("company_text"), "call": call,
                "entry": _num(d.get("entry")), "target": _num(d.get("target")), "stop_loss": _num(d.get("stop_loss")),
@@ -389,7 +411,7 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
     for kind, key, subj in (("MARKET_VIEW", "market_views", "market_text"), ("SECTOR_VIEW", "views", "subject_text")):
         for it in items.get(key) or []:
             f, s = it["fact"], it["source"]
-            out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+            out.append({"id": it["id"], "paper": s["paper"], **_pages(s, tr),
                         "kind": kind, "symbol": None,
                         "resolved": False, "company_text": None, "expert": f.get("expert_name"),
                         "firm": f.get("firm"), "horizon": f.get("horizon_text"),
@@ -398,14 +420,14 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
     for it in items.get("company_news") or []:
         f, d, s = it["fact"], it.get("derived") or {}, it["source"]
         sym = ((d.get("resolution") or {}).get("nse_symbol")) or None
-        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+        out.append({"id": it["id"], "paper": s["paper"], **_pages(s, tr),
                     "kind": "COMPANY_NEWS", "symbol": sym,
                     "resolved": sym is not None, "company_text": f.get("company_text"),
                     "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('category')} news "
                                             f"({str(f.get('sentiment')).lower()}) about {f.get('company_text')}.")})
     for it in items.get("macro_figures") or []:
         f, s = it["fact"], it["source"]
-        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+        out.append({"id": it["id"], "paper": s["paper"], **_pages(s, tr),
                     "kind": "MACRO", "symbol": None,
                     "resolved": False, "company_text": None,
                     "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('name')} "
