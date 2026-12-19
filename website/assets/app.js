@@ -479,7 +479,7 @@
   function freeCashValue(fc) { return fc && (fc.state === 'OK' || fc.state === 'STALE') ? fc.value : null; }
   /* ---------- DH-5 portfolio check (G152, G180, G205): one plan per render, read by the size cells, the tickets and the
    * Portfolio check card, so all three show the same quantity. Display only (AD8); worked out in this tab. ---------- */
-  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held, halve) {
+  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held, halve, tc) {
     var rs = Array.isArray(buy) ? buy : [], rl = rules || {}, sz = sizing && typeof sizing === 'object' ? sizing : {}, sw = W.switchOnGate(swBlock);
     var rows = rs.map(function (r) {
       try {
@@ -490,7 +490,7 @@
         return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null };
       } catch (e) { return { symbol: r && r.symbol, sector: r && r.sector || null, quantity: null, buy_limit: null }; }
     });
-    var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc, held || W.heldStockCost(null)) : null, by = {};   // G241: capital left after the stocks you hold
+    var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc, held || W.heldStockCost(null), tc) : null, by = {};   // G241: capital left after the stocks you hold; G277: free cash fit with the buy charges (tax_constants)
     if (b) b.rows.forEach(function (x) { if (x.symbol) by[x.symbol] = x; });
     return { rows: rows, budget: b, by: by, fc: fc, sw: sw, capital: isNum(sz.capital) ? sz.capital : null };
   }
@@ -505,7 +505,7 @@
   }
   function buyPlan(t, rules, sm) {
     var today = todayIst();
-    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings), halveOn(t));
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings), halveOn(t), taxCtx().tc);
   }
   // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
   function portfolioCheckHtml(d) {

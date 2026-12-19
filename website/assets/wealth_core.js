@@ -206,6 +206,17 @@
   }
 
   /* ---------- holdings.csv ---------- */
+  // G264 (D139): a quantity / avg_cost cell is a plain decimal number only - digits, an optional leading minus (refused
+  // later as not above 0), optional thousands commas in Indian (1,00,000) or international (1,234.50) grouping and an
+  // optional decimal part. Number() alone took '0x10' (16) and '1e3' (1000): now those, 'Infinity' and '12abc' -> null
+  // (a row error). Cells arrive trimmed from csvRows.
+  var PLAIN_NUMBER_RE = /^-?(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d+)?$/;
+  function csvNumber(v) {
+    var t = String(v === null || v === undefined ? '' : v).trim();
+    if (!PLAIN_NUMBER_RE.test(t)) return null;
+    var n = Number(t.replace(/,/g, ''));
+    return isFinite(n) ? n : null;
+  }
   function parseHoldingsCsv(text) {
     var t = csvRows(text), lines = t.rows;
     var errors = [], rows = [];
@@ -219,7 +230,7 @@
       head.forEach(function (h, j) { r[h] = cells[j]; });
       var row = {
         type: String(r.type || '').toUpperCase(), id: String(r.id || '').toUpperCase(), name: r.name || '',
-        quantity: num(r.quantity), avg_cost: num(r.avg_cost), buy_date: r.buy_date || null, line: lines[i].line
+        quantity: csvNumber(r.quantity), avg_cost: csvNumber(r.avg_cost), buy_date: r.buy_date || null, line: lines[i].line
       };
       var bad = [];
       // Optional columns: blank = default; an unknown word is an error (never guessed).
@@ -1818,7 +1829,10 @@
    *   live price, so the exit fills; judgement, rounded down to paise). Without a live price NO limit is printed
    *   (a limit worked out from the previous close sits above the market after a gap-down, so a stop-loss or
    *   CONFIRMED red-flag exit would not fill): "not set - check the live price" plus the urgent-exit line.
-   * Prices are rounded to paise toward the safe side (BUY down, SELL up); the broker's tick size is the user's.
+   * Prices are rounded DOWN: BUY and SELL limits both rounded DOWN to paise (floor2: a BUY never above the safe ceiling,
+   * a SELL never above live x factor, so the exit fills); then on the NSE tick when the list has it - a BUY limit on
+   * the row's own DH-2b nse_tick (gttNumbers, floorTo), a SELL / TRIM limit from a live price on the stock's tick in
+   * live_prices (G245, orderTicket, floorTo). Without this month's tick the limit stays in paise, with a note.
    * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
    * used (state PASS or FAIL); otherwise the ticket says the live price is not known.
    * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
@@ -1852,8 +1866,10 @@
   // Used only when: status CHECKED or PARTIAL, a price row for the symbol with ltp > 0, its quote time readable and on
   // the same IST day as the ticket (the engine already kept only quotes at most max_quote_age_s old when it published),
   // and sell_limit.basis 'judgement' with a factor 0 < f <= 1. Anything else -> no live price, the reason in words, and
-  // the ticket prints no limit (SELL_NO_LIVE_TEXT) - never a limit guessed from the previous close. Holdings carry no
-  // row tick (nse_tick is on BUY rows only, DH-2b), so the sell limit stays in paise, rounded down (safeLimit).
+  // the ticket prints no limit (SELL_NO_LIVE_TEXT) - never a limit guessed from the previous close. G245 (D129 (3)): the
+  // quote carries the stock's DH-2b tick table from live_prices (prices[symbol].nse_tick, this month only), and
+  // orderTicket then has the sell limit rounded DOWN on the stock's own NSE tick; without it the limit stays in paise,
+  // rounded down (safeLimit), with a note.
   function quoteDay(ts) {
     if (typeof ts !== 'string') return null;
     var s = ts.trim(), m = /^(\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}(:\d{2})?/.exec(s);
@@ -2552,7 +2568,13 @@
     return { state: 'OK', value: round2(sum), count: n, missing: [],
       text: n ? 'The ' + n + ' stock(s) you hold cost Rs ' + round2(sum).toFixed(2) + ' (quantity x avg_cost): subtracted from the stock-model capital.' : 'You hold no stocks: nothing subtracted.' };
   }
-  function buyTicketsBudget(rows, capital, freeCash, held) {
+  // G277 (AR-W23, D128 (9)): free cash is money in the broker account, so the buy charges must fit in it too. When free
+  // cash is set (OK or STALE), every ticket must also pass: quantity x limit + its buy charges <= the cash left. The
+  // charges = tradeCost('buy', quantity x limit, tc, no slippage) - the same statutory charges the order ticket shows,
+  // rates only from latest.json tax_constants (engine/config/costs_tax.json). The stock-model capital is a model amount,
+  // not cash, so it still caps quantity x limit only. tc missing or a rate blocked -> the charges are not counted and
+  // the text says so (never a typed rate).
+  function buyTicketsBudget(rows, capital, freeCash, held, tc) {
     var rs = Array.isArray(rows) ? rows : [], c = num(capital), fc = freeCash && typeof freeCash === 'object' ? freeCash : null;
     var hd = held && typeof held === 'object' ? held : null;
     var nothing = function (reason, text) {
@@ -2569,23 +2591,46 @@
     var left = budget, before = 0, after = 0, sized = 0, cutAny = false, full = false;
     var budgetText = useCash ? 'your free cash Rs ' + budget.toFixed(2) + ' (as of ' + fc.asof + ')' :
       useLeft ? 'the stock-model capital left Rs ' + capLeft.toFixed(2) + ' (capital Rs ' + c.toFixed(2) + ' - Rs ' + heldInr.toFixed(2) + ' paid for the stocks you hold)' : 'the stock-model capital Rs ' + c.toFixed(2);
+    // G277: the cash check (quantity x limit + buy charges) whenever free cash is usable; charges from tc only
+    var cashOn = !!(fc && (fc.state === 'OK' || fc.state === 'STALE') && num(fc.value) !== null);
+    var probe = cashOn ? tradeCost('buy', 100000, tc, { includeSlippage: false }) : null, countCharges = !!(probe && probe.ok);
+    var chargeOf = function (v) { if (!countCharges || !(v > 0)) return 0; var t = tradeCost('buy', v, tc, { includeSlippage: false }); return t.ok ? t.total_inr : 0; };
+    var cashLeft = cashOn ? num(fc.value) : null, charges = 0, cutWhy = null;
+    var cashText = cashOn ? 'your free cash Rs ' + num(fc.value).toFixed(2) + ' (as of ' + fc.asof + ')' + (countCharges ? ' with the buy charges' : '') : '';
+    var fitsCash = function (q, b) { return !cashOn || q * b + chargeOf(q * b) <= cashLeft + 1e-6; };
     var out = rs.map(function (r) {
       var q = r ? num(r.quantity) : null, b = r ? num(r.buy_limit) : null;
       if (q === null || b === null || !(b > 0) || q < 0) return { symbol: r && r.symbol, quantity_before: q, quantity: q === null ? null : q, cut: false, reason: 'NOT_SIZED', text: 'No quantity on this ticket: not counted in the sum.' };
       q = Math.floor(q); sized++;
       var v = q * b; before += v;
-      if (!full && v <= left + 1e-6) { left -= v; after += v; return { symbol: r.symbol, quantity_before: q, quantity: q, cut: false, reason: null, text: '' }; }
-      var q2 = full ? 0 : Math.max(0, Math.floor(left / b + 1e-9));
-      full = true; cutAny = true; left -= q2 * b; after += q2 * b;
-      return { symbol: r.symbol, quantity_before: q, quantity: q2, cut: true, reason: reason,
-        text: (q2 > 0 ? 'Cut from ' + q + ' to ' + q2 + ' shares' : 'No shares left (was ' + q + ')') + ': the BUY tickets above it in rank order use the rest of ' + budgetText + ' (G205).' };
+      var take = function (qq) { var vv = qq * b, ch = chargeOf(vv); left -= vv; after += vv; if (cashOn) cashLeft -= vv + ch; charges += ch; return ch; };
+      if (!full && v <= left + 1e-6 && fitsCash(q, b)) {
+        var ch1 = take(q), row1 = { symbol: r.symbol, quantity_before: q, quantity: q, cut: false, reason: null, text: '' };
+        if (countCharges) row1.charges_inr = round2(ch1);
+        return row1;
+      }
+      var qCap = full ? 0 : Math.min(q, Math.max(0, Math.floor(left / b + 1e-9))), q2 = qCap;
+      // the charges are proportional to the value (no DP charge on a buy), so start at the cash estimate and step down
+      if (cashOn && q2 > 0) q2 = Math.min(q2, Math.max(0, Math.floor(cashLeft / (b * (1 + (countCharges ? probe.total_inr / 100000 : 0))) + 1e-9)) + 1);
+      while (q2 > 0 && !fitsCash(q2, b)) q2--;
+      var byCash = full ? cutWhy === 'SUM_OVER_FREE_CASH' : q2 < qCap;   // a later ticket keeps the first cut's reason
+      full = true; cutAny = true;
+      var ch2 = take(q2), why = byCash ? 'SUM_OVER_FREE_CASH' : reason;
+      cutWhy = cutWhy || why;
+      var row2 = { symbol: r.symbol, quantity_before: q, quantity: q2, cut: true, reason: why,
+        text: (q2 > 0 ? 'Cut from ' + q + ' to ' + q2 + ' shares' : 'No shares left (was ' + q + ')') + ': the BUY tickets above it in rank order use the rest of ' + (byCash ? cashText : budgetText) + ' (G205' + (byCash && countCharges ? ', G277' : '') + ').' };
+      if (countCharges) row2.charges_inr = round2(ch2);
+      return row2;
     });
     var res = { ok: true, capital: c, budget: round2(budget), budget_by: by, sized_count: sized, total_before_inr: round2(before), total_before_pct: round2(before / c * 100),
       total_inr: round2(after), total_pct: round2(after / c * 100), cut: cutAny, rows: out,
+      charges_counted: countCharges, buy_charges_inr: countCharges ? round2(charges) : null, total_with_charges_inr: countCharges ? round2(after + charges) : null,
       held_state: hd ? hd.state : 'NOT_GIVEN', held_inr: hd && hd.state === 'OK' ? heldInr : null, capital_left: hd && hd.state === 'OK' ? capLeft : null };
     res.text = sized ? 'The ' + sized + ' BUY ticket(s) add up to Rs ' + res.total_before_inr.toFixed(2) + ' = ' + res.total_before_pct + '% of the stock-model capital Rs ' + c.toFixed(2) +
       (cutAny ? '; each is sized on the full capital, so in rank order they were cut to fit ' + budgetText + ': now Rs ' + res.total_inr.toFixed(2) + ' = ' + res.total_pct + '% of the capital.'
         : (useCash || useLeft ? '; inside ' + budgetText + '.' : '; they fit inside it.')) : 'No BUY ticket has a quantity: nothing to add up.';
+    if (sized && cashOn) res.text += countCharges ? ' With the buy charges Rs ' + res.buy_charges_inr.toFixed(2) + ' (statutory, from tax_constants) the tickets need Rs ' + res.total_with_charges_inr.toFixed(2) + ' of ' + cashText.replace(' with the buy charges', '') + ' (G277).'
+      : ' The buy charges are not counted (' + (probe && probe.missing ? 'rates not available: ' + probe.missing.join(', ') : 'tax constants not loaded') + '): keep some cash spare for them.';
     if (hd && (hd.state === 'NOT_LOADED' || (hd.state === 'OK' && !useLeft))) res.text += ' ' + hd.text;
     return res;
   }
