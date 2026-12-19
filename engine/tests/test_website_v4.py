@@ -405,7 +405,7 @@ def test_contract_c1_c2_c3_alignment():
     assert ev["required"] == ["source_kind", "source"]
     assert set(ev["properties"]) == {"source_kind", "source", "title", "link", "published_ist", "paper", "page", "edition_date",
                                      "source_ref", "minor", "person_level", "hard", "resolved_by", "keyword",
-                                     "page_label"}                    # page_label: audit 9 Dec 2026, OPS-08
+                                     "page_label", "printed_page"}    # page_label: audit 9 Dec 2026, OPS-08; printed_page: G262
     assert {"hard_event", "reasons", "summary", "title", "link", "source", "published_ist", "source_ref", "effect"} <= set(row["properties"])
     text = json.dumps(c)
     assert '"MINT"' not in text and '"sources"' not in json.dumps(P["red_flags"])

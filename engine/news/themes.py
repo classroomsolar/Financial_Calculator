@@ -284,13 +284,26 @@ def page_labels(doc: dict):
     return lambda source: newsfeed.page_label(source, tr)
 
 
+def printed_pages(doc: dict):
+    """G262: -> a function source -> {"printed_page": N} when the source is a PDF page with the paper's own printed
+    page number (engine/decision/newsfeed.printed_page: never a text-route section's cut page), else {} - so a row
+    without one is exactly as before. `page` (the PDF page) stays the key for sorting and matching."""
+    from decision import newsfeed
+    tr = newsfeed.text_route_papers(doc)
+
+    def folio(source):
+        pp = newsfeed.printed_page(source, tr)
+        return {"printed_page": pp} if pp is not None else {}
+    return folio
+
+
 def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
     """Every stock call in the facts files, with source and scorecard record. Sorted newest first, then paper, page."""
     sc = {r.get("source_id"): r for r in scorecard or [] if isinstance(r, dict) and r.get("source_id")}
     out = []
     for doc in _docs(facts_docs):
         names = source_names(doc)
-        lab = page_labels(doc)
+        lab, folio = page_labels(doc), printed_pages(doc)
         for it in doc["items"].get("stock_calls") or []:
             f, d, s = it.get("fact") or {}, it.get("derived") or {}, it.get("source") or {}
             res = d.get("resolution") or {}
@@ -305,8 +318,8 @@ def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
                         "entry_text": f.get("entry_text"), "target_text": f.get("target_text"),
                         "stop_loss_text": f.get("stop_loss_text"), "horizon": f.get("horizon_text"),
                         "paper": s.get("paper"), "paper_name": names.get(s.get("paper"), s.get("paper")),
-                        "page": s.get("page"), "page_label": lab(s), "date": s.get("date") or doc.get("date"),
-                        "summary": f.get("summary"),
+                        "page": s.get("page"), "page_label": lab(s), **folio(s),
+                        "date": s.get("date") or doc.get("date"), "summary": f.get("summary"),
                         "scorecard": ({k: rec.get(k) for k in ("calls_total", "calls_resolved", "hits",
                                                                "hit_rate_shrunk_pct", "avg_excess_return_pct",
                                                                "eligible_for_weight", "reason", "window")
@@ -324,14 +337,15 @@ def theme_mentions(facts_docs, theme_map: dict) -> list[dict]:
     out = []
     for doc in _docs(facts_docs):
         names = source_names(doc)
-        lab = page_labels(doc)
+        lab, folio = page_labels(doc), printed_pages(doc)
         for it in doc["items"].get("views") or []:
             f, s = it.get("fact") or {}, it.get("source") or {}
             for tid in match_subject(f.get("subject_text"), theme_map):
                 out.append({"theme": tid, "direction": f.get("stance"), "kind": f.get("kind"),
                             "subject_text": f.get("subject_text"), "paper": s.get("paper"),
                             "paper_name": names.get(s.get("paper"), s.get("paper")), "page": s.get("page"),
-                            "page_label": lab(s), "date": s.get("date") or doc.get("date"), "summary": f.get("summary"),
+                            "page_label": lab(s), **folio(s), "date": s.get("date") or doc.get("date"),
+                            "summary": f.get("summary"),
                             "expert": f.get("expert_name"), "firm": f.get("firm"), "item_id": it.get("id")})
     return sorted(out, key=lambda r: (_neg(r["date"]), _order(r["paper"] or ""), r["page"] or 0,
                                       r["item_id"] or "", r["theme"]))
