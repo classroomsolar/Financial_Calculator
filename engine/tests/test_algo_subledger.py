@@ -350,3 +350,20 @@ def test_pipeline_evening_persist_writes_the_subledger_file(tmp_path):
     assert live.SUBLEDGER_FILE in res["side_files"] and doc["algo"]["subledgers"]
     res2 = H.run(e, mode="morning", persist=True)
     assert live.SUBLEDGER_FILE not in res2["side_files"]
+
+
+def test_validator_streak_level_matches_g274_rule(fx):
+    """G274 lead fix: the validator recomputes streak_level with the SAME rule as subledger.streak_level - worst 14 <
+    p95 17: 15 losses = OK (no alarm), 18 = RED; the old validator rule (RED above the worst alone) failed the 15 case."""
+    d = fx["data"]
+    asof = d.calendar[-1]
+    for n, want in ((15, "OK"), (18, "RED")):
+        sec, _side, _ = live.build(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL,
+                                   bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={},
+                                   open_doc=None, mode="morning", persist=True, label="SYNTHETIC_TEST_ONLY",
+                                   stats=_stats(17, 14), subledger_doc=_book_with_losses(n))
+        row = next(r for r in sec["subledgers"] if r["strategy"] == "ma_cross_20_50")
+        assert row["streak_level"] == want
+        doc = {"schema_version": "2.1", "data_asof": asof, "regime": {"state": "RISK_ON"}, "algo": sec,
+               "freshness": {"no_new_buys": False}, "paused": False, "red_flags": []}
+        assert v._check_algo(doc, set(), False, False, "RISK_ON") == [], n

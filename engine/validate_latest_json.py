@@ -868,7 +868,7 @@ def _check_algo_rn3(a, strat) -> list[str]:
         cur, p95, mx = b.get("current_losing_streak"), b.get("backtest_p95_losing_streak"), b.get("backtest_max_losing_streak")
         want = None
         if isinstance(cur, int) and isinstance(p95, int):
-            want = "RED" if isinstance(mx, int) and cur > mx else ("AMBER" if cur > p95 else "OK")
+            want = "RED" if isinstance(mx, int) and cur > max(mx, p95) else ("AMBER" if cur > p95 else "OK")  # G274
         if b.get("streak_level") != want:
             errors.append(f"FAIL {p}: streak_level {b.get('streak_level')} != {want} from its own numbers")
         levels[b.get("strategy")] = b.get("streak_level")

@@ -2394,7 +2394,7 @@
     var basis = (rows.filter(function (x) { return x.basis; })[0] || {}).basis;
     return table([['Strategy', 'algo_strategy'], ['Book', 'algo_subledger'], ['Value, return (pre-tax)', 'algo_subledger_value', 'num'], ['Trades', 'algo_subledger_trades', 'num'],
       ['Closed net, costs', 'trade_costs', 'num'], ['Losing streak', 'algo_losing_streak']], body).replace('<table class="">', '<table class="" id="algoSubledgerTable">') +
-      '<p class="hint">' + esc(a.subledgers_source || '') + '. ' + esc(basis || 'paper, model only; after costs, pre-tax') + '. Paper money on a notional, never your holdings; the tool never places an order. A losing streak above the backtest\'s normal (p95) is AMBER, above its worst RED: watch only, the strategy\'s status does not change (you decide).</p>';
+      '<p class="hint">' + esc(a.subledgers_source || '') + '. ' + esc(basis || 'paper, model only; after costs, pre-tax') + '. Paper money on a notional, never your holdings; the tool never places an order. A losing streak above the backtest\'s normal (p95) is AMBER, above both its worst and its p95 RED: watch only, the strategy\'s status does not change (you decide).</p>';
   }
   function algoAlarmsHtml(a) {
     var strat = {}; ((a && a.strategies) || []).forEach(function (r) { strat[r.id] = r; });
