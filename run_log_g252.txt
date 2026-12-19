@@ -1,0 +1,39 @@
+Backtest run log - G252 (b) evidence re-run with the families, 19 Dec 2026 (IST). No-deploy log branch.
+engine_commit: 84e73b6 (main 1f19b46 + G252 (b); after the rebase on 667eb37 the same G252 code is 2e2b0e8)
+store: origin/market-data 985078115d076658acb9a299f6cd1ac564b577e3, --end 2026-12-11 (same window as G250)
+trial history: the 7 earlier backtest_*.json reports of this branch (AR-D31; identical series count once)
+command: python engine/backtest.py --store <market-data> --out <dir> --grid full --benchmarks engine/config/benchmarks --end 2026-12-11 --families --trial-history <backtest-log reports> --algo-stats engine/config/algo_stats.json
+evidence: python engine/research/backtest_evidence.py --report <report> --store <market-data> --benchmarks engine/config/benchmarks --out <dir> --placebos 1000 --workers 2 --trial-history <backtest-log reports> --w4 backtest_2026-12-08_788d78dea7_a7476fdb.json --algo-stats engine/config/algo_stats.json --site-json ... --verdict-out ... --reviewed-on 2026-12-19 (second call with --placebo-file after the caveat text was added; evidence identical apart from the caveat)
+report file renamed here with suffix _g252 (content unchanged; report_sha256 inside)
+independent audit (india-backtest-auditor, fresh clone, 19 Dec 2026): AUDIT_CONFIRMED - exact re-run byte-identical; numbers moved from G250 mainly by G174 (MB-1 a16cc37: no buy below one share; 205 -> 203 buys)
+
+--- run output (backtest) ---
+window 2022-12-16 .. 2026-12-11  (last 12 months from 2025-12-11, in-sample); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+RN-2 families with regime=nifty50_ema200
+studies with regime=off
+RN-2 families with regime=off
+RN-2 walk-forward, grade replay, circuit-hit list
+report /home/claude/run/out_g252/backtest_2026-12-11_a26dca5bfc_84e73b67.json
+report_sha256 5ee8c49a9ba88150f5454ae168935e19e8f669a25d9ae68921b8d29c319f267a  inputs_sha256 a26dca5bfc3951f4937524b05563b6e24efcecfea612565b24d3465b17fc332e
+default_50q_50m post-tax CAGR 0.1067615  max DD -0.24167697
+trials 1369 (this report 278, history 1051 from 7 files, Step 4 floor not used)
+VERDICT FAIL failed [1, 2] {}  flags 31  (142s)
+
+real	2m24.005s
+user	2m22.733s
+sys	0m0.890s
+
+--- run output (evidence) ---
+placebos: 1000 runs
+evidence evidence_2026-12-11_a26dca5bfc_84e73b67.json: t 0.092  DSR 0.1025 (trials 1369)  placebo pct 22.4  bootstrap 90% -0.0887..0.1024  tier PROVISIONAL_LT_10Y_NOT_PASSED  switch-on test 1 NOT_MET
+
+real	1m12.275s
+user	2m10.644s
+sys	0m1.345s
