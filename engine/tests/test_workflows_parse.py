@@ -47,21 +47,18 @@ def test_filings_fetch_workflow_parses_as_the_light_late_fetch():
 
 
 def test_ci_has_pr_check_on_push():
-    """OH-1 (G102, AD16): GitHub Free cannot block a direct push to main, so a STEP of the existing `changes` job (no
-    extra job) asks the API which pull requests contain the pushed commit; none, and the actor is not
-    github-actions[bot] -> red run. PR runs and manual runs never reach the step."""
-    doc = yaml.safe_load((WF / "ci.yml").read_text())
-    assert "pr-check" not in doc["jobs"], "G102: a step of job changes, not a separate job"
-    job = doc["jobs"]["changes"]
-    assert job["permissions"].get("pull-requests") == "read" and job["permissions"].get("contents") == "read"
-    (st,) = [s for s in job["steps"] if "direct push" in s.get("name", "").lower()]
-    assert st["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-    assert job["steps"][-1] is st, "last step: the earlier steps (and their job outputs) are unaffected"
-    run = st["run"]
-    assert "commits/${SHA}/pulls" in run and "GITHUB_TOKEN" in st["env"] and "github-actions[bot]" in run
-    assert "direct push to main without a PR (AD16)" in run
-    assert "exit 1" in run and run.count("exit 1") == 1, "only the empty-list case fails"
-    assert "::warning::" in run, "an API error is a warning, never a red run"
+    """OH-1 (G102, AD16), moved by G279 (AR-O32): GitHub Free cannot block a direct push to main, so the workflow
+    direct_push_check.yml (its own workflow, never cancelled; was the last step of ci.yml job `changes`) asks the API
+    which merged pull requests contain each pushed commit; none, and the actor is not github-actions[bot] -> red run.
+    Detail tests: test_g279_direct_push_check.py."""
+    doc = yaml.safe_load((WF / "direct_push_check.yml").read_text())
+    assert doc.get(True, doc.get("on")) == {"push": {"branches": ["main"]}}
+    assert doc["permissions"] == {"contents": "read", "pull-requests": "read"}
+    script = (WF.parent / "scripts" / "direct_push_check.py").read_text()
+    assert "/commits/{sha}/pulls" in script and '"github-actions[bot]"' in script
+    assert "direct push to main without a PR (AD16)" in script and "::warning::" in script
+    ci = yaml.safe_load((WF / "ci.yml").read_text())
+    assert not any("direct push" in s.get("name", "").lower() for s in ci["jobs"]["changes"]["steps"])
 
 
 def test_website_job_installs_the_pinned_axe_package_without_running_it():
