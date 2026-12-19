@@ -23,7 +23,7 @@ advanced again until repaired (fail closed). A re-run on a close already process
 
 Streak alarm (G153, Sir S10): the current losing streak (closed paper trades with net <= 0 after costs, newest
 first) against the backtest's losing-streak figures of the same strategy (algo_stats.json next_open.losing_streak):
-above p95 -> AMBER, above the maximum -> RED. A watch note only: it never changes a strategy's status (Jay decides).
+above p95 -> AMBER, above the maximum and the p95 -> RED (G274). A watch note only: it never changes a strategy's status (Jay decides).
 
 MODEL only: these are paper results of a rule, never Jay's holdings; latest.json carries only the summary (no
 quantity). No order is ever sent (AD8).
@@ -124,10 +124,13 @@ def current_losing_streak(closed: list[dict]) -> int:
 
 
 def streak_level(current: int, p95, mx) -> str | None:
-    """G153: RED above the backtest maximum, AMBER above its p95, else OK; None without backtest figures."""
+    """G153 / G274 (AR-A09): AMBER above the backtest's p95 streak; RED only above BOTH the backtest maximum and the
+    p95 (max(worst, p95)) - so when the worst real-order streak is below the p95 (10 of 17 BUY strategies in
+    algo_stats.json), a streak inside the p95 range is not RED. Else OK; None without a p95 figure. A watch note
+    only: it never changes a strategy's status."""
     if not isinstance(p95, int):
         return None
-    if isinstance(mx, int) and current > mx:
+    if isinstance(mx, int) and current > max(mx, p95):
         return "RED"
     return "AMBER" if current > p95 else "OK"
 
@@ -377,7 +380,8 @@ def view(doc: dict | None, cfg: dict, stats: dict | None) -> tuple[list[dict], l
             alarms.append({"code": "STRATEGY_STREAK", "level": lvl, "strategy": sid, "current_losing_streak": cur,
                            "backtest_p95_losing_streak": p95, "backtest_max_losing_streak": mx,
                            "text": (f"{st['name']}: {cur} losing paper trades in a row, "
-                                    + (f"above the backtest's longest streak of {mx}" if lvl == "RED" else
+                                    + (f"above the backtest's longest streak of {mx} and its normal (p95) "
+                                       f"streak of {p95}" if lvl == "RED" else
                                        f"above the backtest's normal (p95) streak of {p95}")
                                     + " - watch it; the strategy's status is unchanged (Jay decides)."),
                            "effect": "watch only: never changes the strategy's status"})

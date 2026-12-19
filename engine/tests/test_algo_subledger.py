@@ -249,6 +249,43 @@ def test_streak_alarm_above_p95_only():
     assert SL.current_losing_streak([]) == 0 and SL.streak_level(2, None, None) is None
 
 
+def test_streak_level_red_only_above_worst_and_p95_g274():
+    """G274 (AR-A09): when the worst backtest streak is BELOW its p95 (10 of 17 BUY strategies in algo_stats.json,
+    e.g. ma_cross_20_50 worst 14, p95 17), a streak inside the p95 range is not RED: AMBER above p95, RED only above
+    max(worst, p95). The old case p95 < worst is unchanged."""
+    assert SL.streak_level(15, 17, 14) == "OK"            # was RED before G274 (above the worst 14, inside p95 17)
+    assert SL.streak_level(17, 17, 14) == "OK"
+    assert SL.streak_level(18, 17, 14) == "RED"           # above both 14 and 17
+    assert SL.streak_level(14, 17, 14) == "OK"
+    # p95 < worst (the old case): AMBER above p95, RED above the worst - unchanged
+    assert [SL.streak_level(n, 3, 5) for n in (3, 4, 5, 6)] == ["OK", "AMBER", "AMBER", "RED"]
+    # p95 == worst: nothing between them, so straight from OK to RED
+    assert [SL.streak_level(n, 4, 4) for n in (4, 5)] == ["OK", "RED"]
+    # no worst figure: RED never shows, AMBER above p95
+    assert [SL.streak_level(n, 3, None) for n in (3, 4, 40)] == ["OK", "AMBER", "AMBER"]
+
+
+def test_streak_alarm_worst_below_p95_g274():
+    """G274 through the sub-ledger view: worst 14 < p95 17 - 15 losses in a row give no alarm, 18 give RED; the RED
+    text names both yardsticks."""
+    cfg = one(strat("ma_cross_20_50"))
+    rows, alarms = SL.view(_book_with_losses(15), cfg, _stats(17, 14))
+    assert rows[0]["current_losing_streak"] == 15 and rows[0]["streak_level"] == "OK" and alarms == []
+    rows, alarms = SL.view(_book_with_losses(18), cfg, _stats(17, 14))
+    assert rows[0]["streak_level"] == "RED" and [a["level"] for a in alarms] == ["RED"]
+    assert "14" in alarms[0]["text"] and "17" in alarms[0]["text"] and "status is unchanged" in alarms[0]["text"]
+
+
+def test_streak_level_g274_never_changes_status(fx):
+    """G274: the level is a watch note only - a RED streak with worst < p95 leaves the strategy ACTIVE."""
+    d = fx["data"]
+    sec, _side, _ = live.build(data=d, asof=d.calendar[-1], eligible=set(fx["syms"]), sectors=fx["sectors"],
+                               model=MODEL, bcfg=BCFG, regime_state="RISK_ON", no_new_buys=False, paused=False,
+                               red_flags={}, open_doc=None, mode="morning", persist=True, label="SYNTHETIC_TEST_ONLY",
+                               stats=_stats(17, 14), subledger_doc=_book_with_losses(18))
+    assert next(r for r in sec["strategies"] if r["id"] == "ma_cross_20_50")["status"] == "ACTIVE"
+
+
 def test_alarm_never_changes_status(fx):
     d = fx["data"]
     asof = d.calendar[-1]
