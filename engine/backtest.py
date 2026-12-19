@@ -2190,11 +2190,19 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     the gain by holding period with costs_tax.fy_tax (STCG / LTCG rates, the yearly LTCG exemption, cess - all
     from costs_tax.json). fund = {field: value} overrides the config values (tests); otherwise the values come
     from costs_tax.json index_fund_tax_shadow. Any value missing (null) -> status NOT_COMPUTED with the reason:
-    missing, never zero and never guessed."""
+    missing, never zero and never guessed. G267: a config value counts only when its entry's status is VERIFIED
+    (read from a dated primary document); a number with any other status is treated as missing (fail closed)."""
     cfg = shadow_config(index_key, costs)
-    vals = {}
+    vals, unverified = {}, []
     for k in SHADOW_FIELDS:
-        v = (fund or {}).get(k) if fund is not None and k in fund else (cfg.get(k) or {}).get("value")
+        if fund is not None and k in fund:
+            v = fund.get(k)
+        else:
+            entry = cfg.get(k) or {}
+            v = entry.get("value")
+            if v is not None and entry.get("status") != "VERIFIED":
+                unverified.append(k)
+                v = None
         vals[k] = v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
     src = {k: ("test input" if fund is not None and k in fund else (cfg.get(k) or {}).get("source")) for k in SHADOW_FIELDS}
     out = {"index": index_key, "status": "NOT_COMPUTED", "reason": None, "inputs": vals, "sources": src,
@@ -2205,7 +2213,9 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     missing = [k for k in SHADOW_FIELDS if vals[k] is None]
     if missing:
         out["reason"] = ("not computed: " + ", ".join(missing) + " missing in engine/config/costs_tax.json "
-                         "index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)")
+                         "index_fund_tax_shadow (to fill at step 6.9: TER from AMFI's TER page, exit load from the "
+                         "scheme's SID)"
+                         + (" - " + ", ".join(unverified) + " has a value that is not VERIFIED" if unverified else ""))
         return out
     pts = [(str(d), float(v)) for d, v in tri_curve or [] if isinstance(v, (int, float)) and v > 0]
     if len(pts) < 2:

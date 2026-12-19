@@ -110,12 +110,28 @@ def test_valuation_error_never_crashes(tmp_path):
     assert res["side"]["sessions"][0]["model_nav_inr"] is None
 
 
+def _without_exit_loads():
+    """G267 filled the exit loads from each SID (20 Dec 2026); a copy with them null again = a fund still missing one."""
+    costs = copy.deepcopy(COSTS)
+    for f in costs["index_fund_tax_shadow"]["funds"].values():
+        for k in ("exit_load_pct", "exit_load_within_days"):
+            f[k].update(value=None, status="MISSING")
+    return costs
+
+
 def test_shadow_not_computed_while_costs_inputs_are_null(tmp_path):
-    write_side(tmp_path, run(tmp_path, "2026-12-14"))
-    pub = run(tmp_path, "2026-12-18")["public"]
+    costs = _without_exit_loads()
+    write_side(tmp_path, run(tmp_path, "2026-12-14", costs=costs))
+    pub = run(tmp_path, "2026-12-18", costs=costs)["public"]
     sh = line(pub, "SHADOW " + N50)
     assert sh["status"] == "NOT_COMPUTED" and sh["return_since_start_pct"] is None
-    assert "exit_load_pct" in sh["reason"]        # MB-1b (G050): the TER is sourced, the exit loads are not yet
+    assert "exit_load_pct" in sh["reason"]        # an exit load missing -> NOT_COMPUTED (missing, never zero)
+
+
+def test_shadow_computed_from_the_live_config_once_every_input_is_verified(tmp_path):
+    write_side(tmp_path, run(tmp_path, "2026-12-14"))
+    pub = run(tmp_path, "2026-12-18")["public"]
+    assert line(pub, "SHADOW " + N50)["status"] == "ok"      # G267: TER (AMFI) + exit load (SID) all VERIFIED
 
 
 def test_shadow_computed_when_inputs_are_filled(tmp_path):
@@ -526,9 +542,9 @@ def test_test2_computed_with_after_tax_value(tmp_path):
 
 
 def test_test2_not_computed_while_the_shadow_inputs_are_null(tmp_path):
-    pub = _long_run(tmp_path, at_growth=0.02, costs=COSTS)
+    pub = _long_run(tmp_path, at_growth=0.02, costs=_without_exit_loads())
     t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]
-    assert t2["status"] == "NOT_COMPUTED" and "exit_load_pct" in t2["reason"]     # MB-1b: exit loads still null
+    assert t2["status"] == "NOT_COMPUTED" and "exit_load_pct" in t2["reason"]     # an exit load missing (G267 copy)
 
 
 def test_test3_needs_a_reviewed_critical_bug_list(tmp_path):
