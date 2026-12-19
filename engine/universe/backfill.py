@@ -23,8 +23,10 @@ that means the source has probably not published the session yet, so they stay `
 every symbol not yet tried for this target, oldest attempt first. The next session's run fetches from the last
 stored date, so a bar that arrives late is still picked up. The engine's `min_store_coverage` gate (model.json)
 still protects the ranking.
-Exit codes of `verify`: 0 = clean; 4 = any spot-check mismatch (or spot check that could not be read)
-or any universe symbol whose store entry is not ok (failed / not fetched); 3 = NSE MCP unreachable.
+Exit codes of `verify`: 0 = clean; 4 = any spot-check price mismatch, more than 20% of the planned spot checks
+ending with no NSE answer (G271: one None / unreadable answer is UNVERIFIABLE and replaced, not a mismatch; only
+bars inside NSE's ~5-year lookup window are drawn), or any universe symbol whose store entry is not ok (failed /
+not fetched); 3 = NSE MCP unreachable.
 The lines behind a 4 are printed as `verify_failures`.
 """
 from __future__ import annotations
@@ -821,41 +823,155 @@ def sessions_without_source_bars(cal: list[str], path: Path | None = None) -> li
 
 def verify_failures(rep: dict) -> list[str]:
     """Reasons a verify report must fail the job: every universe symbol whose store entry is not ok
-    (failed, or not fetched), and every spot check that did not match (a check that could not be read
-    counts as a mismatch). An offline report has no spot checks and fails only on symbols."""
+    (failed, or not fetched), every spot check whose NSE close differs from the stored close, and (G271) more
+    than SPOT_CHECK_MAX_UNVERIFIABLE_SHARE of the planned spot checks ending with no NSE answer at all.
+    A single unverifiable answer (None / unreadable / error) is NOT a mismatch. A row without a `status`
+    (a report written before G271) keeps the old rule: not matched = mismatch. An offline report has no spot
+    checks and fails only on symbols."""
     out = [f"SYMBOL_NOT_OK {m['symbol']} ({m.get('status')}{': ' + str(m['error'])[:120] if m.get('error') else ''})"
            for m in rep.get("symbols_missing_or_failed") or []]
-    for c in (rep.get("spot_checks") or {}).get("rows") or []:
-        if not c.get("match"):
-            out.append(f"SPOT_CHECK_MISMATCH {c.get('symbol')} {c.get('date')}: stored {c.get('stored_close')} "
-                       f"vs NSE {c.get('nse_close')}" + (f" ({c['error']})" if c.get("error") else ""))
+    sc = rep.get("spot_checks") or {}
+    for c in sc.get("rows") or []:
+        if c.get("status") == "UNVERIFIABLE" or c.get("match"):
+            continue
+        out.append(f"SPOT_CHECK_MISMATCH {c.get('symbol')} {c.get('date')}: stored {c.get('stored_close')} "
+                   f"vs NSE {c.get('nse_close')}" + (f" ({c['error']})" if c.get("error") else ""))
+    if sc.get("unverifiable_end", 0) > sc.get("max_unverifiable", 0):
+        out.append(f"SPOT_CHECK_UNVERIFIABLE {sc['unverifiable_end']} of {sc.get('n')} spot checks ended without an "
+                   f"NSE answer after {sc.get('replacements')} replacement draw(s) (limit {sc.get('max_unverifiable')}"
+                   f"): " + ", ".join(sc.get("unverifiable") or []))
     return out
+
+
+# G271 (AR-D39, D145): NSE's get_ltp_by_date serves only a rolling window of about 5 years (18 Dec 2026: APARINDS
+# 2021-12-13 None, 2021-12-20 742.1). Spot checks draw only bars on or after target session minus
+# SPOT_CHECK_WINDOW_MONTHS: 54 months keeps a 6-month margin inside that window (its exact edge is not published and
+# may move by days), yet still covers ~90% of the 60-month store. The manifest's `history_complete_from` is NOT used
+# as the start: it is fixed on the day a symbol was first backfilled (target - 60 months), while NSE's window rolls
+# forward every session, so it drifts outside the window (that is how APARINDS 2021-12-13 was drawn).
+SPOT_CHECK_WINDOW_MONTHS = 54
+# A None / unreadable / error answer is UNVERIFIABLE: one replacement pair is drawn for it (same seeded rng, a pair
+# not drawn before), at most SPOT_CHECK_MAX_REPLACEMENTS per run - half of the default 20 checks, so a dead lookup
+# costs at most 10 extra calls.
+SPOT_CHECK_MAX_REPLACEMENTS = 10
+# The job fails when more than this share of the planned checks end with no NSE answer (after replacements): at
+# least 80% of the planned checks (16 of 20) must be real price comparisons, else the check proves too little.
+SPOT_CHECK_MAX_UNVERIFIABLE_SHARE = 0.20
+SPOT_CHECK_TOLERANCE = 0.005
+
+
+def _spot_window_from(man: dict, seed: str) -> str | None:
+    """First date the spot check may draw (inclusive), from the target session; None when no target date is known
+    (then every bar may be drawn, as before)."""
+    try:
+        target = dt.date.fromisoformat(str(man.get("target_session") or seed))
+    except ValueError:
+        return None
+    return months_back(target, SPOT_CHECK_WINDOW_MONTHS).isoformat()
+
+
+def _spot_ask(man: dict, f: Fetcher, sym: str, b: dict | None, window_from: str | None) -> dict:
+    """Ask NSE for one drawn pair -> row with status MATCH / MISMATCH / UNVERIFIABLE."""
+    if b is None:
+        return {"symbol": sym, "date": None, "stored_close": None, "tool": "get_ltp_by_date",
+                "window_from": window_from, "nse_close": None, "match": False, "status": "UNVERIFIABLE", "error": f"no stored bar on or after {window_from}"}
+    row = {"symbol": sym, "date": b["date"], "stored_close": b["close"], "tool": "get_ltp_by_date",
+           "window_from": window_from}
+    # A stitched rename (step 6.1) stores the OLD symbol's bars under the new symbol; NSE knows those
+    # dates only under the old symbol, so the check asks for that one (11 Dec 2026: UNITDSPR 2022-07-05
+    # was asked as UNITDSPR, NSE answered None and the job failed on correct data).
+    sf = (man["symbols"].get(sym) or {}).get("stitched_from") or {}
+    ask = sf["old"] if sf.get("old") and sf.get("last_old_session") and b["date"] <= sf["last_old_session"] else sym
+    if ask != sym:
+        row["queried_symbol"] = ask
+    try:
+        got = f.call("get_ltp_by_date", {"symbol": ask, "date": b["date"]})
+        val = got if isinstance(got, (int, float)) else (got.get("ltp") or got.get("close") if isinstance(got, dict) else None)
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or val != val or val in (float("inf"), float("-inf")):
+            row.update(nse_close=None, match=False, status="UNVERIFIABLE",
+                       error=f"no readable close from NSE (answer {str(got)[:80]})")
+        else:
+            ok = abs(val - b["close"]) <= SPOT_CHECK_TOLERANCE
+            row.update(nse_close=val, match=ok, status="MATCH" if ok else "MISMATCH")
+    except (McpError, net.HttpError, SourceDataError) as e:
+        row.update(nse_close=None, match=False, status="UNVERIFIABLE", error=str(e)[:200])
+    return row
+
+
 def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict]:
     """Pick n random (symbol, date) pairs from the RAW store and compare the close with a DIFFERENT
-    NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session)."""
+    NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session).
+    G271: only bars inside NSE's lookup window are drawn (_spot_window_from); all n primary pairs are drawn first
+    (so the draw is the same as before G271 whenever every bar is inside the window), then asked; each
+    UNVERIFIABLE answer gets one replacement pair from the same rng (a symbol not drawn yet, else any pair not
+    drawn yet), at most SPOT_CHECK_MAX_REPLACEMENTS. A replacement row carries `replaces`."""
     rng = random.Random(int(hashlib.sha256(seed.encode()).hexdigest(), 16))
     syms = sorted(s for s, e in man["symbols"].items() if e.get("status") == "ok")
-    out = []
+    window_from = _spot_window_from(man, seed)
+    cache: dict[str, list[dict]] = {}
+
+    def window_bars(sym: str) -> list[dict]:
+        if sym not in cache:
+            bars = store.read_bars(store.raw_path(st, sym))
+            cache[sym] = [b for b in bars if window_from is None or b["date"] >= window_from]
+        return cache[sym]
+
+    primary = []
     for sym in rng.sample(syms, min(n, len(syms))):
-        bars = store.read_bars(store.raw_path(st, sym))
-        b = rng.choice(bars)
-        row = {"symbol": sym, "date": b["date"], "stored_close": b["close"], "tool": "get_ltp_by_date"}
-        # A stitched rename (step 6.1) stores the OLD symbol's bars under the new symbol; NSE knows those
-        # dates only under the old symbol, so the check asks for that one (11 Dec 2026: UNITDSPR 2022-07-05
-        # was asked as UNITDSPR, NSE answered None and the job failed on correct data).
-        sf = (man["symbols"].get(sym) or {}).get("stitched_from") or {}
-        ask = sf["old"] if sf.get("old") and sf.get("last_old_session") and b["date"] <= sf["last_old_session"] else sym
-        if ask != sym:
-            row["queried_symbol"] = ask
-        try:
-            got = f.call("get_ltp_by_date", {"symbol": ask, "date": b["date"]})
-            val = got if isinstance(got, (int, float)) else (got.get("ltp") or got.get("close") if isinstance(got, dict) else None)
-            row["nse_close"] = val
-            row["match"] = isinstance(val, (int, float)) and abs(val - b["close"]) <= 0.005
-        except (McpError, net.HttpError, SourceDataError) as e:
-            row.update(nse_close=None, match=False, error=str(e)[:200])
+        wb = window_bars(sym)
+        primary.append((sym, rng.choice(wb) if wb else None))
+    drawn = {(s, b["date"]) for s, b in primary if b}
+    used = {s for s, _ in primary}
+
+    def replacement() -> tuple[str, dict] | None:
+        for _ in range(20):                        # bounded search for a pair not drawn yet
+            pool = [s for s in syms if s not in used] or syms
+            sym = rng.choice(pool)
+            used.add(sym)
+            wb = window_bars(sym)
+            if not wb:
+                continue
+            b = rng.choice(wb)
+            if (sym, b["date"]) not in drawn:
+                drawn.add((sym, b["date"]))
+                return sym, b
+        return None
+
+    out, left = [], SPOT_CHECK_MAX_REPLACEMENTS
+    for sym, b in primary:
+        row = _spot_ask(man, f, sym, b, window_from)
         out.append(row)
+        while row["status"] == "UNVERIFIABLE" and left > 0:
+            nxt = replacement()
+            if nxt is None:
+                break
+            left -= 1
+            replaces = f"{row['symbol']} {row['date']}"
+            row = _spot_ask(man, f, nxt[0], nxt[1], window_from)
+            row["replaces"] = replaces
+            out.append(row)
     return out
+
+
+def spot_check_summary(rows: list[dict], n: int) -> dict:
+    """The coverage report's spot_checks block. Planned checks = the primary draws (rows without `replaces`; at most
+    n); each ends at its first readable answer, so the checks that ended with no NSE answer = planned - readable."""
+    planned = min(n, sum(1 for r in rows if not r.get("replaces")))
+    window_from = next((r["window_from"] for r in rows if r.get("window_from")), None)
+    verified = sum(1 for r in rows if r.get("status", "MATCH" if r.get("match") else "MISMATCH") != "UNVERIFIABLE")
+    return {"n": planned, "matches": sum(1 for r in rows if r.get("match")), "verified": verified,
+            "unverifiable": [f"{r.get('symbol')} {r.get('date')}" for r in rows if r.get("status") == "UNVERIFIABLE"],
+            "unverifiable_end": max(planned - verified, 0),
+            "max_unverifiable": int(SPOT_CHECK_MAX_UNVERIFIABLE_SHARE * planned),
+            "replacements": sum(1 for r in rows if r.get("replaces")),
+            "window_from": window_from,
+            "rule": f"stored raw close vs get_ltp_by_date (a different NSE MCP tool), abs difference <= "
+                    f"{SPOT_CHECK_TOLERANCE}; only bars on or after window_from (target session - "
+                    f"{SPOT_CHECK_WINDOW_MONTHS} months, inside NSE's ~5-year lookup window, G271); a None / "
+                    f"unreadable / error answer = UNVERIFIABLE with a replacement draw (at most "
+                    f"{SPOT_CHECK_MAX_REPLACEMENTS}); fail on any price difference or when more than "
+                    f"{SPOT_CHECK_MAX_UNVERIFIABLE_SHARE:.0%} of the planned checks end unverifiable",
+            "rows": rows}
 
 
 def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) -> dict:
@@ -1006,9 +1122,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
     report["membership_check"] = _membership_check(man, cal)
     if f is not None and man.get("target_session"):
         checks = spot_checks(st, man, f, n_checks, man["target_session"])
-        report["spot_checks"] = {"n": len(checks), "matches": sum(1 for c in checks if c["match"]),
-                                 "rule": "stored raw close vs get_ltp_by_date (a different NSE MCP tool), "
-                                         "abs difference <= 0.005", "rows": checks}
+        report["spot_checks"] = spot_check_summary(checks, n_checks)
         try:
             snap = f.call("get_index_snapshot", {"date": "today", "filter": ""})
             names = sorted(i.get("indexName", "") for i in snap.get("indices", []))
@@ -1078,6 +1192,8 @@ def main(argv=None) -> int:
                           "ca_unverified": len(rep["corporate_actions_unverified"]),
                           "adjusted_jumps": rep["jump_check"]["count"], "gap_summary": rep["gap_summary"],
                           "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
+                          "spot_checks_window_from": sc.get("window_from"),
+                          "spot_checks_unverifiable": sc.get("unverifiable", []),
                           "tri": rep.get("tri_check", {}).get("tri_names_found"),
                           "coverage_red": [r["symbol"] for r in rep["coverage_check"]["red"]],
                           "s4_excluded": rep["coverage_check"]["s4_excluded"],
