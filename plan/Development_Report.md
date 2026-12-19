@@ -2025,7 +2025,7 @@ does not).
 | Check 3 (D46) | four independent auditors, fresh clones of `1c77e0f` | `3376 passed, 2 skipped in 647.91s`; dry run PASS schema 2.1; node 487/487; Playwright + axe PASS; #210 re-run identical; 20 new audit rows (2 high, 3 medium, 15 low), gaps G271-G283; no critical |
 
 * No code changed in Batch G (Jay: fix nothing in this chat). Fixes = Batch H.
-* Live reads in the Check 3 row with no recorded result in this batch: Jay's PF-1 press, the MB-5 PC run and the RN-5 card on real fund numbers (audit R1 moved to Mon 21 Dec, Plan re-plan check (6)). Check 5 reads all three against the live runs; no finding is assumed either way.
+* Live reads in the Check 3 row, results recorded in D145 (3): Jay's PF-1 press - not done yet (the only manual morning dispatch, 50223328690, had the planted failure skipped); the MB-5 PC run - not done (market-data-log `coverage_report.json` `pc_backfill.rows` empty); the RN-5 card - renders the real `mf_tracking.json` (14 funds, computed 19 Dec 2026) through the page code, not yet on a published list. Audit R1 moved to Mon 21 Dec (Plan re-plan check (6)). Check 5 re-reads all of them against the live runs.
 
 ### 3B.0 The news engine in one picture (plain words)
 
