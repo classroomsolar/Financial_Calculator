@@ -2006,7 +2006,25 @@ does not).
 * Numbers: post-tax CAGR 10.68% (G250 page: 11.55%), max drawdown -24.17%, Sharpe 0.350, Sortino 0.461; NIFTY 50 TRI 10.41%; FAIL [C1, C2]; trials 1,369, deflated Sharpe 0.1025, placebo percentile 22.4, bootstrap 90% -8.87% to 10.24%; switch-on test 1 NOT_MET; your execution (T+1 VWAP) 9.33% a year after tax.
 * Grade split: main (a missing sector reading counts as weak) A+ 34 / B 77 / WATCH 73 closed trades; buys with a real sector check only: A+ 34 (win 41%, PF 1.51, +2.74%), B 47 (PF 0.76, -0.77%), WATCH 26 (too few trades); 77 of 203 buys left out.
 * Independent audit (india-backtest-auditor, fresh clone, 19 Dec 2026): AUDIT_CONFIRMED - exact re-run byte-identical; CAGR, drawdown, criteria, trials, deflated Sharpe, placebo and both splits recomputed; look-ahead 0 of 203. The move from 11.55% is G174 (MB-1 #197 `a16cc37`: no buy below one share; 2 tiny buys removed, 205 -> 203; with that guard off the auditor got 11.5495% FAIL [1]); the new cost entries move it about 0.0004 points; the regime gate is unchanged. Findings: the left-out buys are mostly sectors whose index starts late (five on 15 Jun 2026; 28 Capital Goods, 16 FMCG), so the second table also differs in sector mix (caveat added to the page and the docstring); C2 is fragile (misses by 0.47 points; median placebo CAGR 13.70% above the model's). Not checked: M3, M6 (store unchanged since the 18 Dec audit).
-* Open: `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` still mention the Google News route (old records); `algo_stats.json` names the G250 report until the next weekly algo-stats run; the G266 row (#208) still needs its records.
+* Open: `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` still mention the Google News route (old records); `algo_stats.json` names the G250 report until the next weekly algo-stats run; the G266 row (#208) still needs its records (done by the Batch G records PR, 3A.41).
+
+### 3A.41 Website PR 2 - the MB-1b evidence blocks on the site (18-19 Dec 2026, #208 `949ff46`; register D145 (4))
+
+* What it is: Plan item 17 / G266 (G079, G253 page parts). Display only; no engine, contract, CSP or latest.json change. One builder on branch `web-pr2-g266`, skill india-wealth-dashboard, privacy checklist run; merged 19 Dec 2026 about 00:50 IST on green GitHub checks (PR run 50364963761, push run 50370145831). Its records were added by the Batch G records PR.
+* Where each block renders (MISSING with the engine's reason when absent, null or not ok; each wrapped in `safeHtml`): Performance `perfRolling5y` (worst rolling 5-year gap; MISSING today: 48 months of history, 5 years needed), `perfPerRegime`, `perfFamily8` (G253 page part, after the grade split), `perfVariantTable` (16 rows, `not_run` shown), `perfRiskControls` ('risk control, not an edge'), `perfFactorTris` (6 factor TRIs; source as plain text); Experts `scoreTriRelative` (3 / 6 / 12 months vs NIFTY 50 TRI; no number below `min_calls`); Planner `mfListsSnapshot` and the PROXY line with its TER source (`.proxyline`).
+* Also: 11 glossary terms via `make_glossary.py`, `rolling_return` text updated; SAMPLE: fictional `tri_relative` rows and a fictional TER for the young fund; tests `engine/tests/test_website_pr2_g266.py` (10) and the new texts in `website/tests/playwright_check.py`.
+* Check 3 (auditor W, 19 Dec 2026): every block checked against `website/data/performance_evidence.json` and the engine field names; node 487/487, Playwright 36 page views, axe 0 serious / critical. Notes: the lists snapshot shows only once MF holdings rows are loaded; the main tree after #208-#211 passes `3376 passed, 2 skipped` (Batch F recorded no fresh-clone count of its own).
+
+### 3A.42 Batch G - gate reads of Sat 19 Dec 2026 and Check 3 (records PR; register D145)
+
+| Part | What was read | Result |
+|---|---|---|
+| Gate P9 (G086) | weekly daily-runs 50439071257, 50471936795; algo-stats 50439248792, 50471966342; benchmarks-weekly 50439248826, 50471966343 | algo-stats once (second gated out); benchmarks-weekly twice (gate key unchanged when no new rows; AR-O31) - not passed in full; fix before Sat 26 Dec |
+| Gemini Saturday read (D142 (1)) | gemini-import 50457502271, reader-compare 50457547547 | PARTIAL: Mint, BS read; FE, ET failed on Google 503 (G258); 178 items on news-facts `gemini/2026-12-19/`; morning run not dispatched; day not counted |
+| Market data Fri 18 Dec | market-data 50305585000, 50338671935, 50361168257, 50386696955 | all four slots VERIFY-FAILED on one out-of-window spot check (AR-D39); no Fri 18 Dec evening run; health RED; the weekly run then used the unverified store (AR-O30) |
+| Check 3 (D46) | four independent auditors, fresh clones of `1c77e0f` | `3376 passed, 2 skipped in 647.91s`; dry run PASS schema 2.1; node 487/487; Playwright + axe PASS; #210 re-run identical; 20 new audit rows (2 high, 3 medium, 15 low), gaps G271-G283; no critical |
+
+* No code changed in Batch G (Jay: fix nothing in this chat). Fixes = Batch H.
 
 ### 3B.0 The news engine in one picture (plain words)
 
