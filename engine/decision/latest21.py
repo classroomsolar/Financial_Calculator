@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import date as _date, timedelta as _timedelta
 from pathlib import Path
 
 TAX_KEYS = {
@@ -32,6 +33,12 @@ TAX_KEYS = {
 OPTIONAL_TAX_KEYS = frozenset({"nse_tick_size", "ltcg_grandfathering_acquired_before",
                                "stt_equity_fund_redemption_rate"})   # RN-6 (G077): absent in older files
 ORDER_DAY_TAX_KEYS = frozenset({"nse_tick_size"})   # resolved on the order day (DH-2b I2); the rest on the data day
+# G263 (D139 MB-1 note): keys published with ALL their dated periods (tax_constants.dated_periods), so the browser prices
+# an old buy or sell at the periods in force on its trade date. The IPFT contribution and the exchange charge are one
+# pair: since 1 Mar 2026 the exchange entry already holds the IPFT (NSE/FA/73061), so the old IPFT is right only beside
+# the old exchange rate. The other charges are still resolved for the data day (dated periods for them = a possible
+# follow-up). A costs file without every key here -> no block (the browser keeps the behaviour before G263).
+DATED_TAX_KEYS = {"trading_costs_equity_delivery_nse": ["exchange_txn_rate", "ipft_contribution_rate"]}
 SELL_RULE_KEYS = ("hold_rank", "buy_top_n", "stop_loss_from_entry_pct", "stop_loss_from_high_pct",
                   "trim_above_weight_pct", "trim_to_weight_pct", "ltcg_delay_rank_band", "ltcg_delay_days",
                   "positions", "position_weight_pct", "sector_cap_pct", "source")
@@ -78,10 +85,41 @@ def tax_constants_for(day: str, costs: dict, order_day: str | None = None) -> di
             if ends:
                 values[key]["expired"] = kday > min(ends)
     sm = costs.get("section_map_1961_to_2025", {})
-    return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
-            "resolved_for": day, "values": values,
-            "section_map": {k: v for k, v in sm.items() if not k.startswith("_")},
-            "section_map_status": sm.get("_status")}
+    out = {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
+           "resolved_for": day, "values": values,
+           "section_map": {k: v for k, v in sm.items() if not k.startswith("_")},
+           "section_map_status": sm.get("_status")}
+    dated = dated_periods_for(costs)
+    if dated:
+        out["dated_periods"] = dated
+    return out
+
+
+def dated_periods_for(costs: dict) -> dict:
+    """G263: every dated period of the DATED_TAX_KEYS, copied from costs_tax.json (never a typed number): value,
+    effective_from, effective_to (the day before the next period's effective_from; null for the last), status, source,
+    and valid_until / review_by / verified_until when the entry has them. The browser picks the period covering a trade
+    date by the same rule as costs_tax.rate_on (the latest effective_from on or before it; a date before the first
+    period, or after the period's verified_until, is flagged approximate; past valid_until / review_by it is expired).
+    Independent of the data day. {} when any key is missing from the file."""
+    out = {}
+    for section, keys in DATED_TAX_KEYS.items():
+        for key in keys:
+            entries = sorted((costs.get(section) or {}).get(key) or [], key=lambda e: e["effective_from"])
+            if not entries:
+                return {}                    # the pair is incomplete: no block at all
+            periods = []
+            for i, e in enumerate(entries):
+                nxt = entries[i + 1]["effective_from"] if i + 1 < len(entries) else None
+                p = {"value": e["value"], "effective_from": e["effective_from"],
+                     "effective_to": (_date.fromisoformat(nxt) - _timedelta(days=1)).isoformat() if nxt else None,
+                     "status": e.get("status"), "source": e.get("source")}
+                for end_key in ("valid_until", "review_by", "verified_until"):
+                    if e.get(end_key):
+                        p[end_key] = e[end_key]
+                periods.append(p)
+            out[key] = periods
+    return out
 
 
 def sell_rules(model: dict) -> dict:

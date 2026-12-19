@@ -60,6 +60,8 @@ TAX_KEYS = {
         "loss_carry_forward_years", "ltcg_grandfathering_acquired_before"],
     "other_instruments": ["ppf_rate", "fd_tds_threshold_inr", "stt_equity_fund_redemption_rate"],
 }
+# G263: keys published with all their dated periods (= engine/decision/latest21.py DATED_TAX_KEYS, checked by a test)
+DATED_TAX_KEYS = {"trading_costs_equity_delivery_nse": ["exchange_txn_rate", "ipft_contribution_rate"]}
 
 
 def tax_constants_for(day: str, costs: dict | None = None, order_day: str | None = None) -> dict:
@@ -91,10 +93,30 @@ def tax_constants_for(day: str, costs: dict | None = None, order_day: str | None
             if ends:
                 values[key]["expired"] = kday > min(ends)
     sm = costs.get("section_map_1961_to_2025", {})
-    return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
-            "resolved_for": day, "values": values,
-            "section_map": {k: v for k, v in sm.items() if not k.startswith("_")},
-            "section_map_status": sm.get("_status")}
+    out = {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
+           "resolved_for": day, "values": values,
+           "section_map": {k: v for k, v in sm.items() if not k.startswith("_")},
+           "section_map_status": sm.get("_status")}
+    # G263: same rule as engine/decision/latest21.py dated_periods_for - every dated period copied from the file,
+    # effective_to = the day before the next period (null for the last); no block when the file lacks any of the keys
+    dated = {}
+    for section, keys in DATED_TAX_KEYS.items():
+        for key in keys:
+            entries = sorted((costs.get(section) or {}).get(key) or [], key=lambda e: e["effective_from"])
+            periods = []
+            for i, e in enumerate(entries):
+                nxt = entries[i + 1]["effective_from"] if i + 1 < len(entries) else None
+                p = {"value": e["value"], "effective_from": e["effective_from"],
+                     "effective_to": (dt.date.fromisoformat(nxt) - dt.timedelta(days=1)).isoformat() if nxt else None,
+                     "status": e.get("status"), "source": e.get("source")}
+                for end_key in ("valid_until", "review_by", "verified_until"):
+                    if e.get(end_key):
+                        p[end_key] = e[end_key]
+                periods.append(p)
+            dated[key] = periods
+    if dated and all(dated.values()):
+        out["dated_periods"] = dated
+    return out
 
 
 def weekdays_back(end: str, n: int) -> list[str]:

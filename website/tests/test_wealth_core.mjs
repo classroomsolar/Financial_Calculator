@@ -1275,8 +1275,8 @@ test('DH-4: orderTicket halves a B quantity only with the switch ON; OFF shows t
 
 // SW-3 tail (17 Dec 2026). G035: the "Review this profit" prompt = the engine's WATCH D22e test (engine/decision/rules.py
 // profit_review); expected values in the vectors were produced by the engine function and are re-checked in Python
-// (engine/tests/test_website_v4.py). PR4: the engine prices the buy charges at the buy date's rates, the browser at
-// today's -> paise apart, so its buy_cost / net get a 0.25 tolerance.
+// (engine/tests/test_website_v4.py). PR4: its expected buy_cost / net are the engine's numbers before MB-1's IPFT; the
+// browser (since G263: exchange charge and IPFT at the buy date's periods) is 0.12 apart, so they get a 0.25 tolerance.
 for (const v of V.profit_review) {
   test(`${v.id}: profit review - ${v.note}`, () => {
     const r = W.profitReview(v.holding, v.close, v.today, V.constants[v.constants_date], v.goal_daily_pct);
@@ -1477,4 +1477,68 @@ test('PF-2 (G080): an empty or header-less file is refused with a reason; the ma
   assert.deepEqual(r.rows, []); assert.equal(r.unmapped[0].reason, 'NO_ID');
   // the holdings.csv text quotes a name with a comma or a quote, so it reads back the same
   assert.equal(W.csvCell('A, "B"'), '"A, ""B"""'); assert.equal(W.csvCell('plain'), 'plain');
+});
+// G277 (AR-W23; PR #218 vectors, run here since G263): the BUY ticket fit counts the buy charges against free cash.
+for (const v of V.tickets_budget_charges) {
+  test(`G277 ${v.id}: ${v.note}`, () => {
+    const i = v.input, tc = i.tc_on ? V.constants[i.tc_on] : undefined, e = v.expect;
+    const r = W.buyTicketsBudget(i.rows, i.capital, i.free_cash, undefined, tc);
+    for (const k of Object.keys(e)) {
+      if (k === 'rows') for (const j of Object.keys(e.rows)) pick(r.rows[Number(j)], e.rows[j], `${v.id} row ${j}`);
+      else if (k === 'text_includes') assert.ok(r.text.includes(e.text_includes), `${v.id} text: ${r.text}`);
+      else assert.deepEqual(r[k], e[k], `${v.id} ${k}`);
+    }
+    assert.equal(r.rows.length, i.rows.length);
+    if (r.ok && e.total_with_charges_inr) assert.ok(r.total_with_charges_inr <= i.free_cash.value + 1e-6, 'charges included, never above the free cash');
+  });
+}
+// G263 (D139 MB-1 note): the dated exchange-charge and IPFT periods (tax_constants.dated_periods, a copy of
+// costs_tax.json) reach the cost: both at the period covering the trade date (with their GST) - a pair, because since
+// 1 Mar 2026 the exchange charge already holds the IPFT; every other charge stays at the tax_constants day's rates.
+// Expected values from engine/costs_tax.trade_cost, re-checked in engine/tests/test_g263_ipft_dated.py.
+for (const v of V.trade_cost_ipft_dated) {
+  test(`G263 ${v.id}: ${v.note}`, () => {
+    let tc = V.constants[v.tc_on];
+    if (v.dated === false) { tc = JSON.parse(JSON.stringify(tc)); delete tc.dated_periods; }
+    const r = W.tradeCost(v.side, v.value, tc, { includeSlippage: false, on: v.on }), e = v.expect;
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.ok(close(r.parts_inr.ipft, e.ipft_inr, 1e-4), `ipft ${r.parts_inr.ipft} vs ${e.ipft_inr}`);
+    assert.ok(close(r.parts_inr.exchange_txn, e.exchange_inr, 1e-4), `exchange ${r.parts_inr.exchange_txn} vs ${e.exchange_inr}`);
+    assert.ok(close(r.total_inr, e.total_inr, 5e-4), `total ${r.total_inr} vs ${e.total_inr}`);
+    assert.equal(r.dated_rates.state, e.state);
+    assert.deepEqual(r.flags.filter((f) => /^(APPROXIMATE_RATE|DATED_)/.test(f)).sort(), (e.flags_include || []).slice().sort());
+    if (v.dated === false) assert.match(r.dated_rates.text, /not used/);
+    else {
+      assert.equal(r.dated_rates.on, v.on);
+      for (const k of ['exchange_txn_rate', 'ipft_contribution_rate']) { const p = r.dated_rates.periods[k]; assert.ok(p.source); assert.ok(p.effective_from <= v.on || p.approximate); }
+    }
+  });
+}
+test('G263: without a trade date every charge is at tax_constants.resolved_for - totals and flags as before', () => {
+  const tc = V.constants['2026-12-04'];
+  const a = W.tradeCost('buy', 100000, tc, { includeSlippage: false });
+  assert.equal(a.parts_inr.ipft, 0); assert.equal(a.dated_rates.state, 'TODAY'); assert.deepEqual(a.flags, []);
+  const old = JSON.parse(JSON.stringify(tc)); delete old.dated_periods;
+  const b = W.tradeCost('buy', 100000, old, { includeSlippage: false });
+  assert.equal(b.total_inr, a.total_inr); assert.deepEqual(b.flags, []);   // no trade date, no block: today's behaviour, silent
+});
+test('G263: a block with only one of the pair is not used (never IPFT on top of today\'s exchange rate)', () => {
+  const tc = JSON.parse(JSON.stringify(V.constants['2026-12-04'])); delete tc.dated_periods.exchange_txn_rate;
+  const r = W.tradeCost('buy', 100000, tc, { includeSlippage: false, on: '2025-06-02' });
+  assert.equal(r.parts_inr.ipft, 0); assert.equal(r.dated_rates.state, 'PERIODS_NOT_LOADED'); assert.ok(r.flags.includes('DATED_PERIODS_NOT_LOADED'));
+});
+test('G263: an expired period on the trade date blocks the cost (fail closed, as an expired tax_constants value)', () => {
+  const r = W.tradeCost('buy', 100000, V.constants['2026-12-04'], { includeSlippage: false, on: '2099-01-01' });
+  assert.equal(r.ok, false); assert.equal(r.reason, 'CONSTANTS_NOT_AVAILABLE');
+  assert.ok(r.missing.includes('exchange_txn_rate') && r.missing.includes('ipft_contribution_rate'));
+});
+test('G263: the profit review prices the buy at its buy date\'s periods, the sell at today\'s', () => {
+  const tc = V.constants['2026-12-04'], h = { id: 'SYN_I', type: 'STOCK', quantity: 100, avg_cost: 1000, buy_date: '2023-04-10' };
+  const r = W.profitReview(h, 1500, '2026-12-04', tc, 0.033);
+  const buy = W.tradeCost('buy', 100000, tc, { on: '2023-04-10' }), sell = W.tradeCost('sell', 150000, tc, { on: '2026-12-04' });
+  assert.equal(r.ok, true, r.reason); assert.ok(buy.parts_inr.ipft > 0);
+  assert.equal(r.buy_cost, Math.round(buy.total_inr * 100) / 100); assert.equal(r.sell_cost, Math.round(sell.total_inr * 100) / 100);
+  const old = JSON.parse(JSON.stringify(tc)); delete old.dated_periods;
+  const r2 = W.profitReview(h, 1500, '2026-12-04', old, 0.033);
+  assert.ok(r2.buy_cost < r.buy_cost); assert.ok(r2.notes.some((n) => /dated exchange-charge and IPFT periods/.test(n)), 'the fallback is said');
 });
