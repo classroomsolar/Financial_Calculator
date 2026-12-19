@@ -289,6 +289,34 @@ jobs:
             git -C ".data/$b" config user.name "daily-run-bot"
             git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
           done
+      # G272 (AR-O30, Check 3, D145): morning and weekly runs use only a VERIFIED store. 'Verified' is read from the
+      # market-data commit subjects as the evening gate does (engine/ops/store_verify.py: 'market data VERIFIED-OK run
+      # N', past-members commits carrying the parent's tag). Not verified -> market-data-prev (always the last verified
+      # store, market_data.yml) replaces .data/market-data, with a warning naming both heads; prev missing or not
+      # verified -> the head is kept and the engine says no new buys (STORE_NOT_VERIFIED). The engine reads
+      # .data/store_check.json (--store-check) and puts a STORE_FALLBACK_PREV / STORE_NOT_VERIFIED note in the list.
+      # The evening run is not changed: it starts only after a successful (verified) market-data run.
+      - name: Use only a verified market-data store (G272; morning, weekly)
+        id: storecheck
+        if: env.MODE == 'morning' || env.MODE == 'weekly'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -f .data/store_check.json /tmp/store_check.txt; rm -rf /tmp/md_prev
+          python engine/ops/store_verify.py decide --head .data/market-data --out .data/store_check.json > /tmp/store_check.txt
+          if grep -qx 'verified=false' /tmp/store_check.txt; then
+            if git ls-remote --exit-code --heads "$URL" market-data-prev >/dev/null 2>&1 \
+               && git clone -q --depth 1 --branch market-data-prev "$URL" /tmp/md_prev; then
+              python engine/ops/store_verify.py decide --head .data/market-data --prev /tmp/md_prev --out .data/store_check.json > /tmp/store_check.txt
+            fi
+            if grep -qx 'use=prev' /tmp/store_check.txt; then
+              rm -rf .data/market-data && mv /tmp/md_prev .data/market-data
+            fi
+            echo "::warning::$(sed -n 's/^message=//p' /tmp/store_check.txt)"
+          fi
+          cat /tmp/store_check.txt
+          { echo "### market-data store check (G272)"; echo '```'; cat /tmp/store_check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # NF-3 (G018, register D103): the NSE equity symbol master from market-data into the resolver's path (never
       # committed; .gitignore). Morning runs refresh it for this run only when the stored list is missing or more than
       # 30 hours old (cm-market proven from GitHub in market hours). Failure = routes stay off, never a red run.
@@ -314,7 +342,9 @@ jobs:
       - name: Build latest.json (real sources, schema 2.1)
         id: build
         run: |
-          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
+          # G272: the store check of the step above (morning, weekly; absent in the evening)
+          SC=""; [ -s .data/store_check.json ] && SC="--store-check .data/store_check.json"
+          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json $SC > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
         id: validate

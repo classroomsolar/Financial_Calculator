@@ -324,6 +324,7 @@ def validate_2_1(doc) -> list[str]:
     errors += check_mf_review(doc)
     errors += _check_surveillance_series(doc)
     errors += _check_market_context(doc)
+    errors += check_store_verify(doc)
     codes =[p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -1881,6 +1882,22 @@ def _check_live_guard(t, buy, watch) -> list[str]:
 
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _GROUPED_SHA = re.compile(r"(?:[0-9a-f]{4}-){15}[0-9a-f]{4}")
+
+
+def check_store_verify(doc) -> list[str]:
+    """G272 (AR-O30): a STORE_NOT_VERIFIED amber note and the no-new-buys reason STORE_NOT_VERIFIED come together (the
+    site shows the note's plain reason beside the blocked buys); STORE_FALLBACK_PREV never blocks buys by itself."""
+    fr = doc.get("freshness") or {}
+    codes = {n.get("code") for n in fr.get("notes") or [] if isinstance(n, dict)}
+    reasons = fr.get("no_new_buys_reasons") or []
+    errors = []
+    if "STORE_NOT_VERIFIED" in codes and not (fr.get("no_new_buys") is True and "STORE_NOT_VERIFIED" in reasons):
+        errors.append("FAIL freshness.notes STORE_NOT_VERIFIED without no_new_buys reason STORE_NOT_VERIFIED (G272: "
+                      "no verified market-data store - no new buys)")
+    if "STORE_NOT_VERIFIED" in reasons and "STORE_NOT_VERIFIED" not in codes:
+        errors.append("FAIL no_new_buys reason STORE_NOT_VERIFIED without its freshness.notes line (G272: the site "
+                      "would not show why)")
+    return errors
 
 
 def _check_batch3(doc) -> list[str]:
