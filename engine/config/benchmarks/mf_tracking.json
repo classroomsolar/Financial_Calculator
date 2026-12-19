@@ -1,6 +1,6 @@
 {
  "schema": "mf-tracking-1",
- "computed_at_ist": "2026-12-19T15:12:28+05:30",
+ "computed_at_ist": "2026-12-19T16:31:25+05:30",
  "source": "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)",
  "rule": "fund NAV return - index TRI return, same two dates, about one year apart (percentage points)",
  "funds": {
