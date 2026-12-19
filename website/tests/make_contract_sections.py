@@ -584,6 +584,7 @@ def apply(contract: dict) -> dict:
     for o in (props["red_flags"]["items"]["properties"]["evidence"]["items"], props["newspaper_views"]["items"]):
         o["properties"]["page_label"]["pattern"] = PAGE_LABEL_PATTERN
     props["newspaper_views"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
+    props["red_flags"]["items"]["properties"]["evidence"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

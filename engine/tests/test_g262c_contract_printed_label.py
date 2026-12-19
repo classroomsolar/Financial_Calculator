@@ -71,7 +71,7 @@ def test_all_contract_page_label_patterns_accept_the_printed_label_and_agree_wit
 
 # red_flags[] evidence allows printed_page (no additionalProperties: false; the whole-file tests below prove it) but
 # does not list it yet: its property set is pinned by test_website_v4.py::test_contract_c1_c2_c3_alignment.
-NOT_DESCRIBED_YET = {"properties/red_flags/items/properties/evidence/items"}
+NOT_DESCRIBED_YET: set = set()          # lead fix: red_flags[] evidence now describes printed_page too
 
 
 def test_every_contract_object_with_a_page_label_describes_an_optional_printed_page():

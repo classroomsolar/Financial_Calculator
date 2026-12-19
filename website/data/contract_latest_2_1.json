@@ -1476,6 +1476,14 @@
          ],
          "pattern": "^(?:(?:p|sec)\\.\\d{1,4}|p\\.\\d{1,4} \\(printed\\))$",
          "description": "As newspaper_views[].page_label; source_ref already carries it."
+        },
+        "printed_page": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 1,
+         "description": "Optional (G262): the paper's own printed page number (a whole number, 1 or more) when the reader saw it on a PDF page; page_label then reads 'p.<printed_page> (printed)'. page stays the PDF page (the key for sorting and matching). Absent = not known."
         }
        },
        "required": [
