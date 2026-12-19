@@ -4345,7 +4345,72 @@
    "192": "392",
    "194A": "393"
   },
-  "section_map_status": "SECONDARY - confirm against the official concordance before quoting in a tax filing"
+  "section_map_status": "SECONDARY - confirm against the official concordance before quoting in a tax filing",
+  "dated_periods": {
+   "exchange_txn_rate": [
+    {
+     "value": 3.45e-05,
+     "effective_from": "2021-01-01",
+     "effective_to": "2023-03-31",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf"
+    },
+    {
+     "value": 3.25e-05,
+     "effective_from": "2023-04-01",
+     "effective_to": "2024-03-31",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+     "verified_until": "2024-03-31"
+    },
+    {
+     "value": 3.22e-05,
+     "effective_from": "2024-04-01",
+     "effective_to": "2024-09-30",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA61137.pdf"
+    },
+    {
+     "value": 2.97e-05,
+     "effective_from": "2024-10-01",
+     "effective_to": "2026-02-28",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf"
+    },
+    {
+     "value": 3.07e-05,
+     "effective_from": "2026-03-01",
+     "effective_to": null,
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+     "review_by": "2027-12-06"
+    }
+   ],
+   "ipft_contribution_rate": [
+    {
+     "value": 1e-09,
+     "effective_from": "2021-01-01",
+     "effective_to": "2023-03-31",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf"
+    },
+    {
+     "value": 1e-06,
+     "effective_from": "2023-04-01",
+     "effective_to": "2026-02-28",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf"
+    },
+    {
+     "value": 0.0,
+     "effective_from": "2026-03-01",
+     "effective_to": null,
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+     "review_by": "2027-12-06"
+    }
+   ]
+  }
  },
  "watchlist": [
   {

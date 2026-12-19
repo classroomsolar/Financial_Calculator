@@ -119,7 +119,46 @@
       days_to_long_term: lt ? 0 : daysBetween(today, firstLt), days_held: daysBetween(buyDate, today) };
   }
 
-  /* ---------- NSE equity-delivery trade cost (mirror of costs_tax.trade_cost) ---------- */
+  /* ---------- G263: the exchange charge and NSE's IPFT contribution by trade date (tax_constants.dated_periods) ----------
+   * latest.json tax_constants.dated_periods.<key> = every dated period of costs_tax.json (value, effective_from,
+   * effective_to, status, source; valid_until / review_by / verified_until when the entry has them), written by
+   * engine/decision/latest21.py for DATED_KEYS. The period in force on `day` is picked as costs_tax.rate_on does: the
+   * latest effective_from on or before it; a day before the first period takes the first, approximate; past the
+   * period's verified_until, approximate; past its valid_until / review_by, EXPIRED (blocked, as tcv blocks an expired
+   * value). The two keys are one pair - since 1 Mar 2026 the exchange charge already holds the IPFT, so an old IPFT is
+   * right only beside the old exchange rate: both are used, or neither (the behaviour before G263, said so). */
+  var DATED_KEYS = ['exchange_txn_rate', 'ipft_contribution_rate'];
+  function datedPeriodOn(list, day) {
+    var ps = (list || []).filter(function (p) { return p && isDate(p.effective_from); }).sort(function (a, b) {
+      return a.effective_from < b.effective_from ? -1 : a.effective_from > b.effective_from ? 1 : 0; });
+    if (!ps.length) return null;
+    var chosen = null, approximate = false;
+    ps.forEach(function (p) { if (p.effective_from <= day) chosen = p; });
+    if (!chosen) { chosen = ps[0]; approximate = true; }
+    else if (isDate(chosen.verified_until) && day > chosen.verified_until) approximate = true;
+    var rate = num(chosen.value);
+    if (rate === null || rate < 0) return null;
+    var ends = [chosen.valid_until, chosen.review_by].filter(isDate).sort();
+    return { rate: rate, effective_from: chosen.effective_from, effective_to: chosen.effective_to || null, status: chosen.status || null,
+      source: chosen.source || null, approximate: approximate, expired_since: ends.length && day > ends[0] ? ends[0] : null };
+  }
+  function datedRatesOn(tc, day) {
+    var dp = tc && tc.dated_periods, periods = {};
+    if (!dp || DATED_KEYS.some(function (k) { return !Array.isArray(dp[k]) || !dp[k].length; })) return { state: 'PERIODS_NOT_LOADED', on: day || null };
+    if (!isDate(day)) return { state: 'DATE_MISSING', on: null };
+    for (var i = 0; i < DATED_KEYS.length; i++) {
+      var p = datedPeriodOn(dp[DATED_KEYS[i]], day);
+      if (!p) return { state: 'PERIOD_INVALID', on: day };
+      periods[DATED_KEYS[i]] = p;
+    }
+    return { state: 'DATED', on: day, periods: periods };
+  }
+
+  /* ---------- NSE equity-delivery trade cost (mirror of costs_tax.trade_cost) ----------
+   * opts.on = the trade date (G263): the exchange charge and the IPFT contribution are taken from the dated periods
+   * covering it (a lot's buy date for its buy charges, the sell date for a sell); every other charge stays at the
+   * tax_constants day's rates (dated periods for them = a possible follow-up). Without opts.on: as before, every charge
+   * at tax_constants.resolved_for (where the IPFT period adds 0 since 1 Mar 2026). */
   function tradeCost(side, value, tc, opts) {
     opts = opts || {};
     var v = num(value);
@@ -132,20 +171,45 @@
     var include = opts.includeSlippage !== false, bucket = opts.bucket || 'top_100';
     var slipTable = tcv(tc, 'slippage_rate_assumption');
     if (include && (!slipTable || num(slipTable[bucket]) === null)) missing.push('slippage_rate_assumption.' + bucket);
+    // G263: with a trade date, the exchange charge and the IPFT of that date's periods (the IPFT with its GST, inside the
+    // transaction charges as in costs_tax.trade_cost); no usable block -> today's rates, no IPFT, flagged and said
+    var given = opts.on !== undefined && opts.on !== null, flags = [], ipftRate = 0, dr;
+    if (given) {
+      dr = datedRatesOn(tc, opts.on);
+      if (dr.state === 'DATED') DATED_KEYS.forEach(function (k) { if (dr.periods[k].expired_since) missing.push(k); });
+    } else {
+      // no trade date: the list day's rates; its IPFT period (0 since 1 Mar 2026, inside the exchange charge) is
+      // still added, so a future separate IPFT entry in costs_tax.json reaches today's tickets too
+      dr = { state: 'TODAY', on: tc && isDate(tc.resolved_for) ? tc.resolved_for : null };
+      var td = dr.on ? datedRatesOn(tc, dr.on) : null;
+      if (td && td.state === 'DATED' && !td.periods.ipft_contribution_rate.expired_since) ipftRate = td.periods.ipft_contribution_rate.rate;
+    }
     if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
+    if (dr.state === 'DATED') {
+      r.exchange_txn_rate = dr.periods.exchange_txn_rate.rate; ipftRate = dr.periods.ipft_contribution_rate.rate;
+      DATED_KEYS.forEach(function (k) { if (dr.periods[k].approximate) flags.push('APPROXIMATE_RATE:' + k); });
+      dr.text = 'Exchange charge ' + r.exchange_txn_rate + ' and IPFT contribution ' + ipftRate + ' of the traded value in force on ' + opts.on +
+        ' (periods from ' + dr.periods.exchange_txn_rate.effective_from + ' and ' + dr.periods.ipft_contribution_rate.effective_from + ', costs_tax.json)' +
+        (flags.length ? '; approximate - ' + flags.join(', ') : '') + '.';
+    } else if (given) {
+      flags.push(dr.state === 'PERIODS_NOT_LOADED' ? 'DATED_PERIODS_NOT_LOADED' : 'DATED_' + dr.state);
+      dr.text = 'Charges for a trade on ' + (dr.on || 'an unknown date') + ' at the list day\'s rates: the dated exchange-charge and IPFT periods are not used (' +
+        (dr.state === 'PERIODS_NOT_LOADED' ? 'this list has no tax_constants.dated_periods' : dr.state === 'DATE_MISSING' ? 'the trade date is not known' : 'the dated periods in this list are not readable') +
+        '), so an older trade\'s exchange charge and IPFT contribution may be a little off.';
+    }
     var brokerage = v * r.brokerage_rate, stt = v * (side === 'buy' ? r.stt_buy_rate : r.stt_sell_rate);
-    var exch = v * r.exchange_txn_rate, sebi = v * r.sebi_fee_rate;
+    var exch = v * r.exchange_txn_rate, ipft = v * ipftRate, sebi = v * r.sebi_fee_rate;
     var stamp = side === 'buy' ? v * r.stamp_duty_buy_rate : 0;
-    var gst = r.gst_rate * (brokerage + exch + sebi);
+    var gst = r.gst_rate * (brokerage + exch + ipft + sebi);
     var dp = side === 'sell' ? r.dp_charge_per_scrip_sell_inr : 0;
     var slip = include ? v * num(slipTable[bucket]) * (num(opts.slippageMultiplier) || 1) : 0;
-    var parts = { brokerage: brokerage, stt: stt, exchange_txn: exch, sebi_fee: sebi, stamp_duty: stamp, gst: gst, dp_charge: dp, slippage: slip };
+    var parts = { brokerage: brokerage, stt: stt, exchange_txn: exch, ipft: ipft, sebi_fee: sebi, stamp_duty: stamp, gst: gst, dp_charge: dp, slippage: slip };
     var total = 0; Object.keys(parts).forEach(function (k) { total += parts[k]; parts[k] = round4(parts[k]); });
     // tax_deductible_inr = the cost without STT: STT is not deductible in computing capital gains (Income-tax Act
     // 1961, s.48 proviso; new-Act section: to verify). It stays in the cash cost total_inr (batch 6A.1).
     return { ok: true, side: side, value_inr: v, parts_inr: parts, total_inr: round4(total),
       total_pct: Math.round(100 * total / v * 1e6) / 1e6, stt_inr: round4(stt), tax_deductible_inr: round4(total - stt),
-      flags: include ? ['SLIPPAGE_IS_ASSUMPTION'] : [] };
+      dated_rates: dr, flags: include ? flags.concat(['SLIPPAGE_IS_ASSUMPTION']) : flags };
   }
 
   // Capital gain for the tax computation (mirror of costs_tax.taxable_gain; vectors taxable_gain): sale value
@@ -973,7 +1037,7 @@
     var tax = taxFromConstants(tc);
     if (!tax || tax.stcgRatePct === null || tax.ltcgRatePct === null || tax.cessPct === null || tax.longTermMonths === null) return { ok: false, reason: 'TAX_CONSTANTS_NOT_AVAILABLE' };
     var tt = taxTerm(holding.buy_date, today, tax.longTermMonths);
-    var sell = holding.type === 'STOCK' ? tradeCost('sell', value, tc, { bucket: opts.bucket || 'top_100' }) : { ok: true, total_inr: 0, note: 'MF: exit load not modelled' };
+    var sell = holding.type === 'STOCK' ? tradeCost('sell', value, tc, { bucket: opts.bucket || 'top_100', on: today }) : { ok: true, total_inr: 0, note: 'MF: exit load not modelled' };   // G263: periods of the sell date
     if (!sell.ok) return { ok: false, reason: 'COSTS_NOT_AVAILABLE' };
     var exempt = tt.term === 'LONG_TERM' ? Math.max(0, num(opts.ltcgExemptionRemaining) || 0) : 0;
     var rate = tt.term === 'LONG_TERM' ? tax.ltcgRatePct : tax.stcgRatePct;
@@ -1017,8 +1081,11 @@
     if (!tax || tax.stcgRatePct === null || tax.ltcgRatePct === null || tax.cessPct === null || tax.longTermMonths === null) return { ok: false, reason: 'TAX_CONSTANTS_NOT_AVAILABLE' };
     var cost = q * ac, value = q * c, gain = value - cost;
     var bk = { bucket: opts.bucket || 'top_100' };
-    var buy = tradeCost('buy', cost, tc, bk), sell = tradeCost('sell', value, tc, bk);
+    // G263: the buy charges carry the exchange / IPFT periods of the buy date, the sell charges those of today
+    var buy = tradeCost('buy', cost, tc, { bucket: bk.bucket, on: holding.buy_date }), sell = tradeCost('sell', value, tc, { bucket: bk.bucket, on: today });
     if (!buy.ok || !sell.ok) return { ok: false, reason: 'COSTS_NOT_AVAILABLE' };
+    var notes = [buy, sell].filter(function (x) { return x.dated_rates && x.dated_rates.state !== 'DATED' && x.dated_rates.text; }).map(function (x) { return x.dated_rates.text; })
+      .filter(function (t, i, a) { return a.indexOf(t) === i; });
     var tt = taxTerm(holding.buy_date, today, tax.longTermMonths);
     var lt = tt.term === 'LONG_TERM', rate = lt ? tax.ltcgRatePct : tax.stcgRatePct;
     var taxAmt = Math.max(0, gain) * rate / 100 * (1 + tax.cessPct / 100);
@@ -1027,10 +1094,10 @@
     var meets = net > 0 && netPct >= goalPct;
     return { ok: true, days: days, term: lt ? 'LTCG' : 'STCG', cost: round2(cost), value: round2(value), gain: round2(gain),
       buy_cost: round2(buy.total_inr), sell_cost: round2(sell.total_inr), tax: round2(taxAmt), net: round2(net),
-      net_pct: round2(netPct), goal_daily_pct: goal, goal_pct: round4(goalPct), meets: meets, order: null,
+      net_pct: round2(netPct), goal_daily_pct: goal, goal_pct: round4(goalPct), meets: meets, order: null, notes: notes,
       text: meets ? 'Review this profit: net gain after buy and sell charges and ' + (lt ? 'LTCG' : 'STCG') + ' ' + round2(net) +
         ' (' + round2(netPct) + '%) is at or above your ' + goal + '%/day goal since ' + holding.buy_date + ' (' + round4(goalPct) +
-        '% over ' + days + ' days). A review prompt only - no order, no forced sale (D22e, D23).' : null };
+        '% over ' + days + ' days). A review prompt only - no order, no forced sale (D22e, D23).' + (notes.length ? ' ' + notes.join(' ') : '') : null };
   }
 
   /* ---------- portfolio totals and the weight base (D22d; audit 9 Dec 2026, WEB-08) ----------
