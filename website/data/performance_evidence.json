@@ -174,7 +174,7 @@
    "provisional_tier": false
   }
  },
- "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (19 Dec 2026, independent india-backtest-auditor pass in a fresh clone: exact re-run byte-identical; metrics, criteria, trials and both grade splits recomputed). The numbers moved from the 18 Dec page (11.55% FAIL [C1]) mainly through G174 (no buy below one share: 205 -> 203 buys), a decided change; C2 is fragile - it misses by about 0.5 points. Grade split caveat (audit): 77 of 203 buys have no sector reading because each sector index starts in the store on its own date (five only on 15 Jun 2026); in the main split they count as weak. The second table leaves them out, so it also has a different sector mix - information only, the halving stays OFF",
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (19 Dec 2026, independent india-backtest-auditor pass in a fresh clone: exact re-run byte-identical; metrics, criteria, trials and both grade splits recomputed). The numbers moved from the 18 Dec page (11.55% FAIL [C1]) mainly through G174 (no buy below one share: 205 to 203 buys), a decided change; C2 is fragile - it misses by about 0.5 points. Grade split caveat (audit): 77 of 203 buys have no sector reading because each sector index starts in the store on its own date (five only on 15 Jun 2026); in the main split they count as weak. The second table leaves them out, so it also has a different sector mix - information only, the halving stays OFF",
  "flags_dividends": [
   "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
  ],
