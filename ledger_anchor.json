@@ -2,10 +2,10 @@
  "schema": 1,
  "events": 40,
  "head_sha": "6339507bf077605aaf211f01faca47a630bc728088cf5437da02e1f76991a9ca",
- "written_ist": "2026-12-18T09:47:44+05:30",
- "written_by": "morning",
- "data_asof": "2026-12-17",
- "nav_inr": 982431.45,
+ "written_ist": "2026-12-19T09:13:18+05:30",
+ "written_by": "weekly",
+ "data_asof": "2026-12-18",
+ "nav_inr": 996072.27,
  "runs": [
   {
    "data_asof": "2026-12-09",
@@ -137,6 +137,13 @@
    "data_asof": "2026-12-17",
    "mode": "morning",
    "recorded_ist": "2026-12-18T09:47:44+05:30",
+   "orders": 0,
+   "fills": 0
+  },
+  {
+   "data_asof": "2026-12-18",
+   "mode": "weekly",
+   "recorded_ist": "2026-12-19T09:13:18+05:30",
    "orders": 0,
    "fills": 0
   }

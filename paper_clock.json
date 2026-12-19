@@ -11,11 +11,11 @@
    "registered_on": "2026-12-16",
    "status": "REGISTERED",
    "mark_status": "RUNNING",
-   "return_since_start_pct": 0.0168,
+   "return_since_start_pct": 0.0337,
    "start_session": "2026-12-16",
-   "last_session": "2026-12-17",
-   "sessions": 2,
-   "model_replay_return_pct": 0.0168,
+   "last_session": "2026-12-18",
+   "sessions": 3,
+   "model_replay_return_pct": 0.0337,
    "excess_pct_points": 0.0,
    "reason": null,
    "research_only": true,
@@ -32,11 +32,11 @@
    "registered_on": "2026-12-16",
    "status": "REGISTERED",
    "mark_status": "RUNNING",
-   "return_since_start_pct": 0.0168,
+   "return_since_start_pct": 0.0337,
    "start_session": "2026-12-16",
-   "last_session": "2026-12-17",
-   "sessions": 2,
-   "model_replay_return_pct": 0.0168,
+   "last_session": "2026-12-18",
+   "sessions": 3,
+   "model_replay_return_pct": 0.0337,
    "excess_pct_points": 0.0,
    "reason": null,
    "research_only": true,
@@ -53,11 +53,11 @@
    "registered_on": "2026-12-16",
    "status": "REGISTERED",
    "mark_status": "RUNNING",
-   "return_since_start_pct": 0.0168,
+   "return_since_start_pct": 0.0337,
    "start_session": "2026-12-16",
-   "last_session": "2026-12-17",
-   "sessions": 2,
-   "model_replay_return_pct": 0.0168,
+   "last_session": "2026-12-18",
+   "sessions": 3,
+   "model_replay_return_pct": 0.0337,
    "excess_pct_points": 0.0,
    "reason": null,
    "research_only": true,
@@ -74,11 +74,11 @@
    "registered_on": "2026-12-16",
    "status": "REGISTERED",
    "mark_status": "RUNNING",
-   "return_since_start_pct": 0.0168,
+   "return_since_start_pct": 0.0337,
    "start_session": "2026-12-16",
-   "last_session": "2026-12-17",
-   "sessions": 2,
-   "model_replay_return_pct": 0.0168,
+   "last_session": "2026-12-18",
+   "sessions": 3,
+   "model_replay_return_pct": 0.0337,
    "excess_pct_points": 0.0,
    "reason": null,
    "research_only": true,
@@ -95,11 +95,11 @@
    "registered_on": "2026-12-16",
    "status": "REGISTERED",
    "mark_status": "RUNNING",
-   "return_since_start_pct": 0.0168,
+   "return_since_start_pct": 0.0337,
    "start_session": "2026-12-16",
-   "last_session": "2026-12-17",
-   "sessions": 2,
-   "model_replay_return_pct": 0.0168,
+   "last_session": "2026-12-18",
+   "sessions": 3,
+   "model_replay_return_pct": 0.0337,
    "excess_pct_points": 0.0,
    "reason": null,
    "research_only": true,
@@ -114,17 +114,17 @@
   "NIFTY 50 TRI": {
    "label": "NIFTY 50 TRI",
    "manifest_index_name": "NIFTY 50",
-   "source": "nifty50_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+   "source": "nifty50_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-18"
   },
   "NIFTY200 MOMENTUM 30 TRI": {
    "label": "NIFTY200 Momentum 30 TRI",
    "manifest_index_name": "NIFTY200 MOMENTUM 30",
-   "source": "nifty200_momentum30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+   "source": "nifty200_momentum30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-18"
   },
   "NIFTY200 QUALITY 30 TRI": {
    "label": "NIFTY200 Quality 30 TRI",
    "manifest_index_name": "NIFTY200 QUALITY 30",
-   "source": "nifty200_quality30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+   "source": "nifty200_quality30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-18"
   }
  },
  "sessions": [
@@ -132,36 +132,45 @@
    "date": "2026-12-14",
    "model_nav_inr": 996580.29,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 39435.06,
+    "NIFTY200 MOMENTUM 30 TRI": 38303.97,
+    "NIFTY200 QUALITY 30 TRI": 29478.2
    }
   },
   {
    "date": "2026-12-15",
    "model_nav_inr": 991623.07,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 39388.12,
+    "NIFTY200 MOMENTUM 30 TRI": 38361.79,
+    "NIFTY200 QUALITY 30 TRI": 29532.75
    }
   },
   {
    "date": "2026-12-16",
    "model_nav_inr": 980315.42,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 39032.39,
+    "NIFTY200 MOMENTUM 30 TRI": 38094.62,
+    "NIFTY200 QUALITY 30 TRI": 29190.54
    }
   },
   {
    "date": "2026-12-17",
    "model_nav_inr": 982431.45,
    "levels": {
-    "NIFTY 50 TRI": null,
-    "NIFTY200 MOMENTUM 30 TRI": null,
-    "NIFTY200 QUALITY 30 TRI": null
+    "NIFTY 50 TRI": 39022.58,
+    "NIFTY200 MOMENTUM 30 TRI": 38313.72,
+    "NIFTY200 QUALITY 30 TRI": 29013.45
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "model_nav_inr": 996072.27,
+   "levels": {
+    "NIFTY 50 TRI": 39126.47,
+    "NIFTY200 MOMENTUM 30 TRI": 38578.94,
+    "NIFTY200 QUALITY 30 TRI": 29206.65
    }
   }
  ],
@@ -181,9 +190,9 @@
  ],
  "after_tax_last_session": {
   "status": "ok",
-  "value_inr": 979631.82,
-  "pre_tax_nav_inr": 982431.45,
-  "redemption_charges_inr": 2799.63,
+  "value_inr": 993238.04,
+  "pre_tax_nav_inr": 996072.27,
+  "redemption_charges_inr": 2834.24,
   "capital_gains_tax_inr": 0.0,
   "income_tax_inr": 0.0,
   "dividends_inr": 0.0,
@@ -191,7 +200,7 @@
   "fy": {
    "FY2026-27": {
     "tax_inr": 0.0,
-    "carry_forward_stcl": 18388.18,
+    "carry_forward_stcl": 4768.32,
     "carry_forward_ltcl": 0.0
    }
   },
