@@ -25,6 +25,14 @@ case_against.SETTINGS (the same registered values, read, not copied).
 
 The split scorecard (A+ vs B vs WATCH) uses closed round trips of a backtest run, after all costs: net return =
 (sell values - sell charges) / (buy value + buy charges) - 1; "too few trades" below 30 per grade (D85).
+
+G252 (b) (19 Dec 2026, register D144): a buy whose check (2) sector reading is MISSING (each sectoral index's history in the
+store starts on its own date - the first ones 7 Oct 2024, five of them only 15 Jun 2026 - so the left-out buys come
+mostly from a few sectors, not from one early period; independent audit of 19 Dec 2026) still counts as weak, exactly as before - grade4 is unchanged and it never becomes
+INCOMPLETE. In plain words, the split can now ALSO be worked out for only some of the buys: split(..., include=f) keeps
+a buy only when f(its grade record) is true. sector_checked is that filter for "buys that had a real sector check"
+(check (2) PASS or WEAK); a buy with no grade record (UNGRADED) is left out of a filtered split. With no filter the
+split is exactly what it was. Research and display only - never a rule, a rank or a quantity input.
 """
 from __future__ import annotations
 
@@ -38,6 +46,14 @@ LABEL = ("grade over checks (1) trend, (2) sector (the live sector_trend rule an
          "history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = "
          "checks (1), (3), (5) as in RN-2 - never the live grade")
 PARTIAL_EXITS = ("trim", "scale_out_1r")
+SECTOR_CHECKED_LABEL = ("the same A+ / B / WATCH split for only the buys whose sector check (2) had a real reading - "
+                        "PASS or WEAK; buys with no sector reading (MISSING, counted as weak in the main split) left "
+                        "out - research and display only")
+
+
+def sector_checked(rec) -> bool:
+    """G252 (b) filter for split(include=): the buy's check (2) had a real reading (PASS or WEAK), not MISSING."""
+    return isinstance(rec, dict) and (rec.get("checks") or {}).get("sector") in ("PASS", "WEAK")
 
 
 def price_grade(checks: dict) -> str:
@@ -239,10 +255,11 @@ MIN_BUY_INR = 1000.0
 
 
 def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr: float = MIN_BUY_INR,
-          key: str = "grade") -> dict:
+          key: str = "grade", include=None) -> dict:
     """Closed round trips per grade, after all costs. grades: {(symbol, signal_date): grade or {key: grade}}. A buy below
     `min_buy_inr` (leftover cash in a Rs 10 lakh book, not a pick: its charges swamp the return) is left out and
-    counted in dust_excluded."""
+    counted in dust_excluded. include (G252 (b)): None = every buy (unchanged); else a function of the grade record -
+    a buy is kept only when it is true, and a buy with no grade record is left out (e.g. include=sector_checked)."""
     buys = {(t["symbol"], t["trade_date"]): t for t in trades if t.get("side") == "buy"}
     legs: dict = {}
     for t in trades:
@@ -250,7 +267,10 @@ def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr
             legs.setdefault((t["symbol"], t.get("buy_date")), []).append(t)
     res = {g: {"rets": [], "gains": [], "open": 0, "dust": 0} for g in ("A+", "B", "WATCH", "INCOMPLETE", "UNGRADED")}
     for _k, b in sorted(buys.items()):
-        g = grades.get((b["symbol"], b.get("signal_date")), "UNGRADED")
+        rec = grades.get((b["symbol"], b.get("signal_date")))
+        if include is not None and (rec is None or not include(rec)):
+            continue
+        g = "UNGRADED" if rec is None else rec
         g = g.get(key, "UNGRADED") if isinstance(g, dict) else g
         if float(b["value_inr"]) < min_buy_inr:
             res[g]["dust"] += 1

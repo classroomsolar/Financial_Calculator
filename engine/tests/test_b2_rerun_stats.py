@@ -513,35 +513,71 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_committed_performance_evidence_is_honest():
-    """The committed page file (G250, 18 Dec 2026): the families evidence run of the same window as the Check 2 re-runs
-    (engine d30661f, market-data 9850781, --end 2026-12-11) written by backtest_evidence.py - FAIL [criterion 1], the
-    model numbers equal to the AUDIT_CONFIRMED MB-2 re-run (D110, D122), your_execution, per-year rows, pre/after-tax
-    labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay with check (2) sector).
+    """The committed page file (G252 (b), 19 Dec 2026, register D144): the families evidence re-run of the same window as
+    G250 (engine 84e73b6 = main 1f19b46 + G252 (b), market-data 9850781, --end 2026-12-11) written by
+    backtest_evidence.py - FAIL [criteria 1, 2], AUDIT_CONFIRMED by an independent india-backtest-auditor pass of 19 Dec
+    2026 (the move from the G250 page's 11.55% is G174, MB-1: no buy below one share, 205 -> 203 buys), your_execution,
+    per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
+    with check (2) sector) plus its sector-checked sub-block.
     The old hand block `latest_rerun` (the MB-2 report) is superseded by this file's own numbers and gone. The verdict
     file names the same report with the same numbers and the same audit result."""
     d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
     assert d["schema"] == "performance-evidence-1.0"
-    assert d["report"] == "backtest_2026-12-11_72ce284aea_d30661fb_g250_families.json"
+    assert d["report"] == "backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json"
     assert "backtest-log" in d["report_location"] and d["window"]["to"] == "2026-12-11"
-    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1"]
+    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1", "C2"]
     model = next(r for r in d["rows"] if r["name"] == "Model (after costs and tax)")
-    assert model["cagr"] == 0.1155 and model["max_drawdown"] == -0.249                  # = the audited MB-2 re-run
-    assert d["model_risk_adjusted"]["sharpe"] == 0.4004 and d["model_risk_adjusted"]["sortino"] == 0.5292
+    assert model["cagr"] == 0.1068 and model["max_drawdown"] == -0.2417                 # = the audited G252 re-run
+    assert d["model_risk_adjusted"]["sharpe"] == 0.3498 and d["model_risk_adjusted"]["sortino"] == 0.4613
     assert d["your_execution"]["status"] == "ok" and d["your_execution"]["basis"] == "t1_vwap"
-    assert d["n_trials"] == 1068 and d["switch_on_test1"]["status"] == "NOT_MET"
+    assert d["n_trials"] == 1369 and d["switch_on_test1"]["status"] == "NOT_MET"
     yr = d["per_year_returns"]
     assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
     assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
     gs = d["setup_grade_split"]
     assert gs["status"] == "ok" and "(2) sector" in gs["label"] and gs["proposal_ready"] is False
-    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 78, "WATCH": 70}
+    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 77, "WATCH": 73}
     assert "price_only" not in gs and "not yet" in gs["halving_line"]
+    _check_sector_checked_sub_block(gs)
+    sc = gs["sector_checked"]
+    assert sc["status"] == "ok" and sc["sector_missing_buys"] == 77 and "sector mix" in sc["caveat"]
+    assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 47, "WATCH": 26}
+    assert "AUDIT_CONFIRMED (19 Dec 2026" in d["step5_audit"] and "G174" in d["step5_audit"]
     assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
-    assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.55
+    assert v["failed_criteria"] == ["C1", "C2"] and v["model_return_pct_per_year_after_tax"] == 10.68
     assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
+
+
+def _check_sector_checked_sub_block(gs):
+    """G252 (b): the sub-block 'buys with a real sector check only' is either absent (a page file made before G252 (b))
+    / MISSING with its reason, or built from the same records: same grade keys, each grade a subset of the main one."""
+    sc = gs.get("sector_checked")
+    if sc is None or sc.get("status") == "MISSING":
+        assert sc is None or "predates G252 (b)" in sc["reason"]
+        return
+    assert sc["status"] == "ok" and "PASS or WEAK" in sc["basis"] and "left out" in sc["basis"]
+    assert set(sc["grades"]) == set(gs["grades"])
+    for g, x in sc["grades"].items():
+        assert x["trades"] <= gs["grades"][g]["trades"] and x["open"] <= gs["grades"][g]["open"], g
+        assert x["evidence"] in ("too few trades", "information only", "enough trades to propose"), g
+    assert isinstance(sc["sector_missing_buys"], int) and sc["sector_missing_buys"] >= 0
+    assert set(sc["grade_counts"]) == {"A+", "B", "WATCH", "INCOMPLETE"}
+
+
+def test_sector_checked_sub_block_check_catches_a_bad_block():
+    gs = {"grades": {"A+": {"trades": 3, "open": 0}, "B": {"trades": 5, "open": 1}}}
+    good = {"status": "ok", "basis": "only buys ... PASS or WEAK; buys with no sector reading left out",
+            "grades": {"A+": {"trades": 2, "open": 0, "evidence": "too few trades"},
+                       "B": {"trades": 5, "open": 1, "evidence": "too few trades"}},
+            "grade_counts": {"A+": 2, "B": 6, "WATCH": 0, "INCOMPLETE": 0}, "sector_missing_buys": 1}
+    _check_sector_checked_sub_block({**gs, "sector_checked": good})
+    _check_sector_checked_sub_block(gs)
+    bad = {**good, "grades": {**good["grades"], "A+": {"trades": 4, "open": 0, "evidence": "too few trades"}}}
+    with pytest.raises(AssertionError):
+        _check_sector_checked_sub_block({**gs, "sector_checked": bad})
 
 
 # ------------------------------------------------------------------ AR-D31 (Check 2): cumulative trial inventory

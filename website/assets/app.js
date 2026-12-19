@@ -1935,6 +1935,7 @@
       '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
       ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
     out += gradeSplitHtml(d.setup_grade_split, 'Setup grade split - history replay', 'perfGradeSplitReplay');   // DH-4 (G167)
+    out += sectorCheckedSplitHtml(d.setup_grade_split);                                                          // G252 (b)
     out += family8Block(d.family8 || (d.variant_table && d.variant_table.family8)) + variantTableBlock(d.variant_table) +   // G266 (G253, G079 7.6)
       riskControlsBlock(d.risk_controls) + factorTrisBlock(d.factor_tris);                                        // G266 (G079 7.10, 6.11)
     var lh = d.long_history || {};
@@ -2159,7 +2160,19 @@
   }
   // SW-3c (G213; D112): the model's cash income and its flags - an unreadable dividend amount is shown, never hidden.
   // DH-4 (G167): the setup-grade scorecard split (history replay or the model paper ledger) - information only.
-  function gradeSplitHtml(block, title, id) {
+  // G252 (b): the same split for only the buys whose sector check (2) had a real reading (PASS or WEAK); a file made
+  // before G252 (b) has no sub-block -> its MISSING reason, never a blank and never the SAMPLE.
+  var SECTOR_CHECKED_PREDATES = 'this report predates G252 (b); re-run backtest.py --families';
+  function sectorCheckedSplitHtml(gs) {
+    var title = 'Setup grade split - buys with a real sector check only', id = 'perfGradeSplitSectorChecked';
+    var sc = gs && typeof gs === 'object' ? gs.sector_checked : null;
+    if (!sc || typeof sc !== 'object') sc = { status: 'MISSING', reason: gs && gs.status === 'ok' ? SECTOR_CHECKED_PREDATES : 'not in this file' };
+    var left = isNum(sc.sector_missing_buys) ? sc.sector_missing_buys + ' buys left out because they had no sector reading (check (2) MISSING); in the table above they count as weak.' : '';
+    if (sc.caveat) left = (left ? left + ' ' : '') + 'Caveat: ' + String(sc.caveat) + '.';
+    return gradeSplitHtml(sc, title, id, { note: left, noHalving: true });
+  }
+  function gradeSplitHtml(block, title, id, opt) {
+    opt = opt || {};
     return safeCall(function () {
       var v = W.gradeSplitView(block);
       if (!v.ok) return '<p class="hint" id="' + esc(id) + '"><b' + tm('setup_grade_split') + '>' + esc(title) + '</b>: ' + esc(v.text) + '</p>';
@@ -2170,7 +2183,8 @@
       });
       return '<div id="' + esc(id) + '"><h3 class="grouphead"><span' + tm('setup_grade_split') + '>' + esc(title) + '</span></h3>' +
         table([['Grade', 'setup_grade'], ['Closed trades', 'setup_grade_split', 'num'], ['Win rate', 'setup_grade_split', 'num'], ['Average net return', 'setup_grade_split', 'num'], ['Profit factor', 'setup_grade_split', 'num'], ['Evidence', 'evidence']], rows) +
-        '<p class="tiny">' + esc(v.basis) + ' After all costs. ' + esc(v.halving_line) + '</p></div>';
+        '<p class="tiny">' + esc(v.basis) + ' After all costs. ' + (opt.noHalving ? '' : esc(v.halving_line)) + '</p>' +
+        (opt.note ? '<p class="tiny">' + esc(opt.note) + '</p>' : '') + '</div>';
     }, title);
   }
   function cashIncomeHtml(paperLedger) {

@@ -5,6 +5,7 @@ app.js runs in the node vm of test_website_v4 (read-only hooks window.MM.perf / 
 website/data/performance_evidence.json (written by engine/research/backtest_evidence.py) and the SAMPLE latest 2.1 file
 (website/tests/make_sample_data.py, fictional values)."""
 import copy
+import html
 import json
 import re
 
@@ -44,7 +45,7 @@ def test_g266_per_regime_table(tmp_path):
         assert f">{k.replace('_', ' ')}<" in h and f">{r['months']}<" in h
         assert f"{r['model_mean_month_pct']:.2f}%" in h and f"{r['tri_mean_month_pct']:.2f}%" in h
         assert f"{r['gap_pp_a_month']:+.2f} points" in h
-    assert p["series_source"][:40] in h and "In-sample" in h
+    assert html.escape(p["series_source"][:40]).replace("&#x27;", "&#39;") in h and "In-sample" in h     # the page escapes the apostrophe
     _terms_ok(h)
     _missing_cases("perRegimeHtml", "per_regime", tmp_path, "perfPerRegime")
 
