@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-19",
+ "updated_at_ist": "2026-12-20T10:22:29+05:30",
+ "counts": {
+  "items": 1,
+  "by_source": {
+   "rbi_press_releases": 1
+  }
+ },
+ "items": [
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "171 st Special SLBC Meeting for the State of Rajasthan",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64225",
+   "published_ist": "2026-12-19T17:25:00+05:30",
+   "date_only": false,
+   "raw_text": "Shri Sanjay Malhotra, Governor, Reserve Bank of India, presided over the 171 st Special State Level Bankers’ Committee (SLBC) meeting for Rajasthan, held at Jaipur on December 19, 2026. The meeting was attended by Shri V. Srinivas, Chief Secretary, Government of Rajasthan; Director General of Pol...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-20T10:22:29+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
