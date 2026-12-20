@@ -1,0 +1,75 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-20",
+ "generated_at_ist": "2026-12-20T09:55:36+05:30",
+ "mode": "claude_digest",
+ "synthetic": false,
+ "status": "OK",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "quiet",
+  "Corporate Actions": "quiet",
+  "Financial Results": "quiet",
+  "Insider Trading": "quiet",
+  "Reason For Encumbrance": "undated"
+ },
+ "feed_notes": {
+  "Board Meetings": "0 items in the feed",
+  "Corporate Actions": "newest item 2026-12-18T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is before the window",
+  "Insider Trading": "0 items in the feed",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: no previous fetch (--prev), so all 6 treated as new, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "FCONSUMER",
+   "company": "Future Consumer Limited",
+   "type": "pledge_increase",
+   "title": "Future Consumer Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-20T09:54:58+05:30",
+   "summary": "NSE encumbrance feed lists a promoter-group encumbrance disclosure by Future Capital Investment Private Limited. Feed gives no date, size or filing link; may repeat an older filing. Verify on NSE.",
+   "source": "NSE-RSS Reason For Encumbrance",
+   "link_kind": "feed",
+   "date_kind": "fetched"
+  },
+  {
+   "symbol": "FEL",
+   "company": "Future Enterprises Limited",
+   "type": "pledge_increase",
+   "title": "Future Enterprises Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-20T09:54:58+05:30",
+   "summary": "NSE encumbrance feed lists a promoter-group encumbrance disclosure by Central Departmental Stores Private Limited. Feed gives no date, size or filing link; may repeat an older filing. Verify on NSE.",
+   "source": "NSE-RSS Reason For Encumbrance",
+   "link_kind": "feed",
+   "date_kind": "fetched"
+  },
+  {
+   "symbol": "OMAXE",
+   "company": "Omaxe Limited",
+   "type": "pledge_increase",
+   "title": "Omaxe Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-20T09:54:58+05:30",
+   "summary": "NSE encumbrance feed lists a promoter-group encumbrance disclosure by M/s Dream Home Developers Pvt. Ltd. Feed gives no date, size or filing link; may repeat an older filing. Verify on NSE.",
+   "source": "NSE-RSS Reason For Encumbrance",
+   "link_kind": "feed",
+   "date_kind": "fetched"
+  },
+  {
+   "symbol": "VEDL",
+   "company": "Vedanta Limited",
+   "type": "pledge_increase",
+   "title": "Vedanta Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-20T09:54:58+05:30",
+   "summary": "NSE encumbrance feed lists a promoter-group encumbrance disclosure by FINSIDER INTERNATIONAL COMPANY LIMITED. Feed gives no date, size or filing link; may repeat an older filing. Verify on NSE.",
+   "source": "NSE-RSS Reason For Encumbrance",
+   "link_kind": "feed",
+   "date_kind": "fetched"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task. A GitHub runner got HTTP 200 on all six NSE feeds on 11 and 12 Dec 2026; the runner route is plan item RU-2. Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
