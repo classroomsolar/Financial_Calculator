@@ -1,7 +1,7 @@
 """Audit batch 3 (9 Dec 2026), paper ledger: CODE-07 (weekly orders lost after a missed Friday evening run; ledger
 written and pushed before latest.json), CODE-08 (tail deletion and re-hash detected by an anchor; atomic append;
 a half-written line says what it means), CODE-09 (a dry run never touches a real folder), CODE-14 (a pending TRIM
-is not ordered again). SYNTHETIC data only; the ledger is the MODEL portfolio, never Sir's holdings."""
+is not ordered again). SYNTHETIC data only; the ledger is the MODEL portfolio, never Jay's holdings."""
 import datetime as dt
 import hashlib
 import json
@@ -24,7 +24,7 @@ from test_decision_rules import ASOF, EX, FakeStore, S, ctx, flat, pos, row  # n
 
 DAILY = (ENGINE.parent / ".github" / "workflows" / "daily_run.yml").read_text(encoding="utf-8")
 FRIDAY = "2026-12-04"
-ON = {"ledger_catch_up_after_missed_evening": True}      # model.json value since Sir's decision 19 (10 Dec 2026)
+ON = {"ledger_catch_up_after_missed_evening": True}      # model.json value since Jay's decision 19 (10 Dec 2026)
 
 
 def T(day, hh, mm=0):
@@ -86,7 +86,7 @@ def test_missed_friday_evening_run_is_caught_up_by_the_monday_morning_run(tmp_pa
 
 
 def test_catch_up_is_on_by_sirs_decision_and_off_without_the_switch(tmp_path):
-    """Sir's decision 19 (10 Dec 2026): model.json ledger_catch_up_after_missed_evening is true. With the
+    """Jay's decision 19 (10 Dec 2026): model.json ledger_catch_up_after_missed_evening is true. With the
     switch off, S9 as written still holds: the morning run records only red-flag exits even when the Friday
     evening run was missed."""
     cfg = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
@@ -145,7 +145,7 @@ def test_no_catch_up_outside_the_weekly_check_or_in_other_modes(tmp_path):
     assert valid(res)["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] is False
     assert all(o["rule"] == "D22c" for o in orders_of(res))
     e2 = env(tmp_path / "w", evening_ran=False)
-    wk = run(e2, now=T("2026-12-05", 9, 0), mode="weekly", persist=True)            # Sir: the weekly job records none
+    wk = run(e2, now=T("2026-12-05", 9, 0), mode="weekly", persist=True)            # Jay: the weekly job records none
     assert wk["ledger_events"] == []
     lg = led.Ledger(e2["ledger"])
     assert pipeline.missed_evening_run("weekly", True, lg, FRIDAY) is None

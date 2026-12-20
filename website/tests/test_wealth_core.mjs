@@ -174,7 +174,7 @@ for (const v of V.cost_basis) {
 }
 
 // Step 3C (PR #11 website follow-up 7): a CONFIRMED flag on a stock nobody holds is not a bare SELL.
-test('red-flag effect: CONFIRMED on a stock neither the model nor Sir holds -> avoid new buys', () => {
+test('red-flag effect: CONFIRMED on a stock neither the model nor Jay holds -> avoid new buys', () => {
   const f = { symbol: 'SMPL_PHI', type: 'sebi_or_regulator_order', level: 'CONFIRMED', effect: 'SELL at the next open (D20, D22c)' };
   assert.equal(W.redFlagEffect(f, { actions: [], holdings: [] }), 'Avoid new buys; if you hold it: sell at the next open (D22c)');
   assert.equal(W.redFlagEffect(f, { actions: [{ symbol: 'SMPL_PHI', action: 'WATCH', rule: 'D20' }], holdings: [] }), W.AVOID_NEW_BUYS_EFFECT, 'a WATCH is not a model holding');
@@ -397,7 +397,7 @@ test('papers read: never "4 of 4" when the papers were only partly read; a clipp
 });
 
 // WEB-12 / WEB-19 (D13 reworded 9 Dec 2026): the planner never blocks the stock-model share on a backtest verdict
-test('Planner: the satellite follows Sir\'s own split (D13: the backtest is a quality score, not a lock); default cap 20%', () => {
+test('Planner: the satellite follows Jay\'s own split (D13: the backtest is a quality score, not a lock); default cap 20%', () => {
   const SRC = { source: 'TEST', asof: '2026-12-01' }, TAX = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ppfAnnualCap: 150000, ...SRC };
   const base = { investable_cash: 1000000, equity_split: { index_pct: 70, flexi_pct: 20, satellite_pct: 10 } };
   const SW_ON = { status: 'MET', tests: [{ id: 1, status: 'MET' }, { id: 2, status: 'MET' }, { id: 3, status: 'MET' }] };   // G070: these cases are about the split, with switch-on MET

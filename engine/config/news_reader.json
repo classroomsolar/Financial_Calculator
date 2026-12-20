@@ -1,5 +1,5 @@
 {
-  "_note": "Settings for the newspaper reader (engine/news/session_mode.py). Public, no secrets. The reader is the Claude scheduled task, mode claude_session, permanently (Sir's decision, 8 Dec 2026): it downloads the PDFs with its Google Drive connector under Sir's own login and reads them itself. No AI API key, no service account, no paid API.",
+  "_note": "Settings for the newspaper reader (engine/news/session_mode.py). Public, no secrets. The reader is the Claude scheduled task, mode claude_session, permanently (Jay's decision, 8 Dec 2026): it downloads the PDFs with its Google Drive connector under Jay's own login and reads them itself. No AI API key, no service account, no paid API.",
   "mode": "claude_session",
   "reader_expected": {
     "last_expected_day": "2027-01-05",
@@ -13,7 +13,7 @@
     "work_dir_default": "/tmp/news_work_{date}",
     "pages_per_chunk": 4,
     "text_section_chars": 12000,
-    "text_route_note": "Text route (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB, so the session saves such a file's plain text as '<Drive file name>.txt' (e.g. 'BS Delhi 09-12-2026.pdf.txt') in the same /tmp folder. prepare splits it at line boundaries into text sections of about text_section_chars characters, numbered like pages; page = text section, not the printed page; the paper is PARTIAL at best; finalize deletes the .pdf.txt files.",
+    "text_route_note": "Text route (Jay's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB, so the session saves such a file's plain text as '<Drive file name>.txt' (e.g. 'BS Delhi 09-12-2026.pdf.txt') in the same /tmp folder. prepare splits it at line boundaries into text sections of about text_section_chars characters, numbered like pages; page = text section, not the printed page; the paper is PARTIAL at best; finalize deletes the .pdf.txt files.",
     "unreadable_text": {
       "_note": "OPS-03 (audit 9 Dec 2026). A text section (text route) whose text is lost is UNREADABLE and never counts as read: more than max_replacement_share of its non-space characters are U+FFFD, or fewer than min_letter_share are letters while fewer than min_alnum_share are letters or digits (so a page of price tables, mostly digits, is not called unreadable). A PDF page with such a text layer is treated like a SCANNED page (read from its image). A paper is FAILED when more than failed_above_share of its pages/sections are unreadable, PARTIAL when some are.",
       "max_replacement_share": 0.2,

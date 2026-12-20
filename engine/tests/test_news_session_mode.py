@@ -182,7 +182,7 @@ def test_scanned_paper_without_ocr_is_not_read(tmp_path):
 
 
 def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
-    """Privacy rule 12.5 (Sir's rule): finalize deletes the papers even when the facts file fails validation.
+    """Privacy rule 12.5 (Jay's rule): finalize deletes the papers even when the facts file fails validation.
     `check` is the place to fix a file - it deletes nothing."""
     pdfs, _ = prepared(tmp_path)
     bad = item_call()
@@ -197,7 +197,7 @@ def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
 
 
 def test_finalize_keep_for_fix_is_opt_in_keeps_papers_then_the_fixed_run_deletes(tmp_path):
-    """OPS-19 (audit 9 Dec 2026), only with keep_for_fix=True (off until Sir decides): a validation failure
+    """OPS-19 (audit 9 Dec 2026), only with keep_for_fix=True (off until Jay decides): a validation failure
     publishes nothing and KEEPS the papers and the work folder under /tmp; the fixed run deletes them."""
     pdfs, _ = prepared(tmp_path)
     bad = item_call()
@@ -487,7 +487,7 @@ def test_publish_refuses_synthetic_dry_run_output(tmp_path, repo):
     assert remote_files(remote) == []
 
 
-# ---------------------------------------------------------------- TEXT ROUTE (Drive file over 10 MB; Sir, 9 Dec 2026)
+# ---------------------------------------------------------------- TEXT ROUTE (Drive file over 10 MB; Jay, 9 Dec 2026)
 SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 200}}
 TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL NEWSPAPER. Omega Cement plans a unit. "      # 77 characters
 

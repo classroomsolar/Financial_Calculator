@@ -12,7 +12,7 @@ Signals use the close of the signal session T (data_asof); every action executes
              so the guard holds whatever row is passed): "rank exit not checked: unadjusted demerger <date>", no
              order. The false fall sits in the rank lookback whether the stock was bought before or after the
              ex-date (G001 phase 1, B1-1); a position bought after it keeps its D22b check. D22c still sells.
-  WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
+  WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Jay's
              choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
              after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
              One row per holding (G160, AR-E18): an unadjusted demerger after the entry outside the rank window is
@@ -50,7 +50,7 @@ Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with 
 Every action has rule, a one-line reason and evidence[] (contract website/data/contract_latest_2_1.json).
 decide() returns the ORDER events for every rule; which of them a run records in the paper ledger (evening: all;
 morning: D22c red-flag exits only; weekly: none) and the open they fill at (the next open after recording) are
-decided by pipeline.orders_to_record (Sir, 9 Dec 2026).
+decided by pipeline.orders_to_record (Jay, 9 Dec 2026).
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ PRICE_HISTORY_SESSIONS = 260     # model.json price_history_sessions: the span t
 # G032 (B2-3, Claude's design choice recorded in plan/Gaps_list.md 18.1): at most ONE position without any close,
 # worth at most 10% of the total at its ledger cost, may be estimated so the trims and weekly buys still run
 MAX_ESTIMATED_SHARE = 0.10
-REVIEW_BY_HAND_AFTER = 4         # G033 (Sir's choice #4 (a), D82): "review by hand" after 4 weekly checks
+REVIEW_BY_HAND_AFTER = 4         # G033 (Jay's choice #4 (a), D82): "review by hand" after 4 weekly checks
 
 
 def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
@@ -562,7 +562,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             week_txt = f" Weekly check {n_week} with this gap" + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER
                                                                   else ".")
         if gap_reasons:
-            # G033 (B2-3; Sir's choice #4 (a), D82): never a silent skip and never an automatic exit
+            # G033 (B2-3; Jay's choice #4 (a), D82): never a silent skip and never an automatic exit
             # G160 (AR-E18): an unadjusted demerger after the entry (outside the rank window) goes into this ONE row
             dem_txt = (f" Demerger {dem[-1]}: stop-loss and trim not checked across it - check the cost basis."
                        if dem else "")

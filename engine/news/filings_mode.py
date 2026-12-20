@@ -4,7 +4,7 @@ digest task is retired, 9 Dec 2026). Stdlib only.
 The reader task's filings sub-agent (red-flag rules: india-745-morning-digest skill) reads the NSE filings RSS feeds
 with engine/news/filings_fetch.py and publishes the red-flag filings it found as FACTS, with the same pattern as the
 newspaper reader (engine/news/session_mode.py publish). A GitHub runner got HTTP 200 on all six feeds on 11 and
-12 Dec 2026; the runner route (Sir's choice #1 (a), D82) is built in plan item RU-2.
+12 Dec 2026; the runner route (Jay's choice #1 (a), D82) is built in plan item RU-2.
 
   python engine/news/filings_mode.py check   --in /tmp/filings_in_D.json --date D
   python engine/news/filings_mode.py publish --in /tmp/filings_in_D.json --date D [--remote origin]

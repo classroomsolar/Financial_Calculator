@@ -1,6 +1,6 @@
-"""The W5 strategy library: traditional algorithmic trading rules on daily NSE bars (Sir, 9 Dec 2026: "real,
+"""The W5 strategy library: traditional algorithmic trading rules on daily NSE bars (Jay, 9 Dec 2026: "real,
 traditional algorithmic trading - the same strategies, signals and rules algo traders use - run by code; the only
-difference: no order is sent, each signal becomes an order ticket Sir places himself").
+difference: no order is sent, each signal becomes an order ticket Jay places himself").
 
 Every strategy is a pair of plain functions on one symbol's precomputed indicator arrays:
   entry(x, ind, i, ctx, p) -> None or {"strength", "stop", "target", "reasons"}   (signal at the CLOSE of bar i)
@@ -184,7 +184,7 @@ def e_breakout_52w(x, ind, i, ctx, p):
 
 
 def e_donchian(x, ind, i, ctx, p):
-    """Donchian breakout. params (G164, S13): entry_lookback (55 default; 50 = Sir's Turtle 50/20), volume_filter
+    """Donchian breakout. params (G164, S13): entry_lookback (55 default; 50 = Jay's Turtle 50/20), volume_filter
     (true default: volume above its 50-day average). Defaults keep donchian_55 exactly as before."""
     n = int(p.get("entry_lookback", 55))
     hi = ind[f"don_high{n}"][i]

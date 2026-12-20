@@ -1,7 +1,7 @@
-"""The newspaper reader (mode claude_session, the only reader; Sir's decision, 8 Dec 2026; full read 9 Dec 2026).
+"""The newspaper reader (mode claude_session, the only reader; Jay's decision, 8 Dec 2026; full read 9 Dec 2026).
 
 A daily Claude scheduled task ("India 09:30 newspaper reader") reads the newspapers itself. No AI API key
-and no service account: the task downloads today's PDFs from Sir's Drive folder with its Google Drive
+and no service account: the task downloads today's PDFs from Jay's Drive folder with its Google Drive
 connector (his own login) into a folder under /tmp, then uses these strict tools before and after its own
 reading:
 
@@ -15,7 +15,7 @@ reading:
   python engine/news/session_mode.py publish  --out /tmp/news_out_D --date D
   python engine/news/session_mode.py dry-run  [--date D] [--out DIR]      # offline, SYNTHETIC papers
 
-FULL READ, NO TIME BOX (Sir, 9 Dec 2026): every page of every paper and extra source is read; nothing in
+FULL READ, NO TIME BOX (Jay, 9 Dec 2026): every page of every paper and extra source is read; nothing in
 this code or in the printed rules stops reading at a clock time. PARTIAL/FAILED only for a real failure
 (unreadable file or page, session limit), with the reason, after one retry of that paper. Papers are read in
 parallel, one sub-agent per paper or extra source: `prepare` prints one self-contained PAPER BLOCK per
@@ -31,7 +31,7 @@ prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else 
           manifest lists each part with its page range. Page text goes to a work folder OUTSIDE the repo
           (default /tmp/news_work_<date>) with manifest.json (paper, parts, page, characters, scanned flag),
           and the reading plan is printed. A missing paper or a damaged file is a status, not a crash.
-          TEXT ROUTE (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB,
+          TEXT ROUTE (Jay's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB,
           so for such a file the session saves the connector's plain text as `<Drive file name>.txt`
           (e.g. `BS Delhi 09-12-2026.pdf.txt`) in the same folder. A `.pdf.txt` file is identified
           exactly like its PDF, split at line boundaries into text sections of about
@@ -62,8 +62,8 @@ finalize  validates again (any invalid item = exit 1), runs the copy check again
           pages_read; more than half unreadable = FAILED (OPS-03). A PDF paper with more than
           session.scanned_partial_above_share (0.5) of its PDF pages without a text layer and without OCR is
           PARTIAL, reason SCANNED_NO_TEXT_LAYER, never READ (B1-2, G002: their items cannot be grounded). The papers are deleted even when the
-          facts file fails validation (privacy rule 12.5, Sir's rule): run `check` until PASS BEFORE finalize -
-          check deletes nothing. `finalize --keep-for-fix` (OPS-19; off unless Sir switches it on) keeps the
+          facts file fails validation (privacy rule 12.5, Jay's rule): run `check` until PASS BEFORE finalize -
+          check deletes nothing. `finalize --keep-for-fix` (OPS-19; off unless Jay switches it on) keeps the
           papers and the work folder under /tmp on a validation failure for a fix and a second finalize;
           nothing is published either way, and with no manifest finalize reports "PDFs deleted: unknown",
           never True.
@@ -634,7 +634,7 @@ RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
    retry that paper ONCE before reporting it.
 1. Read EVERY page of every paper in the plan, chunk by chunk. Use the page text file AND the PDF page
    (Read the PDF with its page range). A page marked SCANNED has little or no text: read its page image.
-   Extra sources (codes MAG1..MAG9: magazines or other files Sir added to the folder) are read exactly
+   Extra sources (codes MAG1..MAG9: magazines or other files Jay added to the folder) are read exactly
    like a paper, with the same rules and fields.
    A file on the TEXT ROUTE has no PDF and no page image: see rule 11.
 2. Report every page in page_notes: READ, NO_RELEVANT_CONTENT or UNREADABLE. UNREADABLE = you could not read

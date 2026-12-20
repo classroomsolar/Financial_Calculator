@@ -4426,7 +4426,7 @@
   },
   {
    "id": "AE2",
-   "note": "Sir's own limit of 5 positions",
+   "note": "Jay's own limit of 5 positions",
    "signals": 30,
    "max_weight_pct": 10,
    "max_positions": 5,

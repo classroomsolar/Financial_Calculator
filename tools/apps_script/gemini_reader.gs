@@ -1,12 +1,12 @@
 // MarketMind Gemini newspaper reader (plan items GR-1, GR-2, RU-1; register D9, D93-D96, D99, D100, D106; gaps G168,
 // G169, G172, G258, G005, G113; 16 Dec 2026, RU-1 update 18 Dec 2026).
-// A Google Apps Script that runs in Sir's own Google account. Every weekday from 09:40 IST it sends the day's
+// A Google Apps Script that runs in Jay's own Google account. Every weekday from 09:40 IST it sends the day's
 // newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
 // facts file per PDF (<file name>.gemini.json) plus one day summary (gemini_summary_<date>.json) into the same folder.
 // The Gemini key and the model name live ONLY in this project's Script Properties - never in this code, the repo,
 // GitHub Secrets or a chat. Facts and own-words summaries only: no page text is ever written anywhere.
 //
-// ============================== ONE-TIME SETUP FOR SIR (about 5 minutes at the PC) ==============================
+// ============================== ONE-TIME SETUP FOR JAY (about 5 minutes at the PC) ==============================
 // 1. Open https://script.google.com -> New project. Name it "MarketMind Gemini reader".
 //    Keep it SEPARATE from the "MarketMind timer" project: the timer's install() deletes every trigger of its own
 //    project, so the two must never share one project.
@@ -14,7 +14,7 @@
 // 3. Editor (<> icon) -> select everything in Code.gs -> delete -> paste this whole file -> Save (disk icon).
 // 4. Project Settings -> Script Properties -> Add script property, twice:
 //      Property GEMINI_API_KEY   Value = your free Gemini key (the one your test script already uses)
-//      Property GEMINI_MODEL     Value = the model name exactly as AI Studio shows it (Jay, 18 Dec 2026: gemini-4-hydrogen)
+//      Property GEMINI_MODEL     Value = the model name exactly as AI Studio shows it (Jay, 21 Dec 2026: gemini-helium; was gemini-4-hydrogen, D147)
 //      Property GH_TOKEN         Value = the SAME GitHub token as GH_TOKEN in your "MarketMind timer" project's
 //                                Script Properties (fine-grained, this repo only, Actions: Read and write). With it,
 //                                when the day's reading stops, the facts reach the engine (GR-2): each facts file
@@ -25,7 +25,7 @@
 //      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18)
 //      MAX_OUTPUT_TOKENS     = default 65536
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
-//      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; gemini-4-hydrogen = HIGH)
+//      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; for gemini-helium read AI Studio's thinking table)
 //    Save. Never paste the key anywhere else. If it is ever exposed: delete it in AI Studio and make a new one.
 // 5. Editor -> choose checkSetup in the function list -> Run. Google asks you to approve access (Drive, "connect to
 //    an external service", "run when you are not present") -> approve with your own account. The Execution log
@@ -489,7 +489,7 @@ function config_() {
     maxTokens: parseInt(props.getProperty('MAX_OUTPUT_TOKENS'), 10) || DEFAULT_MAX_OUTPUT_TOKENS,
     folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID,
     // Jay's plan A (18 Dec 2026): optional THINKING_LEVEL (LOW, MEDIUM, HIGH, XHIGH); unset = the model's own default
-    // (HIGH for gemini-4-hydrogen per Google's thinking table, read 18 Dec 2026). Any other value is ignored.
+    // (for gemini-helium see AI Studio's thinking table; D147, 21 Dec 2026). Any other value is ignored.
     thinkingLevel: thinkingLevel_(props.getProperty('THINKING_LEVEL'))
   };
   cfg.ok = !!cfg.key && !!cfg.model;

@@ -1,5 +1,5 @@
 """GR-1 (G168, G172; register D9, D93, D94, D99, 16 Dec 2026): the Gemini newspaper reader, a Google Apps Script kept
-in tools/apps_script/gemini_reader.gs and run in Sir's own Google account. The key and the model name live only in the
+in tools/apps_script/gemini_reader.gs and run in Jay's own Google account. The key and the model name live only in the
 script's Script Properties. These tests read the script text; where node is installed they also check its syntax and
 run its pure helpers in a node vm (no Apps Script, Drive or Gemini call). The live proof is the 3-weekday test."""
 import json
@@ -198,13 +198,13 @@ def test_chunk_schema_equals_the_engine_ai_chunk():
     assert chunk_schema_in_script() == to_gemini(chunk)
 
 
-# ---------------------------------------------------------------- setup steps for Sir
+# ---------------------------------------------------------------- setup steps for Jay
 def test_setup_steps_at_the_top():
     head = GS[:6000]
     for s in ("MarketMind Gemini reader", "Script Properties", "GEMINI_API_KEY", "GEMINI_MODEL", "checkSetup",
               "installDailyTrigger", "India Standard Time"):
         assert s in head, s
-    # Sir's rule: every time shown to him is IST only
+    # Jay's rule: every time shown to him is IST only
     assert "IST" in head and "Pacific" not in head and not re.search(r"\bP[SD]?T\b|\bUTC\b", head)
 
 

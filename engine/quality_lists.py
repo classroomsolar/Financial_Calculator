@@ -1,4 +1,4 @@
-"""Quality score from NSE Indices' own quality screens (Sir's decision 8 Dec 2026). Standard library only.
+"""Quality score from NSE Indices' own quality screens (Jay's decision 8 Dec 2026). Standard library only.
 
 Plain words: NSE Indices already picks the highest-quality companies (high ROE, low debt, steady
 earnings) for its quality indices and publishes the member lists for free on niftyindices.com.

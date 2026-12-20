@@ -175,7 +175,7 @@ def test_relabel_after_tilt_keeps_the_gates():
     assert sorted(r["rank"] for r in rows) == list(range(1, 31))
 
 
-# ---------------- quality half from NSE Indices quality lists (Sir 8 Dec 2026, PR #10) ----------------
+# ---------------- quality half from NSE Indices quality lists (Jay 8 Dec 2026, PR #10) ----------------
 def test_quality_lists_give_ranks_and_buys_on_synthetic(morning):
     e, res = morning
     doc = res["doc"]

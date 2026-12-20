@@ -3,7 +3,7 @@
 Two committed, PUBLIC files, one row per stock, every row with a source and an as-of date:
 
   inputs/fundamentals.csv             non-financial companies (quality block of spec section 3)
-  inputs/fundamentals_financials.csv  banks / NBFCs (decision D16, PROPOSED - awaiting Sir)
+  inputs/fundamentals_financials.csv  banks / NBFCs (decision D16, PROPOSED - awaiting Jay)
 
 Plain words: each row is a few numbers copied by hand from an annual report or an exchange
 filing. This module refuses rows it cannot trust (no source, no date, a date in the future,

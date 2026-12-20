@@ -4,7 +4,7 @@
     by_weight = floor(capital x max_weight_pct / 100 / price)
     quantity  = min(by_risk, by_weight)
 Whole shares, rounded DOWN (never more risk than stated). The browser (website/assets/wealth_core.js algoQuantity)
-does the same arithmetic on Sir's private capital; both must pass website/data/test_vectors.json algo_sizing.
+does the same arithmetic on Jay's private capital; both must pass website/data/test_vectors.json algo_sizing.
 latest.json never carries a quantity. Invalid input -> None (no guess).
 """
 from __future__ import annotations

@@ -505,7 +505,7 @@ def test_code06_validator_catches_decision_gaps(base, name, mutate, needle):
 
 PRIVACY = [
     ("my_portfolio with shares, buy_value_inr, owner",
-     lambda d: d.update(my_portfolio=[{"symbol": "TCS", "shares": 120, "buy_value_inr": 350000, "owner": "Sir"}]),
+     lambda d: d.update(my_portfolio=[{"symbol": "TCS", "shares": 120, "buy_value_inr": 350000, "owner": "Jay"}]),
      ["private key 'my_portfolio'", "private key 'shares'", "private key 'buy_value_inr'", "private key 'owner'"]),
     ("Holdings (capital letter)", lambda d: d.update(Holdings=[1]), ["private key 'Holdings'"]),
     ("net_worth_inr and bank_balance", lambda d: d.update(net_worth_inr=1, bank_balance=2),

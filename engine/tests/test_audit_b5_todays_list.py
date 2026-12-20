@@ -208,7 +208,7 @@ def test_a_red_flag_of_either_level_is_never_buy_even_with_positive_news(base, l
 
 
 def test_an_active_algo_exit_signal_keeps_the_stock_out_of_buy(base):
-    assert tl.BLOCK_ON_ACTIVE_ALGO_EXIT is True                  # the named conservative default (reported to Sir)
+    assert tl.BLOCK_ON_ACTIVE_ALGO_EXIT is True                  # the named conservative default (reported to Jay)
     d = copy.deepcopy(base)
     s = pick(base, 0)
     strat = next(x for x in d["algo"]["strategies"] if x["side"] != "BUY")

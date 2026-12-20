@@ -1,4 +1,4 @@
-"""W2 reliable scheduling (Sir, 9 Dec 2026): trigger -> mode, the three "already ran" skip checks, and the
+"""W2 reliable scheduling (Jay, 9 Dec 2026): trigger -> mode, the three "already ran" skip checks, and the
 workflow wiring that uses them (.github/workflows/daily_run.yml, market_data.yml). Offline: the GitHub Actions
 API answer and the market-data manifest are given as data."""
 import datetime as dt
@@ -77,7 +77,7 @@ def test_only_backup_slots_check_for_an_earlier_run():
     assert g.skip_check_for("schedule", g.CRON_MORNING_BACKUP) == "morning"
     assert g.skip_check_for("workflow_run") == "evening"
     assert g.skip_check_for("schedule", g.CRON_WEEKLY) == "weekly"      # batch O: timer + cron -> one weekly run
-    assert g.skip_check_for("workflow_dispatch") is None                # the reader's / Sir's dispatch always runs
+    assert g.skip_check_for("workflow_dispatch") is None                # the reader's / Jay's dispatch always runs
 
 
 # ---------------------------------------------------------------- 2. morning backup (10:45 IST)

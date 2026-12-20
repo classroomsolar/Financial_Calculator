@@ -1,7 +1,7 @@
 # RESEARCH_UPGRADE_SPEC.md - research facts
 
 Research facts only: data-source probes, factor evidence, the backtest design, tax and cost rules,
-sources. **Status, plan and decisions are not written here**: they live in the `plan/` files (Sir's workflow
+sources. **Status, plan and decisions are not written here**: they live in the `plan/` files (Jay's workflow
 of 12 Dec 2026: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit_report.md`, `plan/Gaps_list.md`, `plan/Development_SoFar.md`,
 `plan/Future_development.md`; `PROJECT_MASTER.md` is the old record). Where a
 fact below led to a decision, the decision ID is cited.
@@ -11,7 +11,7 @@ Research rounds: round 1 completed and accepted 6 Dec 2026; rounds 2 and 3 on 7 
 batches 6-9, with primary-source checks) on 10 Dec 2026 (section 13). Each claim is tagged [Verified]
 (primary source), [Secondary] or [Assumption]. Open research items are in section 9.
 
-## 0. Original brief (Sir)
+## 0. Original brief (Jay)
 
 1. Verify reliable $0 Python libraries/APIs for NSE/BSE stocks (BSE later dropped: NSE only,
    D28) and Indian mutual funds
@@ -33,7 +33,7 @@ batches 6-9, with primary-source checks) on 10 Dec 2026 (section 13). Each claim
   `/api/`.
 * Strategy: index funds via SIP are the core. The stock model is a capped satellite (at most
   10-20% of equity). The research view is that it should get real money only after it beats the
-  Nifty 50 TRI after costs and taxes in an honest backtest; how the verdict is used is Sir's
+  Nifty 50 TRI after costs and taxes in an honest backtest; how the verdict is used is Jay's
   decision D13.
 * Model: 50% Quality / 50% volatility-adjusted Momentum, both as percentile ranks; the quality half
   is the NSE Indices quality-list score (section 3; AD11). News is a veto with 0% weight.
@@ -55,7 +55,7 @@ browser impersonation and no live NSE API. Results:
 | AMFI `NAVAll.txt` (portal. and www.) | **WORKS** (HTTP 200, 1.5 MB) | Primary for MF NAVs |
 | MFapi.in | **WORKS** (HTTP 200) | NAV history, fallback |
 | NSE archive files (`nsearchives.nseindia.com`: UDiFF bhavcopy, sec_bhavdata_full, ind_close_all, filings RSS) | **BLOCKED** (connection reset over HTTP/2, timeout over HTTP/1.1) | Not usable from the cloud job. Manual browser download stays as the last-resort fallback |
-| Business Standard RSS | **BLOCKED** (HTTP 403) | Not usable from the cloud job. Claude's own fetcher can read it, but it is no longer used: the 10:30 digest that read it is retired and its BS RSS part dropped (Sir's decision 9 Dec 2026; the reader task reads the BS paper) |
+| Business Standard RSS | **BLOCKED** (HTTP 403) | Not usable from the cloud job. Claude's own fetcher can read it, but it is no longer used: the 10:30 digest that read it is retired and its BS RSS part dropped (Jay's decision 9 Dec 2026; the reader task reads the BS paper) |
 | Engine tests on GitHub's Python 3.11 | 97 passed (needs `pip install pytest pypdf`) | CI works |
 
 Therefore: prices, indices and corporate actions come from the NSE MCP endpoint. Fund NAVs come
@@ -92,9 +92,9 @@ So both fundamentals files stay header-only (legacy path) and every field would 
 INSUFFICIENT_DATA with its reason; nothing was guessed. Lender types: the 23 unresolved
 financial stocks were resolved from RBI lists (4 bank via the GitHub-readable SCB page; 12
 nbfc and 7 other_financial from one read of the RBI NBFC XLSX through the Firecrawl connector,
-VERIFY by Sir; the connector is not used again).
+VERIFY by Jay; the connector is not used again).
 
-**NSE Indices quality lists (amended 8 Dec 2026, Sir's yes; [Verified]: GitHub run
+**NSE Indices quality lists (amended 8 Dec 2026, Jay's yes; [Verified]: GitHub run
 47993552449, attempts 1 and 2, all 7 lists HTTP 200 with identical sha256):** Nifty500
 Quality 50 (50 rows), NIFTY200 Quality 30 (30), Nifty Midcap150 Quality 50 (50), Nifty
 Smallcap250 Quality 50 (50) and the parent lists Nifty 200 (200), Nifty Midcap 150 (150) and
@@ -104,7 +104,7 @@ from each index's own page; `engine/config/quality_lists.json`). Stored as exact
 `retrieved_at_ist`, `github_run_id`, `effective_from` 2026-12-08). The quality indices are
 reconstituted semi-annually (June and December per the index pages).
 
-**News RSS probe, 9 Dec 2026 (Sir's instruction: the daily news from ET, Mint, CNBC-TV18,
+**News RSS probe, 9 Dec 2026 (Jay's instruction: the daily news from ET, Mint, CNBC-TV18,
 Moneycontrol, BusinessLine, FT, Business Standard and Financial Express every day, real data
 only).** GitHub run 48233071849, 05:05 UTC, `probe_sources.yml` (honest User-Agent, curl, 30 s
 timeout, no impersonation, proxy or login). [Verified: `probe_report.txt` on branch
@@ -145,10 +145,10 @@ fetcher stays blocked by most of these sites (unchanged; this sandbox's proxy al
 | Past index membership | NSE Indices reconstitution press releases (`engine/index_history.py`) | Yes |
 | Fundamentals (ROE, ROCE, OCF, D/E, PE history), promoter pledge | None free and official (section 2.0); the quality half uses the quality lists instead (D3); a pledge rise acts only as a red flag (D12, D20) | No |
 | Company filings / red flags | NSE filings RSS read by the Claude task's filings step -> facts on `filings-facts`; SEBI RSS, RBI press releases RSS, IBBI public announcements read by the GitHub job | NSE RSS: No (blocked); SEBI / RBI / IBBI: Yes |
-| Newspapers | Sir's PDFs in Drive, read by the Claude task -> facts on `news-facts` | Not a GitHub source (facts branch only) |
+| Newspapers | Jay's PDFs in Drive, read by the Claude task -> facts on `news-facts` | Not a GitHub source (facts branch only) |
 | News headlines | The 13 feeds in `engine/config/news_feeds.json` (ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE via Google News site search) | Yes [Verified: probe 9 Dec 2026] |
 | MF NAV and NAV history | AMFI `NAVAll.txt`; MFapi.in `/mf/{code}` as fallback and history | Yes |
-| Last-resort price files | NSE archive bhavcopies (`nsearchives.nseindia.com`: UDiFF from Jan 2024, `sec_bhavdata_full`, legacy `cm..bhav`) by manual browser download | No (blocked from GitHub); possible from Sir's PC |
+| Last-resort price files | NSE archive bhavcopies (`nsearchives.nseindia.com`: UDiFF from Jan 2024, `sec_bhavdata_full`, legacy `cm..bhav`) by manual browser download | No (blocked from GitHub); possible from Jay's PC |
 
 Library verdicts [Secondary unless noted]:
 
@@ -168,7 +168,7 @@ Library verdicts [Secondary unless noted]:
   or investment advice. Best use: a Claude connector (done 6 Dec 2026; used by the chat
   brief and by the Claude digest until it was retired on 9 Dec 2026) and the daily job's price source (section 2.0).
 * Claude's web fetcher could not reach Financial Express, Economic Times or Livemint on
-  6 Dec 2026 (site blocked). Their articles and e-papers come in by Sir pasting them.
+  6 Dec 2026 (site blocked). Their articles and e-papers come in by Jay pasting them.
 
 Traps:
 
@@ -225,14 +225,14 @@ PROJECT_MASTER.md section 14.2):
 
 Implemented in `engine/scoring.py` (`rank_universe`, `regime_state`, `WEIGHT_VARIANTS`).
 
-**Quality half = NSE Indices quality lists** (Sir's yes, 8 Dec 2026):
+**Quality half = NSE Indices quality lists** (Jay's yes, 8 Dec 2026):
 * `quality_score` = quality lists the stock belongs to / applicable quality lists (0 to 1).
   Applicable: Nifty500 Quality 50 for every stock; NIFTY200 Quality 30 if the stock is in the
   Nifty 200; Midcap150 Quality 50 if in the Midcap 150; Smallcap250 Quality 50 if in the
   Smallcap 250. Lenders and insurers are scored the same way (`engine/quality_lists.py`;
   `model.json` `quality_source` = `nse_quality_lists`).
 * No 80%-completeness gate and no known-pledge gate. A supplied pledge above `max_pledge_pct`
-  (0%, Sir's rule) still gives AVOID; otherwise pledge acts only through the `pledge_increase` red flag (D20).
+  (0%, Jay's rule) still gives AVOID; otherwise pledge acts only through the `pledge_increase` red flag (D20).
   Every other gate is unchanged: 253 sessions of prices, own 200-EMA, regime, news veto,
   liquidity screen, UNIVERSE_TOO_SMALL.
 * The legacy fundamentals block (and the D16 lender peer groups) stays in code for a future
@@ -250,7 +250,7 @@ Tests: `engine/tests/test_quality_lists.py` (19), `engine/tests/test_scoring_per
 
 Index fund versus doing it yourself: NSE's factor indices already run this strategy with
 buffers and liquidity rules. If the DIY model does not beat the Momentum 30 and Quality 30 TRI
-after Sir's own costs and taxes, buy the index fund instead.
+after Jay's own costs and taxes, buy the index fund instead.
 
 ## 4. Backtest design (`engine/backtest.py`)
 
@@ -258,9 +258,9 @@ This section is the design specification. The build choices B1-B8, the results o
 of the algo-strategy backtests, and the data notes are in PROJECT_MASTER.md (sections 10.4 and
 10.5; status in section 1). How the verdict is used is decision D13.
 
-**Execution variant T+1 VWAP (Sir's decision 9 Dec 2026):** next to the default "trade at the T+1
+**Execution variant T+1 VWAP (Jay's decision 9 Dec 2026):** next to the default "trade at the T+1
 open", a variant buys and sells at the T+1 VWAP, where VWAP = traded_value / volume from the raw
-store. It models Sir placing his orders during the day from the ~10:40 list.
+store. It models Jay placing his orders during the day from the ~10:40 list.
 
 **Algo strategies (W5).** Each algo strategy is backtested **as a strategy**, not only as an event
 study: 5-year store, point-in-time, past members, next-open and T+1 VWAP fills, costs and tax;
@@ -363,7 +363,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   1. Emergency fund (6 months) in a liquid fund or sweep FD.
   2. Allocation such as 60-70% equity / 20-30% debt (PPF, EPF/NPS) / 5-10% gold.
   3. Core equity (at least 80% of equity): Nifty 50 + Nifty Next 50 or broad index SIP.
-  4. Satellite (at most 10-20% of equity, after a backtest pass in the research view; Sir
+  4. Satellite (at most 10-20% of equity, after a backtest pass in the research view; Jay
      decides, D13 reworded 9 Dec 2026): max 5% per stock,
      20 stocks; no F&O, leverage or intraday.
   5. Rebalance yearly, or when any asset is more than 5 points off target, using new SIP money
@@ -379,8 +379,8 @@ The status table that was here is now PROJECT_MASTER.md sections 1, 7 and 9.
 
 * Data-ready time of NSE end-of-day data (18:00 IST assumed; VERIFY with a timed connector check).
 * The 12 nbfc and 7 other_financial lender types from the one Firecrawl read of the RBI NBFC
-  XLSX: Sir confirms in a browser (VERIFY).
-* Reader accuracy on Sir's real papers (measured in the dress rehearsal, W10).
+  XLSX: Jay confirms in a browser (VERIFY).
+* Reader accuracy on Jay's real papers (measured in the dress rehearsal, W10).
 * PPF rate for Jan-Mar 2027 (check on 1 Jan 2027); NSE 2027 holiday list when published.
 * Primary text of the new Income-tax Act sections; NPS, debt-fund and arbitrage-fund rules
   (section 5 rows marked "Not re-verified").
@@ -451,7 +451,7 @@ computing with no paid AI. Findings [Secondary unless noted]:
   [Verified: GitHub Docs]. Reading 80-160 newspaper pages a day with a local AI model on that
   CPU would take hours, so it does not fit. A keyword/regex reader fits but misses most calls
   written in prose and needs constant tuning.
-* Conclusion (D17, AD14): the reading is done by a Claude scheduled task on Sir's existing plan
+* Conclusion (D17, AD14): the reading is done by a Claude scheduled task on Jay's existing plan
   (mode `claude_session`), not by an AI API: `engine/news/session_mode.py` enforces the schema,
   copy check, resolver and PDF deletion and publishes only facts to branch `news-facts`, which the
   morning run reads. The cron never calls an AI; it only reads the facts file.
@@ -479,7 +479,7 @@ computing with no paid AI. Findings [Secondary unless noted]:
 * Universe: Nifty 500 covers about 92% of NSE free-float market cap; with a liquidity screen it
   gives momentum more breadth than Nifty 200 at the same data effort (D12).
 * Drive access: the scheduled reader task reads the folder through the Claude Google Drive
-  connector under Sir's own login; no service account (AD15).
+  connector under Jay's own login; no service account (AD15).
 * Copyright: Copyright Act s.52(1)(a)(i) allows fair dealing for private or personal use;
   storing only extracted facts and own-words summaries fits best; republishing text does not.
   Subscription terms were not reviewed.
@@ -580,7 +580,7 @@ Momentum 30 (copy hosted by AMFI) [Verified]:
   the DP charge (test `test_one_lakh_round_trip_statutory_cost_matches_research`). SEBI fee and
   stamp duty are still SECONDARY in that file (step 6.7).
 
-### 13.4 Strategy verdicts (research view; decisions R2-R6 are Sir's)
+### 13.4 Strategy verdicts (research view; decisions R2-R6 are Jay's)
 
 | Strategy or rule | Evidence | Research proposal |
 |---|---|---|
@@ -604,7 +604,7 @@ library, limits of outside schedulers, FD / NPS / debt-fund tax rules.
 ### 13.5 Evidence bar (proposal R1) and its tools
 
 All tests on returns after costs and tax, against the matching TRI: t-statistic at least 3.0
-(2.0 for an exact copy of a published NSE rule, Sir's choice); deflated Sharpe ratio at least 0.95
+(2.0 for an exact copy of a published NSE rule, Jay's choice); deflated Sharpe ratio at least 0.95
 with every trial counted (54 grid settings + 17 strategies + variants); placebo percentile at least
 95 out of 1,000 random-entry portfolios with the same holding rules; 90% block-bootstrap interval
 of the yearly excess above 0; at least 10 years of data, else "insufficient history"; beats its TRI
@@ -627,7 +627,7 @@ A new Claude Code cloud environment "MarketMind reader (NSE)" with network acces
 | ET, FE, BS, Mint, CNBC-TV18 home pages | HTTP 200 (all five) |
 | `www.nseindia.com` home page | HTTP 403 (NSE's bot block; the RSS feeds do not use it) |
 
-The reader task's filings step needs this environment; Sir switches the task to it (PROJECT_MASTER section 1).
+The reader task's filings step needs this environment; Jay switches the task to it (PROJECT_MASTER section 1).
 
 ### 13.6 Sources (round 4)
 
@@ -666,14 +666,14 @@ Question (PROJECT_MASTER 7.2.2 Batch R, D37): can the NSE-filing red flags be fe
   after 2026-12-24 IST. `engine/research/filings_headline_compare.py` then measures offline how many filing red-flag
   items on `filings-facts` (company name or exact NSE symbol) appear in a headline within -24 h / +72 h.
   Results come 11-17 Dec 2026 (5 weekdays, once merged). Headlines can only ever give SUSPECTED (D32).
-* **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Sir's Apps Script probe (O.1).
+* **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Jay's Apps Script probe (O.1).
 
-### 14.1 Batch R report (batch B4, written 11-12 Dec 2026; due to Sir by 24 Dec)
+### 14.1 Batch R report (batch B4, written 11-12 Dec 2026; due to Jay by 24 Dec)
 
-Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and 10.18.
+Facts only; the decision for Jay is in PROJECT_MASTER 7.2.2 (Batch R status) and 10.18.
 
-* **R.1 - waits for Sir's one-time Apps Script probe.** Nothing can be measured from here: this sandbox and GitHub's
-  runners are both blocked by NSE's archive host. What Sir does (no token needed for the probe): in the `MarketMind
+* **R.1 - waits for Jay's one-time Apps Script probe.** Nothing can be measured from here: this sandbox and GitHub's
+  runners are both blocked by NSE's archive host. What Jay does (no token needed for the probe): in the `MarketMind
   timer` Apps Script project (PROJECT_MASTER section 5, O.1 steps 2-3), choose `probeNseFilingsRss` -> Run, then
   `probeNseSurveillanceLists` -> Run, open **Execution log**, and paste every log line to Claude. The expected shape
   (one line per feed, names from `engine/config/nse_filings_feeds.json`):
@@ -681,12 +681,12 @@ Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and
   Actions, Board Meetings, Reason For Encumbrance and Insider Trading, then
   `ASM/GSM probe: not configured (no URL from NSE's own page yet)`. A line `<feed> | ERROR <text>` is pasted as it is.
   Best on two different weekdays after 18:00 IST. Reading rule: all six HTTP 200 with a lastBuildDate of that day on
-  both days -> R.1 is feasible (build only after Sir's yes, because the script then needs a second fine-grained
+  both days -> R.1 is feasible (build only after Jay's yes, because the script then needs a second fine-grained
   token with Contents: write, which GitHub cannot limit to one branch); HTTP 403 / 429 / 0 bytes / ERROR on any core
   feed (Announcements, Board Meetings, Reason For Encumbrance, Insider Trading) -> not feasible, NSE filings stay
-  MISSING after 6 Jan (NSE_FILINGS pill NOT_CHECKED). A Drive-only variant (script writes to Sir's Drive) is not
+  MISSING after 6 Jan (NSE_FILINGS pill NOT_CHECKED). A Drive-only variant (script writes to Jay's Drive) is not
   readable by GitHub without a key file, which rule 12.4 forbids.
-* **R.1 probe result, 11 Dec 2026 (Sir ran it 10:53 PT = 00:23 IST 12 Dec) [Verified from Sir's pasted Execution
+* **R.1 probe result, 11 Dec 2026 (Jay ran it 10:53 PT = 00:23 IST 12 Dec) [Verified from Jay's pasted Execution
   log]:** `probeNseFilingsRss` -> `Announcements | ERROR Exception: Timeout: https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml`
   after about 6 minutes, then `Exceeded maximum execution time` (Apps Script's 6-minute limit), so the other five
   feeds were never tried. Reading (rule above): ERROR on a core feed -> **the Apps Script route is not feasible** on
@@ -697,7 +697,7 @@ Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and
   HTTP 200 from a GitHub runner (items: Announcements 1,871, Financial Results 3, Corporate Actions 3, Board Meetings 17,
   Reason For Encumbrance 20, Insider Trading 101). One run only; the probe repeats each weekday to 24 Dec. If the
   runner keeps getting HTTP 200, a GitHub-side filings fetch (no Apps Script, no second token) becomes the R.1
-  alternative - a new daily source, so it is Sir's decision in the Batch R report (CLAUDE.md rule 3), not built now.
+  alternative - a new daily source, so it is Jay's decision in the Batch R report (CLAUDE.md rule 3), not built now.
 * **Reader filings step, 11 Dec 2026 [Verified from branch `filings-facts`, file `2026-12-11/filings_2026-12-11.json`
   and `runs.log`]:** the 09:30 task in the environment "MarketMind reader (NSE)" reached NSE this time for part of
   the feeds: Announcements ok, Corporate Actions ok, Board Meetings empty, Insider Trading empty, Financial Results
@@ -716,10 +716,10 @@ Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and
   needed. If the cron keeps dropping, the probe must be started by hand (Actions -> filings-headline-probe -> Run
   workflow) on 5 of those days; the compare tool (`engine/research/filings_headline_compare.py`) then needs filing
   items on `filings-facts` to compare against (11 Dec had 0). Headlines can only give SUSPECTED (D32).
-* **R.4 - Sir's decision** (options and recommendation unchanged from PROJECT_MASTER 7.2.2): (a) a free-tier AI API
-  reads the papers - breaks Sir's rules (no AI API key, AD12 / D9; free tiers may keep the text), so only Sir can
+* **R.4 - Jay's decision** (options and recommendation unchanged from PROJECT_MASTER 7.2.2): (a) a free-tier AI API
+  reads the papers - breaks Jay's rules (no AI API key, AD12 / D9; free tiers may keep the text), so only Jay can
   choose it; (b) a keyword reader on GitHub - weak (research round 2);
-  (c) nothing - the newspaper layer goes dormant (news MISSING). Recommendation: (c), dormant after 6 Jan unless Sir
+  (c) nothing - the newspaper layer goes dormant (news MISSING). Recommendation: (c), dormant after 6 Jan unless Jay
   chooses (a).
 
 ## Store facts found in batch 6C part A (11 Dec 2026)

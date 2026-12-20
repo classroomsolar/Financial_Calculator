@@ -152,7 +152,7 @@ def select_with_buffer(ranked, current, n=30, must_in=15, must_out=45):
 def nse_weights(score, ff_mcap, cap=0.05, mult=5.0, max_iter=100):
     """Weight = ff_mcap x score, each capped at min(cap, mult x plain free-float weight).
     Excess over a cap is spread over the uncapped stocks in proportion; repeated until stable.
-    The tool itself weights equally; this exists so the variant can copy NSE exactly if Sir wants."""
+    The tool itself weights equally; this exists so the variant can copy NSE exactly if Jay wants."""
     syms = sorted(score)
     tot_ff = sum(ff_mcap[s] for s in syms)
     limit = {s: min(cap, mult * ff_mcap[s] / tot_ff) for s in syms}

@@ -41,7 +41,7 @@
   "capital_inr_from": "model.json paper_ledger.start_value_inr (Rs 10 lakh notional; results in % and rupees of that notional)",
   "risk_per_trade_pct": 1.0,
   "max_position_weight_pct": 10.0,
-  "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Sir's quantity from his private profile (algo.capital_inr); latest.json carries no quantity.",
+  "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Jay's quantity from his private profile (algo.capital_inr); latest.json carries no quantity.",
   "note": "Fixed-fractional position sizing (risk a fixed % of capital per trade), e.g. Van Tharp, 'Trade Your Way to Financial Freedom' (2007); Turtle rules (Faith 2007) size by N = ATR."
  },
  "activation": {
@@ -64,7 +64,7 @@
  "costs": "costs_tax.trade_cost (engine/config/costs_tax.json; slippage = ASSUMPTION status) on every fill",
  "tax": "costs_tax.fy_tax per financial year, paid from cash at each FY end (post-tax runs)",
  "evidence": {
-  "rule": "R1 evidence bar (register R1, Sir 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe >= 0.95 with every trial counted, placebo >= 95th percentile, 90% block-bootstrap lower bound > 0, >= 10 years else 'Insufficient history', beats the TRI in >= 60% of full years with no year above half the total excess; information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+  "rule": "R1 evidence bar (register R1, Jay 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe >= 0.95 with every trial counted, placebo >= 95th percentile, 90% block-bootstrap lower bound > 0, >= 10 years else 'Insufficient history', beats the TRI in >= 60% of full years with no year above half the total excess; information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
   "bar": {
    "t_min": 3.0,
    "t_min_published_rule": 2.0,
@@ -468,7 +468,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -1002,7 +1002,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -1531,7 +1531,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -2065,7 +2065,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -2596,7 +2596,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -3127,7 +3127,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -3666,7 +3666,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -4204,7 +4204,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -4741,7 +4741,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -5278,7 +5278,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -5810,7 +5810,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -6346,7 +6346,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -6877,7 +6877,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -7408,7 +7408,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -7942,7 +7942,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -8478,7 +8478,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -8978,7 +8978,7 @@
    "evidence": {
     "basis": "monthly excess return of the post-tax next_open curve (after costs and tax) vs the NIFTY 50 TRI",
     "months": 49,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.008881326457734165,
     "placebo_runs": 100,
@@ -9205,7 +9205,7 @@
    "evidence": {
     "basis": "monthly mean of (universe - stock) 20-session forward return after the exit signal (next open; prices, no costs, no tax): positive = the stock did worse than the universe",
     "months": 48,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.023569761672276274,
     "placebo_runs": 100,
@@ -9432,7 +9432,7 @@
    "evidence": {
     "basis": "monthly mean of (universe - stock) 20-session forward return after the exit signal (next open; prices, no costs, no tax): positive = the stock did worse than the universe",
     "months": 48,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.023569761672276274,
     "placebo_runs": 100,
@@ -9659,7 +9659,7 @@
    "evidence": {
     "basis": "monthly mean of (universe - stock) 20-session forward return after the exit signal (next open; prices, no costs, no tax): positive = the stock did worse than the universe",
     "months": 47,
-    "effect": "information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
+    "effect": "information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers",
     "n_trials": 1107,
     "var_trial_sharpe_per_month": 0.023569761672276274,
     "placebo_runs": 100,

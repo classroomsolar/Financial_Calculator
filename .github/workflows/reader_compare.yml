@@ -3,7 +3,7 @@
 # news-facts: the Claude 09:30 reader the edition <date>/facts_<date>.json, the Gemini reader (gemini-import, GR-2)
 # gemini/<date>/facts_<date>.json + run_report. engine/research/reader_compare.py matches the two by company + number
 # + page over every date on the branch and lists what each found and missed (stock calls and red flags first), each
-# side's unread pages and TOO_BIG files, and how many weekdays have been compared (GR-4 needs 5 and Sir's yes).
+# side's unread pages and TOO_BIG files, and how many weekdays have been compared (GR-4 needs 5 and Jay's yes).
 # When it runs (free, on GitHub; no Claude scheduled task, no key, no paid service):
 #   * after every gemini-import run (workflow_run, main only) - pushes only when TODAY both readers have published
 #     (an early import with the Claude edition not yet there pushes nothing);

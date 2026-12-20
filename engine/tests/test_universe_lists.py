@@ -160,9 +160,9 @@ def test_overrides_need_source_and_review(tmp_path):
     p = tmp_path / "ov.csv"
     p.write_text("symbol,industry,basic_industry,financial_type,source,reviewed_by,reviewed_on\n"
                  "DELTACAP,Capital Markets,Asset Management Company,other_financial,"
-                 "Annual Report FY2025-26 p.12,Sir,2026-12-07\n"
-                 "BETAFIN,Finance,,nbfc,,Sir,2026-12-07\n"
-                 "EPSPOWER,Banks,Space Bank,bank,Annual Report p.1,Sir,2026-12-07\n", encoding="utf-8")
+                 "Annual Report FY2025-26 p.12,Jay,2026-12-07\n"
+                 "BETAFIN,Finance,,nbfc,,Jay,2026-12-07\n"
+                 "EPSPOWER,Banks,Space Bank,bank,Annual Report p.1,Jay,2026-12-07\n", encoding="utf-8")
     s = classify.load_structure()
     ov, problems = classify.load_overrides(p, s, {r["symbol"] for r in synthetic_rows()})
     assert set(ov) == {"DELTACAP"}
@@ -172,7 +172,7 @@ def test_overrides_need_source_and_review(tmp_path):
     d = next(r for r in out if r["symbol"] == "DELTACAP")
     assert (d["industry"], d["basic_industry"], d["financial_type"]) == \
         ("Capital Markets", "Asset Management Company", "other_financial")
-    assert "override (reviewed by Sir 2026-12-07)" in d["classification_source"]
+    assert "override (reviewed by Jay 2026-12-07)" in d["classification_source"]
 
 
 def test_committed_overrides_file_has_the_exact_header():

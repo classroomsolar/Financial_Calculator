@@ -1,7 +1,7 @@
 # Step 2A market data (decisions D12, D15, D28).
 # Sources (only these two):
 #   * niftyindices.com (NSE Indices Ltd, NSE's index company): the official Nifty 500 and sectoral
-#     constituent CSVs. Sir approved adding niftyindices (NSE Indices Ltd) to CLAUDE.md's CI source list
+#     constituent CSVs. Jay approved adding niftyindices (NSE Indices Ltd) to CLAUDE.md's CI source list
 #     (docs PR, 8 Dec 2026). If it is unreachable, the committed dated snapshot is used (warning, not a failure).
 #   * the NSE official MCP endpoint: 5-year price store, corporate actions, spot checks.
 #
@@ -43,8 +43,8 @@
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
 #
-# TWO WEEKDAY SLOTS, EACH WITH TWO TRIGGERS (W2, Sir 9 Dec 2026; batch O, D41, 10 Dec 2026). GitHub delivers
-# schedules late (8 Dec: 11-12 h), so the OUTSIDE TIMER (Google Apps Script in Sir's own Google account, fine-grained
+# TWO WEEKDAY SLOTS, EACH WITH TWO TRIGGERS (W2, Jay 9 Dec 2026; batch O, D41, 10 Dec 2026). GitHub delivers
+# schedules late (8 Dec: 11-12 h), so the OUTSIDE TIMER (Google Apps Script in Jay's own Google account, fine-grained
 # token for this repo only, Actions: write; script .github/scripts/outside_timer.gs) dispatches each slot first with input
 # trigger=timer; GitHub's own cron is the idempotent fallback about 20 minutes later on an odd minute:
 #   timer 19:05 IST + "57 13 * * 1-5" 19:27 IST  the main run.

@@ -19,7 +19,7 @@ build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 swit
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
 content moves into `plan/` and they are then removed so nothing is duplicated.
 
-Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107; register rows before 16 Dec 2026 say "Sir" - same person). Plain,
+Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107; register rows before 16 Dec 2026 say "Jay" - same person). Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
@@ -64,7 +64,8 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
    and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
    installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
-   fix what it finds (D46). Before deleting anything: check nothing depends on it and it can be
+   fix what it finds (D46). Since D148 (20 Dec 2026) every audit is 3 independent Google AI Studio chats run
+   by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself. Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
     six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -

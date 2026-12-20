@@ -573,7 +573,7 @@ def _gap_row(reasons=("QUALITY_LISTS_STALE",)):
 
 
 def test_insufficient_data_holding_gets_watch_row():
-    """G033 (Sir's choice #4 (a), D82): weekly check, held stock whose decision is INSUFFICIENT_DATA -> ONE WATCH DATA
+    """G033 (Jay's choice #4 (a), D82): weekly check, held stock whose decision is INSUFFICIENT_DATA -> ONE WATCH DATA
     row 'data gap - rank exit not checked (<reason>)' with a weekly counter; never an automatic exit.
     main: no row at all."""
     series = flat(300, lambda i, n: 100.0)
@@ -831,7 +831,7 @@ def _gain_one(last, weekly, cash=950_000.0):
 
 
 def test_profit_review_watch_row():
-    """A model holding +30% after about 60 sessions beats Sir's compound 0.033%/day goal after costs and tax ->
+    """A model holding +30% after about 60 sessions beats Jay's compound 0.033%/day goal after costs and tax ->
     WATCH D22e 'review this profit', no order (D22e: no forced sale)."""
     a, orders = _gain_one(130.0, True)
     assert (a["action"], a["rule"]) == ("WATCH", "D22e")

@@ -1,5 +1,5 @@
 """Step 4A in the decision engine: closes on unranked watchlist rows, actions_valid_from (PRE_OPEN / MARKET_HOURS /
-AFTER_CLOSE, timing decided by Sir 9 Dec 2026), which run records which paper-ledger orders, the quality-list snapshot
+AFTER_CLOSE, timing decided by Jay 9 Dec 2026), which run records which paper-ledger orders, the quality-list snapshot
 fields of pipeline_status, and the model.json note. SYNTHETIC data only."""
 import datetime as dt
 import json
@@ -68,7 +68,7 @@ def test_contract_documents_unranked_closes():
     assert "watchlist[].components.price.close" in c["x-website-reads"]["My Portfolio"]
 
 
-# ---------------------------------------------------------------- 4. actions valid from (Sir, 9 Dec 2026)
+# ---------------------------------------------------------------- 4. actions valid from (Jay, 9 Dec 2026)
 def T(day, hh, mm=0, ss=0):
     return dt.datetime.fromisoformat(f"{day}T{hh:02d}:{mm:02d}:{ss:02d}").replace(tzinfo=IST)
 

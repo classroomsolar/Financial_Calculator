@@ -1,12 +1,12 @@
 """Which uploaded PDF is which paper, for which day (claude_session mode, stdlib + pypdf).
 
-The daily Claude scheduled task downloads the PDFs from Sir's Drive folder with its Google Drive
+The daily Claude scheduled task downloads the PDFs from Jay's Drive folder with its Google Drive
 connector (his own login) into a folder under /tmp. No code here talks to Drive or any network.
 
 Paper codes (contract C1): FE = Financial Express, ET = Economic Times, Mint = Mint,
 BS = Business Standard. "MINT" is retired.
 
-Extra sources (Sir, 9 Dec 2026): any other PDF of the day in the same folder (a magazine, a special
+Extra sources (Jay, 9 Dec 2026): any other PDF of the day in the same folder (a magazine, a special
 report) is read too. It is NOT one of the four newspapers (contract C1 keeps exactly FE, ET, Mint, BS
 for them); it gets its own code MAG1 .. MAG9, assigned in upload order of each source's first file.
 Files whose names give the same slug (the name with dates, numbers, part/edition words and the

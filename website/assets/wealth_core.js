@@ -38,7 +38,7 @@
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
   var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };
-  // Sir's goal (PROJECT_MASTER section 11): 0.033% per calendar day. A monitor, never a promise.
+  // Jay's goal (PROJECT_MASTER section 11): 0.033% per calendar day. A monitor, never a promise.
   var GOAL_DAILY_PCT = 0.033;
 
   function num(x) {
@@ -563,10 +563,10 @@
     var nps = num(p.nps_planned_this_fy) || 0;
     if (nps > 0) take('NPS_TIER1', nps, 'planned this FY; locked until 60', { taxNote: p.tax_regime === 'old' ? 'Old regime: check the 80CCD(1B) equivalent under the Income-tax Act 2025 - VERIFY' : 'New regime: own contribution usually gives no deduction - VERIFY' });
 
-    // 5. Remainder -> equity per Sir's own split. D13 (reworded 9 Dec 2026): Sir decides his own real-money
+    // 5. Remainder -> equity per Jay's own split. D13 (reworded 9 Dec 2026): Jay decides his own real-money
     // amounts; the backtest verdict and the audit are a quality score he reads on the Performance page, NOT a
     // lock, so the stock-model share is never blocked here. PROJECT_MASTER section 2, principle 1: the planner's
-    // default is "stock model at most 20% of equity unless Sir sets another amount in his private profile"
+    // default is "stock model at most 20% of equity unless Jay sets another amount in his private profile"
     // (optional allocation.satellite_cap_pct). The staged plan stays a suggestion on the satellite row: start
     // with 25% of the amount assigned, the rest in a Nifty 50 index fund, add 25% a quarter.
     var sp = p.equity_split || {}, ip = num(sp.index_pct), fp = num(sp.flexi_pct), sat = num(sp.satellite_pct) || 0;
@@ -747,7 +747,7 @@
    *         null and the row shows "check cost basis" instead of a number.
    * trail_ok is false when a split/bonus after the buy has no published factor (the history may be unadjusted).
    * later_events (broker_adjusted only) lists the splits/bonuses after the buy date the data knows of, so the
-   * page can remind Sir that the row is read as the broker shows it. */
+   * page can remind Jay that the row is read as the broker shows it. */
   var CA_KINDS = { SPLIT: 1, BONUS: 1 };
   function costBasis(holding, row) {
     var cost = num(holding && holding.avg_cost), qty = num(holding && holding.quantity), buy = holding && holding.buy_date;
@@ -832,7 +832,7 @@
     });
     return f;
   }
-  // G158: the factor Sir's entry is multiplied by for the stop-loss from entry - the read payouts after the buy date up to
+  // G158: the factor Jay's entry is multiplied by for the stop-loss from entry - the read payouts after the buy date up to
   // the row date. Review I1: with NO buy date only the payouts of the last 365 days before the row date (no row date:
   // none) - every payout in the store's span would weaken the only price stop such a lot has, silently; sellAlerts
   // adds the INFO note CASH_FACTOR_NO_BUY_DATE. sellAlerts and My Portfolio's stop distance both use this factor.
@@ -992,7 +992,7 @@
 
   /* ---------- red-flag effect for the reader (D20, D22c; PR #11 website follow-up 7) ----------
    * The engine's effect text ("SELL at the next open") is written for a holder. For a CONFIRMED flag on
-   * a stock that neither the model portfolio (a SELL/TRIM action for it today) nor Sir's loaded
+   * a stock that neither the model portfolio (a SELL/TRIM action for it today) nor Jay's loaded
    * holdings contain, a bare SELL would be misleading: show what it means for new money and for a holder. */
   var AVOID_NEW_BUYS_EFFECT = 'Avoid new buys; if you hold it: sell at the next open (D22c)';
   function redFlagEffect(flag, ctx) {
@@ -1018,7 +1018,7 @@
   // After-cost check for one holding if sold at today's close.
   // Tax is conservative: costs are not deducted from the taxable gain (so STT, which the law never lets you deduct -
   // Income-tax Act 1961 s.48 proviso, batch 6A.1 - is never in it either); LTCG exemption only if
-  // Sir's profile gives what remains this FY (otherwise none is assumed). opts.ltcgExemptionRemaining is THIS
+  // Jay's profile gives what remains this FY (otherwise none is assumed). opts.ltcgExemptionRemaining is THIS
   // holding's share of that exemption: the page shares the one yearly exemption out once across the holdings
   // (allocateLtcgExemption below), never the full amount to each (audit WEB-13).
   function afterCostCheck(holding, close, today, tc, opts) {
@@ -1175,7 +1175,7 @@
 
   /* ---------- one yearly LTCG exemption, shared out once (audit WEB-13) ----------
    * rows: [{ term: 'LONG_TERM' | 'SHORT_TERM' | null, gain }] in holdings-file order. exemptionLeft = what
-   * Sir's profile says is left this FY (missing = none assumed). Each long-term holding with a gain takes what
+   * Jay's profile says is left this FY (missing = none assumed). Each long-term holding with a gain takes what
    * it needs from what is left, in file order, until the exemption is used up. */
   function allocateLtcgExemption(rows, exemptionLeft) {
     var left = Math.max(0, num(exemptionLeft) || 0), start = left;
@@ -1544,7 +1544,7 @@
 
   /* ---------- W5 algo order-ticket quantity (fixed-fractional sizing; engine/algo/sizing.py) ----------
    * by_risk = floor(capital x risk% / 100 / risk_per_share); by_weight = floor(capital x max_weight% / 100 / price);
-   * quantity = min(both): whole shares, rounded DOWN. Capital comes only from Sir's private profile (browser);
+   * quantity = min(both): whole shares, rounded DOWN. Capital comes only from Jay's private profile (browser);
    * latest.json never carries a quantity. Invalid input -> null (the page says what is missing). Shared vectors:
    * test_vectors.json algo_sizing (same results in Python). */
   function algoQuantity(capital, riskPct, riskPerShare, maxWeightPct, price) {
@@ -1557,7 +1557,7 @@
   }
   // Exposure of a list of algo BUY tickets (audit WEB-10). Every ticket is sized on the FULL capital, so N
   // tickets of up to max_weight% each can add up to far more than 100% of it. fits = how many full-size
-  // positions the capital holds (floor(100 / max_weight%)); maxPositions = Sir's own optional limit.
+  // positions the capital holds (floor(100 / max_weight%)); maxPositions = Jay's own optional limit.
   function algoExposure(signals, maxWeightPct, maxPositions) {
     var n = num(signals), w = num(maxWeightPct), m = num(maxPositions);
     if (n === null || n < 0 || w === null || !(w > 0)) return null;
@@ -1711,7 +1711,7 @@
   }
 
   /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------
-   * SELL only for one of Sir's sell rules (section 10): a stop-loss (D22b: STOP_LOSS_ENTRY, STOP_LOSS_TRAIL), a
+   * SELL only for one of Jay's sell rules (section 10): a stop-loss (D22b: STOP_LOSS_ENTRY, STOP_LOSS_TRAIL), a
    * CONFIRMED red flag (D22c), a rank exit that the weekly check has confirmed (D22a: RANK_EXIT - a pending one,
    * RANK_EXIT_PENDING, is WATCH) - or an algo exit on a position YOU marked as an algo position (optional
    * holdings.csv column algo_strategy). A weight above the trim level is TRIM (D22d), never SELL. A SUSPECTED red

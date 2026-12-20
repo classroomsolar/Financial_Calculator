@@ -9,7 +9,7 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
   the 12-month price return, each divided by that window's own annualised volatility (own-window
   volatility; NSE's index uses one 1-year volatility for both windows and month-end prices), turned
   into z-scores across the universe, then averaged 50/50. Research item R3 decides any change.
-* Quality (Sir's decision 8 Dec 2026, amends AD11/D16/D3; cfg quality_source="nse_quality_lists",
+* Quality (Jay's decision 8 Dec 2026, amends AD11/D16/D3; cfg quality_source="nse_quality_lists",
   which engine/config/model.json sets for the daily job): the stock's quality_score from engine/quality_lists.py = share of the NSE Indices
   quality lists that apply to it in which it is a member (0..1). With cfg rank_method "percentile"
   (model.json, current) it becomes a percentile rank across the eligible universe like momentum;
@@ -70,7 +70,7 @@ DEFAULTS = {
     "ema_span": 200,
     "top_n": 20,
     "hold_rank": 40,
-    "max_pledge_pct": 0.0,       # Sir's rule. NSE factor indices use 20%.
+    "max_pledge_pct": 0.0,       # Jay's rule. NSE factor indices use 20%.
     "min_quality_coverage": 0.8,
     "winsor_z": 3.0,
     "quality_source": "fundamentals",   # library default for old callers; model.json: "nse_quality_lists" (8 Dec 2026)

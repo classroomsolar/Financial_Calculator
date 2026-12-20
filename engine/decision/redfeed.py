@@ -413,7 +413,7 @@ def unresolved_for_latest(doc: dict, limit: int = UNRESOLVED_MAX) -> tuple[list[
     """latest.json 2.1 red_flags_unresolved[] (audit 9 Dec 2026, OPS-12) -> (rows, total before the cap).
 
     Newspaper red flags about a company with no NSE symbol in the universe (e.g. a listed company outside the
-    Nifty 500). SHOWN ONLY: the model portfolio holds Nifty 500 stocks, so nothing is vetoed or sold; Sir checks
+    Nifty 500). SHOWN ONLY: the model portfolio holds Nifty 500 stocks, so nothing is vetoed or sold; Jay checks
     whether he holds the company. would_be_level is the D20 level the same rules would give with a symbol."""
     keep = ("company_text", "type", "would_be_level", "hard_event", "reasons", "papers", "refs", "edition_date",
             "summary", "why_unresolved", "mentions")
