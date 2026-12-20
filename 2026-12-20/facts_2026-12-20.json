@@ -1,0 +1,753 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-20",
+ "generated_at_ist": "2026-12-20T10:20:17+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 23,
+   "pages_read": 2,
+   "pages_unconfirmed": [],
+   "note": "21 of 23 section(s) UNREADABLE (1-14, 16-18, 20-23): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 21,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-20T09:49:51+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "READ",
+   "pages_total": 12,
+   "pages_read": 12,
+   "pages_unconfirmed": [],
+   "note": "identified by upload time (drive); no date in the file name",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 21,
+    "fixed": 1,
+    "deleted": 0
+   },
+   "partial_reasons": [],
+   "uploaded_at_ist": "2026-12-20T09:49:50+05:30",
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [],
+  "views": [
+   {
+    "id": "ET-p3-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Tyres / car replacement costs",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Arnab Banerjee",
+     "firm": "Ceat Ltd",
+     "summary": "Shift to SUVs, premium cars and EVs with larger wheels is raising tyre replacement bills; a set can cost up to Rs 75,000 for big premium vehicles versus about Rs 18,000 for small cars."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN020102006",
+      "name": "Tyres & Rubber Products",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components",
+       "Auto Components",
+       "Tyres & Rubber Products"
+      ],
+      "text": "Tyres / car replacement costs"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-view-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Ship recycling (Alang)",
+     "stance": "BULLISH",
+     "horizon_text": "first quarter of 2027",
+     "expert_name": "Naeem Masani",
+     "firm": "YSI Recyclers",
+     "summary": "EU backed adding three Alang yards to its approved ship-recycler list, the first outside the OECD, which could let EU-flagged vessels come directly to India for dismantling."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Ship recycling (Alang)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 27,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-view-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Aerospace and defence hiring",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Anand Holani",
+     "firm": "Odgers India",
+     "summary": "Search firms report a surge in senior leadership mandates from aerospace and defence companies; CXO pay ranges from Rs 1 crore to Rs 1.8 crore."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN070201",
+      "name": "Aerospace & Defense",
+      "path": [
+       "Industrials",
+       "Capital Goods",
+       "Aerospace & Defense"
+      ],
+      "text": "Aerospace and defence hiring"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-view-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "THEME",
+     "subject_text": "Corporate cybersecurity and AI agents",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Fal Ghancha",
+     "firm": "72 Street AI",
+     "summary": "Security chiefs worry that personal AI agents linked to work email and financial accounts open new routes for attackers."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 19,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-view-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "THEME",
+     "subject_text": "Short-haul international travel",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Travel executives say more Indians are weighing short international trips as the price gap with domestic destinations narrows."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p5-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 5,
+     "kind": "THEME",
+     "subject_text": "Short-haul international holidays",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Gaurav Patwari",
+     "firm": "Cleartrip",
+     "summary": "Travel firms say the cost gap between domestic and nearby foreign holidays is narrowing; international trips grow faster though domestic travel remains the market's base. Airfares up about 15-20%."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p6-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 6,
+     "kind": "THEME",
+     "subject_text": "Large Indian companies staying unlisted",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": "Nilesh Shah",
+     "firm": "Kotak Mahindra AMC",
+     "summary": "Deep private capital lets firms like Serum Institute, Zerodha, Zoho and Parle stay private; experts say listed indices capture less of the economy, while listing still offers liquidity and price discovery."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 31,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p7-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 7,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 7,
+     "kind": "THEME",
+     "subject_text": "Wellness retreats demand",
+     "stance": "BULLISH",
+     "horizon_text": "Nov-Jan",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Wellness resorts report higher post-festive bookings, longer stays and higher guest spending, with younger guests rising."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 16,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p9-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 9,
+     "kind": "SECTOR",
+     "subject_text": "Tyres - larger rim sizes in replacement market",
+     "stance": "BULLISH",
+     "horizon_text": "next five years",
+     "expert_name": "Arnab Banerjee",
+     "firm": "Ceat Ltd",
+     "summary": "Expects tyres of 17 inches and above, now under 15% of the replacement market, to exceed 40%; larger tyres carry higher revenue and margin per unit but need more raw material and capacity."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN020102006",
+      "name": "Tyres & Rubber Products",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components",
+       "Auto Components",
+       "Tyres & Rubber Products"
+      ],
+      "text": "Tyres - larger rim sizes in replacement market"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p9-view-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 9,
+     "kind": "GLOBAL",
+     "subject_text": "US Federal Reserve independence",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Trump again said he would like to fire Fed Governor Lisa Cook as a White House panel process moves toward a decision; Cook's lawyers object to the process."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p9-view-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 9,
+     "kind": "GLOBAL",
+     "subject_text": "US chip export curbs to China",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Trump said Commerce Secretary Lutnick and Treasury Secretary Bessent have settled their public dispute over export limits on high-tech Nvidia chips to China."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 23,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p9-view-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 9,
+     "kind": "SECTOR",
+     "subject_text": "Ship recycling (Alang) pricing",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Two unnamed Alang recyclers say Indian yards now bid well above European facilities per tonne, helped by cheaper labour and steel demand; YSI's Masani says formal European Commission adoption of the list is still awaited."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Ship recycling (Alang) pricing"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 35,
+     "detail": null
+    }
+   }
+  ],
+  "stock_calls": [],
+  "company_news": [
+   {
+    "id": "ET-p3-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Battery Smart",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Battery-swapping firm filed draft papers for a Rs 1,650-crore IPO: Rs 1,500 crore fresh issue and Rs 150 crore offer for sale including founders."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Essar Ports",
+     "ticker_text": null,
+     "category": "ORDER_WIN",
+     "sentiment": "POSITIVE",
+     "summary": "Won bid to develop a 769-acre multimodal logistics hub at Dadri, Greater Noida, with proposed investment of over Rs 8,000 crore."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.61, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 21,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p5-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Tech Mahindra",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised stake in Italian design firm Pininfarina to 98.05% via PF Holdings BV, buying 4.28 million shares (5.44%) at 1.20 euro each; Pininfarina is pursuing delisting from Borsa Italiana."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TECHM",
+      "matched_name": "Tech Mahindra Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p5-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Battery Smart",
+     "ticker_text": null,
+     "category": "RESULTS",
+     "sentiment": "NEGATIVE",
+     "summary": "DRHP shows FY26 operating revenue of Rs 315 crore, up 33%, with net loss of Rs 280 crore versus Rs 276 crore in FY25; Rs 772 crore of fresh proceeds to repay borrowings."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p9-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "Nvidia",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board told a US senator it rehired CEO Jensen Huang after Trump administration officials said he posed no national security risk; the chipmaker faces federal and state probes."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.62)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   }
+  ],
+  "red_flags": [],
+  "macro_figures": [
+   {
+    "id": "ET-p3-macro-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Tyre price increase since 2019",
+     "value_text": "38-45%",
+     "unit_text": null,
+     "period_text": "since 2019",
+     "summary": null
+    },
+    "derived": {
+     "value": {
+      "text": "38-45%",
+      "parse": "RANGE",
+      "value": null,
+      "low": 38.0,
+      "high": 45.0
+     }
+    },
+    "copy_check": {
+     "status": "NO_SUMMARY",
+     "words": 0,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-macro-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Share of new passenger vehicles with 17-inch or larger wheels",
+     "value_text": "26.6%",
+     "unit_text": null,
+     "period_text": "Jan-Nov 2026",
+     "summary": "Up from 8% in 2019, per Jato Dynamics."
+    },
+    "derived": {
+     "value": {
+      "text": "26.6%",
+      "parse": "SINGLE",
+      "value": 26.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 8,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p3-macro-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Share of EU-owned ships scrapped at bloc's own plants",
+     "value_text": "22%",
+     "unit_text": null,
+     "period_text": "2019-2025",
+     "summary": null
+    },
+    "derived": {
+     "value": {
+      "text": "22%",
+      "parse": "SINGLE",
+      "value": 22.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_SUMMARY",
+     "words": 0,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p5-macro-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 5,
+     "name": "Airfares increase on domestic and international routes",
+     "value_text": "15-20%",
+     "unit_text": null,
+     "period_text": null,
+     "summary": "Per Cleartrip, driven by strong demand and higher fuel prices."
+    },
+    "derived": {
+     "value": {
+      "text": "15-20%",
+      "parse": "RANGE",
+      "value": null,
+      "low": 15.0,
+      "high": 20.0
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 10,
+     "detail": null
+    }
+   }
+  ]
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}
