@@ -1,0 +1,1646 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-20",
+ "generated_at_ist": "2026-12-20T12:32:48+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "FE-Delhi 20-12.pdf: FAILED (Gemini server busy (busy answers today: 503 x 12) - a Google outage, not a reading fault; not read by the 12:30 IST stop); FE-Delhi 20-12.pdf: total pages not known (later pages of this file not read); pages 1-12 not read (GEMINI_BUSY: Gemini server busy (busy answers tod",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "READ",
+   "pages_total": 12,
+   "pages_read": 12,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "BS",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [
+   {
+    "id": "ET-p6-market-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "market_text": "Nifty 500",
+     "stance": "NOT_STATED",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Amit Tandon",
+     "firm": "Institutional Investor Advisory Services India",
+     "summary": "Nifty 500 captures listed companies rather than the broader Indian economy because major profitable firms remain private, making public markets a narrower growth gauge."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-market-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "market_text": "Indian IPO market",
+     "stance": "NEUTRAL",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Pranav Haldea",
+     "firm": "Prime Database Group",
+     "summary": "Large enterprises staying unlisted indicates a maturing private capital market rather than IPO weakness, though public listings still provide transparent pricing and broader liquidity."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-market-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "market_text": "Indian public equity markets",
+     "stance": "NEUTRAL",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Nilesh Shah",
+     "firm": "Kotak Mahindra Asset Management Company",
+     "summary": "Public equity carries heavy governance and disclosure costs, yet remains essential for broad investor liquidity and exits once private enterprises reach substantial scale."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "views": [
+   {
+    "id": "ET-p3-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Indian ship-recycling industry in Alang",
+     "stance": "BULLISH",
+     "horizon_text": "first quarter of 2027",
+     "expert_name": "Naeem Masani",
+     "firm": "YSI Recyclers",
+     "summary": "EU member states supported adding three Alang ship-recycling yards to their approved list, potentially allowing EU-flagged vessels to arrive directly from early 2027."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Indian ship-recycling industry in Alang"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-view-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Aerospace and defence senior engineering hiring",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Ashwin Saboo",
+     "firm": "Korn Ferry India",
+     "summary": "Established manufacturers, startups, and MSMEs are accelerating senior leadership and technical hiring across aerospace, defence electronics, and space systems to drive upgrades and exports."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN070201",
+      "name": "Aerospace & Defense",
+      "path": [
+       "Industrials",
+       "Capital Goods",
+       "Aerospace & Defense"
+      ],
+      "text": "Aerospace and defence senior engineering hiring"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-view-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "THEME",
+     "subject_text": "Enterprise cybersecurity risks from autonomous AI agents",
+     "stance": "NOT_STATED",
+     "horizon_text": "By the end of 2027",
+     "expert_name": "Adam Ely",
+     "firm": "Check Point Software Technologies",
+     "summary": "Cybersecurity leaders warn that employees linking personal AI assistants to work inboxes and banking logins creates new insider risks and corporate attack vectors."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-view-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "SECTOR",
+     "subject_text": "Passenger vehicle replacement tyres of 17 inches and above",
+     "stance": "BULLISH",
+     "horizon_text": "over the next five years",
+     "expert_name": "Arnab Banerjee",
+     "firm": "Ceat Ltd",
+     "summary": "Tyres sized 17 inches and larger could expand from under 15% to over 40% of the replacement market in five years, delivering higher unit margins."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN020102006",
+      "name": "Tyres & Rubber Products",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components",
+       "Auto Components",
+       "Tyres & Rubber Products"
+      ],
+      "text": "Passenger vehicle replacement tyres of 17 inches and above"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-view-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "kind": "THEME",
+     "subject_text": "Aesthetic clinics and injectable skin treatments",
+     "stance": "BULLISH",
+     "horizon_text": "between October and March",
+     "expert_name": "Jamuna Pai",
+     "firm": "SkinLab by Dr Jamuna Pai",
+     "summary": "Demand for injectable skin boosters, fillers, and post-party recovery therapies is climbing among Gen Z and male clients willing to spend more than on standard facials."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "kind": "SECTOR",
+     "subject_text": "Short-haul international leisure travel from India",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Gaurav Patwari",
+     "firm": "Cleartrip",
+     "summary": "Narrowing price differences with domestic destinations are encouraging Indian holidaymakers to pick Thailand, Vietnam, and Sri Lanka for better overall value despite higher airfares."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Short-haul international leisure travel from India"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "kind": "THEME",
+     "subject_text": "Private capital availability for Indian enterprises",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Amit Tandon",
+     "firm": "Institutional Investor Advisory Services India",
+     "summary": "Deeper domestic and foreign private equity, venture capital, and private credit pools over the last decade have enabled major Indian firms to expand without listing."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p7-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 7,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 7,
+     "kind": "SECTOR",
+     "subject_text": "Luxury wellness retreats and restorative holidays",
+     "stance": "BULLISH",
+     "horizon_text": "between November and January",
+     "expert_name": "Jaspreet Singh",
+     "firm": "Six Senses Vana",
+     "summary": "Wellness retreats are recording longer post-festive stays and 10-15% higher guest spending as younger travellers increasingly view preventive care as an ongoing personal investment."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Luxury wellness retreats and restorative holidays"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-view-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "kind": "POLICY",
+     "subject_text": "US Federal Reserve Board governance and Governor Lisa Cook",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "President Donald Trump reiterated his intention to remove Federal Reserve Governor Lisa Cook following an internal White House panel hearing that her lawyers called unfair."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-view-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "kind": "POLICY",
+     "subject_text": "US export controls on Nvidia chips to China",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "President Donald Trump announced that Commerce Secretary Howard Lutnick and Treasury Secretary Scott Bessent resolved their disagreements regarding restrictions on exporting advanced Nvidia chips to China."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-view-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "kind": "GLOBAL",
+     "subject_text": "US foreign arms sales",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "The Trump administration notified Congress of 13 arms sales totaling $7.775 billion across four countries, including almost $7 billion in offensive weapons for Israel."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-view-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "kind": "GLOBAL",
+     "subject_text": "Ukraine political leadership and peace talks",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Former Ukrainian military commander Valerii Zaluzhnyi stepped down as ambassador to the UK amid speculation over a future presidential challenge during US-mediated peace talks."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "stock_calls": [],
+  "company_news": [
+   {
+    "id": "ET-p3-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Shree Ram Vessel Scrap",
+     "ticker_text": null,
+     "category": "REGULATORY",
+     "sentiment": "POSITIVE",
+     "summary": "EU member states backed adding two Alang ship-recycling yards owned by Shree Ram Vessel Scrap to the bloc's approved facility list."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.47, runner-up 0.43)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "YSI Recyclers",
+     "ticker_text": null,
+     "category": "REGULATORY",
+     "sentiment": "POSITIVE",
+     "summary": "EU member states supported adding YSI Recyclers' Alang yard to their approved list, with management expecting EU-flagged vessels from early 2027."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.52)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-news-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Boeing",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Boeing continues recruiting engineers in Bengaluru and Chennai across digital engineering, machine learning, embedded avionics, and sustainable aviation technologies."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-news-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Dhruva Space",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "Dhruva Space is seeking senior leaders across spacecraft engineering, ground infrastructure, strategy, and operations to support satellite and manufacturing expansion."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.52, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-news-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Meta",
+     "ticker_text": null,
+     "category": "PRODUCT_LAUNCH",
+     "sentiment": "NEUTRAL",
+     "summary": "Meta launched its AI assistant Muse in India last week amid broader enterprise security concerns over personal AI tools accessing work emails."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Battery Smart",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Battery Smart filed a draft prospectus for a Rs 1,650-crore IPO comprising Rs 1,500 crore in fresh shares and a Rs 150-crore offer for sale, posting Rs 315 crore FY26 revenue."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 31,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Tech Mahindra",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "POSITIVE",
+     "summary": "Tech Mahindra raised its stake in Italian automotive design firm Pininfarina to 98.05% via PF Holdings BV, paying EUR 5.139 million for 4.28 million shares."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TECHM",
+      "matched_name": "Tech Mahindra Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-news-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Pininfarina",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Pininfarina, now 98.05% owned by Tech Mahindra's subsidiary, is pursuing delisting from Borsa Italiana after recording EUR 102.7 million consolidated turnover for 2025."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.52)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-news-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Essar Ports",
+     "ticker_text": null,
+     "category": "ORDER_WIN",
+     "sentiment": "POSITIVE",
+     "summary": "Essar Ports won a Letter of Award from DMIC IITGNL to build an Rs 8,345-crore multimodal logistics hub in Dadri, outbidding Adani Ports and JSW Infrastructure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.61, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Haldiram Snacks",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Haldiram Snacks, carrying an estimated private valuation of Rs 94,800 crore, is targeting a public stock market listing for late 2027."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.60, runner-up 0.60)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Parle Products",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Parle Products, valued at an estimated Rs 75,420 crore, held preliminary discussions with banks in April regarding an IPO, though no decision is final."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.71, runner-up 0.61)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Serum Institute of India",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Serum Institute of India, valued around Rs 2.56 lakh crore and producing roughly half of global vaccines, has no immediate listing plans citing price controls."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.65, runner-up 0.65)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Zerodha",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Bootstrapped broker Zerodha, valued at an estimated Rs 86,660 crore, has no IPO plans since it needs neither external capital nor investor exits."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.43)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "MEIL",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Infrastructure firm Megha Engineering & Infrastructures, estimated at a Rs 1 lakh crore valuation, has no plans to list its parent company."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.57, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p6-news-6",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Zoho",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Software company Zoho, carrying an estimated valuation of Rs 68,520 crore, remains unlisted to preserve R&D autonomy away from public market scrutiny."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.44, runner-up 0.44)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "Nvidia",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "Nvidia reinstated CEO Jensen Huang on November 23 after senior US officials assured the board that his return posed no national security threat."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.62)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-news-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "Google",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEGATIVE",
+     "summary": "Google interpretability lead Neel Nanda resigned publicly over AI safety pace concerns, following engineer Jeff Klingner's departure earlier this month."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.40, runner-up 0.36)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-news-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "Anthropic",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Anthropic expanded safeguards on its Claude models to block pretraining research requests in the upcoming Opus model and slow rapid AI advances."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.62, runner-up 0.62)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p12-news-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 12,
+     "company_text": "Netflix",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Netflix acquired US broadcast rights for the 2030 and 2034 men's World Cups, drawing scrutiny from three US lawmakers over paywall restrictions on public access."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.43)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "red_flags": [
+   {
+    "id": "ET-p4-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 2
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Eastern Coalfields Limited",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "An explosion at Eastern Coalfields Limited's Chinakuri No. 3 coal mine in Asansol caused 42 deaths as rescue operations entered day seven with eight located bodies still underground."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.56, runner-up 0.56)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 28,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p4-flag-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 2
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Innovative Mining Projects Private Limited",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Three officials of mining contractor Innovative Mining Projects Private Limited, including MD Abodh Thakur, surrendered and entered police custody following the Chinakuri coal mine explosion."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.45)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Air India",
+     "ticker_text": null,
+     "type": "fraud_or_forensic",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Air India filed a police FIR against 15 people, including nine current or former staff, for allegedly falsifying inventory records and stealing safety-critical spares worth Rs 2.5 crore."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.84, runner-up 0.80)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 28,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p9-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 9,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "Nvidia",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Federal, state, and congressional investigations into CEO reinstatement and Chin",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Nvidia faces federal and state investigations alongside bipartisan congressional scrutiny, with Senate Banking Chair Tim Scott requesting CIA record preservation regarding Nvidia and Megaspeed."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.62)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "macro_figures": [
+   {
+    "id": "ET-p3-macro-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "EU-owned ships recycled within EU bloc",
+     "value_text": "22%",
+     "unit_text": "%",
+     "period_text": "Between 2019 & 2025",
+     "summary": "Only 22% of European Union-owned ships were dismantled at scrapping yards inside the bloc between 2019 and 2025."
+    },
+    "derived": {
+     "value": {
+      "text": "22%",
+      "parse": "SINGLE",
+      "value": 22.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-macro-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "EU-owned vessels switching flags prior to dismantling",
+     "value_text": "102",
+     "unit_text": "vessels",
+     "period_text": "Between 2019 & 2025",
+     "summary": "As many as 102 EU-owned ships changed their flags to non-EU nations shortly before being scrapped in South Asian yards."
+    },
+    "derived": {
+     "value": {
+      "text": "102",
+      "parse": "SINGLE",
+      "value": 102.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-macro-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Share of new passenger vehicles fitted with 17-inch or larger wheels",
+     "value_text": "26.6%",
+     "unit_text": "%",
+     "period_text": "Jan-Nov 2026",
+     "summary": "Passenger vehicles sold with 17-inch or larger wheels reached 26.6% in the first 11 months of 2026, up from 8% in 2019."
+    },
+    "derived": {
+     "value": {
+      "text": "26.6%",
+      "parse": "SINGLE",
+      "value": 26.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-macro-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Passenger vehicle tyre price increase",
+     "value_text": "38-45%",
+     "unit_text": "%",
+     "period_text": "since 2019",
+     "summary": "Retail replacement tyre prices in India have climbed 38-45% since 2019 alongside a shift toward larger wheel sizes and heavier vehicles."
+    },
+    "derived": {
+     "value": {
+      "text": "38-45%",
+      "parse": "RANGE",
+      "value": null,
+      "low": 38.0,
+      "high": 45.0
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-macro-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Share of 17-inch and above tyres in replacement market",
+     "value_text": "less than 15%",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "Tyres with rim sizes of 17 inches or more currently make up under 15% of India's replacement tyre market."
+    },
+    "derived": {
+     "value": {
+      "text": "less than 15%",
+      "parse": "SINGLE",
+      "value": 15.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p3-macro-6",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": null
+    },
+    "fact": {
+     "page": 3,
+     "name": "Open-source AI agent skills requesting excess credentials",
+     "value_text": "70%",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "Check Point Software Technologies found that 70% of reviewed skills for a popular open-source AI agent requested more credentials than required."
+    },
+    "derived": {
+     "value": {
+      "text": "70%",
+      "parse": "SINGLE",
+      "value": 70.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p5-macro-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 5,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "name": "Domestic and international airfare increase",
+     "value_text": "15-20%",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "Airfares across domestic and international routes have risen about 15-20% due to strong demand and elevated fuel costs, according to Cleartrip."
+    },
+    "derived": {
+     "value": {
+      "text": "15-20%",
+      "parse": "RANGE",
+      "value": null,
+      "low": 15.0,
+      "high": 20.0
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p7-macro-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 7,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 7,
+     "name": "Indian travellers travelling to relax",
+     "value_text": "89%",
+     "unit_text": "%",
+     "period_text": "2026",
+     "summary": "Booking.com's Travel Trends 2026 survey showed 89% of Indian respondents travel primarily to relax."
+    },
+    "derived": {
+     "value": {
+      "text": "89%",
+      "parse": "SINGLE",
+      "value": 89.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p7-macro-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 7,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 7,
+     "name": "Indian travellers motivated by personal wellness",
+     "value_text": "87%",
+     "unit_text": "%",
+     "period_text": "2026",
+     "summary": "According to Booking.com's 2026 survey, 87% of Indian travellers are motivated by mental unwinding and personal wellness."
+    },
+    "derived": {
+     "value": {
+      "text": "87%",
+      "parse": "SINGLE",
+      "value": 87.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "ET-p7-macro-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-20",
+     "page": 7,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 7,
+     "name": "Anticipated rise in restorative wellness stay demand",
+     "value_text": "5-15%",
+     "unit_text": "%",
+     "period_text": "Nov-Jan over Aug-Oct",
+     "summary": "Luxury wellness retreats expect a 5-15% increase in restorative stay demand during November-January compared with the preceding three months."
+    },
+    "derived": {
+     "value": {
+      "text": "5-15%",
+      "parse": "RANGE",
+      "value": null,
+      "low": 5.0,
+      "high": 15.0
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ]
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}
