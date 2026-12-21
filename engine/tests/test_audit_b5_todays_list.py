@@ -374,7 +374,12 @@ def test_an_avoid_call_is_negative_news():
     assert tl.news_score(row)["expert_sell"] == 1 and tl.news_signal(row, "READ") == "NEGATIVE"
     item = tl._news_view(row, [], "NEGATIVE", EDITION)["items"][0]
     assert item["polarity"] == "NEGATIVE" and item["counted"] is True and item["text"].startswith("AVOID call by A")
-    assert tl.news_position_alerts("X", {"symbols": {"X": row}})[0]["severity"] == "WATCH"
+    alerts = tl.news_position_alerts("X", {"symbols": {"X": row}})
+    assert alerts[0]["severity"] == "WATCH" and tl.holding_verdict(alerts)["verdict"] == "WATCH"     # never a sale
+    from decision import case_against as ca
+    out, skipped = [], []
+    ca._check1("X", {"stock_news": {"X": row}, "red_flags": {}, "asof": EDITION}, out, skipped)
+    assert [x["code"] for x in out] == ["EXPERT_SELL"] and out[0]["text"].startswith("Expert AVOID call by A")
     assert tl.news_signal({"expert_calls": [{"call": None, "action": "OTHER"}], "news_balance": {}}, "READ") == "NEUTRAL"
 
 

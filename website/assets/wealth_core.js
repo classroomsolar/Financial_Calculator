@@ -1588,11 +1588,13 @@
    * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (the morning run's live-price guard, L.2), NEWSPAPERS,
    * NSE_FILINGS - each PASS, WARN, FAIL or NOT_CHECKED. A pill only informs, warns or blocks; nothing upgrades. */
   var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
+  // Same as todays_list.is_sell_call (audit 02-11): an AVOID has no call code, but it is a negative call
+  function isSellCall(c) { return !!c && (SELL_CALLS[c.call] === 1 || c.action === 'AVOID'); }
   function newsScore(row) {
     var r = row || {}, calls = r.expert_calls || [], bal = r.news_balance || {};
     var buys = calls.filter(function (c) { return c && BUY_CALLS[c.call] && c.scorecard && c.scorecard.eligible_for_weight === true; }).length;
     var shown = calls.filter(function (c) { return c && BUY_CALLS[c.call]; }).length;
-    var sells = calls.filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    var sells = calls.filter(isSellCall).length;
     var pos = Math.trunc(num(bal.POSITIVE) || 0), neg = Math.trunc(num(bal.NEGATIVE) || 0), neu = Math.trunc(num(bal.NEUTRAL) || 0);
     return { score: buys - sells + pos - neg, expert_buy_counted: buys, expert_buy_shown: shown, expert_sell: sells,
       positive: pos, negative: neg, neutral: neu, mentions: calls.length + pos + neg + neu };
@@ -1766,7 +1768,7 @@
     var r = stockNews && stockNews.symbols && stockNews.symbols[symbol];
     if (!r) return [];
     var neg = Math.trunc(num((r.news_balance || {}).NEGATIVE) || 0);
-    var sells = (r.expert_calls || []).filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    var sells = (r.expert_calls || []).filter(isSellCall).length;
     if (!neg && !sells) return [];
     var bits = [];
     if (neg) bits.push(neg + ' negative company news item(s)');

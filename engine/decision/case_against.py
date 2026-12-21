@@ -119,11 +119,11 @@ def _check1(sym, c, out, skipped):
     if sn is None:
         skipped.append(_skip("EXPERT_SELL", "the per-stock news layer is not available in this run"))
         return
-    calls = [x for x in ((sn.get(sym) or {}).get("expert_calls") or []) if x.get("call") in SELL_CALLS and _cited(x)]
+    calls = [x for x in ((sn.get(sym) or {}).get("expert_calls") or []) if (x.get("call") in SELL_CALLS or x.get("action") == "AVOID") and _cited(x)]     # audit 02-11: AVOID too
     if calls:
         x = sorted(calls, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
         who = (f" by {x['expert']}" if x.get("expert") else "") + (f" ({x['firm']})" if x.get("firm") else "")
-        out.append(_line("EXPERT_SELL", f"Expert {x.get('call')} call{who} on the stock ({len(calls)} SELL / REDUCE "
+        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
                                         "call(s) in the news window); a call is information only (D18).",
                          len(calls), "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":

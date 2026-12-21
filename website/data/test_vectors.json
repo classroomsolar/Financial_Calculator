@@ -4872,6 +4872,46 @@
     }
    },
    "expect": "POSITIVE"
+  },
+  {
+   "id": "NS13",
+   "note": "audit 02-11: AVOID (call null) is a negative call",
+   "overall": "READ",
+   "row": {
+    "expert_calls": [
+     {
+      "call": null,
+      "action": "AVOID",
+      "scorecard": null
+     }
+    ],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    }
+   },
+   "expect": "NEGATIVE"
+  },
+  {
+   "id": "NS14",
+   "note": "audit 02-11: any other call without a code stays neutral",
+   "overall": "READ",
+   "row": {
+    "expert_calls": [
+     {
+      "call": null,
+      "action": "OTHER",
+      "scorecard": null
+     }
+    ],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    }
+   },
+   "expect": "NEUTRAL"
   }
  ],
  "holding_verdict": [
@@ -6316,6 +6356,35 @@
     }
    },
    "expect": []
+  },
+  {
+   "id": "NP6",
+   "symbol": "SMPL_X",
+   "stock_news": {
+    "symbols": {
+     "SMPL_X": {
+      "expert_calls": [
+       {
+        "call": null,
+        "action": "AVOID",
+        "scorecard": null
+       }
+      ],
+      "news_balance": {
+       "POSITIVE": 0,
+       "NEGATIVE": 0,
+       "NEUTRAL": 0
+      }
+     }
+    }
+   },
+   "expect": [
+    [
+     "NEWS_NEGATIVE",
+     "WATCH"
+    ]
+   ],
+   "note": "audit 02-11: an AVOID on a held stock is a WATCH note, never a sale"
   }
  ],
  "taxable_gain": [
