@@ -990,8 +990,8 @@ _LEVEL_IN_TEXT = re.compile(r", (CONFIRMED|SUSPECTED) - ")
 
 
 def _check_actions_and_flags(doc) -> list[str]:
-    """Audit 02-12: an actions row carries its watchlist row's rank, name and sector (all empty for a stock without a
-    row, as rules.decide writes it); a stop-loss SELL names the stock's own close and a fall that reaches the stop; the
+    """Audit 02-12: an actions row carries its watchlist row's rank, name and sector (no rank for a stock without a row:
+    a held stock that left the universe file, 01-1); a stop-loss SELL names the stock's own close and a fall that reaches the stop; the
     actions are at least the orders this run recorded; a red flag's level is the one its own sentence and effect say,
     and a flag the rank model saw (ADVERSE_EVENT) is still in red_flags."""
     errors = []
@@ -1000,7 +1000,8 @@ def _check_actions_and_flags(doc) -> list[str]:
     acts = [a for a in doc.get("actions") or [] if isinstance(a, dict)]
     for i, a in enumerate(acts):
         p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
-        for k in ("rank", "name", "sector"):
+        # 01-1: a held stock that left the universe file has no watchlist row; its name and sector come from NSE's lists
+        for k in ("rank", "name", "sector") if w else ("rank",):
             if a.get(k) != w.get(k):
                 errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
         m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
