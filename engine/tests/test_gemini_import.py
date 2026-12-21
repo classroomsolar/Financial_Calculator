@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import http.client
+import io
 import json
 import subprocess
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -26,6 +29,14 @@ CFG = json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="ut
 FID = {"BS": "1BSfactsSYNTHETICfileId0001", "ET": "1ETfactsSYNTHETICfileId0002", "FE": "1FEfactsSYNTHETICfileId0003",
        "Mint": "1MintfactsSYNTHETICfileId04", "MAG1": "1MAGfactsSYNTHETICfileId005", "BS2": "1BS2factsSYNTHETICfileId06"}
 MANIFEST_ID = "1DayManifestSYNTHETICfileId7"
+
+
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    """The import's retry waits (05-4) are recorded, never slept."""
+    waits = []
+    monkeypatch.setattr(gi.time, "sleep", waits.append)
+    return waits
 
 
 # ---------------------------------------------------------------- SYNTHETIC builders
@@ -310,6 +321,53 @@ def test_download_refuses_bad_ids_hosts_and_html(tmp_path):
     evil = FakeHttp({MANIFEST_ID: manifest([])}, final_host="evil.example.com")
     with pytest.raises(gi.GeminiImportError):
         gi.download_day(MANIFEST_ID, DATE, tmp_path, http=evil)
+
+
+# 05-4 (audit 22 Dec 2026): one network error on one file must not kill the import
+def _faulty(good, fid, faults):
+    faults = list(faults)
+
+    def http(url):
+        if fid in url and faults:
+            f = faults.pop(0)
+            if isinstance(f, Exception):
+                raise f
+            return f
+        return good(url)
+    return http
+
+
+def _http_error(code):
+    return urllib.error.HTTPError("https://drive.google.com/", code, "synthetic", {}, io.BytesIO())
+
+
+@pytest.mark.parametrize("fault", [_http_error(500), _http_error(429), TimeoutError("timed out"),
+                                   http.client.IncompleteRead(b"x"), urllib.error.URLError("reset"),
+                                   ("https://drive.google.com/x", b"<html>Sign in</html>")])
+def test_one_failed_download_is_retried(tmp_path, no_waiting, fault):
+    doc = bs_sample()
+    good = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
+    man, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [fault, fault]))
+    assert errors == [] and docs[FID["BS"]]["paper_code"] == "BS" and no_waiting == [5, 15]
+
+
+def test_a_file_that_keeps_failing_fails_only_its_paper(tmp_path, no_waiting):
+    bs, (et, et_id) = bs_sample(), _et_good()
+    good = FakeHttp({MANIFEST_ID: manifest([(bs, FID["BS"]), (et, et_id)]), FID["BS"]: bs, et_id: et})
+    man, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(503)] * 9))
+    assert set(docs) == {et_id} and len(errors) == 1 and "HTTP 503" in errors[0] and no_waiting == [5, 15, 30]
+    code, _, facts = convert(docs, man)
+    assert code == 0 and _status(facts, "BS")["status"] == "FAILED" and _status(facts, "ET")["status"] == "READ"
+
+
+def test_a_refused_file_is_not_retried_and_the_retries_have_a_time_limit(tmp_path, no_waiting, monkeypatch):
+    doc = bs_sample()
+    good = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
+    _, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(404)]))
+    assert docs == {} and "HTTP 404" in errors[0] and no_waiting == []
+    monkeypatch.setattr(gi, "DOWNLOAD_BUDGET_S", 0)
+    _, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(500)]))
+    assert docs == {} and no_waiting == []
 
 
 def test_download_refuses_a_manifest_for_another_day(tmp_path):

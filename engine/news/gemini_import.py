@@ -38,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -50,6 +51,7 @@ REPO = ENGINE.parent
 from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from sources import net  # noqa: E402
 
 IST = paperlib.IST
 PAPERS = paperlib.PAPERS
@@ -60,6 +62,10 @@ ALLOWED_HOSTS = {"drive.google.com", "drive.usercontent.google.com"}
 FILE_ID = re.compile(r"[A-Za-z0-9_-]{20,120}")
 MAX_BYTES = 8_000_000
 TIMEOUT_S = 60
+# 05-4: a network error, HTTP 429 / 5xx or the 'not shared yet' web page is tried again after these waits; all the
+# downloads of a day together stop retrying after DOWNLOAD_BUDGET_S (the job is stopped at 15 minutes).
+RETRY_WAITS_S = (5, 15, 30)
+DOWNLOAD_BUDGET_S = 420
 PRE_SWITCH_DIR = "gemini"
 QUOTE_RE = re.compile(r"\"([^\"]+)\"|“([^”]+)”|‘([^’]+)’|«([^»]+)»")
 SHORT_REQUIRED = ("market_text", "subject_text", "company_text", "action_text", "name", "value_text")
@@ -92,9 +98,33 @@ def http_get(url: str) -> tuple[str, bytes]:
         return r.geturl(), r.read(MAX_BYTES + 1)
 
 
-def fetch_json(file_id: str, *, http=None) -> dict:
+class _NotShared(GeminiImportError):
+    """Drive answered with a web page: not shared by link, or the sharing has not taken effect yet."""
+
+
+def fetch_json(file_id: str, *, http=None, sleep=None, deadline: float | None = None) -> dict:
+    """One shared file as JSON. A fault that can pass by itself is tried again (05-4); every failure that is left
+    is a GeminiImportError, so one bad file costs one paper and never the whole import."""
     url = download_url(file_id)
-    final, body = (http or http_get)(url)
+    for wait in (*RETRY_WAITS_S, None):
+        try:
+            return _fetch_once(file_id, url, http or http_get)
+        except urllib.error.HTTPError as e:
+            err: Exception = GeminiImportError(f"file {file_id[:8]}... HTTP {e.code} from Drive")
+            if e.code != 429 and e.code < 500:
+                raise err from e
+        except _NotShared as e:
+            err = e
+        except net.TRANSIENT as e:
+            err = GeminiImportError(f"file {file_id[:8]}... {type(e).__name__}: {str(e)[:120]}")
+        if wait is None or (deadline is not None and time.monotonic() + wait > deadline):
+            raise err
+        (sleep or time.sleep)(wait)
+    raise AssertionError("not reached")
+
+
+def _fetch_once(file_id: str, url: str, http) -> dict:
+    final, body = http(url)
     host = (urllib.parse.urlsplit(final).hostname or "").lower()
     if urllib.parse.urlsplit(final).scheme != "https" or host not in ALLOWED_HOSTS:
         raise GeminiImportError(f"the share link went to {host or '?'}, which is not a Google Drive download host")
@@ -102,7 +132,7 @@ def fetch_json(file_id: str, *, http=None) -> dict:
         raise GeminiImportError(f"file {file_id[:8]}... is larger than {MAX_BYTES // 1_000_000} MB")
     text = body.decode("utf-8", errors="replace").lstrip("﻿")
     if text.lstrip()[:1] == "<":
-        raise GeminiImportError(f"file {file_id[:8]}... is not shared by link (Drive answered with a web page)")
+        raise _NotShared(f"file {file_id[:8]}... is not shared by link (Drive answered with a web page)")
     try:
         doc = json.loads(text)
     except ValueError:
@@ -115,7 +145,8 @@ def fetch_json(file_id: str, *, http=None) -> dict:
 def download_day(manifest_id: str, date: str, out_dir, *, http=None) -> tuple[dict, dict, list[str]]:
     """-> (manifest, {facts file id: doc}, errors). A manifest that cannot be read raises GeminiImportError;
     a facts file that cannot be read is an error line (its paper is then FAILED, never guessed)."""
-    man = fetch_json(manifest_id, http=http)
+    deadline = time.monotonic() + DOWNLOAD_BUDGET_S
+    man = fetch_json(manifest_id, http=http, deadline=deadline)
     if man.get("kind") != "gemini_day_manifest" or man.get("date") != date:
         raise GeminiImportError(f"the manifest is not the Gemini day manifest of {date} "
                                 f"(kind {man.get('kind')!r}, date {man.get('date')!r})")
@@ -130,7 +161,7 @@ def download_day(manifest_id: str, date: str, out_dir, *, http=None) -> tuple[di
         if not fid:
             continue
         try:
-            docs[fid] = fetch_json(fid, http=http)
+            docs[fid] = fetch_json(fid, http=http, deadline=deadline)
         except GeminiImportError as e:
             errors.append(f"{p.get('code')} #{p.get('file_index')}: {e}")
     return man, docs, errors
