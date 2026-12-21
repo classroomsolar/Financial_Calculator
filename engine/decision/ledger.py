@@ -99,10 +99,12 @@ def load_anchor(folder) -> dict | None:
     return a
 
 
-def evening_recorded(anchor: dict | None, asof: str) -> bool:
-    """True when the anchor's run list shows a persisted EVENING run on the close `asof`."""
-    return any(isinstance(r, dict) and r.get("mode") == "evening" and r.get("data_asof") == asof
-               for r in (anchor or {}).get("runs") or [])
+def evening_recorded(anchor: dict | None, asof: str) -> bool | None:
+    """True when the anchor's run list shows a persisted EVENING run on the close `asof` that did (or may have done) the
+    weekly check, False when every such run was marked weekly_check false (01-3), None when the list shows none."""
+    seen = [r for r in (anchor or {}).get("runs") or []
+            if isinstance(r, dict) and r.get("mode") == "evening" and r.get("data_asof") == asof]
+    return any(r.get("weekly_check") is not False for r in seen) if seen else None
 
 
 class Ledger:

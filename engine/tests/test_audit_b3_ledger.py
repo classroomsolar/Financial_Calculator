@@ -574,3 +574,64 @@ def test_second_evening_run_in_the_pipeline_keeps_the_20_slots_and_says_so(tmp_p
     assert any(x.startswith("RERUN_BUY_NOT_RECORDED") for x in again["notes"])
     note = doc["actions_valid_from"]["paper_orders_note"]
     assert "not recorded" in note and "no rule fired" not in note and len(note) <= 300
+
+
+# ---------------------------------------------------------------- 01-3 (audit 22 Dec 2026): the weekly check of a late store
+def _check(state):
+    from ops import store_verify
+    subject = "market data VERIFIED-OK run 1" if state == "VERIFIED" else "market data VERIFY-FAILED exit 4 run 1"
+    return store_verify.engine_view({"state": state, "head_subject": subject, "used_subject": subject,
+                                     "reason": "test"})
+
+
+def test_a_weekend_evening_run_on_the_friday_close_records_the_weekly_orders_for_monday(tmp_path):
+    """The Friday price job failed and is repaired on Sunday: that evening run is on Friday's close, so it does the weekly
+    check, with its real recording time and Monday's open."""
+    e = env(tmp_path, evening_ran=False)
+    res = run(e, now=T("2026-12-06", 19, 40), mode="evening", persist=True)
+    valid(res)
+    assert {"D21", "D22a"} <= {o["rule"] for o in orders_of(res)}
+    assert {(o["signal_date"], o["execute_date"], o["recorded_ist"][:10]) for o in orders_of(res)} == \
+        {(FRIDAY, "2026-12-07", "2026-12-06")}
+
+
+def test_catch_up_waits_for_a_verified_store(tmp_path):
+    """A morning run on an UNVERIFIED Friday store recorded its exits as the catch-up (without BUYs: no new buys on such a
+    store), and the verified store that came later found 'orders on this close' and recorded nothing more: the week's
+    BUYs were lost. Now the unverified run records only red-flag exits, and the verified one catches up."""
+    e = env(tmp_path, evening_ran=False)
+    bad = run(e, now=T("2026-12-07", 7, 10), mode="morning", persist=True, model=ON, store_check=_check("NOT_VERIFIED"))
+    assert {o["rule"] for o in orders_of(bad)} == {"D22c"}                    # SYNFLAG's red-flag exit: a morning rule
+    persist(e, bad)
+    good = run(e, now=T("2026-12-07", 7, 40), mode="morning", persist=True, model=ON, store_check=_check("VERIFIED"))
+    valid(good)
+    assert {"D21", "D22a"} <= {o["rule"] for o in orders_of(good)}
+    assert all(o["catch_up"] and o["execute_date"] == "2026-12-07" for o in orders_of(good))
+    persist(e, good)
+    assert orders_of(run(e, now=T("2026-12-07", 8, 0), mode="morning", persist=True, model=ON,
+                         store_check=_check("VERIFIED"))) == []
+
+
+def test_catch_up_when_the_week_ended_a_day_early(tmp_path):
+    """A Friday holiday announced late: Thursday's evening run did not know its close ended the week, so its line in the
+    run list says weekly_check false and it does not stand for the weekly check."""
+    lg = _MemLedger()
+    lg.anchor = {"runs": [{"data_asof": FRIDAY, "mode": "evening", "weekly_check": False}]}
+    lg.events = [{"event": "ORDER", "order_id": f"{FRIDAY}:SELL:AAA", "side": "SELL", "symbol": "AAA", "rule": "D22b",
+                  "signal_date": FRIDAY, "recorded_by": "evening"}]
+    assert "weekly check" in pipeline.missed_evening_run("morning", True, lg, FRIDAY)
+    lg.anchor["runs"].append({"data_asof": FRIDAY, "mode": "evening"})        # an evening run that did the weekly check
+    assert pipeline.missed_evening_run("morning", True, lg, FRIDAY) is None
+    # the evening run writes the mark on a midweek close only
+    e = env(tmp_path, now=T("2026-12-02", 20, 0), asof=dt.date(2026, 12, 2), evening_ran=False)
+    mid = run(e, now=T("2026-12-02", 20, 0), mode="evening", persist=True)
+    assert mid["side_files"][led.ANCHOR]["runs"][-1]["weekly_check"] is False
+
+
+def test_another_close_never_stands_in_for_the_weekly_check(tmp_path):
+    """D40 / S5 (Jay's rule): the weekly check belongs to the week's last close. A Monday evening run after a lost Friday
+    records no BUY and no rank exit (whether it should is Jay's decision)."""
+    now = T("2026-12-07", 19, 30)
+    e = env(tmp_path, now=now, asof=dt.date(2026, 12, 7), evening_ran=False)
+    res = run(e, now=now, mode="evening", persist=True, model=ON)
+    assert not {"D21", "D22a"} & {o["rule"] for o in orders_of(res)}

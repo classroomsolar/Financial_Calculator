@@ -204,12 +204,17 @@ def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None
     Only on the weekly check (the close is the week's last session), and only when nothing shows that an evening
     run recorded on this close: no ORDER in the ledger carries signal_date == asof AND the anchor's run list (written
     by every persisted run) has no evening run for it. A Friday evening run that ran and found nothing to order
-    leaves its line in the run list, so the Monday morning run does not second-guess it."""
+    leaves its line in the run list, so the Monday morning run does not second-guess it.
+    01-3: a red-flag exit an earlier MORNING run recorded on this close is no sign of an evening run; nor is an evening
+    run that did not know its close ended the week (run list weekly_check false: a holiday announced late)."""
     if mode != "morning" or not weekly or ledger is None:
         return None
-    if any(e["event"] == "ORDER" and e.get("signal_date") == asof for e in ledger.events):
+    did_check = led.evening_recorded(ledger.anchor, asof)
+    if did_check:
         return None
-    if led.evening_recorded(ledger.anchor, asof):
+    mine = [e for e in ledger.events if e["event"] == "ORDER" and e.get("signal_date") == asof]
+    if any(e.get("catch_up") for e in mine) or (did_check is None and
+                                                any(e.get("recorded_by") != "morning" for e in mine)):
         return None
     return f"no evening run recorded on the {asof} close (weekly check)"
 
@@ -700,7 +705,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             # CODE-07 catch-up changes S9 in one case; ON by Jay's decision 19 of 10 Dec 2026 (model.json
             # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 10.8)
             catch_up = (missed_evening_run(mode, weekly, ledger, asof)
-                        if model.get("ledger_catch_up_after_missed_evening") is True else None)
+                        if model.get("ledger_catch_up_after_missed_evening") is True
+                        # 01-3: never on an unverified store - the week's orders then wait for the verified one
+                        and not (store_check or {}).get("no_new_buys") else None)
             to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up,
                                                   fills=fills, sell_rules=sr, skipped=no_slot)
             if no_slot:
@@ -786,6 +793,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
+                         **({} if weekly else {"weekly_check": False}),          # 01-3: read by missed_evening_run
                          **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).
