@@ -122,7 +122,8 @@ def test_two_papers_that_differ_are_both_not_shown():
 
 
 def test_other_figures_are_never_compared():
-    its = [fig("Mint", "Brent crude oil", "$92.47", "Latest quote"), fig("BS", "Brent crude price", "$70", "December 2026"),
+    its = [fig("BS", "Brent crude price", "$70", "December 2026"),
            fig("BS", "Rupee trough level defended by RBI", "96.81", "2026"), fig("ET", "India VIX close", "14.6"),
-           fig("BS", "Sensex", "83,654"), fig("Mint", "BSE Sensex", "83,654.40")]
+           fig("BS", "Sensex", "83,654"), fig("Mint", "BSE Sensex", "83,654.40"),
+           fig("FE", "Brent crude", "$84.87"), fig("ET", "Brent crude", "88.2")]          # two hours of one day, 12 Dec 2026
     assert nc.check_macro(its, None, DATE) == [] and set(status(its)) == {None}

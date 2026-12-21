@@ -852,3 +852,26 @@ def test_g258_bad_transient_block_is_ignored_and_named(bad):
     code, report, _ = convert({FID["FE"]: fe}, man)
     assert report["gemini_transient"]["requests"] is None
     assert any("transient" in e for e in report["errors"])
+
+
+# ---------------------------------------------------------------- 05-1: engine price checks inside the import
+def test_second_reading_and_price_checks_reach_the_facts_and_the_report():
+    one = paper_doc("ET", total=12, ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    two = paper_doc("ET", file_index=2, total=4, name="ET Wealth 16-12-2026.pdf",
+                    ch=chunk(page_notes=notes(1, 4), stock_calls=[call(2, "Infosys")]))
+    two["call_rechecks"] = [{"first": 1, "last": 4, "calls": [{"page": 2, "company_text": "Infosys Ltd", "entry_text": "Rs 812",
+                                                               "target_text": "Rs 950", "stop_loss_text": "Rs 770"}, "junk"]}, "junk"]
+    _, report, facts = convert({FID["ET"]: one, FID["BS2"]: two}, manifest([(one, FID["ET"]), (two, FID["BS2"])]))
+    a, b = item_list(facts, "stock_calls")
+    assert a["derived"]["price_check"]["second_reading"] is None and a["derived"]["target"]["value"] == 905
+    assert b["source"]["page"] == 14 and b["derived"]["target"] is None and b["derived"]["stop_loss"]["value"] == 770
+    nc = report["number_checks"]
+    assert nc["price_store"] == "not available" and nc["calls_checked"] == 2 and nc["calls_second_reading"] == 1
+    assert "905 / Rs 950" in nc["calls_rejected"][0]
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_the_workflow_gives_the_import_the_price_store():
+    text = WF.read_text(encoding="utf-8")
+    assert "origin market-data" in text and '--store "$RUNNER_TEMP/md"' in text
+    assert text.index("origin market-data") < text.index("gemini_import.py run") and "continue-on-error: true" in text

@@ -109,9 +109,9 @@ function makeEnv(opts) {
         const payload = JSON.parse(o.payload);
         const prompt = payload.contents[0].parts[1].text;
         const saved = env.summary();
-        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null };
+        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt) };
         env.generateCalls.push(info);
-        const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(defaultAnswer(prompt));
+        const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(info.recheck ? { calls: [] } : defaultAnswer(prompt));
         return response(r.code, r.body);
       }
       if (url.indexOf(GEMINI + '/v1beta/files/') === 0) return response(200, { state: 'ACTIVE' });

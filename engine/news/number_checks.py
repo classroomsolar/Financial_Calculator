@@ -10,7 +10,7 @@ number passes, so every Gemini call price stays UNVERIFIED as before (news_reade
                 read in derived.price_check. second_reading: where the script asked the same page again, a price that
                 the two readings give differently is null.
   macro figures check_macro: Nifty 50 close against the store (0.1 point), Sensex close between two papers (0.1
-                point), Brent, USD/INR and gold per 10 g between two papers (2%) -> derived.value_status CONFLICT on
+                point), USD/INR and gold per 10 g (2%) and Brent (5%) between two papers -> derived.value_status CONFLICT on
                 every figure concerned and the number is not shown.
 A check never corrects a number: a contradicted one becomes missing, with its reason."""
 from __future__ import annotations
@@ -128,10 +128,12 @@ def apply_call_checks(item: dict, store, date: str, readings: list[dict], resolv
 _FIGURES = {
     "nifty_50_close": (re.compile(r"(?:nse )?nifty(?: ?50)?(?: index)?(?: clos(?:e|ing))?", re.I), "points"),
     "sensex_close": (re.compile(r"(?:bse )?sensex(?: index)?(?: clos(?:e|ing))?", re.I), "points"),
-    "brent": (re.compile(r"brent(?: crude)?(?: oil)?(?: price)?", re.I), "pct"),
+    "brent": (re.compile(r"brent(?: crude)?(?: oil)?(?: price)?", re.I), "pct5"),
     "usd_inr": (re.compile(r"usd ?/ ?inr(?: exchange rate)?|(?:indian )?rupee vs (?:us )?dollar", re.I), "pct"),
     "gold_10g": (re.compile(r"gold(?: price)? \(10 ?gms?\)|gold price \(10 ?gm?\)", re.I), "pct"),
 }
+# papers quote Brent at different hours: on 12 and 16 Dec 2026 two correctly read papers were 2.5% and 3.9% apart
+PCT = {"pct": 0.02, "pct5": 0.05}
 # a month, a quarter, a year or a forecast is another figure, not the day's quote
 _NOT_A_DAY = re.compile(r"^(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? )?(?:20\d\d(?:-\d\d)?|fy ?\d+)$|"
                         r"quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
@@ -146,8 +148,8 @@ def figure_key(fact: dict) -> str | None:
 
 def _far(a: dict, b: dict, how: str) -> bool:
     x, y = a["value"], b["value"]
-    if how == "pct":
-        return abs(x - y) > 0.02 * min(abs(x), abs(y))
+    if how in PCT:
+        return abs(x - y) > PCT[how] * min(abs(x), abs(y))
     whole = any("." not in p["text"] for p in (a, b))              # '83,654' is the rounded 83,654.40
     return abs(x - y) > (1.0 if whole else 0.1) + 1e-6
 

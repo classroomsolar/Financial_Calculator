@@ -92,8 +92,12 @@ const pages = {'BS 16-12-2026.pdf': 30, 'ET 16-12-2026.pdf': 22, 'FE 16-12-2026.
 function monday(busy, extra) {
   const env = H.makeEnv(Object.assign({props: TOKEN, hhmm: '09:40', gemini: (n, i, e) => {
     if (n <= busy) return {code: 503, body: {error: {message: 'high demand'}}};
+    if (i.recheck) return e.answer({calls: [{page: 18, company_text: 'Lupin', action_text: 'Buy', entry_text: 'CMP: 2,285', target_text: '2,650', stop_loss_text: '2,085'}]});
     const m = /paper code (\w+)/.exec(i.prompt)[1]; e.totalPages = m === 'BS' || m === 'FE' ? 30 : 22;
-    return null; }}, extra || {}));
+    const a = e.defaultAnswer(i.prompt);                    // stock calls on page 18 of ET and BS, as on 21 Dec 2026
+    if (/from page 13 /.test(i.prompt) && (m === 'ET' || m === 'BS')) a.stock_calls = [{page: 18, company_text: 'Lupin', ticker_text: null, action_text: 'Buy',
+      action: 'BUY', entry_text: 'CMP: 2,285', target_text: '2,540', stop_loss_text: '2,180', horizon_text: null, expert_name: null, firm: null, call_type: 'technical', summary: null}];
+    return e.answer(a); }}, extra || {}));
   Object.keys(pages).forEach((n, k) => env.addPdf(n, 1e6 + k)); start(env);
   return env;
 }
@@ -373,3 +377,32 @@ env.addPdf('BS 16-12-2026.pdf', 5e6); start(env); const ctx = H.load(GS, env), s
 return {status: s.papers[0].status, unread: s.unread_blocks};
 """)
     assert r["status"] == "PARTIAL" and r["unread"][0]["first"] == 13 and "later pages" in r["unread"][0]["reason"]
+
+
+# ---------------------------------------------------------------- 05-1: stock-call pages asked a second time, only with spare requests
+@pytest.mark.parametrize("busy,budget,papers_read,second", [
+    (0, 18, True, 3),       # 12 blocks + 3 second looks = 15 of 18 (21 Dec 2026 itself: 2 blocks had calls = 14)
+    (2, 18, True, 0),       # reading ends after 10:20 IST: no second look, the facts are not delayed
+    (0, 13, True, 0), (0, 12, True, 0)])
+def test_05_1_the_second_look_never_costs_a_page_or_time(tmp_path, busy, budget, papers_read, second):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(%d, {props: Object.assign({DAILY_REQUEST_BUDGET: '%d'}, TOKEN)}), ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {ok: s.papers.every(p => p.status === 'READ'), used: s.requests_used, sent: env.generateCalls.length, stopped: s.stopped_at.slice(11, 16),
+        second: env.generateCalls.filter(c => c.recheck).length, re: facts(env, 'ET 16-12-2026.pdf').call_rechecks};
+""" % (busy, budget))
+    assert r["ok"] is papers_read and r["second"] == second and r["used"] == r["sent"] == 12 + busy + second
+    if second:
+        assert r["re"] == [{"first": 13, "last": 22, "calls": [{"page": 18, "company_text": "Lupin", "action_text": "Buy",
+                            "entry_text": "CMP: 2,285", "target_text": "2,650", "stop_loss_text": "2,085"}]}]
+        assert r["stopped"] <= "10:20"
+
+
+def test_05_1_a_refused_second_look_is_not_repeated(tmp_path):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(0), real = env.globals.UrlFetchApp.fetch;
+env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 0 && /You check the prices/.test(o.payload)) {
+  env.generateCalls.push({recheck: true}); return H.response(503, {error: {message: 'high demand'}}); } return real(u, o); };
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {state: s.state, ok: s.papers.every(p => p.status === 'READ'), second: env.generateCalls.filter(c => c.recheck).length};
+""")
+    assert r == {"state": "DONE", "ok": True, "second": 2}
