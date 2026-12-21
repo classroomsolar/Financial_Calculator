@@ -382,8 +382,18 @@ def test_ci_log_round_trip_through_a_job_output(tmp_path):
 def test_pypdf_is_pinned_to_one_version_everywhere():
     pins = {n: re.findall(r"pip install[^\n]*\bpypdf(\S*)", t) for n, t in TEXT.items()}
     pins = {n: v for n, v in pins.items() if v}
-    assert set(pins) == {"ci.yml", "daily_run.yml", "news_reader.yml", "probe_sources.yml"}
+    # 07-11: probe_sources.yml no longer runs the suite (ci.yml does), so it installs nothing
+    assert set(pins) == {"ci.yml", "daily_run.yml", "news_reader.yml"}
     assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
+
+
+def test_every_workflow_that_runs_the_whole_suite_can_and_shows_a_failure():
+    """07-11: probe_sources.yml ran the suite without PyYAML, stopped at collection and hid it: 14 empty 'pytest:' lines."""
+    for name, text in TEXT.items():
+        for ln in code_lines(text):
+            if re.search(r"python -m pytest -q(?: -r\w+)*\s*(?:2>|>|\||$)", ln):
+                assert re.search(r"pip install[^\n]*\bpyyaml==", text), f"{name}: the whole suite without pyyaml"
+                assert "|| true" not in ln, f"{name}: {ln.strip()}"
 
 
 def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
