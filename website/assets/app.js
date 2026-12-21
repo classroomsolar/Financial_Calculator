@@ -112,7 +112,7 @@
   /* ---------- small helpers ---------- */
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function tm(k) { return ' data-term="' + k + '"'; }
+  function tm(k) { return ' data-term="' + esc(k) + '"'; }
   // A newspaper citation (audit 9 Dec 2026, OPS-08): the engine's page_label ("p.14" = a PDF page or the paper's
   // own printed page; "sec.16" = a text section of a paper read from its Drive text, printed page not known).
   // A file written before 10 Dec 2026 has no page_label: the page number is shown as before.

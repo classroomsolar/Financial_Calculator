@@ -18,3 +18,11 @@ def test_09_6_daily_chart_skips_a_missing_close(tmp_path):
     assert "1 day(s) without a close" in h                          # the gap inside the line is said, the days before listing not
     h = _today_html("dailyChart", {"symbol": "S"}, {"history": {"dates": dates, "closes": {"S": [None] * 5}}}, tmp_path)
     assert "<svg" not in h and "No close" in h
+
+
+def test_09_15_a_term_key_from_the_file_is_escaped(tmp_path):
+    """paper_clock lines[].glossary is the one file value that goes into data-term: it can never become markup."""
+    from test_website_v4 import _perf_html
+    h = _perf_html("clockHtml", {"status": "RUNNING", "lines": [{"key": "k", "label": "L", "status": "ok", "return_since_start_pct": 1,
+                                                                 "glossary": '"><b data-xss=1>'}], "marks": []}, tmp_path, core=True)
+    assert "<b data-xss" not in h and "&quot;&gt;&lt;b data-xss=1&gt;" in h
