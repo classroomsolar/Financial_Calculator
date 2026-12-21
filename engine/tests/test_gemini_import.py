@@ -182,6 +182,26 @@ def test_copy_check_drops_long_quotes():
     assert report["copy_check"]["counts"]["REMOVED_COPY_RUN"] == 1
 
 
+DEBRIS = [('US core PCE inflation (MoM)}{"unused":null}', "US core PCE inflation (MoM)"),
+          ('CY2026 (as of Dec 18, 2026)}{"unused":nu', "CY2026 (as of Dec 18, 2026)"),
+          ('4.1%","unit_text":null', "4.1%"), ('November"},{"page', "November")]
+
+
+@pytest.mark.parametrize("raw,clean", DEBRIS)
+def test_json_debris_is_cut(raw, clean):
+    ch = chunk(page_notes=notes(1, 12), macro_figures=[{"page": 7, "name": raw, "value_text": "4.1%", "unit_text": "%",
+                                                       "period_text": raw[:40], "summary": None}])
+    code, report, facts = one_paper(paper_doc("BS", ch=ch))
+    (it,) = item_list(facts, "macro_figures")
+    assert it["fact"]["name"] == clean and "{" not in it["fact"]["period_text"]
+    assert any("broken JSON" in (x["detail"] or "") for x in report["copy_check"]["log"])
+
+
+@pytest.mark.parametrize("text", ['He called it "a strong quarter": steady', "Rs 1,250 (from Rs 1,100)", 'the "AI", "cloud" pair'])
+def test_normal_text_is_not_cut(text):
+    assert gi.cut_debris(text) == text
+
+
 def test_unknown_company_kept_unresolved():
     code, _, facts = one_paper(bs_sample())
     unknown = item_list(facts, "stock_calls")[1]

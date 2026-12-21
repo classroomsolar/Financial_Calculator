@@ -182,11 +182,23 @@ def quoted_run(text: str | None, max_run: int) -> int:
     return best
 
 
+JSON_DEBRIS = re.compile(r'\s*(?:"?\s*\}\s*[{,\]]|\{\s*"|"\s*,\s*"[a-z_]+"\s*:).*$', re.S)      # 05-23
+
+
+def cut_debris(text: str) -> str:
+    """'CPI (YoY)}{"unused":null}' -> 'CPI (YoY)': broken answer syntax is not printed text (same rule in the script)."""
+    return JSON_DEBRIS.sub("", text)
+
+
 def copy_check(fact: dict, cfg: dict) -> dict:
     """Apply the copy rules that are possible without page text to one fact IN PLACE; -> its copy_check record."""
     max_words = int(cfg.get("max_summary_words", 40))
     max_run = int(cfg.get("max_run_words", 12))
     notes = []
+    for k, v in list(fact.items()):
+        if isinstance(v, str) and (c := cut_debris(v)) != v:
+            fact[k] = c or ("?" if k in SHORT_REQUIRED else None)
+            notes.append(f"{k}: broken JSON text cut")
     for k, v in list(fact.items()):
         if k == "summary" or not isinstance(v, str):
             continue
@@ -446,7 +458,7 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
             fact = dict(fact)
             page = fact["page"]
             cc = copy_check(fact, copy_cfg)
-            if cc["status"] not in ("NO_PAPER_TEXT",):
+            if cc["status"] not in ("NO_PAPER_TEXT",) or "broken JSON" in (cc["detail"] or ""):
                 log.append({"paper": code, "page": page, "kind": kind, "status": cc["status"], "detail": cc["detail"]})
             key = (code, page, kind)
             counters[key] = counters.get(key, 0) + 1
