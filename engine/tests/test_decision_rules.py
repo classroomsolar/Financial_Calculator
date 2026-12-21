@@ -936,3 +936,28 @@ def test_validator_rechecks_the_fund_name_against_tracks():
     assert V.validate(doc, "2.1") == []
     doc["mf_navs"][0]["scheme_name"] = "UTI Nifty 50 Index Fund - Direct Plan - Growth"
     assert any("NAME_MISMATCH" in e for e in V.validate(doc, "2.1"))
+
+
+# ---------------- 01-5 (audit 22 Dec 2026): an exit already ordered is shown, and its slot is refilled ----------------
+def test_pending_sell_is_shown_once_and_frees_its_slot_at_the_weekly_check():
+    """A red-flag SELL the morning run recorded: the evening list (and the next morning's) said nothing about the stock,
+    and the weekly check kept its slot closed for another week. Now one WATCH row, no second order, and the slot is
+    free - the same result as when the flag is first seen this evening."""
+    held = {f"H{i:02d}": pos(30) for i in range(20)}
+    rows = {**{k: row(k, 25, sector="X" + k) for k in held}, "NEW": row("NEW", 1, sector="N")}
+    fl = {"H00": [{"type": "fraud_or_forensic", "level": "CONFIRMED", "evidence": []}]}
+    sell = {"event": "ORDER", "order_id": S[-2] + ":SELL:H00", "symbol": "H00", "side": "SELL", "rule": "D22c",
+            "reason": "Confirmed red flag (fraud_or_forensic): sell at the next open, whatever the rank.",
+            "signal_date": S[-2], "execute_date": EX}
+    ps = FakeStore({k: flat(30, lambda i, n: 100.0) for k in held})
+    acts, orders = rules.decide(ctx(rows=rows, flags=fl, ps=ps, state={"cash": 0.0, "positions": held,
+                                                                       "pending": [sell]}))
+    mine = [a for a in acts if a["symbol"] == "H00"]
+    assert [(a["action"], a["rule"], a["blocked_by"]) for a in mine] == [("WATCH", "D22c", [])]
+    assert "already ordered" in mine[0]["reason"] and S[-2] in mine[0]["reason"] and EX in mine[0]["reason"]
+    assert mine[0]["evidence"] and len(mine[0]["reason"]) <= 240
+    assert [(o["side"], o["symbol"]) for o in orders] == [("BUY", "NEW")]
+    # not the weekly check: the row is still there, and nothing is ordered
+    acts, orders = rules.decide(ctx(rows=rows, flags=fl, ps=ps, weekly=False,
+                                    state={"cash": 0.0, "positions": held, "pending": [sell]}))
+    assert [a["symbol"] for a in acts] == ["H00"] and orders == []

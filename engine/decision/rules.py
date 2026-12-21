@@ -36,6 +36,8 @@ Signals use the close of the signal session T (data_asof); every action executes
              level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
              is never bought, whatever its watchlist label says (audit 9 Dec 2026, CODE-04)
+  WATCH (the order's own rule) a held stock whose SELL an earlier run ordered and that is not filled yet: "exit already
+             ordered", no second order; its slot counts as free (01-5)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
   WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
              the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
@@ -449,6 +451,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
+            # 01-5: an exit ordered by an earlier run and not filled yet is shown (never a second order) and its slot
+            # counts as free, as when the same flag is found this evening (the BUY waits for the fill: process_fills)
+            o = next(o for o in state["pending"] if (o["symbol"], o["side"]) == (sym, "SELL"))
+            rule = o.get("rule") or "DATA"
+            emit(sym, "WATCH", rule, f"Exit already ordered by the model (rule {rule}, close of "
+                 f"{o.get('signal_date') or 'an earlier day'}): it sells at the first open from {o.get('execute_date') or ex}"
+                 ". No second order.",
+                 [_ev("RULE", o.get("reason") or "SELL order waiting for its fill in the paper ledger.", src,
+                      o.get("signal_date"))] + flag_ev(flags.get(sym, [])))
+            selling.add(sym)
             continue
         m, r, fl = marks.get(sym), rows.get(sym), flags.get(sym, [])
         conf = [f for f in fl if f["level"] == "CONFIRMED"]
