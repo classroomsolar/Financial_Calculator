@@ -1,0 +1,219 @@
+{
+ "schema": "health 1",
+ "date": "2026-12-21",
+ "records": [
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-21T09:46:56+05:30",
+   "trigger": "workflow_run daily-run mode morning trigger manual attempt 1 success run 50726580056",
+   "slot": "daily",
+   "expected_session": "2026-12-18",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "PROBLEM",
+     "session": "2026-12-18",
+     "verified_ok": false,
+     "target_session": "2026-12-18",
+     "detail": "market-data head is not VERIFIED-OK (market data VERIFY-FAILED exit 4 run 50386696955)"
+    },
+    "evening_run": {
+     "state": "PROBLEM",
+     "session": "2026-12-18",
+     "ran": false,
+     "succeeded": false,
+     "runs": []
+    },
+    "ledger_tag": {
+     "state": "PROBLEM_UPSTREAM",
+     "tag": "ledger-2026-12-18"
+    },
+    "reader": {
+     "state": "OK",
+     "date": "2026-12-21",
+     "last_status": "PARTIAL",
+     "runs": [
+      "PARTIAL"
+     ],
+     "claude_free": false,
+     "last_expected_day": "2027-01-05"
+    },
+    "morning_run": {
+     "state": "OK",
+     "date": "2026-12-21",
+     "ran": true,
+     "succeeded": true,
+     "list_published": true,
+     "replaced_by_a_later_list": false,
+     "runs": [
+      "50726580056"
+     ]
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2026-12-18",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "OK",
+     "date": "2026-12-21",
+     "failed_feeds": [],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "OK",
+     "route_expected": true,
+     "route": "claude_filings_step"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-21T09:45:43+05:30",
+     "data_asof": "2026-12-17",
+     "list_mode": "morning",
+     "list_status": "FINAL",
+     "buy": 0,
+     "watch": 20,
+     "list_hash": "sha256:lnpbcgaecoieanndbibcfjeogjijcjafllfgdgannklbcapkepohhbbglfnolfef",
+     "live_guard": "NOT_APPLICABLE",
+     "red_flags": 16
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    },
+    "paper_ledger": {
+     "state": "OK",
+     "out_of_date_fills": 0,
+     "last_date": null
+    },
+    "quality_snapshot": {
+     "state": "OK",
+     "pending_review": null,
+     "unreviewed": false
+    },
+    "strategy_streaks": {
+     "state": "NOT_APPLICABLE",
+     "reason": "no paper sub-ledger started yet"
+    },
+    "timer_slots": {
+     "state": "AMBER",
+     "slots": [
+      {
+       "slot": "market_data_main",
+       "workflow": "market_data.yml",
+       "date": "2026-12-18",
+       "window_ist": "18:45-19:25",
+       "state": "OK",
+       "run_id": 50305585000
+      },
+      {
+       "slot": "market_data_retry",
+       "workflow": "market_data.yml",
+       "date": "2026-12-18",
+       "window_ist": "21:45-22:25",
+       "state": "OK",
+       "run_id": 50338671935
+      },
+      {
+       "slot": "morning_backup",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-18",
+       "window_ist": "10:25-11:05",
+       "state": "OK",
+       "run_id": 50231707294
+      },
+      {
+       "slot": "weekly_saturday",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-19",
+       "window_ist": "08:45-09:25",
+       "state": "OK",
+       "run_id": 50439071257
+      },
+      {
+       "slot": "health_check",
+       "workflow": "health_check.yml",
+       "date": "2026-12-18",
+       "window_ist": "11:25-12:05",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "reader_alert",
+       "workflow": "health_check.yml",
+       "date": "2026-12-18",
+       "window_ist": "10:30-11:00",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "filings_late",
+       "workflow": "filings_fetch.yml",
+       "date": "2026-12-18",
+       "window_ist": "23:00-23:40",
+       "state": "MISSING",
+       "run_id": null
+      }
+     ]
+    }
+   },
+   "problems": [
+    {
+     "class": "OPERATIONAL",
+     "check": "market_data",
+     "text": "market data for 2026-12-18 not published by 2026-12-19 09:00 IST: market-data head is not VERIFIED-OK (market data VERIFY-FAILED exit 4 run 50386696955)"
+    },
+    {
+     "class": "OPERATIONAL",
+     "check": "evening_run",
+     "text": "no successful evening run on the close of 2026-12-18 (it did not run)"
+    }
+   ],
+   "notes": [
+    "GitHub Actions: 5365 minutes this month; public repo - standard runners are free (D87)",
+    "timer slot health_check (2026-12-18 11:25-12:05 IST, health_check.yml): no run titled '... trigger timer slot daily' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot reader_alert (2026-12-18 10:30-11:00 IST, health_check.yml): no run titled '... trigger timer slot reader_1030' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot filings_late (2026-12-18 23:00-23:40 IST, filings_fetch.yml): no run titled '... trigger timer' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "4 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: backfill-2026-12-11-ledger_tag (ledger_tag 2026-12-11); backfill-2026-12-11-morning_run (morning_run 2026-12-11); 2026-12-19-01 (market_data 2026-12-18); 2026-12-19-02 (evening_run 2026-12-18) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)"
+   ],
+   "operational": 2,
+   "dev_gaps": 0,
+   "ok": false,
+   "actions_minutes": {
+    "month": "2026-12",
+    "minutes": 5365,
+    "cost_usd": 29.586,
+    "budget_usd": 12.0,
+    "percent_of_budget": 246.6,
+    "runs_counted": 1068,
+    "complete": true,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute",
+    "repo_visibility": "public",
+    "budget_applies": false
+   },
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [],
+    "open": 4,
+    "open_over_1_day": [
+     "backfill-2026-12-11-ledger_tag",
+     "backfill-2026-12-11-morning_run",
+     "2026-12-19-01",
+     "2026-12-19-02"
+    ]
+   }
+  }
+ ]
+}
