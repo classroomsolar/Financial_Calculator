@@ -435,6 +435,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += todays_list_scenarios(browser, base_doc, problems)
     out += buy_row_helper_scenario(browser, base_doc, problems)
     out += tab_left_open_scenario(browser, base_doc, problems)
+    out += stale_list_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -537,6 +538,35 @@ def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list
     ctx.close(); srv.shutdown()
     problems += [f"tab left open: {b}" for b in bad]
     return [f"tab left open for days (09-1): {'OK' if not bad else 'FAIL'}"]
+
+
+def stale_list_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-2 (D26): the SAMPLE BUY rows served as a real file, opened on its own day (BUY rows) and weeks
+    later, with switch-on MET and a profile: no BUY row, no GTT copy button, no BUY ticket; STALE_DATA inside the card."""
+    d = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    d["synthetic"] = False
+    d["switch_on"] = {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}
+    d.pop("price_history", None)
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    bad, n = [], len(d["todays_list"]["buy"])
+    for today, stale in ((TODAY, False), ("2026-12-28", True)):
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={today}#/portfolio")
+        page.set_input_files("#profileFile", str(SITE / "data" / "sample_profile_SYNTHETIC.json"))
+        page.wait_for_timeout(200)
+        text = show(page, "today")
+        got = page.evaluate("""() => ({buy: document.querySelectorAll('#tlBuy tbody tr').length, copy: document.querySelectorAll('#todaysList .copyone').length,
+          tickets: Array.from(document.querySelectorAll('#tlTickets tbody tr td:first-child')).filter(x => /BUY/.test(x.innerText)).length,
+          why: document.querySelector('#tlBuy').innerText, watch: +document.getElementById('tlWatchN').textContent})""")
+        if (got["buy"], got["copy"], got["tickets"]) != ((0, 0, 0) if stale else (n, n, n)):
+            bad.append(f"{today}: {got['buy']} BUY rows, {got['copy']} copy buttons, {got['tickets']} BUY tickets")
+        if stale and ("STALE_DATA" not in got["why"] or "this list is old" not in got["why"] or got["watch"] < n):
+            bad.append(f"{today}: the card does not say why, or the rows are not under WATCH: {got['why'][:120]!r}")
+        if stale != ("Stale data - no new buys" in text) or errors:
+            bad.append(f"{today}: stale banner wrong or errors {errors[:2]}")
+        ctx.close()
+    srv.shutdown()
+    problems += [f"stale list: {b}" for b in bad]
+    return [f"stale list: BUY rows become WATCH, no ticket (09-2): {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({

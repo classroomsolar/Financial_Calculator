@@ -1542,3 +1542,20 @@ test('G263: the profit review prices the buy at its buy date\'s periods, the sel
   const r2 = W.profitReview(h, 1500, '2026-12-04', old, 0.033);
   assert.ok(r2.buy_cost < r.buy_cost); assert.ok(r2.notes.some((n) => /dated exchange-charge and IPFT periods/.test(n)), 'the fallback is said');
 });
+
+// ---------------- audit of 21 Dec 2026 (09-1 to 09-17) ----------------
+test('09-2: a no-new-buys reason moves every BUY row to WATCH with the code and says why; no reason = the list unchanged', () => {
+  const t = { buy_status: 'OPEN', buy_blocked_reasons: [], buy: [{ symbol: 'A', position: 1, blocked_by: [], reason: 'BUY: rank 1' }], watch: [{ symbol: 'B', blocked_by: ['NEXT_WEEKLY_CHECK'] }] };
+  const copy = JSON.stringify(t), r = W.blockBuyRows(t, ['STALE_DATA', 'LEDGER_INVALID'], 'closes 2026-12-04 are old');
+  assert.deepEqual(r.buy, []);
+  assert.deepEqual(r.watch.map(x => [x.symbol, x.blocked_by]), [['A', ['STALE_DATA', 'LEDGER_INVALID']], ['B', ['NEXT_WEEKLY_CHECK', 'STALE_DATA', 'LEDGER_INVALID']]]);
+  assert.equal(r.buy_status, 'BLOCKED');
+  assert.match(r.buy_blocked_text, /this list is old \(closes 2026-12-04 are old\).*LEDGER_INVALID/);
+  assert.match(r.watch[0].reason, /^No new buys: this list is old/);
+  assert.equal(JSON.stringify(t), copy, 'the file is not changed');
+  const ch = { passed: 2, total: 2, pills: [{ id: 'RANK', state: 'PASS', text: 'Rank #1' }, { id: 'DATA', state: 'PASS', text: 'Data: fresh' }] };
+  const o = W.blockBuyRows({ buy: [{ symbol: 'A', checks: ch }], watch: [] }, ['STALE_DATA']).watch[0].checks;
+  assert.equal(o.passed, 1); assert.deepEqual(o.pills[1], { id: 'DATA', state: 'FAIL', text: 'Data: old list' });
+  assert.equal(W.blockBuyRows({ buy: [{ symbol: 'A', checks: ch }], watch: [] }, ['PAUSED']).watch[0].checks, ch);
+  assert.equal(W.blockBuyRows(t, []), t); assert.equal(W.blockBuyRows(undefined, ['PAUSED']), undefined);
+});

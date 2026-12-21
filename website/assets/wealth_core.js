@@ -1878,6 +1878,31 @@
     rules.sort();
     return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes };
   }
+  // Audit 21 Dec 2026, 09-2 (D26): the page's own no-new-buys reasons (an old file, PAUSED, the market light, the engine's
+  // reasons) applied to Today's list, as the engine does on a BLOCKED day: every BUY row becomes WATCH with the codes, so
+  // it gets no size, no GTT numbers and no ticket, and the card says why. codes = noNewBuys(); staleWhy = the freshness
+  // reasons in words. No codes -> the list exactly as the file has it. The file's own rows are never changed (copies).
+  var NO_BUY_WORDS = { STALE_DATA: 'this list is old', PAUSED: 'the engine is paused', REGIME_RISK_OFF: 'the NIFTY 50 is below its 200-day average',
+    REGIME_UNKNOWN: 'the NIFTY 50 market light is not known', RED_FLAG_CHECK_INCOMPLETE: 'the red-flag check is not complete' };
+  function blockBuyRows(t, codes, staleWhy) {
+    var why = (Array.isArray(codes) ? codes : []).map(String);
+    if (!t || typeof t !== 'object' || !why.length) return t;
+    var add = function (list) { return (Array.isArray(list) ? list : []).concat(why.filter(function (c) { return !Array.isArray(list) || list.indexOf(c) < 0; })); };
+    var words = why.map(function (c) { return (NO_BUY_WORDS[c] || 'the engine says so (' + c + ')') + (c === 'STALE_DATA' && staleWhy ? ' (' + staleWhy + ')' : ''); }).join('; ');
+    // an old list: the row's own 'Data: fresh' pill was true only when the list was built
+    var checks = function (ch) {
+      if (why.indexOf('STALE_DATA') < 0 || !ch || !Array.isArray(ch.pills)) return ch;
+      var was = ch.pills.filter(function (x) { return x && x.id === 'DATA'; })[0];
+      if (!was) return ch;
+      return Object.assign({}, ch, { pills: ch.pills.map(function (x) { return x === was ? pill('DATA', 'FAIL', 'Data: old list') : x; }), passed: ch.passed - (was.state === 'PASS' ? 1 : 0) });
+    };
+    var moved = (t.buy || []).map(function (r) {
+      return Object.assign({}, r, { checks: checks(r.checks), label: 'WATCH', blocked_by: add(r.blocked_by), position: null, reason: 'No new buys: ' + words + '. When the list was built it said: ' + String(r.reason || '') });
+    });
+    return Object.assign({}, t, { buy: [], watch: moved.concat((t.watch || []).map(function (r) { return Object.assign({}, r, { checks: checks(r.checks), blocked_by: add(r.blocked_by) }); })),
+      buy_status: 'BLOCKED', buy_blocked_reasons: add(t.buy_blocked_reasons), buy_blocked_text: 'Because ' + words + '.' +
+        (moved.length ? ' The ' + moved.length + ' BUY candidate(s) of this list are under WATCH: no size, no GTT numbers, no ticket.' : '') });
+  }
   // Position-size hint for a rank-model BUY row (D21: equal weight, sell_rules.position_weight_pct each at cost).
   // stockModelAmount = the planner's stock-model bucket from YOUR profile (already under the planner cap); null
   // when no profile is loaded - then only the rule is shown. Nothing here leaves the tab.
@@ -2851,7 +2876,7 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
+    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,

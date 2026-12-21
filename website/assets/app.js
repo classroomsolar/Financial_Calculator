@@ -870,6 +870,7 @@
   }
   function renderTodaysList(pf) {
     var T = sec('todays_list'), t = T.v;
+    t = W.blockBuyRows(t, noNewBuys(), freshness().reasons.join('; '));   // 09-2 (D26): any no-new-buys reason -> no BUY row, size or ticket
     setBadge('tlBadge', T.o);
     var rules = sec('sell_rules').v || {};
     // ---- your holdings: worked out here whether or not the engine published the list
