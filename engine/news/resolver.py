@@ -48,7 +48,7 @@ Sector resolution: sector text -> a node of NSE Indices' industry classification
 (engine/news/sector_map.json): exact official name (most specific level wins), else a curated
 synonym, else (audit 9 Dec 2026, OPS-14) the KEYWORD route - a curated synonym found as a whole
 phrase inside a longer subject ("Indian banks", "FMCG / consumer staples"), and the theme keywords of
-engine/config/theme_map.json when a router is attached (themes.attach_router) - else UNMAPPED with
+engine/config/theme_map.json (both looked at together, 05-24) when a router is attached (themes.attach_router) - else UNMAPPED with
 the text kept as printed. The keyword route maps only when every hit leads to ONE node, or to nodes
 that share a sector (then that sector or the deepest shared node); hits in two sectors stay UNMAPPED,
 and a subject holding a negative phrase (sector_map.json keyword_negative, e.g. "retail investors")
@@ -325,6 +325,9 @@ class Resolver:
         parts = self._parts(text)
         if parts:
             got = [(p, r) for p, r in ((p, self._exact(p)) for p in parts) if r is not None and r["nse_symbol"]]
+            # 05-24: 'GAIL and Oil and Natural Gas Corporation (ONGC)' names two companies; only the bracket resolves
+            if len(got) == 1 and got[0][0] == parts[1] and re.search(r",|/|&|\band\b", parts[0], re.I):
+                return self._rec("UNRESOLVED", None, "the printed text may name more than one company")
             syms = {r["nse_symbol"] for _, r in got}
             if len(syms) == 1:
                 p, r = got[0]
@@ -400,6 +403,7 @@ class SectorMap:
             if toks:
                 self.phrases.append((re.compile(r"(?<![A-Za-z0-9])" + r"[\s]+".join(toks) + r"(?![A-Za-z0-9])"), target))
         self.theme_router = None                # callable(text) -> [(level, name)], set by themes.attach_router
+        self.theme_groups = None                # callable(text) -> [[(level, name), ...] per theme], set there too
 
     @classmethod
     def from_file(cls, path) -> "SectorMap":
@@ -431,6 +435,9 @@ class SectorMap:
             nd = self.nodes.get(nd["parent"]) if nd.get("parent") else None
         return list(reversed(out))               # macro sector first
 
+    def _sector_code(self, nd: dict) -> str:
+        return next((x["code"] for x in self._chain(nd) if x["level"] == "sector"), nd["code"])
+
     def _keyword_node(self, text: str) -> dict | None:
         """The keyword route (see the module text): one node, or None."""
         if not text.strip() or any(rx.search(text) for rx in self.negative):
@@ -444,12 +451,20 @@ class SectorMap:
                 nd = self._node(target["level"], target["name"])
                 if nd is not None:
                     found.append(nd)
-        if not found and self.theme_router is not None:         # theme keywords only when no synonym phrase hit
+        if not found and self.theme_router is not None:
             for level, name in self.theme_router(text):
                 nd = self._node(level, name)
                 if nd is None:
                     return None                                 # a theme target that is not one clear node
                 found.append(nd)
+        elif self.theme_groups is not None:
+            # 05-24: beside a synonym phrase a theme counts only when ALL its targets lie in another sector: then the
+            # subject is about two sectors and stays UNMAPPED. In the same sector the phrase is the more exact answer.
+            sectors = {self._sector_code(nd) for nd in found}
+            for group in self.theme_groups(text):
+                nodes = [nd for nd in (self._node(level, name) for level, name in group) if nd is not None]
+                if nodes and not any(self._sector_code(nd) in sectors for nd in nodes):
+                    found += nodes
         uniq = {nd["code"]: nd for nd in found}
         if not uniq:
             return None

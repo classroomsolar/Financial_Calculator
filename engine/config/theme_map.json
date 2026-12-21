@@ -232,7 +232,7 @@
     }
    ],
    "negative_keywords": [
-    "gold loans?"
+    "gold[- ]loans?"
    ]
   },
   {
@@ -555,6 +555,9 @@
     "electric vehicles?",
     "auto components?"
    ],
+   "negative_keywords": [
+    "auto[- ]debit"
+   ],
    "targets": [
     {
      "level": "sector",
@@ -601,7 +604,9 @@
    ],
    "negative_keywords": [
     "trade defen[cs]e",
-    "defen[cs]ive"
+    "defen[cs]ive",
+    "lines? of defen[cs]e",
+    "cyber[- ]?defen[cs]e"
    ]
   },
   {
@@ -705,6 +710,12 @@
     "loan growth",
     "lenders?",
     "deposits? growth"
+   ],
+   "negative_keywords": [
+    "bank of (?:japan|england|korea|canada)",
+    "central banks?",
+    "world bank",
+    "west bank"
    ],
    "targets": [
     {

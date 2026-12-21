@@ -343,3 +343,33 @@ def test_coal_india_units_resolve_to_the_listed_parent(text):
                                   "Singareni Collieries", "ECL", "CCL", "NCL"])
 def test_a_unit_that_is_listed_itself_or_an_abbreviation_is_not_the_parent(text):
     assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] is None
+
+
+# ---------------------------------------------------------------- 05-24: two sectors, and words that mean something else
+@pytest.fixture(scope="module")
+def routed():
+    from news import themes
+    return themes.attach_router(SectorMap.from_file(NEWS / "sector_map.json"))
+
+
+@pytest.mark.parametrize("text", ["Power transmission and healthcare sectors",
+                                  "India manufacturing, infrastructure, defence and energy transition",
+                                  "Financials and consumption", "Bank of Japan interest rates and yen",
+                                  "Global central banks", "Last line of defence", "Auto-debit rules"])
+def test_two_sectors_or_another_subject_stay_unmapped(routed, text):
+    assert routed.map(text)["status"] == "UNMAPPED", text
+
+
+@pytest.mark.parametrize("text,name", [("Indian steel exports to Canada", "Iron & Steel"), ("Gold-loan NBFCs",
+                                       "Non Banking Financial Company (NBFC)"), ("Indian banks", "Banks"),
+                                       ("Auto components exports", "Automobile and Auto Components"),
+                                       ("Pharma and healthcare", "Healthcare"), ("Defence stocks", "Aerospace & Defense")])
+def test_one_sector_is_still_mapped(routed, text, name):
+    assert routed.map(text)["name"] == name
+
+
+def test_two_companies_with_one_bracket_stay_unresolved():
+    rr = Resolver(MASTER + [{"symbol": "ONGC", "company_name": "Oil & Natural Gas Corporation Ltd."}], aliases())
+    assert rr.resolve("GAIL and Oil and Natural Gas Corporation (ONGC)")["nse_symbol"] is None
+    assert rr.resolve("Oil and Natural Gas Corporation (ONGC)")["nse_symbol"] == "ONGC"
+    assert rr.resolve("Mahindra and Mahindra (M&M)")["nse_symbol"] == "M&M"

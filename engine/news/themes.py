@@ -144,6 +144,7 @@ def attach_router(sector_map, theme_map: dict | None = None):
     except (OSError, ValueError, KeyError):
         return sector_map
     sector_map.theme_router = lambda text: targets_for(text, tm)
+    sector_map.theme_groups = lambda text: [targets_for(text, {"themes": [t]}) for t in tm["themes"]]
     return sector_map
 
 
