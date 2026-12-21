@@ -1,0 +1,2177 @@
+{
+ "schema": "algo-subledgers-1.0",
+ "last_asof": "2026-12-21",
+ "written_by": "evening",
+ "books": {
+  "ma_cross_20_50": {
+   "strategy": "ma_cross_20_50",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "ma_cross_20_50:BUY:AZAD:2026-12-21",
+     "side": "BUY",
+     "symbol": "AZAD",
+     "signal_date": "2026-12-21",
+     "stop": 2665.1715112931297,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "ma_cross_20_50:BUY:ALKEM:2026-12-21",
+     "side": "BUY",
+     "symbol": "ALKEM",
+     "signal_date": "2026-12-21",
+     "stop": 5030.233647507128,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "ma_cross_20_50:BUY:EIDPARRY:2026-12-21",
+     "side": "BUY",
+     "symbol": "EIDPARRY",
+     "signal_date": "2026-12-21",
+     "stop": 605.8088956500295,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "ma_cross_20_50",
+     "order_id": "ma_cross_20_50:BUY:AZAD:2026-12-21",
+     "side": "BUY",
+     "symbol": "AZAD",
+     "signal_date": "2026-12-21",
+     "stop": 2665.1715,
+     "target": null,
+     "reasons": [
+      "SMA20 2,591.70 crossed above SMA50 2,584.14"
+     ],
+     "sha": "871c28bebc29be8c9a2a1a2a0e687a476bde434a84c087637fcf9ad36b85d6a1"
+    },
+    {
+     "seq": 2,
+     "prev": "871c28bebc29be8c9a2a1a2a0e687a476bde434a84c087637fcf9ad36b85d6a1",
+     "event": "ORDER",
+     "strategy": "ma_cross_20_50",
+     "order_id": "ma_cross_20_50:BUY:ALKEM:2026-12-21",
+     "side": "BUY",
+     "symbol": "ALKEM",
+     "signal_date": "2026-12-21",
+     "stop": 5030.2336,
+     "target": null,
+     "reasons": [
+      "SMA20 5,165.90 crossed above SMA50 5,164.87"
+     ],
+     "sha": "659fe87ff70854a7276d6fb4b15d9602a47fdd330722e69c2121df57c25abcc3"
+    },
+    {
+     "seq": 3,
+     "prev": "659fe87ff70854a7276d6fb4b15d9602a47fdd330722e69c2121df57c25abcc3",
+     "event": "ORDER",
+     "strategy": "ma_cross_20_50",
+     "order_id": "ma_cross_20_50:BUY:EIDPARRY:2026-12-21",
+     "side": "BUY",
+     "symbol": "EIDPARRY",
+     "signal_date": "2026-12-21",
+     "stop": 605.8089,
+     "target": null,
+     "reasons": [
+      "SMA20 654.21 crossed above SMA50 654.03"
+     ],
+     "sha": "b8274903c38570768cbbf4736f1df09271ea667d3eac7aafdda9adcbb9ff9605"
+    }
+   ]
+  },
+  "ma_cross_50_200": {
+   "strategy": "ma_cross_50_200",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "ma_cross_50_200:BUY:HYUNDAI:2026-12-21",
+     "side": "BUY",
+     "symbol": "HYUNDAI",
+     "signal_date": "2026-12-21",
+     "stop": 1716.8936231451219,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "ma_cross_50_200",
+     "order_id": "ma_cross_50_200:BUY:HYUNDAI:2026-12-21",
+     "side": "BUY",
+     "symbol": "HYUNDAI",
+     "signal_date": "2026-12-21",
+     "stop": 1716.8936,
+     "target": null,
+     "reasons": [
+      "SMA50 1,993.99 crossed above SMA200 1,993.87"
+     ],
+     "sha": "0b0bea3b8c9be6414adb2a786cd9dcdebf6355257aca7e2ca3f7ca63df2d0172"
+    }
+   ]
+  },
+  "ema200_rising": {
+   "strategy": "ema200_rising",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "ema200_rising:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1403.35410225248,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "ema200_rising:BUY:ASIANPAINT:2026-12-21",
+     "side": "BUY",
+     "symbol": "ASIANPAINT",
+     "signal_date": "2026-12-21",
+     "stop": 2388.4409417755,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "ema200_rising",
+     "order_id": "ema200_rising:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1403.3541,
+     "target": null,
+     "reasons": [
+      "close 1,581.30 crossed above the 200-EMA 1,556.25",
+      "200-EMA rising: 1,556.25 vs 1,551.58 20 sessions ago"
+     ],
+     "sha": "a7d29555bf855353ad9783ad6d35de43e6cef58d480cacec3eaf6663b8e04013"
+    },
+    {
+     "seq": 2,
+     "prev": "a7d29555bf855353ad9783ad6d35de43e6cef58d480cacec3eaf6663b8e04013",
+     "event": "ORDER",
+     "strategy": "ema200_rising",
+     "order_id": "ema200_rising:BUY:ASIANPAINT:2026-12-21",
+     "side": "BUY",
+     "symbol": "ASIANPAINT",
+     "signal_date": "2026-12-21",
+     "stop": 2388.4409,
+     "target": null,
+     "reasons": [
+      "close 2,550.00 crossed above the 200-EMA 2,537.36",
+      "200-EMA rising: 2,537.36 vs 2,528.65 20 sessions ago"
+     ],
+     "sha": "36c963730fd9d16d4deb9cc36e0c611ec79632d27c4f98bd67615ec3cebde7bf"
+    }
+   ]
+  },
+  "rs_momentum": {
+   "strategy": "rs_momentum",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": []
+  },
+  "breakout_52w": {
+   "strategy": "breakout_52w",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "breakout_52w:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.04316131010427,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507018643962,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "breakout_52w:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558445221173,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5191927440126,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9440971167865,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.243543037581,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "breakout_52w:BUY:AUROPHARMA:2026-12-21",
+     "side": "BUY",
+     "symbol": "AUROPHARMA",
+     "signal_date": "2026-12-21",
+     "stop": 1849.7540844236023,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:AETHER:2026-12-21",
+     "side": "BUY",
+     "symbol": "AETHER",
+     "signal_date": "2026-12-21",
+     "stop": 1884.6912589104,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:FORCEMOT:2026-12-21",
+     "side": "BUY",
+     "symbol": "FORCEMOT",
+     "signal_date": "2026-12-21",
+     "stop": 24190.946732040622,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "breakout_52w:BUY:ACUTAAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ACUTAAS",
+     "signal_date": "2026-12-21",
+     "stop": 4087.127096173441,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.0432,
+     "target": null,
+     "reasons": [
+      "close 279.67 above the 52-week closing high 261.35",
+      "volume 34.1x its 50-day average"
+     ],
+     "sha": "3a5104b20ad1fe6e8e6294e0ce76b4e42313390c814ab7d8f241000b8e491677"
+    },
+    {
+     "seq": 2,
+     "prev": "3a5104b20ad1fe6e8e6294e0ce76b4e42313390c814ab7d8f241000b8e491677",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507,
+     "target": null,
+     "reasons": [
+      "close 5,762.50 above the 52-week closing high 5,561.50",
+      "volume 4.6x its 50-day average"
+     ],
+     "sha": "87b781fe16f181f6f6d6482b86e78cec429f8bbe9ae4a414473a2c1ff9a4d063"
+    },
+    {
+     "seq": 3,
+     "prev": "87b781fe16f181f6f6d6482b86e78cec429f8bbe9ae4a414473a2c1ff9a4d063",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558,
+     "target": null,
+     "reasons": [
+      "close 4,181.20 above the 52-week closing high 3,983.30",
+      "volume 4.4x its 50-day average"
+     ],
+     "sha": "a036dd977dddeeba7a234690b421468dc595583556ccdc74b81943d2df815f6f"
+    },
+    {
+     "seq": 4,
+     "prev": "a036dd977dddeeba7a234690b421468dc595583556ccdc74b81943d2df815f6f",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5192,
+     "target": null,
+     "reasons": [
+      "close 1,440.70 above the 52-week closing high 1,431.90",
+      "volume 2.6x its 50-day average"
+     ],
+     "sha": "31b5c6afc5ebbc9c00b646c579b414aec076c53d6089ac74d3cd06123dd45523"
+    },
+    {
+     "seq": 5,
+     "prev": "31b5c6afc5ebbc9c00b646c579b414aec076c53d6089ac74d3cd06123dd45523",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9441,
+     "target": null,
+     "reasons": [
+      "close 325.65 above the 52-week closing high 318.15",
+      "volume 2.4x its 50-day average"
+     ],
+     "sha": "2f9f2420c4e55c46fa898d37b0c369a9ff655b6a114576596dca8d0bac707877"
+    },
+    {
+     "seq": 6,
+     "prev": "2f9f2420c4e55c46fa898d37b0c369a9ff655b6a114576596dca8d0bac707877",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.2435,
+     "target": null,
+     "reasons": [
+      "close 5,190.70 above the 52-week closing high 5,095.00",
+      "volume 1.9x its 50-day average"
+     ],
+     "sha": "7e09bfc3bd357bd31e36a4d634baaf2b6a3d27c994a0b64347ae998457873e57"
+    },
+    {
+     "seq": 7,
+     "prev": "7e09bfc3bd357bd31e36a4d634baaf2b6a3d27c994a0b64347ae998457873e57",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:AUROPHARMA:2026-12-21",
+     "side": "BUY",
+     "symbol": "AUROPHARMA",
+     "signal_date": "2026-12-21",
+     "stop": 1849.7541,
+     "target": null,
+     "reasons": [
+      "close 1,939.20 above the 52-week closing high 1,929.40",
+      "volume 1.7x its 50-day average"
+     ],
+     "sha": "a4145c472b216313bd112eaa3236a591480f92f2012e67aa7312949b57046cca"
+    },
+    {
+     "seq": 8,
+     "prev": "a4145c472b216313bd112eaa3236a591480f92f2012e67aa7312949b57046cca",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:AETHER:2026-12-21",
+     "side": "BUY",
+     "symbol": "AETHER",
+     "signal_date": "2026-12-21",
+     "stop": 1884.6913,
+     "target": null,
+     "reasons": [
+      "close 2,030.40 above the 52-week closing high 2,015.60",
+      "volume 1.6x its 50-day average"
+     ],
+     "sha": "76b85df5a613d82a4cdebd07b37c655d136e393677a9b732e14d217ae0cfd079"
+    },
+    {
+     "seq": 9,
+     "prev": "76b85df5a613d82a4cdebd07b37c655d136e393677a9b732e14d217ae0cfd079",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:FORCEMOT:2026-12-21",
+     "side": "BUY",
+     "symbol": "FORCEMOT",
+     "signal_date": "2026-12-21",
+     "stop": 24190.9467,
+     "target": null,
+     "reasons": [
+      "close 25,970.00 above the 52-week closing high 25,776.00",
+      "volume 1.3x its 50-day average"
+     ],
+     "sha": "f4fb76632ea9892cbb6eb77aad99bad545c80c9a1b47bf7940b511c08376135e"
+    },
+    {
+     "seq": 10,
+     "prev": "f4fb76632ea9892cbb6eb77aad99bad545c80c9a1b47bf7940b511c08376135e",
+     "event": "ORDER",
+     "strategy": "breakout_52w",
+     "order_id": "breakout_52w:BUY:ACUTAAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ACUTAAS",
+     "signal_date": "2026-12-21",
+     "stop": 4087.1271,
+     "target": null,
+     "reasons": [
+      "close 4,356.10 above the 52-week closing high 4,350.00",
+      "volume 1.2x its 50-day average"
+     ],
+     "sha": "08ae166ab7a4dd7d561c9e11c562ec432ff160148143cf7ed7009609939b6945"
+    }
+   ]
+  },
+  "donchian_55": {
+   "strategy": "donchian_55",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "donchian_55:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.04316131010427,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507018643962,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "donchian_55:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558445221173,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.16283490313748,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5191927440126,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9440971167865,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.243543037581,
+     "target": null,
+     "bucket": "top_100"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.0432,
+     "target": null,
+     "reasons": [
+      "close 279.67 above the 55-day Donchian high 251.27",
+      "volume 34.1x its 50-day average"
+     ],
+     "sha": "a298e1b85c94ba90558d4fb5ec953cdf2e60fdc873e2065fe55fe4a6c0bcfc62"
+    },
+    {
+     "seq": 2,
+     "prev": "a298e1b85c94ba90558d4fb5ec953cdf2e60fdc873e2065fe55fe4a6c0bcfc62",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507,
+     "target": null,
+     "reasons": [
+      "close 5,762.50 above the 55-day Donchian high 5,696.00",
+      "volume 4.6x its 50-day average"
+     ],
+     "sha": "7d825638a6c2c431aa3f7fa62a7801f1069df1393cbb94b77554cdc9dc09163a"
+    },
+    {
+     "seq": 3,
+     "prev": "7d825638a6c2c431aa3f7fa62a7801f1069df1393cbb94b77554cdc9dc09163a",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558,
+     "target": null,
+     "reasons": [
+      "close 4,181.20 above the 55-day Donchian high 4,010.00",
+      "volume 4.4x its 50-day average"
+     ],
+     "sha": "9175e36e8771b29e631e3cceb5627233d08ecb834d4ea535c139ac49621431f3"
+    },
+    {
+     "seq": 4,
+     "prev": "9175e36e8771b29e631e3cceb5627233d08ecb834d4ea535c139ac49621431f3",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.1628,
+     "target": null,
+     "reasons": [
+      "close 226.50 above the 55-day Donchian high 226.31",
+      "volume 4.0x its 50-day average"
+     ],
+     "sha": "c65968d015000484973a9da0af568a1979ac16586c39383f1fd87c0f801a2481"
+    },
+    {
+     "seq": 5,
+     "prev": "c65968d015000484973a9da0af568a1979ac16586c39383f1fd87c0f801a2481",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5192,
+     "target": null,
+     "reasons": [
+      "close 1,440.70 above the 55-day Donchian high 1,438.20",
+      "volume 2.6x its 50-day average"
+     ],
+     "sha": "f26c6c0c648b8af8088bde5d74296d717789ef497519a69c739b27380d99c936"
+    },
+    {
+     "seq": 6,
+     "prev": "f26c6c0c648b8af8088bde5d74296d717789ef497519a69c739b27380d99c936",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9441,
+     "target": null,
+     "reasons": [
+      "close 325.65 above the 55-day Donchian high 323.65",
+      "volume 2.4x its 50-day average"
+     ],
+     "sha": "586609edd5f529e6201c2e9a9d976de9b88bed7d86792b7fae198632f1f8ad19"
+    },
+    {
+     "seq": 7,
+     "prev": "586609edd5f529e6201c2e9a9d976de9b88bed7d86792b7fae198632f1f8ad19",
+     "event": "ORDER",
+     "strategy": "donchian_55",
+     "order_id": "donchian_55:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.2435,
+     "target": null,
+     "reasons": [
+      "close 5,190.70 above the 55-day Donchian high 5,147.00",
+      "volume 1.9x its 50-day average"
+     ],
+     "sha": "1872853c7ad1aafc429baefce0eb0aa5acf47f94a697c98dd3483c3b0423d264"
+    }
+   ]
+  },
+  "rsi2_pullback": {
+   "strategy": "rsi2_pullback",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "rsi2_pullback:BUY:ADANIPORTS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ADANIPORTS",
+     "signal_date": "2026-12-21",
+     "stop": 1694.4390076064453,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:LEMONTREE:2026-12-21",
+     "side": "BUY",
+     "symbol": "LEMONTREE",
+     "signal_date": "2026-12-21",
+     "stop": 106.85728274350896,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:GLAXO:2026-12-21",
+     "side": "BUY",
+     "symbol": "GLAXO",
+     "signal_date": "2026-12-21",
+     "stop": 2546.003115736275,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:OBEROIRLTY:2026-12-21",
+     "side": "BUY",
+     "symbol": "OBEROIRLTY",
+     "signal_date": "2026-12-21",
+     "stop": 1648.4020962422933,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:AXISBANK:2026-12-21",
+     "side": "BUY",
+     "symbol": "AXISBANK",
+     "signal_date": "2026-12-21",
+     "stop": 1301.3766340978384,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:PRESTIGE:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRESTIGE",
+     "signal_date": "2026-12-21",
+     "stop": 1463.8537194163068,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:CEATLTD:2026-12-21",
+     "side": "BUY",
+     "symbol": "CEATLTD",
+     "signal_date": "2026-12-21",
+     "stop": 3193.558541199682,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:UNOMINDA:2026-12-21",
+     "side": "BUY",
+     "symbol": "UNOMINDA",
+     "signal_date": "2026-12-21",
+     "stop": 1210.9892974932363,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:PNBHOUSING:2026-12-21",
+     "side": "BUY",
+     "symbol": "PNBHOUSING",
+     "signal_date": "2026-12-21",
+     "stop": 994.8145228461341,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "rsi2_pullback:BUY:INDIGO:2026-12-21",
+     "side": "BUY",
+     "symbol": "INDIGO",
+     "signal_date": "2026-12-21",
+     "stop": 5134.194133331375,
+     "target": null,
+     "bucket": "top_100"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:ADANIPORTS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ADANIPORTS",
+     "signal_date": "2026-12-21",
+     "stop": 1694.439,
+     "target": null,
+     "reasons": [
+      "RSI(2) 0.1 below 10",
+      "close 1,816.20 above the 200-day SMA 1,724.46"
+     ],
+     "sha": "80c4fd2088f88dcc896bd95fcce59f5942c6da12da502e4056b628574638ffb6"
+    },
+    {
+     "seq": 2,
+     "prev": "80c4fd2088f88dcc896bd95fcce59f5942c6da12da502e4056b628574638ffb6",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:LEMONTREE:2026-12-21",
+     "side": "BUY",
+     "symbol": "LEMONTREE",
+     "signal_date": "2026-12-21",
+     "stop": 106.8573,
+     "target": null,
+     "reasons": [
+      "RSI(2) 1.4 below 10",
+      "close 116.45 above the 200-day SMA 113.02"
+     ],
+     "sha": "7531786a65e4e98bbdd0e769ba613feab6130a1dcd46b4e3ec50d2d5d2e57740"
+    },
+    {
+     "seq": 3,
+     "prev": "7531786a65e4e98bbdd0e769ba613feab6130a1dcd46b4e3ec50d2d5d2e57740",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:GLAXO:2026-12-21",
+     "side": "BUY",
+     "symbol": "GLAXO",
+     "signal_date": "2026-12-21",
+     "stop": 2546.0031,
+     "target": null,
+     "reasons": [
+      "RSI(2) 1.4 below 10",
+      "close 2,771.70 above the 200-day SMA 2,562.52"
+     ],
+     "sha": "7252c8d868e1e66bbfd52911e79a18bd133e2168862147190c9ea025c497e0a3"
+    },
+    {
+     "seq": 4,
+     "prev": "7252c8d868e1e66bbfd52911e79a18bd133e2168862147190c9ea025c497e0a3",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:OBEROIRLTY:2026-12-21",
+     "side": "BUY",
+     "symbol": "OBEROIRLTY",
+     "signal_date": "2026-12-21",
+     "stop": 1648.4021,
+     "target": null,
+     "reasons": [
+      "RSI(2) 1.9 below 10",
+      "close 1,803.00 above the 200-day SMA 1,732.60"
+     ],
+     "sha": "c8d0ff9d69aee63223ef9e09d9d1c0a2756781a646846996339fbeb162fc1447"
+    },
+    {
+     "seq": 5,
+     "prev": "c8d0ff9d69aee63223ef9e09d9d1c0a2756781a646846996339fbeb162fc1447",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:AXISBANK:2026-12-21",
+     "side": "BUY",
+     "symbol": "AXISBANK",
+     "signal_date": "2026-12-21",
+     "stop": 1301.3766,
+     "target": null,
+     "reasons": [
+      "RSI(2) 2.4 below 10",
+      "close 1,392.50 above the 200-day SMA 1,291.88"
+     ],
+     "sha": "29f4138f9805051ab4ca269cd11561815d6cfae4e035349c444be4d300791711"
+    },
+    {
+     "seq": 6,
+     "prev": "29f4138f9805051ab4ca269cd11561815d6cfae4e035349c444be4d300791711",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:PRESTIGE:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRESTIGE",
+     "signal_date": "2026-12-21",
+     "stop": 1463.8537,
+     "target": null,
+     "reasons": [
+      "RSI(2) 2.4 below 10",
+      "close 1,644.20 above the 200-day SMA 1,504.29"
+     ],
+     "sha": "1cb8baea4262cbf090097d15b5cd680f908084e6fb9903938cfb57c6415e9a26"
+    },
+    {
+     "seq": 7,
+     "prev": "1cb8baea4262cbf090097d15b5cd680f908084e6fb9903938cfb57c6415e9a26",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:CEATLTD:2026-12-21",
+     "side": "BUY",
+     "symbol": "CEATLTD",
+     "signal_date": "2026-12-21",
+     "stop": 3193.5585,
+     "target": null,
+     "reasons": [
+      "RSI(2) 2.6 below 10",
+      "close 3,484.40 above the 200-day SMA 3,451.07"
+     ],
+     "sha": "7dadad82448ae05aa618ab70962b321ed993e686e4b4d86bf0d352191c56e0db"
+    },
+    {
+     "seq": 8,
+     "prev": "7dadad82448ae05aa618ab70962b321ed993e686e4b4d86bf0d352191c56e0db",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:UNOMINDA:2026-12-21",
+     "side": "BUY",
+     "symbol": "UNOMINDA",
+     "signal_date": "2026-12-21",
+     "stop": 1210.9893,
+     "target": null,
+     "reasons": [
+      "RSI(2) 3.8 below 10",
+      "close 1,339.20 above the 200-day SMA 1,178.14"
+     ],
+     "sha": "62ecec8fd4e1d1fcc85cad25d16d4736bc0caf91fd0c7792da4b795e70124298"
+    },
+    {
+     "seq": 9,
+     "prev": "62ecec8fd4e1d1fcc85cad25d16d4736bc0caf91fd0c7792da4b795e70124298",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:PNBHOUSING:2026-12-21",
+     "side": "BUY",
+     "symbol": "PNBHOUSING",
+     "signal_date": "2026-12-21",
+     "stop": 994.8145,
+     "target": null,
+     "reasons": [
+      "RSI(2) 4.6 below 10",
+      "close 1,089.00 above the 200-day SMA 1,051.83"
+     ],
+     "sha": "eebf20203cf6dce46a3377f3302d7b3abdf0a6422c3818513c1bb118a92f6496"
+    },
+    {
+     "seq": 10,
+     "prev": "eebf20203cf6dce46a3377f3302d7b3abdf0a6422c3818513c1bb118a92f6496",
+     "event": "ORDER",
+     "strategy": "rsi2_pullback",
+     "order_id": "rsi2_pullback:BUY:INDIGO:2026-12-21",
+     "side": "BUY",
+     "symbol": "INDIGO",
+     "signal_date": "2026-12-21",
+     "stop": 5134.1941,
+     "target": null,
+     "reasons": [
+      "RSI(2) 5.1 below 10",
+      "close 5,545.00 above the 200-day SMA 4,916.69"
+     ],
+     "sha": "9633b6bff996dfbd16fb49e52717c6ae353d705618552cc657564e98d8c4a624"
+    }
+   ]
+  },
+  "rsi14_oversold": {
+   "strategy": "rsi14_oversold",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": []
+  },
+  "bollinger_reentry": {
+   "strategy": "bollinger_reentry",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "bollinger_reentry:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1415.0,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "bollinger_reentry",
+     "order_id": "bollinger_reentry:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1415.0,
+     "target": null,
+     "reasons": [
+      "close 1,444.90 was below the lower Bollinger band 1,445.79; today 1,581.30 is back above 1,445.13",
+      "close above the 200-day SMA 1,503.90"
+     ],
+     "sha": "3826a9a5a8f9c68e0ee6a8f42a52b65db7e9ab60f0cf89e4e7fdc6ee5f3f6867"
+    }
+   ]
+  },
+  "pullback_ema50": {
+   "strategy": "pullback_ema50",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "pullback_ema50:BUY:NAUKRI:2026-12-21",
+     "side": "BUY",
+     "symbol": "NAUKRI",
+     "signal_date": "2026-12-21",
+     "stop": 1226.0,
+     "target": 1259.6000000000001,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:VIJAYA:2026-12-21",
+     "side": "BUY",
+     "symbol": "VIJAYA",
+     "signal_date": "2026-12-21",
+     "stop": 1507.7,
+     "target": 1612.3999999999996,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:MOTHERSON:2026-12-21",
+     "side": "BUY",
+     "symbol": "MOTHERSON",
+     "signal_date": "2026-12-21",
+     "stop": 163.2,
+     "target": 167.97,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:GESHIP:2026-12-21",
+     "side": "BUY",
+     "symbol": "GESHIP",
+     "signal_date": "2026-12-21",
+     "stop": 1503.0,
+     "target": 1731.6000000000001,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:CHOICEIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "CHOICEIN",
+     "signal_date": "2026-12-21",
+     "stop": 378.3,
+     "target": 421.8,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:ABCAPITAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "ABCAPITAL",
+     "signal_date": "2026-12-21",
+     "stop": 402.25,
+     "target": 413.34999999999997,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:TITAN:2026-12-21",
+     "side": "BUY",
+     "symbol": "TITAN",
+     "signal_date": "2026-12-21",
+     "stop": 4628.0,
+     "target": 4970.0,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:BHARTIARTL:2026-12-21",
+     "side": "BUY",
+     "symbol": "BHARTIARTL",
+     "signal_date": "2026-12-21",
+     "stop": 1984.0,
+     "target": 2082.7000000000003,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:NH:2026-12-21",
+     "side": "BUY",
+     "symbol": "NH",
+     "signal_date": "2026-12-21",
+     "stop": 1847.0,
+     "target": 2238.5,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "pullback_ema50:BUY:GAIL:2026-12-21",
+     "side": "BUY",
+     "symbol": "GAIL",
+     "signal_date": "2026-12-21",
+     "stop": 184.66,
+     "target": 190.18,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:NAUKRI:2026-12-21",
+     "side": "BUY",
+     "symbol": "NAUKRI",
+     "signal_date": "2026-12-21",
+     "stop": 1226.0,
+     "target": 1259.6,
+     "reasons": [
+      "low 1,226.00 touched the 50-EMA 1,227.08, close 1,237.20 above it",
+      "uptrend: 50-EMA 1,227.08 above 200-EMA 1,205.89"
+     ],
+     "sha": "32dee30b669bbf1f3f5ee5136b9164e4711a3786bf5ae6fced81dd868923556d"
+    },
+    {
+     "seq": 2,
+     "prev": "32dee30b669bbf1f3f5ee5136b9164e4711a3786bf5ae6fced81dd868923556d",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:VIJAYA:2026-12-21",
+     "side": "BUY",
+     "symbol": "VIJAYA",
+     "signal_date": "2026-12-21",
+     "stop": 1507.7,
+     "target": 1612.4,
+     "reasons": [
+      "low 1,507.70 touched the 50-EMA 1,526.38, close 1,542.60 above it",
+      "uptrend: 50-EMA 1,526.38 above 200-EMA 1,362.89"
+     ],
+     "sha": "8fe9c5f741df55ef0c6bd56424002df714f113630e7fac74d6b87f9623306490"
+    },
+    {
+     "seq": 3,
+     "prev": "8fe9c5f741df55ef0c6bd56424002df714f113630e7fac74d6b87f9623306490",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:MOTHERSON:2026-12-21",
+     "side": "BUY",
+     "symbol": "MOTHERSON",
+     "signal_date": "2026-12-21",
+     "stop": 163.2,
+     "target": 167.97,
+     "reasons": [
+      "low 163.20 touched the 50-EMA 164.03, close 164.79 above it",
+      "uptrend: 50-EMA 164.03 above 200-EMA 149.29"
+     ],
+     "sha": "31472d58fc24bb5e83b7a772fde582ace6a017fba24bb08f0e99c66c64f43cdc"
+    },
+    {
+     "seq": 4,
+     "prev": "31472d58fc24bb5e83b7a772fde582ace6a017fba24bb08f0e99c66c64f43cdc",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:GESHIP:2026-12-21",
+     "side": "BUY",
+     "symbol": "GESHIP",
+     "signal_date": "2026-12-21",
+     "stop": 1503.0,
+     "target": 1731.6,
+     "reasons": [
+      "low 1,524.80 touched the 50-EMA 1,553.65, close 1,579.20 above it",
+      "uptrend: 50-EMA 1,553.65 above 200-EMA 1,433.49"
+     ],
+     "sha": "210246f464163e36f15f58778a5b12e4ec815684a61dd6e316defbdb7de8c03a"
+    },
+    {
+     "seq": 5,
+     "prev": "210246f464163e36f15f58778a5b12e4ec815684a61dd6e316defbdb7de8c03a",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:CHOICEIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "CHOICEIN",
+     "signal_date": "2026-12-21",
+     "stop": 378.3,
+     "target": 421.8,
+     "reasons": [
+      "low 378.30 touched the 50-EMA 378.42, close 392.80 above it",
+      "uptrend: 50-EMA 378.42 above 200-EMA 372.69"
+     ],
+     "sha": "14aded600d8c48db023a962fe7740c51dc7ecdad6d4c042181eede22b92473f2"
+    },
+    {
+     "seq": 6,
+     "prev": "14aded600d8c48db023a962fe7740c51dc7ecdad6d4c042181eede22b92473f2",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:ABCAPITAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "ABCAPITAL",
+     "signal_date": "2026-12-21",
+     "stop": 402.25,
+     "target": 413.35,
+     "reasons": [
+      "low 402.90 touched the 50-EMA 402.93, close 405.95 above it",
+      "uptrend: 50-EMA 402.93 above 200-EMA 377.36"
+     ],
+     "sha": "b18fcb0baa963a317c758a9dfe5c3e747288f12fc396302b4260b5fe5d88b2b9"
+    },
+    {
+     "seq": 7,
+     "prev": "b18fcb0baa963a317c758a9dfe5c3e747288f12fc396302b4260b5fe5d88b2b9",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:TITAN:2026-12-21",
+     "side": "BUY",
+     "symbol": "TITAN",
+     "signal_date": "2026-12-21",
+     "stop": 4628.0,
+     "target": 4970.0,
+     "reasons": [
+      "low 4,628.00 touched the 50-EMA 4,704.18, close 4,742.00 above it",
+      "uptrend: 50-EMA 4,704.18 above 200-EMA 4,525.14"
+     ],
+     "sha": "d5557fcb31b431310ec17585e111bea63051e6c49dc6268f7118343b7d8d9918"
+    },
+    {
+     "seq": 8,
+     "prev": "d5557fcb31b431310ec17585e111bea63051e6c49dc6268f7118343b7d8d9918",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:BHARTIARTL:2026-12-21",
+     "side": "BUY",
+     "symbol": "BHARTIARTL",
+     "signal_date": "2026-12-21",
+     "stop": 1984.0,
+     "target": 2082.7,
+     "reasons": [
+      "low 1,991.00 touched the 50-EMA 2,012.44, close 2,016.90 above it",
+      "uptrend: 50-EMA 2,012.44 above 200-EMA 1,939.00"
+     ],
+     "sha": "a635cab285f731e375f55650c7116a4cd61191c2d0560d4eae60177b6f1dee25"
+    },
+    {
+     "seq": 9,
+     "prev": "a635cab285f731e375f55650c7116a4cd61191c2d0560d4eae60177b6f1dee25",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:NH:2026-12-21",
+     "side": "BUY",
+     "symbol": "NH",
+     "signal_date": "2026-12-21",
+     "stop": 1847.0,
+     "target": 2238.5,
+     "reasons": [
+      "low 1,847.00 touched the 50-EMA 1,947.16, close 1,977.50 above it",
+      "uptrend: 50-EMA 1,947.16 above 200-EMA 1,874.48"
+     ],
+     "sha": "500cb84328bda26d0b4479a750818248501fd523780b4202399c8d6a86bca967"
+    },
+    {
+     "seq": 10,
+     "prev": "500cb84328bda26d0b4479a750818248501fd523780b4202399c8d6a86bca967",
+     "event": "ORDER",
+     "strategy": "pullback_ema50",
+     "order_id": "pullback_ema50:BUY:GAIL:2026-12-21",
+     "side": "BUY",
+     "symbol": "GAIL",
+     "signal_date": "2026-12-21",
+     "stop": 184.66,
+     "target": 190.18,
+     "reasons": [
+      "low 185.09 touched the 50-EMA 185.43, close 186.50 above it",
+      "uptrend: 50-EMA 185.43 above 200-EMA 175.83"
+     ],
+     "sha": "0b8ce80ad914e30c3189810ace40799b80d65a8b9ab414ecf9f93e8b5b3c453c"
+    }
+   ]
+  },
+  "squeeze_breakout": {
+   "strategy": "squeeze_breakout",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": []
+  },
+  "volume_surge": {
+   "strategy": "volume_surge",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "volume_surge:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 250.0,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "volume_surge:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1471.2,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "volume_surge:BUY:AZAD:2026-12-21",
+     "side": "BUY",
+     "symbol": "AZAD",
+     "signal_date": "2026-12-21",
+     "stop": 2758.4,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "volume_surge",
+     "order_id": "volume_surge:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 250.0,
+     "target": null,
+     "reasons": [
+      "volume 57.3x its 20-day average (rule 5x)",
+      "up day: close 279.67 vs 242.23"
+     ],
+     "sha": "324471e3f249ff30964bf9dc93032b4ddfefcb06ca691150b19b0f95421f5e50"
+    },
+    {
+     "seq": 2,
+     "prev": "324471e3f249ff30964bf9dc93032b4ddfefcb06ca691150b19b0f95421f5e50",
+     "event": "ORDER",
+     "strategy": "volume_surge",
+     "order_id": "volume_surge:BUY:AFFLE:2026-12-21",
+     "side": "BUY",
+     "symbol": "AFFLE",
+     "signal_date": "2026-12-21",
+     "stop": 1471.2,
+     "target": null,
+     "reasons": [
+      "volume 16.4x its 20-day average (rule 5x)",
+      "up day: close 1,581.30 vs 1,444.90"
+     ],
+     "sha": "054322ad538626eb5e38ddacc6d48a54b2e17b1202a4d85a08baf65e56c35e2c"
+    },
+    {
+     "seq": 3,
+     "prev": "054322ad538626eb5e38ddacc6d48a54b2e17b1202a4d85a08baf65e56c35e2c",
+     "event": "ORDER",
+     "strategy": "volume_surge",
+     "order_id": "volume_surge:BUY:AZAD:2026-12-21",
+     "side": "BUY",
+     "symbol": "AZAD",
+     "signal_date": "2026-12-21",
+     "stop": 2758.4,
+     "target": null,
+     "reasons": [
+      "volume 5.2x its 20-day average (rule 5x)",
+      "up day: close 2,864.80 vs 2,719.90"
+     ],
+     "sha": "7684350018456d0adf8c75cea3e00891ca0786040d1bff852f3e5449aa1c5130"
+    }
+   ]
+  },
+  "gap_up_hold": {
+   "strategy": "gap_up_hold",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": []
+  },
+  "sector_rotation": {
+   "strategy": "sector_rotation",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "sector_rotation:BUY:WELSPUNLIV:2026-12-21",
+     "side": "BUY",
+     "symbol": "WELSPUNLIV",
+     "signal_date": "2026-12-21",
+     "stop": 240.89527825106262,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "sector_rotation:BUY:DLF:2026-12-21",
+     "side": "BUY",
+     "symbol": "DLF",
+     "signal_date": "2026-12-21",
+     "stop": 736.0896745736877,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "sector_rotation:BUY:PHOENIXLTD:2026-12-21",
+     "side": "BUY",
+     "symbol": "PHOENIXLTD",
+     "signal_date": "2026-12-21",
+     "stop": 2001.2121973150984,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "sector_rotation:BUY:KPRMILL:2026-12-21",
+     "side": "BUY",
+     "symbol": "KPRMILL",
+     "signal_date": "2026-12-21",
+     "stop": 1123.7039165934086,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "sector_rotation",
+     "order_id": "sector_rotation:BUY:WELSPUNLIV:2026-12-21",
+     "side": "BUY",
+     "symbol": "WELSPUNLIV",
+     "signal_date": "2026-12-21",
+     "stop": 240.8953,
+     "target": null,
+     "reasons": [
+      "sector Textiles median 3-month return rank 2 of 19, up from 14 four weeks ago",
+      "one of the sector's 2 strongest 3-month returns, close above its 50-day SMA 254.94"
+     ],
+     "sha": "b78bc77841e324901899185edee06f22f7ce59c59c5faac2fd2f293a749a6fe5"
+    },
+    {
+     "seq": 2,
+     "prev": "b78bc77841e324901899185edee06f22f7ce59c59c5faac2fd2f293a749a6fe5",
+     "event": "ORDER",
+     "strategy": "sector_rotation",
+     "order_id": "sector_rotation:BUY:DLF:2026-12-21",
+     "side": "BUY",
+     "symbol": "DLF",
+     "signal_date": "2026-12-21",
+     "stop": 736.0897,
+     "target": null,
+     "reasons": [
+      "sector Realty median 3-month return rank 3 of 19, up from 9 four weeks ago",
+      "one of the sector's 2 strongest 3-month returns, close above its 50-day SMA 742.45"
+     ],
+     "sha": "f340da1e18600a714d21277d55fabc770e1084cd078b65b2d9d3cc36e837791c"
+    },
+    {
+     "seq": 3,
+     "prev": "f340da1e18600a714d21277d55fabc770e1084cd078b65b2d9d3cc36e837791c",
+     "event": "ORDER",
+     "strategy": "sector_rotation",
+     "order_id": "sector_rotation:BUY:PHOENIXLTD:2026-12-21",
+     "side": "BUY",
+     "symbol": "PHOENIXLTD",
+     "signal_date": "2026-12-21",
+     "stop": 2001.2122,
+     "target": null,
+     "reasons": [
+      "sector Realty median 3-month return rank 3 of 19, up from 9 four weeks ago",
+      "one of the sector's 2 strongest 3-month returns, close above its 50-day SMA 2,120.06"
+     ],
+     "sha": "7d599940ec505c45f651b6607d33299a3ef0e9643644730c519f0e74eb1535a2"
+    },
+    {
+     "seq": 4,
+     "prev": "7d599940ec505c45f651b6607d33299a3ef0e9643644730c519f0e74eb1535a2",
+     "event": "ORDER",
+     "strategy": "sector_rotation",
+     "order_id": "sector_rotation:BUY:KPRMILL:2026-12-21",
+     "side": "BUY",
+     "symbol": "KPRMILL",
+     "signal_date": "2026-12-21",
+     "stop": 1123.7039,
+     "target": null,
+     "reasons": [
+      "sector Textiles median 3-month return rank 2 of 19, up from 14 four weeks ago",
+      "one of the sector's 2 strongest 3-month returns, close above its 50-day SMA 1,159.89"
+     ],
+     "sha": "b37732e1f6a460cde9c8d5d68e28010e1459ca90c4c266999a75014cdf4ebf80"
+    }
+   ]
+  },
+  "turtle_50_20": {
+   "strategy": "turtle_50_20",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "turtle_50_20:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 231.5,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3501.0,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 4742.4,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4040.0,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 287.0,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1263.7,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 189.3,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 231.5,
+     "target": null,
+     "reasons": [
+      "close 279.67 above the 50-day Donchian high 251.27 (no volume filter)"
+     ],
+     "sha": "fac4c822280acd119291c80bf349254d90f5c03d92ac80e977edf6ba5ee1b5d7"
+    },
+    {
+     "seq": 2,
+     "prev": "fac4c822280acd119291c80bf349254d90f5c03d92ac80e977edf6ba5ee1b5d7",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3501.0,
+     "target": null,
+     "reasons": [
+      "close 4,181.20 above the 50-day Donchian high 4,010.00 (no volume filter)"
+     ],
+     "sha": "bf0ca6b7a362f8d7210495b38268a3792d2e73c629d219c901191084648c0e0c"
+    },
+    {
+     "seq": 3,
+     "prev": "bf0ca6b7a362f8d7210495b38268a3792d2e73c629d219c901191084648c0e0c",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 4742.4,
+     "target": null,
+     "reasons": [
+      "close 5,762.50 above the 50-day Donchian high 5,696.00 (no volume filter)"
+     ],
+     "sha": "ff877797599a20327042c31cb70d87f93246815bf89f205996d56026bdf2e444"
+    },
+    {
+     "seq": 4,
+     "prev": "ff877797599a20327042c31cb70d87f93246815bf89f205996d56026bdf2e444",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4040.0,
+     "target": null,
+     "reasons": [
+      "close 5,190.70 above the 50-day Donchian high 5,147.00 (no volume filter)"
+     ],
+     "sha": "3a4025fca42673c36be079bc40a78d67d49ac359c08fc705b773b979a524c008"
+    },
+    {
+     "seq": 5,
+     "prev": "3a4025fca42673c36be079bc40a78d67d49ac359c08fc705b773b979a524c008",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 287.0,
+     "target": null,
+     "reasons": [
+      "close 325.65 above the 50-day Donchian high 323.65 (no volume filter)"
+     ],
+     "sha": "d18b22068a5f76a06920e44a21d24c1d1debdd51c3c637ebef0f6c704039997a"
+    },
+    {
+     "seq": 6,
+     "prev": "d18b22068a5f76a06920e44a21d24c1d1debdd51c3c637ebef0f6c704039997a",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1263.7,
+     "target": null,
+     "reasons": [
+      "close 1,440.70 above the 50-day Donchian high 1,438.20 (no volume filter)"
+     ],
+     "sha": "efd311a8d69f73be118cdd119dcda616be011cdb6b1f1496e6cf008929a7f000"
+    },
+    {
+     "seq": 7,
+     "prev": "efd311a8d69f73be118cdd119dcda616be011cdb6b1f1496e6cf008929a7f000",
+     "event": "ORDER",
+     "strategy": "turtle_50_20",
+     "order_id": "turtle_50_20:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 189.3,
+     "target": null,
+     "reasons": [
+      "close 226.50 above the 50-day Donchian high 226.31 (no volume filter)"
+     ],
+     "sha": "696eb634d0e499631a7e8e334407e14e0116aadb66c783ea728c88ff3b8915c2"
+    }
+   ]
+  },
+  "turtle_50_20_stop": {
+   "strategy": "turtle_50_20_stop",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "turtle_50_20_stop:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.04316131010427,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558445221173,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507018643962,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.243543037581,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9440971167865,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5191927440126,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "turtle_50_20_stop:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.16283490313748,
+     "target": null,
+     "bucket": "rank_101_200"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.0432,
+     "target": null,
+     "reasons": [
+      "close 279.67 above the 50-day Donchian high 251.27 (no volume filter)"
+     ],
+     "sha": "84b403330703154bbc8680ed5c9c15f67fe1743adf3ff5d46e999db0ae4ce1e4"
+    },
+    {
+     "seq": 2,
+     "prev": "84b403330703154bbc8680ed5c9c15f67fe1743adf3ff5d46e999db0ae4ce1e4",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558,
+     "target": null,
+     "reasons": [
+      "close 4,181.20 above the 50-day Donchian high 4,010.00 (no volume filter)"
+     ],
+     "sha": "caa4e82e49f65ac08cccd661cfc10044d8cc3361c142615524fcae37b5f56448"
+    },
+    {
+     "seq": 3,
+     "prev": "caa4e82e49f65ac08cccd661cfc10044d8cc3361c142615524fcae37b5f56448",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507,
+     "target": null,
+     "reasons": [
+      "close 5,762.50 above the 50-day Donchian high 5,696.00 (no volume filter)"
+     ],
+     "sha": "29f1a8fca46386f9f67ac14c342d7c57df8ea23c22b66e518fc1871d675a05b7"
+    },
+    {
+     "seq": 4,
+     "prev": "29f1a8fca46386f9f67ac14c342d7c57df8ea23c22b66e518fc1871d675a05b7",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.2435,
+     "target": null,
+     "reasons": [
+      "close 5,190.70 above the 50-day Donchian high 5,147.00 (no volume filter)"
+     ],
+     "sha": "bec2ac0ef752d076d47ca8fadfd060c3c5f36aafb1692fbeb36bbe4a99dc9c69"
+    },
+    {
+     "seq": 5,
+     "prev": "bec2ac0ef752d076d47ca8fadfd060c3c5f36aafb1692fbeb36bbe4a99dc9c69",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9441,
+     "target": null,
+     "reasons": [
+      "close 325.65 above the 50-day Donchian high 323.65 (no volume filter)"
+     ],
+     "sha": "c59c4b6314bd8e588896d2c25da944377cf2f8b44c88ca60dbff041db74cb56c"
+    },
+    {
+     "seq": 6,
+     "prev": "c59c4b6314bd8e588896d2c25da944377cf2f8b44c88ca60dbff041db74cb56c",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5192,
+     "target": null,
+     "reasons": [
+      "close 1,440.70 above the 50-day Donchian high 1,438.20 (no volume filter)"
+     ],
+     "sha": "9338108ca438e17a428eaf725772fe297b35e59e8a2614f503f0fb92964029a4"
+    },
+    {
+     "seq": 7,
+     "prev": "9338108ca438e17a428eaf725772fe297b35e59e8a2614f503f0fb92964029a4",
+     "event": "ORDER",
+     "strategy": "turtle_50_20_stop",
+     "order_id": "turtle_50_20_stop:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.1628,
+     "target": null,
+     "reasons": [
+      "close 226.50 above the 50-day Donchian high 226.31 (no volume filter)"
+     ],
+     "sha": "63f93577081e353d3e16299a1643467403b86a30b296d544fda2403393eb7e0b"
+    }
+   ]
+  },
+  "donchian_55_half_1r": {
+   "strategy": "donchian_55_half_1r",
+   "status": "OK",
+   "reason": null,
+   "started": "2026-12-21",
+   "last_asof": "2026-12-21",
+   "notional_inr": 1000000.0,
+   "cash_inr": 1000000.0,
+   "nav_prev_inr": 1000000.0,
+   "interest_inr": 0.0,
+   "costs_inr": 0.0,
+   "positions": {},
+   "pending": [
+    {
+     "order_id": "donchian_55_half_1r:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.04316131010427,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507018643962,
+     "target": null,
+     "bucket": "top_100"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558445221173,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.16283490313748,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5191927440126,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9440971167865,
+     "target": null,
+     "bucket": "rank_101_200"
+    },
+    {
+     "order_id": "donchian_55_half_1r:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.243543037581,
+     "target": null,
+     "bucket": "top_100"
+    }
+   ],
+   "closed": [],
+   "skipped_no_cash": 0,
+   "events": [
+    {
+     "seq": 1,
+     "prev": "",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:BELRISE:2026-12-21",
+     "side": "BUY",
+     "symbol": "BELRISE",
+     "signal_date": "2026-12-21",
+     "stop": 261.0432,
+     "target": null,
+     "reasons": [
+      "close 279.67 above the 55-day Donchian high 251.27",
+      "volume 34.1x its 50-day average"
+     ],
+     "sha": "1a224e6e1b7158448849e865aa98079992a7eea461d989224c115e8c0d4596b6"
+    },
+    {
+     "seq": 2,
+     "prev": "1a224e6e1b7158448849e865aa98079992a7eea461d989224c115e8c0d4596b6",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:HAL:2026-12-21",
+     "side": "BUY",
+     "symbol": "HAL",
+     "signal_date": "2026-12-21",
+     "stop": 5455.507,
+     "target": null,
+     "reasons": [
+      "close 5,762.50 above the 55-day Donchian high 5,696.00",
+      "volume 4.6x its 50-day average"
+     ],
+     "sha": "6a001e40904e02336005562b48fcff684b078972bc30eda046bb69d12237f3df"
+    },
+    {
+     "seq": 3,
+     "prev": "6a001e40904e02336005562b48fcff684b078972bc30eda046bb69d12237f3df",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:PRIVISCL:2026-12-21",
+     "side": "BUY",
+     "symbol": "PRIVISCL",
+     "signal_date": "2026-12-21",
+     "stop": 3976.9558,
+     "target": null,
+     "reasons": [
+      "close 4,181.20 above the 55-day Donchian high 4,010.00",
+      "volume 4.4x its 50-day average"
+     ],
+     "sha": "5bd9071fb5e4b1cb2fc58637b6b0fdf3e92da2b9bed0c03f1135c141bdecb4c0"
+    },
+    {
+     "seq": 4,
+     "prev": "5bd9071fb5e4b1cb2fc58637b6b0fdf3e92da2b9bed0c03f1135c141bdecb4c0",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:CROMPTON:2026-12-21",
+     "side": "BUY",
+     "symbol": "CROMPTON",
+     "signal_date": "2026-12-21",
+     "stop": 209.1628,
+     "target": null,
+     "reasons": [
+      "close 226.50 above the 55-day Donchian high 226.31",
+      "volume 4.0x its 50-day average"
+     ],
+     "sha": "297ac2e5723af8f6a1b345a4cb66f74a94cee9b79fb0817fd5230d7075660157"
+    },
+    {
+     "seq": 5,
+     "prev": "297ac2e5723af8f6a1b345a4cb66f74a94cee9b79fb0817fd5230d7075660157",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:ANURAS:2026-12-21",
+     "side": "BUY",
+     "symbol": "ANURAS",
+     "signal_date": "2026-12-21",
+     "stop": 1387.5192,
+     "target": null,
+     "reasons": [
+      "close 1,440.70 above the 55-day Donchian high 1,438.20",
+      "volume 2.6x its 50-day average"
+     ],
+     "sha": "426674c8919fae57ab700aa7691db731098eb012211df7468c3bc0004d0720fd"
+    },
+    {
+     "seq": 6,
+     "prev": "426674c8919fae57ab700aa7691db731098eb012211df7468c3bc0004d0720fd",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:ENGINERSIN:2026-12-21",
+     "side": "BUY",
+     "symbol": "ENGINERSIN",
+     "signal_date": "2026-12-21",
+     "stop": 299.9441,
+     "target": null,
+     "reasons": [
+      "close 325.65 above the 55-day Donchian high 323.65",
+      "volume 2.4x its 50-day average"
+     ],
+     "sha": "023da2688b7caae26e0d8e1a98c89fbab645aac88dba76fcdc25acfd19b5f414"
+    },
+    {
+     "seq": 7,
+     "prev": "023da2688b7caae26e0d8e1a98c89fbab645aac88dba76fcdc25acfd19b5f414",
+     "event": "ORDER",
+     "strategy": "donchian_55_half_1r",
+     "order_id": "donchian_55_half_1r:BUY:DATAPATTNS:2026-12-21",
+     "side": "BUY",
+     "symbol": "DATAPATTNS",
+     "signal_date": "2026-12-21",
+     "stop": 4786.2435,
+     "target": null,
+     "reasons": [
+      "close 5,190.70 above the 55-day Donchian high 5,147.00",
+      "volume 1.9x its 50-day average"
+     ],
+     "sha": "70d40eef750ba6826bce36ef170d8fbc890969b87035220204408e8188b77f8e"
+    }
+   ]
+  }
+ },
+ "note": "Per-strategy PAPER sub-ledgers of the algo engine (engine/algo/subledger.py): model results of each rule on a notional account, never Jay's holdings. Written by the evening run only."
+}

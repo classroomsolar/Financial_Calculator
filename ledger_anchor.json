@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "events": 40,
- "head_sha": "6339507bf077605aaf211f01faca47a630bc728088cf5437da02e1f76991a9ca",
- "written_ist": "2026-12-19T09:13:18+05:30",
- "written_by": "weekly",
- "data_asof": "2026-12-18",
- "nav_inr": 996072.27,
+ "events": 41,
+ "head_sha": "f3e9da9c3659774d52fe6010d6e072002615d8ce1633513d1d617cd88500dd6e",
+ "written_ist": "2026-12-21T19:23:02+05:30",
+ "written_by": "evening",
+ "data_asof": "2026-12-21",
+ "nav_inr": 990052.64,
  "runs": [
   {
    "data_asof": "2026-12-09",
@@ -145,6 +145,13 @@
    "mode": "weekly",
    "recorded_ist": "2026-12-19T09:13:18+05:30",
    "orders": 0,
+   "fills": 0
+  },
+  {
+   "data_asof": "2026-12-21",
+   "mode": "evening",
+   "recorded_ist": "2026-12-21T19:23:02+05:30",
+   "orders": 1,
    "fills": 0
   }
  ],
