@@ -559,9 +559,11 @@
         'planned ' + planned + ', room ' + Math.max(0, cap - (num(p.ppf_contributed_this_fy) || 0)), { postTaxPct: rateOf(rates.PPF) });
     }
 
-    // 4. NPS (lock-in to 60; deduction depends on regime - verify)
+    // 4. NPS (non-government subscriber: normal exit at 60, on retirement or after 15 years, reg. 4(1)(a) of the PFRDA exit
+    // regulations as amended, Gazette no. 808 of 15 Dec 2025, F. No. PFRDA/16/14/06/0009/2018-REG-EXIT,
+    // read 22 Dec 2026 in a Railway Board circular's copy, not on pfrda.org.in; deduction depends on regime - verify)
     var nps = num(p.nps_planned_this_fy) || 0;
-    if (nps > 0) take('NPS_TIER1', nps, 'planned this FY; locked until 60', { taxNote: p.tax_regime === 'old' ? 'Old regime: check the 80CCD(1B) equivalent under the Income-tax Act 2025 - VERIFY' : 'New regime: own contribution usually gives no deduction - VERIFY' });
+    if (nps > 0) take('NPS_TIER1', nps, 'planned this FY; locked in: normal exit at 60 or after 15 years in NPS - verify', { taxNote: p.tax_regime === 'old' ? 'Old regime: check the 80CCD(1B) equivalent under the Income-tax Act 2025 - VERIFY' : 'New regime: own contribution usually gives no deduction - VERIFY' });
 
     // 5. Remainder -> equity per Jay's own split. D13 (reworded 9 Dec 2026): Jay decides his own real-money
     // amounts; the backtest verdict and the audit are a quality score he reads on the Performance page, NOT a
