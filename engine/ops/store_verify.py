@@ -37,7 +37,7 @@ PAST_MEMBERS_RE = re.compile(r"^past_members(?: dividends)? pass \d+ run \S+; li
 STATES = ("VERIFIED", "FALLBACK_PREV", "NOT_VERIFIED")
 
 
-LONG_DIGITS = re.compile(r"(?<![\d.])\d{9,}(?![\d.])")
+LONG_DIGITS = re.compile(r"(?<!\d)(?<!\d\.)\d{9,}(?!\d|\.\d)")       # a decimal stays; a full stop after it does not hide it (08-5)
 
 
 def public_subject(s) -> str:
