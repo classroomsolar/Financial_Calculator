@@ -815,3 +815,23 @@ def test_rolling_gap_ignores_an_unfinished_last_month():
     assert part["worst_window"]["to"] <= "2026-11-30"
     assert be.month_finished("2026-11-30") and be.month_finished("2026-10-30") and not be.month_finished("2026-12-11")
     assert be.month_finished("2026-12-31") and not be.month_finished("2026-12-30")
+
+
+# ---------------------------------------------------------------- 03-10: stub months are not months
+def test_excess_series_excludes_partial_first_and_last_month():
+    """03-10: a window from 16 Dec 2025 to 11 Dec 2026 has 11 full months (Jan to Nov 2026), not 13; one that starts on
+    a month's first session (1 Jan 2026) and ends on a month's last one keeps both."""
+    import datetime as dt
+
+    def curve(a, z, g):
+        out, d, v = [], dt.date.fromisoformat(a), 100.0
+        while d.isoformat() <= z:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    ex = be.excess_series(curve("2025-12-16", "2026-12-11", 0.001), curve("2025-12-16", "2026-12-11", 0.0))
+    assert [m for m, _ in ex] == [f"2026-{m:02d}" for m in range(1, 12)]
+    ex = be.excess_series(curve("2026-01-01", "2026-04-30", 0.001), curve("2026-01-01", "2026-04-30", 0.0))
+    assert [m for m, _ in ex] == ["2026-01", "2026-02", "2026-03", "2026-04"]

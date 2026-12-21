@@ -222,7 +222,8 @@ def test_trial_variance_uses_monthly_excess_sharpe_of_every_trial_with_a_series(
     by_hand = []
     for mon in [be.monthly_returns(rep["variants"]["default_50q_50m"]["equity_curve_post_tax"])] + \
             [g["monthly_return_post_tax"] for g in rep["studies"]["verdict_config"]["robustness"][:4]]:
-        xs = [mon[m] - bm[m] for m in sorted(set(mon) & set(bm))]
+        full = be.full_months(rep["benchmarks"][be.N50]["equity_curve"])        # 03-10: no stub month at either end
+        xs = [mon[m] - bm[m] for m in sorted(set(mon) & set(bm) & full)]
         by_hand.append(statistics.fmean(xs) / statistics.stdev(xs))
     assert t["runs_in_variance"] == 5 and t["var_trial_sharpe_per_month"] == pytest.approx(statistics.pvariance(by_hand))
     # the model's own trial SR equals the observed statistic's basis (excess_series + evidence.sharpe)

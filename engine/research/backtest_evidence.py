@@ -191,6 +191,24 @@ def month_finished(day: str) -> bool:
 _HOLIDAYS = None
 
 
+def full_months(curve: list) -> set[str]:
+    """03-10: the calendar months a daily curve covers from the month's first NSE session to its last one. A stub month
+    at either end (the window starts on the 16th, ends on the 11th) is not a month's return."""
+    from decision import calendar as cal
+    months = {str(d)[:7] for d, _ in curve or []}
+    if not months:
+        return months
+    first, last = str(curve[0][0])[:10], str(curve[-1][0])[:10]
+    if not month_finished(last):
+        months.discard(last[:7])
+    d = dt.date.fromisoformat(first[:7] + "-01")
+    while not cal.is_session(d, _HOLIDAYS):
+        d += dt.timedelta(days=1)
+    if first > d.isoformat():
+        months.discard(first[:7])
+    return months
+
+
 def _month_points(curve: list) -> dict[str, tuple[str, float]]:
     """{YYYY-MM: (date, value)} - the LAST point of each calendar month; a last month the curve does not finish is
     left out (03-9: it is no month end)."""
@@ -278,11 +296,13 @@ def per_regime(curve: list, regime: list, tri: list | None = None) -> dict:
     return out
 
 
-def excess_series(model_curve: list, bench_curve: list) -> list[tuple[str, float]]:
-    """Monthly (model return - benchmark return) on the months both curves cover, both from their own first point."""
+def excess_series(model_curve: list, bench_curve: list, stubs: bool = False) -> list[tuple[str, float]]:
+    """Monthly (model return - benchmark return) on the full calendar months both curves cover (03-10: no stub month).
+    stubs=True keeps them: only for the per-year table, which shows a part-year as partial (AUD-A-10)."""
     a = monthly_returns(model_curve)
     b = monthly_returns(bench_curve)
-    return [(m, a[m] - b[m]) for m in sorted(set(a) & set(b))]
+    use = set(a) & set(b) if stubs else full_months(model_curve) & full_months(bench_curve)
+    return [(m, a[m] - b[m]) for m in sorted(use)]
 
 
 def cagr(curve: list) -> float | None:
@@ -526,7 +546,7 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
         if not rep:
             continue
         bc = ((rep.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
-        bm = monthly_returns(bc) if bc else {}
+        bm = {m: v for m, v in monthly_returns(bc).items() if m in full_months(bc)}
         found = new = 0
         for r in _runs_in({k: v for k, v in rep.items() if k in ("variants", "studies", "execution_variants")}):
             found += 1
@@ -545,7 +565,7 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
     ar = algo_runs(algo_stats)
     if ar:
         bc = ((report.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
-        bm = monthly_returns(bc) if bc else {}
+        bm = {m: v for m, v in monthly_returns(bc).items() if m in full_months(bc)}
         for a in ar[0]:
             rows.append({"source": "algo_stats", "label": a["label"],
                          "sharpe_excess_per_month": excess_sharpe_per_month(a["monthly"], bm)})
@@ -703,7 +723,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         trials = trial_inventory(report, earlier_report, history, algo_stats)
     pl_vals = (placebo or {}).get("values") or []
     var_t = trials["var_trial_sharpe_per_month"]
-    res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
+    res = ev.evaluate(xs, excess_series(mcurve, n50c, stubs=True), PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
                       pl_vals if pl_vals else [math.inf], span=(mcurve[0][0], mcurve[-1][0]))
     if not pl_vals:   # placebo not run: every other number, the placebo test NOT RUN (never passed by default)
         res["placebo_percentile"] = None
@@ -737,7 +757,9 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "schema": "backtest-evidence-1.0",
         "report": report_name, "report_sha256": report.get("report_sha256"), "run_id": report.get("run_id"),
         "window": {"from": mcurve[0][0], "to": mcurve[-1][0], "years": round(years, 4)},
-        "basis": "monthly excess return = model (post-tax default_50q_50m) minus NIFTY 50 TRI, calendar months",
+        "basis": "monthly excess return = model (post-tax default_50q_50m) minus NIFTY 50 TRI, full calendar months only "
+                 "(a stub month at the start or end of the window is left out)",
+        "excess_months": len(xs),
         "flags": report.get("flags") or [],
         "t_stat": res["t_stat"], "t_needed": res["t_needed"],
         "deflated_sharpe": res["dsr"], "trials": trials,
