@@ -156,6 +156,18 @@ def test_dec15_two_pledge_reports_confirm_only_within_7_days(first, second, want
     assert g["level"] == rules.SUSPECTED
 
 
+def test_a_magazine_counts_by_its_name_not_by_the_days_code():
+    """12-2: MAG codes are given in upload order each day, so one weekly can be MAG1 and MAG2, and two can be MAG1."""
+    def mag(code, name, edition):
+        return {**paper("pledge_increase", "Promoters of Synthalpha Steel create fresh pledge on 8% stake", paper=code,
+                        edition=edition), "source_name": name}
+    g = only(run(facts=[mag("MAG1", "Weekly A", "2026-12-05"), mag("MAG2", "weekly a", "2026-12-07")]))
+    assert g["level"] == rules.SUSPECTED and any("one paper only" in x for x in g["reasons"])
+    g = only(run(facts=[mag("MAG1", "Weekly A", "2026-12-05"), mag("MAG1", "Weekly B", "2026-12-07")]))
+    assert g["level"] == rules.CONFIRMED
+    assert g["reasons"] == ["reported by two or more papers: MAG1 (Weekly A), MAG1 (Weekly B)"]
+
+
 def test_dec3_two_papers_still_confirm_a_serious_type():
     # a lender's forensic audit is not a hard event by itself: two papers are what confirms it
     s = "Lenders order forensic audit at Synthalpha Steel after fund diversion found"

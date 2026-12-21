@@ -875,6 +875,20 @@ def within_window(evidence: list[dict], now: dt.datetime, lookback_days: float, 
 PLEDGE_PAIR_DAYS = 7          # Dec15: two pledge reports are the same event only when dated at most 7 days apart
 
 
+def _publications(news: list[dict]) -> dict[str, str]:
+    """{publication: how it is shown} of the items. A paper is its code; a magazine its name (12-2): MAG1..MAG9 are only
+    the day's upload order, so the same weekly can be MAG1 one day and MAG2 the next."""
+    out = {}
+    for e in news:
+        mag = EXTRA_CODE.match(e["paper"])
+        out.setdefault(_publication(e), f"{e['paper']} ({e['source']})" if mag and e.get("source") else e["paper"])
+    return out
+
+
+def _publication(e: dict) -> str:
+    return " ".join(str(e.get("source") or e["paper"]).lower().split()) if EXTRA_CODE.match(e["paper"]) else e["paper"]
+
+
 def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
     """The newspaper items of one (symbol, type) -> (the papers that confirm it, or []; why two papers do not, or None).
     Jay's answers of 10 Dec 2026: two different papers confirm only a serious (hard-capable) event type (Dec3), never a
@@ -882,13 +896,14 @@ def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
     item never counts (OPS-02, B1-2, D96)."""
     ok = [e for e in news if not e.get("unverified")]
     full = [e for e in ok if not e.get("minor")]
-    names = sorted({e["paper"] for e in full})
-    said = sorted({e["paper"] for e in ok})
+    shown = _publications(ok)
+    names = sorted(shown[x] for x in {_publication(e) for e in full})
+    said = sorted(shown.values())
     if len(said) < 2:
         return [], None
     if typ == "pledge_increase":
         day = lambda e: dt.date.fromisoformat(e["edition_date"])  # noqa: E731
-        pair = {x["paper"] for a in full for b in full if a["paper"] != b["paper"]
+        pair = {shown[_publication(x)] for a in full for b in full if _publication(a) != _publication(b)
                 and abs((day(a) - day(b)).days) <= PLEDGE_PAIR_DAYS for x in (a, b)}
         if pair:
             return sorted(pair), None
@@ -909,7 +924,7 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     strong = [e for e in official if not e["minor"] and not e["person_level"] and not e.get("unverified")
               and (not e.get("filing") or e.get("hard") or e.get("strong_cue"))]
     news = [e for e in evs if e["source_kind"] == "newspaper"]
-    papers = sorted({e["paper"] for e in news if not e.get("unverified")})
+    papers = sorted(_publications([e for e in news if not e.get("unverified")]).values())
     paper_hard = [e for e in news if e["hard"] and not e.get("unverified") and not e.get("minor")]
     hard = any(e["hard"] for e in evs if e["source_kind"] != "headline")   # a headline is never hard
     reasons = []
