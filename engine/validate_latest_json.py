@@ -73,25 +73,44 @@ FORBIDDEN_KEYS = {
 # shared with the website contract (x-privacy).
 FORBIDDEN_KEY_TOKENS = re.compile(
     r"(?:^|_)(holdings?|portfolio|quantity|qty|shares|avg_cost|average_cost|buy_value|buy_price|net_worth|"
-    r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email)(?:_|$)")
+    r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email|entry_price|cost_price|my|mine|upi)(?:_|$)")
 # Public keys that contain such a word, by exact path (list indexes removed). The MODEL portfolio (paper ledger)
 # is public research, never Jay's holdings (contract performance.model_portfolio, D25).
-ALLOWED_KEY_PATHS = {".performance.model_portfolio"}
+ALLOWED_KEY_PATHS = {".performance.model_portfolio",
+                     ".algo.signals.entry_price"}      # the strategy's own reference price, never a holding
 PATTERNS = {
     "PAN-like": re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),
-    "long digit run (account/folio/demat?)": re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"),
+    # audit 08-5: a number is closed by "not a digit, and not a decimal part", so a full stop at the end of the sentence
+    # does not hide it; 1234567890.55 and 0.123456789 are still decimals
+    "long digit run (account/folio/demat?)": re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"),
     "NSDL demat-like": re.compile(r"\bIN\d{14}\b"),
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
     # audit 9 Dec 2026: the same private numbers written another way (not checked inside links)
     "PAN-like (any letter case)": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
     # 5 + 5 digits with a space, or with a country / trunk prefix (+91, 91, 0) and a space or hyphen. A bare
     # hyphen pair is NOT matched: "Sensex seen at 82000-85000" is an index range, not a phone number.
-    "Indian mobile number (spaced)": re.compile(r"(?<![\d.])(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|"
-                                                r"[6-9]\d{4}\s\d{5})(?![\d.])"),
+    "Indian mobile number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|"
+                                                r"[6-9]\d{4}\s\d{5})(?!\d|\.\d)"),
+    # audit 02-8: the bare hyphen pair is refused next to a phone word, unless both halves are round (an index range)
+    "Indian mobile number (hyphen, next to a phone word)": re.compile(
+        r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}(?!\d{3}[05]0-\d{3}[05]0)"
+        r"[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
     # 4 + 4 + 4 digits with spaces (how an Aadhaar number is printed); three years in a row are not one
-    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d\s?){3}(?![\d.]))"
-                                                        r"\d{4}\s\d{4}\s\d{4}(?![\d.])"),
+    # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES)
+    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                                                        r"\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+    # audit 02-8: a UPI id (name@handle, no dot after the handle; with a dot it is an e-mail address, above)
+    "UPI id": re.compile(r"[A-Za-z0-9][\w.-]{2,}@[A-Za-z]{2,}\b(?!\.\w)"),
+    # audit 02-8: a sentence about somebody's own holding
+    "own-holding sentence": re.compile(r"(?i)\b(?:you|i|we|jay)\s+(?:hold|held|own|owned|bought|have)\s+[\d,]+\s+"
+                                       r"(?:shares?|units?)\b|\bportfolio value\s*(?:is|of|:)?\s*(?:rs\b|inr\b|\u20b9)"),
 }
+# Complete published hashes (SHA-256 in groups of 4) and UUIDs (article ids) can hold three all-digit groups by
+# chance: taken out before the Aadhaar pattern, exactly as engine/ops/secret_scan.py does (GROUPED_SHA, UUID).
+_HASHES = re.compile(r"(?<![0-9A-Za-z-])(?:(?:[0-9a-f]{4}-){15}[0-9a-f]{4}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
+                     r"(?![0-9A-Za-z-])")
+_KEY_PATTERNS = ("long digit run (account/folio/demat?)", "Aadhaar-like 12-digit number (spaced)",
+                 "Indian mobile number (spaced)")
 _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
 # Batch B2 (final re-run): a backtest report's file name carries hex hash prefixes that can be all digits by chance
 # (backtest_2026-12-08_8000129623_8356ac04.json); the exact name format is not a private number. Only that format is
@@ -184,6 +203,9 @@ def _walk(node, path, errors):
         for k, v in node.items():
             if _private_key(k, path):
                 errors.append(f"FAIL private key '{k}' at {path or '$'}")
+            # audit 02-8: a number used as a key is a value too
+            elif any(PATTERNS[n].search(str(k)) for n in _KEY_PATTERNS):
+                errors.append(f"FAIL long digit run used as a key at {path or '$'}")
             _walk(v, f"{path}.{k}", errors)
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -196,10 +218,14 @@ def _walk(node, path, errors):
         for name, rx in PATTERNS.items():
             if is_url and name.startswith(_NOT_IN_LINKS):
                 continue  # article IDs and slugs in news URLs are not account numbers
-            if rx.search(node):
+            if rx.search(_HASHES.sub("<hash>", node) if name.startswith("Aadhaar") else node):
                 if name.startswith("PAN-like (any") and PATTERNS["PAN-like"].search(node):
                     continue  # already reported once as PAN-like
                 errors.append(f"FAIL {name} value at {path}")
+    elif isinstance(node, (int, float)) and not isinstance(node, bool) and math.isfinite(node) \
+            and abs(node) >= 1e8 and node == int(node):
+        # audit 02-8: a phone or account number stored as a JSON number; no public number of latest.json is this big
+        errors.append(f"FAIL long digit run stored as a number at {path}")
     elif isinstance(node, float) and not math.isfinite(node):
         # audit 02-3: Python writes NaN / Infinity into JSON, but a browser refuses the whole file
         errors.append(f"FAIL number at {path} is {node} (not a finite number: the website could not read the file)")
@@ -283,6 +309,9 @@ def validate_2_1(doc) -> list[str]:
         import jsonschema_lite
         contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
         errors += [f"FAIL contract {e}" for e in jsonschema_lite.check(doc, contract)]
+        # audit 02-8: a section nobody described is not published (the publish gate leaves it out: unknown_section)
+        errors += [f"FAIL unknown_section {k!r}: not a section of the website contract"
+                   for k in doc if k not in contract["properties"]]
     except (OSError, ValueError, ImportError) as e:
         errors.append(f"FAIL website contract not readable ({type(e).__name__}: {e})")
     errors += _check_filing_match(doc)

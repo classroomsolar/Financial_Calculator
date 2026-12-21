@@ -365,6 +365,42 @@ def _(d):
         q["quote_ts"] = "2026-12-21 13:34:00"
 
 
+# ================================================================ 02-8 / 08-5: private data
+PHONE, ACC = "98765" + "43210", "1234" + "5678" + "9012"           # made-up numbers, joined at run time
+@m("private: key holdings")
+def _(d): d["holdings"] = []
+@m("private: key my_shares_count")
+def _(d): d["my_shares_count"] = 5
+@m("private: key entry_price_mine")
+def _(d): TL(d)["watch"][0]["entry_price_mine"] = 100.0
+@m("private: PAN in text")
+def _(d): note(d, "pan ABCDE" + "1234F")
+@m("private: e-mail in text")
+def _(d): note(d, "write to someone" + "@example.com")
+@m("private: 10-digit phone in text")
+def _(d): note(d, "call " + PHONE)
+@m("private: phone with a hyphen")
+def _(d): note(d, f"call {PHONE[:5]}-{PHONE[5:]}")
+@m("private: phone as a JSON number")
+def _(d): TL(d)["watch"][0]["news"]["score"] = int(PHONE)
+@m("private: account number as a JSON number in an extra field")
+def _(d): d["pipeline_status"]["ref_no"] = int(ACC)
+@m("private: account number as a key")
+def _(d): SRC(d)[ACC] = {"status": "ok"}
+@m("private: Aadhaar-style number with hyphens")
+def _(d): note(d, "id " + "-".join(["2345", "6789", "0123"]))
+@m("private: UPI id")
+def _(d): note(d, "pay to someone" + "@okbank")
+@m("private: a sentence about an own holding")
+def _(d): note(d, "You hold 250 shares bought at Rs 1,450; portfolio value Rs 32,00,000.")
+@m("private: e-mail inside an https link")
+def _(d): d["news"][0]["link"] = "https://x.example/?u=someone" + "@example.com"
+@m("private: account number before a full stop (08-5)")
+def _(d): note(d, f"account {ACC}.")
+@m("a section the contract does not know", "unknown_section")
+def _(d): d["debug_dump"] = {"x": 1}
+
+
 def _corrupt(docs, base, fn):
     d = copy.deepcopy(docs[base])
     fn(d)
