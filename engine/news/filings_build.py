@@ -7,7 +7,9 @@ made after the close would be lost by a single morning fetch):
            `filingsLate` trigger is added when OH-2 brings the timer into the repo)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
-15:30 IST of the session before that date (as the Claude filings step, D30).
+the morning fetch of the session before that date (runner/proof.log), else 09:00 IST of that session, so a filing made
+in market hours is in the next file (06-4, audit 21 Dec 2026; before: from 15:30, and it was in no file). A filing seen
+twice is merged by its link.
 
 Steps: fetch the six feeds with engine/news/filings_fetch.py (the NF-1 feed states; the undated Reason For
 Encumbrance items are told apart by the seen-set of the earlier fetches, D98 (4)) -> the DETERMINISTIC builder turns
@@ -81,7 +83,7 @@ STATE_SCHEMA = "filings-runner-state-1.0"
 EXACT_ROUTES = frozenset({"EXACT_SYMBOL", "EXACT_NAME", "ALIAS", "SHORT_NAME", "ALL_NSE_NAME", "ALL_NSE_SYMBOL"})
 # a feed whose every item is one event type (the feed is the disclosure itself)
 TYPE_BY_FEED = {"Reason For Encumbrance": "pledge_increase"}
-WINDOW_FROM = dt.time(15, 30)          # 15:30 IST of the session before the file date (D30)
+WINDOW_FROM = dt.time(9, 0)            # 06-4: the session before the file date, when its morning fetch is not recorded
 MORNING_FROM = dt.time(9, 0)           # an evening / late fetch that starts after midnight but before 09:00 serves today
 PUSH_TRIES = 5
 PUSH_RETRY_SLEEP_S = 15
@@ -108,12 +110,44 @@ def target_date(slot: str, now: dt.datetime, holidays: dict | None) -> dt.date:
     return calendar.next_session(d, holidays)
 
 
-def window_start(target: dt.date, holidays: dict | None) -> dt.datetime:
-    """15:30 IST of the NSE session before `target`."""
+def previous_session(target: dt.date, holidays: dict | None) -> dt.date:
     d = target - dt.timedelta(days=1)
     while not calendar.is_session(d, holidays):
         d -= dt.timedelta(days=1)
-    return dt.datetime.combine(d, WINDOW_FROM, IST)
+    return d
+
+
+def proof_records(text: str | None) -> list[dict]:
+    """The readable lines of runner/proof.log."""
+    out = []
+    for ln in (text or "").splitlines():
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(r, dict):
+            out.append(r)
+    return out
+
+
+def _fetched(r: dict) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(r["fetched_at_ist"]).astimezone(IST)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _failed_in(r: dict) -> list[str]:
+    return sorted(n for n, f in (r.get("feeds") or {}).items() if (f or {}).get("state") == "failed")
+
+
+def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datetime:
+    """The first morning fetch made on the NSE session before `target` that read every feed (runner/proof.log), else
+    09:00 IST of that session (06-4): what was filed after that fetch is in no earlier file."""
+    d = previous_session(target, holidays)
+    times = [t for r in records if r.get("slot") == "morning" and r.get("target_date") == d.isoformat()
+             and r.get("published") is True and not _failed_in(r) for t in [_fetched(r)] if t and t.date() == d]
+    return min(times) if times else dt.datetime.combine(d, WINDOW_FROM, IST)
 
 
 # ---------------------------------------------------------------- the deterministic builder
@@ -724,15 +758,16 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     names = names if names is not None else filings.universe_names()
     target = target_date(slot, now, holidays)
     day = target.isoformat()
-    since = window_start(target, holidays)
     facts_path = (f"{PROOF_DIR}/{day}/filings_{day}.json" if mode == "proof" else f"{day}/filings_{day}.json")
     if publish:
-        got = read_branch(repo, remote, [STATE_PATH], runner)
-        state = _json_or_none(got[STATE_PATH])
+        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner)
+        state, past = _json_or_none(got[STATE_PATH]), proof_records(got[PROOF_LOG])
     else:
         out_dir = Path(out_dir or tempfile.mkdtemp(prefix="filings_runner_out_"))
         state = _json_or_none((out_dir / STATE_PATH).read_text(encoding="utf-8")) \
             if (out_dir / STATE_PATH).exists() else None
+        past = proof_records((out_dir / PROOF_LOG).read_text(encoding="utf-8")) if (out_dir / PROOF_LOG).exists() else []
+    since = window_start(target, holidays, past)
     if state is not None and state.get("schema_version") != STATE_SCHEMA:
         state = None
     raw = ff.run(day, since, cfg, opener, sleep, prev={"seen": state.get("seen") or {}} if state else None, now=now)

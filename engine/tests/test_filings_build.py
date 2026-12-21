@@ -249,16 +249,31 @@ def test_target_date_and_window():
     def tw(slot, now):
         d = fb.target_date(slot, now, HOL)
         return d.isoformat(), fb.window_start(d, HOL).isoformat(timespec="minutes")
-    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T15:30+05:30")
+    # audit 21 Dec 2026 (06-4): from 09:00 of the session before when its morning fetch is not on record (was 15:30,
+    # which left every filing made in market hours in no file)
+    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T09:00+05:30")
     fri = dt.datetime(2026, 12, 18, 19, 40, tzinfo=IST)
-    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T15:30+05:30")     # Friday evening -> Monday's file
+    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T09:00+05:30")     # Friday evening -> Monday's file
     thu = dt.datetime(2026, 12, 24, 23, 44, tzinfo=IST)
-    assert tw("late", thu) == ("2026-12-28", "2026-12-24T15:30+05:30")        # 25 Dec is an NSE holiday
+    assert tw("late", thu) == ("2026-12-28", "2026-12-24T09:00+05:30")        # 25 Dec is an NSE holiday
     with pytest.raises(ValueError):
         fb.target_date("noon", MORNING, HOL)
+
+
+def test_window_starts_at_the_previous_sessions_morning_fetch():
+    def r(at, target="2026-12-16", slot="morning", state="ok", published=True):
+        return {"slot": slot, "target_date": target, "fetched_at_ist": at, "published": published,
+                "feeds": {"Announcements": {"state": state}}}
+    thu = dt.date(2026, 12, 17)
+    def ws(*recs):
+        return fb.window_start(thu, HOL, recs).isoformat(timespec="minutes")
+    assert ws(r("2026-12-16T10:22:14+05:30"), r("2026-12-16T09:45:00+05:30")) == "2026-12-16T09:45+05:30"
+    # a failed or unpublished fetch read nothing for sure; another day's or slot's fetch is not this one
+    assert ws(r("2026-12-16T09:45:00+05:30", state="failed"), r("2026-12-16T09:46:00+05:30", published=False),
+              r("2026-12-15T10:00:00+05:30"), r("2026-12-16T09:47:00+05:30", slot="late")) == "2026-12-16T09:00+05:30"
 
 
 @pytest.fixture
@@ -319,6 +334,21 @@ def test_seen_set_merges_evening_late_and_morning(remote):
     # proof mode: the engine's edition (top-level <date>/ and runs.log) is untouched
     assert tree(rem) == ["runner/2026-12-17/filings_2026-12-17.json", "runner/proof.log", "runner/state.json",
                          "website/vercel.json"]
+
+
+def test_a_filing_made_in_market_hours_or_on_a_saturday_is_in_the_next_file(remote):
+    rem, clone = remote
+    link = "https://nsearchives.nseindia.in/corporate/SYN_%s.pdf"
+    noon = ("Synthalpha Industries Limited", "Resignation of Statutory Auditor", "16-Dec-2026 11:30:00", link % "noon")
+    assert run_slot(clone, "morning", dt.datetime(2026, 12, 16, 9, 45, tzinfo=IST), bodies(()))[0] == 0
+    code, rep = run_slot(clone, "evening", EVENING, bodies((noon,)))
+    assert rep["since"] == "2026-12-16T09:45+05:30"
+    doc = json.loads(show(rem, "runner/2026-12-17/filings_2026-12-17.json"))
+    assert [(i["symbol"], i["published_ist"][:16]) for i in doc["items"]] == [("SYNALPHA", "2026-12-16T11:30")]
+    sat = ("Synthbeta Limited", "Resignation of Statutory Auditor", "19-Dec-2026 12:00:00", link % "sat")
+    assert run_slot(clone, "late", dt.datetime(2026, 12, 19, 18, 0, tzinfo=IST), bodies((sat,)))[0] == 0
+    doc = json.loads(show(rem, "runner/2026-12-21/filings_2026-12-21.json"))
+    assert [i["symbol"] for i in doc["items"]] == ["SYNBETA"]
 
 
 def test_proof_mode_keeps_the_engine_on_the_claude_edition(remote, tmp_path):
