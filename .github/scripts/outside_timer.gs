@@ -17,11 +17,14 @@
 //                   dispatches at once if it already is 10:31 or later); readerAlertFire deletes itself, then:
 //                                                  health_check.yml    trigger=timer, slot=reader_1030 (G008, D64: red
 //                                                  when today's newspaper facts line is missing - from either reader)
-//   filingsLate     23:20 Mon-Fri (23:05-23:35)    filings_fetch.yml   trigger=timer (RU-2, D108 (3); GitHub cron 23:43)
+//   filingsEvening  19:40 Mon-Fri (19:25-19:55)    filings_fetch.yml   trigger=timer (these three never wait for the
+//   filingsNight    21:30 Mon-Fri (21:15-21:45)    filings_fetch.yml   trigger=timer  price job and all run before
+//   filingsLate     23:15 every day (23:00-23:30)  filings_fetch.yml   trigger=timer  midnight, when NSE's feed drops
+//                                                  the day's filings; Saturday and Sunday filings too)
 // nearMinute is plus or minus 15 minutes, so the 10:30 check uses a one-off trigger made each weekday morning (exact
 // time), not a 5-minute trigger: Google's daily trigger-runtime quota (about 90 minutes) is per USER, and the
 // Gemini reader may use up to about 70 of it (D99 (9)). A per-date flag: the alert is dispatched at most once a day.
-// That is 7 triggers in this project (Google's limit: 20 per user per script), plus the one-off readerAlertFire that
+// That is 9 triggers in this project (Google's limit: 20 per user per script), plus the one-off readerAlertFire that
 // exists only on a weekday between about 10:00 and 10:31.
 //
 // A dispatch GitHub accepts answers HTTP 200 or 204 (GitHub's REST docs, read 12 Dec 2026, give 200 with the run id; 204 is the older
@@ -45,7 +48,7 @@
 // 5. Approve once. Editor -> choose checkSetup -> Run -> Google asks to allow "connect to an external service", "send
 //    email as you" and "allow this application to run when you are not present" -> approve with your own account.
 //    The log must say HTTP 200.
-// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 7 triggers (an 8th, readerAlertFire,
+// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 9 triggers (a 10th, readerAlertFire,
 //    appears only on a weekday between about 10:00 and 10:31 and deletes itself).
 // 7. Check. The next weekday: the Executions page shows "-> HTTP 200" (or 204) lines; GitHub Actions shows runs named
 //    "... trigger timer ..." (market-data, daily-run, health-check, filings-fetch) and, about 20 minutes later, the
@@ -54,8 +57,9 @@
 // RE-PASTE (already installed; the token in Script Properties stays as it is):
 //    open the project "MarketMind timer" (NOT the Gemini reader project - that is a different Apps Script project
 //    with its own triggers, which this script never touches) -> step 3 -> run checkSetup once (Google asks again
-//    because of the new "send email as you" permission) -> step 6 -> the Triggers page shows 7 triggers
-//    (marketDataMain, marketDataRetry, morningBackup, weeklySaturday, healthCheck, readerAlert, filingsLate).
+//    because of the new "send email as you" permission) -> step 6 -> the Triggers page shows 9 triggers
+//    (marketDataMain, marketDataRetry, morningBackup, weeklySaturday, healthCheck, readerAlert, filingsEvening,
+//    filingsNight, filingsLate).
 // To stop the timer: delete its triggers (or the project); GitHub's crons keep running on their own.
 //
 // Step R.1 probe (run once, by hand): choose probeNseFilingsRss -> Run, then probeNseSurveillanceLists -> Run, open
@@ -64,7 +68,7 @@
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
 var TZ = 'Asia/Kolkata';
 // The handlers of THIS script; install() deletes only triggers that run one of them.
-var HANDLERS = ['marketDataMain', 'marketDataRetry', 'morningBackup', 'weeklySaturday', 'healthCheck', 'readerAlert', 'filingsLate', 'readerAlertFire'];
+var HANDLERS = ['marketDataMain', 'marketDataRetry', 'morningBackup', 'weeklySaturday', 'healthCheck', 'readerAlert', 'filingsEvening', 'filingsNight', 'filingsLate', 'readerAlertFire'];
 
 // Today's date in IST (yyyy-MM-dd) and the minutes since IST midnight.
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
@@ -160,8 +164,11 @@ function deleteReaderAlertFire_() {
   });
 }
 
-// RU-2 / D108 (3): the late NSE filings fetch, before GitHub's 23:43 IST cron (which then skips: one late fetch a night).
-function filingsLate() { if (isWeekday_()) dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
+// The evening's NSE filings, three times, on their own (audit findings 08-2, 10-1): a failed or late price job cannot
+// stop them, and each runs before midnight. The last one runs on Saturday and Sunday too.
+function filingsEvening() { if (isWeekday_()) dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
+function filingsNight() { if (isWeekday_()) dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
+function filingsLate() { dispatch_('filings_fetch.yml', { trigger: 'timer' }); }
 
 // Run once by hand: checks the token can see this repo's workflows (starts nothing).
 function checkSetup() {
@@ -215,7 +222,7 @@ function probeNseSurveillanceLists() {
   });
 }
 
-// Run once by hand: (re)creates the 7 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this
+// Run once by hand: (re)creates the 9 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this
 // project's triggers, and only those running one of HANDLERS are deleted, so the Gemini reader's own triggers (another
 // Apps Script project, D93) are never touched.
 function install() {
@@ -228,6 +235,8 @@ function install() {
   ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('healthCheck').timeBased().atHour(11).nearMinute(45).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('filingsLate').timeBased().atHour(23).nearMinute(20).everyDays(1).inTimezone(TZ).create();
-  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers (7 expected)');
+  ScriptApp.newTrigger('filingsEvening').timeBased().atHour(19).nearMinute(40).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('filingsNight').timeBased().atHour(21).nearMinute(30).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('filingsLate').timeBased().atHour(23).nearMinute(15).everyDays(1).inTimezone(TZ).create();
+  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers (9 expected)');
 }
