@@ -184,17 +184,28 @@ def save_json(path: Path, obj) -> None:
     os.replace(tmp, p)
 
 
+def late_dates(old: list[dict], new: list[dict]) -> list[str]:
+    """07-8: dates inside the stored span that the store misses and `new` holds as a normal-market series row."""
+    if not old:
+        return []
+    have = {b["date"] for b in old}
+    return sorted({b["date"] for b in new if old[0]["date"] < b["date"] < old[-1]["date"] and b["date"] not in have
+                   and (b.get("series") or "EQ") in NORMAL_SERIES})
+
+
 def merge_bars(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str]]:
-    """Append sessions after the last stored date. Overlapping dates must agree on the close
-    (a disagreement is returned as a revision; the caller then refetches the whole symbol)."""
+    """Append sessions after the last stored date, and (07-8) put in the late_dates() bars NSE added inside the stored
+    span. Overlapping dates must agree on the close (a disagreement is returned as a revision; the caller then
+    refetches the whole symbol)."""
     if not old:
         return list(new), []
     have = {b["date"]: b for b in old}
     last = old[-1]["date"]
     revisions = [f"{b['date']}: stored close {have[b['date']]['close']} vs new {b['close']}"
                  for b in new if b["date"] in have and _num(have[b["date"]]["close"]) != _num(b["close"])]
-    out = list(old) + [b for b in new if b["date"] > last]
-    return out, revisions
+    late = set(late_dates(old, new))
+    out = list(old) + [b for b in new if b["date"] > last or b["date"] in late]
+    return sorted(out, key=lambda b: b["date"]) if late else out, revisions
 
 
 def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:

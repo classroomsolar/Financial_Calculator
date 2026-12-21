@@ -189,6 +189,77 @@ def test_revision_triggers_full_refetch(tmp_path):
     assert len([c for c in mcp.log if c[0] == "get_stock_history"]) > 5
 
 
+def test_an_older_snapshot_never_cuts_newer_stored_bars(tmp_path, monkeypatch):
+    """07-9: NSE's snapshot answers a session BEFORE the store's own -> nothing is changed, exit 3 (red, next slot)."""
+    monkeypatch.setattr(backfill, "today_ist", lambda now=None: LAST)
+    backfill.run(tmp_path, ["X", "Y"], F(SyntheticMcp()), log=lambda *_: None)
+    files = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    lines = []
+    mcp = SyntheticMcp(last=dt.date(2026, 12, 3))
+    assert backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lines.append) == 3
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == files
+    assert any("SNAPSHOT_WENT_BACK" in x and "2026-12-03" in x and "2026-12-04" in x for x in lines)
+    assert [c[0] for c in mcp.log] == ["get_index_snapshot"]
+    # a stored session that lies in the future (a bad snapshot once) must not lock the store for good
+    m = manifest(tmp_path)
+    m["target_session"] = "2027-01-04"
+    store.save_json(tmp_path / "manifest.json", m)
+    assert backfill.run(tmp_path, ["X", "Y"], F(SyntheticMcp()), log=lambda *_: None) == 0
+
+
+def test_a_bar_nse_adds_late_is_picked_up_with_a_note(tmp_path):
+    """07-8: the 3-month answer of a daily update now holds a session the store missed -> stored, note LATE_BAR."""
+    hole = {("Y", dt.date(2026, 11, 24))}
+    backfill.run(tmp_path, ["Y"], F(SyntheticMcp(last=dt.date(2026, 11, 27), holes=hole)), log=lambda *_: None)
+    assert "2026-11-24" not in {b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Y"))}
+    backfill.run(tmp_path, ["Y"], F(SyntheticMcp()), log=lambda *_: None)
+    days = [b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Y"))]
+    assert "2026-11-24" in days and days == sorted(set(days))
+    e = manifest(tmp_path)["symbols"]["Y"]
+    assert any(n.startswith("LATE_BAR") and "2026-11-24" in n for n in e["notes"]) and not any("REVISION" in n for n in e["notes"])
+
+
+def test_merge_bars_takes_late_bars_of_a_normal_series_only():
+    def b(d, series="EQ", c=1.0):
+        return {"date": d, "series": series, "close": c}
+    old = [b("2026-12-14"), b("2026-12-18")]
+    new = [b("2026-12-11"), b("2026-12-14"), b("2026-12-15"), b("2026-12-16", "N3"), b("2026-12-18"), b("2026-12-21")]
+    merged, rev = store.merge_bars(old, new)
+    assert [x["date"] for x in merged] == ["2026-12-14", "2026-12-15", "2026-12-18", "2026-12-21"] and rev == []
+    assert store.late_dates(old, new) == ["2026-12-15"]             # not before the first bar, not the bond row
+
+
+def test_a_recent_collision_date_is_asked_again_once_a_week(tmp_path):
+    """07-8: a date whose EQ row NSE's MCP lost was asked once, ever. Now: the last 3 months, at most every 7 days."""
+    d = dt.date(2026, 11, 25)
+    old_d = dt.date(2026, 3, 11)
+
+    class Collide(SyntheticMcp):
+        fixed = False
+
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            if tool == "get_stock_history" and a["symbol"] == "Z":
+                for r in out["data"]:
+                    if r["date"] == old_d.isoformat() or (r["date"] == d.isoformat() and not self.fixed):
+                        r["series"] = "N3"
+            return out
+
+    def day(last, fixed=False):
+        mcp = Collide(last=last)
+        mcp.fixed = fixed
+        backfill.run(tmp_path, ["Z"], F(mcp), log=lambda *_: None)
+        asked = [c[1]["endDate"] for c in mcp.log if c[0] == "get_stock_history" and c[1]["months"] == 1]
+        return asked, manifest(tmp_path)["symbols"]["Z"]["series_unresolved_dates"]
+    both = [old_d.isoformat(), d.isoformat()]
+    assert day(dt.date(2026, 11, 27))[1] == both
+    assert day(dt.date(2026, 11, 30)) == ([], both)                               # 3 days later: not asked
+    assert day(dt.date(2026, 12, 4)) == ([d.isoformat()], both)                   # a week later: only the recent one
+    asked, left = day(dt.date(2026, 12, 11), fixed=True)
+    assert left == [old_d.isoformat()]
+    assert d.isoformat() in {b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Z")) if b["series"] == "EQ"}
+
+
 def test_split_adjustment_and_no_false_jump(tmp_path):
     mcp = SyntheticMcp()
     backfill.run(tmp_path, ["X", "Z"], F(mcp), log=lambda *_: None)

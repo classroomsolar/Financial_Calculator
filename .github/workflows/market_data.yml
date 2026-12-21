@@ -365,7 +365,7 @@ jobs:
         if: always()
         run: |
           bad=0
-          case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; bad=1;; esac
+          case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable, or its snapshot went back to an older session)"; bad=1;; esac
           [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = store not trusted; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
           [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
           # 07-4: the classification goes only to the log branch, so its fault must not stop the evening run

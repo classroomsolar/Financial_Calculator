@@ -12,7 +12,7 @@ CLI (store = a checkout of the `market-data` branch):
   python engine/universe/backfill.py verify --store DIR --universe CSV [--checks 20]
 Exit codes of `run`: 0 = every symbol and index is at the latest session (or failed with a recorded
 reason this run, or has no bar for the target session - see NO BAR below); 10 = symbols still pending (run
-again); 3 = NSE MCP unreachable.
+again); 3 = NSE MCP unreachable, or its snapshot answered a session before the stored one (07-9: nothing changed).
 
 NO BAR FOR THE TARGET SESSION (audit 9 Dec 2026, DATA-01): a symbol can have no normal-series bar on the target
 session (a bond-series row stored instead, a suspension, a rename, a delisting; 28 of 253 sessions had one). It
@@ -69,6 +69,7 @@ SECTOR_MAP = ENGINE / "config" / "sector_index_map.json"
 CALL_PAUSE_S = 0.25
 STORE_REV = 4             # 2 = other series dropped; 3 = month-window repair; 4 = factor price check
 MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 years of affected dates)
+RETRY_UNRESOLVED_MONTHS, RETRY_UNRESOLVED_DAYS = 3, 7     # 07-8: recent collision dates are asked again once a week
 MAX_ATTEMPTS_PER_RUN = 2   # 07-1: a failed symbol is tried once more in the same job run (run id), then left
 QUARANTINED = "quarantined"
 MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
@@ -228,6 +229,9 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     if old and old[-1]["date"] < target:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
         merged, revisions = store.merge_bars(old, store.bars_from_mcp(rows))
+        late = store.late_dates(old, store.bars_from_mcp(rows))
+        if late:
+            notes.append(f"LATE_BAR: NSE now has {len(late)} session(s) the store missed: {', '.join(late[:10])}")
         if revisions:
             notes.append(f"REVISION: NSE data changed for stored dates ({revisions[:3]}); refetched in full")
             merged = _full_refetch(f, sym, target, start, old, entry, notes)
@@ -515,13 +519,19 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     """Drop rows of non-normal series (BL block deals, T0, N1/N3 debentures, ...) and re-query those
     dates in 1-month windows (one call covers every such date in the month before its end date).
     A date whose window still has no normal-series row is recorded in series_unresolved_dates and
-    not retried (NSE's MCP keeps one row per symbol and date, so the EQ row is lost at the source:
+    not retried, except (07-8) the ones of the last 3 months, once a week (NSE's MCP keeps one row per symbol and date, so the EQ row is lost at the source:
     e.g. BRITANNIA 2021-12..2024-05 holds only its N3 debenture rows). Dates left over when the
     per-run call cap is reached go to series_repair_pending and are tried on the next run."""
     keep, dropped = store.normal_series(bars)
     have = {b["date"] for b in keep}
     tried = set(entry.get("series_unresolved_dates") or [])
     carried = set(entry.get("series_repair_pending") or [])
+    last = bars[-1]["date"] if bars else None
+    asked_on = entry.get("unresolved_asked_on")
+    recent = {d for d in tried if last and d >= months_back(dt.date.fromisoformat(last), RETRY_UNRESOLVED_MONTHS).isoformat()}
+    if recent and (not asked_on or (dt.date.fromisoformat(last) - dt.date.fromisoformat(asked_on)).days
+                   >= RETRY_UNRESOLVED_DAYS):
+        carried, tried, asked_on = carried | recent, tried - recent, last
     if entry.get("store_rev") == 2:          # rev 2 marked dates unresolved without trying them all
         carried, tried = carried | tried, set()
     todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
@@ -550,10 +560,13 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
                 unresolved.append(d)
         left = [d for d in left if d not in set(window)]
     keep.sort(key=lambda b: b["date"])
-    all_unresolved = sorted(tried | set(unresolved))
+    # a date NSE gave back meanwhile is no gap any more (a bar from the PC files stays listed: NSE still lacks it)
+    all_unresolved = sorted((tried | set(unresolved)) - ({b["date"] for b in keep} - _pc_dates(entry)))
     info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
             "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
             "series_unresolved_dates": all_unresolved, "series_repair_pending": pending}
+    if all_unresolved and last:
+        info["unresolved_asked_on"] = asked_on or last
     info["flags_series"] = []
     if all_unresolved:
         info["flags_series"] = [f"SOURCE_SERIES_COLLISION: {len(all_unresolved)} session(s) have no normal-series "
@@ -679,6 +692,11 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     t0 = clock()
     man["run_started_at_ist"] = now_ist()
     target = latest_session(f)
+    stored = str(man.get("target_session") or "")
+    if target < stored <= today_ist().isoformat():
+        # 07-9: an older answer would cut the newer stored bars off, and the short store would then pass as verified
+        log(f"SNAPSHOT_WENT_BACK: NSE's index snapshot says {target}, the store already holds {stored}; nothing changed")
+        return 3
     man["target_session"] = target
     run_key = f"{target}|{run_id}"                 # 07-1: attempts are counted per job run (all its passes)
     for name in INDICES:
