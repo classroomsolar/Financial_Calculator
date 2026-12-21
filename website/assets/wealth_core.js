@@ -995,7 +995,8 @@
       // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
-      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
+      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
+        'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
       else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     }
     return alerts;
@@ -2015,11 +2016,13 @@
     if (!q || (q.state !== 'PASS' && q.state !== 'FAIL') || !isNumW(q.ltp) || !isDate(todayIst) || quoteDay(q.quote_ts) !== todayIst) return null;
     return Object.assign({}, q, { time_text: 'Live price ' + q.ltp.toFixed(2) + ' taken at ' + q.quote_ts + ' IST; it moves - check it in your broker app.' });
   }
-  // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
+  // Shares to sell so the weight comes back to trimTo (D22d, D125) of what REMAINS, whole shares rounded down. The page's
+  // weight base leaves cash out, so it shrinks by what is sold (09-7; before, the stock stayed above the target and TRIM
+  // came back for days). The engine keeps cash in its base, so its own formula differs. Alone in the base (100%): 0.
   function trimQuantity(quantity, weightPct, trimToPct) {
     var q = num(quantity), w = num(weightPct), t = num(trimToPct);
-    if (q === null || q <= 0 || w === null || t === null || w <= t) return 0;
-    return Math.floor(q * (w - t) / w + 1e-9);
+    if (q === null || q <= 0 || w === null || t === null || w <= t || w >= 100) return 0;
+    return Math.floor(q * (w - t) / (w * (1 - t / 100)) + 1e-9);
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
   var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1, HELD_NOT_VALUED: 1 };

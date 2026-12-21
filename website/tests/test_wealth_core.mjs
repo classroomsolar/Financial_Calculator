@@ -133,7 +133,7 @@ test('TR-1 trim back to 10%: text from sell_rules, 12.4% sells down, 10.04% of 7
   const big = al(12.4, 100).find(a => a.rule === 'D22d');
   assert.equal(big.code, 'TRIM');
   assert.ok(big.text.includes('trim back to 10%') && !/to 5%/.test(big.text), big.text);
-  assert.equal(W.trimQuantity(100, 12.4, rules.trim_to_weight_pct), 19);
+  assert.equal(W.trimQuantity(100, 12.4, rules.trim_to_weight_pct), 21);
   // no quantity given (older callers): unchanged, TRIM
   assert.equal(al(10.04, undefined).find(a => a.rule === 'D22d').code, 'TRIM');
   // 7 shares at 10.04%: 0 whole shares to sell -> WATCH note, never a TRIM verdict or a ticket
@@ -1594,4 +1594,14 @@ test('09-4: the BUY live quote is used only on its own IST day, and its time is 
   const tk = W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: 101, live_text: q.time_text, rules: { stop_loss_from_entry_pct: 18 } });
   assert.ok(tk.notes.includes(q.time_text));
   assert.match(W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: null, rules: { stop_loss_from_entry_pct: 18 } }).limit.text, /live price not known/);
+});
+
+test('09-7: after the trim the holding is at 10% of what remains, at most one share above (it does not repeat for days)', () => {
+  for (const w of [10.5, 12, 20, 30, 50, 90]) for (const q of [37, 1000, 9999]) {
+    const n = W.trimQuantity(q, w, 10), other = q * (100 - w) / w, after = (q - n) / (q - n + other) * 100, oneMore = (q - n - 1) / (q - n - 1 + other) * 100;
+    assert.ok(after >= 10 - 1e-9 && oneMore < 10 + 1e-9, `${w}% of ${q}: ${n} -> ${after}`);
+  }
+  const al = W.sellAlerts({ type: 'STOCK', id: 'S', quantity: 100, avg_cost: 1 }, null, 1, { weightPct: 100, quantity: 100, rules: { trim_above_weight_pct: 10, trim_to_weight_pct: 10 } });
+  assert.equal(W.holdingVerdict(al).verdict, 'WATCH', 'the only holding: never a ticket to sell all of it');
+  assert.match(al.find(a => a.rule === 'D22d').text, /only stock or equity fund in your file/);
 });

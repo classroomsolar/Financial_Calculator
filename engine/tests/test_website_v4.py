@@ -1874,7 +1874,7 @@ def test_trim_two_lots_vector_is_per_instrument():
             continue
         total = sum(l["quantity"] for l in v["lots"])
         w, to = e["group_weight"][0], v["rules"]["trim_to_weight_pct"]
-        q = math.floor(total * (w - to) / w + 1e-9)
+        q = math.floor(total * (w - to) / (w * (1 - to / 100)) + 1e-9)     # 09-7: back to the target of what remains (no cash in the base)
         assert q == e["quantity"] and sum(l["quantity"] for l in e["lines"]) == q, v["id"]
         dates = [l["buy_date"] for l in e["lines"]]
         assert dates == sorted(dates), v["id"]
