@@ -282,6 +282,64 @@ def test_log_steps_cannot_make_a_run_red_and_run_always():
     assert steps(DAILY)[-1].lstrip().startswith("- name: Publish log to daily-log branch")
 
 
+# ---------------------------------------------------------------- 07-6: a push loop that gives up must say so
+def _store_and_remote(tmp_path, refuse):
+    """A clone `store` whose head is a verified store and a bare remote that refuses the branch `refuse`."""
+    git("init", "-q", "--bare", "o.git", cwd=tmp_path)
+    hook = tmp_path / "o.git" / "hooks" / "update"
+    hook.write_text(f'#!/bin/sh\n[ "$1" = refs/heads/{refuse} ] && exit 1; exit 0\n')
+    hook.chmod(0o755)
+    st = tmp_path / "store"
+    git("init", "-q", str(st), cwd=tmp_path)
+    (st / "f").write_text("good")
+    git("add", "f", cwd=st)
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "market data VERIFIED-OK run 1", cwd=st)
+    git("remote", "add", "origin", str(tmp_path / "o.git"), cwd=st)
+    git("push", "-q", "origin", "HEAD:refs/heads/market-data", cwd=st)
+    return st
+
+
+def _bash(script, cwd):
+    script = re.sub(r"sleep \d+", "sleep 0", script)
+    return subprocess.run(["bash", "-e", "-c", script], cwd=str(cwd), capture_output=True, text=True,
+                          env={**os.environ, "PUBLISH": "true", "GITHUB_ENV": str(Path(cwd) / "env.txt")})
+
+
+@pytest.mark.parametrize("refuse,code", [("market-data-prev", 1), ("nothing", 0)])
+def test_market_data_stops_when_the_rollback_copy_cannot_be_pushed(tmp_path, refuse, code):
+    """07-6: five refused pushes used to print 'market-data-prev <- ...' and the job overwrote the only good store."""
+    _store_and_remote(tmp_path, refuse)
+    block = step(MD, "Prepare branches").split("# Rollback copy:", 1)[1].split("\n", 1)[1]
+    r = _bash(block.replace("/tmp/heads_before.txt", "heads.txt"), (tmp_path / "heads.txt").write_text(
+        "market-data 1\nmarket-data-prev abc\n") and tmp_path)
+    assert r.returncode == code, r.stdout + r.stderr
+    assert ("::error::" in r.stdout and "market-data-prev <-" not in r.stdout) if code else "market-data-prev <-" in r.stdout
+
+
+@pytest.mark.parametrize("refuse,code", [("market-data-prev", 1), ("nothing", 0)])
+def test_past_members_stops_when_the_rollback_copy_cannot_be_pushed(tmp_path, refuse, code):
+    st = _store_and_remote(tmp_path, refuse)
+    st.rename(tmp_path / "md")
+    block = step(TEXT["past_members.yml"], "Check out market-data (depth 1) and keep the rollback copy")
+    block = 'base=x; msg="market data VERIFIED-OK run 1"\n' + block[block.index("          if [[ \"$msg\""):block.index("          cat > /tmp/push_pm.sh")]
+    r = _bash(block, tmp_path)
+    assert r.returncode == code, r.stdout + r.stderr
+    assert "::error::" in r.stdout if code else "market-data-prev <-" in r.stdout
+
+
+@pytest.mark.parametrize("name", sorted(TEXT))
+def test_no_push_loop_ends_in_silence(name):
+    """`for i in ...; do git push ... && break; ...; done` is green even when every push failed: the loop must record the
+    success and something after it must read it."""
+    lines = code_lines(TEXT[name])
+    for i, ln in enumerate(lines):
+        if re.search(r"\bpush\b.*&& break\b", ln):
+            pytest.fail(f"{name}: {ln.strip()}")
+        m = re.search(r"\bpush\b.*&& \{ (\w+)=1; break; \}", ln)
+        if m:
+            assert f"${m.group(1)}" in lines[i + 1] and re.search("::(error|warning)::", lines[i + 1]), f"{name}: {ln.strip()}"
+
+
 # ---------------------------------------------------------------- OPS-20: least privilege, one pypdf pin
 def job(text: str, name: str) -> str:
     return re.split(r"\n  [a-z-]+:\n", text.split(f"\n  {name}:\n", 1)[1], maxsplit=1)[0]

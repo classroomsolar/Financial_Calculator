@@ -218,7 +218,8 @@ jobs:
           if [ "$PUBLISH" = true ] && git -C store rev-parse -q --verify HEAD >/dev/null; then
             msg=$(git -C store log -1 --format=%s); prev=$(grep '^market-data-prev ' /tmp/heads_before.txt | cut -d' ' -f2)
             if [[ "$msg" == *VERIFIED-OK* ]] || [ -z "$prev" ]; then
-              for i in 1 2 3 4 5; do git -C store push -qf origin HEAD:refs/heads/market-data-prev && break; sleep 15; done
+              ok=0; for i in 1 2 3 4 5; do git -C store push -qf origin HEAD:refs/heads/market-data-prev && { ok=1; break; }; sleep 15; done
+              [ "$ok" = 1 ] || { echo "::error::rollback copy to market-data-prev failed 5 times: the run stops before it overwrites the last verified store (07-6)"; exit 1; }
               echo "market-data-prev <- $(git -C store rev-parse HEAD) ($msg)"
             else
               echo "::warning::current market-data head is not VERIFIED-OK ($msg); market-data-prev kept at $prev"
