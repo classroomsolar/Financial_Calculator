@@ -728,7 +728,7 @@ return {calls: env.generateCalls.length, used: s.requests_used, attempts: b.atte
 def test_g258_busy_morning_then_recovery_reads_every_paper(tmp_path):
     """18 Dec 2026 replayed: 4 papers, Gemini busy (503) for the first 8 requests, then fine -> all READ."""
     r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
-const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+const env = H.makeEnv({totalPages: 11, hhmm: '09:40',
   gemini: (n) => n <= 8 ? {code: 503, body: {error: {message: '%s'}}} : null});
 ['FE 18-12-2026.pdf', 'ET 18-12-2026.pdf', 'Mint 18-12-2026.pdf', 'BS 18-12-2026.pdf'].forEach(n => env.addPdf(n, 2000000));
 env.triggers.push({handler: 'readerTick'});
@@ -821,7 +821,7 @@ return {calls: env.generateCalls.length, status: s.papers[0].status, code: s.pap
 def test_g258_busy_upload_does_not_fail_the_paper(tmp_path):
     r = run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
 let ups = 0;
-const env = H.makeEnv({totalPages: 12, hhmm: '09:40',
+const env = H.makeEnv({totalPages: 11, hhmm: '09:40',
   upload: () => (++ups <= 4 ? H.response(503, {error: {message: 'overloaded'}}) : null)});
 env.addPdf('FE 18-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
 const ctx = H.load(GS, env);

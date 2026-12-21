@@ -1053,21 +1053,72 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     if (paper.edition_dates.indexOf(seenDate) < 0) paper.edition_dates.push(seenDate);
   }
   var total = parseInt(data.total_pages, 10);
+  // 05-14: the question 'are there pages after the reported end?' (block.proof): no page came back = the count is right
+  if (block.proof) {
+    var beyond = (Array.isArray(data.page_notes) ? data.page_notes : []).map(function (n) { return n ? parseInt(n.page, 10) : 0; })
+      .filter(function (n) { return n >= block.first - part.offset; });
+    if (!beyond.length && !(total > part.pages)) {
+      paper.blocks.splice(blockIndex, 1);
+      finishPaperIfDone_(folder, s, paper);
+      return;
+    }
+    block.proof = false;
+    total = Math.max.apply(null, [total || 0].concat(beyond));
+  }
   if (part.pages === null && total > 0) part.pages = Math.min(total, MAX_PAGES);
+  else if (part.pages !== null && !part.half && total > 0 && total !== part.pages) {
+    // every answer repeats the total: a larger one adds the missing blocks, any difference is said (PARTIAL)
+    paper.page_counts = paper.page_counts || [part.pages];
+    if (paper.page_counts.indexOf(total) < 0) paper.page_counts.push(total);
+    note_(s, paper.file_name + ': page count ' + total + ' in this answer, ' + part.pages + ' before');
+    total = Math.min(total, MAX_PAGES);
+    var known = Math.max.apply(null, paper.blocks.filter(function (b) { return b.part === block.part; })
+      .map(function (b) { return b.last; }));
+    if (total > part.pages) {
+      part.pages = total;
+      for (var from = known + 1; from <= part.offset + total; from += PAGES_PER_BLOCK) {
+        paper.blocks.push(block_(block.part, { first: from, last: Math.min(from + PAGES_PER_BLOCK - 1, part.offset + total) }));
+      }
+    }
+  }
   var lastOfPart = part.pages !== null ? part.offset + part.pages : block.last;
   var effLast = Math.min(block.last, lastOfPart);
   var norm = normaliseChunk_(data, part.offset, block.first, effLast);
   if (norm.dropped) note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': ' + norm.dropped + ' item(s) outside the block dropped');
   var printed = normalisePrinted_(data.printed_pages, part.offset, block.first, effLast);    // G113
+  // 05-2: pages noted READ but no item in any list = nothing came back for them. Asked once more; empty again = these
+  // pages are not read (block EMPTY, paper PARTIAL). 8 or more pages of a main paper that all 'hold nothing' are asked
+  // again too when requests are to spare, then believed.
+  var gave = LIST_KEYS.some(function (k) { return k !== 'page_notes' && norm.chunk[k].length > 0; });
+  var saidRead = norm.chunk.page_notes.filter(function (n) { return n.status === 'READ'; });
+  var allNothing = paper.rank === 0 && !saidRead.length && norm.chunk.page_notes.length >= 8 && extrasMayRun_(s, nowHHMM_());
+  if (!gave && !block.empty_retry && (saidRead.length || allNothing)) {
+    block.empty_retry = true;
+    block.attempts = Math.min(block.attempts || 0, MAX_ATTEMPTS - 1);
+    block.error = 'no fact came back';
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back, asked once more');
+    return;
+  }
+  var isEmpty = !gave && saidRead.length > 0;
+  if (isEmpty) {
+    norm.chunk.page_notes = norm.chunk.page_notes.filter(function (n) { return n.status !== 'READ'; });
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back twice - not counted as read');
+  }
   var miss = missingPages_(block.first, effLast, norm.chunk.page_notes);
   miss.forEach(function (p) { if (paper.unread_pages.indexOf(p) < 0) paper.unread_pages.push(p); });
-  block.status = 'READ';
-  block.error = null;
+  block.status = isEmpty ? 'EMPTY' : 'READ';
+  block.error = isEmpty ? 'EMPTY_PAGES: no fact came back in two answers' : null;
   if (block.probe) {
     block.probe = false;
     var more;
     if (part.pages !== null) {
       more = planBlocks_(part.pages, part.offset).filter(function (b) { return b.first > block.last; });
+      // 05-14: a main paper that ends exactly where the first question ended is asked once for the next pages
+      if (paper.rank === 0 && !part.half && part.offset + part.pages === block.last) {
+        var ask = block_(block.part, { first: block.last + 1, last: block.last + PAGES_PER_BLOCK });
+        ask.proof = true;
+        paper.blocks.splice(blockIndex + 1, 0, ask);
+      }
     } else {
       // no total_pages in the answer: go on while the block's last page exists
       var seen = norm.chunk.page_notes.some(function (n) { return n.page === block.last; });
@@ -1182,7 +1233,11 @@ function finishPaperIfDone_(folder, s, paper) {
   var read = paper.blocks.filter(function (b) { return b.status === 'READ'; }).length;
   var whole = paper.parts.every(function (p) { return p.pages !== null; });
   paper.status = read === 0 || isOld ? 'FAILED'
-    : (read < paper.blocks.length || paper.unread_pages.length || !whole) ? 'PARTIAL' : 'READ';
+    : (read < paper.blocks.length || paper.unread_pages.length || !whole || paper.page_counts) ? 'PARTIAL' : 'READ';
+  if (paper.page_counts && paper.status === 'PARTIAL' && !paper.reason_code) {
+    paper.reason_code = 'PAGES_UNPROVEN';
+    paper.error = 'the answers gave different page counts: ' + paper.page_counts.join(', ');
+  }
   saveOutput_(folder, s, paper, null);
   trashHalves_(paper, true);
   // GR-2: the facts files are shared and sent to the engine once, when the timer stops (sendToEngine_).
@@ -1229,9 +1284,9 @@ function listUnread_(s, reason) {
     if (!p.blocks.length && p.error) { out.push({ code: p.code, file: p.file_name, first: null, last: null, transient: false, reason: p.error }); return; }
     p.blocks.forEach(function (b) {
       if (b.status === 'READ') return;
-      var later = b.probe ? ' (later pages of this file not known)' : '';
+      var later = b.probe || b.proof ? ' (later pages of this file not known)' : '';
       out.push({ code: p.code, file: p.file_name, first: b.first, last: b.last, transient: !!b.busy,
-                 reason: b.status === 'FAILED' ? 'FAILED: ' + (b.error || 'no answer')
+                 reason: b.status === 'EMPTY' ? b.error : b.status === 'FAILED' ? 'FAILED: ' + (b.error || 'no answer')
                    : b.busy ? 'GEMINI_BUSY: ' + busyWords_((s.transient || {}).by_kind, reason) + later
                    : reason + later });
     });
@@ -1618,7 +1673,10 @@ function restartToday() {
     s.papers.forEach(function (p) {
       var again = false;
       p.blocks.forEach(function (b) {
-        if (b.status === 'UNREAD') { b.status = 'PENDING'; b.attempts = 0; b.busy = false; again = true; }
+        if (b.status === 'UNREAD' || b.status === 'EMPTY') {
+          b.status = 'PENDING'; b.attempts = 0; b.busy = false; b.empty_retry = false; again = true;
+          p.unread_pages = p.unread_pages.filter(function (n) { return n < b.first || n > b.last; });
+        }
       });
       if (again && (p.status === 'PARTIAL' || p.status === 'FAILED')) {
         p.status = 'PENDING';

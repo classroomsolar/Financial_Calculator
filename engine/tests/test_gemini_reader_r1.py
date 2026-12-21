@@ -308,3 +308,68 @@ const ctx = H.load(GS, env); const s = await run(env, ctx, '10:30');
 return {n: s.papers.length, used: s.requests_used, notes: s.notes.filter(x => /same PDF as/.test(x)).length};
 """)
     assert r == {"n": 3, "used": 3, "notes": 1}
+
+
+# ---------------------------------------------------------------- 05-2: an answer without any fact
+EMPTY = r"""
+const emptyFor = (pred, status) => (n, i, e) => { const a = e.defaultAnswer(i.prompt), p = Number(/from page (\d+)/.exec(i.prompt)[1]);
+  if (!pred(n, p)) return null; a.macro_figures = []; a.page_notes.forEach(x => { x.status = status || 'READ'; }); return e.answer(a); };
+const paper = async (gemini, pages) => { const env = H.makeEnv({totalPages: pages || 22, props: TOKEN, hhmm: '10:05', gemini: gemini});
+  env.addPdf('Mint 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+  return {env: env, ctx: ctx, s: s, r: {status: s.papers[0].status, used: s.requests_used, blocks: s.papers[0].blocks.map(b => b.status),
+          unread: s.unread_blocks.map(b => [b.first, b.last, b.reason]), notes: facts(env, 'Mint 16-12-2026.pdf').chunk.page_notes.length,
+          log: manifest(env).papers[0].page_log}}; };
+"""
+
+
+def test_05_2_an_empty_answer_is_asked_once_more(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => n === 1))).r;")
+    assert r["status"] == "READ" and r["used"] == 3 and r["notes"] == 22 and r["log"]["complete"] is True
+
+
+def test_05_2_empty_twice_is_partial_and_named(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => p === 1))).r;")
+    assert r["status"] == "PARTIAL" and r["used"] == 3 and r["blocks"] == ["EMPTY", "READ"]
+    assert r["unread"] == [[1, 12, "EMPTY_PAGES: no fact came back in two answers"]] and r["notes"] == 10
+    assert r["log"]["complete"] is False and r["log"]["pages_not_reached"] == list(range(1, 13))
+
+
+def test_05_2_pages_that_hold_nothing_are_asked_twice_then_believed(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => p === 1, 'NO_RELEVANT_CONTENT'))).r;")
+    assert r["status"] == "READ" and r["used"] == 3 and r["log"]["pages_no_content"] == 12
+
+
+def test_05_2_a_restart_by_hand_asks_the_empty_block_again(tmp_path):
+    r = scenario(tmp_path, EMPTY + r"""
+let fixed = false; const x = await paper((n, i, e) => fixed ? null : emptyFor((n2, p) => p === 1)(n, i, e));
+fixed = true; x.env.clock.hhmm = '11:00'; await x.ctx.restartToday(); const s = await run(x.env, x.ctx, '12:35');
+return {before: x.r.status, after: s.papers[0].status, sent: %s};
+""" % GITHUB.replace("env.", "x.env."))
+    assert r == {"before": "PARTIAL", "after": "READ", "sent": 2}
+
+
+# ---------------------------------------------------------------- 05-14: the page count
+@pytest.mark.parametrize("said,real,pages,status,counts", [
+    ([12], 30, 24, "PARTIAL", True),                # always says 12; pages 13-24 exist: said, and never READ
+    ([12, 30, 30, 30], 30, 30, "PARTIAL", True), ([12], 12, 12, "READ", False), ([30], 30, 30, "READ", False),
+    ([22, 30, 30], 30, 30, "PARTIAL", True), ([30, 22, 22], 30, 30, "PARTIAL", True)])
+def test_05_14_the_page_count_of_every_answer_is_compared(tmp_path, said, real, pages, status, counts):
+    r = scenario(tmp_path, r"""
+const said = %s;
+const env = H.makeEnv({totalPages: %d, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => { const a = e.defaultAnswer(i.prompt);
+  a.total_pages = said[Math.min(n, said.length) - 1]; return e.answer(a); }});
+env.addPdf('BS 16-12-2026.pdf', 5e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+const m = manifest(env).papers[0];
+return {status: m.status, code: m.reason_code, error: m.error, notes: facts(env, 'BS 16-12-2026.pdf').chunk.page_notes.length, unread: s.unread_blocks};
+""" % (said, real))
+    assert r["status"] == status and r["notes"] == pages, r
+    assert (r["code"] == "PAGES_UNPROVEN" and "different page counts" in r["error"]) is counts and r["unread"] == []
+
+
+def test_05_14_an_unanswered_question_for_later_pages_leaves_the_paper_partial(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 12, props: Object.assign({DAILY_REQUEST_BUDGET: '1'}, TOKEN), hhmm: '10:15'});
+env.addPdf('BS 16-12-2026.pdf', 5e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+return {status: s.papers[0].status, unread: s.unread_blocks};
+""")
+    assert r["status"] == "PARTIAL" and r["unread"][0]["first"] == 13 and "later pages" in r["unread"][0]["reason"]

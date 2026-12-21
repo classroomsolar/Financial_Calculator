@@ -84,6 +84,8 @@ function makeEnv(opts) {
     const ans = { total_pages: env.totalPages, edition_date: env.clock.date, page_notes: [], market_views: [], views: [], stock_calls: [],
                   company_news: [], red_flags: [], macro_figures: [] };
     for (let p = first; p <= last; p++) ans.page_notes.push({ page: p, status: 'READ' });
+    // a block that was read carries at least one fact (05-2)
+    if (first <= last) ans.macro_figures.push({ page: first, name: 'SYNTHETIC', value_text: '1', unit_text: null, period_text: null, summary: null });
     return ans;
   }
   env.defaultAnswer = defaultAnswer;
