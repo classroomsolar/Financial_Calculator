@@ -326,3 +326,20 @@ def test_a_ticker_that_contradicts_the_name_is_unresolved(text, ticker):
 def test_a_ticker_that_agrees_with_the_name_is_used(text, ticker):
     rr = Resolver(TICKER_MASTER, aliases(), equity_rows=TICKER_EQUITY)
     assert rr.resolve(text, ticker)["nse_symbol"] == ticker.removeprefix("NSE:")
+
+
+# ---------------------------------------------------------------- 05-8: a wholly owned unit is its listed parent
+COAL_MASTER = MASTER + [{"symbol": "COALINDIA", "company_name": "Coal India Ltd."}]
+
+
+@pytest.mark.parametrize("text", ["Eastern Coalfields", "Eastern Coalfields Limited", "Eastern Coalfields Ltd (ECL)",
+                                  "Central Coalfields Ltd", "Western Coalfields", "South Eastern Coalfields Ltd (SECL)",
+                                  "Northern Coalfields Limited", "Coal India (Eastern Coalfields Ltd)"])
+def test_coal_india_units_resolve_to_the_listed_parent(text):
+    assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] == "COALINDIA"
+
+
+@pytest.mark.parametrize("text", ["Mahanadi Coalfields", "Bharat Coking Coal", "Central Mine Planning & Design Institute",
+                                  "Singareni Collieries", "ECL", "CCL", "NCL"])
+def test_a_unit_that_is_listed_itself_or_an_abbreviation_is_not_the_parent(text):
+    assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] is None
