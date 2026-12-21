@@ -624,7 +624,7 @@ t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
   "The same rules as the model portfolio, applied privately to your own holdings.")
 t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "The stock fell out of the top 40 at the weekly check.",
-  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close, Saturday list) -> SELL at Monday's open. A null rank with AVOID (a gate failed) counts as worse. The rule is weekly: on any other day a weak rank on your holding is only a WATCH (see Rank exit pending).",
+  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The rule is weekly: on any other day a weak rank on your holding is only a WATCH (see Rank exit pending).",
   "Illustration: rank 52 at the weekly check.",
   "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
@@ -1685,8 +1685,8 @@ t("mf_kind", "Fund kind (mf_kind)", "portfolio", "learn-tax",
   "Stops a debt fund from being taxed on screen as if it were an equity fund.")
 t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-sells",
   "Today's rank is worse than the hold rank, but the rank exit is decided only at the weekly check.",
-  "D22a is a weekly rule: rank worse than {rule:hold_rank} on the Saturday list (the week's last close) -> sell at Monday's open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
-  "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on the Saturday list for Monday's open.",
+  "D22a is a weekly rule: rank worse than {rule:hold_rank} at the week's last close (you see it on the next morning list, normally Monday) -> sell at the next open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
+  "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on Monday's morning list.",
   "A rank can dip for a day; the rule Jay decided acts only on the weekly list.")
 t("company_news", "Company news", "experts", "learn-experts",
   "News items about one company from today's papers, in the reader's own words.",
@@ -1729,7 +1729,7 @@ t("todays_list_not_published", "Today's list not published yet", "today", TL,
   "A missing list must look missing, not empty and not made up.")
 t("todays_buy", "BUY candidate", "today", TL,
   "A rank-model stock that passed every hard rule on a weekly-check list. A candidate to consider, not an instruction.",
-  "A row is a BUY candidate when its quant label is BUY with a rank inside the buy band, the list belongs to a weekly check (D40: the Friday evening, Saturday and Monday morning lists of the week's last close), and no hard rule blocks it: market regime RISK_ON, kill switch off, no no-new-buys reason (stale data, incomplete price store, incomplete red-flag check ...), liquidity screen passed, latest bar not in a surveillance series (BE / BZ), no red flag of either level, no price-gap or data gate, no demerger under review, no algo exit signal of a strategy that passed its screen. Rows are ordered by quant rank. Algo BUY signals are research only and never make a BUY candidate (Algo Lab).",
+  "A row is a BUY candidate when its quant label is BUY with a rank inside the buy band, the list belongs to a weekly check (D40, D62: you see it once a week, on the first morning list after the week's last close, normally Monday), and no hard rule blocks it: market regime RISK_ON, kill switch off, no no-new-buys reason (stale data, incomplete price store, incomplete red-flag check ...), liquidity screen passed, latest bar not in a surveillance series (BE / BZ), no red flag of either level, no price-gap or data gate, no demerger under review, no algo exit signal of a strategy that passed its screen. Rows are ordered by quant rank. Algo BUY signals are research only and never make a BUY candidate (Algo Lab).",
   "Illustration: rank 4, quant BUY, Friday's close, news NEUTRAL, 7 of 8 checks passed -> a BUY candidate.",
   "It tells you which stocks passed every rule; you still decide and place the order yourself.")
 t("todays_watch", "WATCH - blocked candidate", "today", TL,
@@ -2050,7 +2050,7 @@ t("check_nse_filings", "Check: NSE filings", "today", TL,
   "A red-flag check that did not run must not look clear.")
 code("code_next_weekly_check", "NEXT_WEEKLY_CHECK",
      "A Monday candidate: the rank model would buy it, but this list is not a weekly check.",
-     "D40 (Jay's decision 10 Dec 2026): rank-model BUY rows appear only on the lists of a weekly check - the lists whose signal close is the week's last session (the Friday evening list, the Saturday list and the Monday morning list for the Monday open). On any other day the candidate is WATCH with this code. If it still passes every rule at the next weekly check, it is listed as a BUY candidate then. The model's paper ledger buys only at the weekly check too (S5).",
+     "D40 (Jay's decision 10 Dec 2026): rank-model BUY rows appear only on the lists of a weekly check - the lists whose signal close is the week's last session; of these the site publishes one, the first morning list after the week's last close (normally Monday), because it keeps its list over the weekend (D62). If that list is missing or built on an older close, there is no BUY list that week. On any other day the candidate is WATCH with this code. If it still passes every rule at the next weekly check, it is listed as a BUY candidate then. The model's paper ledger buys only at the weekly check too (S5).",
      "Illustration: Wednesday's list, rank 5, every other check passed -> WATCH, NEXT_WEEKLY_CHECK.",
      "The list follows the same weekly rule the model was tested on.", learn=TL, cat="today")
 code("code_surveillance_series", "SURVEILLANCE_SERIES",

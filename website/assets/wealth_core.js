@@ -945,7 +945,7 @@
   //        redFlags: latest.json 2.1 red_flags[] rows,
   //        weeklyCheck: latest.json pipeline_status.sources.engine_mode.weekly_check (true only when the file's
   //                     close is the week's last session) }
-  // Rank exit (D22a, audit WEB-07): the rule is WEEKLY (Saturday list, Monday open). The daily rank is only a
+  // Rank exit (D22a, audit WEB-07): the rule is WEEKLY (the week's last close, sold at the next open). The daily rank is only a
   // warning: outside the weekly check a rank worse than hold_rank is WATCH "exit applies if still worse at the
   // weekly check"; SELL (or the D22f LTCG delay) only when weeklyCheck is true.
   // Red flags (D20 as amended 8 Dec 2026, contract C3): only a 2.1 red_flags[] row for this symbol
@@ -997,7 +997,7 @@
       var worse = (rank !== null && rank > hold) || (rank === null && row.decision === 'AVOID');
       if (worse && ctx.weeklyCheck !== true) {
         alerts.push({ code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank + ' today') +
-          ' is worse than ' + hold + '. The rank exit is a weekly rule: it applies only if the rank is still worse than ' + hold + ' at the weekly check (the week\'s last close; Saturday list, Monday open). Watch it; no sale from the daily rank.' });
+          ' is worse than ' + hold + '. The rank exit is a weekly rule: it applies only if the rank is still worse than ' + hold + ' at the weekly check (the week\'s last close; you see it on the next morning list, normally Monday). Watch it; no sale from the daily rank.' });
       } else if (worse) {
         var band = r.ltcg_delay_rank_band || [], days = num(r.ltcg_delay_days);
         var tt = taxTerm(holding.buy_date, ctx.today, ctx.tax && ctx.tax.longTermMonths);

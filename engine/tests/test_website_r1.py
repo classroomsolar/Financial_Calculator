@@ -42,3 +42,38 @@ def test_09_17_outdated_help_texts_are_gone():
     assert "ot modelled" not in GLOSSARY["surcharge"]["definition"] + GLOSSARY["surcharge"]["formula"] and "Surcharge is not modelled" not in APP   # (f)
     assert "tax.surchargePct" in GLOSSARY["surcharge"]["definition"]
     assert "SHORT_TERM_MONTHS_MISSING:" in APP                                             # (g)
+
+
+# ---------------- 10-6: when BUY rows really appear (D62 keeps the week's last list on the site all weekend) ----------------
+def test_10_6_only_the_next_sessions_morning_list_of_a_week_end_close_is_published():
+    import datetime as dt
+    from decision import calendar as cal
+    from ops import schedule_guard as g
+    ist, hol = dt.timezone(dt.timedelta(hours=5, minutes=30)), cal.load_holidays()
+    out = {(m, t): g.publish_check(m, dt.datetime.fromisoformat(t).replace(tzinfo=ist), hol, live_status="FINAL", live_close="2026-12-01")["publish"]
+           for m, t in (("evening", "2026-12-18T19:30"), ("weekly", "2026-12-19T09:15"), ("morning", "2026-12-21T10:36"))}
+    assert list(out.values()) == [False, False, True]
+
+
+def test_10_6_texts_name_only_the_list_that_is_published():
+    from decision import todays_list as tl
+    texts = {"rule": tl.WEEKLY_CHECK_RULE, "learn": INDEX_HTML, "app": APP, "core": CORE.split("function sellAlerts(")[1],
+             **{k: json.dumps(GLOSSARY[k]) for k in ("todays_buy", "code_next_weekly_check", "rank_exit", "rank_exit_pending")}}
+    for k, t in texts.items():
+        for bad in ("Friday evening", "Saturday list", "Saturday weekly list", "Saturday and Monday"):
+            assert bad not in t, (k, bad)
+    for k in ("rule", "learn", "todays_buy", "code_next_weekly_check"):
+        assert "first morning list after the week's last close" in texts[k], k
+
+
+def test_10_6_a_missed_weekly_check_is_said():
+    """21 Dec 2026: Monday's list was built on Thursday's close (Friday's was missing) - no BUY list for that week."""
+    from decision import todays_list as tl
+    missed = tl.weekly_check_text("2026-12-17", "2026-12-21")
+    assert missed.startswith("Not a weekly-check list") and "The weekly check of 2026-12-18 was missed" in missed and "no BUY list" in missed
+    for asof, session in (("2026-12-21", "2026-12-22"), ("2026-12-22", "2026-12-23"), ("2026-12-21", None)):    # normal midweek lists
+        t = tl.weekly_check_text(asof, session)
+        assert "missed" not in t and "once a week" in t, (asof, session)
+    assert "2026-12-24 was missed" in tl.weekly_check_text("2026-12-23", "2026-12-28")             # Fri 25 Dec is a holiday
+    # a blocked day shows it too (a stale Monday is always blocked)
+    assert "t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text)" in APP

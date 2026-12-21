@@ -494,7 +494,7 @@
             <h2><span data-term="todays_list">Today's list: the rank model, checked</span></h2>
             <ol>
               <li><b>BUY candidates come from the rank model only</b>: the stock is a BUY inside the buy band with every gate passed. Algo signals are research only and live on the <a href="#/algo">Algo Lab</a> page; a BUY signal there never puts a stock on this list. News never adds or removes a row.</li>
-              <li><b>Only at the weekly check.</b> The model buys at the week's last close (the Friday evening list, the Saturday list and the Monday morning list for the Monday open). On any other day a rank-model candidate is a <b>Monday candidate</b>: WATCH with the code NEXT_WEEKLY_CHECK.</li>
+              <li><b>Only at the weekly check.</b> The model buys at the week's last close and you see its BUY rows once a week, on the first morning list after the week's last close (normally Monday). The site keeps its list over the weekend. If that Monday list is missing or built on an older close, there is no BUY list that week. On any other day a rank-model candidate is a <b>Monday candidate</b>: WATCH with the code NEXT_WEEKLY_CHECK.</li>
               <li><b>Hard rules, fail closed.</b> A stock with a red flag (suspected or confirmed), a liquidity, price-gap or data gate, a latest bar in a surveillance series (BE or BZ), a demerger under review or an algo exit signal of a strategy that passed its screen is never a BUY. Neither is anything on a day with stale data, an incomplete price store, a market regime that is not RISK_ON, or the kill switch on. Such rows are listed under WATCH with the codes that blocked them.</li>
               <li><b>Checks passed.</b> Each row shows one pill per fact: rank, regime, red flags, data, liquidity and series, the live-price guard (checked by the morning run for BUY rows; otherwise "not checked": check the live price yourself), newspapers read today, NSE filings checked. A pill only informs, warns or blocks; nothing upgrades a row. "Newspapers: not read today" is its own pill, not a penalty on the others. Expert calls are shown as information.</li>
               <li><b>What the labels do not claim.</b> The card shows the rank model's backtest verdict. Read it before you rely on a row.</li>
@@ -517,7 +517,7 @@
           <article class="card learn" id="learn-sells">
             <h2><span data-term="action_sell">3. When the model sells</span></h2>
             <ol>
-              <li>Rank exit: worse than 40 at the weekly check (the week's last close, Saturday list), sold at Monday's open. On other days a weak rank on your holding is only a WATCH.</li>
+              <li>Rank exit: worse than 40 at the weekly check (the week's last close; you see it on the next morning list, normally Monday), sold at the next open. On other days a weak rank on your holding is only a WATCH.</li>
               <li>Stop-loss: close 18% below entry, or 20% below the highest close since entry, sold at the next open.</li>
               <li>Confirmed red flag: sold at the next open, whatever the rank.</li>
               <li>Trim: a holding above 10% of the portfolio is cut back to 10%. A trim worth less than one share is only a WATCH note.</li>

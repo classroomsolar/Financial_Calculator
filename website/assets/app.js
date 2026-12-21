@@ -941,7 +941,7 @@
     };
     var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
     var wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return !onlyNextWeekly(r); });
-    el('tlBuy').innerHTML = caseFaultHtml(t) + (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
+    el('tlBuy').innerHTML = caseFaultHtml(t) + (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + (t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text) : '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
       : t.weekly_check === false ? '<p class="hint" role="status" id="tlNotWeekly"><b' + tm('code_next_weekly_check') + '>Not a weekly-check list.</b> ' + esc(t.weekly_check_text || '') + '</p>'
       : !buy.length ? '<p class="empty" id="tlNoBuy">No stock passed every rule today. Candidates that were blocked are under WATCH.</p>' : '') +
       (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, 'Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
