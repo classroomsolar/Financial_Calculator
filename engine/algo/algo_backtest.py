@@ -603,7 +603,7 @@ def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, 
     univ_cache = {}
 
     def fwd(x, i):
-        if i + horizon >= len(x.dates):
+        if i + horizon >= len(x.dates) or x.dates[i + horizon] > end:      # 04-10: not known yet on `end`
             return None
         p0 = fill_price(x, i + 1, variant)
         return None if not p0 else x.c[i + horizon] / p0 - 1
@@ -727,7 +727,7 @@ def placebo_event_rows(eng: SignalEngine, days: list[str], rows: list, *, horizo
         rng.shuffle(cands)
         for sym in cands:
             x, i = d.series[sym], elig[sym]
-            if i + horizon >= len(x.dates):
+            if i + horizon >= len(x.dates) or x.dates[i + horizon] > days[-1]:       # 04-10
                 continue
             p0 = fill_price(x, i + 1, variant)
             if not p0:

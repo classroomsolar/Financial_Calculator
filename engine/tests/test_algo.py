@@ -1161,3 +1161,23 @@ def test_fy_tax_overdraft_pays_interest_and_is_published(fx, monkeypatch):
     assert r["min_cash_inr"] < -900_000 and r["overdraft_interest_inr"] < 0
     lost = r["curve"][3][1] - r["curve"][4][1]                       # one step of the overdraft at 10% a year
     assert lost == pytest.approx(-r["curve"][3][1] * 0.10 * gap / 365, abs=0.02)
+
+
+# ============================================================================ 04-10: --end hides later bars
+def test_end_date_hides_later_bars_from_the_exit_study(fx, tmp_path):
+    """04-10: a replay as of a past date counted exit events whose 20-session outcome lies after that date."""
+    cal = fx["cal"]
+    end = cal[-15]
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], run_date="2026-01-01", warmup=300, end=end, placebos=3,
+              cfg={**CFG, "strategies": [s for s in CFG["strategies"] if s["side"] != "BUY"]})
+    cut = tmp_path / "cut"
+    import shutil
+    shutil.copytree(fx["store"], cut)                                      # the store as it was on `end`
+    for p in list(cut.rglob("*.csv.gz")):
+        bars = [b for b in store.read_bars(p) if b["date"] <= end]
+        store.write_gz(p, store.to_csv_bytes(bars, list(bars[0])))
+    late, asof = ab.run(fx["store"], **kw)["strategies"], ab.run(cut, **kw)["strategies"]
+    assert any(r["next_open"]["events"] for r in asof.values())
+    for sid in asof:
+        assert late[sid]["next_open"] == asof[sid]["next_open"], sid
+        assert late[sid]["evidence"]["placebo_values"] == asof[sid]["evidence"]["placebo_values"], sid
