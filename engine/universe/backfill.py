@@ -1025,12 +1025,24 @@ def _spot_ask(man: dict, f: Fetcher, sym: str, b: dict | None, window_from: str 
     return row
 
 
+def _pc_dates(entry: dict) -> set:
+    return set((entry.get("pc_backfill") or {}).get("dates") or [])
+
+
+def pc_filled_in_window(man: dict, seed: str) -> int:
+    """07-3: how many stored bars the spot check leaves out because they came from the PC bhavcopy files."""
+    lo = _spot_window_from(man, seed) or ""
+    return sum(1 for e in man["symbols"].values() if e.get("status") == "ok" for d in _pc_dates(e) if d >= lo)
+
+
 def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict]:
     """Pick n random (symbol, date) pairs from the RAW store and compare the close with a DIFFERENT
     NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session).
     G271: only bars inside NSE's lookup window are drawn (_spot_window_from); all n primary pairs are drawn first
-    (so the draw is the same as before G271 whenever every bar is inside the window), then asked; each
-    UNVERIFIABLE answer gets one replacement pair from the same rng (a symbol not drawn yet, else any pair not
+    (so the draw is the same as before G271 whenever every bar is inside the window), then asked.
+    07-3: a bar filled from Jay's PC bhavcopy files (manifest pc_backfill.dates) is never drawn - NSE's MCP holds another
+    series on exactly those sessions, so its lookup answers a bond price; the bar was checked against NSE's own file.
+    Each UNVERIFIABLE answer gets one replacement pair from the same rng (a symbol not drawn yet, else any pair not
     drawn yet), at most SPOT_CHECK_MAX_REPLACEMENTS. A replacement row carries `replaces`."""
     rng = random.Random(int(hashlib.sha256(seed.encode()).hexdigest(), 16))
     syms = sorted(s for s, e in man["symbols"].items() if e.get("status") == "ok")
@@ -1039,8 +1051,8 @@ def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict
 
     def window_bars(sym: str) -> list[dict]:
         if sym not in cache:
-            bars = store.read_bars(store.raw_path(st, sym))
-            cache[sym] = [b for b in bars if window_from is None or b["date"] >= window_from]
+            bars, filled = store.read_bars(store.raw_path(st, sym)), _pc_dates(man["symbols"][sym])
+            cache[sym] = [b for b in bars if (window_from is None or b["date"] >= window_from) and b["date"] not in filled]
         return cache[sym]
 
     primary = []
@@ -1403,7 +1415,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20, 
     report["indices"] = man.get("indices", {})
     report["membership_check"] = _membership_check(man, cal)
     if checks is not None:
-        report["spot_checks"] = {**spot_check_summary(checks, n_checks), "seed": seed}
+        report["spot_checks"] = {**spot_check_summary(checks, n_checks), "seed": seed,
+                                 "pc_backfill_bars_left_out": pc_filled_in_window(man, seed)}
         try:
             snap = f.call("get_index_snapshot", {"date": "today", "filter": ""})
             names = sorted(i.get("indexName", "") for i in snap.get("indices", []))
@@ -1480,6 +1493,7 @@ def main(argv=None) -> int:
                           "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
                           "spot_checks_seed": sc.get("seed"),
                           "spot_checks_window_from": sc.get("window_from"),
+                          "spot_checks_pc_backfill_left_out": sc.get("pc_backfill_bars_left_out"),
                           "spot_checks_unverifiable": sc.get("unverifiable", []),
                           "tri": rep.get("tri_check", {}).get("tri_names_found"),
                           "coverage_red": [r["symbol"] for r in rep["coverage_check"]["red"]],

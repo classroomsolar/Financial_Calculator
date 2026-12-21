@@ -164,6 +164,31 @@ def test_in_window_draw_is_unchanged(tmp_path):
         assert [(r["symbol"], r["date"]) for r in rows] == _old_draw(tmp_path, man, n, TARGET)
 
 
+# 07-3 ---------------------------------------------------------------------------------------------------------
+def test_dates_filled_from_the_pc_files_are_never_drawn(tmp_path):
+    """07-3 (audit 22 Dec 2026): NSE's MCP holds a BOND row on the sessions pc_backfill.py fills, so its lookup answers
+    the bond price there (NTPC 2023-03-15 -> 1240.0). Those bars were checked against NSE's own bhavcopy file."""
+    man = _store(tmp_path, old_heavy=False)
+    days = [b["date"] for b in store.read_bars(store.raw_path(tmp_path, "S00"))]
+    filled = days[:8]
+    for e in man["symbols"].values():
+        e["pc_backfill"] = {"dates": filled + ["2021-06-01"]}
+
+    class Bond(FakeNse):
+        def call(self, tool, a):
+            v = super().call(tool, a)
+            return 1240.0 if a["date"] in filled else v
+    for seed in (TARGET, TARGET + ":2", TARGET + ":3"):
+        fake = Bond()
+        rows = backfill.spot_checks(tmp_path, man, fake, N_SYMS, seed)
+        assert len(rows) == N_SYMS and not {d for _, d in fake.asked} & set(filled) and all(r["match"] for r in rows)
+    man["symbols"]["S01"]["pc_backfill"] = {"dates": days}                 # nothing left to draw: no guess, a replacement
+    fake = Bond()
+    backfill.spot_checks(tmp_path, man, fake, N_SYMS, TARGET)
+    assert fake.asked and not {d for _, d in fake.asked} & set(filled)
+    assert backfill.pc_filled_in_window(man, TARGET) == 19 * 8 + 10
+
+
 # CLI log ----------------------------------------------------------------------------------------------------
 def test_verify_output_lists_unverifiable_pairs(tmp_path, monkeypatch, capsys):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
