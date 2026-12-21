@@ -73,6 +73,14 @@ LIMITS = {"per_symbol": 6, "theme_stocks": 12, "experts": 150, "themes": 60, "wo
 NEWS_STATES = ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")
 BUY_CALLS = ("BUY", "ACCUMULATE")
 SELL_CALLS = ("SELL", "REDUCE")
+
+
+def is_sell_call(c: dict) -> bool:
+    """A negative expert call: SELL / REDUCE, or an AVOID (it has no call code of its own, but the scorecard counts it
+    as -1; audit 02-11: the list called it neutral)."""
+    return c.get("call") in SELL_CALLS or c.get("action") == "AVOID"
+
+
 LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
               "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
@@ -458,7 +466,7 @@ def news_score(news_row: dict | None) -> dict:
     buys = sum(1 for c in calls if c.get("call") in BUY_CALLS
                and (c.get("scorecard") or {}).get("eligible_for_weight") is True)
     buys_shown = sum(1 for c in calls if c.get("call") in BUY_CALLS)
-    sells = sum(1 for c in calls if c.get("call") in SELL_CALLS)
+    sells = sum(1 for c in calls if is_sell_call(c))
     pos, neg, neu = (int(_num(bal.get(k)) or 0) for k in ("POSITIVE", "NEGATIVE", "NEUTRAL"))
     return {"score": buys - sells + pos - neg, "expert_buy_counted": buys, "expert_buy_shown": buys_shown,
             "expert_sell": sells, "positive": pos, "negative": neg, "neutral": neu,
@@ -985,10 +993,10 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
     sc = news_score(news_row)
     items = []
     for c in r.get("expert_calls") or []:
-        counted = c.get("call") in SELL_CALLS or (c.get("call") in BUY_CALLS
+        counted = is_sell_call(c) or (c.get("call") in BUY_CALLS
                                                   and (c.get("scorecard") or {}).get("eligible_for_weight") is True)
         items.append({"kind": "EXPERT_CALL", "polarity": ("POSITIVE" if c.get("call") in BUY_CALLS else
-                                                         "NEGATIVE" if c.get("call") in SELL_CALLS else "NEUTRAL"),
+                                                         "NEGATIVE" if is_sell_call(c) else "NEUTRAL"),
                       "counted": bool(counted), "rule": "D18",
                       "text": f"{c.get('call') or c.get('action') or 'call'} call"
                               + (f" by {c['expert']}" if c.get("expert") else "")
@@ -1623,7 +1631,7 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
     if not r:
         return []
     neg = int(_num((r.get("news_balance") or {}).get("NEGATIVE")) or 0)
-    sells = sum(1 for c in r.get("expert_calls") or [] if c.get("call") in SELL_CALLS)
+    sells = sum(1 for c in r.get("expert_calls") or [] if is_sell_call(c))
     if not neg and not sells:
         return []
     bits = ([f"{neg} negative company news item(s)"] if neg else []) + \
