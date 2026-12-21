@@ -67,18 +67,25 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p /tmp/h
-          if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
+          # 08-13: every read is tried 3 times; a copy that still fails leaves NO file, and the report then says NOT_CHECKED
+          # (a note) instead of a false red. A file that is there but lacks the tag or the line is a real problem.
+          try3() { for i in 1 2 3; do "$@" && return 0; sleep 5; done; return 1; }
+          copy() { rm -rf "$2"; git clone -q --depth 1 --branch "$1" "$URL" "$2"; }
+          store() { rm -rf /tmp/md; git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; }
+          manifest() { git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json; }
+          tags() { git ls-remote --tags "$URL" 'ledger-*' > /tmp/h/tags.txt; }
+          if try3 store; then
             git -C /tmp/md log -1 --format=%s > /tmp/h/md_subject.txt
-            git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json || rm -f /tmp/h/md_manifest.json
+            try3 manifest || rm -f /tmp/h/md_manifest.json
             # G096 / G088: the dates of the NIFTY 50 index bars in the store (the one index file; fetches one blob).
             # Unreadable = no file: the health report then treats the dates as not known (never as "no bars").
             git -C /tmp/md show 'HEAD:index/Nifty%2050.csv.gz' 2>/dev/null | gunzip -c 2>/dev/null \
               | cut -d, -f1 | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' > /tmp/h/md_index_dates.txt || rm -f /tmp/h/md_index_dates.txt
             [ -s /tmp/h/md_index_dates.txt ] || rm -f /tmp/h/md_index_dates.txt
           fi
-          git clone -q --depth 1 --branch news-facts "$URL" /tmp/nf && cp /tmp/nf/runs.log /tmp/h/runs.log || true
-          git clone -q --depth 1 --branch filings-facts "$URL" /tmp/ff && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
-          git ls-remote --tags "$URL" 'ledger-*' > /tmp/h/tags.txt || true
+          try3 copy news-facts /tmp/nf && cp /tmp/nf/runs.log /tmp/h/runs.log || true
+          try3 copy filings-facts /tmp/ff && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
+          try3 tags || rm -f /tmp/h/tags.txt
           ls -l /tmp/h
       - name: Health report, appended to daily-log health/<IST date>.json (retried like push_log.sh)
         id: report

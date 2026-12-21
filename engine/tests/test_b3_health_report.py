@@ -538,3 +538,83 @@ def test_a_failed_price_job_is_operational_the_same_evening(change, red):
     # a run that failed after the session was already published is no problem of the data
     done = build(at(11, 11, 30), trigger="workflow_run market-data failure run 2")
     assert done["checks"]["market_data"]["state"] == "OK"
+
+
+# ============================================================================ audit finding 08-13: a copy GitHub did not give
+def test_an_unread_copy_is_not_checked_never_a_problem():
+    day = dt.datetime(2026, 12, 18, 11, 30, tzinfo=IST)
+    good = dict(expected=dt.date(2026, 12, 17), manifest=dict(MAN, target_session="2026-12-17"), filings_route=ROUTE,
+                logs=[log("2026-12-18", "success", "evening", "2026-12-17"), log("2026-12-18", "success", "morning", "2026-12-17")],
+                latest=latest(published="2026-12-18T10:38:00+05:30"), tags={"ledger-2026-12-17"},
+                runs=[dict(GOOD_RUNS[0], date="2026-12-18")], filings=[{"date": "2026-12-18", "status": "OK", "failed": []}])
+    assert classes(build(day, **good)) == []
+    for what, check, lost in (("tags", "ledger_tag", dict(tags=set())), ("news-facts", "reader", dict(runs=[])),
+                              ("filings-facts", "nse_filings", dict(filings=None)),
+                              ("market-data", "market_data", dict(manifest=None, md_subject=None))):
+        rec = build(day, **{**good, **lost}, unread={what})
+        assert rec["ok"] and rec["checks"][check]["state"] == "NOT_CHECKED", what
+        assert any(what in n and "not checked" in n for n in rec["notes"]), what
+        # the copy was read and the thing is really missing: still red
+        assert ("OPERATIONAL", check) in classes(build(day, **{**good, **lost})), what
+
+
+def test_a_failed_price_job_is_red_even_when_the_store_could_not_be_read():
+    rec = build(at(11, 22, 2), **{**PENDING_STORE, "manifest": None, "md_subject": None}, unread={"market-data"},
+                trigger="workflow_run market-data failure run 7")
+    assert ("OPERATIONAL", "market_data") in classes(rec)
+
+
+def test_cli_a_missing_copy_is_not_checked_and_an_empty_one_is_a_problem(tmp_path, capsys):
+    from ops import health_report as hr
+    (tmp_path / "dl" / "logs").mkdir(parents=True)
+    x = GOOD_LOGS[0]
+    (tmp_path / "dl" / "logs" / x["file"]).write_text(f"daily-run success | mode evening | event e\ndata_asof {x['data_asof']} (x)\n")
+    args = ["--daily-log", str(tmp_path / "dl"), "--tags", str(tmp_path / "tags.txt"), "--now", "2026-12-11T11:30:00+05:30",
+            "--append-to", str(tmp_path / "out")]
+    hr.main(args)
+    out = capsys.readouterr().out
+    assert "ledger_tag: state=NOT_CHECKED" in out and "OPERATIONAL ledger_tag" not in out
+    (tmp_path / "tags.txt").write_text("")
+    hr.main(args)
+    assert "OPERATIONAL ledger_tag" in capsys.readouterr().out
+    # the 10:31 slot: an unread runs.log is no "no newspaper facts" alarm
+    assert hr.main(["--slot", "reader_1030", "--news-facts-runs", str(tmp_path / "none.log"), "--now",
+                    "2026-12-11T10:33:00+05:30", "--append-to", str(tmp_path / "o2")]) == 0
+    assert "NOT_CHECKED" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("fails,read", [(0, True), (2, True), (3, False)])
+def test_the_workflow_reads_each_copy_three_times(tmp_path, fails, read):
+    """Runs the workflow's own step with a git that fails the first `fails` calls for each branch."""
+    import os
+    import shutil
+    import subprocess
+    import textwrap
+    if shutil.which("bash") is None:
+        pytest.skip("bash not available")
+    wf = (REPO / ".github" / "workflows" / "health_check.yml").read_text(encoding="utf-8")
+    body = wf.split("- name: Read-only copies of the branches and tags")[1].split("        run: |\n")[1].split("\n      - name:")[0]
+    script = textwrap.dedent(body).replace("/tmp/", f"{tmp_path}/t/")
+    (tmp_path / "t").mkdir()
+    (tmp_path / "bin").mkdir()
+    git = tmp_path / "bin" / "git"
+    git.write_text(f"""#!/bin/bash
+key=$(printf '%s' "$*" | grep -oE 'branch [a-z-]+|ls-remote' | tr ' ' '_'); f={tmp_path}/n_$key
+if [ -n "$key" ]; then n=$(cat "$f" 2>/dev/null || echo 0); echo $((n+1)) > "$f"; [ "$n" -ge {fails} ] || exit 128; fi
+case "$*" in
+  *ls-remote*) echo "abc refs/tags/ledger-2026-12-10";;
+  *clone*) d="${{@: -1}}"; mkdir -p "$d"; echo "2026-12-11 READ" > "$d/runs.log";;
+  *manifest.json*) echo '{{}}';;
+  *"log -1"*) echo "market data VERIFIED-OK run 1";;
+  *) exit 1;;
+esac
+""")
+    (tmp_path / "bin" / "sleep").write_text("#!/bin/bash\n")
+    for f in (tmp_path / "bin").iterdir():
+        f.chmod(0o755)
+    r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "TOKEN": "x", "GITHUB_REPOSITORY": "o/r"})
+    assert r.returncode == 0, r.stderr
+    got = {p.name for p in (tmp_path / "t" / "h").iterdir()}
+    want = {"tags.txt", "runs.log", "filings_runs.log", "md_subject.txt", "md_manifest.json"}
+    assert (want <= got) if read else not (want & got), got

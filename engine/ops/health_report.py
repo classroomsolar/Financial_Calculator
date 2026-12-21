@@ -222,6 +222,10 @@ def _prob(cls: str, check: str, text: str) -> dict:
     return {"class": cls, "check": check, "text": text}
 
 
+def unread_note(what: str) -> str:
+    return f"{what} could not be read from GitHub in 3 tries: not checked this time; the next health run checks it (08-13)"
+
+
 def is_session(day: dt.date, holidays: set) -> bool:
     return day.weekday() < 5 and day not in holidays
 
@@ -231,7 +235,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
-          timer_reason: str | None = None, constants: list[dict] | None = None) -> dict:
+          timer_reason: str | None = None, constants: list[dict] | None = None, unread=()) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -246,7 +250,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected).
     timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
     timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
-    of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for."""
+    of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for. unread = the copies GitHub did not give after 3 tries
+    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -264,6 +269,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     md_failed = bool(re.search(r"\bmarket-data (failure|timed_out|startup_failure)\b", trigger or "")) or (
         "VERIFY-FAILED" in (md_subject or "") and md_target >= S)
     st = "OK" if pub else ("PENDING" if now < store_due and not md_failed else "PROBLEM")
+    if "market-data" in unread and st != "OK" and not md_failed:
+        st = "NOT_CHECKED"
+        notes.append(unread_note("market-data"))
     checks["market_data"] = {"state": st, "session": S, "verified_ok": "VERIFIED-OK" in (md_subject or ""),
                              "target_session": (manifest or {}).get("target_session") if isinstance(manifest, dict) else None,
                              "detail": why}
@@ -286,6 +294,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     # 3. the ledger tag of that session (O-11)
     tag = f"ledger-{S}"
     st = "OK" if tag in tags else ("PENDING" if (now < store_due or not ev_ok) else "PROBLEM")
+    if "tags" in unread and st == "PROBLEM":
+        st = "NOT_CHECKED"
+        notes.append(unread_note("tags"))
     checks["ledger_tag"] = {"state": st, "tag": tag}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "ledger_tag", f"tag {tag} missing after a successful evening run"))
@@ -324,6 +335,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             notes.append(f"reader {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < reader_due:
             st = "PENDING"
+        elif last is None and "news-facts" in unread:
+            st = "NOT_CHECKED"
+            notes.append(unread_note("news-facts"))
         elif unconfirmed:
             st = "UNCONFIRMED_SESSION"
             notes.append(f"reader {today}: " + (f"last status {last}" if last else "no run recorded") + "; "
@@ -395,7 +409,10 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                              "source": "filings-facts runs.log" if filings is not None else
                              "filings-facts runs.log not readable", "list_filings_state": list_fstate,
                              "route_expected": route_on, "route": route_name}
-    if fstate == "MISSING" and unconfirmed:          # AUD-B-05: maybe an unlisted holiday - a note, as for the reader
+    if fstate == "MISSING" and "filings-facts" in unread:
+        checks["nse_filings"]["state"] = "NOT_CHECKED"
+        notes.append(unread_note("filings-facts"))
+    elif fstate == "MISSING" and unconfirmed:          # AUD-B-05: maybe an unlisted holiday - a note, as for the reader
         checks["nse_filings"]["state"] = "UNCONFIRMED_SESSION"
         notes.append(f"NSE filings facts of {today} not published; " + unconfirmed_text)
     elif fstate in ("PARTIAL", "FAILED", "MISSING"):
@@ -925,7 +942,7 @@ def reader_name(kind) -> str | None:
 
 
 def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trigger: str | None = None,
-                      reader_switch: dict | None = None, list_years: set | None = None) -> dict:
+                      reader_switch: dict | None = None, list_years: set | None = None, unread=()) -> dict:
     """G008 (D64 item 7): the record of slot reader_1030 - ONLY today's line in news-facts runs.log (the edition's
     file, whichever reader wrote it). After 10:30 IST on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
     FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before 10:30 = PENDING. Claude-free mode (B4-8) and a
@@ -958,6 +975,9 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
             notes.append(f"reader slot 10:30 {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < dt.datetime.combine(today, READER_ALERT_DUE, IST):
             chk["state"] = "PENDING"
+        elif last is None and "news-facts" in unread:
+            chk["state"] = "NOT_CHECKED"
+            notes.append(unread_note("news-facts"))
         elif unconfirmed:
             chk["state"] = "UNCONFIRMED_SESSION"
             notes.append(f"reader slot 10:30 {today}: no news facts; {today} is a weekday of {today.year}, which the "
@@ -1345,9 +1365,12 @@ def main(argv=None) -> int:
     # G087: no readable VERIFIED list -> list_years None (every year treated as covered, a missing run is RED), not
     # an empty set (which read as "no year covered" and turned every missing run into a note)
     years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else None
+    unread = {what for what, path in (("news-facts", a.news_facts_runs), ("filings-facts", a.filings_runs), ("tags", a.tags),
+                                      ("market-data", a.md_manifest), ("market-data", a.md_subject))
+              if path and not Path(path).exists()}
     if a.slot == "reader_1030":
         rec = build_reader_slot(now, runs=reader_runs(read_text(a.news_facts_runs)), holidays=hol, trigger=a.trigger,
-                                reader_switch=load_reader_switch(a.reader_config), list_years=years)
+                                reader_switch=load_reader_switch(a.reader_config), list_years=years, unread=unread)
         return _finish(a, now, rec)
     idx_text = read_text(a.md_index_dates)
     index_dates = {ln.strip()[:10] for ln in idx_text.splitlines() if ln.strip()} if idx_text is not None else None
@@ -1370,7 +1393,8 @@ def main(argv=None) -> int:
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
-                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()))
+                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
+                unread=unread)
     return _finish(a, now, rec)
 
 
