@@ -702,10 +702,10 @@ t("triage_step", "Triage step", "portfolio", "learn-triage",
   "Lets you trace the decision.")
 t("harvest_value", "Harvest value", "portfolio", "learn-tax",
   "Tax you could save this year by booking the loss against gains.",
-  "loss x rate x (1 + cess): against STCG uses {tax:stcg_rate}; against LTCG above the exemption uses {tax:ltcg_rate}. Rs 0 if there are no gains to offset; a long-term loss can never offset STCG. A loss not used this year carries forward for {tax:loss_carry_forward_years} when the return is filed on time.",
+  "With your booked figures in the profile (tax.realised_this_fy): the tax on them minus the tax on them with this loss, after the set-off and the exemption, the same as the harvest preview. Without them the page shows the most it could save: loss x rate x (1 + cess): against STCG uses {tax:stcg_rate}; against LTCG above the exemption uses {tax:ltcg_rate}. Rs 0 if there are no gains to offset; a long-term loss can never offset STCG. A loss not used this year carries forward for {tax:loss_carry_forward_years} when the return is filed on time.",
   "Illustration: Rs 1,00,000 short-term loss against STCG -> loss x STCG rate x (1 + cess); the page shows the rupee result from the constants.",
   "Turns a loss into a real tax saving when gains exist.",
-  formula="harvest = loss x rate x (1 + cess)")
+  formula="harvest = tax(booked) - tax(booked + this loss); without booked figures at most loss x rate x (1 + cess)")
 t("set_off", "Set-off rules", "portfolio", "learn-tax",
   "Which losses can reduce which gains.",
   "Short-term loss -> against short-term then long-term gains. Long-term loss -> only against long-term gains.",

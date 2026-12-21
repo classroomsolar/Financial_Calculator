@@ -1627,3 +1627,17 @@ test('09-9: the tax line of a SELL / TRIM ticket names the lots the demat gives 
   assert.equal(W.orderTicket({ ...base, quantity: 50, lots: null }).tax.term, null, 'the lots cannot be ordered: not known, never the row\'s own date');
   assert.equal(W.orderTicket({ ...base, quantity: 50 }).tax.term, 'SHORT_TERM', 'one lot, no FIFO question: as before');
 });
+
+test('09-10: the triage harvest value uses what you really booked; without booked figures it says "at most"', () => {
+  const tc = rn6Tc(), tax = W.taxFromConstants(tc), row = { symbol: 'X', asof: '2026-12-21', decision: 'AVOID', triage_inputs: { rank: 200, below_200dma: true, return_12m_pct: -30, red_flags: [] } };
+  const h = { type: 'STOCK', id: 'X', quantity: 1000, avg_cost: 1000, buy_date: '2026-06-01' }, px = { value: 600, source: 's', asof: '2026-12-21' };
+  const run = (booked, hold = h) => W.triage(hold, px, row, '2026-12-22', 1e7, { gainsAvailable: 'STCG', tax, holdRank: 40, booked });
+  const r = run({ realised: { stcg: 1000, ltcg: 0, stcl: 0, ltcl: 0 }, carried: null, tc, surchargePct: 0 });
+  assert.equal(r.harvest_value, 208); assert.match(r.harvest_math, /399000 of the loss is carried forward/);
+  const old = run({ realised: null, carried: null, tc, surchargePct: null });
+  assert.equal(old.harvest_value, 83200); assert.match(old.harvest_math, /At most.*only if you booked at least that much/);
+  assert.match(run(undefined).harvest_math, /At most/);
+  // no buy date: short or long term is not known, so no number is guessed
+  const nd = run({ realised: { stcg: 1000 }, carried: null, tc, surchargePct: 0 }, { ...h, buy_date: null });
+  assert.equal(nd.harvest_value, null); assert.match(nd.harvest_math, /buy date/);
+});

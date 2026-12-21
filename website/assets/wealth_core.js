@@ -610,7 +610,9 @@
   var SUSPECTED_FLAG_NOTE = 'SUSPECTED red flag: check before deciding; no new buys (D20)';
   // opts: { holdRank, gainsAvailable: 'STCG' | 'LTCG_ABOVE_EXEMPTION' | null,
   //         tax: { stcgRatePct, ltcgRatePct, cessPct, longTermMonths, source, asof },
-  //         redFlags: latest.json 2.1 red_flags[] rows }
+  //         redFlags: latest.json 2.1 red_flags[] rows,
+  //         booked: { realised, carried, tc, surchargePct } = your booked figures (profile tax.realised_this_fy ...): with
+  //         them the harvest value = tax(booked) - tax(booked + this loss), as the harvest preview (09-10) }
   // Step 1 (amended D20, lead decision 8 Dec 2026): only a CONFIRMED red_flags[] row for the symbol
   // ends triage with EXIT. A SUSPECTED row or a 2.0 triage_inputs.red_flags entry (no level) never
   // forces a sale: triage continues with steps 2-3 and the result carries flag_note.
@@ -684,7 +686,20 @@
       var ratePct = opts.gainsAvailable === 'STCG' ? num(t.stcgRatePct) : opts.gainsAvailable === 'LTCG_ABOVE_EXEMPTION' ? num(t.ltcgRatePct) : null;
       // WEB-19: the carry-forward period is data (tax_constants loss_carry_forward_years), never typed here.
       var cf = num(t.lossCarryForwardYears), cfTxt = cf !== null ? cf + ' years' : 'the years the law allows (not in the data)';
-      if (opts.gainsAvailable === 'STCG' && res.loss_kind === 'LONG_TERM') {
+      var bk = opts.booked && opts.booked.realised ? opts.booked : null;
+      if (bk && !res.loss_kind) {
+        res.harvest_value = null;
+        res.harvest_math = 'Not worked out: without a buy date it is not known whether the loss is short-term or long-term.';
+      } else if (bk) {
+        var b0 = gainsSetOff(bk.realised, bk.carried, bk.tc, { surchargePct: bk.surchargePct });
+        var b1 = gainsSetOff(addPos(bk.realised, res.loss_kind === 'LONG_TERM' ? { ltcl: loss } : { stcl: loss }), bk.carried, bk.tc, { surchargePct: bk.surchargePct });
+        if (!b0.ok || !b1.ok) { res.harvest_value = null; res.reasons.push('TAX_INPUTS_MISSING_FOR_HARVEST_VALUE'); }
+        else {
+          var kept = round2(b1.carry_forward.stcl + b1.carry_forward.ltcl - b0.carry_forward.stcl - b0.carry_forward.ltcl);
+          res.harvest_value = round2(b0.tax_raw - b1.tax_raw);
+          res.harvest_math = 'Tax on what you booked this FY Rs ' + b0.tax + ' -> Rs ' + b1.tax + ' with this loss of Rs ' + round2(loss) + (kept > 0.005 ? '; Rs ' + kept + ' of the loss is carried forward ' + cfTxt + ' (ITR on time)' : '') + '.';
+        }
+      } else if (opts.gainsAvailable === 'STCG' && res.loss_kind === 'LONG_TERM') {
         res.harvest_value = 0;
         res.harvest_math = 'A long-term loss cannot be set off against short-term gains: saves Rs 0 against STCG; it can offset LTCG or carry forward ' + cfTxt + ' (ITR on time).';
       } else if (!opts.gainsAvailable) {
@@ -694,7 +709,7 @@
         res.harvest_value = null; res.reasons.push('TAX_INPUTS_MISSING_FOR_HARVEST_VALUE');
       } else {
         res.harvest_value = round2(loss * ratePct / 100 * (1 + cess / 100));
-        res.harvest_math = 'Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value;
+        res.harvest_math = 'At most Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value + ', only if you booked at least that much gain this FY (enter tax.realised_this_fy in your profile for the exact figure).';
       }
       res.tax_note = (res.loss_kind === 'LONG_TERM'
         ? 'Long-term capital loss: set off only against long-term gains.'

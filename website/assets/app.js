@@ -1099,7 +1099,7 @@
     var today = todayIst(), T = taxCtx(), rules = sec('sell_rules'), rf = sec('red_flags').v || [];
     var gains = S.profile && S.profile.allocation ? S.profile.allocation.gains_available_this_fy || null : null;
     var exempt = S.profile && S.profile.tax ? S.profile.tax.ltcgExemptionRemaining : null;
-    var weekly = weeklyCheck();
+    var weekly = weeklyCheck(), booked = Object.assign(rn6Profile(), { tc: T.tc });      // 09-10: the harvest value from what you booked
     // 09-3: every row knows the date of its file (null = not set, or a date after today), so a split after it is seen
     var fileDay = W.isDate(S.holdingsAsOf) && S.holdingsAsOf <= today ? S.holdingsAsOf : null;
     var items = S.holdings.map(function (h0) {
@@ -1158,7 +1158,7 @@
             'Weight and TRIM are per stock: ' + it.groupRows.length + ' lots together' + (it.groupWeight === null ? '' : ' = ' + (Math.round(it.groupWeight * 100) / 100) + '%') + (it.groupUnpriced ? ' (a lot has no price: TRIM not checked)' : '') + '.') :
           'Weight and TRIM are per stock: this lot is counted with the first ' + h.id + ' row.' });
       } else it.alerts = [];
-      it.tri = W.triage(h, it.price, it.row, today, tot.weight_base, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf });
+      it.tri = W.triage(h, it.price, it.row, today, tot.weight_base, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf, booked: booked });
       it.goal0 = W.afterCostCheck(h, it.close, today, T.tc, { row: it.row });            // before any exemption
     });
     // WEB-13: the one yearly LTCG exemption is shared out ONCE, in file order, never the full amount to every holding.
@@ -1263,7 +1263,7 @@
         return '<tr>' + td('<a class="sym" href="#/stock/' + encodeURIComponent(it.h.id) + '">' + esc(it.h.id) + '</a>', 'triage') + td(pc(t.pnl_pct), 'pnl_pct', 'num ' + sgn(t.pnl_pct)) + td(esc(t.loss_kind || 'n/a'), 'tax_term') +
           td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision) + '</span>', 'triage') +
           td(esc(t.step || '-'), 'triage_step', 'num') +
-          td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? 'tax constants not available' : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
+          td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? esc(t.harvest_math || 'tax constants not available') : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
           td((t.flag_note ? '<b' + tm('red_flag_suspected') + '>' + esc(t.flag_note) + '</b><br>' : '') + esc((t.reasons || []).join(', ')) + (t.tax_note ? '<br><small>' + esc(t.tax_note) + '</small>' : ''), 'triage', 'wrap') + '</tr>';
       }), 'wide');
     el('goalKpis').innerHTML = goalHurdleKpis();
