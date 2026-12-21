@@ -107,8 +107,10 @@ var BUSY_STOP_WORDS = { HARD_STOP: 'the 12:30 IST stop', BUDGET_USED: 'the daily
 // on NSE weekdays only. A daily trigger (about 08:30 IST) sets a one-off trigger at exactly 09:15 IST.
 var REMINDER_HHMM = '09:15';
 var MAIN_PAPERS = ['FE', 'ET', 'Mint', 'BS'];
-// NSE trading holidays (weekdays) = engine/config/nse_holidays.json "years" (a test keeps the two equal). A year not
-// listed here (2027 until NSE publishes it and this script is pasted again) uses the weekday rule only.
+// NSE trading holidays (weekdays). 10-3: the list is read at run time from the public repo file HOLIDAYS_URL, so a new
+// year needs no new paste of this script. This built-in copy is used only when that file cannot be read (a test keeps
+// the years present in both equal); a year in neither uses the weekday rule only.
+var HOLIDAYS_URL = 'https://raw.githubusercontent.com/classroomsolar/Financial_Calculator/main/engine/config/nse_holidays.json';
 // BEGIN_NSE_HOLIDAYS
 var NSE_HOLIDAYS = {"2026":["2026-01-15","2026-01-26","2026-03-03","2026-03-26","2026-03-31","2026-04-03","2026-04-14","2026-05-01","2026-05-28","2026-06-26","2026-09-14","2026-10-02","2026-10-20","2026-11-10","2026-11-24","2026-12-25"]};
 // END_NSE_HOLIDAYS
@@ -320,10 +322,40 @@ function normalisePrinted_(list, offset, first, last) {
   return out;
 }
 
+// 10-3: the text of nse_holidays.json -> {"2027": ["2027-01-26", ...]}; {} when it is not a VERIFIED list. A year with
+// one bad date is left out whole (never half a year).
+function parseHolidays_(text) {
+  var doc = null, out = {};
+  try { doc = JSON.parse(text); } catch (e) { return out; }
+  if (!doc || doc.status !== 'VERIFIED' || !doc.years) return out;
+  Object.keys(doc.years).forEach(function (y) {
+    var rows = doc.years[y];
+    if (!/^20\d\d$/.test(y) || !Array.isArray(rows) || !rows.length) return;
+    var dates = rows.map(function (r) { return String((r && r.date) || ''); });
+    if (dates.every(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && d.slice(0, 4) === y; })) out[y] = dates;
+  });
+  return out;
+}
+
+// The holiday list of this run: the built-in years, replaced or extended by the repo's file when it can be read.
+var HOLIDAYS_NOW = null;
+function holidays_() {
+  if (HOLIDAYS_NOW) return HOLIDAYS_NOW;
+  var out = {}, live = {};
+  Object.keys(NSE_HOLIDAYS).forEach(function (y) { out[y] = NSE_HOLIDAYS[y]; });
+  try {
+    var res = UrlFetchApp.fetch(HOLIDAYS_URL, { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) live = parseHolidays_(res.getContentText());
+  } catch (e) { Logger.log('NSE holiday file not read, built-in list used: ' + String(e).slice(0, 120)); }
+  Object.keys(live).forEach(function (y) { out[y] = live[y]; });
+  HOLIDAYS_NOW = out;
+  return out;
+}
+
 // G005: why there is no missing-paper e-mail today (null = an NSE weekday). day: 1 = Monday ... 0 = Sunday.
 function reminderSkip_(date, day) {
   if (day < 1 || day > 5) return 'weekend';
-  if ((NSE_HOLIDAYS[String(date).slice(0, 4)] || []).indexOf(date) >= 0) return 'NSE holiday';
+  if ((holidays_()[String(date).slice(0, 4)] || []).indexOf(date) >= 0) return 'NSE holiday';
   return null;
 }
 
@@ -350,8 +382,8 @@ function reminderMail_(date, missing, present, folderName) {
     '',
     'If a paper did not come out today, ignore this e-mail.'
   ];
-  if (!NSE_HOLIDAYS[year]) lines.push('Note: the NSE holiday list for ' + year + ' is not in the reader script yet, ' +
-                                      'so this e-mail can also come on an NSE holiday.');
+  if (!holidays_()[year]) lines.push('Note: the NSE holiday list for ' + year + ' is not in the repo yet, ' +
+                                     'so this e-mail can also come on an NSE holiday.');
   lines.push('', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script, from your own account.');
   return { subject: 'MarketMind: ' + missing.join(', ') + ' not in Drive at ' + REMINDER_HHMM + ' IST (' + date + ')',
            body: lines.join('\n') };
@@ -1263,7 +1295,7 @@ function checkSetup() {
   });
   Logger.log('missing-paper e-mail at ' + REMINDER_HHMM + ' IST on NSE weekdays goes to: ' +
              Session.getEffectiveUser().getEmail() + ' (holiday list for ' +
-             Object.keys(NSE_HOLIDAYS).join(', ') + ')');
+             Object.keys(holidays_()).join(', ') + ')');
   Logger.log('triggers: ' + ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }).join(', '));
 }
 

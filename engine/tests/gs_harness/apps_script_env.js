@@ -25,7 +25,8 @@ function iterator(list) {
 }
 
 // opts: date, hhmm, props, totalPages (default answer: every file has this many pages), gemini(n, info) -> null
-// (use the default answer) or {code, body}, pdfLib(url) -> response, drive(url, options) -> response.
+// (use the default answer) or {code, body}, pdfLib(url) -> response, drive(url, options) -> response,
+// github(env, options) -> response (default 204), holidays(url) -> response (default 404: the built-in list is used).
 function makeEnv(opts) {
   opts = opts || {};
   const env = {
@@ -112,7 +113,8 @@ function makeEnv(opts) {
         return response(r.code, r.body);
       }
       if (url.indexOf(GEMINI + '/v1beta/files/') === 0) return response(200, { state: 'ACTIVE' });
-      if (url.indexOf('https://api.github.com/') === 0) return response(204, '');
+      if (url.indexOf('https://api.github.com/') === 0) return opts.github ? opts.github(env, o) : response(204, '');
+      if (url.indexOf('https://raw.githubusercontent.com/') === 0) return opts.holidays ? opts.holidays(url) : response(404, 'Not Found');
       if (url.indexOf('https://cdn.jsdelivr.net/') === 0) return opts.pdfLib ? opts.pdfLib(url) : response(404, 'Not Found');
       if (url.indexOf('https://www.googleapis.com/drive/') === 0) return opts.drive ? opts.drive(url, o) : response(403, 'Forbidden');
       throw new Error('harness: unexpected fetch ' + url);

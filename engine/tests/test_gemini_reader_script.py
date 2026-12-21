@@ -956,7 +956,10 @@ def test_g005_holidays_equal_the_engine_config():
     assert m, "NSE_HOLIDAYS block not found"
     cfg = json.loads((ENGINE / "config" / "nse_holidays.json").read_text(encoding="utf-8"))
     want = {y: [d["date"] for d in rows] for y, rows in cfg["years"].items()}
-    assert json.loads(m.group(1)) == want
+    built_in = json.loads(m.group(1))
+    both = set(built_in) & set(want)
+    # 10-3: only the years in both; a new year in the config needs no paste (the script reads the repo's file)
+    assert both and {y: built_in[y] for y in both} == {y: want[y] for y in both}
 
 
 def test_ru1_setup_steps_name_the_new_permission_and_the_reinstall():

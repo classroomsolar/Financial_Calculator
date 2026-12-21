@@ -45,3 +45,28 @@ def test_05_23_json_debris_is_cut_as_in_the_import(tmp_path):
   .map(t => ctx.cleanItem_('macro_figures', {name: t, value_text: '1', unit_text: null, period_text: null, summary: null}).name);
 """)
     assert r == [gi.cut_debris(t) for t in texts] and "{" not in "".join(r)
+
+
+# ---------------------------------------------------------------- 10-3: the holiday list is read from the public repo
+def test_10_3_the_script_reads_the_repo_holiday_list_at_run_time(tmp_path):
+    r = scenario(tmp_path, r"""
+const list = (status, d) => H.response(200, {status: status, years: {'2027': [{date: d, description: 'SYNTHETIC'}]}});
+const out = {};
+for (const [k, h] of Object.entries({listed: () => list('VERIFIED', '2027-01-26'), unverified: () => list('DRAFT', '2027-01-26'),
+                                     bad_date: () => list('VERIFIED', '26 Jan 2027'), not_json: () => H.response(200, '<html>'),
+                                     down: () => { throw new Error('DNS'); }})) {
+  const env = H.makeEnv({hhmm: '09:15', date: '2027-01-26', dow: '2', holidays: h}), ctx = H.load(GS, env);
+  ctx.missingPaperMail();
+  out[k] = env.mails.length;
+  if (k === 'down') out.builtin = ctx.reminderSkip_('2026-12-25', 5);
+}
+return out;
+""")
+    assert r == {"listed": 0, "unverified": 1, "bad_date": 1, "not_json": 1, "down": 1, "builtin": "NSE holiday"}
+
+
+def test_10_3_the_url_is_the_engine_config_file_on_main():
+    from test_gemini_reader_script import REPO, const
+    url = const("HOLIDAYS_URL").strip("'")
+    assert url.startswith("https://raw.githubusercontent.com/classroomsolar/Financial_Calculator/main/")
+    assert (REPO / url.split("/main/")[1]).is_file()
