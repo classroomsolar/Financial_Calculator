@@ -461,6 +461,9 @@ def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
     return by
 
 
+OFFICIAL_NAMES = {"sebi_rss": "SEBI", "rbi_press_releases": "RBI", "ibbi_public_announcements": "IBBI"}
+
+
 def pipeline_entries(doc: dict, summary: dict) -> dict:
     """pipeline_status.sources entries: one per official source + newspapers-as-red-flag input."""
     out = {}
@@ -476,6 +479,10 @@ def pipeline_entries(doc: dict, summary: dict) -> dict:
                                  "newspaper_unresolved_flags": len(doc.get("newspaper_unresolved") or []),
                                  "newspaper_files_read": summary["newspaper_files"]}
     out["red_flags_official"]["ignored"] = c.get("ignored", 0)
+    # audit 02-5: rule S7 needs only one official source, but the page must say which ones did not answer
+    ok_ids = set(summary.get("official_ok") or [])
+    out["red_flags_official"]["failed_feeds"] = [OFFICIAL_NAMES.get(k, k) for k in summary.get("official_enabled") or []
+                                                 if k not in ok_ids]
     out["red_flags_nse_filings_facts"] = filings_status(summary)
     out["red_flags_archive"] = archive_status(summary)
     return out

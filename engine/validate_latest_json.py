@@ -1457,6 +1457,17 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if fstate is not None and nfail is not None and list(fsrc.get("failed_feeds") or []) != list(nfail or []):
         errors.append(f"FAIL todays_list.news_status.filings_failed_feeds {nfail} != pipeline_status "
                       f"red_flags_nse_filings_facts failed_feeds {fsrc.get('failed_feeds')}")
+    # audit 02-5: every official feed whose own entry failed is named, and then the feeds are not "READ"
+    off = sources.get("red_flags_official") if isinstance(sources.get("red_flags_official"), dict) else {}
+    down = {n for k, n in (("sebi_rss", "SEBI"), ("rbi_press_releases", "RBI"), ("ibbi_public_announcements", "IBBI"))
+            if (sources.get("red_flags_" + k) or {}).get("status") == "failed"}
+    if "official_failed_feeds" in ns or "failed_feeds" in off:        # files before 22 Dec 2026 have neither
+        want_off = tl.official_not_read(off)
+        shown = [s.get("status") for s in ns.get("sources") or [] if isinstance(s, dict)
+                 and s.get("source") == "OFFICIAL_RED_FLAGS"]
+        if ns.get("official_failed_feeds") != want_off or not down <= set(want_off) or (want_off and "READ" in shown):
+            errors.append(f"FAIL todays_list.news_status.official_failed_feeds {ns.get('official_failed_feeds')} (shown "
+                          f"{shown}) but pipeline_status says not read: {sorted(down | set(want_off))}")
     overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
     sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
     sn_syms = (sn or {}).get("symbols") or {}

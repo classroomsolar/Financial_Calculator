@@ -101,7 +101,7 @@ CHECKS_RULE = (
     "to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its "
     "200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only "
     "when the NSE filings were checked in full today), WARN SUSPECTED, FAIL "
-    "CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL "
+    "CONFIRMED, NOT_CHECKED when the red-flag check was incomplete or SEBI, RBI or IBBI was not read (named). DATA = the stock's price data (PASS fresh, FAIL "
     "stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the "
     "bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = "
     "the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far "
@@ -279,8 +279,10 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
                  "kind": "filings", "status": "READ" if fstate == "OK" else "PARTIAL" if fstate == "PARTIAL" else "MISSING",
                  "reader_status": fstate, "pages_read": None, "pages_total": None})
     o = official or {}
+    ofailed = official_not_read(o)               # audit 02-5: one answering feed is not "READ" for the other two
     rows.append({"source": "OFFICIAL_RED_FLAGS", "name": "SEBI / RBI / IBBI feeds", "kind": "official",
-                 "status": "READ" if o.get("status") == "ok" else "MISSING", "reader_status": o.get("status"),
+                 "status": ("PARTIAL" if ofailed else "READ") if o.get("status") == "ok" else "MISSING",
+                 "reader_status": o.get("status"),
                  "pages_read": None, "pages_total": None})
     if feeds is not None:
         rows.append({"source": "HEADLINES", "name": "Daily headline feeds (titles and links only)", "kind": "headlines",
@@ -307,10 +309,20 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     elif fstate != "OK":
         note += (" NSE filing facts are from an earlier day." if fstate == "STALE"
                  else " NSE filing facts are MISSING today.")
+    if ofailed:
+        note += f" Official red-flag feeds not read today: {', '.join(ofailed)}."
     return {"overall": overall, "layer": "OK", "edition": edition, "sources": rows,
             "reader_published": reader_published, "filings_published": fstate in ("OK", "PARTIAL"),
-            "filings_state": fstate, "filings_failed_feeds": ffailed,
+            "filings_state": fstate, "filings_failed_feeds": ffailed, "official_failed_feeds": ofailed,
             "claude_free": (not reader_published) and fstate not in ("OK", "PARTIAL"), "note": note}
+
+
+def official_not_read(o: dict | None) -> list[str]:
+    """Audit 02-5: the official red-flag feeds (SEBI, RBI, IBBI) that were not read in this run, from pipeline_status
+    red_flags_official: its failed_feeds; every one when the entry is missing or no source answered."""
+    o = o or {}
+    named = [str(x) for x in o.get("failed_feeds") or []]
+    return named if o.get("status") == "ok" else named or ["SEBI", "RBI", "IBBI"]
 
 
 def filings_failed_text(failed) -> str:
@@ -471,7 +483,7 @@ def checks_passed(inp: dict) -> dict:
     """The "Checks passed" pills (CHECKS_RULE) from flat inputs - the same function as wealth_core.checksPassed:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
-    CONFIRMED; red_flag_check_complete bool; data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
+    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
@@ -500,6 +512,9 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("RED_FLAGS", "WARN", "Red flags: SUSPECTED"))
     elif i.get("red_flag_check_complete") is False:
         out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: check incomplete"))
+    elif i.get("official_failed"):         # audit 02-5: never "clear" (nor PASS) with an official feed not read
+        out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: none found, but not checked today at "
+                         + ", ".join(str(x) for x in i["official_failed"])))
     elif i.get("filings") == "OK":
         out.append(_pill("RED_FLAGS", "PASS", "Red flags: clear"))
     else:       # AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
@@ -590,7 +605,8 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
             "newspapers": papers, "news": news_signal(sn, papers),
             "filings": n.get("filings_state") or "MISSING",
             "filings_failed": ([str(x) for x in n.get("filings_failed_feeds") or []] or None)
-            if n.get("filings_state") == "PARTIAL" else None}
+            if n.get("filings_state") == "PARTIAL" else None,
+            **({"official_failed": [str(x) for x in n["official_failed_feeds"]]} if n.get("official_failed_feeds") else {})}
 
 
 # ---------------------------------------------------------------- live-price guard (batch B3, step L.2)

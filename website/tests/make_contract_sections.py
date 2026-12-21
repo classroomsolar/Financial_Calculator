@@ -101,6 +101,9 @@ NEWS_STATUS = obj({
     "filings_failed_feeds": arr(STR, description="Additive (AUD-A-01): the NSE filing feeds that failed today when "
                                                  "filings_state is PARTIAL (e.g. Financial Results, Reason For "
                                                  "Encumbrance); empty otherwise."),
+    "official_failed_feeds": arr(STR, description="Additive (audit 02-5, 22 Dec 2026): the official red-flag feeds "
+                                                  "(SEBI, RBI, IBBI) not read in this run. Not empty = every row's "
+                                                  "RED_FLAGS pill is NOT_CHECKED and names them, never 'clear'."),
     "claude_free": dict(BOOL, description="true when neither the newspaper facts nor the NSE filing facts of the "
                                           "edition were published (W9: the list is built from the quant rank alone)."),
     "note": dict(STR, description="The plain banner line shown on Today.")},
