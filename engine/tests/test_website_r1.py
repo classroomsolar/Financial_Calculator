@@ -113,3 +113,15 @@ def test_10_6_the_run_hands_the_anchor_runs_to_the_list():
     src = (SITE.parent / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
     assert 'weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None' in src
     assert "weekly_runs=weekly_runs" in src
+
+
+def test_filings_row_names_who_read_them():
+    from decision import todays_list as tl
+    papers = {"date": "2026-12-22", "papers": []}
+    def name(src):
+        return next(r["name"] for r in tl.news_status(papers, None, {"state": "OK", **src}, None)["sources"] if r["kind"] == "filings")
+    assert name({"source": "branch filings-facts (GitHub runner)"}) == "NSE filings (branch filings-facts, GitHub runner)"
+    assert "09:30 reader task" in name({"source": "branch filings-facts (09:30 reader task, filings step)"})
+    assert name({}) == "NSE filings (branch filings-facts)"                      # not known: nobody is named
+    assert "reader task" not in APP.split("red_flags_nse_filings_facts: ")[1].split("',")[0]
+    assert "reader task" not in GLOSSARY["check_nse_filings"]["definition"]

@@ -4383,7 +4383,7 @@
    "title": "Check: NSE filings",
    "category": "today",
    "plain": "Whether today's NSE exchange filings were checked for red flags.",
-   "definition": "PASS = the reader task's filings step published today's filing facts and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
+   "definition": "PASS = today's filing facts were published (by the GitHub runner, or by the 09:30 task until 23 Dec 2026) and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
    "formula": "No formula - rule: PASS = today's filing facts published and every NSE feed read; WARN = a feed failed (named); NOT CHECKED = not published",
    "example": "Illustration: the results and pledge feeds failed this morning -> 'NSE filings partly checked: Financial Results, Reason For Encumbrance failed' (WARN).",
    "why": "A red-flag check that did not run must not look clear.",

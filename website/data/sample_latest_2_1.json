@@ -14973,7 +14973,7 @@
     },
     {
      "source": "NSE_FILINGS",
-     "name": "NSE filings (reader task's filings step, branch filings-facts)",
+     "name": "NSE filings (branch filings-facts)",
      "kind": "filings",
      "status": "MISSING",
      "reader_status": "MISSING",

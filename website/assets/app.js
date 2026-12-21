@@ -83,7 +83,7 @@
     fundamentals_file: 'Fundamentals file (not used by the ranks)', fundamentals_financials_file: 'Bank and NBFC fundamentals file (not used by the ranks)',
     newspaper_reader: 'Newspaper reader (09:30 task)', news_feeds: 'Headline feeds', red_flags_sebi_rss: 'Red flags: SEBI', red_flags_rbi_press_releases: 'Red flags: RBI press releases',
     red_flags_ibbi_public_announcements: 'Red flags: IBBI public announcements', red_flags_nse_rss_announcements: 'Red flags: NSE announcements RSS (direct)',
-    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings scan (reader task)',
+    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings facts',
     red_flags_loader: 'Red-flag check for today', nse_mcp_index: 'NIFTY 50 index history (market light)', paper_ledger: 'Paper ledger (model portfolio)', algo_engine: 'Algo engine',
     amfi_nav: 'Fund NAVs (AMFI)', mfapi: 'Fund NAVs (MFapi.in backup)', nse_holiday_calendar: 'NSE holiday calendar', rss_business_standard: 'Business Standard RSS (direct)',
     nse_filings_rss: 'NSE filings RSS (direct)', engine_mode: 'Engine run',
@@ -1115,6 +1115,7 @@
         var asof = esc(String(s.asof || '').replace('T', ' ').slice(0, 16)) + (s.verified_on ? '<br><small>verified ' + esc(s.verified_on) + (s.location ? ' (' + esc(s.location) + ')' : '') + '</small>' : '');
         // plain name first, the engine's own id small underneath (WEB-14)
         var name = SOURCE_WORDS[k] ? esc(SOURCE_WORDS[k]) + '<br><small>' + esc(k) + '</small>' : esc(k);
+        if (k === 'red_flags_nse_filings_facts' && s.source) name += '<br><small>' + esc(s.source) + '</small>';     // who read them
         return '<tr>' + td(name, 'source_status') + td('<span class="pill st-' + esc(s.status) + '">' + esc(s.status) + '</span>', 'source_status') + td(asof, 'data_asof') + td(esc(s.error || ''), 'source_status', 'wrap') + '</tr>';
       });
     }

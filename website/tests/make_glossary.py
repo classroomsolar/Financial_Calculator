@@ -2050,7 +2050,7 @@ t("check_newspapers", "Check: newspapers", "today", TL,
   "You know how complete the news check was, without it hiding the other facts.")
 t("check_nse_filings", "Check: NSE filings", "today", TL,
   "Whether today's NSE exchange filings were checked for red flags.",
-  "PASS = the reader task's filings step published today's filing facts and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
+  "PASS = today's filing facts were published (by the GitHub runner, or by the 09:30 task until 23 Dec 2026) and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
   "Illustration: the results and pledge feeds failed this morning -> 'NSE filings partly checked: Financial Results, Reason For Encumbrance failed' (WARN).",
   "A red-flag check that did not run must not look clear.")
 code("code_next_weekly_check", "NEXT_WEEKLY_CHECK",

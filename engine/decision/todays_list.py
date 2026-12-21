@@ -288,7 +288,9 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     f = filings or {}
     fstate = f.get("state") or "MISSING"
     ffailed = [str(x) for x in f.get("failed_feeds") or []] if fstate == "PARTIAL" else []
-    rows.append({"source": "NSE_FILINGS", "name": "NSE filings (reader task's filings step, branch filings-facts)",
+    # who read them (redfeed.filings_status source): the GitHub runner or, until GR-4, the 09:30 reader task
+    fsrc = re.sub(r"^(branch filings-facts) \((.*)\)$", r"\1, \2", str(f.get("source") or "branch filings-facts"))
+    rows.append({"source": "NSE_FILINGS", "name": f"NSE filings ({fsrc})",
                  "kind": "filings", "status": "READ" if fstate == "OK" else "PARTIAL" if fstate == "PARTIAL" else "MISSING",
                  "reader_status": fstate, "pages_read": None, "pages_total": None})
     o = official or {}
