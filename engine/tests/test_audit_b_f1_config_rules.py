@@ -228,6 +228,64 @@ def test_the_same_dry_run_on_the_frozen_copy_does_flag_both(tmp_path, monkeypatc
     assert "CONSTANT_OUT_OF_DATE_PPF_RATE" in codes and "HOLIDAY_LIST_MISSING_2027" in codes
 
 
+def renew_every_dated_entry(costs: dict) -> list[str]:
+    """Audit 11-2: what the yearly renewal does to the LIVE file, in memory: after every entry that ends (or is to be
+    reviewed) one more entry from the next day on, PLACEHOLDER source, same value (no rate is invented). -> its keys."""
+    done = []
+
+    def walk(o):
+        for k, v in o.items():
+            if isinstance(v, list) and v and isinstance(v[0], dict) and "effective_from" in v[0]:
+                e = max(v, key=lambda x: x["effective_from"])
+                end = e.get("valid_until") or e.get("review_by")
+                if end:
+                    start = _d(end) + dt.timedelta(days=1)
+                    v.append({**e, "effective_from": start.isoformat(), "read_on": start.isoformat(),
+                              "source": "https://example.invalid/placeholder-not-a-real-source",
+                              "source_title": "TEST PLACEHOLDER (audit 11-2)",
+                              **{x: (start + dt.timedelta(days=364)).isoformat() for x in ("valid_until", "review_by") if x in e}})
+                    done.append(k)
+            elif isinstance(v, dict):
+                walk(v)
+    walk(costs)
+    return done
+
+
+def test_next_years_rates_do_not_turn_the_tests_of_this_years_entries_red(monkeypatch, tmp_path):
+    """Audit 11-2: the tests that name one entry (its value, source, date) must find it by its date, so they still pass on
+    the day the next entry is added behind it."""
+    import unittest
+
+    import costs_tax
+    import test_b6c_money
+    import test_rn6_tax_features as rn6
+    import test_scoring_costs_tax as sct
+    import test_website_v4 as web
+    costs = json.loads(costs_tax.CONFIG_PATH.read_text(encoding="utf-8"))
+    done = renew_every_dated_entry(costs)
+    assert {"stcg_rate", "ltcg_annual_exemption_inr", "loss_carry_forward_years", "nse_tick_size", "stamp_duty_buy_rate",
+            "stt_equity_fund_redemption_rate", "ltcg_grandfathering_acquired_before"} <= set(done)
+    p = tmp_path / "costs_tax.json"
+    p.write_text(json.dumps(costs), encoding="utf-8")
+    monkeypatch.setattr(costs_tax, "CONFIG_PATH", p)
+    monkeypatch.setattr(sct, "load_constants", lambda *a, **k: json.loads(p.read_text(encoding="utf-8")))
+    monkeypatch.setattr(rn6, "COSTS", costs)
+    monkeypatch.setattr(rn6, "CG", costs["capital_gains_listed_equity_and_equity_mf"])
+    rn6.test_new_entries_are_verified_from_the_income_tax_department_pages()
+    rn6.test_vector_extra_constants_are_the_costs_file_entries()
+    web.test_tick_edge_vectors_match_the_engine_band_rule()
+    res = unittest.TextTestRunner(verbosity=0).run(unittest.defaultTestLoader.loadTestsFromTestCase(sct.NseTickSizeTests))
+    assert res.wasSuccessful(), res.failures + res.errors
+    duty = costs["trading_costs_equity_delivery_nse"]["stamp_duty_buy_rate"]
+    assert duty[-1]["source"].startswith("https://example.invalid")          # the renewed file really has a later entry
+    monkeypatch.setattr(test_b6c_money, "COSTS", {**costs, "trading_costs_equity_delivery_nse": {
+        **costs["trading_costs_equity_delivery_nse"], "sebi_fee_rate": test_b6c_money.COSTS[
+            "trading_costs_equity_delivery_nse"]["sebi_fee_rate"],
+        "stamp_duty_buy_rate": [{**e, "source": "https://egazette.gov.in/placeholder.pdf"} if "example.invalid" in e["source"]
+                                else e for e in duty]}})       # a renewal by the book cites a PDF of another office
+    test_b6c_money.test_sebi_fee_and_stamp_duty_cite_primary_sources()
+
+
 def test_costs_rules_refuse_a_status_the_daily_run_would_reject():
     c = json.loads(json.dumps(frozen.costs()))
     c["other_instruments"]["ppf_rate"][-1]["status"] = "PLACEHOLDER"

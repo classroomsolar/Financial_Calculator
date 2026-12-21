@@ -1485,7 +1485,8 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
         table = {"bands": v["table"]["bands"], "basis": "previous month's last trading day close"}
         for price, tick in v["cases"]:
             assert costs_tax.nse_tick_for(price, table) == tick, price
-    live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
+    live = next(e for e in costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"]
+                if e["effective_from"] == "2025-04-15")["value"]["bands"]        # the circular the vectors copy (11-2)
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     # 4 call sites since DH-5: the BUY row helpers, the size cell, the ticket and the DH-5 buy plan (same row tick)
