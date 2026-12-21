@@ -30,6 +30,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from research import fund_check  # noqa: E402
+from ops.store_verify import public_subject  # noqa: E402
 from sources import mf_nav  # noqa: E402
 
 SCHEMA = "mf-tracking-1"
@@ -274,6 +275,20 @@ def _expire_lists(lists: dict, snap: dict, today: dt.date) -> dict:
     return lists
 
 
+def _public_text(x):
+    """Source texts of the weekly file name the GitHub run they were read by ('benchmarks-probe run <11 digits>'). The
+    public file's privacy scan reads 9+ digits as an account number and dropped the whole review block (mf_review
+    missing from every list since 21 Dec 2026): long digit runs become '...' + the last 4 digits, as for the
+    market-data commit subjects."""
+    if isinstance(x, str):
+        return public_subject(x)
+    if isinstance(x, dict):
+        return {k: _public_text(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_public_text(v) for v in x]
+    return x
+
+
 def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir=None, snapshot: dict | None = None,
                  store_root=None) -> dict:
     """RN-5: latest.json `mf_review` (optional, display only): the weekly fund check of every PUBLISHED mf_navs row
@@ -287,7 +302,7 @@ def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir
         f = funds_doc.get(str(n.get("scheme_code")))
         if isinstance(f, dict) and isinstance(f.get("fund_check"), dict):
             funds[str(n["scheme_code"])] = {"tracks": n["tracks"], "computed_on": f.get("computed_on"),
-                                            **f["fund_check"]}
+                                            **_public_text(f["fund_check"])}
             computed.append(f.get("computed_on"))
     on = max((c for c in computed if c), default=None)
     try:

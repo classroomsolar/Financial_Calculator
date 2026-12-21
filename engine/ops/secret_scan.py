@@ -10,7 +10,8 @@ no paid action. Scans every file git tracks (or the paths given) and fails (exit
                       more key characters (quotes optional)
   in data files (.json .jsonl .csv .txt .tsv .xml) outside the test folders:
     PAN               [A-Z]{5}[0-9]{4}[A-Z] (an Indian PAN)
-    AADHAAR_LIKE      12 digits in three groups of 4 split by a space or hyphen (not three year-like groups)
+    AADHAAR_LIKE      12 digits in three groups of 4 split by a space or hyphen (not three year-like groups; not
+                      inside a published ledger hash or a complete UUID, see GROUPED_SHA, UUID)
   in website/data (published on the site):
     EMAIL             an e-mail address (example.invalid / example.com / users.noreply.github.com excepted)
 
@@ -46,6 +47,12 @@ RULES_DATA = {
     "PAN": re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])"),
     "AADHAAR_LIKE": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))\d{4}[ -]\d{4}[ -]\d{4}(?![\d.])"),
 }
+# latest.json publishes SHA-256 heads as 16 groups of 4 hex characters (decision/ledger.py grouped()). Three all-digit
+# groups in a row happen by chance in about 4% of hashes, so a list with 14 of them failed this scan about every second
+# evening (21 Dec 2026). Only the exact, complete format is taken out, and only for AADHAAR_LIKE.
+GROUPED_SHA = re.compile(r"(?<![0-9A-Za-z-])(?:[0-9a-f]{4}-){15}[0-9a-f]{4}(?![0-9A-Za-z-])")
+# The same accident in a news link: a complete UUID (FT article ids) whose three middle groups are all digits.
+UUID = re.compile(r"(?<![0-9A-Za-z-])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![0-9A-Za-z-])")
 RULE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 # (path glob, rule, reason) - reviewed exceptions only
@@ -80,7 +87,8 @@ def scan_text(rel: str, text: str) -> list[dict]:
         if ALLOW_MARK in line and ext not in DATA_EXT:
             continue
         for name, rx in rules.items():
-            for m in rx.finditer(line):
+            text_line = UUID.sub("<uuid>", GROUPED_SHA.sub("<sha256>", line)) if name == "AADHAAR_LIKE" else line
+            for m in rx.finditer(text_line):
                 if not _allowed(rel, name):
                     found.append({"file": rel, "line": n, "rule": name, "match": _mask(m.group(0))})
         if site_data:
