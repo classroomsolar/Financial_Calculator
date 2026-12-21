@@ -1090,3 +1090,47 @@ def test_past_members_get_their_sector_from_the_total_market_list():
     named = [q for q in past["symbols"] if q in got]
     assert len(named) == 93 and not set(named) & set(today)
     assert "Oil Gas & Consumable Fuels" not in got.values()              # one spelling per sector
+
+
+# ============================================================================ 04-5: BUY and ACTIVE EXIT on one stock
+def _exit_too(monkeypatch, sym):
+    """An extra trend_break EXIT signal on `sym` at every close where it has a BUY signal."""
+    real = SignalEngine.signals_on
+
+    def both(self, day, ids=None):
+        out = real(self, day, ids)
+        if any(h["symbol"] == sym and self.strats[h["strategy"]]["side"] == "BUY" for h in out):
+            x = self.d.series[sym]
+            out = [h for h in out if (h["strategy"], h["symbol"]) != ("trend_break", sym)] + [
+                {"strategy": "trend_break", "symbol": sym, "i": x.pos[day], "close": x.c[x.pos[day]],
+                 "strength": 0.0, "reasons": ["SYNTHETIC exit"]}]
+        return out
+    monkeypatch.setattr(SignalEngine, "signals_on", both)
+
+
+def test_active_exit_blocks_buy_on_the_same_stock(fx, monkeypatch):
+    """04-5 (Dec25): before, one stock could be an actionable BUY and an ACTIVE EXIT on the same close."""
+    sym = next(s["symbol"] for s in buys(live_build(fx)[0]) if s["actionable"])
+    _exit_too(monkeypatch, sym)
+    sec, side, _ = live_build(fx, mode="evening", persist=True)
+    rows = [s for s in buys(sec) if s["symbol"] == sym]
+    assert rows and all(not s["actionable"] and "ALGO_EXIT_ACTIVE" in s["blocked_by"] for s in rows)
+    assert all("exit signal of trend_break" in s["reasons"][-1] for s in rows)
+    assert any(s["actionable"] for s in buys(sec) if s["symbol"] != sym)
+    assert sym not in {o["symbol"] for o in side[live.OPEN_FILE]["open"]}
+    books = side[live.SUBLEDGER_FILE]["books"].values()
+    assert sym not in {o["symbol"] for b in books for o in b["pending"]}
+
+
+def test_backtest_uses_the_same_active_exit_rule(fx, monkeypatch):
+    """04-5: the statistics describe the rule used - blocked only while the EXIT strategy is ACTIVE."""
+    cfg = {**CFG, "strategies": [STRATS["breakout_52w"], STRATS["trend_break"]]}
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], run_date="2026-01-01", warmup=300, cfg=cfg)
+    sym = next(h["symbol"] for day in fx["cal"][300:] for h in SignalEngine(data_for(fx["store"], fx), cfg).signals_on(day)
+               if h["strategy"] == "breakout_52w")
+    _exit_too(monkeypatch, sym)
+    for status in ("ACTIVE", "INFORMATION_ONLY"):
+        monkeypatch.setattr(ab, "activation", lambda *a, _s=status, **k: (_s, []))
+        r = ab.run(fx["store"], **kw)["strategies"]
+        assert list(r) == ["breakout_52w", "trend_break"]
+        assert (r["breakout_52w"]["signals_blocked_by_active_exit"] > 0) == (status == "ACTIVE")

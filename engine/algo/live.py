@@ -17,7 +17,8 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
 An evening run that did not happen is caught up from the stored closes on the next run (04-4): its signals are
 tracked with late = true (blocked_by LATE_SIGNAL - never an entry) and booked in the sub-ledgers marked late.
 Hard rules (validator-checked): a BUY is actionable only for an ACTIVE strategy with regime RISK_ON, no
-freshness.no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; otherwise its status stays
+freshness.no_new_buys, not paused, no red flag (SUSPECTED or CONFIRMED) on the stock and no EXIT signal of an ACTIVE
+strategy on it at the same close (ALGO_EXIT_ACTIVE, Dec25, 04-5); otherwise its status stays
 and blocked_by says why. Persistence: the evening run (--persist) writes paper-ledger algo/open_signals.json; the
 morning run reads it, never writes it, and adds the morning's red-flag blocks. A failure here never stops the run:
 the section becomes status NOT_AVAILABLE with the reason (fail closed: nothing actionable).
@@ -423,10 +424,21 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     def signals_of(day: str, state: str, nnb: bool) -> tuple[list[dict], dict]:
         """(signal rows, RN-3 paper hits = unblocked BUY entry signals per strategy, strongest first) at one close."""
         rows, hits = [], {}
-        for h in eng.signals_on(day) if day in data.cal_pos else ():
+        found = eng.signals_on(day) if day in data.cal_pos else []
+        exits: dict = {}                  # 04-5: symbols with an EXIT signal of an ACTIVE strategy at this close
+        for h in found:
+            if strats[h["strategy"]]["side"] != "BUY" and status_of[h["strategy"]] == "ACTIVE":
+                exits.setdefault(h["symbol"], []).append(h["strategy"])
+        for h in found:
             st = strats[h["strategy"]]
+            ex = exits.get(h["symbol"]) if st["side"] == "BUY" else None
+            if ex:                        # Dec25: the same stock says 'avoid' today - no entry, and the row says why
+                h = {**h, "reasons": list(h.get("reasons") or []) + [
+                    f"no entry today: exit signal of {', '.join(ex)} ({STATUS_LABELS['ACTIVE']}) on the same close"]}
             blocked = blocks_for(h["symbol"], regime_state=state, no_new_buys=nnb, paused=paused,
                                  flags=red_flags, extra=extra_blocks)
+            if ex:
+                blocked = sorted({*blocked, "ALGO_EXIT_ACTIVE"})
             rows.append(_signal_row(h, st, status_of[st["id"]], asof=day, blocked=blocked, label=label,
                                     stats_date=stats_date))
             if st["side"] == "BUY" and not blocked:

@@ -986,9 +986,33 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     cmp_series: list = []                       # its monthly excess series (each a trial of the deflated Sharpe)
     exit_rows: dict = {}
     expired: set[str] = set()                   # G062 (MB-2): EXPIRED_RATE flags of every run, kept in labels
-    for st in buy:
+    exit_recs: dict = {}
+    for st in ex:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
+        for var in VARIANTS:
+            rows: list = []
+            rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
+                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
+            exit_rows[(st["id"], var)] = rows
+        rec["research"] = bool(st.get("research"))
+        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
+        exit_recs[st["id"]] = rec
+    # 04-5 (Dec25, as the live rule): no entry on a stock with an EXIT signal of an ACTIVE strategy at the same close
+    avoid = {}
+    for st in ex:
+        if exit_recs[st["id"]]["status"] == "ACTIVE":
+            for day, hs in sigs[st["id"]].items():
+                avoid.setdefault(day, set()).update(h["symbol"] for h in hs)
+    blocked_n = {}
+    for st in buy:
+        rows_ = sigs[st["id"]]
+        sigs[st["id"]] = {day: [h for h in hs if h["symbol"] not in avoid.get(day, ())] for day, hs in rows_.items()}
+        blocked_n[st["id"]] = sum(len(v) for v in rows_.values()) - sum(len(v) for v in sigs[st["id"]].values())
+    for st in buy:
+        rec = {"name": st["name"], "family": st["family"], "side": st["side"],
+               "signals_in_window": sum(len(v) for v in sigs[st["id"]].values()),
+               "signals_blocked_by_active_exit": blocked_n[st["id"]]}
         for var in VARIANTS:
             kw = dict(variant=var, capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
                       regime=regime if use_regime else None, cash_rate=cash_fn)
@@ -1024,17 +1048,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                               "repo's NSE lists), mostly stocks that later left the index, so its result is biased "
                               f"upwards; it stays Information only above {cov['limit_pct']:g}%")
         out_s[st["id"]] = rec
-    for st in ex:
-        rec = {"name": st["name"], "family": st["family"], "side": st["side"],
-               "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
-        for var in VARIANTS:
-            rows: list = []
-            rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
-                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
-            exit_rows[(st["id"], var)] = rows
-        rec["research"] = bool(st.get("research"))
-        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
-        out_s[st["id"]] = rec
+    out_s.update(exit_recs)
     labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
     # ------------------------------------------------------------------ G067: R1 evidence for every strategy
     cfg_sha = hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest()
