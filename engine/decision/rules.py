@@ -426,7 +426,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             notes.append(f"{skip_text} (no close since entry; G032)")
 
     def meta(sym):
-        r = rows.get(sym) or {}
+        r = rows.get(sym) or (ctx.get("outside") or {}).get(sym) or {}          # 01-1: held, no longer in the list
         return {"symbol": sym, "name": r.get("name"), "rank": r.get("rank"), "prev_rank": r.get("prev_rank"),
                 "sector": r.get("sector"), "industry": r.get("industry")}
 
@@ -519,8 +519,12 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["STALE_PRICES"]})
                 gap_txt = (f" Weekly check {n_week} with this gap"
                            + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER else "."))
-            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss"
-                 + (", trim and rank exit" if ctx["weekly"] else " and trim") + " not checked today"
+            left = r is None and sym in (ctx.get("outside") or {})
+            emit(sym, "WATCH", "DATA", (f"No price for {sym} on {asof} and it is no longer in the Nifty 500 list: stop-loss, "
+                                        "trim and rank exit cannot be checked. Check this stock by hand" if left else
+                                        f"No close for {sym} on {asof}: stop-loss"
+                                        + (", trim and rank exit" if ctx["weekly"] else " and trim")
+                                        + " not checked today")
                  + (f"; {skip_text}"[:120] + "." if skip_text and m is None else ".") + gap_txt,
                  [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + "."
                       + (" Counted at its ledger cost in the model value (PARTLY_ESTIMATED, G032)." if sym in estimated
