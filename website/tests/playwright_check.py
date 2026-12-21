@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import functools
 import http.server
 import json
@@ -433,6 +434,12 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
 
     out += todays_list_scenarios(browser, base_doc, problems)
     out += buy_row_helper_scenario(browser, base_doc, problems)
+    out += tab_left_open_scenario(browser, base_doc, problems)
+    out += stale_list_scenario(browser, base_doc, problems)
+    out += old_holdings_file_scenario(browser, base_doc, problems)
+    out += sample_then_own_file_scenario(browser, base_doc, problems)
+    out += sell_lots_scenario(browser, base_doc, problems)
+    out += unverified_prices_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -449,6 +456,252 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out.append(f"?today= hook on another host name: {'ignored OK' if ok else 'FAIL'}")
     return out
 
+
+
+def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-1: a tab opened on day D and shown again on D+3. The live files are read again (latest,
+    price history, run status), at most once in 10 minutes; an unchanged file shows the stale banner; a failed read keeps
+    the old list, says so and still shows the stale banner; a newer file replaces the list; the holdings stay loaded."""
+    d0 = json.loads(json.dumps(base_doc))
+    asof = d0["data_asof"]
+    sess = dt.date.fromisoformat(asof) + dt.timedelta(days=1)
+    while sess.weekday() >= 5:
+        sess += dt.timedelta(days=1)
+    d0["generated_at_ist"] = f"{asof}T20:05:00+05:30"
+    d0["freshness"] = dict(d0.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[])
+    d0.setdefault("pipeline_status", {})["expected_session"] = asof
+    d0["actions_valid_from"] = dict(d0.get("actions_valid_from") or {}, session_date=sess.isoformat(), reason="PRE_OPEN", signal_close=asof)
+    d0.pop("price_history", None)
+    at = lambda day, h, m=0: dt.datetime.combine(day, dt.time(h, m), dt.timezone(dt.timedelta(hours=5, minutes=30)))   # noqa: E731
+    srv, base = serve()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    gets, errors, live = [], [], {"doc": d0, "fail": False}
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def answer(route):
+        gets.append(route.request.url.split("/data/")[1].split("?")[0])
+        if live["fail"]:
+            route.abort()
+        elif "latest.json" in route.request.url:
+            route.fulfill(json=live["doc"])
+        else:
+            route.fulfill(status=404, body="")
+    for name in ("latest.json", "price_history.json", "run_status.json"):
+        page.route(f"**/data/{name}", answer)
+    page.clock.install(time=at(dt.date.fromisoformat(asof), 20, 30))
+    page.goto(f"{base}/index.html#/portfolio")
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+    row = next(w for w in d0["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float)))
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer":
+                         f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{row['symbol']},X,1,{row['components']['price']['close']},2026-01-02\n".encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    page.evaluate("location.hash = '#/today'")
+    bad = []
+    banners = lambda: page.inner_text("#banners")     # noqa: E731
+    if "Stale data" in banners():
+        bad.append("the fresh file already shows the stale banner")
+
+    def shown_again(when):
+        page.clock.set_system_time(when)
+        page.evaluate("() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})); }")
+        page.clock.run_for(2000)
+        page.wait_for_timeout(500)
+        page.clock.run_for(1000)
+    later = sess + dt.timedelta(days=3)
+    while later.weekday() >= 5:
+        later += dt.timedelta(days=1)
+    n = len(gets)
+    shown_again(at(later, 11, 0))
+    if sorted(gets[n:]) != ["latest.json", "price_history.json", "run_status.json"]:
+        bad.append(f"day changed: requests {gets[n:]}, expected one read of each live file")
+    if "Stale data - no new buys" not in banners() or str(later.day) not in page.inner_text("#todayDate"):
+        bad.append("day changed, same file: no stale banner or the old day still in the heading")
+    n = len(gets)
+    shown_again(at(later, 11, 5))
+    if gets[n:]:
+        bad.append(f"5 minutes later: {gets[n:]} read again (at least 10 minutes apart)")
+    live["fail"] = True
+    shown_again(at(later, 11, 20))
+    if "Could not check for a newer list" not in banners() or "Stale data - no new buys" not in banners():
+        bad.append("failed read: the page does not say so, or lost the stale banner")
+    live["fail"] = False
+    prev = later - dt.timedelta(days=1)
+    while prev.weekday() >= 5:
+        prev -= dt.timedelta(days=1)
+    live["doc"] = dict(d0, data_asof=prev.isoformat(), generated_at_ist=f"{later}T10:36:00+05:30",
+                       pipeline_status=dict(d0["pipeline_status"], expected_session=prev.isoformat()),
+                       actions_valid_from=dict(d0["actions_valid_from"], session_date=later.isoformat(), signal_close=prev.isoformat()))
+    shown_again(at(later, 11, 40))
+    if "Stale data" in banners() or "Could not check" in banners() or prev.isoformat() not in page.inner_text("#todayDate"):
+        bad.append("newer file: it did not replace the old list")
+    if page.evaluate("window.MM.state().holdings") != 1:
+        bad.append("the loaded holdings were lost")
+    if errors:
+        bad.append(f"page errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"tab left open: {b}" for b in bad]
+    return [f"tab left open for days (09-1): {'OK' if not bad else 'FAIL'}"]
+
+
+def stale_list_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-2 (D26): the SAMPLE BUY rows served as a real file, opened on its own day (BUY rows) and weeks
+    later, with switch-on MET and a profile: no BUY row, no GTT copy button, no BUY ticket; STALE_DATA inside the card."""
+    d = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    d["synthetic"] = False
+    d["switch_on"] = {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}
+    d.pop("price_history", None)
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    bad, n = [], len(d["todays_list"]["buy"])
+    for today, stale in ((TODAY, False), ("2026-12-28", True)):
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={today}#/portfolio")
+        page.set_input_files("#profileFile", str(SITE / "data" / "sample_profile_SYNTHETIC.json"))
+        page.wait_for_timeout(200)
+        text = show(page, "today")
+        got = page.evaluate("""() => ({buy: document.querySelectorAll('#tlBuy tbody tr').length, copy: document.querySelectorAll('#todaysList .copyone').length,
+          tickets: Array.from(document.querySelectorAll('#tlTickets tbody tr td:first-child')).filter(x => /BUY/.test(x.innerText)).length,
+          why: document.querySelector('#tlBuy').innerText, watch: +document.getElementById('tlWatchN').textContent})""")
+        if (got["buy"], got["copy"], got["tickets"]) != ((0, 0, 0) if stale else (n, n, n)):
+            bad.append(f"{today}: {got['buy']} BUY rows, {got['copy']} copy buttons, {got['tickets']} BUY tickets")
+        if stale and ("STALE_DATA" not in got["why"] or "this list is old" not in got["why"] or got["watch"] < n):
+            bad.append(f"{today}: the card does not say why, or the rows are not under WATCH: {got['why'][:120]!r}")
+        if stale != ("Stale data - no new buys" in text) or errors:
+            bad.append(f"{today}: stale banner wrong or errors {errors[:2]}")
+        ctx.close()
+    srv.shutdown()
+    problems += [f"stale list: {b}" for b in bad]
+    return [f"stale list: BUY rows become WATCH, no ticket (09-2): {'OK' if not bad else 'FAIL'}"]
+
+
+def old_holdings_file_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-3: a holdings file dated before a 1-to-5 split (or with no date) never gives a SELL or a ticket;
+    a file dated on the ex-date is worked out as before."""
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None)
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+             and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x.get("asof") == d["data_asof"]
+             and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or []) and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []})
+    close, asof = w["components"]["price"]["close"], dt.date.fromisoformat(d["data_asof"])
+    ex = (asof - dt.timedelta(days=1)).isoformat()
+    w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": [{"ex_date": ex, "kind": "SPLIT", "factor": 0.2}]}
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer":
+                         f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{w['symbol']},X,100,{close * 5:.2f},{(asof - dt.timedelta(days=100)).isoformat()}\n".encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    bad = []
+    for filed, want in ((None, "WATCH"), ((asof - dt.timedelta(days=5)).isoformat(), "WATCH"), (ex, "SELL")):
+        show(page, "portfolio")
+        if filed:
+            page.fill("#holdingsAsOf", filed)
+        table_txt = page.inner_text("#holdingsTable")
+        show(page, "today")
+        got = page.evaluate("[document.querySelector('#tlOwn .pill[class*=verdict-]').childNodes[0].textContent.trim(), document.querySelectorAll('#tlTickets tbody tr').length, document.querySelector('#tlOwn').innerText]")
+        if got[0] != want or (want == "WATCH") != (got[1] == 0) or (want == "WATCH") != ("Check cost basis" in got[2]):
+            bad.append(f"file date {filed}: verdict {got[0]} (expected {want}), {got[1]} ticket(s)")
+        if (want == "WATCH") != ("check cost basis" in table_txt):
+            bad.append(f"file date {filed}: My Portfolio does not match: {table_txt[-300:]!r}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"old holdings file: {b}" for b in bad]
+    return [f"holdings file older than a split (09-3): {'OK' if not bad else 'FAIL'}"]
+
+
+def sample_then_own_file_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-5: after "Load SAMPLE files" the user's own holdings drop the SAMPLE profile (and the user's own
+    profile drops the SAMPLE holdings), so no fictional figure is ever shown as "your profile"."""
+    srv, base = serve(json.dumps(base_doc).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={base_doc['data_asof']}#/portfolio")
+    w = next(x for x in base_doc["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)))
+    own = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{w['symbol']},X,10,{w['components']['price']['close']},2025-01-02\n".encode()
+    bad = []
+    page.click("#loadSample")
+    page.wait_for_function("() => window.MM.state().holdings > 1")
+    st = page.evaluate("window.MM.state()")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != ("SAMPLE", "SAMPLE") or "profile loaded (SAMPLE)" not in page.evaluate("document.querySelector('#sideStatus').textContent"):
+        bad.append(f"SAMPLE files: origins {st}")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": own})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    st, text = page.evaluate("window.MM.state()"), show(page, "portfolio")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != ("USER", None) or "none assumed" not in page.inner_text("#taxLotsOut") or "SAMPLE profile was removed" not in text:
+        bad.append(f"own holdings after SAMPLE: the SAMPLE profile is still in use ({st})")
+    if "No profile loaded" not in page.evaluate("(location.hash = '#/planner', document.querySelector('#planOut').innerText)") and "No profile loaded" not in show(page, "planner"):
+        bad.append("Planner still uses the SAMPLE profile")
+    page.click("#loadSample2")
+    page.wait_for_function("() => window.MM.state().holdings > 1")
+    page.set_input_files("#profileFile2", str(SITE / "data" / "sample_profile_SYNTHETIC.json"))
+    page.wait_for_function("() => window.MM.state().holdings === 0", timeout=5000)
+    st = page.evaluate("window.MM.state()")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != (None, "USER"):
+        bad.append(f"own profile after SAMPLE: {st}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"SAMPLE then own file: {b}" for b in bad]
+    return [f"SAMPLE files, then your own file (09-5): {'OK' if not bad else 'FAIL'}"]
+
+
+def sell_lots_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-9: two old lots and two new lots of one stock in one demat, both new ones below the entry stop:
+    ONE SELL ticket for their sum, and its tax line names the older lot (FIFO), long term."""
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None); d["peak_staircase"] = None
+    asof = dt.date.fromisoformat(d["data_asof"])
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+             and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []}
+             and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or []))
+    w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []}
+    c = w["components"]["price"]["close"]
+    old, new = (asof - dt.timedelta(days=400)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    rows = [(60, c, old), (30, c * 1.5, new), (20, c * 1.6, new)]
+    csv_text = "type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{w['symbol']},X,{q},{p:.2f},{b}\n" for q, p, b in rows) + "MF,120716,Fund,999999,900,2024-01-01\n"
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 4")
+    page.fill("#holdingsAsOf", asof.isoformat())
+    show(page, "today")
+    got = page.evaluate("Array.from(document.querySelectorAll('#tlTickets tbody tr')).map(r => Array.from(r.cells).map(c => c.innerText))")
+    bad = []
+    if len(got) != 1 or not got[0][1].startswith("50") or "long term (LTCG)" not in got[0][5] or old not in got[0][5] or "short term" in got[0][5]:
+        bad.append(f"tickets {[(g[0], g[1][:120], g[5]) for g in got]}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"sell lots: {b}" for b in bad]
+    return [f"SELL of newer lots: one ticket, tax of the oldest lot (09-9): {'OK' if not bad else 'FAIL'}"]
+
+
+def unverified_prices_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Gemini call prices (price_status UNVERIFIED): "unverified" beside every entry / target / stop on Experts & Market, in
+    Today's list and on Stock detail; a call without the field shows nothing."""
+    d = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    d["synthetic"] = False
+    d.pop("price_history", None)
+    sym = d["watchlist"][0]["symbol"]
+    call = {"paper": "ET", "page": 3, "page_label": "p.3", "date": d["data_asof"], "kind": "STOCK_CALL", "resolved": True, "symbol": sym, "company_text": "X", "call": "BUY", "action": "BUY",
+            "entry": 100.0, "target": 120.0, "stop_loss": 90.0, "expert": "Test Expert", "firm": None, "summary": "Test call.", "tracked_from": None}
+    bad = []
+    for status, want in (({"price_status": "UNVERIFIED"}, True), ({}, False)):
+        x = dict(call, **status)
+        d["newspaper_views"] = [x]
+        d["experts_themes"] = dict(d["experts_themes"], experts=[x], experts_total=1)
+        d["stock_news"]["symbols"][sym] = {"expert_calls": [x], "company_news": [], "filings": []}
+        d["todays_list"]["expert_called"] = [{"symbol": "SMPL_X", "name": "X", "sector": None, "rank": None, "in_universe": True, "blocked_by": [], "calls": [x], "checks": None}]
+        srv, base = serve(json.dumps(d).encode("utf-8"))
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/experts")
+        n = {k: page.evaluate("s => document.querySelectorAll(s + ' [data-term=price_unverified]').length", s) for k, s in (("calls", "#calls"), ("engine", "#exEngine"))}
+        show(page, "today")
+        n["list"] = page.evaluate("document.querySelectorAll('#tlExperts [data-term=price_unverified]').length")
+        page.evaluate("s => { location.hash = '#/stock/' + s; }", sym)
+        page.wait_for_timeout(300)
+        n["stock"] = page.evaluate("document.querySelectorAll('#page-stock [data-term=price_unverified]').length")
+        if n != ({"calls": 3, "engine": 1, "list": 2, "stock": 2} if want else {"calls": 0, "engine": 0, "list": 0, "stock": 0}) or errors:
+            bad.append(f"{status}: marks {n}, errors {errors[:2]}")
+        ctx.close(); srv.shutdown()
+    problems += [f"unverified call prices: {b}" for b in bad]
+    return [f"Gemini call prices marked unverified: {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({

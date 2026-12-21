@@ -951,7 +951,7 @@ def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
     by = {v["id"]: v["expect"] for v in V["freshness"]}
     assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
     fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
-    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the IST day AND time
     assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
     assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
 
@@ -1874,7 +1874,7 @@ def test_trim_two_lots_vector_is_per_instrument():
             continue
         total = sum(l["quantity"] for l in v["lots"])
         w, to = e["group_weight"][0], v["rules"]["trim_to_weight_pct"]
-        q = math.floor(total * (w - to) / w + 1e-9)
+        q = math.floor(total * (w - to) / (w * (1 - to / 100)) + 1e-9)     # 09-7: back to the target of what remains (no cash in the base)
         assert q == e["quantity"] and sum(l["quantity"] for l in e["lines"]) == q, v["id"]
         dates = [l["buy_date"] for l in e["lines"]]
         assert dates == sorted(dates), v["id"]
@@ -1997,7 +1997,7 @@ def test_g230_csv_tokenizer_vectors_match_python_csv_module():
 
 def test_g230_one_tokenizer_for_every_csv_the_browser_reads():
     assert "function splitCsvLine" not in CORE and ".split(/\\r?\\n/)" not in CORE
-    for fn in ("function parseHoldingsCsv(text) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
+    for fn in ("function parseHoldingsCsv(text, today) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
                "function importBrokerHoldings(text, opts) {"):
         assert fn in CORE, fn
     tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")

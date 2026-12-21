@@ -281,7 +281,8 @@
     var n = Number(t.replace(/,/g, ''));
     return isFinite(n) ? n : null;
   }
-  function parseHoldingsCsv(text) {
+  // today (optional, IST day): a buy date after it is a row error (09-12).
+  function parseHoldingsCsv(text, today) {
     var t = csvRows(text), lines = t.rows;
     var errors = [], rows = [];
     if (t.errors.length) return { rows: rows, errors: t.errors };
@@ -318,6 +319,7 @@
       if (row.quantity === null || row.quantity <= 0) bad.push('quantity');
       if (row.avg_cost === null || row.avg_cost <= 0) bad.push('avg_cost');
       if (row.buy_date && !isDate(row.buy_date)) bad.push('buy_date');
+      else if (row.buy_date && isDate(today) && row.buy_date > today) bad.push('buy_date_after_today');
       if (bad.length) errors.push('LINE_' + row.line + '_INVALID:' + bad.join(','));
       else rows.push(row);
     }
@@ -538,6 +540,8 @@
     // 2. Known short-term need: arbitrage vs FD on a post-tax basis for that horizon
     var st = p.short_term_need || {};
     if (num(st.amount) > 0) {
+      var hasMonths = num(st.months) !== null && num(st.months) > 0;      // 09-17 (g): no horizon -> FD only, and said
+      if (!hasMonths) out.warnings.push('SHORT_TERM_MONTHS_MISSING');
       var fd2 = postTaxYield('FD', rateOf(rates.FD), tax);
       var ar = postTaxYield('ARBITRAGE', rateOf(rates.ARBITRAGE), tax, { holdingMonths: st.months, amount: Math.min(left, st.amount) });
       if (!fd2.ok && !ar.ok) out.warnings.push('SHORT_TERM_RATES_MISSING');
@@ -545,7 +549,7 @@
         var useAr = ar.ok && (!fd2.ok || ar.postTaxPct > fd2.postTaxPct);
         var chosen = useAr ? ar : fd2;
         take(useAr ? 'SHORT_TERM_ARBITRAGE' : 'SHORT_TERM_FD', num(st.amount),
-          'need in ' + st.months + ' months; FD ' + (fd2.ok ? fd2.postTaxPct + '%' : 'n/a') + ' vs arbitrage ' + (ar.ok ? ar.postTaxPct + '%' : 'n/a') + ' post-tax',
+          (hasMonths ? 'need in ' + st.months + ' months' : 'number of months not given, so FD only') + '; FD ' + (fd2.ok ? fd2.postTaxPct + '%' : 'n/a') + ' vs arbitrage ' + (ar.ok ? ar.postTaxPct + '%' : 'n/a') + ' post-tax',
           { postTaxPct: chosen.postTaxPct, math: chosen.math });
       }
     }
@@ -612,7 +616,9 @@
   var SUSPECTED_FLAG_NOTE = 'SUSPECTED red flag: check before deciding; no new buys (D20)';
   // opts: { holdRank, gainsAvailable: 'STCG' | 'LTCG_ABOVE_EXEMPTION' | null,
   //         tax: { stcgRatePct, ltcgRatePct, cessPct, longTermMonths, source, asof },
-  //         redFlags: latest.json 2.1 red_flags[] rows }
+  //         redFlags: latest.json 2.1 red_flags[] rows,
+  //         booked: { realised, carried, tc, surchargePct } = your booked figures (profile tax.realised_this_fy ...): with
+  //         them the harvest value = tax(booked) - tax(booked + this loss), as the harvest preview (09-10) }
   // Step 1 (amended D20, lead decision 8 Dec 2026): only a CONFIRMED red_flags[] row for the symbol
   // ends triage with EXIT. A SUSPECTED row or a 2.0 triage_inputs.red_flags entry (no level) never
   // forces a sale: triage continues with steps 2-3 and the result carries flag_note.
@@ -686,7 +692,20 @@
       var ratePct = opts.gainsAvailable === 'STCG' ? num(t.stcgRatePct) : opts.gainsAvailable === 'LTCG_ABOVE_EXEMPTION' ? num(t.ltcgRatePct) : null;
       // WEB-19: the carry-forward period is data (tax_constants loss_carry_forward_years), never typed here.
       var cf = num(t.lossCarryForwardYears), cfTxt = cf !== null ? cf + ' years' : 'the years the law allows (not in the data)';
-      if (opts.gainsAvailable === 'STCG' && res.loss_kind === 'LONG_TERM') {
+      var bk = opts.booked && opts.booked.realised ? opts.booked : null;
+      if (bk && !res.loss_kind) {
+        res.harvest_value = null;
+        res.harvest_math = 'Not worked out: without a buy date it is not known whether the loss is short-term or long-term.';
+      } else if (bk) {
+        var b0 = gainsSetOff(bk.realised, bk.carried, bk.tc, { surchargePct: bk.surchargePct });
+        var b1 = gainsSetOff(addPos(bk.realised, res.loss_kind === 'LONG_TERM' ? { ltcl: loss } : { stcl: loss }), bk.carried, bk.tc, { surchargePct: bk.surchargePct });
+        if (!b0.ok || !b1.ok) { res.harvest_value = null; res.reasons.push('TAX_INPUTS_MISSING_FOR_HARVEST_VALUE'); }
+        else {
+          var kept = round2(b1.carry_forward.stcl + b1.carry_forward.ltcl - b0.carry_forward.stcl - b0.carry_forward.ltcl);
+          res.harvest_value = round2(b0.tax_raw - b1.tax_raw);
+          res.harvest_math = 'Tax on what you booked this FY Rs ' + b0.tax + ' -> Rs ' + b1.tax + ' with this loss of Rs ' + round2(loss) + (kept > 0.005 ? '; Rs ' + kept + ' of the loss is carried forward ' + cfTxt + ' (ITR on time)' : '') + '.';
+        }
+      } else if (opts.gainsAvailable === 'STCG' && res.loss_kind === 'LONG_TERM') {
         res.harvest_value = 0;
         res.harvest_math = 'A long-term loss cannot be set off against short-term gains: saves Rs 0 against STCG; it can offset LTCG or carry forward ' + cfTxt + ' (ITR on time).';
       } else if (!opts.gainsAvailable) {
@@ -696,7 +715,7 @@
         res.harvest_value = null; res.reasons.push('TAX_INPUTS_MISSING_FOR_HARVEST_VALUE');
       } else {
         res.harvest_value = round2(loss * ratePct / 100 * (1 + cess / 100));
-        res.harvest_math = 'Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value;
+        res.harvest_math = 'At most Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value + ', only if you booked at least that much gain this FY (enter tax.realised_this_fy in your profile for the exact figure).';
       }
       res.tax_note = (res.loss_kind === 'LONG_TERM'
         ? 'Long-term capital loss: set off only against long-term gains.'
@@ -747,6 +766,8 @@
    * status: AS_GIVEN (broker_adjusted) | NONE (original, checked, nothing to adjust) | ADJUSTED |
    *         UNKNOWN_FACTOR | CANNOT_TELL. usable = AS_GIVEN, NONE or ADJUSTED; otherwise entry and quantity are
    *         null and the row shows "check cost basis" instead of a number.
+   * FILE_BEFORE_SPLIT (09-3, broker_adjusted): a split/bonus after the holdings file's own date (or no date set): not usable,
+   *         WATCH "check cost basis", the price rules (both stops, trim) off - never a SELL from the entry stop.
    * trail_ok is false when a split/bonus after the buy has no published factor (the history may be unadjusted).
    * later_events (broker_adjusted only) lists the splits/bonuses after the buy date the data knows of, so the
    * page can remind Jay that the row is read as the broker shows it. */
@@ -766,6 +787,17 @@
       if (published && isDate(buy) && closeDate) {
         out.later_events = ca.events.filter(after);
         out.trail_ok = !out.later_events.some(function (ev) { var x = num(ev.factor); return x === null || x <= 0; });
+      }
+      // 09-3: 'as the broker shows it today' cannot be true for a file older than the split. holding.file_asof = the
+      // date of the holdings file (null = Jay has not set it; undefined = the caller does not know about it: as before).
+      if (holding.file_asof !== undefined && published && closeDate) {
+        var from = isDate(holding.file_asof) ? holding.file_asof : null;
+        var missed = ca.events.filter(function (ev) {
+          return ev && CA_KINDS[ev.kind] && isDate(ev.ex_date) && ev.ex_date <= closeDate && (!isDate(buy) || ev.ex_date > buy) && (from === null || ev.ex_date > from); });
+        if (missed.length) {
+          out.status = 'FILE_BEFORE_SPLIT'; out.usable = false; out.factor = null; out.entry = null; out.quantity = null; out.trail_ok = false;
+          out.events = missed; out.file_asof = from; out.reason = from ? 'HOLDINGS_FILE_OLDER_THAN_SPLIT' : 'HOLDINGS_FILE_DATE_NOT_SET';
+        }
       }
       return out;
     }
@@ -806,6 +838,7 @@
       ? (cb.status === 'ADJUSTED' ? 'original lot, adjusted x' + round4(cb.factor)
         : cb.status === 'NONE' ? 'original lot, no split or bonus since the buy date'
           : 'original lot: split/bonus cannot be checked (' + cb.reason + ')')
+      : cb.status === 'FILE_BEFORE_SPLIT' ? 'check cost basis: a split/bonus on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' may be missing in your file'
       : 'cost as your broker shows it';
     return { ok: ok, cb: cb, quantity: ok ? cb.quantity : null, avg_cost: ok ? cb.entry : null,
       cost: qty !== null && cost !== null ? qty * cost : null, label: label,
@@ -914,7 +947,7 @@
   //        redFlags: latest.json 2.1 red_flags[] rows,
   //        weeklyCheck: latest.json pipeline_status.sources.engine_mode.weekly_check (true only when the file's
   //                     close is the week's last session) }
-  // Rank exit (D22a, audit WEB-07): the rule is WEEKLY (Saturday list, Monday open). The daily rank is only a
+  // Rank exit (D22a, audit WEB-07): the rule is WEEKLY (the week's last close, sold at the next open). The daily rank is only a
   // warning: outside the weekly check a rank worse than hold_rank is WATCH "exit applies if still worse at the
   // weekly check"; SELL (or the D22f LTCG delay) only when weeklyCheck is true.
   // Red flags (D20 as amended 8 Dec 2026, contract C3): only a 2.1 red_flags[] row for this symbol
@@ -949,7 +982,11 @@
     // review I1: no buy date - the entry stop is adjusted only for the last year's payouts; ask for the buy date
     if (!isDate(holding.buy_date) && cashEventFactors(row).length) alerts.push({ code: 'CASH_FACTOR_NO_BUY_DATE', rule: 'D22b', severity: 'INFO',
       text: 'No buy date in your file: the stop-loss from entry is adjusted only for dividend / rights payouts of the last year' + (cf !== 1 ? ' (x' + round4(cf) + ')' : '') + ', not for older ones. Add buy_date to this holdings.csv row for an exact stop-loss.' });
-    if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
+    if (row && cb.status === 'FILE_BEFORE_SPLIT') alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'WATCH', text: 'Check cost basis: a split or bonus on ' +
+      cb.events.map(function (e) { return e.ex_date; }).join(', ') + (cb.file_asof ? ' came after the date of your holdings file (' + cb.file_asof + '), so the quantity and cost in it are the old ones. Load a new file from your broker.' :
+        ' may be missing in your holdings file, because the file has no date. Set the date of the file on My Portfolio; if it is older than the split, load a new file from your broker.') +
+      ' Until then the stop-losses and trim are off for this stock, and its value and P&L are not worked out.' });
+    else if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
       ', so its value, P&L, weight and the stop-loss from entry' + (cb.status === 'UNKNOWN_FACTOR' ? ' and the trailing stop are' : ' are') + ' not worked out. Enter the quantity and average cost your broker shows today (cost_basis=broker_adjusted, the default).' });
     // broker_adjusted (default) with a split/bonus after the buy date: remind that the row is read as the broker shows it.
@@ -962,7 +999,7 @@
       var worse = (rank !== null && rank > hold) || (rank === null && row.decision === 'AVOID');
       if (worse && ctx.weeklyCheck !== true) {
         alerts.push({ code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank + ' today') +
-          ' is worse than ' + hold + '. The rank exit is a weekly rule: it applies only if the rank is still worse than ' + hold + ' at the weekly check (the week\'s last close; Saturday list, Monday open). Watch it; no sale from the daily rank.' });
+          ' is worse than ' + hold + '. The rank exit is a weekly rule: it applies only if the rank is still worse than ' + hold + ' at the weekly check (the week\'s last close; you see it on the next morning list, normally Monday). Watch it; no sale from the daily rank.' });
       } else if (worse) {
         var band = r.ltcg_delay_rank_band || [], days = num(r.ltcg_delay_days);
         var tt = taxTerm(holding.buy_date, ctx.today, ctx.tax && ctx.tax.longTermMonths);
@@ -975,11 +1012,12 @@
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
-    if (w !== null && trimAbove !== null && w > trimAbove) {
+    if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT') {
       // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
-      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
+      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
+        'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
       else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     }
     return alerts;
@@ -1028,7 +1066,7 @@
     var c = num(close);
     if (c === null) return { ok: false, reason: 'CLOSE_MISSING' };
     // WEB-01: an original lot is never computed from its raw numbers; opts.row carries the corporate actions.
-    if (holding.cost_basis === 'original') {
+    if (holding.cost_basis === 'original' || (holding.type === 'STOCK' && holding.file_asof !== undefined)) {
       var pos = position(holding, opts.row);
       if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
       holding = pos.holding;
@@ -1039,6 +1077,7 @@
     var tax = taxFromConstants(tc);
     if (!tax || tax.stcgRatePct === null || tax.ltcgRatePct === null || tax.cessPct === null || tax.longTermMonths === null) return { ok: false, reason: 'TAX_CONSTANTS_NOT_AVAILABLE' };
     var tt = taxTerm(holding.buy_date, today, tax.longTermMonths);
+    if (!tt.term) return { ok: false, reason: tt.reason };
     var sell = holding.type === 'STOCK' ? tradeCost('sell', value, tc, { bucket: opts.bucket || 'top_100', on: today }) : { ok: true, total_inr: 0, note: 'MF: exit load not modelled' };   // G263: periods of the sell date
     if (!sell.ok) return { ok: false, reason: 'COSTS_NOT_AVAILABLE' };
     var exempt = tt.term === 'LONG_TERM' ? Math.max(0, num(opts.ltcgExemptionRemaining) || 0) : 0;
@@ -1071,7 +1110,7 @@
     if (!holding || holding.type !== 'STOCK') return { ok: false, reason: 'NOT_A_STOCK' };
     var c = num(close);
     if (c === null || c <= 0) return { ok: false, reason: 'CLOSE_MISSING' };
-    if (holding.cost_basis === 'original') {
+    if (holding.cost_basis === 'original' || (holding.type === 'STOCK' && holding.file_asof !== undefined)) {
       var pos = position(holding, opts.row);
       if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
       holding = pos.holding;
@@ -1212,9 +1251,17 @@
     SAME_DAY_REBUY_NETTED: 'A sell and a buy of the same stock on the same day in the same demat are netted by the broker as an intraday trade: no delivery, so no loss or gain is booked. To book it, buy back on a later trading day (the price can move in between).',
     FIFO_PER_DEMAT: 'Capital gains use FIFO per demat account (CBDT Circular 768, para 5(b)): a sale in one demat always takes that demat\'s oldest shares first; you cannot pick a lot.',
     ESTIMATE_NOT_ADVICE: 'Estimates from your own files and the dated constants (Income-tax Act 2025 s.108, s.111, s.198); not tax advice. Check your broker\'s tax P&L and a CA before acting. The site never places an order.',
+    LOSS_ABSORBS_FIRST: 'You still have a booked or carried-forward loss. By law (s.108, s.111) it is used up first by any gain you book now, before the yearly exemption. So no "unused exemption" sale is shown: it would use up the loss, not the exemption.',
+    NEGATIVE_GAIN_READ_AS_LOSS: 'A booked gain in your profile has a minus sign: it is read as a loss of that amount. Check it, and write a loss in stcl or ltcl.',
     REALISED_NOT_ENTERED: 'Your profile has no gains or losses booked this financial year (tax.realised_this_fy), so none are assumed: the savings below are what the sales alone would change.'
   };
   function amt(x) { var n = num(x); return n === null || n < 0 ? 0 : n; }
+  // 09-13: a broker prints a net loss as a negative gain: it is moved to the loss field (and said), never read as 0.
+  function gainPos(p) {
+    var o = { stcg: amt(p && p.stcg), stcl: amt(p && p.stcl), ltcg: amt(p && p.ltcg), ltcl: amt(p && p.ltcl), moved: false };
+    [['stcg', 'stcl'], ['ltcg', 'ltcl']].forEach(function (k) { var n = num(p && p[k[0]]); if (n !== null && n < 0) { o[k[1]] -= n; o.moved = true; } });
+    return o;
+  }
   function fyOf(today) {
     var a = parseDate(today), y0 = a.m >= 4 ? a.y : a.y - 1;
     return { start: fmtDate(y0, 4, 1), end: fmtDate(y0 + 1, 3, 31), label: 'FY ' + y0 + '-' + String(y0 + 1).slice(2) };
@@ -1227,8 +1274,8 @@
     var c = {}, missing = [];
     need.forEach(function (k) { c[k] = num(tcv(tc, k)); if (c[k] === null) missing.push(k); });
     if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
-    var p = position || {}, cf = carried || {}, steps = [];
-    var st = amt(p.stcg), lt = amt(p.ltcg), stcl = amt(p.stcl), ltcl = amt(p.ltcl), cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
+    var p = gainPos(position), cf = carried || {}, steps = [];
+    var st = p.stcg, lt = p.ltcg, stcl = p.stcl, ltcl = p.ltcl, cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
     u = Math.min(stcl, st); st -= u; stcl -= u; steps.push('short-term loss ' + round2(u) + ' against short-term gains (s.108(2)(a))');
     u = Math.min(ltcl, lt); lt -= u; ltcl -= u; steps.push('long-term loss ' + round2(u) + ' against long-term gains (s.108(2)(b))');
     u = Math.min(stcl, lt); lt -= u; stcl -= u; steps.push('rest of the short-term loss ' + round2(u) + ' against long-term gains (s.108(2)(a))');
@@ -1239,7 +1286,7 @@
     }
     var exempt = Math.min(c.ltcg_annual_exemption_inr, lt), taxableLt = lt - exempt;
     steps.push('exemption ' + round2(exempt) + ' on the long-term gains left (s.198(2)(a)); taxable ' + round2(taxableLt));
-    var sp = num(opts.surchargePct), flags = [];
+    var sp = num(opts.surchargePct), flags = p.moved ? ['NEGATIVE_GAIN_READ_AS_LOSS'] : [];
     if (sp === null) { sp = 0; flags.push('SURCHARGE_NOT_SET'); }
     var s = Math.min(Math.max(0, sp) / 100, c.surcharge_cap_on_these_gains), k = (1 + s) * (1 + c.health_education_cess);
     var tax = (st * c.stcg_rate + taxableLt * c.ltcg_rate) * k;
@@ -1310,7 +1357,7 @@
         lines.map(function (l) { return l.quantity + ' of ' + l.buy_date + ' (' + (l.term === 'LONG_TERM' ? 'long-term' : l.term === 'SHORT_TERM' ? 'short-term' : 'term not known') + ')'; }).join('; ') +
         '. One sell of one stock in one demat on one day: one DP charge.' };
   }
-  function addPos(a, b) { var o = {}; ['stcg', 'stcl', 'ltcg', 'ltcl'].forEach(function (k) { o[k] = amt(a && a[k]) + amt(b && b[k]); }); return o; }
+  function addPos(a, b) { var o = {}; a = gainPos(a); b = gainPos(b); ['stcg', 'stcl', 'ltcg', 'ltcl'].forEach(function (k) { o[k] = a[k] + b[k]; }); return o; }
   // Feb-Mar harvest preview. lotsDoc = taxLots(...); opts { realised {stcg, ltcg, stcl, ltcl} | null, carried {stcl, ltcl} | null,
   // surchargePct, includeCosts (default true: NSE delivery charges on stocks, from tc) }.
   function harvestPreview(lotsDoc, tc, today, opts) {
@@ -1321,6 +1368,9 @@
     var base = gainsSetOff(realised || {}, carried, tc, { surchargePct: opts.surchargePct });
     if (!base.ok) return { ok: false, reason: base.reason, missing: base.missing };
     if (!realised) flags.push('REALISED_NOT_ENTERED');
+    // 09-8: a loss that is left (this year's or carried forward) absorbs a new gain before the exemption does
+    var lossLeft = base.carry_forward.stcl + base.carry_forward.ltcl > 0.005;
+    if (lossLeft) flags.push('LOSS_ABSORBS_FIRST');
     flags = flags.concat(base.flags, ['FIFO_PER_DEMAT', 'SAME_DAY_REBUY_NETTED', 'ESTIMATE_NOT_ADVICE']);
     var fy = fyOf(today), mo = parseDate(today).m, win = mo === 2 || mo === 3 ? 'OPEN' : 'PREVIEW';
     var withCosts = opts.includeCosts !== false, losses = [], fill = [], allLoss = {};
@@ -1355,7 +1405,7 @@
           tax_saved: saved, carry_forward_added: cfAdd, sell_cost: sellCost, round_trip_cost: rt, net_after_costs: rt === null ? null : round2(saved - rt), flags: cflags, sale: sale,
           text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + (pos.stcl > 0 ? 'short-term ' : '') + (pos.ltcl > 0 ? 'long-term ' : '') + 'loss); tax this year down by about ' + saved +
             (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + '.' });
-      } else if (base.exemption_unused > 0.005 && realisedNet > 0) {
+      } else if (!lossLeft && base.exemption_unused > 0.005 && realisedNet > 0) {
         // fill the unused exemption: the oldest lots of this demat while they are long-term (FIFO), on this holding alone
         var left = base.exemption_unused, qty = 0, gain = 0;
         for (var i = 0; i < g.lots.length; i++) {
@@ -1451,12 +1501,16 @@
    * STALE when the engine says so (freshness.is_stale), when data_asof is older than the engine's own
    * expected session, when none of the three holds (the file is at least one session behind), or when there
    * is no file. */
+  // 09-11: nowIst with a time ('...T16:00'): from MORNING_RUN_LATE on, a file still waiting for the session's morning run
+  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The 10:45 and 11:07 IST backup runs are
+  // over by then (judgement). It is a warning about the news and red flags; the closes themselves are still fresh.
+  var MORNING_RUN_LATE = '11:30';
   function isWeekend(d) { var k = new Date(Date.parse(d + 'T00:00:00Z')).getUTCDay(); return k === 0 || k === 6; }
   function prevWeekday(d) { var x = addDays(d, -1); while (isWeekend(x)) x = addDays(x, -1); return x; }
   function freshnessView(latest, nowIst, opts) {
     opts = opts || {};
     var today = String(nowIst || '').slice(0, 10);
-    var out = { stale: false, reasons: [], fresh_because: null, today: today, expected_close: null, text: '', awaiting_morning_run: false, note: '' };
+    var out = { stale: false, reasons: [], fresh_because: null, today: today, expected_close: null, text: '', awaiting_morning_run: false, morning_run_missing: false, note: '' };
     if (!latest) { out.stale = true; out.reasons.push('latest.json not available (' + (opts.loadError || 'not loaded') + ')'); out.text = 'Stale: ' + out.reasons[0]; return out; }
     if (!isDate(today)) { out.stale = true; out.reasons.push('today\'s date is not known'); out.text = 'Stale: ' + out.reasons[0]; return out; }
     var gen = String(latest.generated_at_ist || ''), genDay = gen.slice(0, 10), asof = latest.data_asof;
@@ -1474,10 +1528,13 @@
     // Fresh, but written on an earlier day for TODAY's session: the morning run (about 10:30-10:40 IST, which adds
     // today's newspapers and red flags) has not been published yet. A calm note, never a stale banner.
     out.awaiting_morning_run = !out.stale && out.fresh_because === 'VALID_FOR_SESSION' && vf.session_date === today;
-    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (about 10:30-10:40 IST on market days) adds today\'s newspapers and red flags; it is not published yet.' : '';
+    var clock = /T(\d{2}:\d{2})/.exec(String(nowIst || ''));
+    if (out.awaiting_morning_run && clock && clock[1] >= MORNING_RUN_LATE) { out.awaiting_morning_run = false; out.morning_run_missing = true; }
+    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (about 10:30-10:40 IST on market days) adds today\'s newspapers and red flags; it is not published yet.' :
+      out.morning_run_missing ? 'Today\'s morning run did not publish a list. You see the list of ' + when + ', without today\'s newspapers and red flags: check the news on a stock yourself before you order.' : '';
     out.text = out.stale ? 'Stale: ' + out.reasons.join('; ')
       : 'Fresh: closes of ' + asof + ', generated ' + when +
-        (out.fresh_because === 'GENERATED_TODAY' ? ' (today)' : out.fresh_because === 'VALID_FOR_SESSION' ? '; valid for the session of ' + vf.session_date : '; the last completed session') + '.';
+        (out.fresh_because === 'GENERATED_TODAY' ? ' (today)' : out.fresh_because === 'VALID_FOR_SESSION' ? '; valid for the session of ' + vf.session_date : '; the last completed session') + (out.morning_run_missing ? ', but without today\'s newspapers and red flags (the morning run did not publish)' : '') + '.';
     return out;
   }
 
@@ -1880,6 +1937,31 @@
     rules.sort();
     return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes };
   }
+  // Audit 21 Dec 2026, 09-2 (D26): the page's own no-new-buys reasons (an old file, PAUSED, the market light, the engine's
+  // reasons) applied to Today's list, as the engine does on a BLOCKED day: every BUY row becomes WATCH with the codes, so
+  // it gets no size, no GTT numbers and no ticket, and the card says why. codes = noNewBuys(); staleWhy = the freshness
+  // reasons in words. No codes -> the list exactly as the file has it. The file's own rows are never changed (copies).
+  var NO_BUY_WORDS = { STALE_DATA: 'this list is old', PAUSED: 'the engine is paused', REGIME_RISK_OFF: 'the NIFTY 50 is below its 200-day average',
+    REGIME_UNKNOWN: 'the NIFTY 50 market light is not known', RED_FLAG_CHECK_INCOMPLETE: 'the red-flag check is not complete' };
+  function blockBuyRows(t, codes, staleWhy) {
+    var why = (Array.isArray(codes) ? codes : []).map(String);
+    if (!t || typeof t !== 'object' || !why.length) return t;
+    var add = function (list) { return (Array.isArray(list) ? list : []).concat(why.filter(function (c) { return !Array.isArray(list) || list.indexOf(c) < 0; })); };
+    var words = why.map(function (c) { return (NO_BUY_WORDS[c] || 'the engine says so (' + c + ')') + (c === 'STALE_DATA' && staleWhy ? ' (' + staleWhy + ')' : ''); }).join('; ');
+    // an old list: the row's own 'Data: fresh' pill was true only when the list was built
+    var checks = function (ch) {
+      if (why.indexOf('STALE_DATA') < 0 || !ch || !Array.isArray(ch.pills)) return ch;
+      var was = ch.pills.filter(function (x) { return x && x.id === 'DATA'; })[0];
+      if (!was) return ch;
+      return Object.assign({}, ch, { pills: ch.pills.map(function (x) { return x === was ? pill('DATA', 'FAIL', 'Data: old list') : x; }), passed: ch.passed - (was.state === 'PASS' ? 1 : 0) });
+    };
+    var moved = (t.buy || []).map(function (r) {
+      return Object.assign({}, r, { checks: checks(r.checks), label: 'WATCH', blocked_by: add(r.blocked_by), position: null, reason: 'No new buys: ' + words + '. When the list was built it said: ' + String(r.reason || '') });
+    });
+    return Object.assign({}, t, { buy: [], watch: moved.concat((t.watch || []).map(function (r) { return Object.assign({}, r, { checks: checks(r.checks), blocked_by: add(r.blocked_by) }); })),
+      buy_status: 'BLOCKED', buy_blocked_reasons: add(t.buy_blocked_reasons), buy_blocked_text: 'Because ' + words + '.' +
+        (moved.length ? ' The ' + moved.length + ' BUY candidate(s) of this list are under WATCH: no size, no GTT numbers, no ticket.' : '') });
+  }
   // Position-size hint for a rank-model BUY row (D21: equal weight, sell_rules.position_weight_pct each at cost).
   // stockModelAmount = the planner's stock-model bucket from YOUR profile (already under the planner cap); null
   // when no profile is loaded - then only the rule is shown. Nothing here leaves the tab.
@@ -1903,7 +1985,7 @@
    * the row's own DH-2b nse_tick (gttNumbers, floorTo), a SELL / TRIM limit from a live price on the stock's tick in
    * live_prices (G245, orderTicket, floorTo). Without this month's tick the limit stays in paise, with a note.
    * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
-   * used (state PASS or FAIL); otherwise the ticket says the live price is not known.
+   * used (state PASS or FAIL) and taken today (IST); otherwise the ticket says the live price is not known.
    * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
    * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
   var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995 };
@@ -1966,14 +2048,34 @@
       tick: tt ? tt.bands[0].tick : null, tick_table: tt, tick_note: tnote,
       reason: null, text: 'Live price ' + num(p.ltp).toFixed(2) + ' at ' + String(p.quote_ts) + ' IST (' + String(block.source || 'NSE') + '); it moves - check it in your broker app.' };
   }
-  // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
+  // 09-4: the BUY side of the same rule. The live-price guard's quote of one BUY row (todays_list.live_guard) is 'live' only
+  // on the IST day it was taken; an older one, or one without a readable time -> null, and the limit comes from the
+  // previous close. time_text says when it was taken.
+  function buyQuote(t, symbol, todayIst) {
+    var q = t && t.live_guard && t.live_guard.quotes ? t.live_guard.quotes[symbol] : null;
+    if (!q || (q.state !== 'PASS' && q.state !== 'FAIL') || !isNumW(q.ltp) || !isDate(todayIst) || quoteDay(q.quote_ts) !== todayIst) return null;
+    return Object.assign({}, q, { time_text: 'Live price ' + q.ltp.toFixed(2) + ' taken at ' + q.quote_ts + ' IST; it moves - check it in your broker app.' });
+  }
+  // Shares to sell so the weight comes back to trimTo (D22d, D125) of what REMAINS, whole shares rounded down. The page's
+  // weight base leaves cash out, so it shrinks by what is sold (09-7; before, the stock stayed above the target and TRIM
+  // came back for days). The engine keeps cash in its base, so its own formula differs. Alone in the base (100%): 0.
   function trimQuantity(quantity, weightPct, trimToPct) {
     var q = num(quantity), w = num(weightPct), t = num(trimToPct);
-    if (q === null || q <= 0 || w === null || t === null || w <= t) return 0;
-    return Math.floor(q * (w - t) / w + 1e-9);
+    if (q === null || q <= 0 || w === null || t === null || w <= t || w >= 100) return 0;
+    return Math.floor(q * (w - t) / (w * (1 - t / 100)) + 1e-9);
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
   var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1, HELD_NOT_VALUED: 1 };
+  // 09-9: the tax line of a SELL / TRIM from the lots the demat really gives up (oldest first, FIFO). lots = [{buy_date,
+  // quantity}] in that order; null = the lots cannot be put in order -> not known (never the date of the row that fired).
+  function lotsTax(lots, today, months) {
+    var ls = Array.isArray(lots) ? lots.map(function (l) { return { l: l, t: taxTerm(l && l.buy_date, today, months) }; }) : [];
+    if (!ls.length || ls.some(function (x) { return !x.t.term; })) return { term: null, text: 'tax term not known (a lot of this stock has no usable buy date, so the oldest-first order is not known)' };
+    var same = ls.every(function (x) { return x.t.term === ls[0].t.term; });
+    return { term: same ? ls[0].t.term : 'MIXED', text: ls.map(function (x) {
+      return (ls.length > 1 ? round4(num(x.l.quantity)) + ' ' : '') + (x.t.term === 'LONG_TERM' ? 'long term (LTCG), lot of ' + x.l.buy_date : 'short term (STCG), lot of ' + x.l.buy_date + ', long term from ' + x.t.long_term_from);
+    }).join('; ') + ' - your demat gives up the oldest shares first (FIFO)' };
+  }
   function orderTicket(o) {
     o = o || {};
     var side = o.side, out = { side: side, symbol: o.symbol, ok: false, notes: [] };
@@ -1996,6 +2098,7 @@
     out.limit = lim;
     var qty = null, r0 = o.rules || {};
     if (side === 'BUY') {
+      if (typeof o.live_text === 'string' && o.live_text) out.notes.push(o.live_text);      // 09-4: when the live price was taken
       // DH-2 (G150 + G151 / S15): the GTT numbers and the risk-sized quantity use the SAME stop, so the rupee risk
       // shown is the risk Jay really carries. o.chart_stop (S6, G149) is information only and never read here.
       var g = gttNumbers(o.prev_close, o.live, o.limit_cfg, r0.stop_loss_from_entry_pct, o.tick_table, o.tick_note);
@@ -2054,7 +2157,8 @@
             (value === null ? ' at the previous close (estimate: no limit set)' : '') };
       }
     } else out.cost = { ok: false, text: 'Charges need a quantity.' };
-    if (side !== 'BUY') {
+    if (side !== 'BUY' && o.lots !== undefined) out.tax = lotsTax(o.lots, o.today, o.long_term_months);
+    else if (side !== 'BUY') {
       var tt = taxTerm(o.buy_date, o.today, o.long_term_months);
       out.tax = tt.term ? { term: tt.term, days_to_long_term: tt.days_to_long_term, long_term_from: tt.long_term_from,
         text: tt.term === 'LONG_TERM' ? 'long term (LTCG)' : 'short term (STCG); long term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days)' } :
@@ -2442,9 +2546,9 @@
     return { state: 'OK', days: d, text: 'Holdings as of ' + asof + (d === 0 ? ' (today).' : ' (' + d + ' day' + (d === 1 ? '' : 's') + ' old).') };
   }
   function backupDoc(profile, holdings, savedIst) {
-    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind); }).map(function (h) {
+    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind || h.account); }).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
-      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
+      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked', 'account'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
     });
     return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,
@@ -2810,7 +2914,10 @@
   // Pick vs fund overlap (S9): is a BUY pick already inside an equity fund Jay holds? mfRows = mfReview(...).rows (its
   // member lists: the committed niftyindices list of the fund's index, names only, or Jay's own portfolio file). A fund
   // without a list is named once with the reason (e.g. the Momentum 30 list is not loaded) - never guessed.
-  function pickFundOverlap(picks, mfRows) {
+  // isinMap = data/isin_map.json's {ISIN: NSE symbol} for the Nifty 500 (null = not loaded): gives an ISIN-only row its symbol.
+  function pickFundOverlap(picks, mfRows, isinMap) {
+    var map = isinMap && typeof isinMap === 'object' ? isinMap : null;
+    var symOf = function (x) { return x ? (typeof x.symbol === 'string' && x.symbol) || (map && x.isin && typeof map[x.isin] === 'string' ? map[x.isin] : null) : null; };
     var ps = (Array.isArray(picks) ? picks : []).map(function (p) { return p && typeof p === 'object' ? p.symbol : p; }).filter(function (s) { return typeof s === 'string' && s; });
     var rows = Array.isArray(mfRows) ? mfRows.filter(Boolean) : [];
     if (!rows.length) return { status: 'NO_FUNDS', hits: [], unchecked: [], text: 'No mutual fund in your holdings file: no fund overlap to check.' };
@@ -2820,17 +2927,16 @@
       var m = r.members || {}, ms = Array.isArray(m.members) ? m.members : [];
       if (!ms.length) { unchecked.push({ code: r.code, label: r.name || r.code, reason: m.reason || 'NO_MEMBERS',
         text: (m.reason === 'INDEX_LIST_MISSING' ? r.tracks + ' list not loaded - ' : '') + (r.name || r.code) + ': overlap not checked. ' + (m.text || '') }); return; }
-      // Lead ruling I2 (17 Dec 2026, under D83): BUY rows carry only the NSE symbol, and neither latest.json nor the site
-      // has an ISIN -> symbol map for the universe, so a member row without a symbol (an ISIN-only AMC sheet) cannot be
-      // matched: the fund is 'not checked' for those rows - never reported as 'none'.
-      var noSym = ms.filter(function (x) { return !x || typeof x.symbol !== 'string' || !x.symbol; }).length;
+      // Lead ruling I2 (17 Dec 2026, under D83): BUY rows carry only the NSE symbol, so a member row without a symbol whose
+      // ISIN is not in the site's Nifty 500 list (09-17: isinMap) cannot be matched: the fund is 'not checked' for those rows - never reported as 'none'.
+      var noSym = ms.filter(function (x) { return !symOf(x); }).length;
       if (noSym) unchecked.push({ code: r.code, label: r.name || r.code, reason: 'ROWS_WITHOUT_NSE_SYMBOL', rows_without_symbol: noSym,
-        text: (r.name || r.code) + ': overlap not checked (' + noSym + ' of ' + ms.length + ' rows without an NSE symbol): today\'s BUY rows carry only the NSE symbol and there is no ISIN-to-symbol list for the universe, so ' + (noSym === ms.length ? 'none' : 'those rows') + ' can be matched. Add a Symbol column to the file to check them.' });
+        text: (r.name || r.code) + ': overlap not checked (' + noSym + ' of ' + ms.length + ' rows without an NSE symbol): ' + (map ? 'their ISIN is not in the site\'s Nifty 500 ISIN list' : 'the site\'s ISIN list is not loaded') + '. Add a Symbol column to the file to check them.' });
     });
     ps.forEach(function (sym) {
       var funds = [];
       rows.forEach(function (r) {
-        var m = r.members || {}, hit = (m.members || []).filter(function (x) { return x && x.symbol === sym; })[0];
+        var m = r.members || {}, hit = (m.members || []).filter(function (x) { return symOf(x) === sym; })[0];
         if (hit) funds.push({ code: r.code, label: r.name || r.code, source: m.source, list: m.label || null, asof: m.asof || null,
           weight_pct: m.weighted && num(hit.weight_pct) !== null ? num(hit.weight_pct) : null });
       });
@@ -2853,11 +2959,11 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
+    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
-    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
+    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

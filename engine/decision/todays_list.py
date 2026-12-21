@@ -22,8 +22,8 @@ BUY candidates (batch 6A):
   still keeps a stock out of BUY (decision 25, fail closed), and a holding Jay tagged with algo_strategy still gets
   its algo exit in the browser (decision 26).
 Weekly check (D40, S5): rank-model BUY rows appear only on the lists that belong to a weekly check - the lists whose
-signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: the Friday evening
-list, the Saturday weekly list and the Monday morning list for the Monday open). On any other list a candidate is
+signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: of these the site
+publishes only the first morning list after that close, normally Monday's, D62). On any other list a candidate is
 WATCH with the code NEXT_WEEKLY_CHECK ("Monday candidate"); an unknown weekly flag is not a weekly check (fail
 closed).
 Every candidate must pass the HARD RULES (HARD_RULES below; the validator re-checks them from the raw sections):
@@ -54,11 +54,13 @@ as an algo position; a weight above the trim level is TRIM (D22d), never SELL; e
 from __future__ import annotations
 
 import copy
+import datetime as dt
 import hashlib
 import json
 import re
 from pathlib import Path
 
+from decision import calendar as cal  # noqa: E402  (10-6: the week's last session)
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
@@ -111,8 +113,8 @@ CHECKS_RULE = (
     "is also a hard rule, so a BUY row has none. Expert calls are information only (D18).")
 WEEKLY_CHECK_RULE = (
     "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the "
-    "week's last session - the evening list of that close, the Saturday weekly list and the Monday morning list for "
-    "the Monday open. On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday "
+    "week's last session. Only one of them is published: the first morning list after the week's last close, normally "
+    "Monday's, because the site keeps its list over the weekend (D62). On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday "
     "candidate): the model's paper ledger buys only at the weekly check, and so does the list.")
 ORDER_RULE = "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol."
 HARD_RULES = [
@@ -895,6 +897,24 @@ def weekly_check(doc: dict) -> bool:
     return (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check") is True
 
 
+def weekly_check_text(asof, session) -> str:
+    """Why this list has no rank-model BUY row and when the next ones come (10-6). BUY rows are published once a week, on
+    the first morning list after the week's last close (D40, D62). session = the session this list is for
+    (actions_valid_from.session_date): when the last week-end close before it is newer than this list's own close, that
+    weekly check is missing from the list, and the text says so."""
+    text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
+            "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear once a week, on the first "
+            "morning list after the week's last close (normally Monday).")
+    try:
+        last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
+        if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
+            text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so there is no BUY list "
+                     "for that week unless a later list of today brings it.")
+    except (TypeError, ValueError):
+        pass                                          # no session date: nothing is claimed about a missed check
+    return text
+
+
 def red_flag_levels(red_flags: list[dict]) -> dict:
     """symbol -> CONFIRMED | SUSPECTED (a row without a valid level is SUSPECTED: it still blocks buys)."""
     lv = {}
@@ -1392,10 +1412,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     if gblock:
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
-    weekly_text = None if weekly else (
-        f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
-        "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear on the lists of the weekly "
-        "check (Friday evening, Saturday, Monday morning).")
+    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"))
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),
