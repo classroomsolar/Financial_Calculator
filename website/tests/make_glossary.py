@@ -2017,6 +2017,12 @@ t("order_ticket", "Order ticket (yours)", "today", TL,
   "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
   "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
+t("price_unverified", "Unverified call price", "experts", "learn-experts",
+  "The entry, target or stop of this expert call was read by Gemini and nobody has checked it against the paper.",
+  "D96, D106: a stock call read by the Gemini reader carries price_status UNVERIFIED until its call prices pass their check. The call is still shown with its paper and page, but its prices are not used in the expert scorecard. Read the number in the paper before you use it.",
+  "Illustration: 'target 1,250.00 unverified'.",
+  "One wrongly read digit can turn a target into nonsense.",
+  formula="No formula - rule: price_status UNVERIFIED in the file -> the word 'unverified' beside every price of that call")
 t("safe_limit", "Safe limit price", "today", TL,
   "The highest price to bid on a BUY, so a limit order does not chase the price; on a SELL, a limit just below the live price so the exit fills.",
   "BUY: max safe limit = min(previous close x 1.025, live x 1.005), rounded down to paise; without a live price the previous close only, and the ticket says so. SELL / TRIM (audit A, AUD-A-04): with a live price, limit = live x 0.995 (about 0.5% below it, rounded down); without a live price no limit is printed - 'limit not set - check the live price', because a limit worked out from the previous close sits above the market after a gap-down and a stop-loss or CONFIRMED red-flag exit would not fill. Urgent exit: set the limit about 0.5% below the live price or use a market order. The live price is the morning guard's quote when it was used (holdings have none). Use your stock's tick size in the broker app. The factors are judgement (engine/config/live_guard.json limit_price).",

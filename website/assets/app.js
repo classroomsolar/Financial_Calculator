@@ -745,7 +745,7 @@
         rtable(TL_EXPERT_HEAD, rows.map(function (r) {
           var calls = (Array.isArray(r.calls) ? r.calls : []).map(function (c) {
             return '<small><b>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') +
-              (isNum(c.target) ? ', target ' + nf(c.target) : '') + (isNum(c.stop_loss) ? ', stop ' + nf(c.stop_loss) : '') + ' ' + cite(c) + '</small>';
+              (isNum(c.target) ? ', target ' + nf(c.target) + unverifiedHtml(c) : '') + (isNum(c.stop_loss) ? ', stop ' + nf(c.stop_loss) + unverifiedHtml(c) : '') + ' ' + cite(c) + '</small>';
           });
           if (isNum(r.calls_total) && r.calls_total > calls.length) calls.push('<small>+' + (r.calls_total - calls.length) + ' more</small>');
           return [tlStockCell(r.symbol, r.name, r.sector) + (r.in_universe === false ? '<br><small class="warntxt">not in the engine universe</small>' : ''),
@@ -974,7 +974,7 @@
       (n.status === 'MISSING' ? ' · <span' + tm('news_missing') + '>no paper of the ' + esc(n.edition || '') + ' edition was read; earlier items keep their own dates</span>' : '') + '</p>';
     if (!r) return head + '<p class="hint">No newspaper item or filing on ' + esc(sym) + ' in these editions.</p></div>';
     var li = [];
-    (r.expert_calls || []).forEach(function (c) { li.push('<li><b' + tm('stock_call') + '>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') + ': ' + esc(c.summary || '') + ' ' + cite(c) + '</li>'); });
+    (r.expert_calls || []).forEach(function (c) { li.push('<li><b' + tm('stock_call') + '>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') + ': ' + esc(c.summary || '') + (c.price_status === 'UNVERIFIED' ? ' (prices' + unverifiedHtml(c) + ')' : '') + ' ' + cite(c) + '</li>'); });
     (r.company_news || []).forEach(function (x) { li.push('<li><span class="pill news-' + esc(String(x.polarity).toLowerCase()) + '"' + tm(NEWS_TERM[x.polarity] || 'news_status') + '>' + esc(x.polarity) + '</span> ' + esc(String(x.category || '').replace(/_/g, ' ').toLowerCase()) + ': ' + esc(x.summary || '') + ' ' + cite(x) + filingMatchHtml(x) + '</li>'); });
     (r.filings || []).forEach(function (x) { li.push('<li><span' + tm('red_flag') + '>NSE filing</span> ' + esc(x.type || '') + ': ' + (/^https:\/\//.test(x.link || '') ? '<a href="' + esc(x.link) + '" rel="noopener noreferrer" target="_blank">' + esc(x.title || 'open the filing') + '</a>' : esc(x.title || '')) + ' <small>' + esc(String(x.published_ist || '').slice(0, 10)) + '</small></li>'); });
     return head + (li.length ? '<ul class="evidence">' + li.join('') + '</ul>' : '<p class="hint">Only red flags (shown above).</p>') + '<p class="tiny">Evidence only: news never changes a rank or creates a buy.</p></div>';
@@ -1680,7 +1680,7 @@
         '<tr>' + td('<span' + tm('red_flag') + '>Red flags</span>', 'red_flag') + td(esc((ti.red_flags || []).join(', ') || 'none'), 'red_flag', 'num') + '</tr>']) + '</div>' +
       '<div class="card"><div class="section-title"><h2><span' + tm('action_card') + '>Actions, views and red flags</span></h2></div>' +
         (acts.length ? '<div class="cards">' + acts.map(function (a) { return actionCard(a, noNewBuys(), sec('actions').o); }).join('') + '</div>' : '<p class="hint">No action on this stock today.</p>') +
-        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + pageLabelHtml(v) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
+        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + pageLabelHtml(v) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + (v.price_status === 'UNVERIFIED' ? ' (prices' + unverifiedHtml(v) + ')' : '') + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
         (flags.length ? flagsHtml(flags, null) : '') + '</div></div>' + algoStockHtml(w.symbol) + stockNewsHtml(w.symbol);
   }
   // Quality-lists rows for the Stock detail "Model parts" table (empty for a legacy or unscored row).
@@ -1721,6 +1721,8 @@
   /* ---------- EXPERTS & MARKET ---------- */
   // newspaper_views[].call is the contract enum; call_text keeps the paper's own word when it differs
   // (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE, AVOID / OTHER -> no call). Show both, never hide either.
+  // A price (entry / target / stop) of a call read by Gemini before its prices are proven (price_status UNVERIFIED).
+  function unverifiedHtml(c) { return c && c.price_status === 'UNVERIFIED' ? ' <small class="warntxt"' + tm('price_unverified') + '>unverified</small>' : ''; }
   function callHtml(v) {
     if (v.call && v.call_text && v.call_text !== v.call) return esc(v.call) + '<br><small' + tm('call_as_written') + '>paper: ' + esc(v.call_text) + '</small>';
     if (v.call) return esc(v.call);
@@ -1765,7 +1767,7 @@
         calls.map(function (v) {
           return '<tr>' + td('<span' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + '</span>' + pageLabelHtml(v), 'papers_read') +
             td(v.resolved && v.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(v.symbol) + '">' + esc(v.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(v.company_text) + '</small>', 'stock_call') +
-            td(callHtml(v), 'call_action') + td(isNum(v.entry) ? nf(v.entry) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) : '-', 'call_stop', 'num') +
+            td(callHtml(v), 'call_action') + td(isNum(v.entry) ? nf(v.entry) + unverifiedHtml(v) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) + unverifiedHtml(v) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) + unverifiedHtml(v) : '-', 'call_stop', 'num') +
             td(esc(v.horizon || '-'), 'horizon') + td(esc(v.expert || '-') + (v.firm ? '<br><small>' + esc(v.firm) + '</small>' : ''), 'scorecard') + td(esc(v.summary), 'own_words', 'wrap') + td(esc(v.tracked_from || 'not tracked'), 'tracked_from') + '</tr>';
         }), 'wide');
     setBadge('exSectorBadge', sv.o); el('exSectors').innerHTML = sectorHtml(sv.v, sv, sectorItemCount());
@@ -1799,7 +1801,7 @@
           var g = e.engine || {}, rec = e.scorecard;
           return '<tr>' + td('<span' + tm(PAPER_TERM[e.paper] || 'papers_read') + '>' + esc(e.paper) + '</span>' + pageLabelHtml(e) + '<br><small>' + esc(e.date) + '</small>', 'papers_read') +
             td(e.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(e.symbol) + '">' + esc(e.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(e.company_text || '') + '</small>', 'stock_call') +
-            td(esc(e.call || e.action || '-') + (isNum(e.target) ? '<br><small>target ' + f2(e.target) + '</small>' : ''), 'call_action') + td(esc(e.expert || '-') + (e.firm ? '<br><small>' + esc(e.firm) + '</small>' : ''), 'scorecard') +
+            td(esc(e.call || e.action || '-') + (isNum(e.target) ? '<br><small>target ' + f2(e.target) + '</small>' + unverifiedHtml(e) : ''), 'call_action') + td(esc(e.expert || '-') + (e.firm ? '<br><small>' + esc(e.firm) + '</small>' : ''), 'scorecard') +
             td(esc(g.rank === null || g.rank === undefined ? '-' : g.rank), 'rank', 'num') + td(esc(g.decision || 'not in the data'), 'decision') + td(f2(g.quality_pct) + ' / ' + f2(g.momentum_pct), 'quality_pct', 'num') +
             td(esc((g.algo || []).join('; ') || '-'), 'algo_page', 'wrap') + td(rec ? esc(rec.calls_resolved) + ' resolved, ' + (isNum(rec.hit_rate_shrunk_pct) ? 'shrunk hit rate ' + pc(rec.hit_rate_shrunk_pct, 0) : 'hit rate not shown yet' + (rec.hit_rate_note ? ' (' + esc(rec.hit_rate_note) + ')' : ' (too few resolved calls, SW-1)')) + (rec.eligible_for_weight ? ', has rank weight' : ', no rank weight yet') : 'no record yet', 'scorecard') + '</tr>';
         }), 'wide') + '<p class="hint">Evidence only (D18): a call moves a rank only through the scorecard, and never makes a buy by itself.' + (et.experts_total > et.experts.length ? ' Showing ' + et.experts.length + ' of ' + et.experts_total + '.' : '') + '</p>';

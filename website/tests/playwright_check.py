@@ -439,6 +439,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += old_holdings_file_scenario(browser, base_doc, problems)
     out += sample_then_own_file_scenario(browser, base_doc, problems)
     out += sell_lots_scenario(browser, base_doc, problems)
+    out += unverified_prices_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -670,6 +671,37 @@ def sell_lots_scenario(browser, base_doc: dict, problems: list[str]) -> list[str
     ctx.close(); srv.shutdown()
     problems += [f"sell lots: {b}" for b in bad]
     return [f"SELL of newer lots: one ticket, tax of the oldest lot (09-9): {'OK' if not bad else 'FAIL'}"]
+
+
+def unverified_prices_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Gemini call prices (price_status UNVERIFIED): "unverified" beside every entry / target / stop on Experts & Market, in
+    Today's list and on Stock detail; a call without the field shows nothing."""
+    d = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    d["synthetic"] = False
+    d.pop("price_history", None)
+    sym = d["watchlist"][0]["symbol"]
+    call = {"paper": "ET", "page": 3, "page_label": "p.3", "date": d["data_asof"], "kind": "STOCK_CALL", "resolved": True, "symbol": sym, "company_text": "X", "call": "BUY", "action": "BUY",
+            "entry": 100.0, "target": 120.0, "stop_loss": 90.0, "expert": "Test Expert", "firm": None, "summary": "Test call.", "tracked_from": None}
+    bad = []
+    for status, want in (({"price_status": "UNVERIFIED"}, True), ({}, False)):
+        x = dict(call, **status)
+        d["newspaper_views"] = [x]
+        d["experts_themes"] = dict(d["experts_themes"], experts=[x], experts_total=1)
+        d["stock_news"]["symbols"][sym] = {"expert_calls": [x], "company_news": [], "filings": []}
+        d["todays_list"]["expert_called"] = [{"symbol": "SMPL_X", "name": "X", "sector": None, "rank": None, "in_universe": True, "blocked_by": [], "calls": [x], "checks": None}]
+        srv, base = serve(json.dumps(d).encode("utf-8"))
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/experts")
+        n = {k: page.evaluate("s => document.querySelectorAll(s + ' [data-term=price_unverified]').length", s) for k, s in (("calls", "#calls"), ("engine", "#exEngine"))}
+        show(page, "today")
+        n["list"] = page.evaluate("document.querySelectorAll('#tlExperts [data-term=price_unverified]').length")
+        page.evaluate("s => { location.hash = '#/stock/' + s; }", sym)
+        page.wait_for_timeout(300)
+        n["stock"] = page.evaluate("document.querySelectorAll('#page-stock [data-term=price_unverified]').length")
+        if n != ({"calls": 3, "engine": 1, "list": 2, "stock": 2} if want else {"calls": 0, "engine": 0, "list": 0, "stock": 0}) or errors:
+            bad.append(f"{status}: marks {n}, errors {errors[:2]}")
+        ctx.close(); srv.shutdown()
+    problems += [f"unverified call prices: {b}" for b in bad]
+    return [f"Gemini call prices marked unverified: {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({

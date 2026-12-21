@@ -4313,6 +4313,17 @@
    "india": null,
    "learn": "learn-todays-list"
   },
+  "price_unverified": {
+   "title": "Unverified call price",
+   "category": "experts",
+   "plain": "The entry, target or stop of this expert call was read by Gemini and nobody has checked it against the paper.",
+   "definition": "D96, D106: a stock call read by the Gemini reader carries price_status UNVERIFIED until its call prices pass their check. The call is still shown with its paper and page, but its prices are not used in the expert scorecard. Read the number in the paper before you use it.",
+   "formula": "No formula - rule: price_status UNVERIFIED in the file -> the word 'unverified' beside every price of that call",
+   "example": "Illustration: 'target 1,250.00 unverified'.",
+   "why": "One wrongly read digit can turn a target into nonsense.",
+   "india": null,
+   "learn": "learn-experts"
+  },
   "safe_limit": {
    "title": "Safe limit price",
    "category": "today",
