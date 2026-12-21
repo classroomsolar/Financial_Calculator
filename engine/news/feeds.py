@@ -67,7 +67,7 @@ REPO = ENGINE.parent
 from decision import calendar as cal  # noqa: E402
 from news.resolver import light_norm, norm  # noqa: E402
 from news_dedupe import canonical_url, dedupe  # noqa: E402
-from redflags import company_map, rules  # noqa: E402
+from redflags import company_map, rules, subject  # noqa: E402
 from sources import net  # noqa: E402
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -531,15 +531,17 @@ class HeadlineMapper:
 
 
 # ------------------------------------------------------------------ red flags
-def redflag_type(title: str) -> str | None:
+def redflag_type(title: str, symbol: str | None = None) -> str | None:
     """First adverse event type in the headline that is not negated (redflags/rules.py event words and negation).
+    symbol: the mapped company, so a headline in which it is only the claimant or lender gives none (subject.py).
     Trading by others "in the scrip of" a company and market operations are not company red flags."""
-    if re.search(rules.SCRIP_OF, title or "", re.IGNORECASE):
+    if rules.about_trading_by_others(title or ""):
         return None
     for pat, _why in rules.SKIP_TITLES:
         if re.search(pat, title or "", re.IGNORECASE):
             return None
-    found = rules.headline_types(title or "")          # headline cues; a broker's stock rating is not a credit event
+    # headline cues; a broker's stock rating is not a credit event
+    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
     for typ in rules.KEYWORDS:              # fixed order, so the result never depends on dict order
         f = found.get(typ)
         if f and not f["negated"]:
@@ -547,12 +549,12 @@ def redflag_type(title: str) -> str | None:
     return None
 
 
-def redflag_type_holds(title: str, typ: str) -> bool:
+def redflag_type_holds(title: str, typ: str, symbol: str | None = None) -> bool:
     """Does the headline still carry this un-negated red-flag type under today's rules? (A stored file may have
     been written by older rules; rules.headline_evidence makes the same re-check for the red flags.)"""
-    if re.search(rules.SCRIP_OF, title or "", re.IGNORECASE):
+    if rules.about_trading_by_others(title or ""):
         return False
-    found = rules.headline_types(title or "")
+    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
     return typ in found and not found[typ]["negated"]
 
 
@@ -591,7 +593,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
         sym, _how = mapper.map(title)
         out.append({"source": feed["publisher"], "feed_id": feed["id"], "title": title, "link": link,
                     "published_ist": t.isoformat(timespec="seconds"), "symbol": sym,
-                    "redflag_type": redflag_type(title)})
+                    "redflag_type": redflag_type(title, sym)})
     return out, counts
 
 
@@ -826,7 +828,7 @@ def news_rows(doc: dict | None) -> list[dict]:
     out = []
     for it in doc.get("items") or []:
         typ = it.get("redflag_type") if it.get("symbol") else None
-        if typ and redflag_type_holds(it["title"], typ) is False:
+        if typ and redflag_type_holds(it["title"], typ, it.get("symbol")) is False:
             typ = None                        # code decides at the time of use (AD6): same re-check as the red-flag rules
         row = {"kind": "headline", "title": it["title"], "link": it["link"], "source": it["source"],
                "published_ist": it["published_ist"], "symbol": it.get("symbol"),

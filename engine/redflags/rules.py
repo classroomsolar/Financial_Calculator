@@ -66,6 +66,7 @@ import re
 
 from scoring import ADVERSE_EVENT_TYPES
 
+from redflags import subject
 from redflags.sources import IST
 
 PAPERS = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
@@ -106,6 +107,7 @@ LABELS = {
 assert set(LABELS) == set(ADVERSE_EVENT_TYPES), "keep LABELS in step with scoring.ADVERSE_EVENT_TYPES"
 
 _I = re.IGNORECASE
+_CHIEF = r"(?:managing director|md|promoters?|founder|chairman|chairperson|chief executive(?: officer)?|ceo|cfo)"
 KEYWORDS = {
     "fraud_or_forensic": [
         r"\bfraud", r"forensic (?:audit|review|investigation)", r"\bsiphon", r"\bembezzl", r"misappropriat",
@@ -119,31 +121,44 @@ KEYWORDS = {
         r"enforcement directorate", r"directions? under section 35 ?a\b", r"business restrictions",
         r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)",
         r"supersed\w* (?:the )?board", r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
-        r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe)", r"\bsettlement order", r"monetary penalty"],
+        r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe)", r"\bsettlement order", r"monetary penalty",
+        # audit 21 Dec 2026 (06-6): true events the table had no word for
+        r"directorate of enforcement", r"\b(?:revok|cancel|suspen[ds])\w* (?:of )?(?:the |its )?(?:\w+ ){0,2}?licen[cs]e",
+        r"\blicen[cs]e (?:\w+ ){0,3}?(?:revoked|cancelled|suspended)\b",
+        r"\b(?:us ?fda|fda)\b[^.;]{0,60}\b(?:warning letter|import alert|official action indicated|oai)\b",
+        r"\b(?:warning letter|import alert)\b[^.;]{0,40}\b(?:us ?fda|fda)\b",
+        rf"\barrest(?:s|ed)?\b[^.;]{{0,40}}\b{_CHIEF}", rf"\b{_CHIEF}\b[^.;]{{0,40}}\barrest(?:s|ed)?\b",
+        r"\b(?:raids?|raided|search(?:es|ed)?|survey)\b[^.;]{0,40}\b(?:income[- ]tax|cbi|central bureau of investigation|sfio)\b",
+        r"\b(?:income[- ]tax|i-?t|cbi|sfio) (?:department |dept |officials? |sleuths )?(?:raids?|raided|search(?:es|ed)|surveys)\b"],
     "auditor_resignation": [
         r"auditors?\b[^.;]{0,40}\b(?:resign\w*|quit\w*|step(?:s|ped)? down)",
-        r"resignation of (?:the )?(?:statutory |joint |internal )?auditors?"],
+        r"resignation of (?:the )?(?:statutory |joint |internal )?auditors?",
+        r"\bresign\w* as (?:the |its |one of the )?(?:joint |statutory ){0,2}auditors?\b"],
     "qualified_audit_opinion": [
         r"qualified (?:audit )?opinion", r"adverse (?:audit )?opinion", r"disclaimer of opinion",
         r"auditors?\b[^.;]{0,30}\bqualif\w*"],
     "debt_default_or_downgrade": [
         r"\bdefault(?:s|ed)?\b", r"\bdefaulter", r"missed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)",
         r"delay\w* in (?:debt |interest |loan )?(?:servicing|repayment)", r"\bdowngrad", r"rating (?:cut|lowered)",
-        r"non[- ]investment grade", r"below investment grade", r"\bjunk\b", r"watch with negative"],
+        r"non[- ]investment grade", r"below investment grade", r"\bjunk\b", r"watch with negative",
+        r"non[- ]?payment of (?:the )?(?:interest|principal|dues|coupon|instal\w*|loans?)"],
     "pledge_increase": [r"\bpledg", r"\bencumb", r"invocation of pledge"],
     "promoter_exit_or_large_sale": [
         # "non-promoter" / "non promoter" / "not (the) promoters" is the opposite of a promoter: never the keyword
         # (OPS-01, 9 Dec 2026)
         r"(?<!non-)(?<!non )(?<!non)(?<!not )(?<!not the )(?<!not a )\bpromoters?\b[^.;]{0,40}"
         r"\b(?:sell|sells|sold|offload\w*|exit\w*|stake sale|block deal|trim\w*|dilut\w*)",
-        r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?(?<!non-)(?<!non )promoters?"],
+        r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?(?<!non-)(?<!non )promoters?",
+        r"\b(?:sale|sells?|sold) of (?:\S+ ){0,6}?(?:stake|shares|holding|equity)(?: \S+){0,4}? by (?:the |its |a )?promoters?"],
     "insolvency_or_nclt": [
         r"insolven", r"\bnclt\b", r"\bcirp\b", r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
         r"pre[- ]pack"],
     "plant_shutdown_or_major_accident": [
         r"(?:plant|unit|factory|facility|refinery|mine|operations?)\b[^.;]{0,30}\b(?:shut\w*|clos\w*|halt\w*|suspend\w*)",
         r"\bshut ?down", r"(?:fire|explosion|blast|gas leak|accident)\b[^.;]{0,30}\b(?:plant|unit|factory|facility|refinery|mine)",
-        r"(?:major|fatal) (?:accident|fire)"],
+        r"(?:major|fatal) (?:accident|fire)",
+        r"\b(?:suspend\w*|halt\w*|stop(?:s|ped)?) (?:\w+ ){0,2}?(?:operations|production|manufacturing)\b",
+        r"\bshut(?:s|ting)? (?:down )?(?:\w+ ){0,3}?(?:plant|unit|factory|facility|refinery|mine|smelter)\b"],
     "guidance_cut": [
         r"(?:cut|cuts|lower\w*|reduc\w*|slash\w*|trim\w*|revis\w* down\w*)\b[^.;]{0,30}\bguidance",
         r"guidance\b[^.;]{0,20}\b(?:cut|lowered|reduced|slashed|revised down)", r"profit warning"],
@@ -268,6 +283,7 @@ RATING_AGENCY = (r"\b(?:crisil|icra|care ?edge|care ratings|india ratings|ind[- 
 RATING_AGENCY_CASED = r"\bCARE\b"
 CREDIT_DEFAULT_WORDS = (r"\bdefault\w*|missed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)|"
                         r"delay\w* in (?:debt |interest |loan )?(?:servicing|repayment)|investment grade|\bjunk\b|"
+                        r"non[- ]?payment of |"
                         r"watch with negative")
 # Brokers and research houses that rate SHARES (listed ones included: they are then the actor of the headline).
 BROKER_ACTORS = (r"\b(?:jm financial|motilal oswal|mofsl|kotak institutional equities|kotak securities|kie|"
@@ -298,10 +314,10 @@ def headline_credit_event(title: str) -> bool:
     return bool(re.search(r"\bratings?\b", t, _I))
 
 
-def headline_types(title: str) -> dict:
+def headline_types(title: str, names=()) -> dict:
     """classify() for a daily RSS headline (D32): the headline-only negation cues apply, and a
     debt_default_or_downgrade that is not a credit event (headline_credit_event) is dropped."""
-    found = classify(title or "", headline=True)
+    found = classify(title or "", headline=True, names=names)
     if "debt_default_or_downgrade" in found and not found["debt_default_or_downgrade"]["negated"] \
             and not headline_credit_event(title or ""):
         found = {t: f for t, f in found.items() if t != "debt_default_or_downgrade"}
@@ -381,7 +397,7 @@ def _type_cue(entries, cl: str) -> str | None:
     return None
 
 
-def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = False) -> str | None:
+def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = False, names=()) -> str | None:
     """The cue that cancels every keyword of `typ` in this clause, or None. General cues are tried first
     (plus HEADLINE_NEGATION for a headline), then the type-specific cues (NEGATION_BY_TYPE), which apply to the
     whole clause."""
@@ -389,6 +405,8 @@ def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = Fals
     for p in NEGATION_GENERAL + (HEADLINE_NEGATION if headline else []):
         for m in re.finditer(p, cl, _I):
             text = m.group(0)
+            if subject.cue_is_void(cl, m.start(), m.end(), names):
+                continue                               # 06-6: "refuses to set aside", "dismisses the company's plea"
             if hard_grade and re.search(WITHDRAW_CUE, text, _I):
                 continue                               # "downgrades to D and withdraws the rating"
             named = _names(text)
@@ -418,11 +436,13 @@ def negation_without_keyword(typ: str, text: str) -> str | None:
     return None
 
 
-def classify(text: str, *, headline: bool = False) -> dict:
+def classify(text: str, *, headline: bool = False, names=()) -> dict:
     """-> {event type: {"negated": bool, "unverified": bool, "keyword": str, "cue": str | None}} for every
     type found. A type is negated only if it is negated in every clause where it appears; it is unverified
     only if every clause where it appears un-negated is an unverified report.
-    headline=True (daily RSS headlines only, D32): the looser HEADLINE_NEGATION cues apply as well."""
+    headline=True (daily RSS headlines only, D32): the looser HEADLINE_NEGATION cues apply as well.
+    names: the ways the text may write the listed company (subject.names_of), so a cue can tell the company from the
+    other parties."""
     found = {}
     for cl in clauses(text):
         unverified_clause = bool(_any(UNVERIFIED, cl))
@@ -431,7 +451,7 @@ def classify(text: str, *, headline: bool = False) -> dict:
             if not kw_spans:
                 continue
             kw = cl[kw_spans[0][0]:kw_spans[0][1]]
-            cue = _negation_in_clause(typ, cl, kw_spans, headline)
+            cue = _negation_in_clause(typ, cl, kw_spans, headline, names)
             cur = {"negated": bool(cue), "unverified": unverified_clause and not cue, "keyword": kw, "cue": cue}
             prev = found.get(typ)
             if prev is None or (prev["negated"] and not cue):
@@ -490,6 +510,13 @@ def filing_confirms(typ: str, title: str) -> bool:
 
 
 # ---------- evidence from the two input kinds ----------
+def _names_in(m: dict, *given) -> tuple[str, ...]:
+    """Every way the text may write the resolved company or companies (redflags/subject.py)."""
+    listed = m.get("names") or {}
+    out = [n for s in m.get("symbols") or [] for n in subject.names_of(s, *given, listed.get(s))]
+    return tuple(dict.fromkeys(out)) or subject.names_of(None, *given)
+
+
 def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
     """One official item -> (evidence, unresolved, ignored). resolve(text=..., subject=...) -> mapping dict."""
     title, raw = item.get("title", ""), item.get("raw_text", "")
@@ -502,7 +529,8 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
         if re.search(pat, title, _I):
             return [], [], [{**base, "reason": "not a company red flag: " + why}]
     text = f"{title}. {raw}" if raw and raw != title else title
-    found = classify(text)
+    m = resolve(text=text, subject=item.get("subject"))
+    found = classify(text, names=_names_in(m, item.get("subject")))
     adverse = {t: f for t, f in found.items() if not f["negated"]}
     if not adverse:
         if found:
@@ -511,7 +539,6 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
         return [], [], []          # nothing adverse at all: not listed, only counted
     if about_trading_by_others(text):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
-    m = resolve(text=text, subject=item.get("subject"))
     if m["status"] != "resolved":
         return [], [{**base, "types": sorted(adverse), "reason": m["how"]}], []
     minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
@@ -600,7 +627,11 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     pp = fact.get("printed_page")
     if isinstance(pp, int) and not isinstance(pp, bool) and pp >= 1:
         base["printed_page"] = pp          # G262: the paper's own folio, next to page_label; `page` stays the key
-    found = classify(summary) if summary else {}
+    if fact.get("unresolved_reason"):      # the 2B resolver found no NSE symbol (contract C4): stays unresolved
+        m = {"status": "unresolved", "how": str(fact["unresolved_reason"])}
+    else:
+        m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
+    found = classify(summary, names=_names_in(m, fact.get("company"))) if summary else {}
     if typ not in ADVERSE_EVENT_TYPES:
         adverse = [t for t, f in found.items() if not f["negated"]]
         if not adverse:
@@ -613,10 +644,6 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         if cue:
             return [], [], [{**base, "reason": f"negated in the summary: '{cue}' (the summary does not report "
                                                f"a {LABELS[typ]})"}]
-    if fact.get("unresolved_reason"):      # the 2B resolver found no NSE symbol (contract C4): stays unresolved
-        m = {"status": "unresolved", "how": str(fact["unresolved_reason"])}
-    else:
-        m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
     if m["status"] != "resolved":
         # OPS-12: the same evidence the rules would have built, kept with the unresolved item so the flag can be
         # SHOWN with its would-be level (it never vetoes anything: there is no symbol to veto).
@@ -657,7 +684,8 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
     title = item.get("title") or ""
     if about_trading_by_others(title):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
-    found = headline_types(title)
+    m = resolve(symbol=item.get("symbol"))
+    found = headline_types(title, _names_in(m))
     if typ not in ADVERSE_EVENT_TYPES or typ not in found or found[typ]["negated"]:
         why = ""
         if typ == "debt_default_or_downgrade" and not headline_credit_event(title):
@@ -665,7 +693,6 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
         return [], [], [{**base, "reason": f"headline does not carry an un-negated '{typ}' event{why}"}]
     if not str(item.get("link") or "").startswith("https://") or not item.get("published_ist"):
         return [], [], [{**base, "reason": "headline without an https link or a time"}]
-    m = resolve(symbol=item.get("symbol"))
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
     return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"], "minor": False,
@@ -692,7 +719,9 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     if typ not in ADVERSE_EVENT_TYPES:
         return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]
     text = f"{title}. {summary}" if summary else title
-    found = classify(text)
+    m = resolve(symbol=item.get("symbol"), company=item.get("company"))
+    names = _names_in(m, item.get("company"))
+    found = classify(text, names=names)
     if typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the filing text: '{found[typ]['cue']}'"}]
     if typ not in found:
@@ -702,14 +731,13 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
                                                f"a {LABELS[typ]})"}]
     if about_trading_by_others(text):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
-    m = resolve(symbol=item.get("symbol"), company=item.get("company"))
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
     # OPS-15 (audit 9 Dec 2026): the reader's own summary cannot confirm the reader's own type. The type's keywords
     # must be in the filing TITLE (the exchange's words); the hard test and the strong cue are read from the title
     # too. A type shown only by the summary is UNVERIFIED (SUSPECTED: blocks buys, no forced sale). Small-action and
     # person-level cues may come from either text: they can only lower a level.
-    in_title = classify(title)
+    in_title = classify(title, names=names)
     confirmed_by_keywords = typ in in_title and not in_title[typ]["negated"]
     unverified = (not confirmed_by_keywords) or in_title[typ]["unverified"]
     why = (None if not unverified else

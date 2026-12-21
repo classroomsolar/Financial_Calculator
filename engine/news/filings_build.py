@@ -65,7 +65,7 @@ REPO = ENGINE.parent
 from decision import calendar  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from ops import nodeploy  # noqa: E402
-from redflags import filings, rules  # noqa: E402
+from redflags import filings, rules, subject  # noqa: E402
 
 IST = filings.IST
 BRANCH = filings.BRANCH
@@ -147,7 +147,7 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
     if re.search(rules.SCRIP_OF, text, re.I):
         return []                       # trading in the company's shares by other people (rules.filing_evidence)
-    found = rules.classify(text)
+    found = rules.classify(text, names=subject.names_of(None, company_of(it.get("title") or "")))
     return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items()) if not v["negated"]]
 
 
