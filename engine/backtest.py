@@ -994,8 +994,11 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         out.append({"kind": kind, "symbol": sym, "signal": day, "reason": reason, "waited": 0,
                     "bucket": _bucket((liq.get(sym) or {}).get("rank")), "rank": rank.get(sym), **kw})
 
+    leaving = {o["symbol"] for o in pending if o["kind"] == "sell"}
     for s in sorted(view):
         if s in pend_sym:
+            if s in leaving:          # 01-5, as rules.decide: an exit waiting for its fill counts its slot as free (01-9:
+                selling.add(s)        # the BUY then waits for that fill)
             continue
         p = view[s]
         if not p["fresh"]:
@@ -1559,7 +1562,9 @@ class Engine:
         div_missing: dict[str, dict] = {}       # symbol -> {"sessions", "from", "to", "reason"} held without dividend data
         div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
-        held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
+        held_gaps, buys_cancelled, expired, dem_exits, no_slot = [], [], [], [], []
+        n_pos = int(st["positions"])                # 01-9: the live limits, 20 positions and 5 per sector (D21)
+        cap_n = int(math.floor(st["sector_cap"] * n_pos + 1e-9))
         buys_below_min = []              # G174 (MB-1): buys not placed, smaller than one share / the minimum order
 
         def mark(s, day):
@@ -1631,11 +1636,30 @@ class Engine:
                                                     "inr_per_share": amt, "raw_shares": round(raw_shares, 6),
                                                     "amount_inr": round(cr, 2), "purpose": purpose})
             # 1. fills at the open (sells first, then trims, then buys)
+            # 01-8 / 01-9 (rules.process_fills): BUYs fill oldest close first, then in the order their list was written -
+            # rank order - so short cash cuts the worst rank; a BUY whose slot is still held waits for that fill
             keep = []
-            for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
+            wait_max = int(self.bcfg.get("max_fill_wait_sessions", 5))
+            place = {id(o): k for k, o in enumerate(pending)}
+            for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]],
+                                                    (o["signal"], place[id(o)], "") if o["kind"] == "buy" else
+                                                    ("", 0, o["symbol"]))):
                 s = o["symbol"]
                 bar = d_.adj_by_date[s].get(day)
                 px = fill_price(d_, s, day, execution)
+                if o["kind"] == "buy" and s not in pos and (o["waited"] or px is not None):
+                    # 01-9: one of the N positions free, and not a full sector that a waiting SELL is to leave
+                    full = [q for q in pos if o["sector"] and pos[q]["sector"] == o["sector"]]
+                    out_ = {q["symbol"] for q in keep if q["kind"] == "sell"} | \
+                        {q["symbol"] for q in expired if q["kind"] == "sell" and q["last_try"] == day}
+                    slot = len(pos) < n_pos and (len(full) < cap_n or not out_ & set(full))
+                    if not slot or px is None:                # once waiting, it takes the first open with a free slot
+                        o["waited"] += 1
+                        if o["waited"] < wait_max:
+                            keep.append(o)
+                        else:
+                            no_slot.append({"symbol": s, "signal_date": o["signal"], "last_try": day})
+                        continue
                 if bar is None or px is None:
                     if o["kind"] == "buy":
                         # W3.1d: no entry into a window without an EQ bar - the buy is cancelled, never
@@ -1643,7 +1667,7 @@ class Engine:
                         buys_cancelled.append({"symbol": s, "signal_date": o["signal"], "fill_date": day})
                         continue
                     o["waited"] += 1
-                    if o["waited"] < int(self.bcfg.get("max_fill_wait_sessions", 5)):
+                    if o["waited"] < wait_max:
                         keep.append(o)
                     else:
                         expired.append({"symbol": s, "kind": o["kind"], "reason": o["reason"],
@@ -1795,7 +1819,7 @@ class Engine:
                 **({"after_all_tax": after_all_tax(curve, income, costs)} if pay_tax and record_trades else {}),
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
-                "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
+                "buys_cancelled_no_bar": buys_cancelled, "buys_cancelled_no_slot": no_slot, "orders_expired_unfilled": expired,
                 "buys_below_min_order": buys_below_min,
                 "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
@@ -3050,7 +3074,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "rule": "W3.1d: a session with no EQ bar is not tradable - a buy whose fill session has no bar is cancelled "
                 "(never carried across the gap); a held stock with no bar is valued at its last close and listed here; "
                 "a sell/trim waits up to max_fill_wait_sessions and is listed as expired if still unfilled.",
-        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar",
+        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar", "buys_cancelled_no_slot",
                                                              "orders_expired_unfilled")}}
     review["demerger_windows"] = {
         "rule": f"W3.4: no official demerger ratio / cost split from the NSE MCP get_corporate_actions (actionType OTHER, "

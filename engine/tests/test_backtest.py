@@ -1443,3 +1443,79 @@ def test_live_agreement_reports_a_stock_that_only_one_side_ranks(tmp_path):
     assert out["rows"][1]["only_backtest"] == [order[0]] and out["rows"][1]["only_live"] == []
     assert out["rows"][1]["same_top20_names"] is False or len(order) <= 20
     assert bt.live_rank_agreement(eng, st, None, eng.cal[-1])["status"] == "NOT_COMPARED"
+
+
+# ------------------------------------------------------------------ 01-8, 01-9: the live fill rules (rules.process_fills)
+def _planned(monkeypatch, plan):
+    """simulate() with the orders of `plan` {close: [orders]} instead of the model's own."""
+    def fake(*, day, **kw):
+        return [{"signal": day, "waited": 0, "bucket": "top_100", "reason": None, "qasof": None, **o} for o in plan.get(day, [])]
+    monkeypatch.setattr(bt, "decide", fake)
+
+
+def _b(sym, rank, value=50_000.0, sector=None):
+    return {"kind": "buy", "symbol": sym, "rank": rank, "value": value, "sector": sector or "X" + sym}
+
+
+def _fills_of(res):
+    return [(t["trade_date"], t["side"], t["symbol"]) for t in res["trades"]]
+
+
+def test_short_cash_cuts_the_worst_rank_as_the_live_model_does(tmp_path, monkeypatch):
+    """01-8: cash for two of three buys - the rank decides, not the alphabet."""
+    eng, info = make_engine(tmp_path, name="cash", n_sessions=300)
+    a, m, z = info["symbols"][0], info["symbols"][1], info["symbols"][2]
+    d = eng.cal[-6:]
+    eng.set_window(d[0], d[-1])
+    _planned(monkeypatch, {d[0]: [_b(z, 1, 450_000.0), _b(m, 2, 450_000.0), _b(a, 3, 450_000.0)]})
+    res = eng.simulate(settings())
+    val = {t["symbol"]: t["value_inr"] for t in res["trades"]}
+    assert val[z] == val[m] == 450_000.0 and val[a] < 100_000
+
+
+def _full(eng, info, sector=lambda i: f"X{i}", n=20):
+    return [_b(s, i + 1, 40_000.0, sector(i)) for i, s in enumerate(info["symbols"][:n])]
+
+
+def _suspend(eng, sym, days):
+    for d in days:
+        eng.d.adj_by_date[sym].pop(d, None)
+
+
+def test_a_buy_waits_for_the_sell_that_frees_its_slot(tmp_path, monkeypatch):
+    """01-9: H0 is suspended for two sessions; the best-ranked BUY takes the slot of the SELL that filled, the other waits
+    for H0's fill and takes that day's open. Never 21 positions."""
+    eng, info = make_engine(tmp_path, name="slot", n_sessions=300, n_syms=24)
+    s, d = info["symbols"], eng.cal[-9:]
+    _suspend(eng, s[0], d[3:5])
+    eng.set_window(d[0], d[-1])
+    sell = lambda x: {"kind": "sell", "symbol": x, "rank": None, "reason": "rank_buffer"}  # noqa: E731
+    _planned(monkeypatch, {d[0]: _full(eng, info), d[2]: [sell(s[0]), sell(s[1]), _b(s[21], 1), _b(s[20], 2)]})
+    res = eng.simulate(settings())
+    assert _fills_of(res)[20:] == [(d[3], "sell", s[1]), (d[3], "buy", s[21]), (d[5], "sell", s[0]), (d[5], "buy", s[20])]
+    assert res["open_positions"] == 20 and res["buys_cancelled_no_slot"] == []
+
+
+def test_a_waiting_buy_is_cancelled_after_five_sessions_and_a_full_sector_waits_too(tmp_path, monkeypatch):
+    """01-9: the SELL never fills -> the BUY is cancelled after 5 sessions; with 5 stocks of a sector held and one of them
+    waiting to leave, a sixth of that sector waits although there is a free position."""
+    eng, info = make_engine(tmp_path, name="sector", n_sessions=300, n_syms=24)
+    s, d = info["symbols"], eng.cal[-10:]
+    _suspend(eng, s[0], d[3:])
+    eng.set_window(d[0], d[-1])
+    _planned(monkeypatch, {d[0]: _full(eng, info, sector=lambda i: "Power" if i < 5 else f"X{i}", n=18),
+                           d[2]: [{"kind": "sell", "symbol": s[0], "rank": None, "reason": "rank_buffer"},
+                                  _b(s[20], 1, sector="Power"), _b(s[21], 2, sector="IT")]})
+    res = eng.simulate(settings())
+    assert _fills_of(res)[18:] == [(d[3], "buy", s[21])]
+    assert res["buys_cancelled_no_slot"] == [{"symbol": s[20], "signal_date": d[2], "last_try": d[7]}]
+
+
+def test_an_exit_waiting_for_its_fill_frees_its_slot_in_decide():
+    """01-5 / 01-9 mirror of rules.decide: the slot of a stock already ordered out counts as free (the BUY then waits)."""
+    view = {f"P{i}": _held() for i in range(20)}
+    ranks = {**{f"P{i}": i + 2 for i in range(20)}, "NEW": 1}
+    pend = [{"kind": "sell", "symbol": "P0", "signal": "2025-05-30"}]
+    out = bt.decide(day="2025-06-02", nxt="2025-06-03", total=1_000_000.0, view=view, rows=_rows(ranks), is_check=True,
+                    st=settings(), pending=pend, costs=COSTS, regime_ok=True, sector_of=lambda s: "NEWSEC")
+    assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["NEW"]
