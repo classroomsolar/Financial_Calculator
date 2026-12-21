@@ -70,3 +70,17 @@ def test_10_3_the_url_is_the_engine_config_file_on_main():
     url = const("HOLIDAYS_URL").strip("'")
     assert url.startswith("https://raw.githubusercontent.com/classroomsolar/Financial_Calculator/main/")
     assert (REPO / url.split("/main/")[1]).is_file()
+
+
+# ---------------------------------------------------------------- 05-7: one PDF that Drive cannot open
+def test_05_7_a_pdf_drive_cannot_open_fails_alone(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:45'}); const id = env.addPdf('BS 16-12-2026.pdf', 1e6);
+['ET 16-12-2026.pdf', 'FE 16-12-2026.pdf', 'Mint 16-12-2026.pdf'].forEach(n => env.addPdf(n, 1e6)); start(env);
+const ctx = H.load(GS, env), real = ctx.DriveApp.getFileById;
+ctx.DriveApp.getFileById = (x) => { if (x === id) throw new Error('No item with the given ID could be found.'); return real(x); };
+const s = await run(env, ctx, '12:35');
+return {papers: s.papers.map(p => [p.code, p.status]), bs: s.papers[0].error, errors: s.notes.filter(x => /run error/.test(x)).length};
+""")
+    assert r["papers"] == [["BS", "FAILED"], ["ET", "READ"], ["FE", "READ"], ["Mint", "READ"]]
+    assert "Drive could not open the PDF" in r["bs"] and r["errors"] == 0

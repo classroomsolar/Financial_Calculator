@@ -389,22 +389,23 @@ function reminderMail_(date, missing, present, folderName) {
            body: lines.join('\n') };
 }
 
-// The next block to read: papers in summary order, the first PENDING block of each PENDING paper; among those the
-// one with the fewest busy-server answers (G258), so a block that keeps getting 5xx does not hold up the others.
+// The next block to read: papers in summary order, the first PENDING block of each PENDING paper. Main papers always
+// before supplements and magazines (05-11); then a paper without Drive or upload failures (05-7); then the block with
+// the fewest busy-server answers (G258), so a block that keeps getting 5xx does not hold up the others.
 function nextWork_(summary) {
-  var papers = (summary && summary.papers) || [], best = null, bestBusy = 0;
+  var papers = (summary && summary.papers) || [], best = null, bestKey = null;
   for (var i = 0; i < papers.length; i++) {
     var p = papers[i];
     if (p.status !== 'PENDING') continue;
     var blocks = p.blocks || [];
     for (var j = 0; j < blocks.length; j++) {
       if (blocks[j].status === 'PENDING' && (blocks[j].attempts || 0) < MAX_ATTEMPTS) {
-        var busy = blocks[j].transient || 0;
-        if (!best || busy < bestBusy) { best = { paperIndex: i, blockIndex: j }; bestBusy = busy; }
+        var part = (p.parts || [])[blocks[j].part] || {};
+        var key = (p.rank || 0) * 1e6 + (part.upload_failures || 0) * 1e3 + Math.min(blocks[j].transient || 0, 999);
+        if (!best || key < bestKey) { best = { paperIndex: i, blockIndex: j }; bestKey = key; }
         break;
       }
     }
-    if (best && bestBusy === 0) break;
   }
   return best;
 }
@@ -791,7 +792,7 @@ function markTooBig_(folder, s, paper, why) {
 }
 
 // ---------------------------------------------------------------- one paper: prepare, read a block, finish
-// -> {state: READY | WAIT | FAILED | TOO_BIG | SPLITTING, promise}
+// -> {state: READY | WAIT | SKIP (another paper may go on) | FAILED | TOO_BIG | SPLITTING, promise}
 function preparePaper_(folder, s, paper, w, cfg) {
   if (paper.size_bytes > MAX_PDF_BYTES && !paper.split_done) {
     if (paper.split_attempted) {
@@ -806,8 +807,16 @@ function preparePaper_(folder, s, paper, w, cfg) {
   }
   var part = paper.parts[paper.blocks[w.blockIndex].part];
   if (!part.gemini_name) {
-    var file = DriveApp.getFileById(part.file_id), size = file.getSize();
-    var up = uploadPdf_(cfg, file.getBlob(), paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (part.offset ? 2 : 1), size);
+    var file, size, blob;
+    // 05-7: a PDF that Drive cannot open (deleted, damaged, a Drive fault) costs this paper 3 tries, never the run
+    try { file = DriveApp.getFileById(part.file_id); size = file.getSize(); blob = file.getBlob(); } catch (e) {
+      part.upload_failures = (part.upload_failures || 0) + 1;
+      paper.error = 'Drive could not open the PDF: ' + String(e).slice(0, 120);
+      note_(s, paper.file_name + ': ' + paper.error);
+      if (part.upload_failures >= MAX_ATTEMPTS) { failPaper_(folder, s, paper, paper.error); return { state: 'FAILED' }; }
+      return { state: 'SKIP' };
+    }
+    var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (part.offset ? 2 : 1), size);
     if (!up.ok) {
       var upKind = transientKind_(up.code, up.error);
       if (upKind) { markBusy_(s, paper, upKind, up.error, false); return { state: 'WAIT' }; }   // G258
@@ -1235,7 +1244,7 @@ function readerTick() {
         }).finally(function () { lock.releaseLock(); });
         return asyncSplit;
       }
-      if (prep.state === 'TOO_BIG' || prep.state === 'FAILED') { saveSummary_(folder, s); continue; }
+      if (prep.state === 'TOO_BIG' || prep.state === 'FAILED' || prep.state === 'SKIP') { saveSummary_(folder, s); continue; }
       if (prep.state === 'WAIT') break;
       if (Date.now() - t0 >= NEW_BLOCK_BEFORE_MS) break;
       var res = readBlock_(folder, s, paper, w, cfg, t0);
