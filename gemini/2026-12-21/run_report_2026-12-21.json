@@ -1,0 +1,152 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-21",
+ "generated_at_ist": "2026-12-21T10:30:50+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "OK",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "READ",
+   "pages_total": 30,
+   "pages_read": 30,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "READ",
+   "pages_total": 46,
+   "pages_read": 46,
+   "pages_unconfirmed": [],
+   "note": "Delhi_ET_21-12-2026_extracted_12210817.pdf pages 1-22; ET Wealth 21 - 27  Dec 2026.pdf pages 23-46",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "READ",
+   "pages_total": 22,
+   "pages_read": 22,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "BS",
+   "status": "READ",
+   "pages_total": 30,
+   "pages_read": 30,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 128,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS ● Delhi ● 21‹12‹2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "Delhi_ET_21-12-2026_extracted_12210817.pdf",
+   "paper": "ET",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "ET Wealth 21 - 27  Dec 2026.pdf",
+   "paper": "ET",
+   "file_index": 2,
+   "status": "READ"
+  },
+  {
+   "name": "Delhi_FE_21-12-2026.pdf",
+   "paper": "FE",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "Mint Delhi 21-12-2026_extracted_12210831.pdf",
+   "paper": "Mint",
+   "file_index": 1,
+   "status": "READ"
+  }
+ ],
+ "items_kept": {
+  "market_views": 17,
+  "views": 164,
+  "stock_calls": 7,
+  "company_news": 181,
+  "red_flags": 25,
+  "macro_figures": 287
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 681
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_NAME": 58,
+   "ALIAS": 10,
+   "EXACT_SYMBOL": 9,
+   "UNRESOLVED": 127,
+   "SHORT_NAME": 3,
+   "ALL_NSE_SYMBOL": 2,
+   "FUZZY": 1,
+   "NOT_IN_NSE_EQUITY_LIST": 3
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "DONE",
+ "gemini_requests": {
+  "used": 15,
+  "budget": 18
+ },
+ "gemini_transient": {
+  "requests": 2,
+  "uploads": 0,
+  "by_kind": {
+   "503": 1,
+   "timeout": 1
+  },
+  "busy_at_stop": false,
+  "papers_unread_busy": [],
+  "outage_only": false
+ },
+ "unread_blocks": []
+}
