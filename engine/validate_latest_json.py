@@ -960,21 +960,21 @@ def _check_published_constants(doc) -> list[str]:
     vals = tc.get("values") if isinstance(tc.get("values"), dict) else {}
     day = tc.get("resolved_for")
     if day != doc.get("data_asof"):
-        errors.append(f"FAIL tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
+        errors.append(f"FAIL published_rates tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
     else:
         tick = vals.get("nse_tick_size") if isinstance(vals.get("nse_tick_size"), dict) else {}
         try:
             want = latest21.tax_constants_for(day, costs_tax.load_constants(), order_day=tick.get("resolved_for"))
         except (OSError, ValueError, KeyError, TypeError) as e:
-            return errors + [f"FAIL tax_constants not checked: engine/config/costs_tax.json not readable "
+            return errors + [f"FAIL published_rates tax_constants not checked: engine/config/costs_tax.json not readable "
                              f"({type(e).__name__})"]
         for k in sorted(set(want["values"]) | set(vals)):
             if k == "nse_tick_size" and k not in vals:
                 continue                                    # optional; the publish gate may have dropped the table
             if vals.get(k) != want["values"].get(k):
-                errors.append(f"FAIL tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
+                errors.append(f"FAIL published_rates tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
         if tc.get("dated_periods") != want.get("dated_periods"):
-            errors.append("FAIL tax_constants.dated_periods differ from engine/config/costs_tax.json")
+            errors.append("FAIL published_rates tax_constants.dated_periods differ from engine/config/costs_tax.json")
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     if t is not None:
         said = tl.honesty_block(tl.load_verdict())                 # as written, or after the text redaction of the run

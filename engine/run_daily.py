@@ -229,7 +229,7 @@ OPTIONAL_DISPLAY_FIELDS = {
     "headline_link": ("headline_link",),
     "news_basis": ("news_basis",),
     "filings_basis": ("filings_basis",),
-    "tax_constants": ("tax_constants",),
+    "tax_constants": ("published_rates", "$.tax_constants.values: "),     # never the tick table's own messages
     "honesty": ("todays_list.honesty",),
     "hard_rules": ("rules.hard_rules",),
     "unknown_section": ("unknown_section",),
