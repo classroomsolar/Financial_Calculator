@@ -100,6 +100,7 @@ permissions:
 concurrency:
   group: daily-run
   cancel-in-progress: false
+  queue: max       # 08-14: without it GitHub keeps ONE waiting run and a third one cancels it (docs, control workflow concurrency)
 jobs:
   gate:
     # evening only after a SUCCESSFUL market-data run on main (never a pull_request verify-only run)

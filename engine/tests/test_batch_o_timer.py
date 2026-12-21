@@ -184,6 +184,9 @@ def test_cli_needs_evidence_and_trigger(capsys):
 # ---------------------------------------------------------------- (a) concurrency: the second waits, never doubles
 def test_concurrency_groups_queue_the_second_trigger_instead_of_running_twice():
     assert "concurrency:\n  group: daily-run\n  cancel-in-progress: false" in DAILY
+    # audit finding 08-14: with GitHub's default queue a third run replaces the one that waits (the timer's 10:45 run, or
+    # an evening run behind a late cron); queue: max keeps every waiting run
+    assert "concurrency:\n  group: daily-run\n  cancel-in-progress: false\n  queue: max" in DAILY
     md = MD.split("\nconcurrency:\n")[1].split("\njobs:")[0]
     assert "'market-data'" in md and "cancel-in-progress: ${{ !(github.event_name != 'pull_request'" in md
     # the gate job runs first and the work job only when it says run=true (a skip is a green run)
