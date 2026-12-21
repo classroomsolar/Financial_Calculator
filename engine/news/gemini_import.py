@@ -48,7 +48,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
+from news import facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
@@ -379,8 +379,19 @@ def _empty_blocks(doc: dict, kept: dict, pages, offset: int) -> tuple[set, list]
     return empty, nothing
 
 
+def _second_readings(doc: dict, offset: int) -> list[dict]:
+    """The script's second look at pages with stock calls (doc.call_rechecks), in paper pages; bad rows are left out."""
+    out = []
+    for r in doc.get("call_rechecks") or [] if isinstance(doc.get("call_rechecks"), list) else []:
+        if isinstance(r, dict) and _is_int(r.get("first")) and _is_int(r.get("last")) and isinstance(r.get("calls"), list):
+            out.append({"first": r["first"] + offset, "last": r["last"] + offset,
+                        "calls": [{**c, "page": c["page"] + offset} for c in r["calls"]
+                                  if isinstance(c, dict) and _is_int(c.get("page"))]})
+    return out
+
+
 def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
-                      fail_share: float) -> tuple[dict, dict, list[str], dict]:
+                      fail_share: float, readings: list) -> tuple[dict, dict, list[str], dict]:
     """One paper (or extra source) from its files in file_index order.
     -> (paper_rec, kept items, drop lines, {paper page: printed page number or None} (G113))."""
     kept_all = {k: [] for k in facts.LISTS}
@@ -457,6 +468,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         for k in facts.LISTS:
             kept_all[k] += kept[k]
         read |= set(pages) - none_back
+        readings += _second_readings(doc, offset)
         unreadable |= set(pages.unreadable)
         printed.update(_printed(doc, offset, n or MAX_TOTAL_PAGES))
         if doc.get("status") == "FAILED" and not pages:
@@ -542,8 +554,10 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
 
 
 def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, sectors=None, now: dt.datetime | None = None,
-            repo: Path = REPO) -> tuple[int, dict, dict | None]:
-    """-> (exit code, run report, facts doc or None). Same status rules as the Claude reader's finalize."""
+            repo: Path = REPO, store=None) -> tuple[int, dict, dict | None]:
+    """-> (exit code, run report, facts doc or None). Same status rules as the Claude reader's finalize.
+    store = a checkout of branch market-data for the number checks (05-1, 05-18), or None (then only the checks that
+    need no price are made)."""
     now = now or dt.datetime.now(IST)
     report = output.new_report(date, MODE, now)
     report["reader"] = READER
@@ -602,19 +616,28 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
                 papers[code]["name"] = _extra_name(name, code)
             continue
         files = sorted(groups[code], key=lambda e: e["file_index"])
+        readings: list = []
         rec, kept, drops, printed = _paper_from_files(code, files, docs, date, report["unread_blocks"], report,
-                                                      fail_share)
+                                                      fail_share, readings)
         if paperlib.is_extra_code(code):
             rec["name"] = _extra_name(files[0].get("file_name"), code)
         papers[code] = rec
         report["items_dropped"].extend(drops[:200])
         built, cclog = build_items(code, date, kept, resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
                                    counters=counters, printed=printed)
+        for it in built["stock_calls"]:
+            number_checks.apply_call_checks(it, store, date, readings, lambda t: resolver.resolve(t)["nse_symbol"])
         for k in facts.LISTS:
             items[k].extend(built[k])
         report["copy_check"]["log"].extend(cclog)
         report["pages_read"] += rec["pages_read"]
         report["pages_unreadable"] += rec.get("pages_unreadable") or 0
+    checks = [it["derived"]["price_check"] | {"id": it["id"]} for it in items["stock_calls"] if "price_check" in it["derived"]]
+    report["number_checks"] = {
+        "price_store": "read" if number_checks.last_bar(store, "Nifty 50", date, "index") else "not available",
+        "calls_checked": len(checks), "calls_second_reading": sum(c["second_reading"] is not None for c in checks),
+        "calls_rejected": [f"{c['id']}: " + "; ".join(c["reasons"]) for c in checks if c["status"] == "REJECTED"],
+        "figures_not_shown": number_checks.check_macro(items["macro_figures"], store, date)}
     res_counts: dict = {}
     for k in ("stock_calls", "company_news", "red_flags"):
         for it in items[k]:
@@ -639,8 +662,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
 
 
 def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, now=None, resolver=None,
-                      repo: Path = REPO) -> tuple[int, dict, dict | None]:
-    code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo)
+                      repo: Path = REPO, store=None) -> tuple[int, dict, dict | None]:
+    code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo, store=store)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     if doc is not None:
@@ -787,6 +810,7 @@ def main(argv=None) -> int:
     r.add_argument("--repo", default=str(REPO))
     r.add_argument("--remote", default="origin")
     r.add_argument("--github-output")
+    r.add_argument("--store", help="checkout of branch market-data for the number checks (missing = those checks are skipped)")
     r.add_argument("--config", default=str(REPO / "engine" / "config" / "news_reader.json"))
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
@@ -801,9 +825,14 @@ def main(argv=None) -> int:
         return 1
     for e in errors:
         print(f"gemini import: {e}")
-    code, rep, _ = convert_and_write(man, docs, a.date, cfg, out / "out")
+    code, rep, _ = convert_and_write(man, docs, a.date, cfg, out / "out", store=a.store)
     rep_errs = rep.get("errors") or []
     print(summary_line(rep))
+    nc = rep.get("number_checks") or {}
+    print(f"gemini import: number checks - price store {nc.get('price_store')}, calls checked {nc.get('calls_checked')}, "
+          f"prices removed on {len(nc.get('calls_rejected') or [])}, figures not shown {len(nc.get('figures_not_shown') or [])}")
+    for e in (nc.get("calls_rejected") or []) + (nc.get("figures_not_shown") or []):
+        print(f"gemini import: {e}"[:300])
     for e in rep_errs[:10]:
         print(f"gemini import: {e}")
     rc = 0 if code == 0 else 1

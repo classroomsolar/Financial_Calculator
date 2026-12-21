@@ -44,6 +44,10 @@ jobs:
       - name: Install the NSE equity symbol master (NF-3, G018; same list as the Claude reader's prepare)
         continue-on-error: true
         run: python engine/universe/symbol_master.py install --git
+      - name: Read-only copy of the price store (number checks of stock calls and index levels; missing = skipped)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: git fetch -q --depth 1 origin market-data && git worktree add -q --detach "$RUNNER_TEMP/md" FETCH_HEAD
       - name: Download, convert and publish (engine/news/gemini_import.py)
         id: imp
         env:
@@ -55,7 +59,8 @@ jobs:
           git config user.name gemini-import-bot
           git config user.email gemini-import-bot@users.noreply.github.com
           python engine/news/gemini_import.py run --date "$DAY" --manifest-id "$MANIFEST_ID" \
-            --out "$RUNNER_TEMP/gemini" --publish --github-output "$GITHUB_OUTPUT"
+            --out "$RUNNER_TEMP/gemini" --publish --github-output "$GITHUB_OUTPUT" \
+            --store "$RUNNER_TEMP/md"
       - name: Start the morning run (only after the switch, GR-4; an NSE session morning, G273)
         if: steps.imp.outputs.morning_dispatch == 'yes'
         env:

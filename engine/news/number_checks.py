@@ -1,0 +1,187 @@
+"""Checks on the numbers the Gemini reader read (audit 22 Dec 2026, 05-1 and 05-18). Used by engine/news/gemini_import.py.
+
+Gemini has no stored page text, so a misread number cannot be found on the page. These checks find only what the NSE
+price store, the call itself, a second reading or another paper of the same day contradicts; a wrong but plausible
+number passes, so every Gemini call price stays UNVERIFIED as before (news_reader.json gemini_trust).
+
+  stock calls   check_call: a printed CMP outside the last session's low-high by more than 2%; a BUY stop at or above
+                the close (SELL: at or below); a BUY target not above, or stop not below, the entry; a target outside
+                0.5-2.5 times the close -> entry, target and stop are all set to null, with the reasons and what was
+                read in derived.price_check. second_reading: where the script asked the same page again, a price that
+                the two readings give differently is null.
+  macro figures check_macro: Nifty 50 close against the store (0.1 point), Sensex close between two papers (0.1
+                point), Brent, USD/INR and gold per 10 g between two papers (2%) -> derived.value_status CONFLICT on
+                every figure concerned and the number is not shown.
+A check never corrects a number: a contradicted one becomes missing, with its reason."""
+from __future__ import annotations
+
+import csv
+import gzip
+import io
+import re
+import urllib.parse
+from pathlib import Path
+
+from news import facts
+from news.resolver import norm
+
+BUY_SIDE, SELL_SIDE = {"BUY", "ACCUMULATE", "ADD"}, {"SELL", "REDUCE", "BOOK_PROFIT"}
+CMP_TOL, TARGET_LOW, TARGET_HIGH = 0.02, 0.5, 2.5
+PRICE_FIELDS = (("entry", "entry_text"), ("target", "target_text"), ("stop_loss", "stop_loss_text"))
+_CMP = re.compile(r"\bCMP\b|\bcurrent (?:market )?price\b|\blast close\b", re.I)
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+NOT_SHOWN = "not shown (readings conflict)"
+
+
+# ---------------------------------------------------------------- the price store (branch market-data)
+def last_bar(store, name: str, before: str, folder: str = "raw") -> dict | None:
+    """The last bar dated before the edition day, or None (no store, no file, unreadable: the check is not made)."""
+    if not store or not name:
+        return None
+    p = Path(store) / folder / (urllib.parse.quote(name, safe="") + ".csv.gz")
+    try:
+        with gzip.open(p, "rb") as fh:
+            rows = [r for r in csv.DictReader(io.TextIOWrapper(fh, "utf-8")) if str(r.get("date"))[:10] < before]
+        r = max(rows, key=lambda x: x["date"])
+        return {"date": r["date"][:10], **{k: float(r[k]) for k in ("high", "low", "close")}}
+    except (OSError, EOFError, ValueError, KeyError, TypeError, csv.Error):
+        return None
+
+
+# ---------------------------------------------------------------- stock calls
+def _low(parsed: dict | None) -> float | None:
+    return None if not parsed else parsed["value"] if parsed["parse"] == "SINGLE" else \
+        parsed["low"] if parsed["parse"] == "RANGE" else None
+
+
+def check_call(fact: dict, derived: dict, bar: dict | None) -> list[str]:
+    """-> the reasons why this call's prices cannot be right ([] = nothing contradicts them)."""
+    e, t, s = (_low(derived.get(k)) for k, _ in PRICE_FIELDS)
+    a, out = fact.get("action"), []
+    if bar:
+        c, h, lo = bar["close"], bar["high"], bar["low"]
+        if e and _CMP.search(fact.get("entry_text") or "") and not lo * (1 - CMP_TOL) <= e <= h * (1 + CMP_TOL):
+            out.append(f"printed CMP {e:g} against {lo:g}-{h:g} on {bar['date']}")
+        if a in BUY_SIDE and s and s >= c:
+            out.append(f"BUY stop {s:g} at or above the close {c:g}")
+        if a in SELL_SIDE and s and s <= c:
+            out.append(f"SELL stop {s:g} at or below the close {c:g}")
+        if t and not TARGET_LOW * c <= t <= TARGET_HIGH * c:
+            out.append(f"target {t:g} against the close {c:g}")
+    if a in BUY_SIDE and e and t and t <= e:
+        out.append(f"BUY target {t:g} not above the entry {e:g}")
+    if a in BUY_SIDE and e and s and s >= e:
+        out.append(f"BUY stop {s:g} not below the entry {e:g}")
+    return out
+
+
+def _numbers(text: str | None) -> list[float]:
+    return [float(x.replace(",", "")) for x in _NUM.findall(str(text or "")) if x.strip(",.")]
+
+
+def second_reading(fact: dict, readings: list[dict], resolve=None) -> tuple[str | None, list[str], list[str]]:
+    """The same page asked again -> (AGREE | DIFFERS | NOT_SEEN | None = not asked, fields that differ, reasons)."""
+    asked = [r for r in readings if r["first"] <= fact["page"] <= r["last"]]
+    if not asked:
+        return None, [], []
+
+    def same(x):
+        if norm(x.get("company_text") or "") == norm(fact.get("company_text") or ""):
+            return True
+        a, b = (resolve(z) if resolve else None for z in (x.get("company_text"), fact.get("company_text")))
+        return bool(a) and a == b
+    cands = [x for r in asked for x in r["calls"] if abs(x["page"] - fact["page"]) <= 1 and same(x)]
+    if not cands:
+        return "NOT_SEEN", [], []
+
+    def differing(x):
+        return [(k, f) for k, f in PRICE_FIELDS if _numbers(fact.get(f)) != _numbers(x.get(f))]
+    best = min(cands, key=lambda x: len(differing(x)))
+    diff = differing(best)
+    return ("DIFFERS" if diff else "AGREE"), [k for k, _ in diff], \
+        [f"two readings of the {k.replace('_', ' ')} differ: {fact.get(f) or 'none'} / {best.get(f) or 'none'}" for k, f in diff]
+
+
+def apply_call_checks(item: dict, store, date: str, readings: list[dict], resolve=None) -> None:
+    """Adds derived.price_check to one stock call and sets contradicted prices to null (IN PLACE)."""
+    fact, d = item["fact"], item["derived"]
+    if not any(fact.get(f) for _, f in PRICE_FIELDS):
+        return
+    sym = (d.get("resolution") or {}).get("nse_symbol")
+    bar = last_bar(store, sym, date)
+    reasons = check_call(fact, d, bar)
+    again, diff, why = second_reading(fact, readings, resolve)
+    drop = [k for k, _ in PRICE_FIELDS] if reasons else diff
+    read = {k: fact.get(f) for k, f in PRICE_FIELDS}
+    d["price_check"] = {"status": "REJECTED" if drop else "PASSED" if bar else "NO_PRICE_BAR",
+                        "close_date": bar["date"] if bar else None, "second_reading": again,
+                        "reasons": [r[:200] for r in reasons + why][:8], "read": {k: read[k] for k in drop} if drop else None}
+    gone = [n for k, f in PRICE_FIELDS if k in drop for n in _numbers(fact.get(f))]
+    for k, f in PRICE_FIELDS:
+        if k in drop:
+            fact[f], d[k] = None, None
+    if gone and set(gone) & set(_numbers(fact.get("summary"))):
+        fact["summary"] = f"{fact['action']} call; prices not shown: this reading is contradicted (see price_check)."
+
+
+# ---------------------------------------------------------------- macro figures
+_FIGURES = {
+    "nifty_50_close": (re.compile(r"(?:nse )?nifty(?: ?50)?(?: index)?(?: clos(?:e|ing))?", re.I), "points"),
+    "sensex_close": (re.compile(r"(?:bse )?sensex(?: index)?(?: clos(?:e|ing))?", re.I), "points"),
+    "brent": (re.compile(r"brent(?: crude)?(?: oil)?(?: price)?", re.I), "pct"),
+    "usd_inr": (re.compile(r"usd ?/ ?inr(?: exchange rate)?|(?:indian )?rupee vs (?:us )?dollar", re.I), "pct"),
+    "gold_10g": (re.compile(r"gold(?: price)? \(10 ?gms?\)|gold price \(10 ?gm?\)", re.I), "pct"),
+}
+# a month, a quarter, a year or a forecast is another figure, not the day's quote
+_NOT_A_DAY = re.compile(r"^(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? )?(?:20\d\d(?:-\d\d)?|fy ?\d+)$|"
+                        r"quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
+
+
+def figure_key(fact: dict) -> str | None:
+    name = re.sub(r"\s+", " ", str(fact.get("name") or "").strip())
+    if _NOT_A_DAY.search(str(fact.get("period_text") or "").strip()):
+        return None
+    return next((k for k, (rx, _) in _FIGURES.items() if rx.fullmatch(name)), None)
+
+
+def _far(a: dict, b: dict, how: str) -> bool:
+    x, y = a["value"], b["value"]
+    if how == "pct":
+        return abs(x - y) > 0.02 * min(abs(x), abs(y))
+    whole = any("." not in p["text"] for p in (a, b))              # '83,654' is the rounded 83,654.40
+    return abs(x - y) > (1.0 if whole else 0.1) + 1e-6
+
+
+def check_macro(items: list[dict], store, date: str) -> list[str]:
+    """derived.value_status CONFLICT on contradicted figures, whose number is then not shown. -> report lines."""
+    groups: dict = {}
+    for it in items:
+        v = (it["derived"] or {}).get("value") or {}
+        k = figure_key(it["fact"])
+        if k and v.get("parse") == "SINGLE":
+            groups.setdefault(k, []).append(it)
+    bad: dict = {}
+    for k, its in groups.items():
+        how = _FIGURES[k][1]
+        bar = last_bar(store, "Nifty 50", date, "index") if k == "nifty_50_close" else None
+        for it in its:
+            v = it["derived"]["value"]
+            if bar:
+                if _far(v, {"value": bar["close"], "text": f"{bar['close']:.2f}"}, how):
+                    bad[id(it)] = (it, f"{k}: {it['id']} reads {v['text']}, NSE close {bar['close']:.2f} on {bar['date']}")
+                continue
+            for other in its:
+                if other["source"]["paper"] != it["source"]["paper"] and _far(v, other["derived"]["value"], how):
+                    bad[id(it)] = (it, f"{k}: {it['id']} reads {v['text']}, {other['id']} reads "
+                                       f"{other['derived']['value']['text']}")
+                    break
+    out = []
+    for it, why in bad.values():
+        shown = _numbers(it["fact"]["value_text"])
+        it["fact"]["value_text"] = NOT_SHOWN
+        it["derived"]["value"] = facts.parse_number(NOT_SHOWN)
+        it["derived"]["value_status"] = "CONFLICT"
+        if set(shown) & set(_numbers(it["fact"].get("summary"))):
+            it["fact"]["summary"] = None
+        out.append("number not shown - " + why)
+    return out

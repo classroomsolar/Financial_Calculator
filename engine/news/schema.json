@@ -976,6 +976,9 @@
          "$ref": "#/$defs/parsed_number"
         }
        ]
+      },
+      "price_check": {
+       "$ref": "#/$defs/price_check"
       }
      }
     },
@@ -1098,6 +1101,13 @@
      "properties": {
       "value": {
        "$ref": "#/$defs/parsed_number"
+      },
+      "value_status": {
+       "type": "string",
+       "enum": [
+        "CONFLICT"
+       ],
+       "description": "Optional (05-18). CONFLICT = another paper of the day or the NSE close contradicts this number: it is not shown."
       }
      }
     },
@@ -1194,7 +1204,9 @@
        "PAGES_UNREADABLE",
        "SCANNED_NO_TEXT_LAYER",
        "PAGES_MISSING",
-       "PAGES_UNPROVEN", "EMPTY_PAGES", "EDITION_NOT_PROVEN"
+       "PAGES_UNPROVEN",
+       "EMPTY_PAGES",
+       "EDITION_NOT_PROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1504,7 +1516,9 @@
        "PAGES_UNREADABLE",
        "SCANNED_NO_TEXT_LAYER",
        "PAGES_MISSING",
-       "PAGES_UNPROVEN", "EMPTY_PAGES", "EDITION_NOT_PROVEN"
+       "PAGES_UNPROVEN",
+       "EMPTY_PAGES",
+       "EDITION_NOT_PROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1572,6 +1586,107 @@
      "maximum": 20000
     }
    }
+  },
+  "price_check": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "close_date",
+    "second_reading",
+    "reasons",
+    "read"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "PASSED",
+      "REJECTED",
+      "NO_PRICE_BAR"
+     ],
+     "description": "REJECTED = contradicted by the last NSE session, by the call itself or by a second reading: the prices in `read` are null in fact and derived. NO_PRICE_BAR = no NSE bar for this company here; only the call itself was checked. PASSED never means verified (news_reader.json gemini_trust)."
+    },
+    "close_date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "second_reading": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "enum": [
+      "AGREE",
+      "DIFFERS",
+      "NOT_SEEN",
+      null
+     ]
+    },
+    "reasons": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "read": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [],
+       "properties": {
+        "entry": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          }
+         ]
+        },
+        "target": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          }
+         ]
+        },
+        "stop_loss": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 60
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "description": "Optional (05-1, audit 22 Dec 2026). Engine checks on the prices of a Gemini stock call (engine/news/number_checks.py)."
   }
  }
 }
