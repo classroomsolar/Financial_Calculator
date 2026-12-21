@@ -2,14 +2,93 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-21",
- "updated_at_ist": "2026-12-21T09:45:43+05:30",
+ "updated_at_ist": "2026-12-21T19:22:44+05:30",
  "counts": {
-  "items": 1,
+  "items": 13,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 7,
+   "sebi_rss": 6
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7203 of 2026 filed by Utkarsh Chheda",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7203-of-2026-filed-by-utkarsh-chheda_106397.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7203 of 2026 filed by Utkarsh Chheda",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7204 of 2026 filed by Dharmesh Mukesh Sarwan",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7204-of-2026-filed-by-dharmesh-mukesh-sarwan_106399.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7204 of 2026 filed by Dharmesh Mukesh Sarwan",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7205 of 2026 filed by Nitin Goel",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7205-of-2026-filed-by-nitin-goel_106401.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7205 of 2026 filed by Nitin Goel",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance dated 21.12.2026 against Niranjan D Agarwal (PAN: [PAN removed]) [“Defaulter”] in the matter of Kalahridhaan Trendz Limited under Recovery Certificate No. 9308 of 2026",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-dated-21-12-2026-against-niranjan-d-agarwal-pan-panremoved-defaulter-in-the-matter-of-kalahridhaan-trendz-limited-under-recovery-certificate-no-9308-of-2026_106393.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance dated 21.12.2026 against Niranjan D Agarwal (PAN: [PAN removed]) [“Defaulter”] in the matter of Kalahridhaan Trendz Limited under Recovery Certificate No. 9308 of 2026",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance dated 21.12.2026 against Rajesh Nath (PAN: [PAN removed]) and Shubham Rai (PAN: [PAN removed]) [“Defaulters”] in the matter of Unregistered Investment Advisory under Recovery Certificate No. 7544 of 2024",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-dated-21-12-2026-against-rajesh-nath-pan-panremoved-and-shubham-rai-pan-panremoved-defaulters-in-the-matter-of-unregistered-investment-advisory-under-recovery-certificate-_106395.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance dated 21.12.2026 against Rajesh Nath (PAN: [PAN removed]) and Shubham Rai (PAN: [PAN removed]) [“Defaulters”] in the matter of Unregistered Investment Advisory under Recovery Certificate No. 7544 of 2024",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Cautionary Notice to Public regarding unregulated platforms offering fractional ownerships in real estate",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/cautionary-notice-to-public-regarding-unregulated-platforms-offering-fractional-ownerships-in-real-estate_106391.html",
+   "published_ist": "2026-12-21T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Cautionary Notice to Public regarding unregulated platforms offering fractional ownerships in real estate",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -22,6 +101,84 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-21T09:45:43+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 28-day Variable Rate Repo (VRR) auction held on December 21, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64227",
+   "published_ist": "2026-12-21T10:30:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 28-day Notified Amount (in ₹ crore) 1,00,000 Total amount of bids received (in ₹ crore) 81,949 Amount allotted (in ₹ crore) 81,949 Cut off Rate (%) 6.01 Weighted Average Rate (%) 6.01 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager (Co...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 19, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64228",
+   "published_ist": "2026-12-21T12:05:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 14,175.33 5.81 5.05-6.20 I. Call Money 2,391.50 5.80 5.05-6.01 II. Triparty Repo 11,479.10 5.82 5.50-6.20 III. Market Repo 304.73 5.59 5.25-5.7...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 20, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64229",
+   "published_ist": "2026-12-21T12:10:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 0.00 - - I. Call Money 0.00 - - II. Triparty Repo 0.00 - - III. Market Repo 0.00 - - IV. Repo in Corporate Bond 0.00 - - B. Term Segment I. Not...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI issues Reserve Bank of India (Secondary Market Transactions in Government Securities) Directions, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64230",
+   "published_ist": "2026-12-21T17:40:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India issued the draft Master Direction - Reserve Bank of India (Secondary Market Transactions in Government Securities) Directions, 2026 on June 25, 2026 , consolidating extant instructions for undertaking secondary market transactions in Government Securities, seeking feedba...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64231",
+   "published_ist": "2026-12-21T17:55:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India (GoI) has announced the sale (re-issue) of four dated securities for a notified amount of ₹33,000 crore as per the following details: Sr No Security Date of Repayment Notified Amount (₹ Crore) GoI specific Notification Auction Date Settlement Date 1 6.20% GS 2029 Aug 17, 2029...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI to conduct 28-day Variable Rate Repo (VRR) auction under LAF on December 22, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64232",
+   "published_ist": "2026-12-21T19:10:00+05:30",
+   "date_only": false,
+   "raw_text": "On a review of current and evolving liquidity conditions, it has been decided to conduct a Variable Rate Repo (VRR) auction on Tuesday, December 22, 2026, as under: Sl. No. Notified Amount (₹ crore) Tenor (day) Window Timing Date of Reversal 1 1,25,000 28 09:30 AM to 10:00 AM January 19, 2027 (Tu...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."

@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-17",
- "updated_at_ist": "2026-12-19T09:12:56+05:30",
+ "updated_at_ist": "2026-12-21T19:22:44+05:30",
  "counts": {
-  "items": 18,
+  "items": 20,
   "by_source": {
-   "ibbi_public_announcements": 2,
+   "ibbi_public_announcements": 4,
    "rbi_press_releases": 8,
    "sebi_rss": 8
   }
@@ -37,6 +37,32 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "SCFS FINANCE PRIVATE LIMITED",
    "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SHREE SWAMI ENTERPRISE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/729eb92635eaf3063b6ce26c5b832faa.pdf",
+   "published_ist": "2026-12-17T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SHREE SWAMI ENTERPRISE PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SHREE SWAMI ENTERPRISE PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BHARAT BENEFICATION & POWER PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/e299889928a309d81b87c6f302cd932f.pdf",
+   "published_ist": "2026-12-17T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: BHARAT BENEFICATION & POWER PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "BHARAT BENEFICATION & POWER PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
   },
   {
    "source": "sebi_rss",

@@ -2,15 +2,55 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-18",
- "updated_at_ist": "2026-12-19T09:12:56+05:30",
+ "updated_at_ist": "2026-12-21T19:22:44+05:30",
  "counts": {
-  "items": 23,
+  "items": 27,
   "by_source": {
+   "ibbi_public_announcements": 3,
    "rbi_press_releases": 10,
-   "sebi_rss": 13
+   "sebi_rss": 14
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: NIRAMAYA HOSPITALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/36431e24e2a7a6add5f15d1e37b20ef5.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: NIRAMAYA HOSPITALS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "NIRAMAYA HOSPITALS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: STELLARPLAY GAMES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/6d52bc0ad6279eeeb04073d75c42d66b.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: STELLARPLAY GAMES PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "STELLARPLAY GAMES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: FERSA INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/fd998b10e75964cff15f91b346651456.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: FERSA INDIA PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "FERSA INDIA PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
@@ -153,6 +193,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-19T09:12:56+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Judgment dated 18.12.2026 passed by the Hon’ble SEBI Special Court, Mumbai in SEBI Special Case No. 35 of 2015 – SEBI v Prakash Fotran Softech Ltd and Anr.",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/judgment-dated-18-12-2026-passed-by-the-hon-ble-sebi-special-court-mumbai-in-sebi-special-case-no-35-of-2015-sebi-v-prakash-fotran-softech-ltd-and-anr-_106403.html",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Judgment dated 18.12.2026 passed by the Hon’ble SEBI Special Court, Mumbai in SEBI Special Case No. 35 of 2015 – SEBI v Prakash Fotran Softech Ltd and Anr.",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
   },
   {
    "source": "sebi_rss",

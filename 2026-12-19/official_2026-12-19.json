@@ -2,14 +2,54 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-19",
- "updated_at_ist": "2026-12-20T10:22:29+05:30",
+ "updated_at_ist": "2026-12-21T19:22:44+05:30",
  "counts": {
-  "items": 1,
+  "items": 4,
   "by_source": {
+   "ibbi_public_announcements": 3,
    "rbi_press_releases": 1
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SACHDEVA AND SONS RICE MILLS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/0195df2c2fd1fec99f0df8fa1d69cce1.pdf",
+   "published_ist": "2026-12-19T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SACHDEVA AND SONS RICE MILLS LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SACHDEVA AND SONS RICE MILLS LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: LARGE LOGIC PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-19-181829-qnu8b-bd5048d4cbfd2d17fab073d2c7d6bbfd.pdf",
+   "published_ist": "2026-12-19T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: LARGE LOGIC PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "LARGE LOGIC PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARAFA GOLD AND DIAMONDS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/a8754bf81aa3efc98176aab09f2b2fbc.pdf",
+   "published_ist": "2026-12-19T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: ARAFA GOLD AND DIAMONDS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "ARAFA GOLD AND DIAMONDS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
