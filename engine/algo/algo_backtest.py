@@ -54,6 +54,7 @@ import backtest as bt  # noqa: E402  (Step 4 helpers: curve_metrics, load_benchm
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 from algo.data import AlgoData, load_benchmark_dir  # noqa: E402
+from algo import rebase as RB  # noqa: E402
 from algo.signals import SignalEngine  # noqa: E402
 from algo import strategies as S  # noqa: E402
 from research import backtest_evidence as be  # noqa: E402  (monthly excess helpers, D45 tier)
@@ -74,7 +75,8 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 1            # bump when the placebo design changes (part of the cache key)
+PLACEBO_VERSION = 2            # 2: dividends credited, payouts are no stop (04-2)
+                               # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
                    "INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers")
@@ -147,7 +149,10 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
              sizing: dict, costs: dict, pay_tax: bool, max_wait: int, regime: Regime | None,
              cash_rate=None) -> dict:
     """cash_rate: optional day -> annual yield (decimal) or None; idle cash earns it per calendar day between sessions
-    at the rate in force on the previous session (same rule as engine/backtest.py, W3.5 / B4)."""
+    at the rate in force on the previous session (same rule as engine/backtest.py, W3.5 / B4).
+    Dividends (04-2, backtest rule 6C-M1): a position held at the previous close is credited every dividend NSE's text
+    gives, on the ex-date before that session's fills, and its stop / target / highest close fall by the payout (G158);
+    the post-tax account pays the slab tax on dividends and interest at each FY end (backtest.slab_tax_rate)."""
     d = eng.d
     sid = strat["id"]
     maxpos = int(strat.get("max_positions") or 10)
@@ -161,7 +166,8 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
-    interest = 0.0
+    interest = dividends = 0.0
+    income: list[tuple[str, float]] = []   # dividends and interest, taxed at the slab rate in the post-tax account
     rate_flags: set[str] = set()          # G062 (MB-2): EXPIRED_RATE flags of the tax / cost constants used
 
     def bucket(sym, day):
@@ -174,13 +180,18 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
 
     def pay_fy(fy, day):
         nonlocal cash, cf_st, cf_lt
+        slab = sum(g * bt.slab_tax_rate(d_, costs) for d_, g in income if costs_tax.financial_year(d_) == fy)
+        if slab:
+            tax_by_fy[fy] = round(slab, 2)
+            if pay_tax:
+                cash -= slab
         rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
         if not rows and not cf_st and not cf_lt:
             return
         res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
         rate_flags.update(f for f in res["flags"] if f.startswith("EXPIRED_RATE:"))
         cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
-        tax_by_fy[fy] = round(res["tax_inr"], 2)
+        tax_by_fy[fy] = round(slab + res["tax_inr"], 2)
         if pay_tax and res["tax_inr"] > 0:
             cash -= res["tax_inr"]
 
@@ -192,6 +203,29 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[k - 1])).days / 365.0
                 cash += gain
                 interest += gain
+                income.append((day, gain))
+        # 0b. dividend / rights ex-dates since the previous session, before the fills
+        if k:
+            for sym, p in pos.items():
+                x = d.series[sym]
+                for c in RB.cash_between(x, days[k - 1], day):
+                    if c["kind"] == "DIVIDEND":
+                        j = x.index_on_or_before(days[k - 1])
+                        cr = p["qty"] * x.c[j] * c["share"]
+                        cash += cr
+                        dividends += cr
+                        income.append((day, cr))
+                        p["legs_gain"] = p.get("legs_gain", 0.0) + cr
+                        p["legs_r"] = p.get("legs_r", 0.0) + p["left"] * x.c[j] * c["share"] / (p["entry_price"] - p["stop0"])
+                    for f in ("stop", "target", "high_close"):
+                        if p[f] is not None:
+                            p[f] *= c["factor"]
+                    p["cash_k"] *= c["factor"]
+            for e in entries:
+                for c in RB.cash_between(d.series[e["symbol"]], e["signal_date"], day):
+                    e["stop"] *= c["factor"]
+                    if e["target"] is not None:
+                        e["target"] *= c["factor"]
         # 1. fills at this session's open / VWAP: exits first, then entries (strongest signal first)
         for sym in sorted(exits):
             ex = exits[sym]
@@ -265,7 +299,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             pos[sym] = {"qty": value / px, "entry_price": px, "entry_date": day, "basis": value + c,
                         "basis0": value + c, "tax_basis": value + cb["tax_deductible_inr"], "left": 1.0,
                         "stop": e["stop"], "stop0": e["stop"], "target": e["target"], "high_close": None,
-                        "sessions": 0}
+                        "sessions": 0, "cash_k": 1.0, "signal_date": e["signal_date"]}
         entries = []
         # 2. marks at the close
         invested = 0.0
@@ -298,7 +332,12 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 continue
             if d.series[sym].pos.get(day) is None:
                 continue
-            res = eng.exit_on(sid, sym, day, p, strat=strat)
+            if RB.unread_cash(eng, d.series[sym], p["signal_date"], day):     # payout without an amount: no exit yet
+                continue
+            chk = p if p["cash_k"] == 1.0 else {**p, "stop0": p["stop0"] * p["cash_k"],
+                                                "entry_price": p["entry_price"] * p["cash_k"]}
+            res = eng.exit_on(sid, sym, day, chk, strat=strat)
+            p["stop"] = chk["stop"]                     # a raised stop after a partial sale (G165)
             if res:
                 exits[sym] = {"state": res[0], "signal_date": day, "waited": 0,
                               "fraction": float((strat.get("scale_out") or {}).get("fraction", 0.5))
@@ -316,7 +355,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
-            "cash_interest_inr": round(interest, 2), "rate_flags": sorted(rate_flags),
+            "cash_interest_inr": round(interest, 2), "dividends_inr": round(dividends, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
 
@@ -463,6 +502,7 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
            "vs_benchmark_post_tax": bench_compare(post["curve"], data, start, end, basis="post-tax, after costs"),
            "vs_nifty500_price": bench_compare(pre["curve"], data, start, end, "Nifty 500"),
            "cash_interest_inr_pre_tax": pre.get("cash_interest_inr"),
+           "dividends_inr_pre_tax": pre.get("dividends_inr"),
            "fills_cancelled": pre["cancelled"],
            "basis": dict(BASIS_BUY),
            "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax"}
@@ -475,7 +515,8 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
 # out on the PRE-tax curve; every strategy uses the same NIFTY 50 TRI return, so this is a labelling fix.
 BASIS_BUY = {"trades, win_rate_pct, profit_factor, expectancy_inr, expectancy_pct": "after costs, pre-tax",
              "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs",
-             "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs",
+             "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs (capital gains, and "
+                                                                           "slab tax on dividends and interest)",
              "vs_benchmark.excess_return_pct": "pre-tax, after costs (strategy) vs the index total return",
              "excess_return_pct_post_tax": "post-tax, after costs (strategy) vs the index total return"}
 BASIS_EXIT = ("event study on prices: forward return from the next open (or VWAP) to the close 20 sessions after the "
@@ -900,6 +941,9 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     elif first_cash > start:
         labels.append(f"CASH_YIELD_ZERO_BEFORE:{first_cash}: idle cash earns the point-in-time RBI 91-day T-bill cut-off "
                       f"yield from costs_tax.json (costs_tax.cash_yield_on) only from {first_cash}; 0 before (not sourced)")
+    labels.append("DIVIDENDS_CREDITED: every dividend NSE's text gives is credited on its ex-date (rule 6C-M1); the "
+                  "post-tax figures deduct slab tax on dividends and idle-cash interest (costs_tax.json "
+                  "investor_income_tax_assumption, Jay's setting); rights entitlements are not credited")
     # signals at each close, once per strategy
     buy = [s for s in cfg["strategies"] if s["side"] == "BUY"]
     ex = [s for s in cfg["strategies"] if s["side"] != "BUY"]

@@ -12,7 +12,8 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
                  stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
                  an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125);
                  a split / bonus moves the stored levels with the store's own factor, and a factor that is not
-                 known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1)
+                 known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1); a dividend
+                 or rights ex-date lowers the levels by the payout as the model's stop-loss does (G158, 04-2)
 Hard rules (validator-checked): a BUY is actionable only for an ACTIVE strategy with regime RISK_ON, no
 freshness.no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; otherwise its status stays
 and blocked_by says why. Persistence: the evening run (--persist) writes paper-ledger algo/open_signals.json; the
@@ -25,7 +26,6 @@ import json
 from pathlib import Path
 
 from . import rebase as RB
-from . import strategies as S
 from . import subledger as SL
 from .data import AlgoData
 from .signals import SignalEngine
@@ -304,6 +304,8 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
                 o["data_check"] = (f"the price move on the corporate-action date {res_ex} is not explained by the "
                                    "recorded factor (under review)")
                 break
+            for c in RB.cash_between(x, o["last_date"], day):
+                _scale(o, c["factor"], f"{c['kind'].lower()} ex-date {c['ex_date']}: levels x {c['factor']:g}")
             if o.get("entry_ref") is None:
                 o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
             o["sessions"] = int(o.get("sessions") or 0) + 1
@@ -311,8 +313,9 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
             pos = {"stop": o.get("raised_stop") or o["stop_loss"], "stop0": o["stop_loss"], "target": o.get("target"),
                    "high_close": o["high_close"], "sessions": o["sessions"], "entry_price": o.get("entry_ref"),
                    "scaled": bool(o.get("scaled_at"))}
-            res = S.exit_check(st, x, eng.ind(o["symbol"]), i, eng.context(day), pos)
-            o["effective_stop"] = _r(pos.get("effective_stop"), 2)
+            unread = RB.unread_cash(eng, x, o["signal_at"], day)
+            res = None if unread else eng.exit_on(st["id"], o["symbol"], day, pos, strat=st)
+            o["effective_stop"] = _r(pos.get("effective_stop") or o.get("effective_stop"), 2)
             o["last_close"], o["last_date"] = _r(x.c[i], 4), day
             if o.get("scaled_at"):
                 o["raised_stop"] = pos["stop"]
@@ -329,6 +332,10 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
             if res:
                 o["state"], o["state_reason"], o["since"] = res[0], res[1], day
                 break
+        unread = RB.unread_cash(eng, x, o["signal_at"], o["last_date"]) if o["state"] == "VALID" else None
+        if unread:
+            o.setdefault("data_check", f"NSE's text gives no amount for the payout with ex-date {unread}; the levels "
+                                       "cannot be adjusted for it yet")
         (keep if o["state"] == "VALID" else closed).append(o)
     return keep, closed
 
@@ -343,8 +350,8 @@ def open_row(o: dict, blocked: list[str]) -> dict:
         row["scale_out_note"] = o["scale_out_note"]
     if o.get("data_check") and o.get("state") == "VALID":
         blocked = sorted(set(blocked) | {"DATA_CHECK"})
-        row["state_reason"] = (f"DATA: {o['data_check']}. No stop, target or exit is decided on this signal after "
-                               f"{o.get('last_date')} until this is cleared; check the stock yourself")
+        row["state_reason"] = (f"DATA: {o['data_check']}. No stop, target or exit is decided on this signal until this "
+                               "is cleared; check the stock yourself")
     return row | {"red_flag_block": any(b.startswith("RED_FLAG_") for b in blocked), "blocked_by": blocked}
 
 

@@ -439,7 +439,11 @@ def scale_out_trigger(strat: dict, pos: dict):
     return e + float(so.get("at_r", 1.0)) * (e - s0)
 
 
-def exit_check(strat: dict, x, ind, i, ctx, pos: dict) -> tuple[str, str] | None:
+# reversal rules that compare the stock with OTHER stocks or the index: they stay price-only (NSE's index method)
+RELATIVE_REVERSALS = ("rs_momentum", "sector_rotation")
+
+
+def exit_check(strat: dict, x, ind, i, ctx, pos: dict, cash_view=None) -> tuple[str, str] | None:
     """Exit rules at the close of bar i for an open position/signal pos {stop, target, high_close, sessions}:
     (state, reason) with state STOPPED | TARGET_HIT | EXITED | EXPIRED | SCALE_OUT, else None. Order: stop (initial
     or trailing) -> target -> signal reversal -> time exit -> scale-out. Trailing stop = highest close since entry -
@@ -449,7 +453,9 @@ def exit_check(strat: dict, x, ind, i, ctx, pos: dict) -> tuple[str, str] | None
     entry + at_r x (entry - initial stop) when no whole exit fires that close; pos needs entry_price (and stop0 = the
     initial stop when pos["stop"] can move). Once pos["scaled"] is set (by the caller, after the partial fill) the
     stop of the rest = max(previous stop, entry price, highest close since entry - trail.mult x ATR(14)), recomputed
-    at every close and never lowered (written back to pos["stop"])."""
+    at every close and never lowered (written back to pos["stop"]).
+    cash_view (04-2): callable -> (series, indicators) with the read dividend payouts added back, or None. A reversal
+    on the stock's own price counts only when it is also there: a payout alone never ends a trade."""
     c = x.c[i]
     so = strat.get("scale_out")
     if so and pos.get("scaled"):
@@ -477,6 +483,9 @@ def exit_check(strat: dict, x, ind, i, ctx, pos: dict) -> tuple[str, str] | None
     rev = ENTRY[strat["id"]][1]
     if rev is not None:
         why = rev(x, ind, i, ctx, strat.get("params") or {}, pos)
+        cv = cash_view() if why and cash_view is not None and strat["id"] not in RELATIVE_REVERSALS else None
+        if cv is not None and not rev(cv[0], cv[1], i, ctx, strat.get("params") or {}, pos):
+            why = None
         if why:
             return "EXITED", why
     n = strat.get("time_exit_sessions")

@@ -125,6 +125,17 @@ dividend_amount = dividends.dividend_amount
 dividend_events = dividends.dividend_events
 
 
+def slab_tax_rate(day: str, costs: dict) -> float:
+    """04-2 / 03-1: the rate dividends and idle-cash interest are taxed at on `day` = slab x (1 + surcharge) x (1 + cess)
+    from costs_tax.json investor_income_tax_assumption (Jay's own setting, ASSUMPTION; the paper clock's rule, G047). A
+    missing slab entry raises: never a silent zero."""
+    inv = costs["investor_income_tax_assumption"]
+    slab, _ = costs_tax.rate_on(inv["slab_rate"], day)
+    surcharge, _ = costs_tax.rate_on(inv["surcharge_rate"], day)
+    cess, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
+    return float(slab) * (1 + float(surcharge)) * (1 + float(cess))
+
+
 def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float = 4.0) -> dict:
     """Plausibility check of the MCP dividend rows against the index TRI-minus-price gap (batch 6C, 6.5).
 

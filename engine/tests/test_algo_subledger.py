@@ -430,3 +430,28 @@ def test_position_with_an_unknown_factor_is_frozen_never_sold(fx):
     assert b["pending"] == [] and b["closed"] == [] and "no recorded split" in b["positions"][sym]["data_check"]
     b = adv(day0, bad, cfg, cal[k + 1])["books"][sid]
     assert [e["reason"] for e in b["events"] if e["event"] == "CANCEL"] == ["DATA_CHECK"] and b["positions"] == {}
+
+
+# ============================================================================ 04-2: a dividend ex-date is no stop
+def test_dividend_is_credited_and_never_a_stop(fx):
+    """04-2: before, the paper account booked a payout as a stop-loss and never got the dividend."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    i, raw = x.pos[cal[k + 3]], {b["date"]: b["close"] for b in x.raw_pc}
+    for f in ("o", "h", "l", "c"):
+        v = getattr(x, f)
+        setattr(x, f, v[:i] + [q * 0.8 for q in v[i:]])
+    x.entry = {**x.entry, "corporate_actions": {"status": "ok", "dividend_events": [
+        {"exDate": cal[k + 3], "actionType": "DIVIDEND",
+         "purpose": f"Special Dividend - Rs {0.2 * raw[cal[k + 2]]:.4f} Per Share"}]}}
+    cfg, sid = one(HOLD), HOLD["id"]
+    hit = {sid: [{"symbol": sym, "stop": 0.85 * x.c[x.pos[cal[k]]], "target": None, "reasons": ["t"]}]}
+    want = adv(adv(None, fx, cfg, cal[k], hit), fx, cfg, cal[k + 3])["books"][sid]
+    b = adv(adv(None, {**fx, "data": d}, cfg, cal[k], hit), {**fx, "data": d}, cfg, cal[k + 3])["books"][sid]
+    assert b["pending"] == [] and b["closed"] == [] and sym in b["positions"]
+    ev = events({"books": {sid: b}}, sid, "DIVIDEND")
+    assert len(ev) == 1 and ev[0]["credited_inr"] == round(b["dividends_inr"], 2) > 0
+    # value = the same account without a payout, less 20% of the ex-day move (the cash part no longer moves)
+    assert b["nav_prev_inr"] == pytest.approx(want["nav_prev_inr"], rel=2e-3) and SL.chain_ok(b["events"]) is None

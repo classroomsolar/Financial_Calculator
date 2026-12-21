@@ -15,6 +15,8 @@ run walks it forward on each new close with exactly the backtest's rules (engine
 A split or bonus re-bases the whole adjusted series: positions and pending orders are multiplied by the store's own
 factor first (event REBASE, 04-1). A factor that is not known freezes the position (data_check: valued at its last known
 close, no exit, no fill) and cancels a pending BUY (DATA_CHECK) - never a stop read off a changed price basis.
+On a dividend or rights ex-date the stop, target and highest close fall by the payout (G158, 04-2) and a position held at
+the close before it is credited the dividend in cash (backtest rule 6C-M1; event DIVIDEND; rights are not credited).
 Idle cash earns the point-in-time 91-day T-bill yield from costs_tax.json (costs_tax.cash_yield_on), as the backtest.
 Pre-tax: tax is not deducted here (the backtest's trade metrics are pre-tax too).
 
@@ -38,14 +40,13 @@ import datetime as dt
 import math
 
 from . import rebase as RB
-from . import strategies as S
 
 FILE = "algo/subledgers.json"
 SCHEMA = "algo-subledgers-1.0"
 MIN_VALUE_INR = 1000.0          # as algo_backtest.simulate: less than Rs 1,000 free = no position
-EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE")
-BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next "
-         "open after the signal close; algo.json sizing on the notional")
+EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE", "DIVIDEND")
+BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, "
+         "pre-tax; fills at the next open after the signal close; algo.json sizing on the notional")
 
 
 # ============================================================================ hash chain (engine/decision/ledger.py)
@@ -84,7 +85,7 @@ def new_doc() -> dict:
 def new_book(sid: str, notional: float, started: str) -> dict:
     return {"strategy": sid, "status": "OK", "reason": None, "started": started, "last_asof": None,
             "notional_inr": float(notional), "cash_inr": float(notional), "nav_prev_inr": float(notional),
-            "interest_inr": 0.0, "costs_inr": 0.0, "positions": {}, "pending": [], "closed": [],
+            "interest_inr": 0.0, "costs_inr": 0.0, "dividends_inr": 0.0, "positions": {}, "pending": [], "closed": [],
             "skipped_no_cash": 0, "events": []}
 
 
@@ -178,6 +179,37 @@ def _rebase(book: dict, d, day: str) -> None:
     book["pending"] = keep
 
 
+def _payouts(book: dict, d, day: str, prev_day: str | None) -> None:
+    """04-2: dividend / rights ex-dates up to this session, before its fills (a buy at today's open is ex-dividend, a
+    sale at today's open still had the shares). entry_price / stop0 keep the money really paid and risked; cash_k carries
+    the payouts for the exit rules."""
+    for sym in sorted(book["positions"]):
+        p, x = book["positions"][sym], d.series.get(sym)
+        if x is None or p.get("data_check") or x.pos.get(day) is None:
+            continue
+        after = p.get("last_date") or prev_day or p["entry_date"]
+        for c in RB.cash_between(x, after, day):
+            if c["kind"] == "DIVIDEND":
+                cr = _worth(p, p["last_close"]) * c["share"]
+                book["cash_inr"] += cr
+                book["dividends_inr"] = book.get("dividends_inr", 0.0) + cr
+                p["legs_net_inr"] += cr
+                p["legs_r"] += p["left"] * p["last_close"] * c["share"] / (p["entry_price"] - p["stop0"])
+                _append(book, {"event": "DIVIDEND", "strategy": book["strategy"], "symbol": sym, "date": day,
+                               "ex_date": c["ex_date"], "share_of_close": c["share"], "credited_inr": round(cr, 2)})
+            for f in ("stop", "target", "high_close"):
+                if p.get(f) is not None:
+                    p[f] *= c["factor"]
+            p["cash_k"] = p.get("cash_k", 1.0) * c["factor"]
+    for o in book["pending"]:
+        x = d.series.get(o["symbol"])
+        if o["side"] == "BUY" and o["signal_date"] < day and x is not None:
+            for c in RB.cash_between(x, o["signal_date"], day):
+                for f in ("stop", "target"):
+                    if o.get(f) is not None:
+                        o[f] *= c["factor"]
+
+
 # ============================================================================ one strategy, one session
 def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizing: dict, costs: dict,
              cash_rate, hits: list[dict] | None) -> None:
@@ -194,6 +226,7 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             g = book["cash_inr"] * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(prev_day)).days / 365.0
             book["cash_inr"] += g
             book["interest_inr"] += g
+    _payouts(book, d, day, prev_day)
     # 1. fills at this session's open: exits first, then buys (in the order recorded = signal strength)
     keep = []
     for o in [q for q in pend if q["side"] == "SELL"] + [q for q in pend if q["side"] == "BUY"]:
@@ -323,9 +356,12 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
         p["sessions"] += 1
         if sym in selling:
             continue
-        chk = {"stop": p["stop"], "stop0": p["stop0"], "target": p.get("target"), "high_close": p["high_close"],
-               "sessions": p["sessions"], "entry_price": p["entry_price"], "scaled": p["scaled"]}
-        res = S.exit_check(st, x, eng.ind(sym), i, eng.context(day), chk)
+        ck = p.get("cash_k", 1.0)
+        chk = {"stop": p["stop"], "stop0": p["stop0"] * ck, "target": p.get("target"), "high_close": p["high_close"],
+               "sessions": p["sessions"], "entry_price": p["entry_price"] * ck, "scaled": p["scaled"]}
+        if RB.unread_cash(eng, x, p["signal_date"], day):       # a payout without an amount: no exit decided yet
+            continue
+        res = eng.exit_on(sid, sym, day, chk, strat=st)
         p["stop"] = chk["stop"]                       # a raised stop after a partial sale never moves down
         p["effective_stop"] = chk.get("effective_stop")
         if res:

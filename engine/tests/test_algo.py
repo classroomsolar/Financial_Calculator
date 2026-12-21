@@ -973,3 +973,94 @@ def test_no_algo_backtest_run_call_without_run_date(tmp_path):
     f = tmp_path / "t.py"
     f.write_text("ab.run(s,\n  warmup=1)\nab.run(s, run_date='2026-12-09')\nab.run(s, **kw)\n")
     assert _unpinned_algo(f) == ["t.py:1"]
+
+
+# ============================================================================ 04-2: a dividend ex-date is no stop
+def _payout_fx(fx, *, ex, share=0.2, text=None, sym="SYN000"):
+    """The module data with a dividend of `share` x the T-1 close on `ex`: every price from the ex-date falls by it."""
+    d = data_for(fx["store"], fx)
+    x = d.series[sym]
+    i = x.pos[ex]
+    amt = round(share * x.raw_pc[[b["date"] for b in x.raw_pc].index(ex) - 1]["close"], 2)
+    for k in ("o", "h", "l", "c"):
+        v = getattr(x, k)
+        setattr(x, k, v[:i] + [q * (1 - share) for q in v[i:]])
+    x.entry = {**x.entry, "ca_checked_through": fx["cal"][-1], "corporate_actions": {
+        "status": "ok", "applied": [], "dividend_lookup": {"status": "ok"},
+        "dividend_events": [{"exDate": ex, "actionType": "DIVIDEND",
+                             "purpose": text or f"Special Dividend - Rs {amt} Per Share"}]}}
+    return d
+
+
+@pytest.mark.parametrize("sid", ["breakout_52w", "donchian_55"])
+def test_special_dividend_ex_date_is_not_a_stop(fx, sid):
+    """04-2: the levels fall by the payout (G158), and a channel exit that is only the payout is no exit. Before:
+    STOPPED / EXITED -> a false SELL on a marked holding."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    st = {**STRATS, sid: {**STRATS[sid], "time_exit_sessions": None}}
+    plain = data_for(fx["store"], fx)
+    o = _tracked(fx, plain.series["SYN000"], cal[-4], stop=0.9, strategy=sid)
+    if live.update_open([o], SignalEngine(plain, CFG), st, cal[-1])[1]:
+        pytest.skip("the SYNTHETIC control itself exits")
+    keep, closed = live.update_open([o], SignalEngine(_payout_fx(fx, ex=ex), CFG), st, cal[-1])
+    assert closed == [] and keep[0]["stop_loss"] == pytest.approx(0.8 * o["stop_loss"], abs=0.02)
+    assert f"dividend ex-date {ex}" in keep[0]["state_reason"] and live.open_row(keep[0], [])["blocked_by"] == []
+    d = _payout_fx(fx, ex=ex)                       # control: a real fall on top of the payout is still a stop
+    d.series["SYN000"].c[-1] *= 0.7
+    _, closed = live.update_open([o], SignalEngine(d, CFG), st, cal[-1])
+    assert closed[0]["state"] in ("STOPPED", "EXITED") and closed[0]["since"] == cal[-1]
+
+
+def test_a_payout_without_an_amount_pauses_the_exits_only_for_the_watch_sessions(fx):
+    """04-2 (ST13-B2-6): an unread amount -> DATA for model.json cash_event_unread_watch_sessions sessions, then the
+    rules compare again."""
+    cal, n = fx["cal"], int(MODEL["cash_event_unread_watch_sessions"])
+    ex = cal[-n - 3]
+    eng = SignalEngine(_payout_fx(fx, ex=ex, text="Distribution Per Unit"), CFG)
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-n - 5], stop=0.9)
+    keep, closed = live.update_open([o], eng, STRATS, cal[-6])
+    assert closed == [] and keep[0]["last_date"] == cal[-6] and "no amount" in keep[0]["data_check"]
+    again, _ = live.update_open(keep, eng, STRATS, cal[-6])
+    assert again == keep                                                  # the morning run says the same
+    _, closed = live.update_open(keep, eng, STRATS, cal[-1])
+    assert closed and closed[0]["since"] > cal[-6]
+
+
+def test_payout_alone_is_no_exit_signal(fx):
+    """04-2: a 52-week low that exists only because of the payout is no EXIT ('avoid') signal."""
+    ex = fx["cal"][-2]
+    d0 = data_for(fx["store"], fx)
+    sym = min(SignalEngine(d0, CFG).eligible(ex))
+    x0 = d0.series[sym]
+    share = 1 - 0.97 * min(x0.c) / x0.c[x0.pos[ex]]            # deep enough for a 52-week low on the raw prices
+    st = STRATS["low52_breakdown"]
+    eng = SignalEngine(_payout_fx(fx, ex=ex, share=share, sym=sym), {**CFG, "strategies": [st]})
+    x, i = eng.d.series[sym], eng.d.series[sym].pos[ex]
+    assert sym in eng.eligible(ex) and S.entry_signal(st, x, eng.ind(sym), i, {})
+    assert sym not in {h["symbol"] for h in eng.signals_on(ex)}
+    x.entry = {**x.entry, "corporate_actions": {"status": "ok", "dividend_events": []}}       # control: a real fall
+    assert sym in {h["symbol"] for h in SignalEngine(eng.d, {**CFG, "strategies": [st]}).signals_on(ex)}
+
+
+def test_simulate_credits_dividends(fx):
+    """04-2 (rule 6C-M1): the holder of the previous close gets the dividend on the ex-date, the stop falls by it, and
+    the post-tax account pays the slab tax on it."""
+    cal = fx["cal"]
+    days, ex = cal[-12:], cal[-6]
+    d = _payout_fx(fx, ex=ex, share=0.2)
+    x = d.series["SYN000"]
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    sig = {days[0]: [{"symbol": "SYN000", "stop": 0.85 * x.c[x.pos[days[0]]], "target": None}]}
+    import costs_tax
+    costs = costs_tax.load_constants()
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs, max_wait=5, regime=None)
+    pre = ab.simulate(SignalEngine(d, CFG), st, days, sig, pay_tax=False, **kw)
+    post = ab.simulate(SignalEngine(d, CFG), st, days, sig, pay_tax=True, **kw)
+    assert pre["trades"] == [] and pre["open_at_end"] == 1                         # before: STOPPED on the ex-date
+    buy = x.o[x.pos[days[1]]]
+    value = min(1e6 * 0.01 / (buy - sig[days[0]][0]["stop"]) * buy, 1e5)
+    want = value / buy * x.c[x.pos[ex] - 1] * 0.2
+    assert pre["dividends_inr"] == pytest.approx(want, rel=1e-3)
+    import backtest as bt
+    paid = pre["curve"][-1][1] - post["curve"][-1][1]
+    assert paid == pytest.approx(want * bt.slab_tax_rate(ex, costs), rel=1e-3) and sum(post["tax_by_fy"].values()) > 0
