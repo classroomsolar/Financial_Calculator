@@ -16,7 +16,7 @@
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
   var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
-    filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
+    refreshErr: null, filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
   // Literal term keys for values that come from data (kept literal so tests can check the glossary).
@@ -2786,7 +2786,7 @@
   // keeps the list already loaded (its age is worked out again by freshness()) - never a blank page.
   function loadLive(t0) {
     S.busy = true; S.triedAt = Date.now(); S.triedDay = todayIst();
-    var ph = null, phErr = null, rs = null, rsOk = false;
+    var id = S.loadId = (S.loadId || 0) + 1, ph = null, phErr = null, rs = null, rsOk = false, err = null;
     // SW-3d (G082 part 2): the price history comes from its own file, fetched beside latest.json and paired with it
     // after both are in (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available + reason).
     var phist = getText('data/price_history.json').then(function (t) {
@@ -2803,16 +2803,18 @@
         S.load.parse_ms = Math.round(now() - t1);
         return j;
       });
-    });
+    }).catch(function (e) { err = e.message; return null; });
     // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
     var rstat = getJson('data/run_status.json').then(function (j) { rs = j; rsOk = true; }).catch(function () { /* kept as it was */ });
     return Promise.all([real, phist, rstat]).then(function (x) {
+      if (id !== S.loadId) return;                      // a newer try is under way: this late answer is not used
+      S.busy = false;
+      if (rsOk) S.runStatus = rs;
+      if (x[0] === null && S.real) { S.refreshErr = err; return; }
       var same = S.real && x[0].generated_at_ist === S.real.generated_at_ist;
-      S.real = x[0]; S.realErr = null; S.refreshErr = null;
+      S.real = x[0]; S.realErr = err; S.refreshErr = null;
       if (!(phErr && same && S.phDoc)) { S.phDoc = ph; S.phErr = phErr; }     // the same run's history already loaded stays in use
-    }, function (e) {
-      if (S.real) S.refreshErr = e.message; else { S.realErr = e.message; S.phDoc = ph; S.phErr = phErr; }
-    }).then(function () { if (rsOk) S.runStatus = rs; S.busy = false; });
+    });
   }
   function afterLoad() {
     S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
@@ -2824,10 +2826,11 @@
   // a minute while it is on screen, the live files are read again if the IST day changed or 10 minutes passed since
   // the last try (never more often). Your loaded holdings and profile stay in the tab; the page is drawn again only when
   // the file, the day or the freshness changed, or when the check failed.
-  var REFRESH_MS = 10 * 60000, REFRESH_CHECK_MS = 60000;
+  // A read that hangs for 2 minutes no longer blocks the next one.
+  var REFRESH_MS = 10 * 60000, REFRESH_CHECK_MS = 60000, REFRESH_HANG_MS = 2 * 60000;
   function screenKey() {
     var f = freshness();
-    return JSON.stringify([todayIst(), S.real && S.real.generated_at_ist, S.realErr, !!S.refreshErr, S.runStatus, f.stale, f.text, f.note || '']);
+    return JSON.stringify([todayIst(), S.real && S.real.generated_at_ist, S.realErr, S.refreshErr ? S.triedAt : null, S.runStatus, f.stale, f.text, f.note || '']);
   }
   function redrawIfChanged() {
     var before = S.shown;
@@ -2838,8 +2841,9 @@
     window.scrollTo(0, y);
   }
   function refreshData() {
-    if (document.visibilityState === 'hidden' || S.busy) return;
-    if (todayIst() === S.triedDay && Math.abs(Date.now() - S.triedAt) < REFRESH_MS) { if (S.shown) redrawIfChanged(); return; }
+    var age = Math.abs(Date.now() - S.triedAt);
+    if (document.visibilityState === 'hidden' || !S.shown || (S.busy && age < REFRESH_HANG_MS)) return;      // !S.shown: the first load is not drawn yet
+    if (todayIst() === S.triedDay && age < REFRESH_MS) { redrawIfChanged(); return; }
     loadLive().then(redrawIfChanged);
   }
 
