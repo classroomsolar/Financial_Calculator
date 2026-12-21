@@ -60,6 +60,12 @@
 #   Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
 #   pull_request verify runs always run. Two triggers for one slot -> ONE run: the concurrency group below queues
 #   the second until the first has finished, and its gate then finds the session published and skips (success).
+# WEEKEND RETRIES (07-1, audit 22 Dec 2026; crons only): on 18 Dec 2026 all four Friday slots failed and Monday's list lost
+#   its BUY rows. "33 2 * * 6" Sat 08:03, "27 13 * * 0" Sun 18:57 and "3 2 * * 1" Mon 07:33 IST go through the same gate:
+#   they skip in seconds when Friday is VERIFIED-OK, when they come late (after the next session's 09:00) or twice. A
+#   recovered store starts the evening run as on any day (orders with their real recording time, filled at the next open;
+#   the website keeps Friday's list, D62), and job `weekly-followup` starts one more weekly run when Saturday's used the
+#   older store.
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
 # run already succeeded on the same store; so a skipped slot does not repeat the evening run.
 name: market-data
@@ -87,6 +93,9 @@ on:
   schedule:
     - cron: "57 13 * * 1-5"      # 19:27 IST weekdays: fallback for the timer's 19:05 (GitHub runs schedules from main only)
     - cron: "57 16 * * 1-5"      # 22:27 IST weekdays: fallback for the timer's 22:05 retry slot
+    - cron: "33 2 * * 6"         # 08:03 IST Saturday: only when the week's last session is not VERIFIED-OK yet (07-1)
+    - cron: "27 13 * * 0"        # 18:57 IST Sunday: same
+    - cron: "3 2 * * 1"          # 07:33 IST Monday: same, the last try before Monday's list
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
 # Concurrency (audit 9 Dec 2026, DATA-09): GitHub keeps ONE pending run per group and cancels an older pending
@@ -106,6 +115,7 @@ jobs:
     outputs:
       run: ${{ steps.gate.outputs.run }}
       reason: ${{ steps.gate.outputs.reason }}
+      weekend: ${{ steps.gate.outputs.weekend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -373,3 +383,40 @@ jobs:
             echo "::error::a verify-only run must not change market-data / market-data-prev / market-data-log"; exit 1
           fi
           echo "no data branch changed (verify-only run)"
+  # 07-1: after a weekend recovery the Saturday weekly list (paper-ledger weekly/<date>.json) was made on the older
+  # store: start daily-run mode weekly once more. Decision: schedule_guard.py weekly-followup (tested). trigger manual,
+  # because every other trigger skips once a weekly run succeeded this weekend. continue-on-error: a fault here must not
+  # turn this run red - the evening run starts only after a successful market-data run.
+  weekly-followup:
+    needs: [gate, data]
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.gate.outputs.weekend == 'true' && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write         # list daily_run.yml's runs, start one weekly run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: One more weekly run when Saturday's used an older store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 50 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/mdw
+          git -C /tmp/mdw log -50 --format='%cI%x09%s' > /tmp/mdw_log.txt
+          git -C /tmp/mdw show HEAD:manifest.json > /tmp/mdw_manifest.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?status=success&per_page=50" > /tmp/mdw_runs.json
+          python engine/ops/schedule_guard.py weekly-followup --manifest /tmp/mdw_manifest.json \
+            --store-log /tmp/mdw_log.txt --runs /tmp/mdw_runs.json | tee /tmp/followup.txt
+          { echo "### weekly run after a weekend recovery"; echo '```'; cat /tmp/followup.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -qx 'dispatch=true' /tmp/followup.txt; then
+            gh workflow run daily_run.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=weekly -f trigger=manual -f attempt=1
+            echo "weekly run dispatched"
+          fi

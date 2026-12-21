@@ -258,7 +258,8 @@ def test_evening_only_after_a_successful_market_data_run_on_main():
 
 
 def test_market_data_backup_cron_and_skip_job():
-    assert sorted(crons(MD)) == sorted([g.CRON_MD_MAIN, g.CRON_MD_BACKUP])  # 19:00 and 22:00 IST weekdays
+    # 19:27 and 22:27 IST weekdays; since 07-1 also Sat 08:03, Sun 18:57, Mon 07:33 IST (test_weekend_retry.py)
+    assert sorted(crons(MD)) == sorted([g.CRON_MD_MAIN, g.CRON_MD_BACKUP, *g.MD_WEEKEND_CRONS])
     gate = MD.split("\n  gate:\n")[1].split("\n  data:\n")[0]
     assert 'python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED"' in gate
     assert "needs-evidence --workflow market-data" in gate and "--filter=blob:none" in gate
