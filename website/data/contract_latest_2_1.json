@@ -1970,6 +1970,14 @@
      "typical_price_entries": {
       "type": "integer",
       "description": "Calls of this source whose entry session had volume 0 or no traded value: priced at the typical price (high + low + close) / 3 instead of the VWAP (ST7-3). Absent when 0."
+     },
+     "calls_not_scored": {
+      "type": "integer",
+      "description": "Audit 02-6 (22 Dec 2026): calls whose stated target or stop-loss was already passed at the entry price. In calls_total, never resolved and never in a hit rate. Absent when 0."
+     },
+     "not_scored_reason": {
+      "type": "string",
+      "description": "Audit 02-6: the first three of them with the level and the entry price."
      }
     },
     "required": [
