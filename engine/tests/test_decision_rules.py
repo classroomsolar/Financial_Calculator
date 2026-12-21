@@ -1037,3 +1037,58 @@ def test_when_cash_is_short_the_worst_rank_is_cut(ranks):
 def test_a_buy_order_carries_its_rank():
     _, orders = rules.decide(ctx(rows={"B1": row("B1", 7)}))
     assert [(o["symbol"], o["rank"]) for o in orders] == [("B1", 7)]
+
+
+# ---------------- 01-9 (audit 22 Dec 2026): a BUY waits when the SELL that frees its slot has not filled ----------------
+def _full_model(n=20, last=None, sector=lambda s: "X" + s):
+    """n positions bought on S[-9]; `last` {symbol: last date with a bar} = suspended from the next session on."""
+    held = [f"H{i:02d}" for i in range(n)]
+    ser = {s: [(d, 100.0, 100.0) for d in S[-9:] if d <= (last or {}).get(s, ASOF)] for s in held}
+    evs = [{"event": "FILL", "order_id": s, "symbol": s, "side": "BUY", "date": S[-9], "raw_open": 100.0,
+            "adj_open": 100.0, "value_inr": 40_000.0, "cost_inr": 0.0, "fraction": 1.0, "sector": sector(s)}
+           for s in held]
+    return ser, evs
+
+
+def _sell(sym, execute):
+    return {"event": "ORDER", "order_id": f"x:SELL:{sym}", "side": "SELL", "symbol": sym, "signal_date": S[-6],
+            "execute_date": execute, "fraction": 1.0}
+
+
+def test_a_buy_waits_for_the_sell_that_frees_its_slot():
+    """H00 is suspended on the fill day (S[-5]) and trades again on S[-3]. The best-ranked BUY takes the slot of the SELL
+    that filled; the other waits and fills on S[-3], never at the earlier open it had to skip. Never 21 positions."""
+    ser, evs = _full_model()
+    ser["H00"] = [b for b in ser["H00"] if b[0] not in (S[-5], S[-4])]
+    ser.update({"NEW1": [(d, 50.0 + i, 50.0) for i, d in enumerate(S[-6:])],
+                "NEW2": [(d, 60.0 + i, 60.0) for i, d in enumerate(S[-6:])]})
+    evs += [_sell("H00", S[-5]), _sell("H01", S[-5]), _buy("NEW2", 2, S[-5], S[-6]), _buy("NEW1", 1, S[-5], S[-6])]
+    ps = FakeStore(ser)
+    done = []
+    for day, want, n in ((S[-5], ["H01", "NEW1"], 20), (S[-4], [], 20), (S[-3], ["H00", "NEW2"], 20)):
+        f = _fills(evs + done, ps, 1_000_000.0, asof=day)
+        assert [x["symbol"] for x in f] == want and all(x["event"] == "FILL" and x["date"] == day for x in f)
+        done += f
+        assert len(led.replay(evs + done, 1_000_000.0)["positions"]) == n
+    assert done[-1]["adj_open"] == 63.0
+    # one later run that sees all the days at once books the same fills
+    assert [(x["symbol"], x["date"]) for x in _fills(evs, ps, 1_000_000.0, asof=S[-3])] == \
+        [("H00", S[-3]), ("H01", S[-5]), ("NEW1", S[-5]), ("NEW2", S[-3])]
+
+
+def test_a_waiting_buy_is_cancelled_when_the_sell_never_fills():
+    ser, evs = _full_model(last={"H00": S[-6]})
+    ser["NEW"] = [(d, 50.0, 50.0) for d in S[-6:]]
+    evs += [_sell("H00", S[-5]), _buy("NEW", 1, S[-5], S[-6])]
+    f = _fills(evs, FakeStore(ser), 1_000_000.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("CANCEL", "H00"), ("CANCEL", "NEW")]
+    assert "slot" in f[1]["reason"] and "5 sessions" in f[1]["reason"]
+
+
+def test_a_buy_waits_while_the_unfilled_sell_keeps_its_sector_full():
+    """18 positions, 5 in Power; H00 (Power) is ordered out but suspended: the Power BUY would make six."""
+    sec = lambda s: "Power" if s in ("H00", "H01", "H02", "H03", "H04") else "X" + s     # noqa: E731
+    ser, evs = _full_model(18, last={"H00": S[-2]}, sector=sec)
+    ser.update({k: [(d, 50.0, 50.0) for d in S[-3:]] for k in ("PWR", "OTH")})
+    evs += [_sell("H00", S[-1]), _buy("PWR", 1, sector="Power"), _buy("OTH", 2, sector="IT")]
+    assert [x["symbol"] for x in _fills(evs, FakeStore(ser), 1_000_000.0)] == ["OTH"]

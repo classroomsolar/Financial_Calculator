@@ -200,11 +200,13 @@ def liquidity_bucket(rank):
 
 def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
                   costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None,
-                  min_order: float | None = None) -> list[dict]:
+                  min_order: float | None = None, sell_rules: dict | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
     or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys, buys in
     rank order (01-8).
     income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
+    01-9 (D21): a BUY whose slot (one of the 20, or of its sector's 5) is still held by a stock whose SELL has not filled
+    waits for that fill and takes the first open from that day on; no slot within max_wait_sessions -> CANCEL.
     G156: an exit of a holding with an UNADJUSTED demerger ex-date after its entry (store flag DEMERGER_UNADJUSTED,
     no reviewed price-factor row yet) is valued on the pre-ex basis - its last close before the first such ex-date,
     the same value rules.nav gives it (G126) - and marked value_status ESTIMATED_DEMERGER <ex-date>: the post-ex open
@@ -220,11 +222,30 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
         buy = o["side"] == "BUY"
         return (o["execute_date"], SIDE_ORDER[o["side"]], (o.get("rank") or 10 ** 6) if buy else 0,
                 place[o["order_id"]] if buy else 0, o["symbol"])
+    max_pos, max_sector = order_size.position_limits(sell_rules)
+    sells = {o["order_id"]: o for o in events if o["event"] == "ORDER" and o["side"] == "SELL"}
+
+    def has_slot(o, day):
+        """01-9: is there room for this BUY at the open of `day`? An exit filled after that day still held its slot."""
+        done = [e for e in events + new if not (e["event"] == "FILL" and e["side"] != "BUY" and e["date"] > day)]
+        st = led.replay(done, start_value)
+        if len(st["positions"]) >= max_pos:
+            return False
+        sec = o.get("sector")
+        full = [s for s, p in st["positions"].items() if sec and p.get("sector") == sec]
+        closed = {e["order_id"] for e in done if e["event"] in ("FILL", "CANCEL")}
+        leaving = {x["symbol"] for i, x in sells.items() if i not in closed and x["execute_date"] <= day}
+        return len(full) < max_sector or not leaving & set(full)
     for o in sorted(state["pending"], key=fill_order):
         if o["execute_date"] > asof:
             continue
         adj = [b for b in ps.adj(o["symbol"]) if b["date"] >= o["execute_date"]]
         b = adj[0] if adj and adj[0]["date"] <= asof and adj[0].get("open") else None
+        no_slot = False
+        if b is not None and o["side"] == "BUY" and o["symbol"] not in \
+                led.replay(events + new, start_value)["positions"] and not has_slot(o, b["date"]):
+            no_slot = True
+            b = next((x for x in adj[1:] if x["date"] <= asof and x.get("open") and has_slot(o, x["date"])), None)
         if b is None:
             waited, d = 0, dt.date.fromisoformat(o["execute_date"])
             while d.isoformat() <= asof:
@@ -233,7 +254,8 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 d += dt.timedelta(days=1)
             if waited >= max_wait_sessions:
                 new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
-                            "reason": f"no open price within {max_wait_sessions} sessions of {o['execute_date']}"})
+                            "reason": ("no free slot (the SELL that frees it did not fill)" if no_slot else
+                                       "no open price") + f" within {max_wait_sessions} sessions of {o['execute_date']}"})
             continue
         raw = next((r for r in ps.raw(o["symbol"]) if r["date"] == b["date"]), {})
         st = led.replay(events + new, start_value, income=income)
@@ -755,7 +777,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "BUY until the reviewed config change merges; a held stock keeps its sell rules (G141).",
                       src, asof)], blocked=["UNIVERSE_REMOVED_PENDING_REVIEW"])
     if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
-        cap_n = int(sr["sector_cap_pct"] // sr["position_weight_pct"])
+        cap_n = order_size.position_limits(sr)[1]
         sectors = {}
         for s in list(held_after) + [o["symbol"] for o in pend_buys]:
             sec = (rows.get(s) or {}).get("sector") or state["positions"].get(s, {}).get("sector")

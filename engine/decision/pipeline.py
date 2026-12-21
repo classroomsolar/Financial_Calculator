@@ -620,7 +620,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         notes.append("MODEL_INCOME_FAILED: " + income_error)
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
-                                    liq_rank=liq_rank, costs=costs, income=income)
+                                    liq_rank=liq_rank, costs=costs, income=income, sell_rules=sr)
         # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
         # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
         # only red-flag exits the evening run did not have
