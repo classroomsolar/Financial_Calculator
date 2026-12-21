@@ -320,6 +320,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_hard_rules(doc)
     errors += _check_ranks_and_labels(doc)
     errors += _check_row_numbers(doc)
+    errors += _check_published_constants(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
@@ -898,6 +899,55 @@ def _check_hard_rules(doc) -> list[str]:
                           "(live_guard block; step L.2)")
         if lg is not None and lg.get("config") != tl.guard_config_view(live_quotes.load_cfg()):
             errors.append("FAIL todays_list.live_guard.config differs from engine/config/live_guard.json")
+    return errors
+
+
+def _check_published_constants(doc) -> list[str]:
+    """Audit 02-9: the numbers the website applies to Jay's own holdings are the ones in their source files:
+    sell_rules = engine/config/model.json, tax_constants = engine/config/costs_tax.json on the published dates, the
+    honesty lines = engine/config/backtest_verdict.json, and the hard rules are printed. A SYNTHETIC or SAMPLE file
+    runs on test constants and is not compared. A wrong tax constant or honesty line names its field, so the publish
+    gate writes the source file's value back; a wrong sell rule stops the list."""
+    if doc.get("synthetic") is True or doc.get("sample") is True:
+        return []
+    import costs_tax
+    from decision import latest21
+    from decision import todays_list as tl
+    errors = []
+    try:
+        want = latest21.sell_rules(json.loads(MODEL_FILE.read_text(encoding="utf-8")))
+        got = doc.get("sell_rules") if isinstance(doc.get("sell_rules"), dict) else {}
+        for k in sorted(set(want) | set(got)):
+            if got.get(k) != want.get(k):
+                errors.append(f"FAIL sell_rules.{k} {got.get(k)!r} is not {want.get(k)!r}, the rule in "
+                              "engine/config/model.json")
+    except (OSError, ValueError, KeyError) as e:
+        errors.append(f"FAIL sell_rules not checked: engine/config/model.json not readable ({type(e).__name__})")
+    tc = doc.get("tax_constants") if isinstance(doc.get("tax_constants"), dict) else {}
+    vals = tc.get("values") if isinstance(tc.get("values"), dict) else {}
+    day = tc.get("resolved_for")
+    if day != doc.get("data_asof"):
+        errors.append(f"FAIL tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
+    else:
+        tick = vals.get("nse_tick_size") if isinstance(vals.get("nse_tick_size"), dict) else {}
+        try:
+            want = latest21.tax_constants_for(day, costs_tax.load_constants(), order_day=tick.get("resolved_for"))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return errors + [f"FAIL tax_constants not checked: engine/config/costs_tax.json not readable "
+                             f"({type(e).__name__})"]
+        for k in sorted(set(want["values"]) | set(vals)):
+            if k == "nse_tick_size" and k not in vals:
+                continue                                    # optional; the publish gate may have dropped the table
+            if vals.get(k) != want["values"].get(k):
+                errors.append(f"FAIL tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
+        if tc.get("dated_periods") != want.get("dated_periods"):
+            errors.append("FAIL tax_constants.dated_periods differ from engine/config/costs_tax.json")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    if t is not None:
+        if t.get("honesty") != tl.honesty_block(tl.load_verdict()):
+            errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json")
+        if not (t.get("rules") or {}).get("hard_rules"):
+            errors.append("FAIL todays_list.rules.hard_rules is empty (the list must print its hard rules)")
     return errors
 
 

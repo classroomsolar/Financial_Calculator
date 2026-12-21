@@ -283,6 +283,27 @@ def _(d):
     nt["tick"] = costs_tax.nse_tick_for(nt["basis_close"], d["tax_constants"]["values"]["nse_tick_size"]["value"])
 
 
+# ================================================================ 02-9: constants against their source files
+@m("stop-loss 18% published as 80%")
+def _(d): d["sell_rules"]["stop_loss_from_entry_pct"] = 80; rebuild(d)
+@m("hold rank 40 published as 400")
+def _(d): d["sell_rules"]["hold_rank"] = 400
+@m("stop-loss missing")
+def _(d): d["sell_rules"].pop("stop_loss_from_entry_pct"); rebuild(d)
+@m("short-term tax 20% published as 2%", "tax_constants")
+def _(d): d["tax_constants"]["values"]["stcg_rate"]["value"] = 0.02
+@m("STT ten times too high", "tax_constants")
+def _(d): d["tax_constants"]["values"]["stt_sell_rate"]["value"] *= 10
+@m("long-term exemption empty", "tax_constants")
+def _(d): d["tax_constants"]["values"]["ltcg_annual_exemption_inr"]["value"] = None
+@m("short-term tax key missing", "tax_constants")
+def _(d): d["tax_constants"]["values"].pop("stcg_rate")
+@m("backtest verdict shown as PASS", "honesty")
+def _(d): TL(d)["honesty"]["rank_model"].update(verdict="PASS", failed_criteria=[], line="Backtest verdict of the rank model: PASS.")
+@m("hard-rule text emptied", "hard_rules")
+def _(d): TL(d)["rules"]["hard_rules"] = []
+
+
 def _corrupt(docs, base, fn):
     d = copy.deepcopy(docs[base])
     fn(d)
