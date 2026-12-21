@@ -287,7 +287,7 @@
      "items": {
       "type": "string"
      },
-     "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID, SESSION_MISMATCH (batch O, O.3: the NSE MCP sessions and the holiday list disagree on the day published; a real run then publishes nothing). Each has a glossary entry on the website."
+     "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), STORE_NOT_VERIFIED (G272: no verified market-data store; its line is in notes), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID, SESSION_MISMATCH (batch O, O.3: the NSE MCP sessions and the holiday list disagree on the day published; a real run then publishes nothing). Each has a glossary entry on the website."
     },
     "notes": {
      "type": "array",

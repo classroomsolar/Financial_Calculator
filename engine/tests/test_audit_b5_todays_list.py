@@ -1534,3 +1534,17 @@ def test_trim_below_one_share_is_a_price_rule_not_applied_across_a_demerger():
     assert (r["verdict"], r["rules"], r["basis"]) == ("WATCH", ["DATA"], ["DEMERGER_CHECK"])
     plain = tl.holding_verdict([alerts[1]])
     assert plain["verdict"] == "WATCH" and plain["rules"] == ["D22d"]
+
+
+def test_every_no_new_buys_reason_has_plain_words():
+    """Audit 02-13: every reason pipeline.run can add to no_new_buys_reasons is in BLOCK_TEXT (the banner showed the bare
+    code STORE_NOT_VERIFIED) and in the contract's list."""
+    import re
+    src = (H.ENGINE / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'nnb\.append\("([A-Z_]+)"\)', src)) | {"REGIME_RISK_OFF", "REGIME_UNKNOWN",
+                                                                     "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING"}
+    assert {"STORE_NOT_VERIFIED", "SESSION_MISMATCH", "PAUSED"} <= codes
+    assert codes <= set(tl.BLOCK_TEXT), codes - set(tl.BLOCK_TEXT)
+    c = json.loads((H.ENGINE.parent / "website" / "data" / "contract_latest_2_1.json").read_text(encoding="utf-8"))
+    text = c["properties"]["freshness"]["properties"]["no_new_buys_reasons"]["description"]
+    assert all(x in text for x in codes)

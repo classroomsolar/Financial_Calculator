@@ -151,6 +151,9 @@ BLOCK_TEXT = {
     "REGIME_UNKNOWN": "the NIFTY 50 regime is UNKNOWN",
     "UNIVERSE_TOO_SMALL": "too few stocks could be ranked",
     "NO_NEW_BUYS": "the engine says no new buys",
+    # audit 02-13: two reasons the pipeline writes had no plain words
+    "STORE_NOT_VERIFIED": "no verified copy of the price store was available",
+    "SESSION_MISMATCH": "NSE's trading days and our holiday list do not agree on this date",
 }
 
 
