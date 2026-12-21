@@ -252,3 +252,59 @@ const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
 return {state: s.state, stopped: s.stopped_at, sent: %s, timers: env.readerTriggers()};
 """ % GITHUB)
     assert r["state"] == "DONE" and "09:4" in r["stopped"] and r["sent"] == 1 and r["timers"] == 0
+
+
+# ---------------------------------------------------------------- 05-3: today's edition only
+EDITIONS = [  # file name, printed dates, extra, state (date = 2026-12-24)
+    ("Delhi_FE_23-12-2026.pdf", [], False, "OLD"), ("Delhi_FE_24-12-2026.pdf", [], False, "OK"),
+    ("BS ● Delhi ● 24‹12‹2026.pdf", [], False, "OK"), ("FE DELHI 24--12.pdf", [], False, "OK"),
+    ("ET-Delhi 23-12.pdf", [], False, "OLD"), ("Mint 24 Dec 2026.pdf", [], False, "OK"), ("Mint Dec 23, 2026.pdf", [], False, "OLD"),
+    ("Mint.pdf", [], False, "DOUBT"), ("Mint.pdf", ["2026-12-24"], False, "OK"), ("Mint.pdf", ["2026-12-23"], False, "OLD"),
+    ("Mint.pdf", ["2026-12-23", "2026-12-24"], False, "DOUBT"), ("FE 24-12-2026.pdf", ["2026-12-23"], False, "DOUBT"),
+    ("FE 25-12-2026.pdf", [], False, "DOUBT"), ("FE 25-12-2026.pdf", ["2026-12-24"], False, "OK"),
+    ("ET Wealth 21 - 27  Dec 2026.pdf", [], True, "OK"), ("Weekly.pdf", ["2026-12-20"], True, "DOUBT"),
+    ("Weekly 20-12-2026.pdf", [], True, "OLD"), ("BS Delhi 24-12-2026_extracted_12240715.pdf", [], False, "OK"),
+    ("2026-12-24 ET.pdf", ["24 December"], False, "OK"), ("FE 31-02-2026.pdf", [], False, "DOUBT")]
+
+
+def test_05_3_the_script_and_the_import_judge_the_edition_alike(tmp_path):
+    from news import papers
+    r = scenario(tmp_path, "const ctx = H.load(GS, H.makeEnv({}));\nreturn " + json.dumps(EDITIONS)
+                 + ".map(x => ctx.editionCheck_(x[0], x[1], '2026-12-24', x[2]));")
+    for (name, printed, extra, want), js in zip(EDITIONS, r):
+        assert js["state"] == want, (name, printed, js)
+        assert papers.edition_check(name, printed, "2026-12-24", extra=extra) == (want, js["why"]), name
+    from test_gemini_reader_script import const
+    assert const("SUPPLEMENT_RE") == f"/{papers.SUPPLEMENT_RE.pattern}/i"
+
+
+def test_05_3_yesterdays_paper_is_not_read_and_is_named_as_missing(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '2026-12-24', dow: '4', totalPages: 11, props: TOKEN, hhmm: '09:15'});
+env.addPdf('Delhi_FE_23-12-2026.pdf', 1e6); env.addPdf('Mint.pdf', 1e6); env.addPdf('BS 24-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env); ctx.missingPaperMail();
+env.clock.hhmm = '10:15'; start(env);
+const real = env.defaultAnswer; ctx.UrlFetchApp.fetch = ((f) => (u, o) => {
+  const res = f(u, o); if (u.indexOf(':generateContent') < 0 || !/paper code Mint/.test(o.payload)) return res;
+  const b = JSON.parse(res.getContentText()), a = JSON.parse(b.candidates[0].content.parts[0].text);
+  a.edition_date = '2026-12-23'; a.total_pages = 40; b.candidates[0].content.parts[0].text = JSON.stringify(a); return H.response(200, b); })(ctx.UrlFetchApp.fetch);
+const s = await run(env, ctx, '12:35');
+return {mail: env.mails[0], papers: s.papers.map(p => [p.code, p.status, p.error]), used: s.requests_used,
+        fe: s.notes.filter(n => /Delhi_FE_23/.test(n)), last: env.mails.slice(-1)[0].subject};
+""")
+    assert "FE" in r["mail"]["subject"] and "Delhi_FE_23-12-2026.pdf" in r["mail"]["body"]
+    assert r["papers"] == [["BS", "READ", None], ["Mint", "FAILED", "not today's edition (the page headers say 2026-12-23)"]]
+    assert r["used"] == 2 and len(r["fe"]) == 1 and "not read" in r["fe"][0]      # Mint: 1 request, not 4
+    assert "FE" in r["last"] and "Mint" in r["last"]
+
+
+# ---------------------------------------------------------------- 05-13: the same paper uploaded twice
+def test_05_13_the_same_pdf_uploaded_twice_is_read_once(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:00'});
+env.addPdf('Delhi_ET_16-12-2026.pdf', 5000000); env.addPdf('Delhi_ET_16-12-2026 (1).pdf', 5000000);
+env.addPdf('ET Wealth 16-12-2026.pdf', 5000000); env.addPdf('Mumbai_ET_16-12-2026.pdf', 5000001); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '10:30');
+return {n: s.papers.length, used: s.requests_used, notes: s.notes.filter(x => /same PDF as/.test(x)).length};
+""")
+    assert r == {"n": 3, "used": 3, "notes": 1}

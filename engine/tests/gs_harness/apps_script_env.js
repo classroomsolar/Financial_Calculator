@@ -81,7 +81,7 @@ function makeEnv(opts) {
   function defaultAnswer(prompt) {
     const m = /from page (\d+) to page (\d+)/.exec(prompt);
     const first = Number(m[1]), last = Math.min(Number(m[2]), env.totalPages);
-    const ans = { total_pages: env.totalPages, page_notes: [], market_views: [], views: [], stock_calls: [],
+    const ans = { total_pages: env.totalPages, edition_date: env.clock.date, page_notes: [], market_views: [], views: [], stock_calls: [],
                   company_news: [], red_flags: [], macro_figures: [] };
     for (let p = first; p <= last; p++) ans.page_notes.push({ page: p, status: 'READ' });
     return ans;

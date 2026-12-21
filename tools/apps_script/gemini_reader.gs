@@ -159,6 +159,62 @@ function classifyPaper_(name) {
            supplement: SUPPLEMENT_RE.test(String(name || '')) };
 }
 
+// 05-3: the dates in a file name -> ['2026-12-21', ...] (same rule as engine/news/papers.py edition_dates; shared test
+// table). Any signs may stand between the numbers; without a full date, day and month alone count for the year that
+// brings them nearest to today.
+var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function isoDate_(y, m, d) {
+  y = Number(y); m = Number(m); d = Number(d);
+  if (y < 100) y += 2000;
+  var t = new Date(Date.UTC(y, m - 1, d));
+  if (y < 2020 || y > 2099 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+}
+
+function editionDates_(name, today) {
+  var n = String(name || '').toLowerCase().replace(/\.pdf$/, '').replace(/[^a-z0-9]+/g, '-'), out = [], m, re;
+  var put = function (x) { if (x && out.indexOf(x) < 0) out.push(x); };
+  var mon = '(' + MONTHS.join('|') + ')';
+  re = /(?<!\d)(20\d\d)-?(\d\d)-?(\d\d)(?!\d)/g; while ((m = re.exec(n))) put(isoDate_(m[1], m[2], m[3]));
+  re = /(?<!\d)(\d\d)-?(\d\d)-?(20\d\d)(?!\d)/g; while ((m = re.exec(n))) put(isoDate_(m[3], m[2], m[1]));
+  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '[a-z]*-*(20\\d\\d|\\d\\d)(?!\\d)', 'g');
+  while ((m = re.exec(n))) put(isoDate_(m[3], MONTHS.indexOf(m[2]) + 1, m[1]));
+  re = new RegExp('(?<![a-z])' + mon + '[a-z]*-?(\\d{1,2})(?:st|nd|rd|th)?-*(20\\d\\d)(?!\\d)', 'g');
+  while ((m = re.exec(n))) put(isoDate_(m[3], MONTHS.indexOf(m[1]) + 1, m[2]));
+  if (out.length) return out.sort();
+  var near = function (mm, dd) {
+    var y = Number(String(today).slice(0, 4)), best = null, t0 = Date.parse(today);
+    [y - 1, y, y + 1].forEach(function (yy) {
+      var x = isoDate_(yy, mm, dd);
+      if (x && (!best || Math.abs(Date.parse(x) - t0) < Math.abs(Date.parse(best) - t0))) best = x;
+    });
+    put(best);
+  };
+  re = /(?<!\d)(\d\d)-(\d\d)(?!-?\d)/g; while ((m = re.exec(n))) near(m[2], m[1]);
+  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '[a-z]*(?!-?\\d)', 'g');
+  while ((m = re.exec(n))) near(MONTHS.indexOf(m[2]) + 1, m[1]);
+  return out.sort();
+}
+
+// 05-3: is this file today's edition? -> {state: 'OK' | 'OLD' | 'DOUBT', why} (= papers.py edition_check).
+function editionCheck_(name, printed, date, extra) {
+  var ds = editionDates_(name, date), pr = (printed || []).filter(function (x, i, a) {
+    return /^\d{4}-\d\d-\d\d$/.test(String(x)) && a.indexOf(x) === i; }).sort();
+  var maxName = ds[ds.length - 1], maxPr = pr[pr.length - 1];
+  if (ds.length && maxName < date) return { state: 'OLD', why: 'the file name says ' + maxName };
+  if (extra) {
+    if (ds.length) return { state: 'OK', why: null };
+    if (!pr.length) return { state: 'DOUBT', why: 'no date in the file name and none read on the pages' };
+    return maxPr < date ? { state: 'DOUBT', why: 'the pages say ' + maxPr } : { state: 'OK', why: null };
+  }
+  var named = ds.length === 1 && ds[0] === date;
+  if (!pr.length) return named ? { state: 'OK', why: null }
+    : { state: 'DOUBT', why: 'no date of today in the file name and none read on the pages' };
+  if ((pr.length === 1 && maxPr === date) || (named && pr.indexOf(date) >= 0)) return { state: 'OK', why: null };
+  if (!named && maxPr < date) return { state: 'OLD', why: 'the page headers say ' + maxPr };
+  return { state: 'DOUBT', why: 'the page headers say ' + pr.join(', ') };
+}
+
 function rankOf_(c) { return c.supplement ? 2 : (c.code ? 0 : 1); }
 
 function comparePapers_(a, b) {
@@ -375,7 +431,7 @@ function missingMainPapers_(files) {
   return MAIN_PAPERS.filter(function (code) { return !have[code]; });
 }
 
-function reminderMail_(date, missing, present, folderName) {
+function reminderMail_(date, missing, present, folderName, old) {
   var year = String(date).slice(0, 4);
   var lines = [
     'Jay,',
@@ -388,6 +444,8 @@ function reminderMail_(date, missing, present, folderName) {
     '',
     'If a paper did not come out today, ignore this e-mail.'
   ];
+  if (old && old.length) lines.push("Named for an earlier day, so not taken as today's edition: " + old.join('; ') +
+                                    ' (rename the file if its date is wrong).');
   if (!holidays_()[year]) lines.push('Note: the NSE holiday list for ' + year + ' is not in the repo yet, ' +
                                      'so this e-mail can also come on an NSE holiday.');
   lines.push('', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script, from your own account.');
@@ -474,7 +532,7 @@ function buildPrompt_(code, first, last) {
     'TASK: read EVERY page from page ' + first + ' to page ' + last + ' of this PDF file (page 1 = the first page of ' +
     'the file), completely: every article, table and box. Ignore all other pages. If the file ends earlier, stop at ' +
     'its last page.',
-    'Return one JSON object: total_pages (the number of pages of this whole PDF file), printed_pages and the seven ' +
+    'Return one JSON object: total_pages (the number of pages of this whole PDF file), edition_date, printed_pages and the seven ' +
     'lists ' + LIST_KEYS.join(', ') + '.',
     'RULES:',
     '1. page_notes: one entry for EVERY page of the range: READ, NO_RELEVANT_CONTENT (read, nothing for the lists) ' +
@@ -515,6 +573,8 @@ function buildPrompt_(code, first, last) {
     'printed_page = the page number printed on the page itself (in its header or footer), as a whole number; null ' +
     'when the page prints no page number or it is not a plain whole number (for example "II" or "B4"). Never ' +
     'count or guess it from the PDF page.',
+    '14. edition_date: the issue date printed in the page headers (or on the front page) of this range, as YYYY-MM-DD. ' +
+    'Read it from the page, never from the file name or from an article; null when no page of the range prints it.',
     'FIELDS PER ITEM (all required, exactly these names; null when not printed):',
     fieldList_()
   ].join('\n');
@@ -534,7 +594,8 @@ function blockSchema_() {
   // copies it into source.printed_page)
   s.properties.printed_pages = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
     page: { type: 'INTEGER' }, printed_page: { type: 'INTEGER', nullable: true } }, required: ['page', 'printed_page'] } };
-  s.required = ['total_pages', 'printed_pages'].concat(s.required);
+  s.properties.edition_date = { type: 'STRING', nullable: true };           // 05-3: the issue date printed on the pages
+  s.required = ['total_pages', 'edition_date', 'printed_pages'].concat(s.required);
   return s;
 }
 
@@ -614,24 +675,39 @@ function saveSummary_(folder, s) {
 
 function note_(s, text) { if (s) s.notes.push(stamp_() + ' ' + text); Logger.log(text); }
 
-// Today's PDFs directly in the folder (created or last updated today, IST). The work subfolder is not listed.
+// Today's PDFs directly in the folder (created or last updated today, IST). The work subfolder is not listed. 05-3: a PDF
+// named for an earlier day is not today's edition: it is left out and named in out.old.
 function listTodaysPdfs_(folder, date) {
-  var out = [], it = folder.getFilesByType(MimeType.PDF);
+  var out = [], old = [], it = folder.getFilesByType(MimeType.PDF);
   while (it.hasNext()) {
     var f = it.next(), name = f.getName();
     if (/\.gemini\.json$/i.test(name)) continue;
     var created = Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd');
     var updated = Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd');
-    if (created === date || updated === date) out.push({ id: f.getId(), name: name, size: f.getSize() });
+    if (created !== date && updated !== date) continue;
+    var dates = editionDates_(name, date);
+    if (dates.length && dates[dates.length - 1] < date) { old.push({ id: f.getId(), name: name, dated: dates[dates.length - 1] }); continue; }
+    out.push({ id: f.getId(), name: name, size: f.getSize() });
   }
+  out.old = old;
   return out;
 }
 
 // New PDFs join today's queue with stable codes; papers are kept main first, supplements last.
 function mergeNewFiles_(s, files) {
-  var known = {};
-  s.papers.forEach(function (p) { known[p.file_id] = true; });
-  var fresh = files.filter(function (f) { return !known[f.id]; });
+  var known = {}, skipped = s.skipped || (s.skipped = {});
+  var skip = function (f, why) { if (!skipped[f.id]) { skipped[f.id] = why; note_(s, f.name + ': ' + why); } };
+  var key = function (code, supplement, size) { return (code || '?') + '|' + !!supplement + '|' + size; };
+  s.papers.forEach(function (p) { known[p.file_id] = true; known[key(p.code_hint, p.supplement, p.size_bytes)] = p.file_name; });
+  (files.old || []).forEach(function (f) { skip(f, "not today's edition (the file name says " + f.dated + ') - not read'); });
+  // 05-13: the same PDF uploaded twice (same paper, same size to the byte) is read once
+  var fresh = files.filter(function (f) {
+    if (known[f.id]) return false;
+    var c = classifyPaper_(f.name), k = key(c.code, c.supplement, f.size);
+    if (known[k]) { skip(f, 'the same PDF as ' + known[k] + ' (paper and size) - not read again'); return false; }
+    known[k] = f.name;
+    return true;
+  });
   if (!fresh.length) return 0;
   assignCodes_(orderPapers_(fresh), s.papers).forEach(function (f) {
     var p = { file_id: f.id, file_name: f.name, size_bytes: f.size, code: f.code, file_index: f.file_index,
@@ -971,6 +1047,11 @@ function saveOutput_(folder, s, paper, chunk, printed, first, last) {
 
 function applyAnswer_(folder, s, paper, blockIndex, data) {
   var block = paper.blocks[blockIndex], part = paper.parts[block.part];
+  var seenDate = /^\d{4}-\d\d-\d\d$/.test(String(data.edition_date)) ? data.edition_date : null;
+  if (seenDate) {
+    paper.edition_dates = paper.edition_dates || [];
+    if (paper.edition_dates.indexOf(seenDate) < 0) paper.edition_dates.push(seenDate);
+  }
   var total = parseInt(data.total_pages, 10);
   if (part.pages === null && total > 0) part.pages = Math.min(total, MAX_PAGES);
   var lastOfPart = part.pages !== null ? part.offset + part.pages : block.last;
@@ -1065,6 +1146,7 @@ function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd, first, last) 
   doc.page_numbers = 'page = PDF page of this paper (1 = its first page); printed_pages = the page number printed ' +
                      'on that page, null = none printed (never guessed)';
   doc.date = s.date; doc.source = 'gemini'; doc.model = s.model;
+  doc.edition_dates = paper.edition_dates || [];     // 05-3: the issue dates read on the pages (the import decides)
   doc.paper_code = paper.code; doc.file_index = paper.file_index; doc.file_name = paper.file_name;
   delete doc.file_id;            // GR-2: the facts file is shared by link, so it never names the PDF's Drive ID
   doc.size_bytes = paper.size_bytes; doc.total_pages = paper.total_pages;
@@ -1081,13 +1163,25 @@ function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd, first, last) 
   paper.output_file_id = writeJson_(folder, name, doc, paper.output_file_id);
 }
 
+// 05-3: the pages of a main paper with no date in its name print an earlier day: stop here, no more requests for it.
+function stopIfOld_(s, paper) {
+  var ed = editionCheck_(paper.file_name, paper.edition_dates, s.date, paper.rank !== 0);
+  if (ed.state !== 'OLD') return false;
+  paper.reason_code = 'NOT_TODAYS_EDITION';
+  paper.error = "not today's edition (" + ed.why + ')';
+  paper.blocks.forEach(function (b) { if (b.status === 'PENDING') { b.status = 'FAILED'; b.error = paper.error; } });
+  note_(s, paper.file_name + ': ' + paper.error);
+  return true;
+}
+
 function finishPaperIfDone_(folder, s, paper) {
   if (paper.status !== 'PENDING') return;
+  var isOld = stopIfOld_(s, paper);
   if (paper.blocks.some(function (b) { return b.status === 'PENDING' && (b.attempts || 0) < MAX_ATTEMPTS; })) return;
   paper.blocks.forEach(function (b) { if (b.status === 'PENDING') b.status = 'FAILED'; });
   var read = paper.blocks.filter(function (b) { return b.status === 'READ'; }).length;
   var whole = paper.parts.every(function (p) { return p.pages !== null; });
-  paper.status = read === 0 ? 'FAILED'
+  paper.status = read === 0 || isOld ? 'FAILED'
     : (read < paper.blocks.length || paper.unread_pages.length || !whole) ? 'PARTIAL' : 'READ';
   saveOutput_(folder, s, paper, null);
   trashHalves_(paper, true);
@@ -1506,7 +1600,8 @@ function missingPaperMail() {
   var folder = DriveApp.getFolderById(config_().folderId), files = listTodaysPdfs_(folder, date);
   var missing = missingMainPapers_(files);
   if (!missing.length) { Logger.log('FE, ET, Mint and BS are all in the folder: no e-mail'); return; }
-  var mail = reminderMail_(date, missing, files.map(function (f) { return f.name; }), folder.getName());
+  var mail = reminderMail_(date, missing, files.map(function (f) { return f.name; }), folder.getName(),
+                           files.old.map(function (f) { return f.name; }));
   props.setProperty('REMINDER_SENT_DATE', date);       // set first: never a second e-mail the same day
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), mail.subject, mail.body);
   Logger.log('missing-paper e-mail sent: ' + missing.join(', '));
