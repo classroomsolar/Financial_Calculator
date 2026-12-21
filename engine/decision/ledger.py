@@ -14,7 +14,8 @@ Events
   ORDER   {order_id, side BUY|SELL|TRIM, symbol, rule, reason, signal_date, execute_date,
            value_inr (BUY: 5% of model value at the signal close), fraction (SELL 1.0, TRIM share to sell),
            sector, recorded_ist (when the run recorded it; execute_date's 09:15 open is after it),
-           recorded_by (evening | morning)}   (orders written before 9 Dec 2026 have no recorded_* fields)
+           recorded_by (evening | morning), rank (BUY, since 22 Dec 2026, 01-8: the fill order when cash is short)}
+           (orders written before 9 Dec 2026 have no recorded_* fields)
   FILL    {order_id, symbol, side, date, raw_open, adj_open, value_inr (BUY invested / SELL+TRIM proceeds),
            cost_inr, fraction; an exit whose cost used an out-of-date constant also carries cost_status OUT_OF_DATE
            and cost_note (AUD-B-08) - counted by out_of_date_fills() into pipeline_status.sources.paper_ledger and

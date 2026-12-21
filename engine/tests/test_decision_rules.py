@@ -1009,3 +1009,31 @@ def test_suspected_flag_shown_while_the_rank_exit_waits_for_ltcg():
     a, orders = decide_one("AAA", flat(n, lambda i, k: 100.0), pos(n), row("AAA", 45), flags={"AAA": SUSP})
     assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D22f", ["SUSPECTED_RED_FLAG"]) and orders == []
     assert _flag_text(a)
+
+
+# ---------------- 01-8 (audit 22 Dec 2026): short cash cuts the worst rank, never the last letter ----------------
+def _buy(sym, rank=None, execute=S[-1], signal=S[-2], sector=None, value=50_000.0):
+    return {"event": "ORDER", "order_id": f"{signal}:BUY:{sym}", "side": "BUY", "symbol": sym, "signal_date": signal,
+            "execute_date": execute, "value_inr": value, "fraction": 1.0, "sector": sector,
+            **({"rank": rank} if rank is not None else {})}
+
+
+def _fills(evs, ps, start, asof=ASOF):
+    return rules.process_fills(evs, ps, asof, HOLIDAYS, start_value=start, liq_rank={}, costs=COSTS)
+
+
+@pytest.mark.parametrize("ranks", [(1, 2, 3), (None, None, None)])
+def test_when_cash_is_short_the_worst_rank_is_cut(ranks):
+    """Three BUYs and cash for two: ZZZ (rank 1) and MMM (rank 2) fill, AAA (rank 3) is cut. Orders written before the
+    rank was stored are taken in the order they were recorded (the rank order of their list)."""
+    ps = FakeStore({k: [(S[-2], 50.0, 50.0), (S[-1], 50.0, 50.0)] for k in ("AAA", "MMM", "ZZZ")})
+    f = _fills([_buy(s, r) for s, r in zip(("ZZZ", "MMM", "AAA"), ranks)], ps, 100_500.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("FILL", "ZZZ"), ("FILL", "MMM"), ("CANCEL", "AAA")]
+    if ranks[0]:                                              # with the rank stored, the ledger's order does not matter
+        f = _fills([_buy(s, r) for s, r in (("AAA", 3), ("ZZZ", 1), ("MMM", 2))], ps, 100_500.0)
+        assert [(x["event"], x["symbol"]) for x in f] == [("FILL", "ZZZ"), ("FILL", "MMM"), ("CANCEL", "AAA")]
+
+
+def test_a_buy_order_carries_its_rank():
+    _, orders = rules.decide(ctx(rows={"B1": row("B1", 7)}))
+    assert [(o["symbol"], o["rank"]) for o in orders] == [("B1", 7)]

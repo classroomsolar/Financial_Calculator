@@ -202,7 +202,8 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                   costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None,
                   min_order: float | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
-    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys.
+    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys, buys in
+    rank order (01-8).
     income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
     G156: an exit of a holding with an UNADJUSTED demerger ex-date after its entry (store flag DEMERGER_UNADJUSTED,
     no reviewed price-factor row yet) is valued on the pre-ex basis - its last close before the first such ex-date,
@@ -211,7 +212,15 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
     new = []
     min_inr = order_size.min_order_inr() if min_order is None else float(min_order)     # G174 (MB-1)
     state = led.replay(events, start_value, income=income)
-    for o in sorted(state["pending"], key=lambda o: (o["execute_date"], SIDE_ORDER[o["side"]], o["symbol"])):
+    # 01-8: BUYs fill in rank order, so short cash cuts the worst rank, not the last letter. An order without a rank
+    # (written before 22 Dec 2026) keeps the order it was recorded in, which is the rank order of its list
+    place = {o["order_id"]: i for i, o in enumerate(state["pending"])}
+
+    def fill_order(o):
+        buy = o["side"] == "BUY"
+        return (o["execute_date"], SIDE_ORDER[o["side"]], (o.get("rank") or 10 ** 6) if buy else 0,
+                place[o["order_id"]] if buy else 0, o["symbol"])
+    for o in sorted(state["pending"], key=fill_order):
         if o["execute_date"] > asof:
             continue
         adj = [b for b in ps.adj(o["symbol"]) if b["date"] >= o["execute_date"]]
@@ -789,7 +798,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  + ([_ev("DATA", "Model value PARTLY_ESTIMATED: " + ", ".join(sorted(estimated)) + " counted at its "
                          "ledger cost (no close since its entry); the position size uses that total (G032).", src,
                          asof)] if estimated else [])
-                 + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0})
+                 + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0,
+                                                           "rank": r["rank"]})
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
     order_rank = {"SELL": 0, "TRIM": 1, "BUY": 2, "WATCH": 3}
