@@ -781,10 +781,8 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         b = bench.get(k) or {}
         rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING"),
                    "costs": "index"}
-    shadows = {k: (bench.get(k) or {}).get("index_fund_shadow") or {"status": "NOT_COMPUTED"} for k in (N50, MOM, QUAL)}
-    for k, sh in shadows.items():
-        rows[f"index fund shadow ({k})"] = {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
-                                            "status": sh.get("status"), "reason": sh.get("reason"), "costs": "fund"}
+    shadows = fund_shadows(report)
+    rows.update(_shadow_rows(shadows))
     sw = switch_on_test1(model, rows[N50], rows[BLEND], tier, all_tax)
     bs = res["bootstrap_range_yearly_excess"]
     doc = {
@@ -811,7 +809,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "per_year": res["per_year"],
         "evidence_bar": {"tests": res["tests"], "label": res["label"], "bar": res["bar"]},
         "provisional_tier": tier,
-        "comparison": rows, "index_fund_shadow": shadows,
+        "comparison": rows,
         "model_risk_adjusted": {"sharpe": var["metrics"]["post_tax"].get("sharpe"),
                                 "sortino": var["metrics"]["post_tax"].get("sortino"),
                                 "basis": "post-tax daily returns, backtest.curve_metrics (G057)"},
@@ -831,6 +829,28 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     if w4:
         doc["vs_w4"] = compare_w4(report, w4)
     return doc
+
+
+def fund_shadows(report: dict) -> dict:
+    """03-2: the index-fund shadows worked out from the report's own TRI curves with TODAY's costs_tax.json
+    (backtest.index_fund_shadow) - the copy stored in a report goes stale when a missing fund input is filled later."""
+    import backtest as bt
+    import costs_tax
+    costs, out = costs_tax.load_constants(), {}
+    for k in (N50, MOM, QUAL):
+        curve = ((report.get("benchmarks") or {}).get(k) or {}).get("equity_curve") or []
+        if len(curve) < 2:
+            out[k] = {"status": "NOT_COMPUTED", "reason": f"no {k} curve in the report"}
+            continue
+        sh = bt.index_fund_shadow(curve, index_key=k, costs=costs, start_value=float(curve[0][1]))
+        out[k] = {f: v for f, v in sh.items() if f != "equity_curve"}
+    return out
+
+
+def _shadow_rows(shadows: dict) -> dict:
+    return {f"index fund shadow ({k})": {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
+                                         "status": sh.get("status"), "reason": sh.get("reason"), "costs": "fund"}
+            for k, sh in shadows.items()}
 
 
 def _all_tax_row(b: dict) -> dict:
@@ -1041,7 +1061,7 @@ def factor_tris(bench_dir, window: dict) -> dict:
 
 
 REPORT_BLOCKS = ("costs", "cost_drag", "worst_rolling_gap", "rolling_3y_gap", "per_regime", "variant_table",
-                 "risk_controls", "family8", "factor_tris", "model_losing_streak")
+                 "risk_controls", "family8", "factor_tris", "model_losing_streak", "index_fund_shadow")
 
 MODEL_STREAK_BASIS = ("each sell fill of the model backtest (default_50q_50m, post-tax run; a trim or scale-out is its "
                       "own fill) is one closed trade, in exit order (trade date, then symbol); a loss = "
@@ -1090,7 +1110,8 @@ def report_blocks(report: dict, bench_dir=None) -> dict:
             "risk_controls": risk_controls(report),                         # G079 (7.10)
             "family8": family8_site(report),                                # G253
             "factor_tris": factor_tris(bench_dir, {"from": mcurve[0][0], "to": mcurve[-1][0]}),   # G079 (6.11)
-            "model_losing_streak": model_losing_streak(var.get("trades") or [])}                 # G153 model part
+            "model_losing_streak": model_losing_streak(var.get("trades") or []),                 # G153 model part
+            "index_fund_shadow": fund_shadows(report)}                                           # 03-2
 
 
 SECTOR_CHECKED_BASIS = ("only buys whose sector check (2) had a real reading - PASS or WEAK; buys with no sector "
@@ -1365,8 +1386,14 @@ def _reuse(a, rp: Path, report: dict) -> int:
         print(f"--reuse-evidence: {a.reuse_evidence} is not the evidence of {rp.name} (report_sha256 differs)")
         return 2
     doc = _clean({**doc, **report_blocks(report, Path(a.benchmarks)), "report": rp.name})
-    doc["comparison"] = _comparison_in_order(doc.get("comparison") or {})
-    doc["reused"] = {"evidence": Path(a.reuse_evidence).name, "recomputed": list(REPORT_BLOCKS),
+    doc["after_all_tax"] = _clean(all_tax_block(report, a.all_tax_store, a.benchmarks))
+    doc["comparison"] = _comparison_in_order({**(doc.get("comparison") or {}), **_shadow_rows(doc["index_fund_shadow"]),
+                                              "model_after_all_tax": _all_tax_row(doc["after_all_tax"])})
+    c = doc["comparison"]
+    if c.get(N50) and c.get(BLEND) and doc.get("provisional_tier"):
+        doc["switch_on_test1"] = switch_on_test1(c["model_after_costs_and_tax"], c[N50], c[BLEND],
+                                                 doc["provisional_tier"], doc["after_all_tax"])
+    doc["reused"] = {"evidence": Path(a.reuse_evidence).name, "recomputed": list(REPORT_BLOCKS) + ["after_all_tax", "switch_on_test1"],
                      "rule": "placebo, bootstrap, deflated Sharpe and trial inventory exactly as stored (audited); the "
                              "listed blocks recomputed from the report and the committed benchmark files (MB-1b)"}
     out = Path(a.out)

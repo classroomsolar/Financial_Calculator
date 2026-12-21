@@ -871,3 +871,37 @@ def test_switch_on_uses_model_after_slab_tax():
     assert doc["switch_on_test1"]["parts"]["beats_nifty50_tri"]["met"] is None
     row = next(r for r in be.site_json(doc, "loc")["rows"] if "all tax" in r["name"])
     assert row["status"] == "MISSING" and row["cagr"] is None and "03-1" in row["reason"]
+
+
+# ---------------------------------------------------------------- 03-2: the index-fund rows follow costs_tax.json
+def test_committed_page_shadow_matches_costs_file():
+    """03-2: the exit loads were filled on 20 Dec 2026 (G267), the page still said NOT_COMPUTED because of them."""
+    d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
+    funds = json.loads((ROOT / "engine" / "config" / "costs_tax.json").read_text(encoding="utf-8"))[
+        "index_fund_tax_shadow"]["funds"]
+    rows = {r["name"]: r for r in d["rows"]}
+    for k in (be.N50, be.MOM, be.QUAL):
+        ready = all(funds[k][f].get("status") == "VERIFIED" for f in backtest.SHADOW_FIELDS)
+        r = rows[f"index fund shadow ({k})"]
+        assert (r["status"] == "ok" and r["cagr"] is not None) if ready else r["status"] == "NOT_COMPUTED", k
+
+
+def test_shadow_is_worked_out_from_the_reports_curves_not_its_stored_copy(tmp_path):
+    """03-2: a report written while an input was missing gets the rows of today's costs file, also with
+    --reuse-evidence."""
+    rep = _report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    rep["benchmarks"][be.N50]["index_fund_shadow"] = {"status": "NOT_COMPUTED", "reason": "exit_load_pct missing"}
+    want = be.fund_shadows(rep)
+    assert want[be.N50]["status"] == "ok" and "equity_curve" not in want[be.N50]
+    doc = be.build(rep, None)
+    name = f"index fund shadow ({be.N50})"
+    assert doc["comparison"][name]["cagr"] == want[be.N50]["cagr_after_tax"]
+    stored = {**doc, "comparison": {**doc["comparison"], name: {"status": "NOT_COMPUTED", "cagr": None}}}
+    (tmp_path / "r.json").write_text(json.dumps(rep))
+    (tmp_path / "e.json").write_text(json.dumps(be._clean(stored)))
+    assert be.main(["--report", str(tmp_path / "r.json"), "--out", str(tmp_path / "o"), "--reuse-evidence",
+                    str(tmp_path / "e.json"), "--site-json", str(tmp_path / "s.json")]) == 0
+    site = json.loads((tmp_path / "s.json").read_text())
+    row = next(r for r in site["rows"] if r["name"] == name)
+    assert row["status"] == "ok" and row["cagr"] == round(want[be.N50]["cagr_after_tax"], 4)
+    assert site["after_all_tax"]["status"] == "ok" and [r["name"] for r in site["rows"]][2].endswith("interest)")
