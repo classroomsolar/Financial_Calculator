@@ -562,6 +562,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report = output.new_report(date, MODE, now)
     report["reader"] = READER
     report["gemini_state"] = man.get("state")
+    v = man.get("script_version")                    # which paste of the script read the papers (None = before R1)
+    report["script_version"] = v[:40] if isinstance(v, str) else None
     report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
     report["gemini_transient"] = _transient(man, report)
     # AR-N43: every unread block is checked; a bad one makes its paper FAILED (below), one with no paper code is
@@ -795,7 +797,8 @@ def summary_line(rep: dict) -> str:
     extra = ", ".join(f"{p['paper']} {p['status']}" for p in rep.get("extra_sources") or [])
     kept = sum((rep.get("items_kept") or {}).values())
     return (f"gemini import {rep.get('date')}: {rep.get('status')} | {papers}" + (f" | extra {extra}" if extra else "")
-            + f" | items {kept} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}")
+            + f" | items {kept} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}"
+            f" | script {rep.get('script_version') or 'older than R1'}")
 
 
 # ---------------------------------------------------------------- CLI

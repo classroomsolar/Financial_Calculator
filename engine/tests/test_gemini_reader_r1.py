@@ -406,3 +406,37 @@ const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
 return {state: s.state, ok: s.papers.every(p => p.status === 'READ'), second: env.generateCalls.filter(c => c.recheck).length};
 """)
     assert r == {"state": "DONE", "ok": True, "second": 2}
+
+
+# ---------------------------------------------------------------- the script's own files through the engine's import
+def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
+    """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the
+    import reads (manifest and facts files, no hand-made copies of them)."""
+    import datetime as dt
+
+    import test_gemini_import as T
+    from news import gemini_import as gi, validate
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(0); env.addPdf('Delhi_ET_15-12-2026.pdf', 7e6);
+const real = env.globals.UrlFetchApp.fetch;
+env.globals.UrlFetchApp.fetch = (u, o) => { const res = real(u, o);
+  if (u.indexOf(':generateContent') < 0 || !/paper code Mint/.test(o.payload) || !/from page 1 /.test(o.payload)) return res;
+  const b = JSON.parse(res.getContentText()), a = JSON.parse(b.candidates[0].content.parts[0].text);
+  a.macro_figures = []; b.candidates[0].content.parts[0].text = JSON.stringify(a); return H.response(200, b); };
+const ctx = H.load(GS, env); await run(env, ctx, '12:55');
+const m = manifest(env), docs = {}; m.papers.forEach(p => { docs[p.facts_file_id] = JSON.parse(env.files[p.facts_file_id].content); });
+return {m: m, docs: docs, sent: %s};
+""" % GITHUB)
+    assert r["sent"] == 1
+    code, report, facts = gi.convert(r["m"], r["docs"], "2026-12-16", T.CFG, now=dt.datetime(2026, 12, 16, 10, 22, tzinfo=T.IST))
+    assert code == 0 and validate.validate_def(facts, "facts_file") == [] and report["errors"] == []
+    from test_gemini_reader_script import const
+    assert report["script_version"] == const("SCRIPT_VERSION").strip("'")
+    st = {p["paper"]: (p["status"], p["pages_total"], p["pages_read"], p["partial_reasons"]) for p in facts["papers"]}
+    assert st == {"BS": ("READ", 30, 30, []), "FE": ("READ", 30, 30, []), "ET": ("READ", 44, 44, []),
+                  "Mint": ("PARTIAL", 22, 10, ["EMPTY_PAGES"])}
+    calls = facts["items"]["stock_calls"]
+    assert [c["derived"]["resolution"]["nse_symbol"] for c in calls] == ["LUPIN"] * 3
+    assert all(c["derived"]["price_check"]["second_reading"] == "DIFFERS" and c["derived"]["target"] is None
+               and c["derived"]["stop_loss"] is None and c["derived"]["entry"]["value"] == 2285 for c in calls), calls
+    assert report["page_logs"]["BS #1"]["complete"] is True and report["page_logs"]["Mint #1"]["pages_not_reached"] == list(range(1, 13))

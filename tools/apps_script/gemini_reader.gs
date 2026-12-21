@@ -34,13 +34,14 @@
 // 6. Choose installDailyTrigger -> Run, once. The Triggers page (clock icon) then shows TWO daily triggers:
 //    startDailyRead (about 09:40 IST; each weekday it starts a 5-minute timer, readerTick, that stops itself) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// RU-1 UPDATE (paste of 18 Dec 2026 or later, when this file replaces an older copy): Code.gs -> select all -> delete
-//    -> paste this file -> Save; run checkSetup and approve the NEW permissions Google asks for ("Send email as you"
-//    and "See your primary Google Account email address": the 09:15 IST e-mail goes to your own address, from your
-//    own account); then run installDailyTrigger AGAIN (it adds the scheduleReminder trigger). Script Properties stay.
-// To read today again after it stopped (for example a paper uploaded after 10:20 IST): run restartToday once.
+// UPDATE OF AN OLDER COPY (R1, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+//    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
+//    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
+//    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
+// To read today again after it stopped (for example after an e-mail that says so): run restartToday once.
 // 09:15 IST missing-paper e-mail (G005): on NSE weekdays, if FE, ET, Mint or BS has no PDF of today in the folder,
-// ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays.
+// ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays. Two more, each at
+// most once a day: main papers not read when the reader stops, and facts that did not reach the engine.
 // To stop everything: Triggers page -> delete the startDailyRead and readerTick triggers (or delete the project).
 // What you will see in the Drive folder each weekday: one <file name>.gemini.json per PDF and
 // gemini_day_<date>.json (the day manifest sent to the engine, GR-2) and
@@ -60,7 +61,9 @@
 // - Main papers first (BS, ET, FE, Mint), unknown PDFs next, supplements and magazines last - and those only with
 //   requests the main papers do not need (05-11). Paper codes follow the engine's contract C1: FE, ET, Mint, BS;
 //   other files MAG1..MAG9.
-// - A daily request budget (default 18) below the free limit; every generate request counts, failures too.
+// - A daily request budget (default 18) below the free limit; every generate request counts, failures too. A full Monday
+//   (21 Dec 2026: BS 30, ET 22, FE 30, Mint 22 and ET Wealth 24 pages) is 3 + 2 + 3 + 2 + 2 = 12 requests; the second
+//   look at stock-call prices (05-1) takes 2-3 of the 6 left, only before 10:20 IST and only when nothing else needs them.
 // - New PDFs uploaded before 10:20 IST join the queue; reading stops when every block is read (after 10:20 IST, or as
 //   soon as all four main papers are read), at the budget, at 12:30 IST, or at the runtime cap. The facts are then
 //   sent. On an NSE weekday with a main paper still missing the timer goes on looking for it until 12:30 IST (no
@@ -72,6 +75,7 @@
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
+var SCRIPT_VERSION = 'R1 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -1372,7 +1376,7 @@ function listUnread_(s, reason) {
 // Pure (node-tested): it never carries a PDF's Drive ID or a Gemini upload link.
 function dayManifest_(s) {
   return {
-    kind: 'gemini_day_manifest', schema_version: 1, date: s.date, state: s.state, model: s.model,
+    kind: 'gemini_day_manifest', schema_version: 1, script_version: SCRIPT_VERSION, date: s.date, state: s.state, model: s.model,
     requests_used: s.requests_used, budget: s.budget,
     papers: (s.papers || []).map(function (p) {
       return { code: p.code, file_index: p.file_index, file_name: p.file_name, status: p.status,
@@ -1687,6 +1691,7 @@ function installDailyTrigger() {
 // Run by hand: checks the settings and lists today's PDFs. Sends nothing to Gemini, never shows the key.
 function checkSetup() {
   var cfg = config_();
+  Logger.log('script version: ' + SCRIPT_VERSION);
   Logger.log('time now ' + stamp_());
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
