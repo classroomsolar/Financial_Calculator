@@ -12,6 +12,8 @@
 #   * by hand (workflow_dispatch) - always pushes.
 # The report goes to branch probe-results as reader_compare/<IST date>_<run id>.json + reader_compare_latest.json
 # through the shared log script .github/scripts/push_log.sh (retried; never deploys). news-facts is read only.
+# After the switch (GR-4, news_reader.json mode gemini_script) Claude reads no papers, so there is nothing to compare: the
+# automatic runs then end after the mode check and push nothing; a run by hand still works.
 name: reader-compare
 on:
   workflow_run:
@@ -42,7 +44,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
+      - name: Is there still a second reader? (news_reader.json mode)
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          mode=$(python -c 'import json; print(json.load(open("engine/config/news_reader.json"))["mode"])')
+          go=yes; if [ "$mode" = gemini_script ] && [ "$EVENT" != workflow_dispatch ]; then go=no; fi
+          echo "reader mode $mode: compare=$go"; echo "go=$go" >> "$GITHUB_OUTPUT"
       - name: Read-only copy of news-facts
+        if: steps.mode.outputs.go == 'yes'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -51,6 +62,7 @@ jobs:
           ls /tmp/nf /tmp/nf/gemini 2>/dev/null | head -40
       - name: Compare the two readers
         id: cmp
+        if: steps.mode.outputs.go == 'yes'
         run: |
           python engine/research/reader_compare.py --facts-dir /tmp/nf --out /tmp/reader_compare.json \
             --github-output "$GITHUB_OUTPUT" | tee /tmp/table.txt
@@ -59,7 +71,7 @@ jobs:
   push:
     # The only job with a write token; it runs no compare code, only push_log.sh (probe-results never deploys).
     needs: compare
-    if: needs.compare.outputs.today_state == 'BOTH' || github.event_name != 'workflow_run'
+    if: needs.compare.outputs.json_b64 != '' && (needs.compare.outputs.today_state == 'BOTH' || github.event_name != 'workflow_run')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
