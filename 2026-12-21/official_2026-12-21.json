@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-21",
+ "updated_at_ist": "2026-12-21T09:45:43+05:30",
+ "counts": {
+  "items": 1,
+  "by_source": {
+   "rbi_press_releases": 1
+  }
+ },
+ "items": [
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 18, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64226",
+   "published_ist": "2026-12-21T09:00:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 13,934.40 6.32 5.01-8.30 I. Call Money 1,117.80 5.80 5.10-6.04 II. Triparty Repo 1,956.45 5.69 5.30-5.95 III. Market Repo 360.15 5.32 5.01-5.50...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-21T09:45:43+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
