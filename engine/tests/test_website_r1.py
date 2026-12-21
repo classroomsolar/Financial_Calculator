@@ -26,3 +26,19 @@ def test_09_15_a_term_key_from_the_file_is_escaped(tmp_path):
     h = _perf_html("clockHtml", {"status": "RUNNING", "lines": [{"key": "k", "label": "L", "status": "ok", "return_since_start_pct": 1,
                                                                  "glossary": '"><b data-xss=1>'}], "marks": []}, tmp_path, core=True)
     assert "<b data-xss" not in h and "&quot;&gt;&lt;b data-xss=1&gt;" in h
+
+
+def test_09_17_outdated_help_texts_are_gone():
+    gl = json.dumps(GLOSSARY)
+    for bad in ("the live-price guard (not checked yet", "only suggests starting with 25%", "The planner's suggestion is staged: start with 25%"):
+        assert bad not in INDEX_HTML, bad
+    assert INDEX_HTML.count("switch-on") >= 2                                              # (b) D39 on Learn 8 and 10
+    for k in ("staged_plan", "satellite"):
+        assert "D39" in GLOSSARY[k]["definition"] and "0%" in GLOSSARY[k]["definition"], k
+    assert "no ISIN-to-symbol list" not in gl and "no ISIN-to-symbol list" not in CORE and "isin_map" in APP       # (c)
+    for k in ("sweep_fd", "liquid_fund"):
+        assert "{tax:health_education_cess}" in GLOSSARY[k]["formula"], k                  # (d) the cess the code uses
+    assert "data/price_history.json" in GLOSSARY["price_chart"]["definition"] and "latest.json" not in GLOSSARY["price_chart"]["formula"]   # (e)
+    assert "ot modelled" not in GLOSSARY["surcharge"]["definition"] + GLOSSARY["surcharge"]["formula"] and "Surcharge is not modelled" not in APP   # (f)
+    assert "tax.surchargePct" in GLOSSARY["surcharge"]["definition"]
+    assert "SHORT_TERM_MONTHS_MISSING:" in APP                                             # (g)

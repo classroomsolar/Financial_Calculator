@@ -540,6 +540,8 @@
     // 2. Known short-term need: arbitrage vs FD on a post-tax basis for that horizon
     var st = p.short_term_need || {};
     if (num(st.amount) > 0) {
+      var hasMonths = num(st.months) !== null && num(st.months) > 0;      // 09-17 (g): no horizon -> FD only, and said
+      if (!hasMonths) out.warnings.push('SHORT_TERM_MONTHS_MISSING');
       var fd2 = postTaxYield('FD', rateOf(rates.FD), tax);
       var ar = postTaxYield('ARBITRAGE', rateOf(rates.ARBITRAGE), tax, { holdingMonths: st.months, amount: Math.min(left, st.amount) });
       if (!fd2.ok && !ar.ok) out.warnings.push('SHORT_TERM_RATES_MISSING');
@@ -547,7 +549,7 @@
         var useAr = ar.ok && (!fd2.ok || ar.postTaxPct > fd2.postTaxPct);
         var chosen = useAr ? ar : fd2;
         take(useAr ? 'SHORT_TERM_ARBITRAGE' : 'SHORT_TERM_FD', num(st.amount),
-          'need in ' + st.months + ' months; FD ' + (fd2.ok ? fd2.postTaxPct + '%' : 'n/a') + ' vs arbitrage ' + (ar.ok ? ar.postTaxPct + '%' : 'n/a') + ' post-tax',
+          (hasMonths ? 'need in ' + st.months + ' months' : 'number of months not given, so FD only') + '; FD ' + (fd2.ok ? fd2.postTaxPct + '%' : 'n/a') + ' vs arbitrage ' + (ar.ok ? ar.postTaxPct + '%' : 'n/a') + ' post-tax',
           { postTaxPct: chosen.postTaxPct, math: chosen.math });
       }
     }
@@ -2910,7 +2912,10 @@
   // Pick vs fund overlap (S9): is a BUY pick already inside an equity fund Jay holds? mfRows = mfReview(...).rows (its
   // member lists: the committed niftyindices list of the fund's index, names only, or Jay's own portfolio file). A fund
   // without a list is named once with the reason (e.g. the Momentum 30 list is not loaded) - never guessed.
-  function pickFundOverlap(picks, mfRows) {
+  // isinMap = data/isin_map.json's {ISIN: NSE symbol} for the Nifty 500 (null = not loaded): gives an ISIN-only row its symbol.
+  function pickFundOverlap(picks, mfRows, isinMap) {
+    var map = isinMap && typeof isinMap === 'object' ? isinMap : null;
+    var symOf = function (x) { return x ? (typeof x.symbol === 'string' && x.symbol) || (map && x.isin && typeof map[x.isin] === 'string' ? map[x.isin] : null) : null; };
     var ps = (Array.isArray(picks) ? picks : []).map(function (p) { return p && typeof p === 'object' ? p.symbol : p; }).filter(function (s) { return typeof s === 'string' && s; });
     var rows = Array.isArray(mfRows) ? mfRows.filter(Boolean) : [];
     if (!rows.length) return { status: 'NO_FUNDS', hits: [], unchecked: [], text: 'No mutual fund in your holdings file: no fund overlap to check.' };
@@ -2920,17 +2925,16 @@
       var m = r.members || {}, ms = Array.isArray(m.members) ? m.members : [];
       if (!ms.length) { unchecked.push({ code: r.code, label: r.name || r.code, reason: m.reason || 'NO_MEMBERS',
         text: (m.reason === 'INDEX_LIST_MISSING' ? r.tracks + ' list not loaded - ' : '') + (r.name || r.code) + ': overlap not checked. ' + (m.text || '') }); return; }
-      // Lead ruling I2 (17 Dec 2026, under D83): BUY rows carry only the NSE symbol, and neither latest.json nor the site
-      // has an ISIN -> symbol map for the universe, so a member row without a symbol (an ISIN-only AMC sheet) cannot be
-      // matched: the fund is 'not checked' for those rows - never reported as 'none'.
-      var noSym = ms.filter(function (x) { return !x || typeof x.symbol !== 'string' || !x.symbol; }).length;
+      // Lead ruling I2 (17 Dec 2026, under D83): BUY rows carry only the NSE symbol, so a member row without a symbol whose
+      // ISIN is not in the site's Nifty 500 list (09-17: isinMap) cannot be matched: the fund is 'not checked' for those rows - never reported as 'none'.
+      var noSym = ms.filter(function (x) { return !symOf(x); }).length;
       if (noSym) unchecked.push({ code: r.code, label: r.name || r.code, reason: 'ROWS_WITHOUT_NSE_SYMBOL', rows_without_symbol: noSym,
-        text: (r.name || r.code) + ': overlap not checked (' + noSym + ' of ' + ms.length + ' rows without an NSE symbol): today\'s BUY rows carry only the NSE symbol and there is no ISIN-to-symbol list for the universe, so ' + (noSym === ms.length ? 'none' : 'those rows') + ' can be matched. Add a Symbol column to the file to check them.' });
+        text: (r.name || r.code) + ': overlap not checked (' + noSym + ' of ' + ms.length + ' rows without an NSE symbol): ' + (map ? 'their ISIN is not in the site\'s Nifty 500 ISIN list' : 'the site\'s ISIN list is not loaded') + '. Add a Symbol column to the file to check them.' });
     });
     ps.forEach(function (sym) {
       var funds = [];
       rows.forEach(function (r) {
-        var m = r.members || {}, hit = (m.members || []).filter(function (x) { return x && x.symbol === sym; })[0];
+        var m = r.members || {}, hit = (m.members || []).filter(function (x) { return symOf(x) === sym; })[0];
         if (hit) funds.push({ code: r.code, label: r.name || r.code, source: m.source, list: m.label || null, asof: m.asof || null,
           weight_pct: m.weighted && num(hit.weight_pct) !== null ? num(hit.weight_pct) : null });
       });

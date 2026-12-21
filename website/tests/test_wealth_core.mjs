@@ -1673,3 +1673,22 @@ test('09-12: a buy date after today is a row error, and never an STCG row with b
   const r = W.afterCostCheck({ type: 'STOCK', id: 'S', quantity: 1, avg_cost: 100, buy_date: '2027-05-01' }, 120, '2026-12-22', rn6Tc(), {});
   assert.equal(r.ok, false); assert.equal(r.reason, 'DATE_INVALID');
 });
+
+test('09-17 (c): an ISIN-only fund file is matched through the site\'s ISIN list; an ISIN outside the list stays "not checked"', () => {
+  const rows = [{ code: '1', name: 'F', members: { source: 'YOUR_FILE', label: 'F', weighted: true, members: [{ symbol: null, isin: 'INE000SYNA01', weight_pct: 5 }, { symbol: null, isin: 'INE000SYNZ01', weight_pct: 1 }] } }];
+  const r = W.pickFundOverlap(['SYN_A'], rows, { INE000SYNA01: 'SYN_A' });
+  assert.deepEqual(r.hits.map(h => [h.symbol, h.funds[0].weight_pct]), [['SYN_A', 5]]);
+  assert.match(r.unchecked[0].text, /1 of 2 rows without an NSE symbol/);
+  const full = W.pickFundOverlap(['SYN_B'], rows, { INE000SYNA01: 'SYN_A', INE000SYNZ01: 'SYN_Z' });
+  assert.deepEqual(full.unchecked, []); assert.match(full.text, /None of today/);
+  assert.match(W.pickFundOverlap(['SYN_A'], rows, null).unchecked[0].text, /ISIN list is not loaded/);
+});
+test('09-17 (g): a short-term need without months stays safe in the FD and says what is missing', () => {
+  const src = { source: 'T', asof: '2026-12-01' }, tax = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ...src };
+  const p = { investable_cash: 100000, monthly_expenses: 0, emergency_months: 0, short_term_need: { amount: 50000 }, equity_split: { index_pct: 100, flexi_pct: 0 } };
+  for (const need of [{ amount: 50000 }, { amount: 50000, months: 0 }]) {
+    const a = W.allocate({ ...p, short_term_need: need }, { FD: { value: 7, ...src }, ARBITRAGE: { value: 7, ...src } }, tax, { today: '2026-12-22' });
+    const b = a.buckets.find(x => x.bucket === 'SHORT_TERM_FD');
+    assert.equal(b.amount, 50000); assert.ok(!/undefined|null/.test(b.why), b.why); assert.ok(a.warnings.includes('SHORT_TERM_MONTHS_MISSING'));
+  }
+});

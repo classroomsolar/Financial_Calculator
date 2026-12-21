@@ -98,6 +98,7 @@
     EMERGENCY_INPUTS_MISSING: 'Monthly expenses or emergency months are missing: the emergency fund step was skipped.',
     EMERGENCY_GAP_UNFUNDED_RATES_MISSING: 'The emergency gap was not funded: neither the FD nor the liquid-fund rate has a source and date.',
     SHORT_TERM_RATES_MISSING: 'The short-term need was not funded: neither the FD nor the arbitrage rate has a source and date.',
+    SHORT_TERM_MONTHS_MISSING: 'Your short-term need has no number of months (allocation.short_term_need.months): it stays in an FD, and the arbitrage fund is not compared.',
     PPF_CAP_MISSING: 'PPF was skipped: your profile has no yearly PPF cap (tax.ppfAnnualCap).', PPF_RATE_MISSING: 'PPF was skipped: the PPF rate has no source and date.',
     EQUITY_SPLIT_NOT_SET: 'The equity split is not set (index + flexi + satellite must add up to 100).',
     SWITCH_ON_NOT_MET: 'The switch-on rule (D39) is not MET in this list: your satellite share goes to the Momentum 30 + Quality 30 factor index funds, and the stock model stays model only (0% real money) until it is MET.' };
@@ -539,7 +540,7 @@
       out.push('<li class="' + (sd.groups.length ? 'warntxt' : '') + '"><b' + tm('same_driver') + '>Same driver</b> <small>(field: sector, ' + sd.min_count + ' or more names)</small>: ' + esc(sd.text) +
         (sd.groups.length ? '<ul class="evidence">' + sd.groups.map(function (g) { return '<li>' + esc(g.text) + '</li>'; }).join('') + '</ul>' : '') +
         (sd.unknown.length ? ' <small>Sector not known: ' + esc(sd.unknown.join(', ')) + '.</small>' : '') + '</li>');
-      var fo = W.pickFundOverlap(plan.rows, d.mf_rows || []);
+      var fo = W.pickFundOverlap(plan.rows, d.mf_rows || [], S.isinMap || null);
       out.push('<li class="' + (fo.hits.length ? 'warntxt' : '') + '"><b' + tm('pick_fund_overlap') + '>Picks inside your funds</b>: ' + esc(fo.text) +
         (fo.hits.length || fo.unchecked.length ? '<ul class="evidence">' + fo.hits.map(function (h) { return '<li>' + esc(h.text) + '</li>'; }).join('') +
           fo.unchecked.map(function (u) { return '<li><small>' + esc(u.text) + '</small></li>'; }).join('') + '</ul>' : '') + '</li>');
@@ -1306,7 +1307,7 @@
     if (!T.tc) return '<span' + tm('tax_term') + '>Tax and cost constants: not available</span> in the data, so tax status, harvest values and the after-cost check show "not available".';
     return '<span' + tm('trade_costs') + '>Tax and cost constants</span> from ' + esc(T.tc.source_file) + ' (reviewed ' + esc(T.tc.reviewed_on) + ', resolved for ' + esc(T.tc.resolved_for) + ') ' + badge(T.o) +
       (T.o === 'SAMPLE' ? ' - the copy in the SAMPLE file; a test keeps it identical to engine/config/costs_tax.json.' : '') +
-      ' Surcharge is not modelled. Confirm tax decisions with a CA.';
+      ' Surcharge (tax.surchargePct in your profile) is used only in the harvest figures; the rest leaves it out. Confirm tax decisions with a CA.';
   }
 
   /* ---------- RN-6 (G077): tax lots per demat + Feb-Mar harvest preview (My Portfolio) ---------- */
@@ -1512,6 +1513,8 @@
       return;
     }
     S.mfPortfolios[code] = { rows: r.rows, weighted: r.weighted, label: name };
+    // 09-17 (c): rows with only an ISIN are matched to the BUY rows through the public ISIN list (read once, when needed)
+    if (!S.isinMap && r.rows.some(function (x) { return !x.symbol; })) loadIsinMap().then(function (m) { S.isinMap = m; if (S.page === 'today') renderPage('today'); });
     var st = MF_FILE_STATUS[r.status] || ['warntxt', ''];
     var msg = r.status === 'WEIGHTS_INCOMPLETE' ? 'weights incomplete (' + r.weight_unreadable + ' row' + (r.weight_unreadable === 1 ? '' : 's') + ' unreadable: kept, names-only overlap for this file)' :
       r.status === 'WEIGHT_TOTAL_OUT_OF_RANGE' ? 'weights add up to ' + r.total_weight_pct + '% - outside 50-101%: check the sheet (fractions instead of %?)' :
@@ -1572,7 +1575,7 @@
       '<tr>' + td('<span' + tm('ltcg') + '>LTCG rate</span>', 'ltcg') + td(isNum(t.ltcgRatePct) ? pc(t.ltcgRatePct) : 'not available', 'ltcg', 'num') + td('engine constants ' + badge(T.o), 'rate_source') + '</tr>',
       '<tr>' + td('<span' + tm('ltcg_exemption') + '>LTCG exemption left this FY</span>', 'ltcg_exemption') + td(isNum(pt.ltcgExemptionRemaining) ? inr(pt.ltcgExemptionRemaining) : 'not set (none assumed)', 'ltcg_exemption', 'num') + td('your profile', 'rate_source') + '</tr>',
       '<tr>' + td('<span' + tm('ppf') + '>PPF yearly cap</span>', 'ppf') + td(isNum(pt.ppfAnnualCap) ? inr(pt.ppfAnnualCap) : 'not set', 'ppf', 'num') + td('your profile', 'rate_source') + '</tr>'
-    ]) + (warn.length ? '<p class="bad">' + esc(warn.join(' ')) + '</p>' : '') + '<p class="tiny">Surcharge is not modelled. Not tax advice; confirm with a CA.</p>';
+    ]) + (warn.length ? '<p class="bad">' + esc(warn.join(' ')) + '</p>' : '') + '<p class="tiny">The buckets leave out surcharge; the idle-cash comparison uses tax.surchargePct. Not tax advice; confirm with a CA.</p>';
   }
 
   /* ---------- RANKINGS ---------- */
@@ -2606,9 +2609,9 @@
     MAP_NOT_LOADED: 'the ISIN list did not load - add the NSE symbol yourself, or try again',
     SYMBOL_ISIN_DIFFER: 'the symbol and the ISIN point to different stocks - check which is right',
     NO_ID: 'no NSE symbol, ISIN or AMFI scheme code the site can read' };
+  function loadIsinMap() { return getJson('data/isin_map.json').then(function (d) { return d && d.schema === 'isin-map-1' && d.map ? d.map : null; }, function () { return null; }); }
   function importBroker(text, name) {
-    getJson('data/isin_map.json').then(function (d) { return d && d.schema === 'isin-map-1' && d.map ? d.map : null; }, function () { return null; })
-      .then(function (map) { showBrokerImport(W.importBrokerHoldings(text, { isinMap: map }), name); });
+    loadIsinMap().then(function (map) { showBrokerImport(W.importBrokerHoldings(text, { isinMap: map }), name); });
   }
   function showBrokerImport(r, name) {
     S.brokerCsv = r.ok ? r.csv : null;

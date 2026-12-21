@@ -1997,7 +1997,7 @@ def test_g230_csv_tokenizer_vectors_match_python_csv_module():
 
 def test_g230_one_tokenizer_for_every_csv_the_browser_reads():
     assert "function splitCsvLine" not in CORE and ".split(/\\r?\\n/)" not in CORE
-    for fn in ("function parseHoldingsCsv(text) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
+    for fn in ("function parseHoldingsCsv(text, today) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
                "function importBrokerHoldings(text, opts) {"):
         assert fn in CORE, fn
     tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
