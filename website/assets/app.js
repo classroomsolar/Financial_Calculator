@@ -16,7 +16,7 @@
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
   var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
-    filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
+    filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
   // Literal term keys for values that come from data (kept literal so tests can check the glossary).
@@ -321,7 +321,7 @@
       (S.real ? 'Real file: schema ' + esc(S.real.schema_version) + '<br>Closes as of <b>' + esc(S.real.data_asof) + '</b>' : 'Real file not loaded') +
       '<br>Regime <b>' + esc(g.v ? g.v.state : 'n/a') + '</b>' + (f.stale ? '<br><b class="warntxt">Stale - no new buys</b>' : '') +
       '<br><span class="side-label">YOUR FILES</span>' + (S.holdings.length ? S.holdings.length + ' holdings' + (S.filesOrigin === 'SAMPLE' ? ' (SAMPLE)' : '') : 'none loaded') +
-      (S.profile ? ' · profile loaded' : '');
+      (S.profile ? ' · profile loaded' + (S.profileOrigin === 'SAMPLE' ? ' (SAMPLE)' : '') : '');
   }
 
   /* ---------- TODAY ---------- */
@@ -851,7 +851,7 @@
       var v = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
       parts.push('<p class="' + (v.state === 'OK' ? 'good' : 'warntxt') + '" id="holdingsAsOfText"><span' + tm('holdings_asof') + '>' + esc(v.text) + '</span></p>');
     }
-    if ((S.profile || S.holdings.some(function (h) { return h.algo_strategy || h.cost_basis || h.mf_kind; })) && !S.backedUp && S.filesOrigin !== 'SAMPLE')
+    if ((S.profile || S.holdings.some(function (h) { return h.algo_strategy || h.cost_basis || h.mf_kind; })) && !S.backedUp && S.filesOrigin !== 'SAMPLE' && S.profileOrigin !== 'SAMPLE')
       parts.push('<p class="hint" id="backupReminder"><span' + tm('backup_file') + '>Back up your profile and tags</span>: press "Download backup" (a file on your device; nothing is uploaded).</p>');
     n.innerHTML = parts.join('');
   }
@@ -2257,7 +2257,7 @@
     if (!S.profile) return { cap: null, note: 'Set your capital in Profile: load your user_profile.json (Planner page) with "algo": {"capital_inr": ...} to see a quantity. It is worked out only in this tab.' };
     if (!cap) return { cap: null, note: 'Your profile has no algo.capital_inr, so no quantity is shown. Add "algo": {"capital_inr": ...} to user_profile.json.' };
     return { cap: cap, note: 'Quantity = min(floor(' + inr(cap.capital) + ' x ' + nf(cap.risk_pct, 2) + '% / risk per share), floor(' + inr(cap.capital) + ' x ' + nf(cap.max_weight_pct, 1) +
-      '% / signal close)), whole shares rounded down; from your profile' + (S.filesOrigin === 'SAMPLE' ? ' (SAMPLE, fictional)' : '') + ', in this tab only. Check the live price: the entry is at the next open or during the session.' };
+      '% / signal close)), whole shares rounded down; from your profile' + (S.profileOrigin === 'SAMPLE' ? ' (SAMPLE, fictional)' : '') + ', in this tab only. Check the live price: the entry is at the next open or during the session.' };
   }
   function algoQtyCell(sg, cap) {
     if (sg.side !== 'BUY') return '-';
@@ -2558,8 +2558,11 @@
     var html = [MSG.h, MSG.p].filter(Boolean).map(function (m) { return '<p class="' + (MSG.bad ? 'bad' : 'good') + '">' + esc(m) + '</p>'; }).join('');
     ['loadStatus', 'loadStatus2'].forEach(function (id) { el(id).innerHTML = html; });
   }
+  // 09-5: filesOrigin = where the holdings came from, profileOrigin = where the profile came from (USER | SAMPLE). A file of
+  // your own never works with a fictional one: loading it removes the other file when that one is SAMPLE.
   function setHoldings(text, origin, fromBroker) {
     var r = W.parseHoldingsCsv(text);
+    if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
     S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;
     status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
@@ -2606,13 +2609,17 @@
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
   function setProfile(text, origin) {
-    try { S.profile = JSON.parse(text); S.filesOrigin = S.filesOrigin || origin; status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p'); }
+    try {
+      S.profile = JSON.parse(text); S.profileOrigin = origin;
+      if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
+      status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p');
+    }
     catch (e) { status('user_profile.json is not valid JSON.', true, 'p'); }
   }
   function loadSampleFiles() {
     // Public, fictional files only. Your own files are never fetched: they enter only by the file picker.
     Promise.all([getText('data/sample_holdings_SYNTHETIC.csv'), getText('data/sample_profile_SYNTHETIC.json')]).then(function (x) {
-      setHoldings(x[0], 'SAMPLE'); setProfile(x[1], 'SAMPLE'); S.filesOrigin = 'SAMPLE'; renderPage(S.page);
+      setHoldings(x[0], 'SAMPLE'); setProfile(x[1], 'SAMPLE'); renderPage(S.page);
     }).catch(function (e) { status('Could not load the SAMPLE files: ' + e.message, true); });
   }
   function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
@@ -2671,7 +2678,7 @@
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
     ['idleAmount', 'idleDays'].forEach(function (id) { el(id).addEventListener('input', function () { renderIdleCash(taxCtx(), S.profile, todayIst()); }); });   // RN-6
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).
@@ -2803,7 +2810,7 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, holdings_origin: S.filesOrigin, profile_origin: S.profileOrigin, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
       riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
     experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },

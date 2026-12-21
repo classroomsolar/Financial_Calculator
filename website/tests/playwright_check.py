@@ -437,6 +437,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += tab_left_open_scenario(browser, base_doc, problems)
     out += stale_list_scenario(browser, base_doc, problems)
     out += old_holdings_file_scenario(browser, base_doc, problems)
+    out += sample_then_own_file_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -603,6 +604,40 @@ def old_holdings_file_scenario(browser, base_doc: dict, problems: list[str]) -> 
     ctx.close(); srv.shutdown()
     problems += [f"old holdings file: {b}" for b in bad]
     return [f"holdings file older than a split (09-3): {'OK' if not bad else 'FAIL'}"]
+
+
+def sample_then_own_file_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-5: after "Load SAMPLE files" the user's own holdings drop the SAMPLE profile (and the user's own
+    profile drops the SAMPLE holdings), so no fictional figure is ever shown as "your profile"."""
+    srv, base = serve(json.dumps(base_doc).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={base_doc['data_asof']}#/portfolio")
+    w = next(x for x in base_doc["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)))
+    own = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{w['symbol']},X,10,{w['components']['price']['close']},2025-01-02\n".encode()
+    bad = []
+    page.click("#loadSample")
+    page.wait_for_function("() => window.MM.state().holdings > 1")
+    st = page.evaluate("window.MM.state()")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != ("SAMPLE", "SAMPLE") or "profile loaded (SAMPLE)" not in page.evaluate("document.querySelector('#sideStatus').textContent"):
+        bad.append(f"SAMPLE files: origins {st}")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": own})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    st, text = page.evaluate("window.MM.state()"), show(page, "portfolio")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != ("USER", None) or "none assumed" not in page.inner_text("#taxLotsOut") or "SAMPLE profile was removed" not in text:
+        bad.append(f"own holdings after SAMPLE: the SAMPLE profile is still in use ({st})")
+    if "No profile loaded" not in page.evaluate("(location.hash = '#/planner', document.querySelector('#planOut').innerText)") and "No profile loaded" not in show(page, "planner"):
+        bad.append("Planner still uses the SAMPLE profile")
+    page.click("#loadSample2")
+    page.wait_for_function("() => window.MM.state().holdings > 1")
+    page.set_input_files("#profileFile2", str(SITE / "data" / "sample_profile_SYNTHETIC.json"))
+    page.wait_for_function("() => window.MM.state().holdings === 0", timeout=5000)
+    st = page.evaluate("window.MM.state()")
+    if (st.get("holdings_origin"), st.get("profile_origin")) != (None, "USER"):
+        bad.append(f"own profile after SAMPLE: {st}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"SAMPLE then own file: {b}" for b in bad]
+    return [f"SAMPLE files, then your own file (09-5): {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({
