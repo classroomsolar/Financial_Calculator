@@ -85,7 +85,9 @@ def test_the_status_file_is_public_safe():
         rs.check_public_safe({**doc, "note": "PAN ABCDE1234F"})
     committed = json.loads((REPO / "website" / "data" / "run_status.json").read_text(encoding="utf-8"))
     rs.check_public_safe(committed)
-    assert committed["status"] == "NONE"
+    # audit finding 08-3: the first real failed morning run, or the PF-1 rehearsal, leaves a FAILED record on main; that
+    # must not turn CI red for every later pull request
+    assert committed["status"] in ("NONE", "FAILED")
 
 
 def test_cli_prints_github_output_lines(tmp_path, capsys):
