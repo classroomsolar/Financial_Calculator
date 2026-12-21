@@ -36,6 +36,8 @@ Signals use the close of the signal session T (data_asof); every action executes
              level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
              is never bought, whatever its watchlist label says (audit 9 Dec 2026, CODE-04)
+  WATCH (the order's own rule) a held stock whose SELL an earlier run ordered and that is not filled yet: "exit already
+             ordered", no second order; its slot counts as free (01-5)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
   WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
              the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
@@ -198,10 +200,13 @@ def liquidity_bucket(rank):
 
 def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
                   costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None,
-                  min_order: float | None = None) -> list[dict]:
+                  min_order: float | None = None, sell_rules: dict | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
-    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys.
+    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys, buys in
+    rank order (01-8).
     income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
+    01-9 (D21): a BUY whose slot (one of the 20, or of its sector's 5) is still held by a stock whose SELL has not filled
+    waits for that fill and takes the first open from that day on; no slot within max_wait_sessions -> CANCEL.
     G156: an exit of a holding with an UNADJUSTED demerger ex-date after its entry (store flag DEMERGER_UNADJUSTED,
     no reviewed price-factor row yet) is valued on the pre-ex basis - its last close before the first such ex-date,
     the same value rules.nav gives it (G126) - and marked value_status ESTIMATED_DEMERGER <ex-date>: the post-ex open
@@ -209,11 +214,38 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
     new = []
     min_inr = order_size.min_order_inr() if min_order is None else float(min_order)     # G174 (MB-1)
     state = led.replay(events, start_value, income=income)
-    for o in sorted(state["pending"], key=lambda o: (o["execute_date"], SIDE_ORDER[o["side"]], o["symbol"])):
+    # 01-8: BUYs fill in rank order, so short cash cuts the worst rank, not the last letter. An order without a rank
+    # (written before 22 Dec 2026) keeps the order it was recorded in, which is the rank order of its list
+    place = {o["order_id"]: i for i, o in enumerate(state["pending"])}
+
+    def fill_order(o):
+        buy = o["side"] == "BUY"
+        return (o["execute_date"], SIDE_ORDER[o["side"]], (o.get("rank") or 10 ** 6) if buy else 0,
+                place[o["order_id"]] if buy else 0, o["symbol"])
+    max_pos, max_sector = order_size.position_limits(sell_rules)
+    sells = {o["order_id"]: o for o in events if o["event"] == "ORDER" and o["side"] == "SELL"}
+
+    def has_slot(o, day):
+        """01-9: is there room for this BUY at the open of `day`? An exit filled after that day still held its slot."""
+        done = [e for e in events + new if not (e["event"] == "FILL" and e["side"] != "BUY" and e["date"] > day)]
+        st = led.replay(done, start_value)
+        if len(st["positions"]) >= max_pos:
+            return False
+        sec = o.get("sector")
+        full = [s for s, p in st["positions"].items() if sec and p.get("sector") == sec]
+        closed = {e["order_id"] for e in done if e["event"] in ("FILL", "CANCEL")}
+        leaving = {x["symbol"] for i, x in sells.items() if i not in closed and x["execute_date"] <= day}
+        return len(full) < max_sector or not leaving & set(full)
+    for o in sorted(state["pending"], key=fill_order):
         if o["execute_date"] > asof:
             continue
         adj = [b for b in ps.adj(o["symbol"]) if b["date"] >= o["execute_date"]]
         b = adj[0] if adj and adj[0]["date"] <= asof and adj[0].get("open") else None
+        no_slot = False
+        if b is not None and o["side"] == "BUY" and o["symbol"] not in \
+                led.replay(events + new, start_value)["positions"] and not has_slot(o, b["date"]):
+            no_slot = True
+            b = next((x for x in adj[1:] if x["date"] <= asof and x.get("open") and has_slot(o, x["date"])), None)
         if b is None:
             waited, d = 0, dt.date.fromisoformat(o["execute_date"])
             while d.isoformat() <= asof:
@@ -222,7 +254,8 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 d += dt.timedelta(days=1)
             if waited >= max_wait_sessions:
                 new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
-                            "reason": f"no open price within {max_wait_sessions} sessions of {o['execute_date']}"})
+                            "reason": ("no free slot (the SELL that frees it did not fill)" if no_slot else
+                                       "no open price") + f" within {max_wait_sessions} sessions of {o['execute_date']}"})
             continue
         raw = next((r for r in ps.raw(o["symbol"]) if r["date"] == b["date"]), {})
         st = led.replay(events + new, start_value, income=income)
@@ -393,7 +426,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             notes.append(f"{skip_text} (no close since entry; G032)")
 
     def meta(sym):
-        r = rows.get(sym) or {}
+        r = rows.get(sym) or (ctx.get("outside") or {}).get(sym) or {}          # 01-1: held, no longer in the list
         return {"symbol": sym, "name": r.get("name"), "rank": r.get("rank"), "prev_rank": r.get("prev_rank"),
                 "sector": r.get("sector"), "industry": r.get("industry")}
 
@@ -447,8 +480,26 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     def weekly_count(sym):
         return int(gap_weeks.get(sym) or 0) + 1
 
+    def suspected_row(sym, susp, watched):
+        if susp and not watched:                    # a WATCH DATA row above already carries the flag
+            emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
+                 "): held, no forced sale; no new buys until it is confirmed or cleared.",
+                 flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
+                                              "papers or a hard event (D20).", src, asof)],
+                 blocked=["SUSPECTED_RED_FLAG"])
+
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
+            # 01-5: an exit ordered by an earlier run and not filled yet is shown (never a second order) and its slot
+            # counts as free, as when the same flag is found this evening (the BUY waits for the fill: process_fills)
+            o = next(o for o in state["pending"] if (o["symbol"], o["side"]) == (sym, "SELL"))
+            rule = o.get("rule") or "DATA"
+            emit(sym, "WATCH", rule, f"Exit already ordered by the model (rule {rule}, close of "
+                 f"{o.get('signal_date') or 'an earlier day'}): it sells at the first open from {o.get('execute_date') or ex}"
+                 ". No second order.",
+                 [_ev("RULE", o.get("reason") or "SELL order waiting for its fill in the paper ledger.", src,
+                      o.get("signal_date"))] + flag_ev(flags.get(sym, [])))
+            selling.add(sym)
             continue
         m, r, fl = marks.get(sym), rows.get(sym), flags.get(sym, [])
         conf = [f for f in fl if f["level"] == "CONFIRMED"]
@@ -461,11 +512,23 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             selling.add(sym)
             continue
         if m is None or not m["fresh"]:
-            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today"
-                 + (f"; {skip_text}." if skip_text and m is None else "."),
+            # 01-6: the row carries a SUSPECTED flag, and at the weekly check the missing close counts as a data gap (G033)
+            gap_txt = ""
+            if ctx["weekly"]:
+                n_week = weekly_count(sym)
+                data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["STALE_PRICES"]})
+                gap_txt = (f" Weekly check {n_week} with this gap"
+                           + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER else "."))
+            left = r is None and sym in (ctx.get("outside") or {})
+            emit(sym, "WATCH", "DATA", (f"No price for {sym} on {asof} and it is no longer in the Nifty 500 list: stop-loss, "
+                                        "trim and rank exit cannot be checked. Check this stock by hand" if left else
+                                        f"No close for {sym} on {asof}: stop-loss"
+                                        + (", trim and rank exit" if ctx["weekly"] else " and trim")
+                                        + " not checked today")
+                 + (f"; {skip_text}"[:120] + "." if skip_text and m is None else ".") + gap_txt,
                  [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + "."
                       + (" Counted at its ledger cost in the model value (PARTLY_ESTIMATED, G032)." if sym in estimated
-                         else ""), src, asof)])
+                         else ""), src, asof)] + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
         # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
@@ -544,7 +607,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                          f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG.",
                          [_ev("RANK", f"Rank {rank} at the weekly check.", src, asof),
                           _ev("RULE", "Tax-aware delay only for rank exits ranked 41-50 within 30 days of 12 months; "
-                                      "never for stop-loss or red flags.", src, asof)])
+                                      "never for stop-loss or red flags.", src, asof)]
+                         + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
                     continue
                 emit(sym, "SELL", "D22a", f"Weekly check: {why}; sell at the next open.",
                      [_ev("RANK", f"Rank {rank if rank is not None else 'none'} (previous "
@@ -657,8 +721,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                     emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
                          f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
                          [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close).", src, asof),
-                          _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
-                         order={"side": "TRIM", "fraction": round(frac, 6)})
+                          _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)]
+                         + flag_ev(susp), order={"side": "TRIM", "fraction": round(frac, 6)})
+                    suspected_row(sym, susp, watched)       # 01-6: the trim goes ahead, the flag keeps its own row
                     continue
         if ctx["weekly"] and isinstance(ctx.get("profit_review"), dict):
             # D22e (ST7-8, G035): weekly profit sell-review; never an order. SELL / TRIM rows above `continue` first
@@ -679,12 +744,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       _ev("RULE", f"D22e: a holding ahead of your compound {pr['goal_daily_pct']}%/day goal (D7) after "
                                   "costs and tax is shown for review at the weekly check; never an order, no fixed "
                                   "take-profit (D23). Dividends not counted (price gain only).", src, asof)])
-        if susp and not watched:                    # a WATCH DATA row above already carries the flag
-            emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
-                 "): held, no forced sale; no new buys until it is confirmed or cleared.",
-                 flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
-                                              "papers or a hard event (D20).", src, asof)],
-                 blocked=["SUSPECTED_RED_FLAG"])
+        suspected_row(sym, susp, watched)
 
     held_after = {s for s in state["positions"] if s not in selling}
     pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
@@ -721,7 +781,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "BUY until the reviewed config change merges; a held stock keeps its sell rules (G141).",
                       src, asof)], blocked=["UNIVERSE_REMOVED_PENDING_REVIEW"])
     if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
-        cap_n = int(sr["sector_cap_pct"] // sr["position_weight_pct"])
+        cap_n = order_size.position_limits(sr)[1]
         sectors = {}
         for s in list(held_after) + [o["symbol"] for o in pend_buys]:
             sec = (rows.get(s) or {}).get("sector") or state["positions"].get(s, {}).get("sector")
@@ -764,7 +824,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  + ([_ev("DATA", "Model value PARTLY_ESTIMATED: " + ", ".join(sorted(estimated)) + " counted at its "
                          "ledger cost (no close since its entry); the position size uses that total (G032).", src,
                          asof)] if estimated else [])
-                 + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0})
+                 + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0,
+                                                           "rank": r["rank"]})
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
     order_rank = {"SELL": 0, "TRIM": 1, "BUY": 2, "WATCH": 3}

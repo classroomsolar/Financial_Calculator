@@ -180,6 +180,26 @@ def test_dividend_amount_reads_the_nse_short_forms(purpose, amount):
     assert backtest.dividend_amount(purpose) == pytest.approx(amount)
 
 
+# 01-4 (audit 22 Dec 2026): NSE prints "Per Share" (or "Rs") only once in some texts with two amounts - every one of the
+# 7 texts of this kind in the store (market-data 21 Dec 2026)
+@pytest.mark.parametrize("purpose,amount", [
+    ("Dividend - Rs 19/ Special Dividend - Rs 3 Per Share", 22.0),                       # CDSL 2024-07-16
+    ("Final Dividend - Rs  194/ Special Dividend - Rs 183 Per Share", 377.0),            # SANOFI 2023-04-28
+    ("Dividend - Rs 160 Per Share & Special Dividend - Rs 375", 535.0),                  # 3MINDIA 2025-07-25
+    ("Dividend - Rs 35 Per Share & Special Dividend Of Rs 100 Per Share/ Special Dividend Of Rs 30", 165.0),   # PFIZER
+    ("Annual General Meeting/Dividend - Rs 145 Per Share/Special Dividend- 130 Per Share", 275.0),   # ABBOTINDIA
+    ("Dividend - Rs 4 Per Share/Special Dividend - 8 Per Share", 12.0),                  # LINDEINDIA 2026-08-06
+    ("Dividend - Rs 2.50 Per Share/Special Dividend - 1.25 Per Share", 3.75),            # KANSAINER 2025-06-23
+    ("Dividend - Rs.2.50/- Per Share", 2.5),
+    # an extra rupee amount that is not plainly one more dividend: unread (WATCH DATA), never a smaller guess
+    ("Dividend - Rs 12 Per Share Of Face Value Rs 10", None),
+    ("Dividend - Rs 12 Per Share/ Face Value Rs 10", None),
+    ("Dividend - Rs 2 Per Share/ Interest Amount - Rs 3 Per Unit", None),
+])
+def test_dividend_amount_adds_every_amount_of_the_text_or_stays_unread(purpose, amount):
+    assert backtest.dividend_amount(purpose) == (None if amount is None else pytest.approx(amount))
+
+
 def test_per_unit_distributions_and_unprinted_amounts_stay_unparsed():
     assert backtest.dividend_amount("Distribution - Rs 1.50 Per Unit Consists Of Rs 1.3748 Per Unit As Dividend") is None
     assert backtest.dividend_amount("Dividend") is None

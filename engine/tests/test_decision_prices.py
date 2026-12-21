@@ -164,6 +164,42 @@ def test_residual_flag_in_window_blocks_buy(syn):
     assert p["ok"] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
 
 
+def test_cleared_series_review_row_reopens_the_live_gate(syn, tmp_path, monkeypatch):
+    """03-5: a residual date the D15 series review CLEARED (CUPID 2026-03-09: a real 13.9% rise) no longer blocks the
+    stock in the live list, as in the backtest. EXCLUDE, no row for that date / symbol, or an unreadable file: blocked."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ex, other = [d for d in calendar if d <= asof][-40], [d for d in calendar if d <= asof][-41]
+    review = tmp_path / "series_review.json"
+    monkeypatch.setattr(prices, "SERIES_REVIEW", review)
+    flag = {"flag": "CA_RESIDUAL_ABOVE_12PCT"}
+
+    def check(rows):
+        review.write_text(rows if isinstance(rows, str) else json.dumps({"rows": rows}), encoding="utf-8")
+        ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {ex}"))
+        return prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL), ps
+
+    p, ps = check([{"symbol": "SYN050", "date": ex, "decision": "CLEARED", **flag}])
+    assert p["ok"] and p["reasons"] == [] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
+    assert prices.residual_dates(ps.entry("SYN050")) == [] and prices.series_cut(ps.entry("SYN050"), asof) is None
+    for rows in ([{"symbol": "SYN050", "date": ex, "decision": "EXCLUDE", **flag}],
+                 [{"symbol": "SYN050", "date": other, "decision": "CLEARED", **flag}],
+                 [{"symbol": "SYN051", "date": ex, "decision": "CLEARED", **flag}],
+                 [{"symbol": "SYN050", "date": ex, "decision": "CLEARED", "flag": "DEMERGER_UNADJUSTED"}],
+                 [{"symbol": "SYN050", "date": ex, "decision": "CLEARED", **flag},
+                  {"symbol": "SYN050", "date": ex, "decision": "EXCLUDE", **flag}],
+                 [], "not json", "[1]"):
+        p, ps = check(rows)
+        assert not p["ok"] and p["reasons"] == ["CA_RESIDUAL_REVIEW"], rows
+        assert prices.residual_dates(ps.entry("SYN050")) == [ex]
+
+
+def test_the_committed_series_review_clears_cupid_and_keeps_the_excluded_rows_blocked():
+    done = prices.cleared_residuals()
+    assert ("CUPID", "2026-03-09") in done
+    assert ("PNBHOUSING", "2023-04-05") not in done and ("MAHLOG", "2025-07-23") not in done
+
+
 def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
     """G140 -> G158 (AR-E17; changed on purpose in D86 step 2): a 3% dividend whose amount NSE's text gives is ADJUSTED,
     not gated: the row carries 'CASH_EVENT_FACTOR <date> DIVIDEND <1 - D / T-1 close, 6 dp>' (the browser adjusts the

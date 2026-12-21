@@ -499,3 +499,139 @@ def test_sell_fill_across_unadjusted_demerger_not_a_false_loss():
     assert led.estimated_fills([fill]) == {"count": 1, "last_date": "2026-12-14", "symbols": ["AAA"]}
     exact = next(f for f in _dem_fill_case("DEMERGER_ADJUSTED") if f["event"] == "FILL")
     assert exact["value_inr"] == pytest.approx(40_000.0) and "value_status" not in exact   # reviewed row: exact
+
+
+# ---------------------------------------------------------------- 01-2 (audit 22 Dec 2026): a second evening run on one close
+def _slots(events, start=1_000_000.0):
+    """(positions not leaving + pending BUYs, the same per sector) of the ledger events."""
+    st = led.replay(events, start)
+    leaving = {o["symbol"] for o in st["pending"] if o["side"] == "SELL"}
+    secs = [p["sector"] for s, p in st["positions"].items() if s not in leaving]
+    secs += [o["sector"] for o in st["pending"] if o["side"] == "BUY"]
+    return len(secs), {x: secs.count(x) for x in secs}
+
+
+class _MemLedger:
+    def __init__(self):
+        self.events, self.anchor = [], None
+
+    def has_order(self, oid):
+        return any(e["event"] == "ORDER" and e["order_id"] == oid for e in self.events)
+
+
+def _evening(lg, order, sector, flags=None, skipped=None):
+    rows = {s: row(s, i, sector=sector(s)) for i, s in enumerate(order, 1)}
+    state = led.replay([e for e in lg.events if e.get("signal_date") != ASOF], 1_000_000.0)
+    _, orders = rules.decide(ctx(rows=rows, flags=flags or {}, state=state))
+    new = pipeline.orders_to_record("evening", orders, lg, T(ASOF, 19, 49), HOLIDAYS, skipped=skipped)
+    lg.events += new
+    return [o["symbol"] for o in new]
+
+
+def test_second_evening_run_with_changed_ranks_never_overfills_the_model():
+    names = [f"P{i:02d}" for i in range(1, 31)]
+
+    def sector(s):
+        return "IT" if s in ("P01", "P02", "P03", "P04", "P05", "P21") else "S" + s
+    lg = _MemLedger()
+    assert _evening(lg, names, sector) == names[:20]
+    swapped = names[:]
+    swapped[0], swapped[20], swapped[1], swapped[21] = swapped[20], swapped[0], swapped[21], swapped[1]
+    skipped = []
+    assert _evening(lg, swapped, sector, skipped=skipped) == [] and [o["symbol"] for o in skipped] == ["P21", "P22"]
+    n, by_sector = _slots(lg.events)
+    assert n == 20 and max(by_sector.values()) == 5
+
+
+def test_second_evening_run_may_still_fill_a_free_slot_inside_the_sector_cap():
+    """The first run bought 18 (two names were blocked by a flag that is gone in the second run): two slots are free, but
+    IT is full, so only the other one is recorded."""
+    names = [f"P{i:02d}" for i in range(1, 21)]
+    it = {"P01", "P02", "P03", "P04", "P05"}
+    lg = _MemLedger()
+    flag = [{"type": "guidance_cut", "level": "SUSPECTED", "evidence": []}]
+    assert len(_evening(lg, names, lambda s: "IT" if s in it else "S" + s, flags={"P19": flag, "P20": flag})) == 18
+    assert _evening(lg, names, lambda s: "IT" if s in it | {"P19"} else "S" + s) == ["P20"]
+    n, by_sector = _slots(lg.events)
+    assert n == 19 and by_sector["IT"] == 5
+
+
+def test_second_evening_run_in_the_pipeline_keeps_the_20_slots_and_says_so(tmp_path):
+    from decision import synthetic
+    e = env(tmp_path, evening_ran=False)
+    first = run(e, now=T(FRIDAY, 20, 0), mode="evening", persist=True)
+    persist(e, first)
+    q = synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()], dt.date(2026, 12, 4))
+    top = {o["symbol"] for o in orders_of(first) if o["side"] == "BUY"}
+    q = {s: ({**v, "score": 0.0} if s in top else {**v, "score": 1.0}) if v.get("score") is not None else v
+         for s, v in q.items()}
+    again = run(e, now=T(FRIDAY, 20, 30), mode="evening", persist=True, quality_scores=q)
+    doc = valid(again)
+    listed = {a["symbol"] for a in doc["actions"] if a["action"] == "BUY"}
+    assert listed - top                                                   # the ranks did change: new names on the list
+    n, by_sector = _slots(led.Ledger(e["ledger"], allow_synthetic=True).events + again["ledger_events"])
+    assert n <= 20 and max(by_sector.values()) <= 5
+    assert any(x.startswith("RERUN_BUY_NOT_RECORDED") for x in again["notes"])
+    note = doc["actions_valid_from"]["paper_orders_note"]
+    assert "not recorded" in note and "no rule fired" not in note and len(note) <= 300
+
+
+# ---------------------------------------------------------------- 01-3 (audit 22 Dec 2026): the weekly check of a late store
+def _check(state):
+    from ops import store_verify
+    subject = "market data VERIFIED-OK run 1" if state == "VERIFIED" else "market data VERIFY-FAILED exit 4 run 1"
+    return store_verify.engine_view({"state": state, "head_subject": subject, "used_subject": subject,
+                                     "reason": "test"})
+
+
+def test_a_weekend_evening_run_on_the_friday_close_records_the_weekly_orders_for_monday(tmp_path):
+    """The Friday price job failed and is repaired on Sunday: that evening run is on Friday's close, so it does the weekly
+    check, with its real recording time and Monday's open."""
+    e = env(tmp_path, evening_ran=False)
+    res = run(e, now=T("2026-12-06", 19, 40), mode="evening", persist=True)
+    valid(res)
+    assert {"D21", "D22a"} <= {o["rule"] for o in orders_of(res)}
+    assert {(o["signal_date"], o["execute_date"], o["recorded_ist"][:10]) for o in orders_of(res)} == \
+        {(FRIDAY, "2026-12-07", "2026-12-06")}
+
+
+def test_catch_up_waits_for_a_verified_store(tmp_path):
+    """A morning run on an UNVERIFIED Friday store recorded its exits as the catch-up (without BUYs: no new buys on such a
+    store), and the verified store that came later found 'orders on this close' and recorded nothing more: the week's
+    BUYs were lost. Now the unverified run records only red-flag exits, and the verified one catches up."""
+    e = env(tmp_path, evening_ran=False)
+    bad = run(e, now=T("2026-12-07", 7, 10), mode="morning", persist=True, model=ON, store_check=_check("NOT_VERIFIED"))
+    assert {o["rule"] for o in orders_of(bad)} == {"D22c"}                    # SYNFLAG's red-flag exit: a morning rule
+    persist(e, bad)
+    good = run(e, now=T("2026-12-07", 7, 40), mode="morning", persist=True, model=ON, store_check=_check("VERIFIED"))
+    valid(good)
+    assert {"D21", "D22a"} <= {o["rule"] for o in orders_of(good)}
+    assert all(o["catch_up"] and o["execute_date"] == "2026-12-07" for o in orders_of(good))
+    persist(e, good)
+    assert orders_of(run(e, now=T("2026-12-07", 8, 0), mode="morning", persist=True, model=ON,
+                         store_check=_check("VERIFIED"))) == []
+
+
+def test_catch_up_when_the_week_ended_a_day_early(tmp_path):
+    """A Friday holiday announced late: Thursday's evening run did not know its close ended the week, so its line in the
+    run list says weekly_check false and it does not stand for the weekly check."""
+    lg = _MemLedger()
+    lg.anchor = {"runs": [{"data_asof": FRIDAY, "mode": "evening", "weekly_check": False}]}
+    lg.events = [{"event": "ORDER", "order_id": f"{FRIDAY}:SELL:AAA", "side": "SELL", "symbol": "AAA", "rule": "D22b",
+                  "signal_date": FRIDAY, "recorded_by": "evening"}]
+    assert "weekly check" in pipeline.missed_evening_run("morning", True, lg, FRIDAY)
+    lg.anchor["runs"].append({"data_asof": FRIDAY, "mode": "evening"})        # an evening run that did the weekly check
+    assert pipeline.missed_evening_run("morning", True, lg, FRIDAY) is None
+    # the evening run writes the mark on a midweek close only
+    e = env(tmp_path, now=T("2026-12-02", 20, 0), asof=dt.date(2026, 12, 2), evening_ran=False)
+    mid = run(e, now=T("2026-12-02", 20, 0), mode="evening", persist=True)
+    assert mid["side_files"][led.ANCHOR]["runs"][-1]["weekly_check"] is False
+
+
+def test_another_close_never_stands_in_for_the_weekly_check(tmp_path):
+    """D40 / S5 (Jay's rule): the weekly check belongs to the week's last close. A Monday evening run after a lost Friday
+    records no BUY and no rank exit (whether it should is Jay's decision)."""
+    now = T("2026-12-07", 19, 30)
+    e = env(tmp_path, now=now, asof=dt.date(2026, 12, 7), evening_ran=False)
+    res = run(e, now=now, mode="evening", persist=True, model=ON)
+    assert not {"D21", "D22a"} & {o["rule"] for o in orders_of(res)}

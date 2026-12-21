@@ -143,6 +143,24 @@ def read_universe_symbols(path: Path) -> list[str]:
     return [r["symbol"] for r in constituents.parse(data)]
 
 
+def held_model_symbols(ledger_dir, symbols: list[str], log=print) -> list[str]:
+    """01-1: the stocks the paper MODEL holds or has ordered (branch paper-ledger, under their current names) that are not
+    in the universe file - an index change must not stop their prices, or their stop-loss and rank exit stop too. Only
+    `run` fetches them (verify judges the universe). No or a broken ledger: none, with a warning - never a failed job."""
+    if not ledger_dir:
+        return []
+    from decision import ledger as led
+    try:
+        extra = [s for s in led.open_symbols(ledger_dir, symbols) if s not in set(symbols)]
+    except (led.LedgerError, OSError, KeyError, ValueError) as e:
+        log(f"::warning::paper ledger not read ({type(e).__name__}: {str(e)[:160]}); held stocks outside the universe "
+            "file are not fetched this run")
+        return []
+    if extra:
+        log(f"held or ordered model stocks outside the universe file, fetched too: {', '.join(extra)}")
+    return extra
+
+
 def _rev_ok(e: dict) -> bool:
     """Entry written by the current store logic."""
     return e.get("store_rev") == STORE_REV
@@ -1168,6 +1186,7 @@ def main(argv=None) -> int:
     r.add_argument("--universe", required=True)
     r.add_argument("--max-symbols", type=int)
     r.add_argument("--budget-minutes", type=float)
+    r.add_argument("--ledger", help="paper-ledger checkout: the model's held stocks outside the universe are fetched too")
     v = sub.add_parser("verify")
     v.add_argument("--store", required=True)
     v.add_argument("--universe", required=True)
@@ -1182,7 +1201,7 @@ def main(argv=None) -> int:
             sec, err = load_sector_indices(SECTOR_MAP)
             if err:
                 print(f"SECTOR_INDEX_FAILED sector_index_map.json not read ({err}); no sectoral indices this run")
-            return run(Path(a.store), symbols, f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec)
+            return run(Path(a.store), symbols + held_model_symbols(a.ledger, symbols), f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec)
         rep = verify(Path(a.store), symbols, f, a.checks)
         sc = rep.get("spot_checks", {})
         failures = verify_failures(rep)

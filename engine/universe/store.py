@@ -460,6 +460,10 @@ def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | N
 # (Moved here from backtest.py in B2-3 so the daily engine reads dividends with the same rule; backtest re-exports.)
 DIV_AMOUNT_RE = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?"
                            r"Sh(?:ares?)?\b", re.IGNORECASE)
+# 01-4: the parts of one text ("/" but not the "/-" after an amount, "&"), every rupee amount, every "<n> Per Share"
+DIV_PART_RE = re.compile(r"/(?!-)|&")
+DIV_ANY_AMOUNT_RE = re.compile(r"(?:\bRs\.?|\bRe\.?|\bINR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
+DIV_PER_SHARE_RE = re.compile(r"(?<![0-9.])([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?Sh(?:ares?)?\b", re.IGNORECASE)
 # NSE rights text, e.g. "Rights 1:6 @ Premium Rs 2045/-": R new shares for every N held, at a premium (the issue
 # price is face value + premium; the face value is not printed, so the premium is a LOWER bound of the price)
 RIGHTS_RATIO_RE = re.compile(r"(\d+)\s*:\s*(\d+)")
@@ -469,9 +473,21 @@ RIGHTS_PRICE_RE = re.compile(r"@\s*(premium\s*(?:of\s*)?)?(?:Rs\.?|Re\.?|INR|₹
 def dividend_amount(purpose: str | None) -> float | None:
     """Rupees per share in one NSE DIVIDEND purpose text, e.g. 'Interim Dividend - Rs 6.25 Per Share' -> 6.25.
     Several amounts in one text ('Special Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share', one ex-date) are
-    added. None when no 'Rs <n> Per Share' amount is printed (never guessed; the caller flags it)."""
-    hits = [float(x) for x in DIV_AMOUNT_RE.findall(purpose or "")]
-    return round(sum(hits), 6) if hits else None
+    added, also when NSE prints 'Per Share' or 'Rs' for only one of them ('Dividend - Rs 19/ Special Dividend - Rs 3 Per
+    Share' = 22; 01-4). None when no 'Rs <n> Per Share' amount is printed, or when the text holds one more rupee amount
+    that is not plainly a dividend per share (a face value, a per-unit part): never guessed; the caller flags it."""
+    text = purpose or ""
+    if not DIV_AMOUNT_RE.search(text):
+        return None
+    total = 0.0
+    for part in DIV_PART_RE.split(text):
+        amounts = DIV_ANY_AMOUNT_RE.findall(part)
+        per_share = DIV_PER_SHARE_RE.findall(part)
+        if len(amounts) > len(per_share) and (len(amounts) > 1 or not re.search(r"dividend", part, re.IGNORECASE)
+                                              or re.search(r"\bper\s+unit\b", part, re.IGNORECASE)):
+            return None
+        total += sum(float(x) for x in (per_share or amounts))
+    return round(total, 6)
 
 
 def rights_price_effect(purpose: str | None, t1_close: float) -> float | None:
