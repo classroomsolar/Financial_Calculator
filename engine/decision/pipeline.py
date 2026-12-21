@@ -32,7 +32,7 @@ import fundamentals as fund_mod
 import loaders
 import quality_lists
 from decision import calendar as cal
-from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
+from decision import latest21, ledger as led, newsfeed, order_size, prices, redfeed, rules, scorecard
 from decision import todays_list as tl
 from ops import expiry
 from news import feeds as news_feeds
@@ -139,8 +139,34 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
             "signal_close": signal_close, "note": note}
 
 
+def _within_slots(new: list[dict], ledger, fills, sell_rules: dict | None, skipped: list | None) -> list[dict]:
+    """01-2: a repeat run on a close that already has orders decides again with that close's own orders taken out of the
+    state, so with changed ranks, prices or flags its BUYs could come on top of the BUYs still waiting (22 positions, 6
+    in one sector). Here each new BUY must find a free slot of the 20 (and of its sector's 5) counted WITH every
+    waiting order; the others are not recorded (added to `skipped`). Exits are never held back."""
+    signal = {o["signal_date"] for o in new}
+    if not any(e["event"] == "ORDER" and e.get("signal_date") in signal for e in ledger.events):
+        return new                                  # the first run on this close: decide() counted everything
+    max_pos, max_sector = order_size.position_limits(sell_rules)
+    st = led.replay(ledger.events + list(fills), 0.0)
+    leaving = {o["symbol"] for o in st["pending"] + new if o["side"] == "SELL"}
+    taken = [p.get("sector") for s, p in st["positions"].items() if s not in leaving]
+    taken += [o.get("sector") for o in st["pending"] if o["side"] == "BUY"]
+    out = []
+    for o in new:
+        if o["side"] == "BUY":
+            if len(taken) >= max_pos or taken.count(o.get("sector")) >= max_sector:
+                if skipped is not None:
+                    skipped.append(o)
+                continue
+            taken.append(o.get("sector"))
+        out.append(o)
+    return out
+
+
 def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
-                     catch_up: str | None = None) -> list[dict]:
+                     catch_up: str | None = None, *, fills=(), sell_rules: dict | None = None,
+                     skipped: list | None = None) -> list[dict]:
     """Paper-ledger ORDER events this run records (Jay, 9 Dec 2026; S9; D24).
 
     evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
@@ -149,7 +175,9 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
     Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
     execute_date = max(planned next open after the signal close, next_open_after(finished)). recorded_ist and
-    recorded_by make that checkable in the ledger."""
+    recorded_by make that checkable in the ledger.
+    A repeat run on the same close never records a BUY beyond the free slots and the sector cap (_within_slots, 01-2;
+    `fills` = this run's fills, `skipped` collects the BUYs left out)."""
     rules_ok = LEDGER_ORDER_RULES.get(mode, ())
     if rules_ok == ():
         return []
@@ -167,7 +195,7 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
         out.append({**o, "execute_date": max(o["execute_date"], fill_at),
                     "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode,
                     **({"catch_up": catch_up} if late else {})})
-    return out
+    return _within_slots(out, ledger, fills, sell_rules, skipped)
 
 
 def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None:
@@ -604,6 +632,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist, catch_up = [], [], [], [], None
+    no_slot = []                                    # 01-2: BUYs of a repeat run left out, the slots are taken
     data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
@@ -672,7 +701,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 10.8)
             catch_up = (missed_evening_run(mode, weekly, ledger, asof)
                         if model.get("ledger_catch_up_after_missed_evening") is True else None)
-            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
+            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up,
+                                                  fills=fills, sell_rules=sr, skipped=no_slot)
+            if no_slot:
+                notes.append("RERUN_BUY_NOT_RECORDED: " + ", ".join(o["symbol"] for o in no_slot) + f" - an earlier run "
+                             f"already recorded orders on the close of {asof} and they fill the model's free slots (01-2)")
     else:
         views_today = newsfeed.views_for_day(fdoc, holidays)
         sv = []
@@ -687,7 +720,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
             "paper-ledger; S9 never back-dated)."
             + (" Catch-up: no evening run recorded on this close." if any(e.get("catch_up") for e in new_orders)
-               else ""))
+               else "")
+            + (f" {len(no_slot)} BUY(s) not recorded: no free slot." if no_slot else ""))
     else:
         valid["paper_orders_session"] = None
         why = ("not persisted" if not persist else
@@ -708,6 +742,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                 valid["paper_orders_note"] += " Also: " + already[0].upper() + already[1:]
             else:                      # evening: "no rule fired" would be untrue, so the fact replaces it
                 valid["paper_orders_note"] = f"No new paper orders from this {mode} run: {already}"
+        elif no_slot:
+            valid["paper_orders_note"] = (f"No new paper orders from this {mode} run: {len(no_slot)} BUY(s) of this later "
+                                          "list not recorded, the orders an earlier run recorded for this close already "
+                                          "fill the model's free slots.")
     if valid["reason"] == "MARKET_HOURS":
         for a in actions:
             a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"
