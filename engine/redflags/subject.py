@@ -125,9 +125,92 @@ def cue_is_void(clause: str, start: int, end: int, names=()) -> bool:
     before = clause[:start]
     if _REFUSED_BEFORE.search(before) or _ASKED_BEFORE.search(before) or _NOT_BEFORE.search(before):
         return True
-    if _GOOD_THING.match(clause[start:]):
+    if not re.search(r"\bstay\b", cue, _I) and _GOOD_THING.match(clause[start:]):
         return True
     if _TURNED_DOWN.search(cue):
         marked = mark(clause, names)
         return bool(_OWN_PLEA.search(marked) or _UPHELD.search(marked))
     return False
+
+
+# ---------------------------------------------------------------- the event is not the company's own (06-8, F7)
+_AGAINST_US = (r"(?!(?:the |its |a |an )?(?:@C@|company|firm|airline|promoters?|directors?|it\b|insolvency|cirp|liquidation|"
+               r"bankruptcy|fraud|classification|admission|proceedings|sebi|rbi|nclt|nclat|ed\b|bse|nse|cci|dgca|exchanges?|"
+               r"government|regulator|tax|gst|customs|income[- ]tax)"
+               r"|(?:\S+\s+){0,4}?(?:orders?|ruling|verdict|judg\w*|penalt\w*|ban|notice|demand|classification|tag|suspension|"
+               r"delisting|action|direction|directions|decision|ruling|restrictions?|curbs|downgrade|attachment)\b)")
+_CLAIM = r"(?:pleas?|petitions?|applications?|suits?|complaints?)"      # an appeal is a defence, never a claim
+_SUES = (r"(?:mov(?:es|ed)|fil(?:es|ed|ing)|drag(?:s|ged)|approach(?:es|ed)|sues?|sued|takes|took|seeks|sought|initiat(?:es|ed)|"
+         r"lodg(?:es|ed)|petition(?:s|ed)|has moved|has filed)")
+_THIRD = (r"(?:an?|one|some|certain|two|three|several|its)\s+(?:[\w-]+\s+){0,3}?(?:borrowers?|debtors?|customers?|clients?|"
+          r"vendors?|suppliers?|dealers?|distributors?|developers?|builders?|competitors?|brokers?|third part(?:y|ies)|"
+          r"(?:former|ex-?) ?employees?|(?:steel|power|realty|infra\w*|textile|sugar|pharma|private|real estate) "
+          r"(?:firm|company|companies|firms))")
+_LEGAL = {"insolvency_or_nclt", "debt_default_or_downgrade", "fraud_or_forensic", "sebi_or_regulator_order"}
+_INSOLVENCY_WORD = r"insolven|\bcirp\b|bankrupt|liquidat|\bibc\b"
+
+# (event types, pattern on the marked clause, pattern that switches it off or None)
+_CLAUSE_CUES = [
+    # the company is the claimant: "SBI moves NCLT against ...", "Paytm's insolvency plea against WinZO"
+    (_LEGAL, rf"@C@(?:'s)?\s+(?:has |have |had |also )?{_SUES}\b[^.;:]{{0,80}}?\bagainst\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"@C@'s\s+(?:[^\s;:]+\s+){{0,6}}?{_CLAIM}\s+(?:filed )?against\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"\b{_CLAIM}\s+(?:moved |filed |initiated |brought |lodged )?by\s+@C@\s+against\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"\b(?:filing|filed|moved|initiat\w+|lodged)\b[^.;:]{{0,60}}\bagainst\s+(?:the )?{_THIRD}\b", r"against @C@"),
+    (_LEGAL, r"@C@ is (?:the |a )?(?:complainant|petitioner|informant|not a party)\b", None),
+    (_LEGAL, r"\bon a complaint (?:filed |lodged |made )?by @C@", None),
+    # the company won, or the order is a purchase order
+    ({"sebi_or_regulator_order"}, r"@C@\s+(?:\w+\s+){0,2}?(?:wins?|won|bags?|bagged|secures?|secured|receives?|received|gets)\b"
+                                  r"[^.;]{0,60}\border\b(?=[^.;]{0,30}\b(?:from|against|worth|for|of rs)\b)",
+     r"\b(?:sebi|rbi|show[- ]cause|penalty|demand|gst|tax|debar\w*|restrain\w*)\b"),
+    ({"sebi_or_regulator_order"}, r"\border (?:of|worth) (?:rs\.?|inr|usd|\u20b9|\$)|\border from (?:ntpc|nhai|railways?|"
+                                  r"(?:an?|the) (?:\w+ ){0,3}?(?:client|customer|utility|company))\b",
+     r"\b(?:penalty|demand|gst|tax|sebi|rbi|show[- ]cause|settlement)\b"),
+    ({"sebi_or_regulator_order"}, r"\bin favou?r of @C@|\b(?:a )?third part(?:y|ies)\b|\bgranted to (?:a |its )?(?:competitor|rival)", None),
+    ({"sebi_or_regulator_order"}, r"\bprosecution (?:lodged |launched |filed )?against (?:a |the )?(?:former|ex-?) ?employee", None),
+    # the company is the victim, or the lender in somebody else's case
+    ({"fraud_or_forensic"}, r"\b(?:defraud\w*|cheat(?:ed|ing)|dup(?:ed|ing)|swindl\w*)\s+(?:\w+\s+)?@C@", None),
+    ({"fraud_or_forensic"}, r"@C@(?:'s)?\s+(?:\w+\s+)?(?:customers?|account holders?|depositors?|policyholders?|users?)\s+"
+                            r"(?:loses?|lost|duped|cheated|defrauded|swindled|falls?)\b", None),
+    ({"fraud_or_forensic", "debt_default_or_downgrade"},
+     r"@C@\s+(?:declares?|declared|classif\w+|tags?|tagged|reports?|reported)\s+(?!(?:its|a|an|the|rs)\b)(?:[^\s.;]+\s+){1,5}?"
+     r"(?:accounts?|loans?)\s+(?:as\s+)?(?:an?\s+)?(?:fraud|default\w*|wilful)", None),
+    # the company buys somebody out of insolvency
+    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,3}?(?:emerged|declared|selected|named|chosen|is|as)\b[^.;]{0,30}\bresolution applicant", None),
+    ({"insolvency_or_nclt"}, r"\bresolution plan (?:submitted |filed |proposed |given )?by @C@|@C@'s (?:\w+ ){0,2}?resolution plan (?:for|to)\b", None),
+    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,4}?(?:nod|approval|clearance)?\s*(?:to acquire|acquires?|acquired|to buy|takes over)\b", None),
+    # an NCLT step of a merger: the tribunal, not an insolvency
+    ({"insolvency_or_nclt"}, r"\b(?:merger|amalgamation|demerger|scheme of arrangement|composite scheme|de-?merg\w*)\b", _INSOLVENCY_WORD),
+    ({"insolvency_or_nclt"}, r"\bliquidation of (?:an? |the |its )?(?:\w+ ){0,2}?(?:dormant|inactive|non-?operat\w+|defunct)\b", None),
+    # somebody else's plant
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:suppliers?|vendors?|rivals?|competitors?)'?s?\s+(?:\w+\s+)?"
+                                           r"(?:facility|plant|premises|unit|factory)\b",
+     r"@C@(?:'s)?\s+(?:has |have )?(?:halt|shut|suspend|stop|clos)\w*"),
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:shut ?downs?|closures?|outages?)\b[^.;]{0,40}\bto (?:lift|boost|benefit|help|aid)\b", None),
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:clos\w+|completes?)\s+(?:\w+\s+){0,3}?(?:inspections?|audits?|observations?)\b",
+     r"\b(?:shut\w*|halt\w*|suspend\w*|fire|blast|explosion|clos\w+ (?:its |the )?(?:\w+ ){0,2}?(?:plant|unit|facility|factory))\b"),
+]
+_CLAUSE_CUES = [(t, re.compile(p, _I), re.compile(off, _I) if off else None) for t, p, off in _CLAUSE_CUES]
+# "the LIC Housing Finance loan fraud probe", "in LIC loan case": the company lent the money
+_LENT = re.compile(r"@C@(?:'s)?\s+(?:home |housing )?loans?\s+(?:fraud|case|scam|default|probe)", _I)
+_IS_TARGET = re.compile(r"\b(?:raid\w*|search(?:es|ed)|book(?:s|ed)|arrest\w*|summon\w*|charg\w*|prob(?:es|ed|ing)|fin(?:es|ed)|"
+                        r"penali[sz]\w*|bar(?:s|red)|against|notice to|penalty on)\s+(?:\w+\s+){0,2}@C@(?!(?:'s)?\s+(?:\w+\s+)?loan)", _I)
+# "Infosys maintains guidance; Wipro cuts guidance": another company's cut
+_OTHERS_CUT = re.compile(r"^(?!@C@)[A-Z][\w&.'-]+(?: [A-Z][\w&.'-]+){0,2} (?:cuts?|lowers?|slashes|trims?|reduces?)\b")
+
+
+def not_about(typ: str, clause: str, full: str, names=()) -> str | None:
+    """The words that show the event of this clause is not the company's own (it is the claimant, the victim, the
+    lender, the buyer, or the thing is somebody else's), or None. The text without marks decides nothing here."""
+    marked = mark(clause, names)
+    for types, pat, off in _CLAUSE_CUES:
+        if typ in types:
+            m = pat.search(marked)
+            if m and not (off and off.search(marked)):
+                return "not the company's own event: " + m.group(0).replace(C, "the company")[:80]
+    if names:
+        whole = mark(full, names)
+        if is_lender(names) and _LENT.search(whole) and not _IS_TARGET.search(whole):
+            return "not the company's own event: it is the lender in this case"
+        if typ == "guidance_cut" and C in whole and C not in marked and _OTHERS_CUT.search(clause):
+            return "not the company's own event: another company's guidance"
+    return None

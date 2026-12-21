@@ -110,14 +110,18 @@ _I = re.IGNORECASE
 _CHIEF = r"(?:managing director|md|promoters?|founder|chairman|chairperson|chief executive(?: officer)?|ceo|cfo)"
 KEYWORDS = {
     "fraud_or_forensic": [
-        r"\bfraud", r"forensic (?:audit|review|investigation)", r"\bsiphon", r"\bembezzl", r"misappropriat",
+        
+        # a product that finds fraud is not a fraud (06-8)
+        r"(?<!anti-)(?<!anti )\bfraud\w*(?![- ](?:detection|prevention|management|monitoring|analytics|protection|risk)\b)",
+        r"forensic (?:audit|review|investigation)", r"\bsiphon", r"\bembezzl", r"misappropriat",
         r"divert\w* (?:of )?(?:the )?funds", r"diversion of funds", r"fund diversion",
         r"(?:accounting|financial) irregularit", r"fudg\w* (?:of )?(?:the )?(?:accounts|books)", r"round[- ]tripping",
         r"fake invoices", r"money laundering"],
     "sebi_or_regulator_order": [
         r"\b(?:interim|ad[- ]interim|confirmatory|final|adjudication) order", r"\border (?:in the matter of|against|in respect of)",
         r"show[- ]cause notice", r"\bdebar", r"\brestrain\w* from", r"barred from (?:the )?(?:securities|capital) market",
-        r"\bimpound", r"\bpenalty\b", r"\bprosecution\b", r"\bconviction\b", r"search and seizure",
+        r"\bimpound", r"\bpenalty\b", r"\bprosecution\b",
+        r"(?<!high[- ])(?<!highest[- ])(?<!strong[- ])\bconviction\b(?! (?:ideas?|picks?|buys?|bets?|calls?|list))", r"search and seizure",
         r"enforcement directorate", r"directions? under section 35 ?a\b", r"business restrictions",
         r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)",
         r"supersed\w* (?:the )?board", r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
@@ -135,7 +139,7 @@ KEYWORDS = {
         r"resignation of (?:the )?(?:statutory |joint |internal )?auditors?",
         r"\bresign\w* as (?:the |its |one of the )?(?:joint |statutory ){0,2}auditors?\b"],
     "qualified_audit_opinion": [
-        r"qualified (?:audit )?opinion", r"adverse (?:audit )?opinion", r"disclaimer of opinion",
+        r"(?<!un)qualified (?:audit )?opinion", r"adverse (?:audit )?opinion", r"disclaimer of opinion",
         r"auditors?\b[^.;]{0,30}\bqualif\w*"],
     "debt_default_or_downgrade": [
         r"\bdefault(?:s|ed)?\b", r"\bdefaulter", r"missed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)",
@@ -152,7 +156,7 @@ KEYWORDS = {
         r"\b(?:sale|sells?|sold) of (?:\S+ ){0,6}?(?:stake|shares|holding|equity)(?: \S+){0,4}? by (?:the |its |a )?promoters?"],
     "insolvency_or_nclt": [
         r"insolven", r"\bnclt\b", r"\bcirp\b", r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
-        r"pre[- ]pack"],
+        r"pre[- ]pack(?:aged)? (?:insolvency|resolution|process)"],      # "pre-packed snacks" is food (06-8)
     "plant_shutdown_or_major_accident": [
         r"(?:plant|unit|factory|facility|refinery|mine|operations?)\b[^.;]{0,30}\b(?:shut\w*|clos\w*|halt\w*|suspend\w*)",
         r"\bshut ?down", r"(?:fire|explosion|blast|gas leak|accident)\b[^.;]{0,30}\b(?:plant|unit|factory|facility|refinery|mine)",
@@ -177,6 +181,12 @@ NEGATION_GENERAL = [
     r"completion of recovery", r"\bfalse (?:report|news|claim)",
     r"\bdismiss\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
     r"\bnot (?:been )?(?:found )?guilty\b", r"\bacquitt\w*",
+    # audit 21 Dec 2026 (06-8): cleared, dropped, lifted, stayed
+    r"\bclean chit\b", r"\b(?:allegations?|charges?|case|proceedings|petition|plea) (?:\w+ ){0,2}?(?:dismissed|dropped|quashed)\b",
+    r"\bdrop(?:s|ped)? (?:\w+ ){0,3}?(?:charges?|case|proceedings|probe|allegations?)\b",
+    r"\blift(?:s|ed|ing)? (?:\w+ ){0,4}?(?:restrictions?|ban|curbs|suspension|embargo|order)\b",
+    r"\bdismiss\w*\b[^.;]{0,30}\bappeal", r"\bstays\b (?=(?:\w+ ){0,3}?(?:insolvency|proceedings|order|demand|penalty|notice))",
+    r"\bstaying\b",
 ]
 # Headlines only (D32; classify(..., headline=True)): looser cues. A headline is SUSPECTED-only evidence, and a
 # wrong headline flag blocks buys of a stock for a week, so "no impact", "unlikely to" and "clears the air" cancel
@@ -187,10 +197,16 @@ HEADLINE_NEGATION = [
     r"\bcleared the air\b", r"\brules? out\b", r"\bruled out\b",
 ]
 NEGATION_BY_TYPE = {
-    "debt_default_or_downgrade": [r"\bupgrad\w*", r"\breaffirm\w*", r"outlook (?:revised|changed) to (?:positive|stable)",
+    "debt_default_or_downgrade": [r"\bnil\b[^.;]{0,40}\bdefault", r"\bdefaults?\b[^.;]{0,60}[:\-] ?nil\b", r"\bby default\b", r"\bupgrad\w*", r"\breaffirm\w*", r"outlook (?:revised|changed) to (?:positive|stable)",
                                   r"no (?:delay|default)"],
     "pledge_increase": [r"release of (?:the )?pledge", r"pledge (?:released|revoked|reduced)", r"\brevocation of",
-                        r"reduc\w* (?:the )?pledge", r"zero pledge", r"pledge[- ]free", r"\bno pledge"],
+                        r"reduc\w* (?:the )?pledge", r"zero pledge", r"pledge[- ]free", r"\bno pledge",
+                        # audit 21 Dec 2026 (06-8): the yearly no-encumbrance declaration, a release, and a promise
+                        r"\bnot (?:made|created) any (?:\w+ )?(?:encumbrance|pledge)", r"\b(?:no|nil) encumbrance",
+                        r"\brelease of (?:the )?(?:encumbrance|pledged)",
+                        (r"\bpledg(?:es|ed|e) to (?!(?:the )?(?:\w+ )?(?:lenders?|banks?|nbfcs?|creditors?|trustees?|financ\w*)\b)", "SHARES"),
+                        (r"\bpledg(?:es|ed|e) (?:up to )?(?:rs\.?|inr|usd|\u20b9|\$) ?[\d,.]+", "SHARES"),
+                        (r"\bpledg(?:es|ed|e) (?:\w+ ){0,2}?(?:support|investment|donation|commitment)\b", "SHARES")],
     "promoter_exit_or_large_sale": [r"(?<!non-)(?<!non )(?<!non)\bpromoters?\b[^.;]{0,30}\b(?:buy\w*|bought|rais\w*|increas\w*|hik\w*|acquir\w*)",
                                     r"no plans? to sell", r"not selling"],
     "insolvency_or_nclt": [r"voluntary liquidation", r"nclt\b[^.;]{0,30}\b(?:approv\w*|sanction\w*|clear\w*)\b[^.;]{0,30}"
@@ -210,10 +226,14 @@ NEGATION_BY_TYPE = {
                                          (r"\bmaintenance (?:shut ?down|closure|break)\b", "ACCIDENT")],
     "guidance_cut": [r"(?:rais\w*|maintain\w*|reiterat\w*|retain\w*)\b[^.;]{0,20}\bguidance",
                      r"guidance\b[^.;]{0,15}\b(?:raised|maintained|unchanged|retained)"],
-    "sebi_or_regulator_order": [r"\bexemption\b"],
+    "sebi_or_regulator_order": [r"\bexemption\b", r"\bno penalty\b", r"\bissued under RC[- ]?(?:no\.? ?)?\d", r"\bdrawn against\b"],
+    "fraud_or_forensic": [r"(?<!failed )(?<!fails )(?<!failure )\bto (?:detect|prevent|combat|fight|curb|tackle|stop|counter) (?:\w+ ){0,3}?fraud"],
+    "auditor_resignation": [(r"\b(?:cost|secretarial|tax) auditors?\b", "FINANCIAL_AUDITOR")],
 }
 # A type-specific cue written as (pattern, UNLESS name) does not cancel when the clause also matches UNLESS[name].
-UNLESS = {"ACCIDENT": r"\b(?:fire|explosion|blast|leak\w*|accident\w*|fatal\w*|deaths?|died|dead|killed|injur\w*|mishap)\b"}
+UNLESS = {"SHARES": r"\b(?:shares?|stakes?|promoters?|equity|holdings?|encumb\w*)\b",
+          "FINANCIAL_AUDITOR": r"\b(?:statutory|joint) auditors?\b",
+          "ACCIDENT": r"\b(?:fire|explosion|blast|leak\w*|accident\w*|fatal\w*|deaths?|died|dead|killed|injur\w*|mishap)\b"}
 # Cues used ONLY when none of the type's keywords is in the text (a newspaper or filing item whose stated type the
 # words do not show). The text then says who or what it really is about; because the keywords are absent these
 # cues can never hide an event the text does report.
@@ -419,14 +439,15 @@ def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = Fals
     return _type_cue(NEGATION_BY_TYPE.get(typ, []), cl)
 
 
-def negation_without_keyword(typ: str, text: str) -> str | None:
+def negation_without_keyword(typ: str, text: str, names=()) -> str | None:
     """For a text in which NONE of `typ`'s keywords was found (a newspaper or filing item whose stated type the
     words do not show): the cue that says the text is not that event, or None.
     Used: the type's own cues (NEGATION_BY_TYPE, NEGATION_IF_NO_KEYWORD) and a general cue whose words name this
     very event ("has not resigned", "no default"). A general cue that names no event ("denies", "baseless") is
     NOT used here: with no keyword there is nothing to tie it to, so the item stays (unverified, SUSPECTED)."""
     for cl in clauses(text or ""):
-        cue = _type_cue(NEGATION_BY_TYPE.get(typ, []), cl) or _type_cue(NEGATION_IF_NO_KEYWORD.get(typ, []), cl)
+        cue = (_type_cue(NEGATION_BY_TYPE.get(typ, []), cl) or _type_cue(NEGATION_IF_NO_KEYWORD.get(typ, []), cl)
+               or subject.not_about(typ, cl, text, names))
         if cue:
             return cue
         for p in NEGATION_GENERAL:
@@ -451,7 +472,7 @@ def classify(text: str, *, headline: bool = False, names=()) -> dict:
             if not kw_spans:
                 continue
             kw = cl[kw_spans[0][0]:kw_spans[0][1]]
-            cue = _negation_in_clause(typ, cl, kw_spans, headline, names)
+            cue = _negation_in_clause(typ, cl, kw_spans, headline, names) or subject.not_about(typ, cl, text, names)
             cur = {"negated": bool(cue), "unverified": unverified_clause and not cue, "keyword": kw, "cue": cue}
             prev = found.get(typ)
             if prev is None or (prev["negated"] and not cue):
@@ -631,7 +652,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         m = {"status": "unresolved", "how": str(fact["unresolved_reason"])}
     else:
         m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
-    found = classify(summary, names=_names_in(m, fact.get("company"))) if summary else {}
+    names = _names_in(m, fact.get("company"))
+    found = classify(summary, names=names) if summary else {}
     if typ not in ADVERSE_EVENT_TYPES:
         adverse = [t for t, f in found.items() if not f["negated"]]
         if not adverse:
@@ -640,7 +662,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     elif typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the summary: '{found[typ]['cue']}'"}]
     elif summary and typ not in found:
-        cue = negation_without_keyword(typ, summary)
+        cue = negation_without_keyword(typ, summary, names)
         if cue:
             return [], [], [{**base, "reason": f"negated in the summary: '{cue}' (the summary does not report "
                                                f"a {LABELS[typ]})"}]
@@ -725,7 +747,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     if typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the filing text: '{found[typ]['cue']}'"}]
     if typ not in found:
-        cue = negation_without_keyword(typ, text)
+        cue = negation_without_keyword(typ, text, names)
         if cue:
             return [], [], [{**base, "reason": f"negated in the filing text: '{cue}' (the text does not report "
                                                f"a {LABELS[typ]})"}]
