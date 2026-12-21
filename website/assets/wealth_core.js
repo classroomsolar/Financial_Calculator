@@ -1245,9 +1245,16 @@
     FIFO_PER_DEMAT: 'Capital gains use FIFO per demat account (CBDT Circular 768, para 5(b)): a sale in one demat always takes that demat\'s oldest shares first; you cannot pick a lot.',
     ESTIMATE_NOT_ADVICE: 'Estimates from your own files and the dated constants (Income-tax Act 2025 s.108, s.111, s.198); not tax advice. Check your broker\'s tax P&L and a CA before acting. The site never places an order.',
     LOSS_ABSORBS_FIRST: 'You still have a booked or carried-forward loss. By law (s.108, s.111) it is used up first by any gain you book now, before the yearly exemption. So no "unused exemption" sale is shown: it would use up the loss, not the exemption.',
+    NEGATIVE_GAIN_READ_AS_LOSS: 'A booked gain in your profile has a minus sign: it is read as a loss of that amount. Check it, and write a loss in stcl or ltcl.',
     REALISED_NOT_ENTERED: 'Your profile has no gains or losses booked this financial year (tax.realised_this_fy), so none are assumed: the savings below are what the sales alone would change.'
   };
   function amt(x) { var n = num(x); return n === null || n < 0 ? 0 : n; }
+  // 09-13: a broker prints a net loss as a negative gain: it is moved to the loss field (and said), never read as 0.
+  function gainPos(p) {
+    var o = { stcg: amt(p && p.stcg), stcl: amt(p && p.stcl), ltcg: amt(p && p.ltcg), ltcl: amt(p && p.ltcl), moved: false };
+    [['stcg', 'stcl'], ['ltcg', 'ltcl']].forEach(function (k) { var n = num(p && p[k[0]]); if (n !== null && n < 0) { o[k[1]] -= n; o.moved = true; } });
+    return o;
+  }
   function fyOf(today) {
     var a = parseDate(today), y0 = a.m >= 4 ? a.y : a.y - 1;
     return { start: fmtDate(y0, 4, 1), end: fmtDate(y0 + 1, 3, 31), label: 'FY ' + y0 + '-' + String(y0 + 1).slice(2) };
@@ -1260,8 +1267,8 @@
     var c = {}, missing = [];
     need.forEach(function (k) { c[k] = num(tcv(tc, k)); if (c[k] === null) missing.push(k); });
     if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
-    var p = position || {}, cf = carried || {}, steps = [];
-    var st = amt(p.stcg), lt = amt(p.ltcg), stcl = amt(p.stcl), ltcl = amt(p.ltcl), cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
+    var p = gainPos(position), cf = carried || {}, steps = [];
+    var st = p.stcg, lt = p.ltcg, stcl = p.stcl, ltcl = p.ltcl, cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
     u = Math.min(stcl, st); st -= u; stcl -= u; steps.push('short-term loss ' + round2(u) + ' against short-term gains (s.108(2)(a))');
     u = Math.min(ltcl, lt); lt -= u; ltcl -= u; steps.push('long-term loss ' + round2(u) + ' against long-term gains (s.108(2)(b))');
     u = Math.min(stcl, lt); lt -= u; stcl -= u; steps.push('rest of the short-term loss ' + round2(u) + ' against long-term gains (s.108(2)(a))');
@@ -1272,7 +1279,7 @@
     }
     var exempt = Math.min(c.ltcg_annual_exemption_inr, lt), taxableLt = lt - exempt;
     steps.push('exemption ' + round2(exempt) + ' on the long-term gains left (s.198(2)(a)); taxable ' + round2(taxableLt));
-    var sp = num(opts.surchargePct), flags = [];
+    var sp = num(opts.surchargePct), flags = p.moved ? ['NEGATIVE_GAIN_READ_AS_LOSS'] : [];
     if (sp === null) { sp = 0; flags.push('SURCHARGE_NOT_SET'); }
     var s = Math.min(Math.max(0, sp) / 100, c.surcharge_cap_on_these_gains), k = (1 + s) * (1 + c.health_education_cess);
     var tax = (st * c.stcg_rate + taxableLt * c.ltcg_rate) * k;
@@ -1343,7 +1350,7 @@
         lines.map(function (l) { return l.quantity + ' of ' + l.buy_date + ' (' + (l.term === 'LONG_TERM' ? 'long-term' : l.term === 'SHORT_TERM' ? 'short-term' : 'term not known') + ')'; }).join('; ') +
         '. One sell of one stock in one demat on one day: one DP charge.' };
   }
-  function addPos(a, b) { var o = {}; ['stcg', 'stcl', 'ltcg', 'ltcl'].forEach(function (k) { o[k] = amt(a && a[k]) + amt(b && b[k]); }); return o; }
+  function addPos(a, b) { var o = {}; a = gainPos(a); b = gainPos(b); ['stcg', 'stcl', 'ltcg', 'ltcl'].forEach(function (k) { o[k] = a[k] + b[k]; }); return o; }
   // Feb-Mar harvest preview. lotsDoc = taxLots(...); opts { realised {stcg, ltcg, stcl, ltcl} | null, carried {stcl, ltcl} | null,
   // surchargePct, includeCosts (default true: NSE delivery charges on stocks, from tc) }.
   function harvestPreview(lotsDoc, tc, today, opts) {

@@ -1641,3 +1641,13 @@ test('09-10: the triage harvest value uses what you really booked; without booke
   const nd = run({ realised: { stcg: 1000 }, carried: null, tc, surchargePct: 0 }, { ...h, buy_date: null });
   assert.equal(nd.harvest_value, null); assert.match(nd.harvest_math, /buy date/);
 });
+test('09-13: a net loss written as a negative booked gain is read as a loss, and said', () => {
+  const tc = rn6Tc(), a = W.gainsSetOff({ stcg: -50000, ltcg: 300000 }, null, tc, { surchargePct: 0 }), b = W.gainsSetOff({ stcl: 50000, ltcg: 300000 }, null, tc, { surchargePct: 0 });
+  assert.equal(a.tax, b.tax); assert.deepEqual(a.carry_forward, b.carry_forward);
+  assert.ok(a.flags.includes('NEGATIVE_GAIN_READ_AS_LOSS')); assert.ok(!b.flags.includes('NEGATIVE_GAIN_READ_AS_LOSS'));
+  assert.equal(W.gainsSetOff({ ltcg: -10, ltcl: 5 }, null, tc, {}).carry_forward.ltcl, 15);
+  const lots = W.taxLots([{ type: 'STOCK', id: 'L', quantity: 100, avg_cost: 500, buy_date: '2026-09-01' }], { L: 400 }, '2027-02-15', tc);
+  const p = o => W.harvestPreview(lots, tc, '2027-02-15', { realised: o, surchargePct: 0, includeCosts: false });
+  assert.deepEqual(p({ stcg: 30000, ltcg: -4000 }).losses, p({ stcg: 30000, ltcl: 4000 }).losses);
+  assert.ok(p({ stcg: 30000, ltcg: -4000 }).notes.some(n => /minus sign/.test(n)));
+});
