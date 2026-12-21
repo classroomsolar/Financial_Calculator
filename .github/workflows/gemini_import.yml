@@ -8,7 +8,8 @@
 # copy check, keeps Gemini red flags SUSPECTED (D96) and publishes to branch news-facts:
 #   until the switch (GR-4)  -> gemini/<date>/ beside the Claude reader's edition (GR-3 compares the two); the
 #                               morning run is NOT dispatched (the Claude reader dispatches it)
-#   after the switch          -> <date>/facts_<date>.json (the edition), then the morning run (trigger reader)
+#   after the switch          -> <date>/facts_<date>.json (the edition), then the morning run (trigger reader) -
+#                               only on an NSE session day from 09:00 to 13:30 IST (G273)
 # Never a PDF or page text: the runner only ever sees facts and own-words summaries.
 name: gemini-import
 run-name: "gemini-import ${{ inputs.date }}"
@@ -55,7 +56,7 @@ jobs:
           git config user.email gemini-import-bot@users.noreply.github.com
           python engine/news/gemini_import.py run --date "$DAY" --manifest-id "$MANIFEST_ID" \
             --out "$RUNNER_TEMP/gemini" --publish --github-output "$GITHUB_OUTPUT"
-      - name: Start the morning run (only after the switch, GR-4)
+      - name: Start the morning run (only after the switch, GR-4; an NSE session morning, G273)
         if: steps.imp.outputs.morning_dispatch == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}

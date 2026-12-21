@@ -50,6 +50,7 @@ REPO = ENGINE.parent
 
 from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
+from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
 from sources import net  # noqa: E402
 
@@ -567,10 +568,31 @@ def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, n
 
 
 # ---------------------------------------------------------------- publish and the morning run
-def morning_dispatch(cfg: dict) -> bool:
-    """True only after the switch (GR-4 sets news_reader.json mode to gemini_script); until then the Claude reader
-    publishes the edition and dispatches the morning run itself (D100)."""
+MORNING_FROM, MORNING_UNTIL = dt.time(9, 0), dt.time(13, 30)      # IST; the script sends its last facts by 13:00
+
+
+def switched(cfg: dict) -> bool:
+    """True after the switch (GR-4 sets news_reader.json mode to gemini_script): the Gemini facts are the edition.
+    Until then the Claude reader publishes it and dispatches the morning run itself (D100)."""
     return cfg.get("mode") == MODE
+
+
+def morning_dispatch(cfg: dict, now: dt.datetime | None = None, date: str | None = None,
+                     holidays: dict | None = None) -> tuple[bool, str]:
+    """-> (start the morning run?, why). G273 / 05-12: only after the switch, only for today's edition, only on an NSE
+    session day and only in the morning - a weekend, holiday or evening import publishes facts and starts nothing
+    (a morning run with trigger reader has no skip check of its own and writes the paper ledger)."""
+    if not switched(cfg):
+        return False, "until the switch (GR-4) the Claude reader dispatches it"
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    if date is not None and date != now.date().isoformat():
+        return False, f"the facts are for {date}, not today ({now:%Y-%m-%d})"
+    hol = holidays if holidays is not None else cal.load_holidays()
+    if not cal.is_session(now.date(), hol):
+        return False, f"{now:%Y-%m-%d} is not an NSE session day"
+    if not MORNING_FROM <= now.time() < MORNING_UNTIL:
+        return False, f"{now:%H:%M} IST is outside {MORNING_FROM:%H:%M}-{MORNING_UNTIL:%H:%M} IST"
+    return True, "session day, morning"
 
 
 def _git(args, cwd, runner=subprocess.run):
@@ -581,7 +603,7 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
             sleep=time.sleep) -> int:
     scfg = cfg["session"]
     branch = scfg.get("publish_branch", "news-facts")
-    prefix = "" if morning_dispatch(cfg) else PRE_SWITCH_DIR + "/"
+    prefix = "" if switched(cfg) else PRE_SWITCH_DIR + "/"
     out = Path(out_dir).resolve()
     rep_f, facts_f = out / f"run_report_{date}.json", out / f"facts_{date}.json"
     if not rep_f.exists():
@@ -683,11 +705,12 @@ def main(argv=None) -> int:
     r.add_argument("--repo", default=str(REPO))
     r.add_argument("--remote", default="origin")
     r.add_argument("--github-output")
+    r.add_argument("--config", default=str(REPO / "engine" / "config" / "news_reader.json"))
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
         print("gemini import: --date must be YYYY-MM-DD")
         return 2
-    cfg = json.loads((REPO / "engine" / "config" / "news_reader.json").read_text(encoding="utf-8"))
+    cfg = output.load_config(Path(a.config))
     out = Path(a.out)
     try:
         man, docs, errors = download_day(a.manifest_id, a.date, out / "in", http=http_get)
@@ -704,9 +727,10 @@ def main(argv=None) -> int:
     rc = 0 if code == 0 else 1
     if a.publish:
         rc = publish(out / "out", a.date, cfg, repo=Path(a.repo), remote=a.remote) or rc
-    send = "yes" if (rc == 0 and code == 0 and morning_dispatch(cfg)) else "no"
-    if not morning_dispatch(cfg):
-        print("gemini import: morning run NOT dispatched - until the switch (GR-4) the Claude reader dispatches it")
+    go, why = morning_dispatch(cfg, date=a.date)
+    send = "yes" if (rc == 0 and code == 0 and go) else "no"
+    if send == "no":
+        print("gemini import: morning run NOT dispatched - " + (why if not go else "the import failed (see above)"))
     if a.github_output:
         with open(a.github_output, "a", encoding="utf-8") as fh:
             fh.write(f"morning_dispatch={send}\nstatus={rep.get('status')}\n")

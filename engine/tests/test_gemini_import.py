@@ -25,7 +25,9 @@ REPO = ENGINE.parent
 DATE = "2026-12-16"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 NOW = dt.datetime(2026, 12, 16, 10, 22, tzinfo=IST)
-CFG = json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8"))
+# the mode is fixed here (05-10): the tests of the state before the switch hold after GR-4 too
+CFG = {**json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8")), "mode": "claude_session"}
+SWITCHED = {**CFG, "mode": "gemini_script"}
 FID = {"BS": "1BSfactsSYNTHETICfileId0001", "ET": "1ETfactsSYNTHETICfileId0002", "FE": "1FEfactsSYNTHETICfileId0003",
        "Mint": "1MintfactsSYNTHETICfileId04", "MAG1": "1MAGfactsSYNTHETICfileId005", "BS2": "1BS2factsSYNTHETICfileId06"}
 MANIFEST_ID = "1DayManifestSYNTHETICfileId7"
@@ -456,21 +458,59 @@ def test_publish_refuses_another_mode(tmp_path, repo):
 
 
 def test_morning_run_only_after_the_switch():
-    assert gi.morning_dispatch(CFG) is False                  # GR-4 not done: the Claude reader dispatches it
-    assert gi.morning_dispatch({**CFG, "mode": "gemini_script"}) is True
+    assert gi.morning_dispatch(CFG, NOW)[0] is False          # GR-4 not done: the Claude reader dispatches it
+    assert gi.morning_dispatch(SWITCHED, NOW)[0] is True
 
 
-def test_run_cli_writes_github_output(tmp_path, repo, monkeypatch):
+@pytest.mark.parametrize("when,why", [
+    ("2026-12-26T10:25:00", "not an NSE session"), ("2026-12-27T10:25:00", "not an NSE session"),   # Saturday, Sunday
+    ("2026-12-25T10:25:00", "not an NSE session"),                                                  # Christmas (NSE)
+    ("2026-12-24T18:05:00", "outside"), ("2026-12-24T08:59:00", "outside"), ("2026-12-24T13:30:00", "outside")])
+def test_g273_no_morning_run_on_a_day_without_a_session_or_after_the_morning(when, why):
+    ok, reason = gi.morning_dispatch(SWITCHED, dt.datetime.fromisoformat(when).replace(tzinfo=IST))
+    assert ok is False and why in reason
+
+
+@pytest.mark.parametrize("when", ["2026-12-24T10:25:00", "2026-12-28T12:35:00"])
+def test_g273_a_session_morning_starts_the_morning_run(when):
+    now = dt.datetime.fromisoformat(when).replace(tzinfo=IST)
+    assert gi.morning_dispatch(SWITCHED, now, date=when[:10])[0] is True
+    assert gi.morning_dispatch(SWITCHED, now, date="2026-12-23")[0] is False       # an older day imported again
+
+
+class FixedClock(dt.datetime):
+    at = NOW
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.at.astimezone(tz)
+
+
+def _cli(tmp_path, repo, monkeypatch, cfg, at):
     remote, clone = repo
     doc = bs_sample()
     http = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
     monkeypatch.setattr(gi, "http_get", http)
+    monkeypatch.setattr(FixedClock, "at", at)
+    monkeypatch.setattr(gi.dt, "datetime", FixedClock)
     gh_out = tmp_path / "gh_output"
+    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
     rc = gi.main(["run", "--date", DATE, "--manifest-id", MANIFEST_ID, "--out", str(tmp_path / "o"), "--publish",
-                  "--repo", str(clone), "--github-output", str(gh_out)])
+                  "--repo", str(clone), "--github-output", str(gh_out), "--config", str(tmp_path / "cfg.json")])
     assert rc == 0
-    assert "morning_dispatch=no" in gh_out.read_text()
-    assert f"gemini/{DATE}/facts_{DATE}.json" in remote_files(remote)
+    return gh_out.read_text(), remote_files(remote)
+
+
+def test_run_cli_writes_github_output(tmp_path, repo, monkeypatch):
+    gh, files = _cli(tmp_path, repo, monkeypatch, CFG, NOW)
+    assert "morning_dispatch=no" in gh and f"gemini/{DATE}/facts_{DATE}.json" in files
+
+
+def test_run_cli_after_the_switch_starts_the_morning_run_only_in_the_morning(tmp_path, repo, monkeypatch):
+    gh, files = _cli(tmp_path, repo, monkeypatch, SWITCHED, NOW)
+    assert "morning_dispatch=yes" in gh and f"{DATE}/facts_{DATE}.json" in files
+    gh, _ = _cli(tmp_path, repo, monkeypatch, SWITCHED, NOW.replace(hour=18))
+    assert "morning_dispatch=no" in gh.splitlines()[-2]
 
 
 # ---------------------------------------------------------------- the workflow (D95)
