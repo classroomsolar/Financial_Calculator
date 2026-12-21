@@ -1,6 +1,6 @@
 """W3.3 benchmarks (Route 1): TRI and price history from niftyindices.com (NSE Indices Ltd), GitHub only.
 
-What it downloads (PROJECT_MASTER W3.3, Sir 9 Dec 2026):
+What it downloads (PROJECT_MASTER W3.3, Jay 9 Dec 2026):
   * NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI   from 01-Dec-2021 to the latest date
   * NIFTY 50 price index (open/high/low/close)                         from 01-Jan-2021 to the latest date
 

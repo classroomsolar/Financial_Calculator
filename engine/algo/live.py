@@ -1,6 +1,6 @@
 """The daily run's latest.json `algo` section (schema 2.1, additive) and open-signal tracking (W5).
 
-What it publishes (no quantity, no personal data - the browser sizes the order from Sir's private profile):
+What it publishes (no quantity, no personal data - the browser sizes the order from Jay's private profile):
   strategies[]   every strategy of engine/config/algo.json with its status (ACTIVE / INFORMATION_ONLY from
                  engine/config/algo_stats.json, design choice 9 Dec 2026), its rules, its backtest stats and its R1
                  evidence numbers (G067: t-stat, deflated Sharpe, placebo percentile, bootstrap range, label - shown,
@@ -420,7 +420,7 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
         side[OPEN_FILE] = {"schema": "algo-open-signals-1.0", "asof": asof, "written_by": mode,
                            "open": still, "closed": closed_u,
                            "note": "Tracked actionable BUY signals of algo strategies marked Passed screen (not proven) (engine/algo/live.py). "
-                                   "Reference entry = the next open after the signal; never Sir's holdings."}
+                                   "Reference entry = the next open after the signal; never Jay's holdings."}
     n_buy = sum(1 for s in sigs if s["side"] == "BUY")
     section = {
         "status": "OK" if stats else "NOT_AVAILABLE",

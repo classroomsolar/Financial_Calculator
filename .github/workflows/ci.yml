@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   changes:
-    # G116 (step 7, Sir's yes 13 Dec 2026): save GitHub Actions minutes. A change that touches ONLY documents no test
+    # G116 (step 7, Jay's yes 13 Dec 2026): save GitHub Actions minutes. A change that touches ONLY documents no test
     # reads (plan/, CLAUDE.md, README.md, requirements/) skips the test, website and live-check jobs; this job still
     # runs the privacy/secret scan on every change, so a docs-only PR keeps one green GitHub check (CLAUDE.md rule 9).
     # PROJECT_MASTER.md and RESEARCH_UPGRADE_SPEC.md are NOT docs-only here: tests read them. Unknown base (manual

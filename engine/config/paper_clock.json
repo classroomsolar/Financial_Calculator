@@ -58,7 +58,7 @@
       "name": "NSE's exact momentum score",
       "rule": "Momentum half scored exactly as the NSE momentum index method (6.10a, D44 family 1 / R3) in place of the model's own-window volatility-adjusted 6M and 12M returns; everything else as the model.",
       "registered_on": "2026-12-16",
-      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "approved": "D82 #7 (Jay, 13 Dec 2026)",
       "status": "REGISTERED",
       "comparator": "model",
       "replay": {
@@ -71,7 +71,7 @@
       "name": "Monthly rebalance with a 15 / 45 buffer",
       "rule": "Rank check once a month (last session); buy into the top 15, sell when the rank is worse than 45 (D44 family 2 / R4), in place of the weekly 20 / 40 check; turnover, STCG / LTCG shown.",
       "registered_on": "2026-12-16",
-      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "approved": "D82 #7 (Jay, 13 Dec 2026)",
       "status": "REGISTERED",
       "comparator": "model",
       "replay": {
@@ -84,7 +84,7 @@
       "name": "No fixed stop-loss",
       "rule": "The model without the D22b 18% / 20% stop-loss; rank exits, red-flag exits and trims unchanged (D44 family 3).",
       "registered_on": "2026-12-16",
-      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "approved": "D82 #7 (Jay, 13 Dec 2026)",
       "status": "REGISTERED",
       "comparator": "model",
       "replay": {
@@ -97,7 +97,7 @@
       "name": "Quality-list gate + continuous score",
       "rule": "Quality-list membership as a gate (member of at least one applicable list), then a continuous score of momentum + low volatility + 52-week-high nearness (D44 family 4).",
       "registered_on": "2026-12-16",
-      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "approved": "D82 #7 (Jay, 13 Dec 2026)",
       "status": "REGISTERED",
       "comparator": "model",
       "replay": {
@@ -110,7 +110,7 @@
       "name": "Alpha + Low-Volatility price-only score",
       "rule": "Price-only score of alpha + low volatility (D44 family 5). The paper-clock mark compares it with the model replay only; the RN-2 backtest report (backtest.py --families) compares it with the model and with the Nifty Alpha Low-Volatility 30 TRI when that TRI file is in the benchmarks manifest (MISSING with the reason only when absent or short; AR-D33).",
       "registered_on": "2026-12-16",
-      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "approved": "D82 #7 (Jay, 13 Dec 2026)",
       "status": "REGISTERED",
       "comparator": "model (paper-clock mark); model and NIFTY ALPHA LOW-VOLATILITY 30 TRI (backtest report, AR-D33)",
       "replay": {

@@ -7,7 +7,7 @@ CI = (WF / "ci.yml").read_text()
 
 
 def test_schedules_in_utc_with_ist_comments():
-    """W2 (Sir, 9 Dec 2026): evening by workflow_run on market-data, morning by the reader's dispatch plus the 10:45 IST
+    """W2 (Jay, 9 Dec 2026): evening by workflow_run on market-data, morning by the reader's dispatch plus the 10:45 IST
     backup cron, Saturday weekly. The old 07:30 morning and 23:30 evening crons are gone."""
     # batch O (D41): GitHub's crons are the fallback ~20 minutes after the outside timer's 10:45 / Saturday 09:05
     assert '- cron: "37 5 * * 1-5"     # 11:07 IST Mon-Fri  -> morning' in DAILY
@@ -36,7 +36,7 @@ def test_no_secrets_and_only_latest_json_and_data_branches_written():
     assert "\npermissions:\n  contents: read\n" in DAILY
     assert "    permissions:\n      contents: read\n      actions: read" in DAILY.split("\n  gate:\n")[1].split("\n  run:\n")[0]
     assert "    permissions:\n      contents: write" in DAILY.split("\n  run:\n")[1]
-    # Sir, 9 Dec 2026: the EVENING run records the paper ledger's buys/sells/trims, the morning run only red-flag
+    # Jay, 9 Dec 2026: the EVENING run records the paper ledger's buys/sells/trims, the morning run only red-flag
     # exits, the weekly job its rank/weekly side files: every mode persists and pushes branch paper-ledger
     # (which orders each mode records is engine/decision/pipeline.py orders_to_record, tested in test_step4a_pipeline)
     assert 'PERSIST: "--persist"' in DAILY and 'PERSIST: ""' not in DAILY and 'PERSIST=""' not in DAILY

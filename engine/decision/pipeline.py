@@ -1,6 +1,6 @@
 """One engine run -> latest.json schema 2.1 (+ ledger events and side files to persist).
 
-Daily timeline (Sir, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt section 3):
+Daily timeline (Jay, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt section 3):
   evening  after the market_data job has stored today's close: ranks, sell rules and buys on that close. It is
            the run that RECORDS the paper ledger's buys, sells and trims (fills of earlier orders too); they
            fill at the next NSE open after recording (D24 T+1 open, S9 never back-dated).
@@ -92,7 +92,7 @@ def _relabel(rows: list[dict], tilts: dict, cfg: dict, regime_state: str) -> Non
 NSE_OPEN = dt.time(9, 15)
 NSE_CLOSE = dt.time(15, 30)
 VALID_REASONS = ("PRE_OPEN", "MARKET_HOURS", "AFTER_CLOSE")
-# Paper-ledger orders each persisted run mode records (Sir, 9 Dec 2026). None = every rule.
+# Paper-ledger orders each persisted run mode records (Jay, 9 Dec 2026). None = every rule.
 LEDGER_ORDER_RULES = {"evening": None, "morning": ("D22c",), "weekly": ()}
 MARKET_HOURS_NOTE = ("Signals use the close of {close}; published {time} while the market is open; prices have "
                      "moved since - check the live price before ordering.")
@@ -113,7 +113,7 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
       PRE_OPEN      finished before 09:15 IST of planned_session (the evening run, a Saturday weekly run):
                     valid from that open.
       MARKET_HOURS  finished 09:15-15:30 IST of planned_session (the NORMAL ~10:30 morning run): valid today at
-                    live prices; the note tells Sir the signals use an earlier close and prices have moved.
+                    live prices; the note tells Jay the signals use an earlier close and prices have moved.
       AFTER_CLOSE   finished after 15:30 IST of planned_session, or on any later day (session or not, e.g. the
                     Saturday after a Friday session): valid from the next NSE open after the run (next_open_after).
     session_date is never a session whose trading day has ended."""
@@ -141,7 +141,7 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
 
 def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
                      catch_up: str | None = None) -> list[dict]:
-    """Paper-ledger ORDER events this run records (Sir, 9 Dec 2026; S9; D24).
+    """Paper-ledger ORDER events this run records (Jay, 9 Dec 2026; S9; D24).
 
     evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
     catch_up (a text saying why; see missed_evening_run) is given: then every order, each marked with it.
@@ -233,7 +233,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
     quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
-    (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
+    (Jay, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
     clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
@@ -666,7 +666,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
-            # CODE-07 catch-up changes S9 in one case; ON by Sir's decision 19 of 10 Dec 2026 (model.json
+            # CODE-07 catch-up changes S9 in one case; ON by Jay's decision 19 of 10 Dec 2026 (model.json
             # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 10.8)
             catch_up = (missed_evening_run(mode, weekly, ledger, asof)
                         if model.get("ledger_catch_up_after_missed_evening") is True else None)
@@ -900,7 +900,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                             "market_open": False if market_note else (True if asof == expected.isoformat() else None),
                             **({"market_closed_reason": market_note} if market_note else {}),
                             "sources": status},
-        "disclaimer": loaders.DISCLAIMER + " Actions are for a MODEL (paper) portfolio, never Sir's holdings.",
+        "disclaimer": loaders.DISCLAIMER + " Actions are for a MODEL (paper) portfolio, never Jay's holdings.",
     }
     # market_outlook is ALWAYS written (audit 9 Dec 2026, WEB-05): null with a reason when no paper gave a market
     # view, so the website can say "not available today" instead of ever showing SAMPLE text for a missing section.

@@ -1,5 +1,5 @@
 # Gemini facts into the engine (plan item GR-2, gap G169; register D95, D96, D100).
-# Started ONLY by the Gemini reader in Sir's own Apps Script (tools/apps_script/gemini_reader.gs) when its timer
+# Started ONLY by the Gemini reader in Jay's own Apps Script (tools/apps_script/gemini_reader.gs) when its timer
 # stops for the day: it shares each facts file and the day manifest view-only by link and sends workflow_dispatch
 # with the manifest's Drive file ID, using the outside-timer token GH_TOKEN (Actions: write, this repo only) kept
 # only in that script's Script Properties - never in this repo or in GitHub Secrets.

@@ -9,7 +9,7 @@ Sources (method references, not numbers for the engine):
                                          and J. Risk 15(2), 2012 (Sharpe ratio efficient frontier)
   * moving-block bootstrap ............ Kunsch, Annals of Statistics 17(3), 1989; circular (wrap-around) blocks:
                                          Politis & Romano, 1992 (G254, MB-1b)
-Thresholds in DEFAULT_BAR are the research proposal (decision R1, Sir's choice, OFF until he says yes).
+Thresholds in DEFAULT_BAR are the research proposal (decision R1, Jay's choice, OFF until he says yes).
 Batch 6A.6 (review C1 #7, D38): no publication-decay multiplier is applied or printed any more; the realistic range
 of the edge is the 90% moving-block bootstrap range of the yearly excess (evaluate()["bootstrap_range_yearly_excess"]).
 """
@@ -23,7 +23,7 @@ from statistics import NormalDist
 _N = NormalDist()
 EULER_GAMMA = 0.5772156649015329
 
-# Decision R1 (pending Sir): research proposal of 10 Dec 2026. Judgment-call items are marked.
+# Decision R1 (pending Jay): research proposal of 10 Dec 2026. Judgment-call items are marked.
 DEFAULT_BAR = {
     "t_min": 3.0,                    # Harvey-Liu-Zhu
     "t_min_published_rule": 2.0,     # owner decision: exact copy of a published NSE rule

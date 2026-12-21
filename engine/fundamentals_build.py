@@ -214,7 +214,7 @@ def coverage(universe: list[dict], eligible: set[str] | None, rows: dict, config
         "eligible_non_financial": len(by_kind["non_financial"]),
         "eligible_financial": len(by_kind["financial"]),
         "eligible_financial_by_type": dict(sorted(ftypes.items())),
-        "quality_model_note": "Since 8 Dec 2026 (Sir) the model's quality half comes from the NSE Indices quality "
+        "quality_model_note": "Since 8 Dec 2026 (Jay) the model's quality half comes from the NSE Indices quality "
                               "lists (engine/quality_lists.py, model.json quality_source=nse_quality_lists). These "
                               "fundamentals files serve only the legacy mode (quality_source=fundamentals), kept "
                               "for a future free source.",

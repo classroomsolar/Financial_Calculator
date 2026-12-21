@@ -1,4 +1,4 @@
-"""Expert and theme analysis of the newspaper facts (W6, Sir's decision 9 Dec 2026). Pure functions, stdlib.
+"""Expert and theme analysis of the newspaper facts (W6, Jay's decision 9 Dec 2026). Pure functions, stdlib.
 
 What it does, for the facts files it is given (the caller passes the last sessions it wants):
   (a) experts: every stock call (stock_calls[]) the papers and extra sources printed, with its source

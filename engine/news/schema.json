@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "engine/news/schema.json",
  "title": "Newspaper facts (Step 2B reader)",
- "description": "Three shapes. ai_chunk: what the reading session (the Claude scheduled task, mode claude_session) extracts for one paper, all its files and pages, with paper page numbers. session_input: the file the session writes (one ai_chunk per paper or extra source read; paper codes FE, ET, Mint, BS - contract C1 - and extra-source codes MAG1..MAG9 for magazines and other files Sir adds to the folder). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the session's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift. Version 1.1 (W6, 9 Dec 2026): extra sources (MAG1..MAG9) - item source.paper may be an extra code, facts_file has extra_sources[] (optional, so 1.0 files stay valid).",
+ "description": "Three shapes. ai_chunk: what the reading session (the Claude scheduled task, mode claude_session) extracts for one paper, all its files and pages, with paper page numbers. session_input: the file the session writes (one ai_chunk per paper or extra source read; paper codes FE, ET, Mint, BS - contract C1 - and extra-source codes MAG1..MAG9 for magazines and other files Jay adds to the folder). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the session's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift. Version 1.1 (W6, 9 Dec 2026): extra sources (MAG1..MAG9) - item source.paper may be an extra code, facts_file has extra_sources[] (optional, so 1.0 files stay valid).",
  "x-version": "news-facts-1.1",
  "x-roots": [
   "#/$defs/ai_chunk",
@@ -796,7 +796,7 @@
      "enum": [
       "gemini"
      ],
-     "description": "Optional (GR-2, D96). Present only on items read by the Gemini reader in Sir's Apps Script: such items are not grounded in stored page text, so a red flag from them stays SUSPECTED until an NSE filing confirms it. Absent = the Claude reader."
+     "description": "Optional (GR-2, D96). Present only on items read by the Gemini reader in Jay's Apps Script: such items are not grounded in stored page text, so a red flag from them stays SUSPECTED until an NSE filing confirms it. Absent = the Claude reader."
     }
    }
   },

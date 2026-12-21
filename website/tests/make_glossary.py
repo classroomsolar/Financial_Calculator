@@ -199,7 +199,7 @@ t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn
   "Prevents look-ahead bias and matches what you can really do.")
 t("actions_valid_from", "When these actions are valid", "today", "learn-today",
   "Which market session the actions are for, and whether prices have already moved since the signal close.",
-  "latest.json actions_valid_from (engine/decision/pipeline.py). Signals use the close of signal_close (data_asof); the planned session is the next NSE session after it (D24). Daily timing (Sir, 9 Dec 2026): the evening run works on today's close; the morning run (~10:30-10:40 IST) adds the newspapers and red flags during market hours. reason PRE_OPEN: the run finished before the planned 9:15 IST open; nothing special is shown. MARKET_HOURS: it finished between 9:15 and 15:30 IST of that session; this is the NORMAL morning mode, not a late run: valid today at live prices, and the page shows the note 'Signals use the close of <date>; published <time> while the market is open; prices have moved since - check the live price before ordering.' AFTER_CLOSE: it finished after the 15:30 close (or on a later day, e.g. a weekend or an NSE holiday from engine/config/nse_holidays.json), so the actions are valid from the next open; the page shows an amber banner. The paper ledger (model portfolio) records buys, sells and trims in the evening run and only red-flag exits in the morning run; each paper order fills at the next open after it was recorded, never earlier (S9); paper_orders_session names that open.",
+  "latest.json actions_valid_from (engine/decision/pipeline.py). Signals use the close of signal_close (data_asof); the planned session is the next NSE session after it (D24). Daily timing (Jay, 9 Dec 2026): the evening run works on today's close; the morning run (~10:30-10:40 IST) adds the newspapers and red flags during market hours. reason PRE_OPEN: the run finished before the planned 9:15 IST open; nothing special is shown. MARKET_HOURS: it finished between 9:15 and 15:30 IST of that session; this is the NORMAL morning mode, not a late run: valid today at live prices, and the page shows the note 'Signals use the close of <date>; published <time> while the market is open; prices have moved since - check the live price before ordering.' AFTER_CLOSE: it finished after the 15:30 close (or on a later day, e.g. a weekend or an NSE holiday from engine/config/nse_holidays.json), so the actions are valid from the next open; the page shows an amber banner. The paper ledger (model portfolio) records buys, sells and trims in the evening run and only red-flag exits in the morning run; each paper order fills at the next open after it was recorded, never earlier (S9); paper_orders_session names that open.",
   "Illustration: Friday's close is the signal; the Monday morning run publishes at 10:36 IST -> 'Signals use the close of Friday; published 10:36 IST while the market is open; prices have moved since - check the live price before ordering.'",
   "A list computed on yesterday's close is still useful today, but the price you will pay is today's live price, not the close it was worked out on.")
 t("evidence", "Evidence", "today", "learn-today",
@@ -220,7 +220,7 @@ t("nothing_to_do", "Nothing to do today", "today", "learn-today",
 t("kill_switch", "Kill switch (paused)", "today", "learn-today",
   "A manual stop: hold everything, buy nothing new.",
   "When config sets paused: true, latest.json carries it and the site shows 'paused: hold, no new buys' (D26). Sell rules are still shown.",
-  "Illustration: Sir pauses the model during a data problem.",
+  "Illustration: Jay pauses the model during a data problem.",
   "A safe brake if anything looks wrong.")
 t("no_new_buys", "No new buys", "today", "learn-today",
   "Today the model buys nothing new; existing holdings are only checked against sell rules.",
@@ -258,22 +258,22 @@ t("paper_status", "Paper status", "today", "learn-experts",
   "Illustration: Mint PARTIAL 18/20 - two scanned pages could not be read.",
   "A missing paper is a status, never a silent gap.")
 t("paper_fe", "FE - Financial Express", "today", "learn-experts",
-  "One of the four papers Sir uploads each morning.",
+  "One of the four papers Jay uploads each morning.",
   "Financial Express e-paper PDF, read in full by the automatic reader; facts only are kept.",
   "Illustration: FE p.7 reports a company event.",
   "One of four independent sources for views and red flags.")
 t("paper_et", "ET - Economic Times", "today", "learn-experts",
-  "One of the four papers Sir uploads each morning.",
+  "One of the four papers Jay uploads each morning.",
   "Economic Times e-paper PDF, read in full; facts only are kept.",
   "Illustration: ET p.14 carries a broker's stock call.",
   "One of four independent sources.")
 t("paper_mint", "Mint", "today", "learn-experts",
-  "One of the four papers Sir uploads each morning.",
+  "One of the four papers Jay uploads each morning.",
   "Mint e-paper PDF, read in full; facts only are kept.",
   "Illustration: Mint p.9 has an analyst's buy call.",
   "One of four independent sources.")
 t("paper_bs", "BS - Business Standard", "today", "learn-experts",
-  "One of the four papers Sir uploads each morning.",
+  "One of the four papers Jay uploads each morning.",
   "Business Standard e-paper PDF, read in full; facts only are kept.",
   "Illustration: BS p.11 reports a pledge change.",
   "One of four independent sources.")
@@ -286,7 +286,7 @@ t("pages_read", "Pages read", "today", "learn-experts",
 # ---------------- Rankings / model ----------------
 t("rankings_page", "Rankings", "rankings", "learn-ranks",
   "Every stock in the universe, sorted by the model's rank.",
-  "One list for the whole universe: 50% quality + 50% volatility-adjusted momentum. Quality is membership of NSE Indices' quality lists (Sir, 8 Dec 2026), scored the same way for every sector; both halves become percentile ranks before they are added (model.rank_method).",
+  "One list for the whole universe: 50% quality + 50% volatility-adjusted momentum. Quality is membership of NSE Indices' quality lists (Jay, 8 Dec 2026), scored the same way for every sector; both halves become percentile ranks before they are added (model.rank_method).",
   "Illustration: rank 1 is the best combined score today.",
   "Shows where any stock stands and why.")
 t("rank", "Rank", "rankings", "learn-ranks",
@@ -672,7 +672,7 @@ t("triage", "Underwater triage (D14)", "portfolio", "learn-triage",
   "Stops hoping on losers that the model would never buy today.")
 t("triage_trigger", "Triage trigger", "portfolio", "learn-triage",
   "When a holding is checked: more than 15% below cost OR a loss above Rs 3 lakh.",
-  "Both thresholds are Sir's (D14).",
+  "Both thresholds are Jay's (D14).",
   "Illustration: 8% down but Rs 3,20,000 lost -> triggered.",
   "Big rupee losses matter even when the percentage is small.")
 t("exit_harvest", "EXIT_HARVEST", "portfolio", "learn-triage",
@@ -722,8 +722,8 @@ t("wash_sale", "Rebuying after a loss sale", "portfolio", "learn-tax",
   "Illustration: sell a losing stock, put the money in the Nifty 50 index fund.",
   "Keeps the harvest defensible.")
 t("goal_0033", "0.033% per day goal", "portfolio", "learn-goal",
-  "Sir's target pace: about 1% a month, measured after costs and tax. A monitor, never a promise.",
-  "0.033% per calendar day (requirement, PROJECT_MASTER section 11). Shown both simple and compound because Sir did not settle which.",
+  "Jay's target pace: about 1% a month, measured after costs and tax. A monitor, never a promise.",
+  "0.033% per calendar day (requirement, PROJECT_MASTER section 11). Shown both simple and compound because Jay did not settle which.",
   "Illustration: over 30 days, simple 0.99% and compound 0.99475%.",
   "Tells you whether a holding is keeping pace after all costs.")
 t("goal_simple", "Goal - simple", "portfolio", "learn-goal",
@@ -1109,7 +1109,7 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run (~10:30 IST) records only red-flag exits; the Saturday job records none (Sir, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Sir's money.",
+  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run (~10:30 IST) records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
   "Illustration: Friday's evening run records BUY SMPL_GAMMA; the line for Monday records the fill at Monday's open, 5% weight, costs included.",
   "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
@@ -1300,7 +1300,7 @@ code("code_stale_data_no_new_buys", "STALE_DATA_NO_NEW_BUYS",
 code("code_paused_no_new_buys", "PAUSED_NO_NEW_BUYS",
      "The kill switch is on, so the engine turned this BUY into HOLD.",
      "model.json paused = true (D26): no new buys; sells and trims are shown as WATCH blocked by PAUSED.",
-     "Illustration: Sir pauses the model during a review -> every BUY shows this reason.",
+     "Illustration: Jay pauses the model during a review -> every BUY shows this reason.",
      "One switch stops the model safely.", learn="learn-today", cat="today")
 code("code_red_flag_check_incomplete", "RED_FLAG_CHECK_INCOMPLETE",
      "The red-flag check could not run today, so no new buys.",
@@ -1390,7 +1390,7 @@ t("rule_data", "DATA (rule)", "today", "learn-sells",
   "A missing price must never look like 'all fine'.")
 t("quality_score", "Quality score (NSE quality lists)", "rankings", "learn-ranks",
   "How many of NSE Indices' quality indices the stock belongs to, out of those it could belong to.",
-  "Membership of NSE Indices' quality indices, built by NSE from ROE, debt-equity and earnings stability (for example Nifty 500 Quality 50). Score = lists it is in / lists its size band allows, 0 to 1. Shown as 'x of y lists'. Free and official (niftyindices.com), so no paid data (Sir, 8 Dec 2026).",
+  "Membership of NSE Indices' quality indices, built by NSE from ROE, debt-equity and earnings stability (for example Nifty 500 Quality 50). Score = lists it is in / lists its size band allows, 0 to 1. Shown as 'x of y lists'. Free and official (niftyindices.com), so no paid data (Jay, 8 Dec 2026).",
   "Illustration: in 1 of 2 lists it could be in -> quality score 0.5.",
   "Half of the rank. NSE's own quality screen keeps weak businesses out even when prices rise.",
   formula="quality_score = members / applicable lists")
@@ -1568,7 +1568,7 @@ t("algo_vs_benchmark", "vs benchmark (NIFTY 50 TRI)", "algo", "learn-algo",
   "A strategy should beat simply holding an index fund.")
 t("algo_fill_vwap", "Next-open vs VWAP fill", "algo", "learn-algo",
   "Two ways the backtest buys and sells: at the next day's open, or at the next day's average traded price.",
-  "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Sir, 9 Dec 2026), modelling orders placed during the day from the ~10:40 list. The screen uses the next-open variant.",
+  "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Jay, 9 Dec 2026), modelling orders placed during the day from the ~10:40 list. The screen uses the next-open variant.",
   "Illustration: profit factor 1.33 at the open, 1.38 at VWAP.",
   "Shows how sensitive the edge is to when in the day you buy.",
   formula="VWAP = traded value / traded volume")
@@ -1687,7 +1687,7 @@ t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-se
   "Today's rank is worse than the hold rank, but the rank exit is decided only at the weekly check.",
   "D22a is a weekly rule: rank worse than {rule:hold_rank} on the Saturday list (the week's last close) -> sell at Monday's open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
   "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on the Saturday list for Monday's open.",
-  "A rank can dip for a day; the rule Sir decided acts only on the weekly list.")
+  "A rank can dip for a day; the rule Jay decided acts only on the weekly list.")
 t("company_news", "Company news", "experts", "learn-experts",
   "News items about one company from today's papers, in the reader's own words.",
   "newspaper_views rows of kind COMPANY_NEWS. Each shows the paper and page, the NSE symbol when the reader could match the company (a link to its Stock detail), otherwise the company name as printed, and a summary of 40 words or fewer. Items matched to an NSE symbol are listed first. News never creates a buy by itself.",
@@ -2044,7 +2044,7 @@ t("check_nse_filings", "Check: NSE filings", "today", TL,
   "A red-flag check that did not run must not look clear.")
 code("code_next_weekly_check", "NEXT_WEEKLY_CHECK",
      "A Monday candidate: the rank model would buy it, but this list is not a weekly check.",
-     "D40 (Sir's decision 10 Dec 2026): rank-model BUY rows appear only on the lists of a weekly check - the lists whose signal close is the week's last session (the Friday evening list, the Saturday list and the Monday morning list for the Monday open). On any other day the candidate is WATCH with this code. If it still passes every rule at the next weekly check, it is listed as a BUY candidate then. The model's paper ledger buys only at the weekly check too (S5).",
+     "D40 (Jay's decision 10 Dec 2026): rank-model BUY rows appear only on the lists of a weekly check - the lists whose signal close is the week's last session (the Friday evening list, the Saturday list and the Monday morning list for the Monday open). On any other day the candidate is WATCH with this code. If it still passes every rule at the next weekly check, it is listed as a BUY candidate then. The model's paper ledger buys only at the weekly check too (S5).",
      "Illustration: Wednesday's list, rank 5, every other check passed -> WATCH, NEXT_WEEKLY_CHECK.",
      "The list follows the same weekly rule the model was tested on.", learn=TL, cat="today")
 code("code_surveillance_series", "SURVEILLANCE_SERIES",
@@ -2080,7 +2080,7 @@ t("algo_excess_post_tax", "Excess return after tax", "algo", "learn-algo",
   "What you would have kept, compared with simply holding the index.")
 t("algo_evidence", "Evidence bar (R1) of a strategy", "algo", "learn-algo",
   "How sure we can be that a strategy's result was skill and not luck - the same tests as the model's evidence, one row per strategy.",
-  "Register R1 (Sir, 10 Dec 2026), computed by the weekly algo-stats job (G067): on the monthly excess return of the strategy after costs and tax over the NIFTY 50 TRI (an EXIT strategy: how much worse the stock did than the universe in the 20 sessions after the signal) - the t-statistic (needs 3.0), the deflated Sharpe ratio with every trial counted (needs 0.95), the placebo percentile against random-entry copies of the strategy with its own stop, target and exit rules (needs 95), the 90% block-bootstrap range of the yearly excess (its low end must be above 0), at least 10 years of data, and the per-year test. The label is Actionable (passed evidence bar), Insufficient history (under 10 years - every strategy today) or Information only. It is information only: it never changes the strategy's status.",
+  "Register R1 (Jay, 10 Dec 2026), computed by the weekly algo-stats job (G067): on the monthly excess return of the strategy after costs and tax over the NIFTY 50 TRI (an EXIT strategy: how much worse the stock did than the universe in the 20 sessions after the signal) - the t-statistic (needs 3.0), the deflated Sharpe ratio with every trial counted (needs 0.95), the placebo percentile against random-entry copies of the strategy with its own stop, target and exit rules (needs 95), the 90% block-bootstrap range of the yearly excess (its low end must be above 0), at least 10 years of data, and the per-year test. The label is Actionable (passed evidence bar), Insufficient history (under 10 years - every strategy today) or Information only. It is information only: it never changes the strategy's status.",
   "Illustration: 47 months, t 0.8 (needs 3.0), deflated Sharpe 0.12, placebo 61st percentile -> Insufficient history.",
   "A good backtest can be luck; these numbers show how strong each strategy's edge really is before you lean on its signals.",
   formula="t = mean / (sd / sqrt(months)); label = Actionable only when every test passes; under 10 years = Insufficient history")   # OH-5 (G067), ported from the hand edit of #185
@@ -2095,7 +2095,7 @@ t("bootstrap_range", "Realistic range (bootstrap)", "performance", P,
   formula="range = 5th to 95th percentile of the re-drawn yearly excess")
 t("switch_on_rule", "Switch-on rule", "performance", P,
   "The three tests the stock model must pass before the planner suggests any real money for it.",
-  "D39 (Sir's decision, 10 Dec 2026). All three must hold: (1) the repaired backtest beats the NIFTY 50 TRI and the 50/50 Momentum 30 + Quality 30 blend after costs and tax, with a drawdown no worse than the blend's plus 5 points, and passes the PROVISIONAL < 10Y tier; (2) at least 24 months of untouched forward paper tracking (the paper clock) beats the index-fund tax shadow by 1.5% a year after simulated tax and is ahead in at least 5 of 8 quarters; (3) no critical bug open or fixed in the last 90 days. Until then the planner shows 0% for DIY stock picks. Sir still decides his own amounts (D13).",
+  "D39 (Jay's decision, 10 Dec 2026). All three must hold: (1) the repaired backtest beats the NIFTY 50 TRI and the 50/50 Momentum 30 + Quality 30 blend after costs and tax, with a drawdown no worse than the blend's plus 5 points, and passes the PROVISIONAL < 10Y tier; (2) at least 24 months of untouched forward paper tracking (the paper clock) beats the index-fund tax shadow by 1.5% a year after simulated tax and is ahead in at least 5 of 8 quarters; (3) no critical bug open or fixed in the last 90 days. Until then the planner shows 0% for DIY stock picks. Jay still decides his own amounts (D13).",
   "Illustration: test 1 NOT MET (the backtest trails the index), so the page says NOT MET whatever tests 2 and 3 show.",
   "Real money only follows evidence, not hope.")
 t("blend_50_50_tri", "50/50 Momentum 30 + Quality 30 TRI blend", "performance", P,
@@ -2135,7 +2135,7 @@ t("provisional_tier", "PROVISIONAL < 10Y tier", "performance", P,
   "Short history can mislead; the tier says how much weight it can carry.")
 t("step5_audit", "Independent backtest audit", "performance", P,
   "A second check of the backtest by a separate reviewer, who recomputes the numbers from the raw report.",
-  "Decision 28 / the india-backtest-auditor: an independent agent recomputes yearly growth, drawdown, Sharpe, costs and financial-year tax from the report, looks for look-ahead, survivorship and cherry-picking, and returns AUDIT_CONFIRMED, AUDIT_NOT_CONFIRMED or AUDIT_BLOCKED. PENDING means it has not been done for this report yet. It is a quality score Sir reads, not a lock on his decisions.",
+  "Decision 28 / the india-backtest-auditor: an independent agent recomputes yearly growth, drawdown, Sharpe, costs and financial-year tax from the report, looks for look-ahead, survivorship and cherry-picking, and returns AUDIT_CONFIRMED, AUDIT_NOT_CONFIRMED or AUDIT_BLOCKED. PENDING means it has not been done for this report yet. It is a quality score Jay reads, not a lock on his decisions.",
   "Illustration: AUDIT_CONFIRMED - the reviewer got the same numbers from the raw report.",
   "A result checked by someone else is worth more than one checked by its author.")
 t("stats_stale", "STATS_STALE", "algo", "learn-algo",

@@ -77,7 +77,7 @@ def test_nse_holiday(tmp_path):
 
 
 def test_duplicate_day_appends_nothing_the_second_time(tmp_path):
-    """The evening run records the paper orders (Sir, 9 Dec 2026); a second run on the same close appends nothing,
+    """The evening run records the paper orders (Jay, 9 Dec 2026); a second run on the same close appends nothing,
     and the morning run on that close adds only red-flag exits the ledger does not have yet."""
     ledger = tmp_path / "ledger"
     out = tmp_path / "latest.json"
@@ -121,9 +121,9 @@ def test_stale_store_means_no_new_buys(tmp_path):
 
 def test_kill_switch_paused(tmp_path):
     e = env(tmp_path)
-    res = run(e, model={"paused": True, "paused_reason": "Sir paused the model (test)"}, persist=True)
+    res = run(e, model={"paused": True, "paused_reason": "Jay paused the model (test)"}, persist=True)
     doc = valid(res)
-    assert doc["paused"] is True and doc["paused_reason"] == "Sir paused the model (test)"
+    assert doc["paused"] is True and doc["paused_reason"] == "Jay paused the model (test)"
     assert no_buys(doc) and not any(a["action"] in ("SELL", "TRIM") for a in doc["actions"])
     crash = by_symbol(doc["actions"])["SYNCRASH"]
     assert (crash["action"], crash["blocked_by"]) == ("WATCH", ["PAUSED"])
@@ -151,7 +151,7 @@ def test_morning_run_in_market_hours_never_back_dates_a_paper_trade(tmp_path):
 
 
 def test_market_hours_morning_run_reads_news_and_red_flags(tmp_path):
-    """The normal morning run lands during market hours (~10:30 IST, Sir 9 Dec 2026; GitHub crons can also be hours
+    """The normal morning run lands during market hours (~10:30 IST, Jay 9 Dec 2026; GitHub crons can also be hours
     late). It must read today's news-facts and the official red flags and publish the same research as a pre-open
     run; only the validity wording and the paper ledger differ (red-flag exits fill at the next open)."""
     e = env(tmp_path)
@@ -177,7 +177,7 @@ def test_market_hours_morning_run_reads_news_and_red_flags(tmp_path):
 
 
 def test_evening_records_orders_weekly_never(tmp_path):
-    """Sir, 9 Dec 2026: the evening run records the paper ledger's buys/sells/trims; the weekly job records none
+    """Jay, 9 Dec 2026: the evening run records the paper ledger's buys/sells/trims; the weekly job records none
     (it keeps its rank snapshot and weekly summary side files)."""
     e = env(tmp_path)
     eve = run(e, mode="evening", persist=True)

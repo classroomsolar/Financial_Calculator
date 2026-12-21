@@ -1,7 +1,7 @@
 """Append-only paper ledger of the MODEL portfolio (AD17: borrowed from ai-hedge-fund; D20-D24).
 
-It records what the model would have done, never what Sir owns. It lives on the data branch
-`paper-ledger` (file ledger.jsonl) and is public research. Who writes it (Sir, 9 Dec 2026): the EVENING run
+It records what the model would have done, never what Jay owns. It lives on the data branch
+`paper-ledger` (file ledger.jsonl) and is public research. Who writes it (Jay, 9 Dec 2026): the EVENING run
 (after the market_data job, on that day's close) records buys, sells and trims; the MORNING run (~10:30 IST,
 market hours) records only red-flag exits (D22c); both may record fills of earlier orders; the weekly job records
 nothing here. Every order fills at the next NSE open after it was recorded (pipeline.orders_to_record): never at

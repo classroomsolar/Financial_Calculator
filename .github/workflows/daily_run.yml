@@ -2,15 +2,15 @@
 # -> engine/run_daily.py (decision engine, latest.json schema 2.1) -> validator --require 2.1
 # -> commit ONLY website/data/latest.json (+ its price_history.json, SW-2) to main (Vercel deploys it).
 #
-# Triggers (timeline decided by Sir, 9 Dec 2026; W2 reliable scheduling; GitHub cron is UTC, IST = UTC + 05:30):
+# Triggers (timeline decided by Jay, 9 Dec 2026; W2 reliable scheduling; GitHub cron is UTC, IST = UTC + 05:30):
 #   workflow_run       evening: every COMPLETED market-data run, used only when it succeeded on main (job `if:`).
 #                      Ranks, algo and sell rules on today's close; records the paper ledger's buys, sells and trims
 #                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
 #                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
 #   workflow_dispatch  inputs mode, trigger (manual | reader | timer | retry) and attempt (1 | 2):
-#                      * trigger manual (default; Sir) or reader (the 09:30 IST newspaper reader's mode=morning after
+#                      * trigger manual (default; Jay) or reader (the 09:30 IST newspaper reader's mode=morning after
 #                        publishing its facts, D36; a reader prompt that sends only mode counts as manual): never skips.
-#                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Sir's Google account,
+#                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Jay's Google account,
 #                        script .github/scripts/outside_timer.gs) - 10:45 IST Mon-Fri mode morning, 09:05 IST Saturday mode
 #                        weekly; gated exactly like the GitHub cron of the same slot.
 #                      * trigger retry: the automatic retry of a failed morning run (job on-failure below; O.2), gated
@@ -37,7 +37,7 @@
 # A skip check that cannot read its evidence runs anyway (fail open): a second run is harmless (the paper ledger
 # de-duplicates order ids and fills: test_step4a_pipeline re-run test), a missed run is not.
 # Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
-# No secrets: no paid API, no AI key, no service account (Sir, 8 Dec 2026). Data branches are read with
+# No secrets: no paid API, no AI key, no service account (Jay, 8 Dec 2026). Data branches are read with
 # the workflow's own token; only paper-ledger, news-feeds, redflag-archive and daily-log are written (plus
 # latest.json on main).
 # Daily headline feeds (9 Dec 2026): morning and evening runs fetch engine/config/news_feeds.json into
@@ -69,7 +69,7 @@ on:
         options: [morning, evening, weekly]
         default: evening
       trigger:
-        description: "manual (Sir; never skips) | reader (09:30 reader; never skips) | timer (outside timer; gated) | retry (automatic retry; gated)"
+        description: "manual (Jay; never skips) | reader (09:30 reader; never skips) | timer (outside timer; gated) | retry (automatic retry; gated)"
         required: false
         type: choice
         options: [manual, reader, timer, retry]
@@ -327,7 +327,7 @@ jobs:
         run: |
           if [ "$MODE" = morning ]; then REFRESH="--refresh-if-older-hours 30 --names engine/config/universe/nifty500.csv"; else REFRESH=""; fi
           python engine/universe/symbol_master.py install --from .data/market-data $REFRESH 2>&1 | tee symbol_master.txt
-      # Daily headline feeds (Sir, 9 Dec 2026; engine/config/news_feeds.json, proven by probe run 48233071849):
+      # Daily headline feeds (Jay, 9 Dec 2026; engine/config/news_feeds.json, proven by probe run 48233071849):
       # ET, Mint, CNBC-TV18, BusinessLine, FT direct. BS, FE and Moneycontrol: none (direct RSS 403 / stale; the Google
       # News route was dropped 19 Dec 2026, G255 (a), D144 - its robots.txt disallows /rss/search).
       # Headlines + links only, never article text. A failed fetch never fails the run (continue-on-error): the
@@ -370,7 +370,7 @@ jobs:
         id: commit
         run: |
           if [ "$PUBLISH_LATEST" = false ]; then
-            # AUD-A-03: an evening run started in market hours (Sir's manual dispatch) never replaces the list the
+            # AUD-A-03: an evening run started in market hours (Jay's manual dispatch) never replaces the list the
             # website shows during the session (the morning list); its ledger and run log are kept
             echo "::notice::latest.json kept: evening run started in NSE market hours (AUD-A-03)"; exit 0
           fi

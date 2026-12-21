@@ -286,7 +286,7 @@ def test_TVSMOTOR_override_drops_the_preference_share_factor(tmp_path, monkeypat
     ca = e["corporate_actions"]
     assert ca["status"] == "ok" and store.adj_path(tmp_path, "TVSMOTOR").exists()
     assert ca["overrides"][0]["status"] == "APPLIED" and ca["applied"] == []
-    assert ca["split_bonus_events"] == []                            # Sir's cost basis is not divided by 5
+    assert ca["split_bonus_events"] == []                            # Jay's cost basis is not divided by 5
     assert ca["nse_split_bonus_events"][0]["adjustmentFactor"] == 0.2    # NSE's own record is kept beside it
     assert ca["other_events"][0]["override"].startswith("NOT_AN_EQUITY_ADJUSTMENT")
     adj = store.read_bars(store.adj_path(tmp_path, "TVSMOTOR"))

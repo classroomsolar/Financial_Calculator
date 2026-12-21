@@ -632,6 +632,6 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
                 "lines": {k: {"label": v.get("label"), "manifest_index_name": v.get("manifest_index_name"),
                               "source": level_notes.get(k)} for k, v in lines.items()},
                 "sessions": sessions, "marks": marks, "after_tax_last_session": at_value(last["date"]),
-                "note": "MODEL paper ledger only (never Sir's holdings). Recomputed from the ledger and the "
+                "note": "MODEL paper ledger only (never Jay's holdings). Recomputed from the ledger and the "
                         "committed TRI files at every persisted run; the start is never moved."}
     return {"side": side, "public": public}

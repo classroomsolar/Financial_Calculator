@@ -92,7 +92,7 @@ NIFTYINDICES_HOST = "https://www.niftyindices.com/"
 
 
 def vwap_of(bar: dict) -> float | None:
-    """Session VWAP of one RAW bar = traded_value / volume (Sir, 9 Dec 2026). None when either is missing or 0."""
+    """Session VWAP of one RAW bar = traded_value / volume (Jay, 9 Dec 2026). None when either is missing or 0."""
     tv, vol = bar.get("traded_value"), bar.get("volume")
     try:
         tv, vol = float(tv), float(vol)
@@ -478,7 +478,7 @@ QUALITY_SCORE_MODES = ("share", "any", "count")
 def pit_quality_scores(symbols, sets: dict, available: set, mode: str = "share") -> dict[str, float | None]:
     """quality_lists.score() rule on given list sets; a quality list not yet launched is not applicable.
     sets: {key: set} for the 4 quality lists and 3 parents. No applicable list -> None (INSUFFICIENT_DATA).
-    mode (G036, comparison for Sir's #3 / D82 #3; the live rule stays "share" until RN-1 adopts another):
+    mode (G036, comparison for Jay's #3 / D82 #3; the live rule stays "share" until RN-1 adopts another):
       share - (a) member lists / applicable lists, 0..1 (live today: 1 of 3 overlapping lists = 0.333)
       any   - (b) 1.0 when the stock is in ANY applicable quality list, else 0.0
       count - (c) the number of quality lists the stock is in (0..4)"""
@@ -534,7 +534,7 @@ def load_benchmarks(folder: Path | None) -> dict:
     """engine/config/benchmarks/manifest.json:
       {"files": [{"file": "x.csv", "index": "NIFTY 50", "kind": "TRI"|"PRICE", "sha256": "...",
                   "attested_source_url": "https://www.niftyindices.com/reports/historical-data",
-                  "reviewed_by": "Sir", "downloaded_on": "YYYY-MM-DD"}, ...]}
+                  "reviewed_by": "Jay", "downloaded_on": "YYYY-MM-DD"}, ...]}
     Several files per index (one per date range) are merged; overlapping dates must agree within 0.01%.
     -> {"TRI": {index: {"points": {date: level}, "files": [...]}}, "PRICE": {...}, "problems": [...]}"""
     out = {"TRI": {}, "PRICE": {}, "problems": [], "manifest_sha256": None, "folder": str(folder) if folder else None}
@@ -884,7 +884,7 @@ def fill_price(data: Data, s: str, day: str, execution: str = "next_open") -> tu
     """(adjusted price, raw price) an order signalled at the previous close fills at on `day`, or None (not
     tradable that session: no EQ bar, or no open / no VWAP).
       next_open (default, D24): the session's open.
-      t1_vwap (W4, Sir 9 Dec 2026 - he places orders during market hours from the ~10:40 list): the session VWAP
+      t1_vwap (W4, Jay 9 Dec 2026 - he places orders during market hours from the ~10:40 list): the session VWAP
         = traded_value / volume of the RAW bar; adjusted VWAP = raw VWAP x the bar's adj_factor, so it is on the
         same scale as the adjusted open and closes used for stops and marks."""
     bar = data.adj_by_date[s].get(day)
@@ -2352,7 +2352,7 @@ QUALITY_MODE_RUNS = (("pit_share_a", "pit", "(a) share of applicable lists (live
 
 
 def quality_modes_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> dict:
-    """G036 (MB-2): the quality-score comparison for Sir's #3 (D82 #3) on the verdict configuration - (a) / (b) / (c),
+    """G036 (MB-2): the quality-score comparison for Jay's #3 (D82 #3) on the verdict configuration - (a) / (b) / (c),
     same window, costs, PIT lists, weekly check, regime. Every run is a trial in the deflated Sharpe (its monthly
     returns are kept). Research only: the verdict basis stays (a). A no-harm check for RN-1, decided on method first,
     never on the best CAGR (Step 12): post-tax CAGR, drawdown, Sharpe, turnover, costs, tax, top-20 overlap with (a)
@@ -3016,8 +3016,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     execution_variants = {
         "basis": "next_open",
         "note": "B8: the verdict basis fills at the T+1 open (D24). t1_vwap fills the same orders at the T+1 session "
-                "VWAP = traded_value / volume of the raw bar (x adj_factor on the adjusted scale), modelling Sir "
-                "ordering during market hours from the ~10:40 list (Sir, 9 Dec 2026). Same costs, tax, stops "
+                "VWAP = traded_value / volume of the raw bar (x adj_factor on the adjusted scale), modelling Jay "
+                "ordering during market hours from the ~10:40 list (Jay, 9 Dec 2026). Same costs, tax, stops "
                 "(checked on closes) and sell rules. A buy whose fill session has no bar or no VWAP is cancelled.",
         "t1_vwap": {"variants": vwap_variants, "verdict_information_only": vwap_ver,
                     "tax_shortfalls": {v: x["tax_shortfalls"] for v, x in vwap_variants.items() if x["tax_shortfalls"]}},

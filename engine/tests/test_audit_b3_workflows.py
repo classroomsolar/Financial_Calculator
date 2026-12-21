@@ -329,7 +329,7 @@ def test_pypdf_is_pinned_to_one_version_everywhere():
 
 
 def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
-    """G116 (step 7, Sir's yes 13 Dec 2026): documents-only changes skip test / website / live-check to save Actions
+    """G116 (step 7, Jay's yes 13 Dec 2026): documents-only changes skip test / website / live-check to save Actions
     minutes, but job `changes` still runs the secret scan (one green check per PR); docs tests read stay 'code'."""
     ch = job(CI, "changes")
     assert "python3 engine/ops/secret_scan.py" in ch and "code: ${{ steps.final.outputs.code }}" in ch

@@ -1,4 +1,4 @@
-"""Per-strategy paper sub-ledgers (RN-3: G068 PLAN-5 / O035, G153 Sir S10, G164 / G165 research settings).
+"""Per-strategy paper sub-ledgers (RN-3: G068 PLAN-5 / O035, G153 Jay S10, G164 / G165 research settings).
 
 Plain words: every BUY strategy of engine/config/algo.json (every status, the research settings included) gets its
 own paper account on a Rs 10 lakh notional (model.json paper_ledger.start_value_inr, as the backtest). The EVENING
@@ -21,7 +21,7 @@ closed trades) and an append-only event list hash-chained exactly like the model
 {seq, prev, event, ..., sha = sha256(prev + canonical body)}). A broken chain marks that book BROKEN: shown, never
 advanced again until repaired (fail closed). A re-run on a close already processed changes nothing (idempotent).
 
-Streak alarm (G153, Sir S10): the current losing streak (closed paper trades with net <= 0 after costs, newest
+Streak alarm (G153, Jay S10): the current losing streak (closed paper trades with net <= 0 after costs, newest
 first) against the backtest's losing-streak figures of the same strategy (algo_stats.json next_open.losing_streak):
 above p95 -> AMBER, above the maximum and the p95 -> RED (G274). A watch note only: it never changes a strategy's status (Jay decides).
 

@@ -1,7 +1,7 @@
 """Audit B (AUD-B-01, AUD-B-02): a FROZEN copy of the hand-kept config files, for tests.
 
 Why: tests that pinned the LIVE config's current entries (the PPF rate ends 2026-12-31, "no 2027 holiday list",
-the benchmark files end 2026-12-08 ...) turned CI red the day Sir added a routine new dated entry (runbook 5.2 C),
+the benchmark files end 2026-12-08 ...) turned CI red the day Jay added a routine new dated entry (runbook 5.2 C),
 and a red CI says "do not merge" - so a constant could never be renewed. Now:
   * tests of BEHAVIOUR (expiry, notes, blocking) read this frozen copy - the files exactly as on main 298ca24
     (11 Dec 2026), never edited: engine/tests/fixtures/frozen_config_2026-12-11/;

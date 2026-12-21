@@ -121,7 +121,7 @@ def test_two_triggers_for_one_weekly_slot_do_the_work_once():
     runs = [run(1, "weekly", utc(sat, 9, 6))]
     cron = g.daily_gate("schedule", g.CRON_WEEKLY, "", 2, runs, "", T(sat, 9, 28))
     assert cron["mode"] == "weekly" and cron["run"] is False and cron["reason"].startswith("SKIP")
-    # last Saturday's weekly run does not count; a failed one does not count; Sir's manual weekly always runs
+    # last Saturday's weekly run does not count; a failed one does not count; Jay's manual weekly always runs
     assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 2, [run(1, "weekly", utc("2026-12-05", 9, 6))], "",
                         T(sat, 9, 28))["run"] is True
     assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 2, [run(1, "weekly", utc(sat, 9, 6), conclusion="failure")],
@@ -403,7 +403,7 @@ def test_health_check_inputs_trigger_and_slot():
 
 
 def test_r1_read_only_probes_in_the_same_script():
-    """Lead's addition (batch R.1 / plan C2): two read-only probes Sir runs once by hand. The six feed URLs are exactly
+    """Lead's addition (batch R.1 / plan C2): two read-only probes Jay runs once by hand. The six feed URLs are exactly
     the config's; no ASM/GSM URL is invented (the repo names none); the probes never call GitHub or read the token."""
     import json as _json
     js = apps_script()

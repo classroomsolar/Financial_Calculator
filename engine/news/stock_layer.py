@@ -1,4 +1,4 @@
-"""Per-stock news layer (W6, Sir's decision 9 Dec 2026). Pure, deterministic, stdlib only.
+"""Per-stock news layer (W6, Jay's decision 9 Dec 2026). Pure, deterministic, stdlib only.
 
 For every NSE symbol named in the newspaper facts of the last N sessions (default 5; branch news-facts,
 papers FE/ET/Mint/BS and extra sources MAG1..MAG9) and in the NSE filing facts (branch filings-facts):
@@ -29,7 +29,7 @@ SENTIMENTS = ("POSITIVE", "NEGATIVE", "NEUTRAL")
 # article says about the company; code only maps the two tags. Every category keeps the reader's sentiment,
 # except: a MANAGEMENT_CHANGE or an OTHER item is never POSITIVE by itself (a change of people or an
 # unclassified item is context, so POSITIVE -> NEUTRAL); a NEGATIVE tag is always kept (a negative item must
-# stay visible to Sir). Red flags are not company news: they go through D20.
+# stay visible to Jay). Red flags are not company news: they go through D20.
 POLARITY: dict = {}
 for _c in CATEGORIES:
     for _s in SENTIMENTS:

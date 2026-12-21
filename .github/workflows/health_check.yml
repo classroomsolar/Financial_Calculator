@@ -7,7 +7,7 @@
 # news-facts and filings-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
 # website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem exists, so GitHub e-mails
-# Sir. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
+# Jay. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
 # engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
 # OH-2 (G085, G008, G089): the outside timer (.github/scripts/outside_timer.gs) starts it with inputs trigger=timer and
@@ -112,7 +112,7 @@ jobs:
           { echo "### health check (exit $rc, record pushed: $pushed)"; echo '```'; cat /tmp/h/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ "$pushed" = yes ] || echo "::warning::health record not pushed to daily-log after 5 tries"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-      - name: Red when an OPERATIONAL problem exists (GitHub then e-mails Sir)
+      - name: Red when an OPERATIONAL problem exists (GitHub then e-mails Jay)
         run: |
           if [ "${{ steps.report.outputs.rc }}" != 0 ]; then
             grep -E "^  OPERATIONAL|^HEALTH" /tmp/h/report.txt | sed 's/^/::error::/' || true

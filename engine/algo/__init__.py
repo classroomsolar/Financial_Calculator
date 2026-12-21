@@ -7,5 +7,5 @@ signals.py     one day's signals (shared by the backtest and the daily run)
 algo_backtest.py  per-strategy backtest -> engine/config/algo_stats.json
 live.py        the evening/morning run's latest.json `algo` section and open-signal tracking
 subledger.py   per-strategy paper sub-ledgers (RN-3: G068, G153 streak alarm), evening run only
-No order is ever sent: every signal is an order ticket Sir places himself (AD8).
+No order is ever sent: every signal is an order ticket Jay places himself (AD8).
 """

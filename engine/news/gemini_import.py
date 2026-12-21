@@ -1,6 +1,6 @@
 """GR-2 (plan item 4, gap G169; register D95, D96, D100): the Gemini reader's facts files -> branch news-facts.
 
-The Gemini reader (tools/apps_script/gemini_reader.gs, Sir's own Apps Script) writes one `<file>.gemini.json` per
+The Gemini reader (tools/apps_script/gemini_reader.gs, Jay's own Apps Script) writes one `<file>.gemini.json` per
 newspaper PDF and, when its timer stops, a day manifest `gemini_day_<date>.json`. It shares those files VIEW-ONLY
 by link and dispatches the `gemini-import` workflow with the manifest's file ID. This module, run by that
 workflow on the GitHub runner:
@@ -14,7 +14,7 @@ workflow on the GitHub runner:
             symbols (aliases.csv + the symbol master; unknown stays UNRESOLVED), printed numbers parsed, every
             item labelled source.reader = "gemini" (D96). Pages that were not read (unread blocks, a file that
             did not download, a TOO_BIG file) are listed as not read - nothing is guessed.
-  copy check  page text never reaches the runner (the PDFs stay in Sir's Drive), so the 12-word run check
+  copy check  page text never reaches the runner (the PDFs stay in Jay's Drive), so the 12-word run check
             against the paper cannot be done here. What can be done is done (D100): a QUOTED run of more than
             12 words is taken as copied paper text and the summary is removed (a short field is cut to 12
             words); a summary is at most 40 words. The status is NO_PAPER_TEXT, which never counts as grounded:

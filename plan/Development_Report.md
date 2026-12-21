@@ -1,6 +1,6 @@
 # MarketMind - Development Report (everything built so far)
 
-Workflow step 3 of Sir's 14-step workflow (12 Dec 2026). Written 12 Dec 2026 (IST) on `main` `e612b62`.
+Workflow step 3 of Jay's 14-step workflow (12 Dec 2026). Written 12 Dec 2026 (IST) on `main` `e612b62`.
 All times are IST. This file describes what EXISTS and what HAPPENED. It does not list decisions
 (that is `plan/Decision_Register.md`, step 4), does not judge open audit issues (`plan/Audit_report.md`,
 step 5) and does not list gaps or fixes (step 6 and `plan/Development_SoFar.md`, step 8).
@@ -31,12 +31,12 @@ red flags - 3C website, workflows, operations, privacy, documentation - 4 live o
 
 ## 1. The project in one page
 
-**What it is.** A private, India-only (NSE only) decision-support system for Sir. Every weekday at
+**What it is.** A private, India-only (NSE only) decision-support system for Jay. Every weekday at
 about 10:40 IST it should publish ONE "Today's list" on his private website (Vercel, SSO): NSE stocks to
 consider buying, holdings to sell or trim, and why. It merges a quant rank model (50% NSE Indices
 quality-list membership + 50% volatility-adjusted momentum), an algo strategy engine and a news engine
 (FE, ET, Mint, BS newspapers read by a Claude scheduled task at 09:30 IST, plus SEBI/RBI/IBBI red flags
-and NSE filings). Sir places every order himself; the tool never trades. It also covers idle cash, FD,
+and NSE filings). Jay places every order himself; the tool never trades. It also covers idle cash, FD,
 PPF, NPS and mutual funds. The core runs on free GitHub Actions + Vercel; the Claude plan ends 6 Jan
 2027, after which everything must run at Rs 0/month.
 
@@ -45,14 +45,14 @@ requests in six days (65 merged, 2 closed unmerged), plus direct pushes for the 
 the Step 4 backtest. Work went: data layer and universe (7 Dec) -> quality lists, rank model, decision
 engine, latest.json 2.1, website v4 (8 Dec) -> backtest, algo engine, news engine, red flags, Today's
 list, first live runs, the first full audit (91 findings) and its fix batches 1-5 (9 Dec) -> review fixes
-6A, operations batch O, Sir's decisions D36-D45, plan v2 (10 Dec) -> data repairs, the same backtest
+6A, operations batch O, Jay's decisions D36-D45, plan v2 (10 Dec) -> data repairs, the same backtest
 re-run with honest statistics, live-readiness, hand-over pack, Audits A and B and their fixes (11 Dec)
--> on 12 Dec a read-only audit of about 355 items, then Sir's 14-step workflow (steps 1-2 done). Detail:
+-> on 12 Dec a read-only audit of about 355 items, then Jay's 14-step workflow (steps 1-2 done). Detail:
 section 2.
 
 **What exists today (main `e612b62`).** 340 tracked files; 2160 tests; 14 GitHub workflows; 15
 branches (`main` + 14 data/log branches); 6 Claude skills; 1 Claude scheduled task for this engine (the
-09:30 reader; Sir's own account-level "Morning brief" and "Evening check-in" are not engine tasks, 3B.11).
+09:30 reader; Jay's own account-level "Morning brief" and "Evening check-in" are not engine tasks, 3B.11).
 
 | Part | State today (detail in section 3) |
 |---|---|
@@ -71,7 +71,7 @@ branches (`main` + 14 data/log branches); 6 Claude skills; 1 Claude scheduled ta
 | Outside timer (Apps Script), health check, failed-run banner | PARTIAL / not yet proven on weekdays |
 | Full automatic weekday chain (market-data -> evening -> reader -> morning) | not yet achieved on any weekday (0 of 3) |
 
-**Money facts that frame the work.** The backtest did not beat the free NSE factor indices, so Sir's
+**Money facts that frame the work.** The backtest did not beat the free NSE factor indices, so Jay's
 real-money core is a Momentum 30 + Quality 30 index-fund pair (D39) and the stock model stays on paper
 (PM 1, 10.9, 10.19).
 
@@ -139,9 +139,9 @@ copy on disk (`/home/claude/p_sources/HANDOVER_2026-12-12.md`); it is cited belo
 | 7 Dec | Clean root commit, scoring and cost/tax code, source probes, Phase 1 data layer, first real daily run (schema 2.0), decisions D2-D30, Step 2 builds opened | #2, #3, #4 | commits `d8476fa`..`0acacf8`; PR #2-#8 |
 | 8 Dec | Step 2 merged (data, reader, website, red flags), Step 3 decision engine and quality lists, first schema-2.1 file on `main` | #5-#14 | PR #5-#14 |
 | 9 Dec | Step 4 backtest merged, new 09:30/10:40 timeline, W0-W6 workstreams, first reader-dispatched run, legacy clean-up, one doc set, 9 Dec audit (91 findings), audit batches 1-4 | #15-#34 | PR #15-#34; PM 7.1 |
-| 10 Dec | Audit batch 5 (Today's list), research round 4, Sir's answers, renames, plan v2 (D36-D45), batch 6A, batch R.3 probe, batch O | #35-#45 | PR #35-#45; PM 10.8, 10.9 |
+| 10 Dec | Audit batch 5 (Today's list), research round 4, Jay's answers, renames, plan v2 (D36-D45), batch 6A, batch R.3 probe, batch O | #35-#45 | PR #35-#45; PM 10.8, 10.9 |
 | 11 Dec | Hotfix, plan v3 (D46), data repairs, live readiness, backtest re-runs, Audit A fixes, hand-over pack, final re-run 10.97%/yr, audit CONFIRMED, M2/M3, history rewrite | #46-#60 | PR #46-#60; Spec 16 |
-| 12 Dec | Claude-free and TRI switches, R.1 result, Audit B fixes F1-F3, Sir's 14-step workflow Step 1 (CLAUDE.md) and Step 2 (Claude-side clean-up) | #61-#67 | PR #61-#67; CLAUDE.md |
+| 12 Dec | Claude-free and TRI switches, R.1 result, Audit B fixes F1-F3, Jay's 14-step workflow Step 1 (CLAUDE.md) and Step 2 (Claude-side clean-up) | #61-#67 | PR #61-#67; CLAUDE.md |
 | 13-19 Dec | The workflow steps, the plan items and Checks 1-3 - not retold here; recorded item by item | up to #212 | section 3A (from 3A.16), 3B (from 3B.13), 3C.11; register up to D145 |
 | 20 Dec | Batch H - the Check 3 fixes (G271, G272, G274-G283, G261-G264, G267, G153 closed; G086 built, proof Sat 26 Dec); D140 DONE | #213-#226 + records PR | 3A.43; register D146 |
 
@@ -167,11 +167,11 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
    modules, 64 passing tests, a 153 KB single-file website, 145 requirements, private owner files.
    Findings F1-F18; F1 (critical) = PAN, mobile number, client code and real holdings stored in Git.
    Proposed one architecture (AD1-AD9), 6 build phases with audit gates A1-A9, 22 deliverables and
-   decisions D1-D14 for Sir. (Review doc, "State as reviewed", "Key findings")
-2. **Privacy purge.** At Sir's request all personal data and all Google AI Studio / Gemini material
+   decisions D1-D14 for Jay. (Review doc, "State as reviewed", "Key findings")
+2. **Privacy purge.** At Jay's request all personal data and all Google AI Studio / Gemini material
    were removed and the repo history was reset to one clean commit; 5 AI Studio requirements were
    withdrawn, leaving 140. (Review doc, "Update, 6 Dec 2026"; PM 1 "Privacy"; PM 14)
-3. **Research round 1 completed and accepted** (Spec header, "Research rounds"). Sir's original brief
+3. **Research round 1 completed and accepted** (Spec header, "Research rounds"). Jay's original brief
    (four questions: free data sources, factor evidence, a 3-5 year backtest, FY 2026-27 tax) is
    Spec 0.
 4. Also on this day: NSE MCP connected, Vercel connected to Git, old deployments with personal data
@@ -195,7 +195,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
 5. 07:39-07:47 - one-off GitHub probes of public sources: NSE archives and Business Standard
    blocked from GitHub; the NSE official MCP endpoint works, so it becomes the primary price source
    (commits `2be1369`, `bdb8aa9`, `b2397eb`, `73718a8`; Spec 2.0).
-6. 07:58 - newspaper routine = Sir uploads e-paper PDFs (commit `e039175`).
+6. 07:58 - newspaper routine = Jay uploads e-paper PDFs (commit `e039175`).
 7. 08:10 - workflow to capture real NSE MCP / AMFI / MFapi answers as test fixtures (commit `72354f0`).
 
 **Phase 1 data layer (direct commits, then a PR that was closed).**
@@ -228,7 +228,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     upload", GitHub record) and deleted the same morning at 09:26 IST (old commit `899585c`, GitHub
     record). PM 13 dates the upload "7 Dec"; GitHub's record says 8 Dec. (PM 12 rule 4; PM 13 risk
     row; GitHub commits `b4eec20`, `899585c`)
-13. **Evening: Sir set out the full vision** (PM 14 "7 Dec 2026 (evening)").
+13. **Evening: Jay set out the full vision** (PM 14 "7 Dec 2026 (evening)").
 14. **PR #4** - merged **13:26** - branch `docs/plan-7dec` - main `9e37c6c`.
     - Built: docs only. Both master documents rewritten to the 7 Dec plan: Steps 1-7 replace
       Phases 0-6; decisions D2-D30 recorded; research rounds 2 (can the newspaper reading run
@@ -257,7 +257,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
 2. 09:26 - service-account key file deleted from `main` (old commit `899585c`; see 7 Dec step 12a).
 3. 10:06-10:14 - review fixes on all four Step 2 branches after Claude Code's review (commits
    `5658a0d`, `9be3acf`, `12c9c60`, `341a99d`, `4ce8e4b`, `30ff089`, `12fdca8`, `93f1d8b`).
-4. **Sir's decisions of 8 Dec:** no paid API or paid data; Screener dropped; the reader is a
+4. **Jay's decisions of 8 Dec:** no paid API or paid data; Screener dropped; the reader is a
    permanent Claude scheduled task; Drive read under his own login; small official actions are
    SUSPECTED; Vercel Root Directory = `website`; triage EXIT only on a CONFIRMED red flag. (PM 14)
 5. **PR #6** - merged **10:19** - branch `step2a-data` - no separate merge commit: its commits sit
@@ -287,15 +287,15 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     - Verified: 207 passed; dry run PASS; browser check "RESULT PASS | 32 page views"; CI run
       47781711743 green. (PR #8)
 9. **PR #9** - merged **10:20** - branch `docs-amend-step2` - main `06a088c` (GitHub record `d3be1f6`).
-    - Built: docs only - D20, AD13-AD15, D17, D30, D3, section 3.1 amended to Sir's 8 Dec decisions;
+    - Built: docs only - D20, AD13-AD15, D17, D30, D3, section 3.1 amended to Jay's 8 Dec decisions;
       niftyindices added to the allowed sources in CLAUDE.md.
     - Files: 3 docs, +200/-86. Verified: 185 passed; dry run PASS. (PR #9)
-    - Step 2 recorded as done: "PRs #5-#8 merged 8 Dec 2026 with Sir's yes". (PM 14.3)
+    - Step 2 recorded as done: "PRs #5-#8 merged 8 Dec 2026 with Jay's yes". (PM 14.3)
 
 **Late morning: Step 3 (decision engine).**
 
 10. 10:29-10:59 - Step 3A on branch `step3a-fundamentals`: a probe from GitHub of free official
-    fundamentals sources (4 runs) found none reachable; Sir decided quality = NSE Indices quality
+    fundamentals sources (4 runs) found none reachable; Jay decided quality = NSE Indices quality
     lists; 23 unresolved lender types filled from RBI lists. (PM 14.3; commits `c8c52a2`..`72d4268`)
 11. 10:42-11:16 - Step 3B on branch `step3b-decision-engine`, six stages: universe from the store,
     newspaper facts + red flags into the run, rules D20-D24 with kill switch, paper ledger, expert
@@ -351,11 +351,11 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
    "became schema 2.1" now. Git shows schema 2.1 on `main` since 8 Dec 11:34 (commit `b896c9d`,
    run 47998882691), and a first real schema-2.0 run on 7 Dec 08:19 (commit `3b79c8a`). The 9 Dec
    run is the first one started by the reader with fresh data.
-4. 08:14 - **Step 4 backtest merged without a PR** ("Sir approved 9 Dec 2026") - main `562cba0`
+4. 08:14 - **Step 4 backtest merged without a PR** ("Jay approved 9 Dec 2026") - main `562cba0`
    (docs: `6b46663`). Fresh copy 695 passed, 1 skipped; first report FAIL only because benchmarks
    were missing (`backtest-log` 69ccd3f). (PM 14, 14.3, 14.2 "Backtest status")
-5. **Sir's decisions of 9 Dec:** final vision with the algo trading engine (manual execution); new
-   daily timeline - reader 09:30, list about 10:40 IST; D13 reworded (Sir decides his own real-money
+5. **Jay's decisions of 9 Dec:** final vision with the algo trading engine (manual execution); new
+   daily timeline - reader 09:30, list about 10:40 IST; D13 reworded (Jay decides his own real-money
    amounts); merge on green checks, then report; no Firecrawl. Plan rewritten as workstreams
    W0-W14. (PM 14; PM 7)
 6. 09:01 - scheduled daily run 48221583774 (label "evening") committed latest.json (commit `038bcce`).
@@ -430,7 +430,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     - Files: 25 files, +1,331/-41. Verified: not recorded in the PR body (the body still describes
       the earlier probe-only version). Test count after it: not confirmed.
 23. 11:21 - morning run 48239026397 committed latest.json (commit `f5588fa`).
-24. ~11:20 - Sir stopped W7 (Today's list) on branch `w7-todays-list`. (PM 14.1)
+24. ~11:20 - Jay stopped W7 (Today's list) on branch `w7-todays-list`. (PM 14.1)
 
 **Midday: handover, clean-up, one documentation set.**
 
@@ -448,7 +448,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     1.25 MB); the retired 10:30 digest task gone. PM 14.5 says "all 28 merged or superseded branches";
     the event feed shows 11 (it does not reach further back), so the full count is not confirmed.
 28. **PR #29** - merged **12:36** - branch `docs-status-9dec` - main `5901305` (docs: `a1bb2fd`).
-    - Built: docs only - clean-up done, Sir's remaining items. Verified: body cites 946 passed. (PR #29)
+    - Built: docs only - clean-up done, Jay's remaining items. Verified: body cites 946 passed. (PR #29)
 29. **PR #30** - merged **13:05** - branch `docs-one-set` - main `c515184` (GitHub record `ef689de`).
     - Built: Phase 0 of the "audit and build" pass - one documentation set, no duplicates
       (status only in PM 1, decisions only in PM 10, superseded wording to PM 14.2); CLAUDE.md
@@ -457,7 +457,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
 
 **Afternoon: the 9 Dec audit.**
 
-30. Sir started the "audit and build" pass: Phase 0 docs (PR #30), Phase 1 audit, Phase 2 research,
+30. Jay started the "audit and build" pass: Phase 0 docs (PR #30), Phase 1 audit, Phase 2 research,
     Phase 3 report and plan, Phase 4 build in batches. (PM 14.1)
 31. Five independent read-only audits of `main` at `a1bb2fd` (code, backtest/algo, data, news and
     operations, website): **91 findings - 4 critical, 19 high, 45 medium, 23 low**. Worst: a wrong
@@ -466,7 +466,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     re-run, no look-ahead with 774,970 future bars scrambled), FAIL on C1-C3 stands. (Audit doc
     "Bottom line"; PM 7.1)
 32. **PR #31** - merged **18:53** - branch `docs-audit-plan` - main `00cf003` (GitHub record `e3859c0`).
-    - Built: docs only - audit findings, 9 build batches, 28 decisions for Sir (PM 7.1).
+    - Built: docs only - audit findings, 9 build batches, 28 decisions for Jay (PM 7.1).
     - Files: 1 doc, +106/-8. Verified: not recorded in the body (docs only).
 
 **Evening: audit batches 1-3.**
@@ -517,21 +517,21 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
 5. 04:27 - evening run by hand (run 48425451790) committed latest.json with the first Today's list
    (22 BUY, PROVISIONAL) (commit `17b98c0`; daily-log `2026-12-10_48425451790`).
 
-**Early morning: research round 4 and Sir's answers.**
+**Early morning: research round 4 and Jay's answers.**
 
 6. **Research round 4** (evidence review for batches 6-9): the model trails free NSE factor indices
    (NIFTY200 Momentum 30 TRI 12.57% over the W4 window); 4 years cannot prove skill; NSE's momentum
-   rule re-read (no skipped month; buffer 15 in / 45 out). Work done through Sir's own computer
+   rule re-read (no skipped month; buffer 15 in / 45 out). Work done through Jay's own computer
    (repo ZIP, PR from his signed-in Chrome). (Spec 13; PM 14.10)
 7. **PR #37** - merged **07:10** - branch `research-round4` - main `c387008` (docs: `ba4cd83`).
     - Built: `engine/research/` (evidence statistics, NSE momentum score) + tests; spec section 13;
       batches 6-9 step plan; decisions R1-R12.
     - Files: 6 files, +922/-8. Verified: 1663 passed, 1 skipped; dry run PASS. (PR #37)
-8. 07:20 - read-only Step 0: no open PRs, CI green on `main`. 07:38 / 07:46 - **Sir answered all
+8. 07:20 - read-only Step 0: no open PRs, CI green on `main`. 07:38 / 07:46 - **Jay answered all
    decisions 1-28 and R1-R12** (for example ledger catch-up ON, outside timer yes, splitter yes, the
    offline shell dropped). (PM 14.11, 10.8)
 9. **PR #38** - merged **08:05** - branch `step0-decisions-2026-12-10` - main `f480b91` (GitHub record `47cd08c`).
-    - Built: Sir's answers recorded (PM 10.8); decision 19 (ledger catch-up) switched ON.
+    - Built: Jay's answers recorded (PM 10.8); decision 19 (ledger catch-up) switched ON.
     - Files: 4 files, +71/-16. Verified: fresh clone (outside /tmp) 1663 passed, 1 skipped; dry run PASS. (PR #38)
 10. **PR #39** - merged **08:56** - branch `b6-data-repairs` - main `e2204ab` (GitHub record `6408b71`).
     - Built (step 6.1): 30 renamed symbols (for example MCDOWELL-N -> UNITDSPR) get their history
@@ -549,12 +549,12 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
 13. **PR #40** - merged **11:23** - branch `b6-stitch-fix` - main `2e5598e` (docs: `b0dc7e6`).
     - Built: a symbol with a pending rename stitch is no longer counted as "complete".
     - Files: 3 files, +29/-2. Verified: fresh clone 1675 passed, 1 skipped; dry run PASS; green checks. (PR #40; PM 14.13)
-14. **Sir's evening-of-10-Dec decisions arrived before this PR** - from his external review: D36
+14. **Jay's evening-of-10-Dec decisions arrived before this PR** - from his external review: D36
     (Claude stays primary until the paid plan ends on 6 Jan 2027), D37 (Rs 0/month after 6 Jan),
     D38 (8 review fixes), D39 (0% DIY real money until a switch-on rule is met), D40 (midweek rank
     rows are WATCH), D41 (Google Apps Script timer), D42-D45 (Rs 0 check, scope cuts, 5 research
-    families, PROVISIONAL < 10Y tier). (PM 10.9) D43 also cut the paper splitter that Sir had
-    approved that morning (decision 8) inside a bundle, without its own question; Sir reversed this
+    families, PROVISIONAL < 10Y tier). (PM 10.9) D43 also cut the paper splitter that Jay had
+    approved that morning (decision 8) inside a bundle, without its own question; Jay reversed this
     cut on 12 Dec. (PM 10.8 item 8, 10.9 D43; Handover A2, B) Note: PM 10.9 calls these "10 Dec 2026 evening",
     but PR #41, which records them, merged at 11:33 IST - so they were given by late morning IST.
 15. **PR #41** - merged **11:33** - branch `step0-v2` - main `72e5603` (GitHub record `227c433`).
@@ -562,7 +562,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
       when every feed fails; rename stitch refused on a jump above 10%; D36-D45 recorded; PM 7.2
       replaced by plan v2 (batches 6A, O, 6C, 6D, R, 6E, L, Z).
     - Files: 8 files, +422/-86. Verified: not recorded in the PR body.
-16. ~11:50 - Sir said yes to a new reader cloud environment "MarketMind reader (NSE)" that can reach
+16. ~11:50 - Jay said yes to a new reader cloud environment "MarketMind reader (NSE)" that can reach
     NSE's feed host (both feeds HTTP 200 in a test). (PM 14.13)
 17. 11:53 - another late market-data cron and evening run (runs 48486966428, 48486999838); no new
     latest.json commit followed.
@@ -570,7 +570,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     - Built: `engine/news/filings_fetch.py` fetches the six NSE filings RSS feeds (URLs read from
       NSE's own page) for the reader task only.
     - Files: 4 files, +281/-3. Verified: not recorded in the PR body.
-19. 12:13 - Sir switched the reader task to the new environment and pasted the new step 7. (PM 14.13)
+19. 12:13 - Jay switched the reader task to the new environment and pasted the new step 7. (PM 14.13)
 20. **PR #43** - merged **12:54** - branch `b6a-review-fixes` - main `833599e` (docs: `2d049aa`).
     - Built (batch 6A): STT out of the capital-gains basis (still a cash cost); rank BUY rows only
       on weekly-check lists, else WATCH `NEXT_WEEKLY_CHECK`; algo BUY layer out of Today's list,
@@ -705,7 +705,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
       missing current-year list is a note. No 2027 dates added (NSE has not published them).
     - Files: 6 files, +216/-15. Verified: tests `test_m2_holiday_expiry.py`; count not recorded. (PR #60)
 26. **PR #59** - merged **23:56** - branch `m3-unused-files` - main `f58fb35`.
-    - Built (M3 clean-up, Sir's yes): repo-wide scan; only one unused fixture
+    - Built (M3 clean-up, Jay's yes): repo-wide scan; only one unused fixture
       (`mfapi_search.json`) removed. Files: 2 files. Verified: not recorded. (PR #59; PM 14.18)
 
 ### 12 Dec 2026 (Saturday)
@@ -720,7 +720,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     - Built (M2 B4-9): `benchmarks-weekly` workflow (Saturday 11:13 IST) refreshes the TRI files on
       `main` with an append-only guard.
     - Files: 6 files, +754/-4. Verified: 29 tests in `test_m2_benchmarks_weekly.py`; total not recorded. (PR #62)
-3. 00:23 - Sir ran the R.1 Apps Script probe: the NSE Announcements feed timed out after about
+3. 00:23 - Jay ran the R.1 Apps Script probe: the NSE Announcements feed timed out after about
    6 minutes -> the Apps Script route is not feasible on this evidence. (Spec 14.1)
 4. 00:28-00:30 - ten branch deletions in the GitHub event feed: `audit-a-evening-guard`,
    `audit-a-fixes-data`, `b2-final-rerun`, `b2-rerun-stats`, `b3-live-readiness`, `b4-handover`,
@@ -729,7 +729,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
    came about 12 hours before Step 1 below (12:40-13:15).
 5. **PR #63** - merged **01:11** - branch `r1-probe-result` - main `298ca24`.
     - Built: docs only - R.1 result (Apps Script timeout; GitHub runner HTTP 200 on six feeds);
-      decision stays with Sir. Files: 2 docs. Verified: not recorded. (PR #63)
+      decision stays with Jay. Files: 2 docs. Verified: not recorded. (PR #63)
 6. **Audit B** (main `c4f9587`): 0 critical, 5 high, 3 medium, 4 low. Fixed in three PRs from one
    branch `claude/quirky-edison-nq1mla` (PM 1 "Audit B fixes"; PM 10.20):
 7. **PR #64** - merged **02:28** - main `25a6eca`.
@@ -761,10 +761,10 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     runs.log). The morning run was dispatched at 10:04:09 (run 48931440147, logged as trigger
     "manual") and committed at 10:05 (commit `bba13a7`): list FINAL, 20 BUY, **news MISSING**.
     **Corrected 13 Dec 2026 (B0b):** this run is listed Completed on the task's run page and is the session
-    that did the work; its first attempt was stopped by Sir and restarted in the same session, and the
-    record keeps only that stopped attempt (FAILED). It was most likely started by Sir ("Run now").
+    that did the work; its first attempt was stopped by Jay and restarted in the same session, and the
+    record keeps only that stopped attempt (FAILED). It was most likely started by Jay ("Run now").
 13. **Edition bug seen here:** `edition_date()` in `engine/decision/calendar.py` (line 80) maps a
-    Saturday to the previous Friday ("Sir uploads on weekdays, D8"), so the 12 Dec morning run looked
+    Saturday to the previous Friday ("Jay uploads on weekdays, D8"), so the 12 Dec morning run looked
     for the 11 Dec edition (none: the 11 Dec reader failed) and ignored the 12 Dec facts published 18
     minutes earlier; their 20 newspaper red flags (YES Bank among them) never reached the list.
     (Handover B; calendar.py:80; daily-log `2026-12-12_48931440147`: newspapers NOT_RUN, news MISSING)
@@ -772,7 +772,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     off); Mint completeness not provable (no page markers); ET, Mint, BS PARTIAL by the text route;
     FE scanned, 81 items "unverifiable"; 3 of 6 NSE filing feeds failed; SpiceJet (9 flags) not
     matched; no alert for the missing 11 Dec facts; the run stopped mid-way once. (Handover D)
-15. 11:08 - Sir: "I approve every action that you do in GitHub. Please do it." (routine GitHub
+15. 11:08 - Jay: "I approve every action that you do in GitHub. Please do it." (routine GitHub
     actions need no further asking; spending and money decisions still do). (Handover A12)
 16. 12:22 - **what started the last evening run:** a `market-data` run with event "schedule" (run
     48943851508, started 12:22). `market_data.yml` has only two crons, `57 13 * * 1-5` and
@@ -786,7 +786,7 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     It replaced the 10:05 FINAL morning list on the website with an evening PROVISIONAL list.
     (GitHub run records; market_data.yml lines 82-83; daily-log `2026-12-12_48943877126`)
 
-**Sir's instructions and the read-only audit of 12 Dec (Handover A, C).** Sir gave 14 instructions:
+**Jay's instructions and the read-only audit of 12 Dec (Handover A, C).** Jay gave 14 instructions:
 one decision register (a changed decision replaces its row); build the splitter (decision 8; the D43
 cut reversed); a free GitHub job reading full website articles every day, now and after 6 Jan
 (paywalled = headline only); "read every line, not headings" in the reader task; no duplicate
@@ -799,12 +799,12 @@ without his own yes"; the edition bug; planner still showing "25%" against D39; 
 emitting nothing; scorecard priced at the open, not the day's average price). These 49 rows belong
 to `plan/Audit_report.md` (workflow step 5); they are listed here only to place them in time.
 
-**Sir's 14-step workflow (12 Dec).** Sir set a strict order, one step at a time with a report after
+**Jay's 14-step workflow (12 Dec).** Jay set a strict order, one step at a time with a report after
 each; no engine development before step 13; no scheduled task except the 09:30 reader (CLAUDE.md).
 
 17. **Step 1 - remove unnecessary files and branches** (about 12:40-13:15 IST). Branch deletion is
     refused from Claude's cloud session (HTTP 403 on both the API and `git push --delete`), so the lead
-    deleted 9 unused branches in Sir's own Chrome (GitHub branches page): `claude/quirky-edison-nq1mla`,
+    deleted 9 unused branches in Jay's own Chrome (GitHub branches page): `claude/quirky-edison-nq1mla`,
     `m2-holiday-expiry`, `m2-reader-claude-free`, `m2-weekly-tri`, `m3-unused-files` (all squash-merged
     as PRs #59-#66), `r1-probe-result` (PR #63), `step1-align-claude-md` (PR #67), `p0-probe-web` (a
     research probe of 12 Dec, run 48938264448, never merged) and `samples` (7 Dec MCP reply captures,
@@ -816,21 +816,21 @@ each; no engine development before step 13; no scheduled task except the 09:30 r
     change; the removal candidates (4 old probe workflows, the retired `watchlist.csv`, the legacy 2.0
     builder) go to the correction plan.
 18. **PR #67** - merged **12:01** - branch `step1-align-claude-md` - main `01ec23f`.
-    - Built: docs only - CLAUDE.md carries Sir's 14-step workflow, the `plan/` file names, "no
+    - Built: docs only - CLAUDE.md carries Jay's 14-step workflow, the `plan/` file names, "no
       engine development before step 13", "only the 09:30 scheduled task"; PROJECT_MASTER.md and
       RESEARCH_UPGRADE_SPEC.md kept only as sources until their content moves into `plan/`.
     - Files: 1 file (CLAUDE.md), +38/-17. Verified: not recorded (docs only). (PR #67)
 19. **Step 2 - Claude-side clean-up** (about 13:00-14:00 IST, done by the lead session):
     - scheduled tasks: the 5 one-time ops check-ins of the old builder chat (Sat 19:03, Mon 14 and
       Tue 15 Dec 11:23 / 21:03 IST) and 5 copies the lead had created earlier that morning were deleted;
-      left for this engine: only the 09:30 reader. Sir's account-level "Evening check-in" and "Morning
+      left for this engine: only the 09:30 reader. Jay's account-level "Evening check-in" and "Morning
       brief" stay (his decision); "Heartbeat" is disabled.
     - Project memory: 7 out-of-date lines and 2 working-style lines that clashed with the one-step rule
-      were removed; Sir deleted the old account-level "Track 4 - 8 AM advisory" note himself.
+      were removed; Jay deleted the old account-level "Track 4 - 8 AM advisory" note himself.
     - Project knowledge: the GitHub sync was at 101% of capacity; it now syncs only the root docs,
       `requirements/` and `.github/` (22%); `engine/` and `website/` are read from the repo by build
       sessions instead.
-    - Sir deleted the old chat "Decision register audit and plan" and removed the US finance plugins
+    - Jay deleted the old chat "Decision register audit and plan" and removed the US finance plugins
       he does not need. Kept (still used): the 6 project skills, the Project docs HANDOVER and
       READER_TASK_PROMPT_v2 and 2 old Claude docs (6 Dec strategy, 9 Dec audit) until their content is in
       `plan/`.
@@ -1412,7 +1412,7 @@ to `backtest-log` (commit `fd5e0ba`, 11 Dec 22:02 IST).
 
 **What it does.**
 
-* **The ledger** is an append-only list of the MODEL portfolio's paper orders and fills (never Sir's holdings). It
+* **The ledger** is an append-only list of the MODEL portfolio's paper orders and fills (never Jay's holdings). It
   starts at Rs 10 lakh. Each line is hash-chained to the line before it, and an anchor file catches cut or rewritten
   lines. Orders fill at the next open after they were recorded.
 * **The paper clock** marks, from its start date, the model's value next to the TRIs and the 50/50 blend. It is the
@@ -2059,7 +2059,7 @@ does not).
 
 ### 3B.0 The news engine in one picture (plain words)
 
-1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
+1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
 2. A Claude scheduled task (the "reader") wakes at 09:30 on weekdays, downloads or text-reads each file,
    reads every page with one helper ("sub-agent") per paper, has a second helper re-check every item,
    and runs repo tools that check the work. Only short facts (own-words summaries of 40 words or less,
@@ -2077,7 +2077,7 @@ D32, D33 (section 10.2).
 
 ### 3B.1 The 09:30 reader task (live record)
 
-**What it is.** A Claude Code scheduled task on Sir's account. Read from `list_triggers` (read-only) on
+**What it is.** A Claude Code scheduled task on Jay's account. Read from `list_triggers` (read-only) on
 12 Dec 2026:
 
 | Field | Value observed |
@@ -2086,7 +2086,7 @@ D32, D33 (section 10.2).
 | Id | `trig_018uXtGQeq7eYAEXjfU8C4wy` |
 | Schedule | `CRON_TZ=Asia/Calcutta 30 9 * * 1-5` (Mon-Fri 09:30) |
 | Enabled | yes |
-| Created / last changed | 10 Dec 2026 08:19 / 10 Dec 2026 12:12 (matches "Sir pasted the new step 7 at 12:13", PROJECT_MASTER 14.13) |
+| Created / last changed | 10 Dec 2026 08:19 / 10 Dec 2026 12:12 (matches "Jay pasted the new step 7 at 12:13", PROJECT_MASTER 14.13) |
 | created_via | `http_api` (the agent-made reminders in the same list show `meta_mcp`) |
 | Connectors attached | github, Google-Drive, NSE-cm-market, nse-bhavcopy (4) |
 | Notifications | push on, email off |
@@ -2094,7 +2094,7 @@ D32, D33 (section 10.2).
 | Next run | Mon 14 Dec 2026 09:36:39 (not 09:30 exactly) |
 | Cloud environment | not shown in the record (no environment field); "MarketMind reader (NSE)" is recorded in PROJECT_MASTER 14.13 but **not verified** here |
 
-* The record is owned by Sir's account and is listed with a full prompt text; the session's tool list also
+* The record is owned by Jay's account and is listed with a full prompt text; the session's tool list also
   offers `update_trigger`. The lead's note says the handover calls it "app-made, not agent-editable". What
   I observed: `created_via http_api`, prompt readable; I did **not** try to edit it (forbidden for this
   task), so editability is **not verified**.
@@ -2117,7 +2117,7 @@ D32, D33 (section 10.2).
 | 9 Wait for filings | up to 10 minutes after the news publish | prompt |
 | 10 Dispatch | `gh api .../daily_run.yml/dispatches -f inputs[mode]=morning` (no `trigger` input is sent) | gh |
 | 11 Clean-up | removes every `/tmp` work folder and any leftover tool-results file; `find` must print nothing | shell |
-| 12 Reply | at most 20 lines starting "Sir -" | prompt |
+| 12 Reply | at most 20 lines starting "Jay -" | prompt |
 
 **State: PARTIAL.** It has produced one full read on the new prompt (12 Dec, below), but the task's own run
 record for that day says FAILED after 32 seconds, 11 Dec produced no newspaper facts (usage limit), and
@@ -2193,7 +2193,7 @@ and still sit on the branch).
 |---|---|---|---|---|---|---|---|---|---|
 | Mon 7 Dec | SECRETS_MISSING x2 (13:52, 13:55; PR runs 47779767249, 47780105854) | NOT_RUN | NOT_RUN | NOT_RUN (code `MINT`) | NOT_RUN | 0 | retired GitHub-API reader: no `ANTHROPIC_API_KEY`, no service account (by design, never set) | none | none (not this design) |
 | Wed 9 Dec | NO_PAPERS 07:02, NO_PAPERS 09:50, NO_PAPERS 10:02, PARTIAL 10:26 | PARTIAL 22/22 | PARTIAL 24/24 | PARTIAL 24/24 | PARTIAL 28/28 | 98 sections; 19 red flags, 5 stock calls | all four on the text route; FE text was 86.8% replacement characters (21 of 22 sections unreadable) but counted as read - audit OPS-03, fixed 10 Dec (PR #35) | branch did not exist yet | 07:02 (success, run 48205703664), 09:50 (success), 10:03 (failure), 10:26 (success) - old Chat task; 11:20 (success) had no reader line before it (who started it: not verified, 4.1) |
-| Thu 10 Dec | NO_PAPERS 10:20:20, NO_PAPERS 10:20:25 | MISSING | MISSING | MISSING | MISSING | 0 | Sir uploaded nothing (folder held only 9 Dec files at every check 09:32-10:20, PROJECT_MASTER 14.13); duplicate publish -> publish made idempotent | all six feeds failed (cloud network blocked NSE); nothing published | 10:20 (success) |
+| Thu 10 Dec | NO_PAPERS 10:20:20, NO_PAPERS 10:20:25 | MISSING | MISSING | MISSING | MISSING | 0 | Jay uploaded nothing (folder held only 9 Dec files at every check 09:32-10:20, PROJECT_MASTER 14.13); duplicate publish -> publish made idempotent | all six feeds failed (cloud network blocked NSE); nothing published | 10:20 (success) |
 | Fri 11 Dec | no line | - | - | - | - | 0 | task failed "usage limit reached" 09:36-10:20 (build agents used the shared limit, PROJECT_MASTER 14.15) | **OK** 09:37, 0 items: Announcements ok, Corporate Actions ok, Board Meetings empty, Insider Trading empty, Financial Results failed, Reason For Encumbrance failed (published OK before the AUD-A-01 fix; today's code would say PARTIAL) | none in the morning; GitHub's 11:07 fallback cron arrived at 03:49 on 12 Dec (run 48887888857) |
 | Sat 12 Dec | PARTIAL 10:03:53 | **READ** 20/20 pages (PDF route) | PARTIAL 28/28 sections | PARTIAL 16/16 sections | PARTIAL 31/31 sections | 95; 0 unreadable; 20 red flags (FE 11, ET 3, Mint 2, BS 4; 2 resolved to a symbol); 3 stock calls | ET, Mint, BS: TEXT_ROUTE; FE: all 81 items UNVERIFIABLE_SCANNED; verify recorded: FE 82 checked / 4 fixed / 0 deleted, ET 62/1/0, Mint 32/10/0, BS 69/1/1; files uploaded 09:35:48-49 | **PARTIAL** 09:52:51, 0 items: Announcements ok, Board Meetings empty, Insider Trading empty, Corporate Actions / Financial Results / Reason For Encumbrance failed | 10:04:09 (run 48931440147, success; logged as trigger `manual`) |
 
@@ -2202,7 +2202,7 @@ schedule) and FAILED at 09:50:12 (RUN_ERRORED). Yet the filings publish (09:52:5
 (10:03:53) and the dispatch (10:04:09) happened after it, with the reader bots' commit names
 (`filings-digest-bot`, `news-reader-bot`). Which session did that work, and who started the Saturday run,
 is **not verified**. **Corrected 13 Dec 2026 (B0b):** the 09:49 run did the work (run page: Completed; first attempt
-stopped by Sir, restarted in the same session); the 11 Dec 09:36 run ended with "You've hit your 5-hour limit". The full read of 95 pages with four verifiers finished about 14 minutes after the
+stopped by Jay, restarted in the same session); the 11 Dec 09:36 run ended with "You've hit your 5-hour limit". The full read of 95 pages with four verifiers finished about 14 minutes after the
 recorded fire time.
 
 ### 3B.5 NSE filings route
@@ -2230,8 +2230,8 @@ claude_digest items=<n> <IST time> [failed=<feeds>]`.
   the research probe of 11 Dec 22:27 (branch `probe-results`,
   `filings_headline_probe/2026-12-11_48830738108.json`) got HTTP 200 on all six feeds from a GitHub runner
   (RESEARCH_UPGRADE_SPEC 14.1). One run only; a GitHub-side daily fetch would be a new daily source, so it
-  is Sir's decision (not built).
-* Sir's Apps Script route: timed out on Announcements after about 6 minutes (Sir's run at 00:23 on 12 Dec),
+  is Jay's decision (not built).
+* Jay's Apps Script route: timed out on Announcements after about 6 minutes (Jay's run at 00:23 on 12 Dec),
   judged not feasible on one run (RESEARCH_UPGRADE_SPEC 14.1).
 * NSE MCP connectors: no announcement / board-meeting / pledge / insider tool (R.2, spec 14).
 
@@ -2324,7 +2324,7 @@ Saturday that date is Friday (3B.9).
   category and sentiment tags), red flags, filings.
 * Scorecard link: calls reach rank weight only through `engine/decision/scorecard.py` (D18; at least 30
   resolved calls, max rank move 5). latest.json has 4 scorecard rows. Pricing is still "open of the first
-  NSE session on/after the edition date" (`model.json` scorecard); Sir's decision 10 (day's average price,
+  NSE session on/after the edition date" (`model.json` scorecard); Jay's decision 10 (day's average price,
   OPS-18) is planned for batch 7 and **not built**.
 * Output sections in latest.json: `stock_news` (64 symbols) and `experts_themes` (5 experts, 26 themes) -
   both marked MISSING on 12 Dec because the edition was not read; they still list items of earlier
@@ -2347,10 +2347,10 @@ Saturday that date is Friday (3B.9).
   edition's papers; MISSING adds the pill "Newspapers: not read today"; news never adds or removes a row
   (batch 5).
 * **Edition rule** (`engine/decision/calendar.py` line 80): "today on a weekday, else the previous Friday
-  (Sir uploads on weekdays, D8)". Test: `test_decision_prices.py` line 108 asserts Saturday 5 Dec ->
+  (Jay uploads on weekdays, D8)". Test: `test_decision_prices.py` line 108 asserts Saturday 5 Dec ->
   Friday 4 Dec.
 
-**12 Dec in order.** Sir uploaded Saturday's papers at 09:35. The reader published facts dated
+**12 Dec in order.** Jay uploaded Saturday's papers at 09:35. The reader published facts dated
 **2026-12-12** at 10:03:53. The morning run (dispatched 10:04:09, finished 10:05:29) ran on a Saturday, so
 its edition was **Friday 2026-12-11**. There is no 11 Dec facts file (the 11 Dec reader hit the usage
 limit), so the run wrote every paper NOT_RUN ("no facts file for 2026-12-11 on branch news-facts"),
@@ -2368,14 +2368,14 @@ Skill files read from the session's synced skills folder on 12 Dec 2026.
 
 | Skill | What it is for | Still referenced | Text vs repo |
 |---|---|---|---|
-| india-quant-engine | engine, reader tools, red flags, workflows | PROJECT_MASTER section 6; project instructions | **Outdated**: "Claude 07:00 scheduled reader" and an "07:45 digest" in its timeline; "nothing merges without Sir's explicit yes" (Sir's standing yes of 9 Dec allows merge on green checks); reference count "661 passed" at `9305f83` (today 2,160 tests are collected). PROJECT_MASTER section 6 admits it is stale |
-| india-wealth-dashboard | website v4 | section 6 | **Outdated**: "nothing merges without Sir's explicit yes"; describes latest.json as of 8 Dec (data_asof 4 Dec); "8 AM prompt" |
+| india-quant-engine | engine, reader tools, red flags, workflows | PROJECT_MASTER section 6; project instructions | **Outdated**: "Claude 07:00 scheduled reader" and an "07:45 digest" in its timeline; "nothing merges without Jay's explicit yes" (Jay's standing yes of 9 Dec allows merge on green checks); reference count "661 passed" at `9305f83` (today 2,160 tests are collected). PROJECT_MASTER section 6 admits it is stale |
+| india-wealth-dashboard | website v4 | section 6 | **Outdated**: "nothing merges without Jay's explicit yes"; describes latest.json as of 8 Dec (data_asof 4 Dec); "8 AM prompt" |
 | india-745-morning-digest | the retired 10:30 digest; kept for its red-flag rules (section 6) | section 6, step 7 text, `filings_mode.py` docstring | **Outdated**: still describes a running 10:30 digest that web-fetches NSE RSS and BS RSS, "once the W6 filings publisher is on main", and "Saturday or Sunday -> stop". The live reader prompt does not point to it; it carries its own red-flag word list |
 | daily-8am-premarket-advisor | optional chat brief on Today's list | section 6 | **Partly outdated**: mentions the "10:30 MORNING_DIGEST", "10:30 market digest (interim)", web fetch of NSE filings RSS and BS RSS |
 | india-backtest-auditor | independent backtest re-check | section 6 | not checked line by line (no news content) |
 | india-tax-year-end | January-March tax checklist | section 6 | not checked line by line (no news content) |
 
-Connectors used by the news side: Google Drive (Sir's login; reader only), GitHub (reader clone and
+Connectors used by the news side: Google Drive (Jay's login; reader only), GitHub (reader clone and
 dispatch), nse-bhavcopy (window date, symbol look-up), NSE-cm-market (attached to the task; the prompt does
 not use it); the GitHub runner uses no connector (plain HTTPS to RSS feeds and SEBI/RBI/IBBI). Firecrawl is
 never used (D34).
@@ -2385,7 +2385,7 @@ never used (D34).
 1. Reader task last run: fired 12 Dec 09:49:40, FAILED (RUN_ERRORED) at 09:50:12 - **verified** from
    `list_triggers`. Facts and filings were still published afterwards (3B.4). Corrected 13 Dec 2026 (B0b): that
    record is the first, stopped attempt; the same run then completed the work (obs 15).
-2. The task is listed under Sir's account with a readable, updatable-looking prompt (`created_via
+2. The task is listed under Jay's account with a readable, updatable-looking prompt (`created_via
    http_api`; `update_trigger` is offered). The handover's "app-made, not agent-editable" was not tested.
 3. **GitHub Models is retired.** GitHub's docs page (https://docs.github.com/en/github-models, fetched copy)
    says: "As of July 30, 2026, GitHub Models has been fully retired", with playground, catalog, inference
@@ -2414,9 +2414,9 @@ never used (D34).
 
 ### 3B.13 Gemini reader script (plan item GR-1, 16 Dec 2026; register D93, D94, D99)
 
-* `tools/apps_script/gemini_reader.gs` - a Google Apps Script for Sir's own Google account (own project `MarketMind Gemini reader`). Weekdays from 09:40 IST, a 5-minute timer, at most 2 Gemini requests a run, blocks of 12 pages, each PDF uploaded once whole (up to 50 MB; 50-100 MB split in two with pdf-lib, else TOO_BIG), a daily request budget (default 18), main papers first, late uploads accepted until 10:20 IST, hard stop 12:30 IST; the timer stops itself and lists every unread block. Output in the Drive folder: `<file name>.gemini.json` per PDF (the engine's `ai_chunk` lists, page numbers, block record, unread pages) and `gemini_summary_<date>.json` (state, requests used, unread blocks; also the resume state). No key in the repo: key and model name only in Script Properties, the key only in the `x-goog-api-key` header.
+* `tools/apps_script/gemini_reader.gs` - a Google Apps Script for Jay's own Google account (own project `MarketMind Gemini reader`). Weekdays from 09:40 IST, a 5-minute timer, at most 2 Gemini requests a run, blocks of 12 pages, each PDF uploaded once whole (up to 50 MB; 50-100 MB split in two with pdf-lib, else TOO_BIG), a daily request budget (default 18), main papers first, late uploads accepted until 10:20 IST, hard stop 12:30 IST; the timer stops itself and lists every unread block. Output in the Drive folder: `<file name>.gemini.json` per PDF (the engine's `ai_chunk` lists, page numbers, block record, unread pages) and `gemini_summary_<date>.json` (state, requests used, unread blocks; also the resume state). No key in the repo: key and model name only in Script Properties, the key only in the `x-goog-api-key` header.
 * Tests: `engine/tests/test_gemini_reader_script.py` (30): script text checks, the response schema equal to `ai_chunk`, `node --check`, and the pure helpers run in a node vm. Offline node simulations (not kept) of a full day and of the split passed.
-* Not yet live: Sir's one-time setup, then a 3-weekday live test; GR-2 (facts into the engine) is next.
+* Not yet live: Jay's one-time setup, then a 3-weekday live test; GR-2 (facts into the engine) is next.
 
 ### 3B.14 Gemini facts into the engine (plan item GR-2, 16 Dec 2026; register D95, D96, D100)
 
@@ -2425,12 +2425,12 @@ never used (D34).
 * Until GR-4: published to `news-facts` `gemini/<date>/` + `gemini/runs.log` (the engine reads only top-level date folders, so the Claude edition and the morning run are untouched) and the morning run is not dispatched. After GR-4 (`news_reader.json` mode `gemini_script`): the edition `<date>/facts_<date>.json`, then `daily_run` mode morning, trigger reader.
 * Red flags: `engine/redflags/rules.py` treats any item with `reader = gemini` as unverified - SUSPECTED, never a hard event, never one of "two papers"; an NSE filing still confirms (D96).
 * Tests: `engine/tests/test_gemini_import.py` (27) and 6 GR-2 tests in `test_gemini_reader_script.py`; two guard tests updated on purpose (`test_news_dry_run_contract.py` mode list, `test_audit_b3_workflows.py` push-step count).
-* Not yet live: Sir pastes the new script and adds `GH_TOKEN` to the reader project; then the first live import.
+* Not yet live: Jay pastes the new script and adds `GH_TOKEN` to the reader project; then the first live import.
 
 ### 3B.15 Two readers side by side (plan item GR-3, 16 Dec 2026; register D96, D101)
 
 * `engine/research/reader_compare.py` (research only, stdlib): for every date on `news-facts` it pairs the Claude edition `<date>/facts_<date>.json` with the Gemini files `gemini/<date>/` by paper + kind + company (NSE symbol, or name when unresolved) + page (within 1; a Claude text-route item by its PDF page; a constant per-paper offset found and applied) + number (entry / target / stop, macro value, market levels). Buckets per kind: matched, numbers differ, only Claude, only Gemini, not comparable (the other reader did not read that paper or page; TOO_BIG counts as not read). Per paper: each side's status, unread pages, unreadable count, TOO_BIG and Gemini's unread blocks. A day with one reader only is listed, never counted.
-* Report: totals over the days both readers ran, weekdays compared out of 5 (`ready_for_gr4_review`), no pass mark - Sir decides GR-4 (D96).
+* Report: totals over the days both readers ran, weekdays compared out of 5 (`ready_for_gr4_review`), no pass mark - Jay decides GR-4 (D96).
 * Workflow `.github/workflows/reader_compare.yml`: after every `gemini-import` run (pushes only when today both published), weekdays 12:47 IST (always pushes) and by hand; `news-facts` read only; report to `probe-results` `reader_compare/` + `reader_compare_latest.json` through `push_log.sh` in a job that runs no compare code. No Claude scheduled task, no key, no paid service.
 * Tests: `engine/tests/test_reader_compare.py` (28): match and miss counts, one reader only, text-route pages, page offset, unresolved names, papers not read, extra sources by name, the news-facts layout, the CLI and the workflow text; one guard test updated on purpose (`test_audit_b3_workflows.py` push-step list).
 * Not yet live: the first day both readers publish (first Gemini run expected Thu 17 Dec 2026), then 5 weekdays for GR-4.
@@ -2485,8 +2485,8 @@ Evidence base for this section (all times IST):
 ### 3C.1 Website (MarketMind v4)
 
 **What it does (plain words).** A private web page on Vercel. Every weekday it shows "Today's list" (which NSE
-stocks to consider buying, what to do with Sir's own holdings, and why), plus rankings, the model's paper
-portfolio, newspaper facts, red flags, a cash planner and a learning page. Sir's own holdings and profile are
+stocks to consider buying, what to do with Jay's own holdings, and why), plus rankings, the model's paper
+portfolio, newspaper facts, red flags, a cash planner and a learning page. Jay's own holdings and profile are
 opened from his device into the browser tab only; they are never uploaded. The page places no order.
 
 **Files** (all on `main`):
@@ -2516,8 +2516,8 @@ or for the fictional SMPL_ holdings of the "Load SAMPLE files" button. A section
 | Page (`index.html` line) | What it shows | Data on the site today | State |
 |---|---|---|---|
 | Today (65) | Today's list (BUY candidates, WATCH, your holdings), Order tickets card, KPIs, market outlook, model actions, alerts on your holdings, sector views, red flags, newspapers read, data freshness | Real: list of 20 BUY / 0 WATCH (evening list, signal close 11 Dec); news MISSING; market outlook empty with the reason "No newspaper facts for 2026-12-11"; 2 red flags | WORKING (real data); the newspaper part is empty today (section 4) |
-| My Portfolio (126) | holdings table from Sir's `holdings.csv`, holdings as-of date (amber when older than 3 days), sell alerts (D22a-f in the browser), underwater triage (loss above 15% or Rs 3 lakh), 0.033%/day goal monitor, backup download | Sir's own file only (browser); SAMPLE button gives fictional SMPL_ rows labelled SAMPLE | WORKING in tests (node + browser check); live use by Sir not verified |
-| Planner (176) | cash waterfall from `user_profile.json` (emergency, short-term, PPF, NPS, equity split), rates entered, tax inputs; tools: position sizing, XIRR, indicator analyser | Sir's profile only; tax constants from `latest.json tax_constants` | PARTIAL: contradicts D39 (see "Planner numbers" below) |
+| My Portfolio (126) | holdings table from Jay's `holdings.csv`, holdings as-of date (amber when older than 3 days), sell alerts (D22a-f in the browser), underwater triage (loss above 15% or Rs 3 lakh), 0.033%/day goal monitor, backup download | Jay's own file only (browser); SAMPLE button gives fictional SMPL_ rows labelled SAMPLE | WORKING in tests (node + browser check); live use by Jay not verified |
+| Planner (176) | cash waterfall from `user_profile.json` (emergency, short-term, PPF, NPS, equity split), rates entered, tax inputs; tools: position sizing, XIRR, indicator analyser | Jay's profile only; tax constants from `latest.json tax_constants` | PARTIAL: contradicts D39 (see "Planner numbers" below) |
 | Rankings (248) | whole universe, sortable, search, sector and decision filters | Real: 500 rows (`watchlist`) | WORKING |
 | Algo Lab (275) | 17 strategies, today's algo signals, open signals, backtest numbers, "research only (not proven)" | Real but old statistics: `algo.stats_run_date` 2026-12-08; 77 signals (57 BUY, 20 EXIT), 12 "actionable" research BUYs, 7 "Passed screen (not proven)" | PARTIAL: the weekly statistics job never ran (3C.2), so the numbers predate the 6C/B2 data repairs (labels still say `CASH_YIELD_ZERO_BEFORE:2026-09-30`) |
 | Stock detail (306) | one stock end to end: rank, chart, news, flags | Real: 260 sessions of adjusted closes for 500 symbols (`price_history`) | WORKING |
@@ -2540,7 +2540,7 @@ or for the fictional SMPL_ holdings of the "Load SAMPLE files" button. A section
   navigation and dialog buttons (menu, search, help drawer, close buttons), which need none.
 
 **Planner numbers (the "25%" share).** `wealth_core.js:275-276` sets `SATELLITE_DEFAULT_CAP_PCT = 20` and
-`SATELLITE_STAGE_PCT = 25`. Lines 334-357 put up to 20% of the equity remainder (or Sir's own
+`SATELLITE_STAGE_PCT = 25`. Lines 334-357 put up to 20% of the equity remainder (or Jay's own
 `satellite_cap_pct`) into a bucket `EQUITY_SATELLITE_STOCK_MODEL` and attach a staged plan; `app.js:958-959`
 prints it as "Equity - stock model satellite" with "Suggestion only (staged plan): start with 25% = Rs ... in the
 stock model ... add 25% a quarter". Decision D39 (PROJECT_MASTER line 1892) says the planner shows the satellite as
@@ -2630,7 +2630,7 @@ their slot times; first due Mon 14 Dec). Earlier daily-run schedule runs of 8-9 
 times of that day and are not compared here. **Conclusion: GitHub's cron cannot be the daily clock** [High -
 every schedule run of the period is listed].
 
-### 3C.4 Outside timer (Google Apps Script in Sir's account)
+### 3C.4 Outside timer (Google Apps Script in Jay's account)
 
 * **What it does.** A free Apps Script asks GitHub to start a workflow (`workflow_dispatch`, input
   `trigger=timer`) at fixed IST times; the workflows' own gates decide whether there is work. Text and setup:
@@ -2638,13 +2638,13 @@ every schedule run of the period is listed].
   added a fifth trigger `healthCheck` (section 10.20).
 * **Slots:** market-data 19:05 and 22:05 Mon-Fri, morning backup 10:45 Mon-Fri, weekly Sat 09:05, health check
   11:45 Mon-Fri. The token lives only in Script Properties `GH_TOKEN` (never in the repo).
-* **Is it installed? Evidence:** section 5 says "Sir did steps 1-6 on 11 Dec 2026". In Actions there is exactly
+* **Is it installed? Evidence:** section 5 says "Jay did steps 1-6 on 11 Dec 2026". In Actions there is exactly
   **one** timer run: `daily-run mode weekly trigger timer attempt 1`, 12 Dec 09:12 (run 48926632365; inside the
   plus-or-minus 15 minute window of the 09:05 slot), gate `RUN: no successful weekly run since 2026-12-12T00:00`.
   On Friday 11 Dec there is **no** timer dispatch of market-data: the 19:31, 20:32 and 21:02 runs all log
   `TRIGGER: manual` (gate logs of 48797939390, 48809014074, 48814721699), and nothing ran near 22:05. So the
   weekly trigger works; whether the market-data, morning and health triggers are installed is **not verified**
-  (they get their first weekday test on Mon 14 Dec). Whether Sir re-pasted the 5-trigger version after AUD-B-03
+  (they get their first weekday test on Mon 14 Dec). Whether Jay re-pasted the 5-trigger version after AUD-B-03
   (merged 12 Dec 02:43) is not verified.
 * Tests: `engine/tests/test_batch_o_timer.py` 19, `test_audit_b_f2_ops.py` 41 (checks the script text in section 5),
   `test_schedule_guard.py` 60.
@@ -2655,7 +2655,7 @@ every schedule run of the period is listed].
 * **What it does.** After every completed market-data and daily-run workflow on `main` (and at 11:41 Mon-Fri, and
   by the timer at 11:45), `health_check.yml` runs `engine/ops/health_report.py` (409 lines) on read-only copies of
   the data branches and appends one record to `daily-log` `health/<IST date>.json`. Red = at least one
-  OPERATIONAL problem, and GitHub then e-mails Sir. Due times (B3-8): store and evening run by 09:00 the next day
+  OPERATIONAL problem, and GitHub then e-mails Jay. Due times (B3-8): store and evening run by 09:00 the next day
   (`health_report.py:45`), reader by 10:45 (`:46`), morning run by 11:20 (`:47`); `FILINGS_ROUTE_LIVE = False`
   (`:50`) keeps NSE filings a DEV_GAP (never red).
 * **Real records:** `health/2026-12-11.json` 6 records, `health/2026-12-12.json` 5 records (read from branch
@@ -2725,21 +2725,21 @@ of every branch packs to 45,233 KiB (`repo_size.py report`, `count_objects.size-
 | run_status.json public-safe check | `engine/ops/run_status.py:101` `check_public_safe` | file holds only mode, status, step, times, attempts | WORKING (tested) |
 | `.gitignore` blocks private files | `.gitignore`: `holdings*.csv`, `user_profile*.json`, `engine/data/`, `owner_private/`, `*.xlsx`, `.env`, `*.pdf`, service-account key patterns | 340 tracked files, none private (scanner PASS) | WORKING |
 | Site security headers and CSP | `website/vercel.json` | see 3C.1 | WORKING (file); live headers not re-checked |
-| Old key in git history | a service-account key committed 8 Dec 08:04 IST (old commit `b4eec20`; PM 13 says 7 Dec), deleted in `899585c` (09:26); neither commit is on today's `main` (history rewritten 11 Dec, 2.0) | Sir's accepted risk (PROJECT_MASTER section 13) | open risk, accepted |
+| Old key in git history | a service-account key committed 8 Dec 08:04 IST (old commit `b4eec20`; PM 13 says 7 Dec), deleted in `899585c` (09:26); neither commit is on today's `main` (history rewritten 11 Dec, 2.0) | Jay's accepted risk (PROJECT_MASTER section 13) | open risk, accepted |
 
 **What is public in `website/data/latest.json`** (behind Vercel SSO, but treated as public-safe): market data
 (500-row rank list, 260 sessions of adjusted closes, one MF NAV), the MODEL paper portfolio actions (20 BUY), red
 flags with their newspaper or official source, 374 headline titles with links (never article text), newspaper
 statuses and own-words summaries, tax and cost constants with sources, algo statistics, `performance.paper_clock`
 (returns only). It holds **no** holding, quantity, cost, P&L, folio, PAN, account, e-mail or phone (validator
-PASS). Sir's holdings verdicts, triage and tickets are computed in the browser only.
+PASS). Jay's holdings verdicts, triage and tickets are computed in the browser only.
 
 ### 3C.9 Documentation
 
 * `.md` files tracked on `main` (`git ls-files '*.md'`): `README.md`, `CLAUDE.md`, `PROJECT_MASTER.md` (2812
   lines), `RESEARCH_UPGRADE_SPEC.md`. No `plan/` folder exists yet (this report starts it, step 3 of CLAUDE.md).
 * `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`: **140 rows**; columns `ID, Category, Requirement,
-  Full_wording, Source, Status` (Sir's six) + `Triage_B4, Triage_reason_evidence, Triage_date` (B4-1). Triage_B4
+  Full_wording, Source, Status` (Jay's six) + `Triage_B4, Triage_reason_evidence, Triage_date` (B4-1). Triage_B4
   counts: **Done 69, Keep 47, Cut 13, Blocked 11** (all dated 2026-12-12) - the same as PROJECT_MASTER 10.18 B4-1.
 * Runbook for Rs 0 operation: PROJECT_MASTER section 5.2 (parts A-G). Health check guide: section 5.1.
 * Stale lines found while checking (facts for step 5/6, not fixed here):
@@ -2819,7 +2819,7 @@ the runs.log time. Before batch O (merged 10 Dec 22:16) run names carried no tri
 | 04:26 | daily-run evening 48425451790 | dispatch (by hand) | success | `17b98c0` (04:27) |
 | 09:56 | market-data 48471940721 | schedule `30 13` (9 Dec 19:00 slot, about 15 h late) | success | store refresh (data job 47 s) |
 | 09:57 | daily-run evening 48472080368 | workflow_run | success | `9f769aa` (09:59) |
-| 10:20 | reader (2 lines) + daily-run morning 48474989430 | Claude task + dispatch (reader) | NO_PAPERS / success | `107382f` (10:22): news MISSING (Sir uploaded no papers) |
+| 10:20 | reader (2 lines) + daily-run morning 48474989430 | Claude task + dispatch (reader) | NO_PAPERS / success | `107382f` (10:22): news MISSING (Jay uploaded no papers) |
 | 11:53 | market-data 48486966428 + daily-run evening 48486999838 | schedule `30 16` (about 14 h late) + workflow_run | success, both work jobs skipped | nothing |
 | 22:16-22:42 | market-data 48596948312 | dispatch, `TRIGGER: manual` | **failure** (verify spot check asked NSE for `UNITDSPR` on a stitched date; 500/500 symbols stored) | store data written, no VERIFIED-OK |
 | 22:42 | daily-run evening 48601493183 | workflow_run | skipped (follows a successful market-data only) | nothing |
@@ -2956,7 +2956,7 @@ as gaps, audit issues or fixes - steps 5 and 6 do that. Detail sits in the secti
 ### 5.2 Newspaper reader, filings, feeds, skills
 15. **Reader run record vs work done (12 Dec).** The task (schedule Mon-Fri) fired on Saturday 09:49:40
     and its record says FAILED at 09:50:12, yet filings (09:52:51), news facts (10:03:53) and the morning
-    dispatch (10:04:09) followed. (3B.4) **Corrected 13 Dec 2026 (B0b):** Corrected 13 Dec 2026 (step 13 B0b; read in Sir's Chrome from the task's run page and its session `session_01QmBocdNMHrhLkCFK8Duk2i`): the Saturday 09:49 run is listed **Completed** and IS the session that did the work (filings 09:52, facts 10:03, dispatch 10:04). Its own report says its first attempt was stopped mid-command by Sir and restarted from step 1 in the same session (published once); `list_triggers` keeps only that first attempt's end (FAILED, RUN_ERRORED, 09:50:12). Agents cannot start this task (`fire_trigger` refused: created via http_api) and the cron is Mon-Fri, so the Saturday run was most likely started by Sir with "Run now" [Medium]. The real reader loss was Fri 11 Dec 09:36: run page error "You've hit your 5-hour limit" (reset 14:20 IST).
+    dispatch (10:04:09) followed. (3B.4) **Corrected 13 Dec 2026 (B0b):** Corrected 13 Dec 2026 (step 13 B0b; read in Jay's Chrome from the task's run page and its session `session_01QmBocdNMHrhLkCFK8Duk2i`): the Saturday 09:49 run is listed **Completed** and IS the session that did the work (filings 09:52, facts 10:03, dispatch 10:04). Its own report says its first attempt was stopped mid-command by Jay and restarted from step 1 in the same session (published once); `list_triggers` keeps only that first attempt's end (FAILED, RUN_ERRORED, 09:50:12). Agents cannot start this task (`fire_trigger` refused: created via http_api) and the cron is Mon-Fri, so the Saturday run was most likely started by Jay with "Run now" [Medium]. The real reader loss was Fri 11 Dec 09:36: run page error "You've hit your 5-hour limit" (reset 14:20 IST).
 16. **FE was marked READ but could not be checked by code:** all 81 FE items are UNVERIFIABLE_SCANNED;
     scanned pages skip the grounding and copy checks; FE gave 11 of the 20 red flags. (3B.4)
 17. The full read of 95 pages/sections with four verifiers finished about 14 minutes after the fire
@@ -2979,10 +2979,10 @@ as gaps, audit issues or fixes - steps 5 and 6 do that. Detail sits in the secti
 26. Branch `news-facts` still holds the retired 7 Dec SECRETS_MISSING files; the news layer counts
     2026-12-07 as an edition. (3B.3)
 27. **Skills out of date:** `india-quant-engine`, `india-wealth-dashboard`, `india-745-morning-digest`,
-    `daily-8am-premarket-advisor` describe the old timeline (07:00 reader, 07:45/10:30 digest, "Sir's
+    `daily-8am-premarket-advisor` describe the old timeline (07:00 reader, 07:45/10:30 digest, "Jay's
     explicit yes", old test counts). (3B.10)
 28. The handover says the reader task is "app-made, not agent-editable"; the live record shows it owned
-    by Sir's account with an updatable prompt. (3B.1)
+    by Jay's account with an updatable prompt. (3B.1)
 
 ### 5.3 Website, workflows, operations
 29. **Planner** shows "Equity - stock model satellite ... start with 25% in the stock model"
@@ -3024,10 +3024,10 @@ as gaps, audit issues or fixes - steps 5 and 6 do that. Detail sits in the secti
     cites `caf51a4`; still lists branch `samples`); test counts disagree between sections 1 and 8; CI
     on 12 Dec says 2144 passed, 3 skipped, while 2160 tests are collected locally (not reconciled). (2.10, 3C.9)
 42. D36-D45 are dated "10 Dec evening" but PR #41 recording them merged 10 Dec 11:33. The D43 bundle
-    cut the splitter (decision 8, approved that morning) without a separate question; Sir reversed it
+    cut the splitter (decision 8, approved that morning) without a separate question; Jay reversed it
     on 12 Dec. (2)
 43. Requirements register (140 rows): Triage_B4 = 69 Done, 47 Keep, 13 Cut, 11 Blocked; its "Cut" and
-    "Blocked" rows must be re-checked against Sir's own yes in step 4. (3C.9)
+    "Blocked" rows must be re-checked against Jay's own yes in step 4. (3C.9)
 
 ## 6. How this report was verified
 
@@ -3044,7 +3044,7 @@ as gaps, audit issues or fixes - steps 5 and 6 do that. Detail sits in the secti
   facts; the section 5 observations), 20 corrected, 9 could not be confirmed (who rewrote `main`'s
   history and exactly when; who deleted the 9-12 Dec branches; the nine Step 1 deletions are not yet in
   GitHub's event feed (their absence is confirmed); which session did the 12 Dec reader work; the
-  handover-only facts (BS pages 15-20, SpiceJet 9 flags, Sir's quoted words); the Step 2 Claude-side
+  handover-only facts (BS pages 15-20, SpiceJet 9 flags, Jay's quoted words); the Step 2 Claude-side
   clean-up; the HTTP 403 on branch deletion; the 13-test gap between CI and local collection; Vercel
   SSO). Corrected: `store.py` `residuals` line 398 -> 397; `build_latest.py:26` -> `:27`; `algo_stats.json`
   committed 9 Dec 10:21 (not 8 Dec); `editions` -> `sessions` field; five commit times in 4.1 (one minute

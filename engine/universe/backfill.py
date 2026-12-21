@@ -425,7 +425,7 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     pf_dates = {e["exDate"] for e in pf}
     demergers = sorted({a["exDate"] for a in ca.get("other_events", [])
                         if "demerger" in (a.get("purpose") or "").lower() and first < a["exDate"] <= last} | pf_dates)
-    # an adjusted demerger keeps a flag of its own (G134: the browser still checks Sir's cost basis of an old lot)
+    # an adjusted demerger keeps a flag of its own (G134: the browser still checks Jay's cost basis of an old lot)
     flags += [f"DEMERGER_ADJUSTED {d}" if d in pf_dates else f"DEMERGER_UNADJUSTED {d}" for d in demergers]
     if ca.get("status") == "ok":
         # G211 (MB-5, D15; lead's flag-only ruling 17 Dec 2026): every rights ex-date is flagged for review; NO rights
@@ -780,7 +780,7 @@ GATED_RULE = ("DATA-03 (confirmed 10 Dec 2026): NSE's MCP keeps one row per symb
               "series instead of EQ on these dates (SOURCE_SERIES_COLLISION: manifest series_unresolved_dates, inside "
               "the stored span and before the first EQ date), or returns no row at all although the next bar's own "
               "previous close proves a trade (NO_ROW_FROM_SOURCE). Every MCP tool reads the same cache, so nothing can "
-              "be re-fetched from GitHub; the route is NSE archive bhavcopies from Sir's PC later (W13).")
+              "be re-fetched from GitHub; the route is NSE archive bhavcopies from Jay's PC later (W13).")
 
 
 def gated_sessions(entry: dict, causes: dict | None) -> dict | None:

@@ -1,4 +1,4 @@
-"""Batch O, step O.2 (decision 18 as Sir worded it): a failed morning run says so on the website and retries once.
+"""Batch O, step O.2 (decision 18 as Jay worded it): a failed morning run says so on the website and retries once.
 
 When a daily-run in mode morning fails (a step went red) or is killed (timeout, runner lost, cancelled), job
 `on-failure` of .github/workflows/daily_run.yml runs this helper. It writes the small public-safe status file

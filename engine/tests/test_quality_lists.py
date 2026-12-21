@@ -1,4 +1,4 @@
-"""Quality from NSE Indices quality lists (Sir's decision 8 Dec 2026) and the scorer's lists mode.
+"""Quality from NSE Indices quality lists (Jay's decision 8 Dec 2026) and the scorer's lists mode.
 
 Offline. Unit tests use SYNTHETIC lists in tmp dirs; the integration tests read the committed
 snapshot engine/config/quality_lists/2026-12-08 (exact bytes fetched by GitHub run 47993552449).

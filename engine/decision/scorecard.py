@@ -1,6 +1,6 @@
 """Expert stock-call scorecard (D18, Dec10; TipRanks idea, AD17).
 
-Pricing (Sir's decision 10, 10 Dec 2026; ST7-3, G030): each resolved, directional call from the newspapers is
+Pricing (Jay's decision 10, 10 Dec 2026; ST7-3, G030): each resolved, directional call from the newspapers is
 priced at the session VWAP of the FIRST NSE session that STARTS after the facts were published - the edition day
 itself only if they were published before its 09:15 open, otherwise the next session (the reader publishes about
 10:00, so in practice T+1, fully after publication). No publication time -> the session after the edition date.

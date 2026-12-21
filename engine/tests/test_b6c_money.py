@@ -52,7 +52,7 @@ def test_history_covers_the_backtest_window_without_a_gap_longer_than_the_tenor(
     valued = [dt.date.fromisoformat(e["effective_from"]) for e in HIST["entries"] if e["value"] is not None]
     valued += [dt.date.fromisoformat(e["effective_from"])
                for e in COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"]]
-    # AUD-B-01: the rule covers the window up to the frozen day (11 Dec 2026); entries Sir adds later (runbook 5.2 C)
+    # AUD-B-01: the rule covers the window up to the frozen day (11 Dec 2026); entries Jay adds later (runbook 5.2 C)
     # are judged by test_audit_b_f1_config_rules.py, so a late renewal never turns this test red
     valued = sorted(d for d in set(valued) if d <= dt.date(2026, 12, 11))
     assert valued[0] <= dt.date.fromisoformat(BACKTEST_START)

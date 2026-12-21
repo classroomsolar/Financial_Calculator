@@ -34,7 +34,7 @@ def newspaper_link(symbol: str, cfg: dict) -> str | None:
 
     mode "off" (default): None -> the flag stays in newspaper_only[] and does not reach load_red_flags.
     mode "nse_quote": the company's official NSE quote page (pattern in redflag_sources.json, checked
-    7 Dec 2026), where Sir can open the company's filings; the paper/page goes in source_ref."""
+    7 Dec 2026), where Jay can open the company's filings; the paper/page goes in source_ref."""
     if cfg.get("newspaper_link_mode") != "nse_quote":
         return None
     pattern = cfg.get("nse_quote_url_pattern") or ""

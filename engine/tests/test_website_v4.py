@@ -714,7 +714,7 @@ def test_dry_run_output_validates_against_the_contract_and_every_code_is_explain
 
 
 def test_cli_dry_run_output_validates_too(tmp_path):
-    """Same check on the CLI default (current time), as Sir's acceptance command runs it."""
+    """Same check on the CLI default (current time), as Jay's acceptance command runs it."""
     doc, _ = _dry_run(tmp_path)
     assert _contract_errors(doc) == []
 
@@ -1061,7 +1061,7 @@ def test_no_typed_carry_forward_years_and_planner_words():
 
 
 def test_d13_wording_the_backtest_is_a_quality_score_not_a_lock():
-    """WEB-12 with D13 as reworded on 9 Dec 2026: Sir decides his own real-money amounts; nothing on the site
+    """WEB-12 with D13 as reworded on 9 Dec 2026: Jay decides his own real-money amounts; nothing on the site
     says or enforces "real money only after a backtest PASS"."""
     assert "satellite_backtest_pass" not in CORE and "SATELLITE_BLOCKED_NO_BACKTEST_PASS" not in CORE + APP
     assert "satellite_backtest_pass" not in (DATA / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8")

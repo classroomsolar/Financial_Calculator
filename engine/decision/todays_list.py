@@ -1,4 +1,4 @@
-"""Today's list (W7, Sir's decision 9 Dec 2026; audit batch 5) and the news sections of latest.json 2.1 (additive).
+"""Today's list (W7, Jay's decision 9 Dec 2026; audit batch 5) and the news sections of latest.json 2.1 (additive).
 
 What this module builds (pure functions, stdlib only, deterministic; NO holdings or profile data ever reach it):
 
@@ -13,13 +13,13 @@ What this module builds (pure functions, stdlib only, deterministic; NO holdings
   todays_list     the list (batch 6A, D38 / D40): BUY candidates + WATCH rows of the RANK MODEL only, each with its
                   news (cited items), "Checks passed" pills, the entry reference, the stop-loss rule, reasons with
                   source and date, and the blocking codes. Holdings are NOT here: SELL / TRIM / HOLD / WATCH for
-                  Sir's own holdings is worked out in his browser only (website/assets/wealth_core.js holdingVerdict).
+                  Jay's own holdings is worked out in his browser only (website/assets/wealth_core.js holdingVerdict).
 
 BUY candidates (batch 6A):
   QUANT  the watchlist row is decision BUY with a rank inside the buy band (every rank-model gate passed).
   The algo engine's BUY signals are NOT part of the list any more (review C1 #4, D38): they are research only and
   shown on the "Algo Lab - research only (not proven)" page. An algo EXIT of a strategy that passed its screen
-  still keeps a stock out of BUY (decision 25, fail closed), and a holding Sir tagged with algo_strategy still gets
+  still keeps a stock out of BUY (decision 25, fail closed), and a holding Jay tagged with algo_strategy still gets
   its algo exit in the browser (decision 26).
 Weekly check (D40, S5): rank-model BUY rows appear only on the lists that belong to a weekly check - the lists whose
 signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: the Friday evening
@@ -47,8 +47,8 @@ Honest labels (audit BT-02, BT-03): the list carries the rank model's backtest v
 engine/config/backtest_verdict.json (dated, sourced); no number is typed here.
 
 Holdings (browser only; the Python functions at the end exist ONLY for the shared test vectors and are never
-called by the pipeline): holding_verdict is SELL only for one of Sir's sell rules - a stop-loss (D22b), a CONFIRMED
-red flag (D22c), a rank exit at the weekly check (D22a) - or a closed / exit algo signal on a position Sir marked
+called by the pipeline): holding_verdict is SELL only for one of Jay's sell rules - a stop-loss (D22b), a CONFIRMED
+red flag (D22c), a rank exit at the weekly check (D22a) - or a closed / exit algo signal on a position Jay marked
 as an algo position; a weight above the trim level is TRIM (D22d), never SELL; everything in doubt is WATCH.
 """
 from __future__ import annotations
@@ -1234,7 +1234,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                "checks": checks_passed(check_inputs(doc_news, sym, news)),
                "real_trading_authorized": False}
         if close and stop_pct is not None:
-            # D22b reference only: the stop-loss rule applied to the last close (Sir's own entry price decides)
+            # D22b reference only: the stop-loss rule applied to the last close (Jay's own entry price decides)
             row["stop_reference"] = round(close * (1 - stop_pct / 100), 2)
         if sym in model_buy:
             row["paper_ledger_action"] = "BUY at the weekly check (model paper ledger, S5)"
@@ -1464,7 +1464,7 @@ ALGO_CLOSED = ("STOPPED", "TARGET_HIT", "EXITED", "EXPIRED")
 
 def algo_position_alerts(position: dict, algo: dict | None, asof: str | None) -> list[dict]:
     """Algo alerts for one held stock: position = {"id", "buy_date", "algo_strategy"} (algo_strategy = the strategy
-    id Sir wrote in the optional column; None / "" = not an algo position). Same rule as
+    id Jay wrote in the optional column; None / "" = not an algo position). Same rule as
     wealth_core.algoPositionAlerts.
 
       * an ACTIVE EXIT signal on the symbol today: algo_position True on a marked position, else False;
@@ -1525,7 +1525,7 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
 def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     """SELL / TRIM / WATCH / HOLD / NOT_RATED from the alerts (wealth_core.holdingVerdict; fault 1 of batch 5).
 
-    SELL only for a code in SELL_RULE_CODES (Sir's D22a-c) or an algo code on a marked algo position. An alert
+    SELL only for a code in SELL_RULE_CODES (Jay's D22a-c) or an algo code on a marked algo position. An alert
     with severity SELL and any other code is WATCH (fail closed). With a DEMERGER_CHECK alert the rank exit and
     the algo exits are not applied (G001 / G125), nor the price rules (stop-loss, trim) unless the alert is
     rank_only (every ex-date on or before the buy date). TRIM is never SELL. Batch 6A.4: no confidence label any more - the browser

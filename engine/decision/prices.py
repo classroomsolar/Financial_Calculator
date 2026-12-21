@@ -261,7 +261,7 @@ def cash_adjustments(ps, sym: str, entry: dict | None = None) -> dict:
 def corporate_actions_block(entry: dict) -> dict | None:
     """latest.json 2.1 watchlist[].corporate_actions from the store manifest (the get_corporate_actions call
     the market-data job made). Omitted unless that lookup was ok: a contradicted or missing factor must not
-    let the browser adjust Sir's cost basis (it then shows 'check cost basis')."""
+    let the browser adjust Jay's cost basis (it then shows 'check cost basis')."""
     ca = entry.get("corporate_actions") or {}
     if ca.get("status") != "ok" or not ca.get("checked_from") or not ca.get("checked_to"):
         return None
@@ -349,7 +349,7 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
         if span and span[0] <= ex <= asof:
             flags.append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
     # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
-    # row keeps 'DEMERGER_ADJUSTED <ex-date>': the browser keeps the stop-loss and trim off for Sir's lot bought before
+    # row keeps 'DEMERGER_ADJUSTED <ex-date>': the browser keeps the stop-loss and trim off for Jay's lot bought before
     # it until his holdings.csv marks that lot's cost basis checked. G159 (AR-W17): no window - every such ex-date on
     # or before the data date, so the guard lasts as long as an unchecked old lot can be held
     for ex in adjusted_demerger_dates(e):
@@ -363,7 +363,7 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     if ser in SURVEILLANCE_SERIES:
         flags.append(f"SURVEILLANCE_SERIES {ser}")
     # G158 (AR-E17): a read dividend / rights amount is published as its factor for every ex-date the store knows on
-    # or before the data date, so the browser adjusts Sir's entry (also a lot older than price_history) and the
+    # or before the data date, so the browser adjusts Jay's entry (also a lot older than price_history) and the
     # trailing peak exactly as rules.decide does; an unread amount is flagged UNADJUSTED_CASH_EVENT only
     # for cash_event_unread_watch_sessions sessions (stop-loss and trim off meanwhile). Momentum stays price-only
     # (NSE's index method): the stock is ranked either way.

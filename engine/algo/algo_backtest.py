@@ -76,7 +76,7 @@ MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
 PLACEBO_VERSION = 1            # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
-EVIDENCE_EFFECT = ("information only: R1 (Sir, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
+EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
                    "INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers")
 
 
@@ -336,7 +336,7 @@ def max_losing_streak(outcomes) -> int:
 
 
 def losing_streak_stats(trades: list[dict], *, key: str, draws: int = STREAK_DRAWS) -> dict:
-    """G153 (Sir S10, D85): the backtest's normal losing streak. max = the longest run of losing trades in the real
+    """G153 (Jay S10, D85): the backtest's normal losing streak. max = the longest run of losing trades in the real
     exit order (exit date, then symbol); p95 = the 95th percentile of the longest run over `draws` seeded random
     orders of the same trades (a bootstrap of the trade ORDER: same wins and losses, shuffled; seed from the
     strategy and variant, so the numbers are reproducible). The live paper sub-ledger compares its current streak
@@ -1004,7 +1004,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         e["placebo_values"] = list(pv) if pv is not None else None
         rec["evidence"] = e
     evidence_doc = {
-        "rule": "R1 evidence bar (register R1, Sir 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe "
+        "rule": "R1 evidence bar (register R1, Jay 10 Dec 2026; RESEARCH_UPGRADE_SPEC 13.5): t >= 3.0, deflated Sharpe "
                 ">= 0.95 with every trial counted, placebo >= 95th percentile, 90% block-bootstrap lower bound > 0, "
                 ">= 10 years else 'Insufficient history', beats the TRI in >= 60% of full years with no year above "
                 "half the total excess; " + EVIDENCE_EFFECT,

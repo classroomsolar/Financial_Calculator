@@ -74,7 +74,7 @@ FORBIDDEN_KEY_TOKENS = re.compile(
     r"(?:^|_)(holdings?|portfolio|quantity|qty|shares|avg_cost|average_cost|buy_value|buy_price|net_worth|"
     r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email)(?:_|$)")
 # Public keys that contain such a word, by exact path (list indexes removed). The MODEL portfolio (paper ledger)
-# is public research, never Sir's holdings (contract performance.model_portfolio, D25).
+# is public research, never Jay's holdings (contract performance.model_portfolio, D25).
 ALLOWED_KEY_PATHS = {".performance.model_portfolio"}
 PATTERNS = {
     "PAN-like": re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),

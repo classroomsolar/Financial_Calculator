@@ -1,9 +1,9 @@
-"""NSE exchange-filing facts (branch `filings-facts`, W6, Sir's decision 9 Dec 2026). Stdlib only.
+"""NSE exchange-filing facts (branch `filings-facts`, W6, Jay's decision 9 Dec 2026). Stdlib only.
 
 Why: the filings step of the Claude 09:30 reader task (D30; the 10:30 market digest task is retired) reads the six
 NSE filings RSS feeds (engine/news/filings_fetch.py) and publishes its filing red flags as FACTS to the no-deploy
 branch `filings-facts` with engine/news/filings_mode.py (same pattern as the newspaper reader). A GitHub runner got
-HTTP 200 on all six feeds on 11 and 12 Dec 2026; the runner route (Sir's choice #1 (a), D82) is built in plan item
+HTTP 200 on all six feeds on 11 and 12 Dec 2026; the runner route (Jay's choice #1 (a), D82) is built in plan item
 RU-2. The engine's red-flag loader (engine/decision/redfeed.py) reads the facts here when the branch is checked out
 (.data/filings-facts) and keeps working without them (status MISSING): the engine never needs Claude (W9).
 
@@ -61,7 +61,7 @@ MODES = (MODE, RUNNER_MODE)
 BRANCH = "filings-facts"
 ITEM_FIELDS = ("symbol", "company", "type", "title", "link", "published_ist", "summary", "source")
 # NSE hosts a filing link may point to. NSE now serves filing PDFs from nsearchives.nseindia.in and redirects
-# www.nseindia.com to www.nseindia.in (probe runs 48830738108 / 48938092591; step 7 gap G124, Sir's yes 13 Dec 2026):
+# www.nseindia.com to www.nseindia.in (probe runs 48830738108 / 48938092591; step 7 gap G124, Jay's yes 13 Dec 2026):
 # the same NSE source on its new .in hosts, so both are allowed (CLAUDE.md rule 3 / AD13 note).
 ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com", "archives.nseindia.com",
                  "nsearchives.nseindia.in", "www.nseindia.in"}

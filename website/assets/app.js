@@ -989,7 +989,7 @@
     return '<ul class="flaglist">' + v.map(function (f) {
       // A row without a level is treated as SUSPECTED (contract C3), and never crashes the list (WEB-21).
       var known = f.level === 'CONFIRMED' || f.level === 'SUSPECTED', lv = known ? f.level : 'SUSPECTED';
-      // The row's own link (the page its summary asks Sir to verify on) is shown, https only (WEB-14).
+      // The row's own link (the page its summary asks Jay to verify on) is shown, https only (WEB-14).
       var verify = /^https:\/\//.test(f.link || '') ? ' <a href="' + esc(f.link) + '" rel="noopener noreferrer" target="_blank">Open the page to verify</a>' : '';
       return '<li><span class="pill flag-' + esc(lv.toLowerCase()) + '"' + tm(FLAG_TERM[lv] || 'red_flag') + '>' + esc(lv) + (known ? '' : ' (no level in the data)') + '</span> ' +
         (f.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(f.symbol) + '">' + esc(f.symbol) + '</a>' : '<b>company not matched</b>') + ' - ' + esc(f.summary || f.type || 'red flag') + verify +
@@ -1003,7 +1003,7 @@
     return '<br><small class="filingmatch fm-' + esc(f.state.toLowerCase()) + '"' + tm('filing_match') + '>' + esc(f.text) +
       (f.link ? ' <a href="' + esc(f.link) + '" rel="noopener noreferrer" target="_blank">open the filing</a>' : '') + '</small>';
   }
-  // D20/D22c: a CONFIRMED flag reads "SELL at the next open" only for a holder (the model portfolio or Sir).
+  // D20/D22c: a CONFIRMED flag reads "SELL at the next open" only for a holder (the model portfolio or Jay).
   function flagEffectHtml(f) {
     var e = W.redFlagEffect(f, { actions: sec('actions').v || [], holdings: S.holdings });
     if (!e) return '';
@@ -1191,7 +1191,7 @@
       kpi('Unrealised P&L', 'unrealised_pnl', inr(pnl), 'before costs and tax; on the ' + nPriced + ' priced holding(s)', sgn(pnl)) +
       kpi('P&L %', 'pnl_pct', pc(tot.pnl_pct), 'on the cost of the priced holdings, ' + inr(tot.priced_cost), sgn(pnl));
     el('pfPriceBadge').innerHTML = 'Prices: ' + badge(useReal() ? 'REAL' : 'SAMPLE') + ' where available';
-    // The conventions used, stated on the page so Sir can see and change them (WEB-01, WEB-08).
+    // The conventions used, stated on the page so Jay can see and change them (WEB-01, WEB-08).
     var nOrig = pf.items.filter(function (it) { return it.cb.convention === 'original'; }).length;
     el('pfConventions').innerHTML = '<p class="hint"><b' + tm('cost_basis_convention') + '>Cost convention:</b> quantity and average cost are read <b>as your broker shows them today</b> (already adjusted for splits and bonuses) and are never multiplied' +
       (nOrig ? '; ' + nOrig + ' row(s) are marked <code>cost_basis=original</code> (the lot as bought) and have BOTH quantity and cost adjusted by the split/bonus factor' : '. For a lot written as you bought it, add the optional column <code>cost_basis</code> with the word <code>original</code>') +
@@ -1516,7 +1516,7 @@
         var lb = labels[b.bucket] || [b.bucket, 'waterfall'];
         return '<tr>' + td(String(i + 1), 'waterfall', 'num') + td('<span' + tm(lb[1]) + '>' + esc(lb[0]) + '</span>', 'waterfall') + td(inr(b.amount), 'idle_cash', 'num') + td(isNum(b.postTaxPct) ? pc(b.postTaxPct) : '-', 'post_tax_yield', 'num') +
           td(esc(b.why) + (b.math ? '<br><small>' + esc(b.math) + '</small>' : '') + (b.taxNote ? '<br><small>' + esc(b.taxNote) + '</small>' : '') + (/ARBITRAGE/.test(b.bucket) ? '<br><small>Expected, from factsheet; never guaranteed.</small>' : '') +
-            // D13 (reworded 9 Dec 2026): Sir decides the amount; the staged plan is a suggestion, the backtest a quality score - never a lock.
+            // D13 (reworded 9 Dec 2026): Jay decides the amount; the staged plan is a suggestion, the backtest a quality score - never a lock.
             (b.staged ? '<br><small' + tm('staged_plan') + '>Suggestion only (staged plan): start with ' + esc(b.staged.first_pct) + '% = ' + inr(b.staged.first_amount) + ' in the stock model and keep ' + inr(b.staged.rest_amount) +
               ' in a Nifty 50 index fund; add ' + esc(b.staged.first_pct) + '% a quarter while live results stay inside the backtest range. The backtest verdict and audit on the Performance page are a quality score you read, not a lock: you decide the amount.</small>' : ''), 'waterfall', 'wrap') + '</tr>';
       }).concat(['<tr class="total">' + td('', null) + td('<b>Total placed</b>', 'idle_cash') + td('<b>' + inr(a.total_allocated) + '</b>', 'idle_cash', 'num') + td('', null) + td('Left over: ' + inr(a.remaining), 'idle_cash') + '</tr>']));
@@ -2464,7 +2464,7 @@
       ' <span' + tm('algo_evidence') + '>Evidence (R1): information only - it never changes a status.</span></p>';
   }
   // WEB-10: every BUY ticket is sized on the FULL capital, so the tickets shown can add up to several times the
-  // capital. Say so, with the arithmetic, and how many can be taken (optionally Sir's own limit; in this tab only).
+  // capital. Say so, with the arithmetic, and how many can be taken (optionally Jay's own limit; in this tab only).
   function algoExposureHtml(shown, cap) {
     if (!cap) return '';
     var tickets = shown.filter(function (sg) { return sg.side === 'BUY'; }).map(function (sg) { return W.algoQuantity(cap.capital, cap.risk_pct, sg.risk_per_share, cap.max_weight_pct, sg.reference_close); })

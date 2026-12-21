@@ -1,8 +1,8 @@
-"""W2 reliable scheduling (Sir, 9 Dec 2026): which mode a daily-run trigger means, and whether a backup slot
+"""W2 reliable scheduling (Jay, 9 Dec 2026): which mode a daily-run trigger means, and whether a backup slot
 should skip itself because the work it protects has already been done.
 
 Timeline (PROJECT_MASTER section 3.1 and 5; GitHub cron is UTC, IST = UTC + 05:30). Batch O (D41, 10 Dec 2026):
-the OUTSIDE TIMER (Google Apps Script in Sir's own Google account) dispatches each slot first, with input
+the OUTSIDE TIMER (Google Apps Script in Jay's own Google account) dispatches each slot first, with input
 trigger=timer; GitHub's own cron fires about 20 minutes later on an odd minute as the idempotent fallback. Both go
 through the same gate, so two triggers for one slot do the work once (the second skips with success):
   slot                     timer (IST)      GitHub cron (UTC)   = IST
@@ -16,9 +16,9 @@ through the same gate, so two triggers for one slot do the work once (the second
                                 skips when an evening run already succeeded on the same store (same data_asof),
                                 and when it starts inside 09:00-15:30 IST on an NSE session (AUD-A-03)
   market-data  gated triggers (both crons, timer) skip inside 09:00-15:30 IST on an NSE session (AUD-A-03);
-               Sir's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
+               Jay's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
                publish_latest=false: daily_run.yml then keeps latest.json (never replaces the morning list).
-  daily-run    workflow_dispatch  input trigger: manual (Sir, default) and reader (the 09:30 newspaper reader's
+  daily-run    workflow_dispatch  input trigger: manual (Jay, default) and reader (the 09:30 newspaper reader's
                                 mode=morning, D36) never skip; timer = the outside timer (gated like the cron of its
                                 slot); retry = the automatic retry of a failed morning run (O.2, input attempt; gated
                                 like the morning backup, so it never repeats a morning run that already succeeded).
@@ -147,7 +147,7 @@ def norm_trigger(trigger: str = "", allowed=TRIGGERS) -> str:
 def skip_check_for(event: str, schedule: str = "", trigger: str = "", mode: str = "") -> str | None:
     """Which "already ran" check a trigger needs. Checked: the morning backup cron, the Saturday weekly cron, the
     market-data-triggered evening run, and the outside timer's / the retry's dispatches of those slots. Never
-    checked: Sir's manual dispatch and the reader's mode=morning dispatch (D36)."""
+    checked: Jay's manual dispatch and the reader's mode=morning dispatch (D36)."""
     if event == "schedule" and schedule == CRON_MORNING_BACKUP:
         return "morning"
     if event == "schedule" and schedule == CRON_WEEKLY:
@@ -327,7 +327,7 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
                     + ("the evening run follows the next market-data run after the close (AUD-A-03)"
                        if mode == "evening" else "the weekly run belongs to its Saturday (AUD-B-07)"), **extra}
         if inside:
-            # Sir's manual evening / weekly dispatch runs (paper ledger, run log) but never replaces the published
+            # Jay's manual evening / weekly dispatch runs (paper ledger, run log) but never replaces the published
             # list in market hours: the commit step keeps latest.json (AUD-A-03, AUD-B-07; simplest safe rule)
             extra["publish_latest"] = False
             return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs; " + inside
@@ -591,7 +591,7 @@ def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, 
 
 def market_data_gated(event, schedule="", trigger="") -> bool:
     """Batch O: both GitHub crons (19:27 and 22:27 IST) and the outside timer's dispatches (19:05, 22:05) skip when
-    the expected session is already published; Sir's manual dispatch and pull_request verify runs always run."""
+    the expected session is already published; Jay's manual dispatch and pull_request verify runs always run."""
     if event == "schedule":
         return schedule in MD_CRONS
     if event == "workflow_dispatch":

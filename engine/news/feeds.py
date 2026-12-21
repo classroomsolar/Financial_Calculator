@@ -1,6 +1,6 @@
 """Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine, FT), each read directly from the publisher.
 
-Sir's instruction, 9 Dec 2026: the daily news from these publishers every day, from correct sources, real data
+Jay's instruction, 9 Dec 2026: the daily news from these publishers every day, from correct sources, real data
 only. The free GitHub runner reads them (probe run 48233071849, 9 Dec 2026: HTTP 200 valid RSS); the feeds and
 their proof are in engine/config/news_feeds.json. Business Standard and Financial Express block GitHub (HTTP 403).
 Their Google News site-search route (and Moneycontrol's) was dropped on 19 Dec 2026 (G255 (a), register D144):

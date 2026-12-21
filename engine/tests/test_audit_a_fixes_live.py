@@ -255,7 +255,7 @@ def test_a03_market_data_gated_triggers_skip_in_market_hours():
         # outside the hours the old check decides (store behind -> run)
         assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 8, 59), trigger=trig)["run"] is True
         assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 15, 31), trigger=trig)["run"] is True
-    # Sir's manual dispatch always runs; a weekend or an NSE holiday is not a session
+    # Jay's manual dispatch always runs; a weekend or an NSE holiday is not a session
     assert g.market_data_gate("workflow_dispatch", "", MAN, "x", _T("2026-12-10", 11, 0))["run"] is True
     assert g.market_data_gated("schedule", g.CRON_MD_MAIN) and g.market_data_gate(
         "schedule", g.CRON_MD_MAIN, MAN, "x", _T("2026-12-12", 11, 0))["run"] is True

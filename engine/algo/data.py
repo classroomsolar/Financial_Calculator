@@ -3,7 +3,7 @@ calendar, and the point-in-time eligibility screen used by both the strategy bac
 
 Series (engine/universe/store.py layout, branch market-data):
   * signals use the split/bonus-ADJUSTED series adj/<SYM>.csv.gz (open, high, low, close, volume);
-  * VWAP = traded_value / volume from the RAW series raw/<SYM>.csv.gz (Sir, 9 Dec 2026), put on the adjusted scale
+  * VWAP = traded_value / volume from the RAW series raw/<SYM>.csv.gz (Jay, 9 Dec 2026), put on the adjusted scale
     with the bar's adj_factor (VWAP_adj = VWAP_raw x adj_factor) so it is comparable with the adjusted open;
   * past Nifty 500 members (W3.2, market-data past_members/raw/ and, when present, past_members/adj/) are loaded
     when that folder exists; without it the run is survivorship-biased and says so (SURVIVORSHIP_BIASED).

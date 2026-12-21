@@ -1,4 +1,4 @@
-"""D16 (PROPOSED, awaiting Sir): bank/NBFC quality block and peer-group z-scores in scoring.py.
+"""D16 (PROPOSED, awaiting Jay): bank/NBFC quality block and peer-group z-scores in scoring.py.
 SYNTHETIC numbers only - never market evidence."""
 import sys
 from pathlib import Path

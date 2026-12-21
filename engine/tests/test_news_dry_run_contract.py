@@ -113,7 +113,7 @@ def test_paper_status_enum_is_the_c2_list():
 def test_modes_and_statuses_have_no_api_leftovers():
     raw = json.loads(validate.SCHEMA_PATH.read_text())
     ff = raw["$defs"]["facts_file"]["properties"]
-    # gemini_script (GR-2, D95/D100): files converted by engine/news/gemini_import.py from Sir's Apps Script reader;
+    # gemini_script (GR-2, D95/D100): files converted by engine/news/gemini_import.py from Jay's Apps Script reader;
     # still no AI key or API call in this repo
     assert ff["mode"]["enum"] == ["claude_session", "dry_run", "gemini_script"]
     assert ff["status"]["enum"] == ["OK", "PARTIAL", "NO_PAPERS"]
@@ -143,7 +143,7 @@ def test_red_flag_item_has_the_c4_field_paths(dry):
     assert {"company_text", "type", "summary"} <= set(req["ai_red_flag"]["required"])
 
 
-# ---------------------------------------------------------------- no paid API, no service account (Sir, 8 Dec 2026)
+# ---------------------------------------------------------------- no paid API, no service account (Jay, 8 Dec 2026)
 def test_no_api_key_service_account_or_model_name_in_the_reader():
     files = subprocess.run(["git", "ls-files", "engine/news", "engine/config/news_reader.json",
                             ".github/workflows/news_reader.yml", "engine/tests/test_news_*"],

@@ -30,7 +30,7 @@ Decisions taken in Step 2D (see the pull request):
   * A negated item never raises a flag and never cancels another item: it is listed in 'ignored'.
   * An unverified report (an exchange or the company "clarifies" / is asked for clarification) is kept,
     but only as SUSPECTED: it blocks buys, never forces a sale, and does not count towards CONFIRMED.
-  * D20 (amended 8 Dec 2026, Sir's yes): small official actions (settlement orders, monetary penalties,
+  * D20 (amended 8 Dec 2026, Jay's yes): small official actions (settlement orders, monetary penalties,
     adjudication/penalty orders, show-cause notices, compounding) and orders against a person "in the
     matter of" a company are SUSPECTED unless a strong cue is present: they block buys only.
   * "Manipulation in the scrip of X" by other people is not a red flag about X.
@@ -69,7 +69,7 @@ from scoring import ADVERSE_EVENT_TYPES
 from redflags.sources import IST
 
 PAPERS = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
-# Extra sources (W6, 9 Dec 2026): magazines / other files Sir adds to the newspaper folder, codes MAG1..MAG9.
+# Extra sources (W6, 9 Dec 2026): magazines / other files Jay adds to the newspaper folder, codes MAG1..MAG9.
 # Design choice W6-E1: an extra source counts as one more publication under D20 exactly like a paper (one
 # source = SUSPECTED, two different publications = CONFIRMED, one hard event = CONFIRMED); its evidence is
 # source_kind "newspaper" with paper = its code and source = its name.

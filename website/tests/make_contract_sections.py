@@ -382,7 +382,7 @@ TODAYS_LIST = obj({
     ["asof", "built_by_mode", "status", "signal_close", "published_ist", "live_price_note", "news_status",
      "buy_status", "buy_blocked_reasons", "weekly_check", "buy", "watch", "counts", "rules", "honesty", "list_hash",
      "real_trading_authorized"],
-    "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5; batch 6A): Today's list, the first screen of "
+    "Additive in 2.1 (W7, Jay's decision 9 Dec 2026; audit batch 5; batch 6A): Today's list, the first screen of "
     "the website. buy[] = rank-model BUY candidates (watchlist BUY inside the buy band) that passed every hard rule "
     "(rules.hard_rules), on a weekly-check list only (D40: weekly_check true; otherwise every candidate is WATCH "
     "with NEXT_WEEKLY_CHECK), ordered by quant rank; each row has its rank, news status with cited items, stop "

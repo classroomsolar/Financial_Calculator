@@ -12,7 +12,7 @@ the holiday list does not cover, so maybe an unlisted holiday - a note), or a pr
                expected, nse_filings_feeds.json route_expected, NF-1 G012) - shown, never red;
   OPERATIONAL  something that should have worked and did not (market data not published, a run failed or did not
                run, no ledger tag, an expired constant, the reader did not run) - the job goes red, so GitHub
-               e-mails Sir.
+               e-mails Jay.
 The NSE holiday list is never OPERATIONAL (B4-7): a past year's list is history; the current year's list missing
 (HOLIDAY_LIST_MISSING_<year>) is a note.
 Claude-free mode (B4-8, D37): after news_reader.json reader_expected.last_expected_day (2027-01-05), or with
@@ -76,7 +76,7 @@ SLOTS = ("daily", "reader_1030")
 # route it is a DEV_GAP note. A missing or unreadable block fails safe: filings stay expected.
 FILINGS_ROUTE_FILE = ENGINE / "config" / "nse_filings_feeds.json"
 READER_OK = ("READ", "OK", "PARTIAL")
-READER_NOTE_ONLY = ("NO_PAPERS",)           # Sir uploaded no paper: a note, not a fault of the system
+READER_NOTE_ONLY = ("NO_PAPERS",)           # Jay uploaded no paper: a note, not a fault of the system
 # B4-8 / D37: the paid Claude plan ends 6 Jan 2027 and the reader task is then disabled. The dated switch lives in
 # news_reader.json "reader_expected"; after its last_expected_day (or with claude_free true) a missing reader run is a
 # note, never OPERATIONAL. A missing or unreadable switch fails safe: the reader stays expected.

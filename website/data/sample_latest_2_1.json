@@ -488,12 +488,12 @@
   "sizing": {
    "risk_per_trade_pct": 1.0,
    "max_position_weight_pct": 10.0,
-   "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Sir's quantity from his private profile (algo.capital_inr); latest.json carries no quantity."
+   "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Jay's quantity from his private profile (algo.capital_inr); latest.json carries no quantity."
   },
   "activation_rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
   "fill_variants": {
    "next_open": "default: buy and sell at the open of session T+1 (adjusted open)",
-   "vwap": "Sir 9 Dec 2026: buy and sell at the VWAP of session T+1 (traded_value / volume, raw store) - models Sir ordering during the day from the ~10:40 list"
+   "vwap": "Jay 9 Dec 2026: buy and sell at the VWAP of session T+1 (traded_value / volume, raw store) - models Jay ordering during the day from the ~10:40 list"
   },
   "strategies": [
    {

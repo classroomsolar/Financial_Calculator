@@ -9,7 +9,7 @@ Schema news-facts-1.1 (W6, 9 Dec 2026): papers[] stays exactly FE, ET, Mint, BS 
 extra sources go to extra_sources[] and their items carry source.paper = MAG<n>.
 
 Used by engine/news/session_mode.py (finalize and the SYNTHETIC dry-run). There is no AI API
-mode and no Drive service account (Sir's decision, 8 Dec 2026): the reader is the Claude
+mode and no Drive service account (Jay's decision, 8 Dec 2026): the reader is the Claude
 scheduled task.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ from news.papers import IST, PAPERS, is_extra_code
 SCHEMA_VERSION = "news-facts-1.1"
 
 MODES = ("claude_session", "dry_run", "gemini_script")   # gemini_script: GR-2 importer (engine/news/gemini_import.py)
-NOTE = ("Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. "
+NOTE = ("Facts and own-words summaries extracted from newspapers Jay uploads; no newspaper text or PDF is stored. "
         "Research only; not investment advice; no orders.")
 
 

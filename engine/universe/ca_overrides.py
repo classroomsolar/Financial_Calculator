@@ -1,4 +1,4 @@
-"""Reviewed corporate-action overrides (batch 6C step 6.4; Sir's decision 9 of 10 Dec 2026; audit DATA-07).
+"""Reviewed corporate-action overrides (batch 6C step 6.4; Jay's decision 9 of 10 Dec 2026; audit DATA-07).
 
 NSE's MCP `get_corporate_actions` is the store's source for split/bonus factors (D15) and the store checks every
 factor against the prices (store.check_factors). A few events are listed in a way that cannot be used as an
@@ -27,7 +27,7 @@ Event types:
                             of every bar before the ex-date by it - NEVER the volume (a demerger does not change the
                             share count; store.adjust, its own event path) - and writes 'DEMERGER_ADJUSTED <ex-date>'
                             in place of 'DEMERGER_UNADJUSTED <ex-date>', so the B1 fail-closed gate opens.
-  DEMERGER_COST_SPLIT       (G044, Dec16) Sir's TAX cost-of-acquisition split of a demerger (the company's own
+  DEMERGER_COST_SPLIT       (G044, Dec16) Jay's TAX cost-of-acquisition split of a demerger (the company's own
                             letter). Never used by the store or the engine: load() returns it apart (`cost_splits`)
                             for the browser cost helper only. status NOT_VERIFIED rows carry no ratio
                             (parent_cost_share null) until the primary letter is read; REVIEWED rows need
