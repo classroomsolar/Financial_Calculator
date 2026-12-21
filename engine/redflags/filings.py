@@ -42,8 +42,8 @@ Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", da
   a missed or failed evening fetch was shown as "NSE filings checked today".
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
-Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
-strong-action cue; otherwise SUSPECTED (blocks buys only).
+Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for an exact event on
+the company itself (rules.FILING_CONFIRMS, audit 21 Dec 2026); otherwise SUSPECTED (blocks buys only).
 """
 from __future__ import annotations
 

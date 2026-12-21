@@ -783,9 +783,8 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
 
     The digest proposes the type; code decides (AD6). The type is checked against the keyword rules on
     title + summary: negated there -> ignored; not found there -> kept as an UNVERIFIED official item
-    (SUSPECTED: blocks buys, no forced sale). D20 for exchange filings: a filing is CONFIRMED only when it is a
-    hard event (is_hard: auditor resignation, insolvency, default/downgrade below investment grade, regulator
-    or ED action, regulator-alleged fraud) or carries a strong-action cue (STRONG); every other filing
+    (SUSPECTED: blocks buys, no forced sale). D20 for exchange filings: a filing is CONFIRMED only when its
+    text is one of the exact events of FILING_CONFIRMS that happened to the company itself (06-1); every other filing
     (e.g. a pledge creation, a promoter sale, a guidance cut, a minor penalty) is SUSPECTED."""
     typ = str(item.get("type") or "").strip()
     title, summary = str(item.get("title") or ""), str(item.get("summary") or "")
