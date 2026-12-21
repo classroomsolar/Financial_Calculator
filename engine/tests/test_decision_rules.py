@@ -396,6 +396,24 @@ def test_target_and_stop_resolve_early_and_sell_calls_invert():
     assert scorecard.price_call(call(), [], IDX, S, ASOF, 30)["state"] == "UNPRICED"
 
 
+def test_a_level_already_passed_at_entry_does_not_resolve_the_call():
+    """Audit 02-6: JM Financial's ADD on PHOENIXLTD (target 2,065) was priced at 2,270.54 - 'target hit' on day one with
+    a loss. A target or stop already passed at the entry price is NOT_SCORED with the reason, BUY and SELL alike."""
+    b = bars(lambda i: 100.0 + i)
+    e = 100 + S[-60:].index(S[-40]) + 1
+    for kw in ({"target": e - 5}, {"stop": e + 5}, {"target": e}, {"direction": -1, "target": e + 5},
+               {"direction": -1, "stop": e - 5}):
+        r = scorecard.price_call(call(**kw), b, IDX, S, ASOF, 30)
+        assert r["state"] == "NOT_SCORED" and "already passed at the entry price" in r["reason"], (kw, r)
+    assert scorecard.price_call(call(target=e + 5, stop=e - 5), b, IDX, S, ASOF, 30)["state"] == "RESOLVED"
+    cfg = MODEL["scorecard"]
+    calls = [call(sym="A", target=e - 5), call(sym="B")]
+    sc = scorecard.build(calls, bars_adj=lambda s: b, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    r = sc["rows"][0]
+    assert (r["calls_total"], r["calls_resolved"], r["calls_not_scored"]) == (2, 1, 1) and r["hits"] <= 1
+    assert "1 call(s) not scored (A: target" in r["reason"] and sc["active"] == []
+
+
 def _t(day, hhmm):
     return f"{day}T{hhmm}:00+05:30"
 

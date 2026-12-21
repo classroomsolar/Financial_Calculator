@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -293,13 +294,31 @@ def test_fetch_exit_code_ignores_optional_failures(monkeypatch, tmp_path):
     assert bm.main(["fetch", "--out", str(tmp_path), "--discovery", str(tmp_path / "d.json")]) == 2
 
 
-def test_guard_against_the_committed_files(tmp_path):
-    """The real committed files + one synthetic new weekday row each: accepted, history byte-identical."""
-    src = REPO / "engine" / "config" / "benchmarks"
+def _one_file_a_day_behind(tmp_path) -> Path:
+    """A copy of the committed folder in which one 5-year file ends one session earlier - a state br.plan accepts and
+    the Saturday job pushes (niftyindices publishes one index later)."""
+    src, out = REPO / "engine" / "config" / "benchmarks", tmp_path / "lag"
+    shutil.copytree(src, out)
+    man = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    name = next(n for n, e in sorted(man["files"].items()) if e.get("history") != "long")
+    rows = (out / name).read_bytes().splitlines(keepends=True)[:-1]
+    (out / name).write_bytes(b"".join(rows))
+    man["files"][name].update(rows=len(rows) - 1, last_date=rows[-1].decode()[:10], bytes=len(b"".join(rows)),
+                              sha256=sha(b"".join(rows)))
+    (out / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+    return out
+
+
+@pytest.mark.parametrize("lag", [False, True], ids=["committed", "one file a day behind"])
+def test_guard_against_the_committed_files(tmp_path, lag):
+    """The real committed files + one synthetic new weekday row each: accepted, history byte-identical. Audit 11-1: also
+    when the files do not all end on the same day (review_by follows the oldest one, as br.plan says)."""
+    src = _one_file_a_day_behind(tmp_path) if lag else REPO / "engine" / "config" / "benchmarks"
     st, fe = tmp_path / "stored", tmp_path / "fetched"
     st.mkdir(); fe.mkdir()
     man = json.loads((src / "manifest.json").read_text())
     long_names = sorted(n for n, e in man["files"].items() if e.get("history") == "long")
+    new_days = []
     for n in man["files"]:
         data = (src / n).read_bytes()
         (st / n).write_bytes(data)
@@ -309,17 +328,18 @@ def test_guard_against_the_committed_files(tmp_path):
         nxt = (dt.date.fromisoformat(last[0]) + dt.timedelta(days=1))
         while nxt.weekday() >= 5:
             nxt += dt.timedelta(days=1)
+        new_days.append(nxt)
         (fe / n).write_bytes(data + (",".join([nxt.isoformat()] + last[1:]) + "\n").encode())
     (st / "manifest.json").write_bytes((src / "manifest.json").read_bytes())
     fman = json.loads(json.dumps(man))
     for n in long_names:
         del fman["files"][n]
     (fe / "manifest.json").write_text(json.dumps(fman))
-    p = br.plan(st, fe, man.get("validation") or VALID, nxt + dt.timedelta(days=3), HOL)
+    p = br.plan(st, fe, man.get("validation") or VALID, max(new_days) + dt.timedelta(days=3), HOL)
     for n, data in p["files"].items():
         assert data.startswith((src / n).read_bytes())
         assert p["manifest"]["files"][n]["sha256"] == sha(data)
-    assert p["manifest"]["review_by"] == (nxt + dt.timedelta(days=35)).isoformat()   # the 5-year files' rule
+    assert p["manifest"]["review_by"] == (min(new_days) + dt.timedelta(days=35)).isoformat()   # the 5-year files' rule
     for n in long_names:                     # carried over: never rewritten, manifest entry unchanged
         assert n not in p["files"] and p["manifest"]["files"][n] == man["files"][n]
     assert p["manifest"]["refresh"]["long_history_kept"] == long_names

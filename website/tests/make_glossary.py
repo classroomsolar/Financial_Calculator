@@ -1629,6 +1629,11 @@ code("code_store_incomplete", "STORE_INCOMPLETE",
      "The engine counts how many universe stocks have a price bar on the data date. Below the minimum share in the model file (min_store_coverage) the nightly download was not complete: the run is marked stale, every BUY is blocked and the freshness line says how many stocks have the bar. Sell rules still apply.",
      "Illustration: 250 of 450 symbols have the day's bar -> STORE_INCOMPLETE: hold what you have, no new buys.",
      "Ranking half a universe would give wrong ranks and wrong buys.", learn="learn-today", cat="today")
+code("code_store_not_verified", "STORE_NOT_VERIFIED",
+     "No checked copy of the price data was available, so there are no new buys today.",
+     "Before the morning and weekly runs the saved price data must pass its own check. When neither the newest copy nor the one before it passes, the engine blocks every BUY and says why in an amber line. Sell rules still apply.",
+     "Illustration: the newest copy fails its check and the older copy cannot be read -> STORE_NOT_VERIFIED: hold what you have, no new buys.",
+     "Prices nobody checked could give wrong ranks and wrong buys.", learn="learn-today", cat="today")
 # ---------------- audit batch 3 (9 Dec 2026): engine notes, holiday list, benchmark file ----------------
 t("engine_note", "Note from the engine", "data", "learn-data",
   "A reminder the engine writes with the day's file. It blocks nothing; someone should look at it.",
@@ -1830,7 +1835,7 @@ t("stop_reference", "Stop-loss reference (D22b)", "today", TL,
   formula="stop reference = last close x (1 - stop-loss from entry %)")
 t("case_against", "Case against (why the pick could go wrong)", "today", TL,
   "One or two plain lines on what could go wrong with this BUY. They inform you; they never block or change the pick.",
-  "The engine runs nine checks in a fixed order and shows the first two that apply: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) the price stretched far above its 50-day average compared with its own history in the store; (4) high day-to-day swings (ATR) compared with the other stocks, with the rupee distance to the D22b stop; (5) the NIFTY 50 within 2% of its 200-day EMA, where the no-new-buys rule may switch on; (6) negative news on the stock; (7) sector against - the stock's NSE sector index (for a bank, Nifty PSU Bank, Nifty Private Bank or Nifty Bank by its NSE sub-class; or the median of its sector's stocks, PROXY) below a falling 50-day average; (8) three or more of the day's BUY rows in one sector; (9) a pick that is in no NSE quality list (momentum only). Facts about the stock and its sector come before the notes on concentration and on how the model ranked it, because only two lines show. When none applies the line says the main risk is a broad market fall, with the stop-loss. A check whose data is missing is listed under 'Not checked today' with the reason - it is never guessed.",
+  "The engine runs nine checks in a fixed order and shows the first two that apply: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) the price stretched far above its 50-day average compared with its own history in the store; (4) high day-to-day swings (ATR) compared with the other stocks, with the rupee distance to the D22b stop; (5) the NIFTY 50 within 2% of its 200-day EMA, where the no-new-buys rule may switch on; (6) negative news on the stock; (7) sector against - the stock's NSE sector index (for a bank, Nifty PSU Bank, Nifty Private Bank or Nifty Bank by its NSE sub-class; or the average of its sector's stocks, PROXY) below a falling 50-day average; (8) three or more of the day's BUY rows in one sector; (9) a pick that is in no NSE quality list (momentum only). Facts about the stock and its sector come before the notes on concentration and on how the model ranked it, because only two lines show. When none applies the line says the main risk is a broad market fall, with the stop-loss. A check whose data is missing is listed under 'Not checked today' with the reason - it is never guessed.",
   "Illustration: 'Price stretched: the close is 14% above its 50-day average, in the top 5% of its own history' - you may wait for a pullback or take a smaller first position; the list itself is unchanged.",
   "A reason to buy is only half the picture. Seeing the main risk next to it helps you decide calmly and size the order with care.")
 t("position_size_hint", "Size by risk (yours)", "today", TL,
@@ -2380,7 +2385,7 @@ t("month_end_closes", "5-year monthly closes", "today", TL,
   "A pick near a 5-year high and one far below it carry different risks.")
 t("sector_trend", "Sector trend", "today", TL,
   "Whether the stock's NSE sector is rising, flat or falling - a falling sector marks the pick 'sector against'.",
-  "todays_list.buy[].sector_trend (DH-3, G166, Jay's S16; D85, D120). The sector's NSE index (or for an industry without one, the median of its stocks, PROXY) is compared with its 50-session average: FALLING = below a falling average (lower than 20 sessions earlier); UP = above a rising one; FLAT = anything else; SHORT_HISTORY or NO_DATA when there is not enough data on the signal close. Display only: it never changes a label.",
+  "todays_list.buy[].sector_trend (DH-3, G166, Jay's S16; D85, D120). The sector's NSE index (or for an industry without one, the average of its stocks, PROXY) is compared with its 50-session average: FALLING = below a falling average (lower than 20 sessions earlier); UP = above a rising one; FLAT = anything else; SHORT_HISTORY or NO_DATA when there is not enough data on the signal close. Display only: it never changes a label.",
   "Illustration: Nifty Auto below its 50-day average, and that average lower than 20 sessions ago -> FALLING, 'sector against'.",
   "Buying against a falling sector means swimming against the tide.")
 
@@ -2797,6 +2802,7 @@ FORMULA_FILL = {
     'code_stale_data_no_new_buys': 'No formula - rule: freshness.is_stale true -> no new buys; holdings keep their sell rules (D26)',
     'code_stale_prices': "No formula - rule: the stock's last bar is before everyone else's session -> INSUFFICIENT_DATA",
     'code_store_incomplete': 'STORE_INCOMPLETE when universe stocks with a bar on the data date / universe size < min_store_coverage -> no new buys',
+    'code_store_not_verified': 'No formula - rule: neither the newest price store nor the one before it passed its check -> no new buy',
     'code_surveillance_series': 'No formula - rule: a stock in series BE or BZ stays ranked but its BUY becomes HOLD with this code',
     'code_unadjusted_cash_event': "No formula - rule: a dividend or rights date whose amount NSE's text does not give stays unadjusted and is flagged for a check",
     'code_universe_removed_pending_review': 'No formula - rule: while the Nifty 500 list has changed and is not reviewed, a removed stock gets no new buy',

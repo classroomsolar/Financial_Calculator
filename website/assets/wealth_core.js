@@ -1647,11 +1647,13 @@
    * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (the morning run's live-price guard, L.2), NEWSPAPERS,
    * NSE_FILINGS - each PASS, WARN, FAIL or NOT_CHECKED. A pill only informs, warns or blocks; nothing upgrades. */
   var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
+  // Same as todays_list.is_sell_call (audit 02-11): an AVOID has no call code, but it is a negative call
+  function isSellCall(c) { return !!c && (SELL_CALLS[c.call] === 1 || c.action === 'AVOID'); }
   function newsScore(row) {
     var r = row || {}, calls = r.expert_calls || [], bal = r.news_balance || {};
     var buys = calls.filter(function (c) { return c && BUY_CALLS[c.call] && c.scorecard && c.scorecard.eligible_for_weight === true; }).length;
     var shown = calls.filter(function (c) { return c && BUY_CALLS[c.call]; }).length;
-    var sells = calls.filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    var sells = calls.filter(isSellCall).length;
     var pos = Math.trunc(num(bal.POSITIVE) || 0), neg = Math.trunc(num(bal.NEGATIVE) || 0), neu = Math.trunc(num(bal.NEUTRAL) || 0);
     return { score: buys - sells + pos - neg, expert_buy_counted: buys, expert_buy_shown: shown, expert_sell: sells,
       positive: pos, negative: neg, neutral: neu, mentions: calls.length + pos + neg + neu };
@@ -1686,6 +1688,8 @@
     if (i.red_flag === 'CONFIRMED') out.push(pill('RED_FLAGS', 'FAIL', 'Red flags: CONFIRMED'));
     else if (i.red_flag === 'SUSPECTED') out.push(pill('RED_FLAGS', 'WARN', 'Red flags: SUSPECTED'));
     else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
+    // audit 02-5: never "clear" (nor PASS) with an official feed (SEBI, RBI, IBBI) not read
+    else if (Array.isArray(i.official_failed) && i.official_failed.length) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: none found, but not checked today at ' + i.official_failed.map(String).join(', ')));
     else if (i.filings === 'OK') out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
     // AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
     else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
@@ -1759,7 +1763,7 @@
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
     var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
-    return { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
+    var out = { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
       regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
       data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
@@ -1767,6 +1771,8 @@
       filings: (ns && ns.filings_state) || 'MISSING',
       filings_failed: ns && ns.filings_state === 'PARTIAL' && Array.isArray(ns.filings_failed_feeds) && ns.filings_failed_feeds.length
         ? ns.filings_failed_feeds.map(String) : null };
+    if (ns && Array.isArray(ns.official_failed_feeds) && ns.official_failed_feeds.length) out.official_failed = ns.official_failed_feeds.map(String);
+    return out;
   }
 
   /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------
@@ -1821,7 +1827,7 @@
     var r = stockNews && stockNews.symbols && stockNews.symbols[symbol];
     if (!r) return [];
     var neg = Math.trunc(num((r.news_balance || {}).NEGATIVE) || 0);
-    var sells = (r.expert_calls || []).filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    var sells = (r.expert_calls || []).filter(isSellCall).length;
     if (!neg && !sells) return [];
     var bits = [];
     if (neg) bits.push(neg + ' negative company news item(s)');
