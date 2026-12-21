@@ -1494,12 +1494,16 @@
    * STALE when the engine says so (freshness.is_stale), when data_asof is older than the engine's own
    * expected session, when none of the three holds (the file is at least one session behind), or when there
    * is no file. */
+  // 09-11: nowIst with a time ('...T16:00'): from MORNING_RUN_LATE on, a file still waiting for the session's morning run
+  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The 10:45 and 11:07 IST backup runs are
+  // over by then (judgement). It is a warning about the news and red flags; the closes themselves are still fresh.
+  var MORNING_RUN_LATE = '11:30';
   function isWeekend(d) { var k = new Date(Date.parse(d + 'T00:00:00Z')).getUTCDay(); return k === 0 || k === 6; }
   function prevWeekday(d) { var x = addDays(d, -1); while (isWeekend(x)) x = addDays(x, -1); return x; }
   function freshnessView(latest, nowIst, opts) {
     opts = opts || {};
     var today = String(nowIst || '').slice(0, 10);
-    var out = { stale: false, reasons: [], fresh_because: null, today: today, expected_close: null, text: '', awaiting_morning_run: false, note: '' };
+    var out = { stale: false, reasons: [], fresh_because: null, today: today, expected_close: null, text: '', awaiting_morning_run: false, morning_run_missing: false, note: '' };
     if (!latest) { out.stale = true; out.reasons.push('latest.json not available (' + (opts.loadError || 'not loaded') + ')'); out.text = 'Stale: ' + out.reasons[0]; return out; }
     if (!isDate(today)) { out.stale = true; out.reasons.push('today\'s date is not known'); out.text = 'Stale: ' + out.reasons[0]; return out; }
     var gen = String(latest.generated_at_ist || ''), genDay = gen.slice(0, 10), asof = latest.data_asof;
@@ -1517,10 +1521,13 @@
     // Fresh, but written on an earlier day for TODAY's session: the morning run (about 10:30-10:40 IST, which adds
     // today's newspapers and red flags) has not been published yet. A calm note, never a stale banner.
     out.awaiting_morning_run = !out.stale && out.fresh_because === 'VALID_FOR_SESSION' && vf.session_date === today;
-    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (about 10:30-10:40 IST on market days) adds today\'s newspapers and red flags; it is not published yet.' : '';
+    var clock = /T(\d{2}:\d{2})/.exec(String(nowIst || ''));
+    if (out.awaiting_morning_run && clock && clock[1] >= MORNING_RUN_LATE) { out.awaiting_morning_run = false; out.morning_run_missing = true; }
+    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (about 10:30-10:40 IST on market days) adds today\'s newspapers and red flags; it is not published yet.' :
+      out.morning_run_missing ? 'Today\'s morning run did not publish a list. You see the list of ' + when + ', without today\'s newspapers and red flags: check the news on a stock yourself before you order.' : '';
     out.text = out.stale ? 'Stale: ' + out.reasons.join('; ')
       : 'Fresh: closes of ' + asof + ', generated ' + when +
-        (out.fresh_because === 'GENERATED_TODAY' ? ' (today)' : out.fresh_because === 'VALID_FOR_SESSION' ? '; valid for the session of ' + vf.session_date : '; the last completed session') + '.';
+        (out.fresh_because === 'GENERATED_TODAY' ? ' (today)' : out.fresh_because === 'VALID_FOR_SESSION' ? '; valid for the session of ' + vf.session_date : '; the last completed session') + (out.morning_run_missing ? ', but without today\'s newspapers and red flags (the morning run did not publish)' : '') + '.';
     return out;
   }
 

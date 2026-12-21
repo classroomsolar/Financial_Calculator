@@ -1651,3 +1651,16 @@ test('09-13: a net loss written as a negative booked gain is read as a loss, and
   assert.deepEqual(p({ stcg: 30000, ltcg: -4000 }).losses, p({ stcg: 30000, ltcl: 4000 }).losses);
   assert.ok(p({ stcg: 30000, ltcg: -4000 }).notes.some(n => /minus sign/.test(n)));
 });
+
+test('09-11: after 11:30 IST a morning run that never came is said out loud, not "not published yet"', () => {
+  const f = { generated_at_ist: '2026-12-21T19:22:44+05:30', data_asof: '2026-12-21', freshness: { is_stale: false }, pipeline_status: { expected_session: '2026-12-21' }, actions_valid_from: { session_date: '2026-12-22' } };
+  const at = t => W.freshnessView(f, t);
+  for (const t of ['2026-12-22', '2026-12-22T09:00', '2026-12-22T11:29']) { const v = at(t); assert.equal(v.awaiting_morning_run, true, t); assert.equal(v.morning_run_missing, false, t); }
+  for (const t of ['2026-12-22T11:30', '2026-12-22T16:00']) {
+    const v = at(t);
+    assert.equal(v.awaiting_morning_run, false); assert.equal(v.morning_run_missing, true); assert.equal(v.stale, false);
+    assert.match(v.note, /morning run did not publish/); assert.match(v.text, /without today's newspapers and red flags/);
+  }
+  assert.equal(at('2026-12-21T20:00').morning_run_missing, false, 'the evening before');
+  assert.equal(W.freshnessView({ ...f, generated_at_ist: '2026-12-22T10:36:00+05:30' }, '2026-12-22T16:00').morning_run_missing, false);
+});

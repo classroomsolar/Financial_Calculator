@@ -63,7 +63,7 @@ t("data_mode_sample", "Sample only", "data", "learn-data",
   "A preview of the finished site, never a signal.")
 t("data_freshness", "Data freshness", "data", "learn-today",
   "How new the data is, and whether it is still good for today.",
-  "The site reads freshness.is_stale and the dates in the file. A file is fresh when it was generated today, or its actions are valid for today's or a later session (an evening file read the next morning; a Saturday file read on Monday), or its closes are those of the last completed session. Each source and each newspaper shows its own date and status.",
+  "The site reads freshness.is_stale and the dates in the file. A file is fresh when it was generated today, or its actions are valid for today's or a later session (an evening file read the next morning; a Saturday file read on Monday), or its closes are those of the last completed session. If the evening file is still on the site after 11:30 IST on the session day, the morning run did not publish: an amber note says that today's newspapers and red flags are missing. Each source and each newspaper shows its own date and status.",
   "Illustration: generated yesterday at 20:05 IST with yesterday's closes and valid for today's session = fresh.",
   "Old data can make a sell late or a buy wrong, so stale data blocks new buys.")
 t("stale_data", "Stale data - no new buys", "data", "learn-today",

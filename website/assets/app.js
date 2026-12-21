@@ -131,6 +131,12 @@
     if (q && W.isDate(q[1])) return q[1];
     return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   }
+  // 'YYYY-MM-DDTHH:MM' in IST. With the ?today= test hook the clock time comes from ?time=HH:MM (none = the day only).
+  function nowIst() {
+    var day = todayIst(), q = TEST_HOOK && /[?&]today=/.test(location.search) ? /[?&]time=(\d{2}:\d{2})/.exec(location.search) || ['', ''] : null;
+    var hm = q ? q[1] : istClock(Date.now());
+    return hm ? day + 'T' + hm : day;
+  }
   function istClock(ms) { return new Date(ms + 330 * 60000).toISOString().slice(11, 16); }
   function badge(o) {
     if (o === 'REAL') return '<span class="badge real"' + tm('real_data') + '>REAL</span>';
@@ -244,8 +250,8 @@
   function freshness() {
     var out = { stale: false, reasons: [], synthetic: false, sampleOnly: S.mode === 'sample', text: 'Sample only mode.' };
     if (out.sampleOnly) return out;
-    var v = W.freshnessView(S.real, todayIst(), { loadError: S.realErr });
-    out.stale = v.stale; out.reasons = v.reasons; out.text = v.text; out.because = v.fresh_because; out.note = v.note;
+    var v = W.freshnessView(S.real, nowIst(), { loadError: S.realErr });
+    out.stale = v.stale; out.reasons = v.reasons; out.text = v.text; out.because = v.fresh_because; out.note = v.note; out.runMissing = v.morning_run_missing;
     out.synthetic = !!S.real && S.real.synthetic === true;
     return out;
   }
@@ -286,6 +292,7 @@
     if (S.refreshErr && !f.sampleOnly) b.push('<div class="banner amber" role="alert" id="refreshFailed"><b>Could not check for a newer list</b> The last try at ' + esc(istClock(S.triedAt)) + ' IST failed (' + esc(S.refreshErr) + '). You see the list loaded earlier. Reload the page before you act on it.</div>');
     var rsv = S.mode !== 'sample' ? W.runStatusView(S.runStatus, S.real, todayIst()) : { show: false };
     if (rsv.show) b.push('<div class="banner red" role="alert" id="runStatusBanner"><b' + tm('run_status_failed') + '>' + esc(rsv.title) + '</b> ' + esc(rsv.text) + ' ' + esc(rsv.note) + '</div>');
+    else if (f.runMissing) b.push('<div class="banner amber" role="alert" id="morningRunMissing"><b' + tm('data_freshness') + '>No morning list today</b> ' + esc(f.note) + '</div>');
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
     if (f.sampleOnly) b.push('<div class="banner violet"><b' + tm('data_mode_sample') + '>Sample only mode</b> Every section shows fictional SAMPLE data. Switch Data to Auto to see real sections.</div>');
     if (!f.sampleOnly && !S.real) b.push('<div class="banner violet" role="alert"><b' + tm('sample_data') + '>No real data loaded</b> latest.json did not load (' + esc(S.realErr || 'not loaded') + '), so every section below shows fictional SAMPLE data. Nothing here describes today\'s market.</div>');
@@ -354,7 +361,7 @@
     // actions
     setBadge('actionsBadge', acts.o);
     var blocked = noNewBuys(), vv = W.validFromView(validFrom());
-    el('actionsValid').innerHTML = (f.note ? '<p class="hint" role="status"><span' + tm('data_freshness') + '>' + esc(f.note) + '</span></p>' : '') + (vv.kind === 'info' ? '<p class="hint" role="status"><span' + tm('actions_valid_from') + '>' + esc(vv.text) + '</span></p>' :
+    el('actionsValid').innerHTML = (f.note ? '<p class="' + (f.runMissing ? 'warntxt' : 'hint') + '" role="status"><span' + tm('data_freshness') + '>' + esc(f.note) + '</span></p>' : '') + (vv.kind === 'info' ? '<p class="hint" role="status"><span' + tm('actions_valid_from') + '>' + esc(vv.text) + '</span></p>' :
       vv.kind === 'banner' ? '<p class="warntxt"><span' + tm('actions_valid_from') + '>Valid from the open of <b>' + esc(vv.session_date) + '</b> (09:15 IST): published after the planned session had closed.</span></p>' : '');
     if (!acts.v) el('actions').innerHTML = notAvailable(acts, 'Action list');
     else if (!acts.v.length) el('actions').innerHTML = '<p class="good"' + tm('nothing_to_do') + '>Nothing to do today: no rule fired.</p>';
