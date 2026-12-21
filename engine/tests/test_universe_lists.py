@@ -1,6 +1,7 @@
 """Step 2A: niftyindices constituent lists (constituents.py) and the industry map (classify.py).
 Offline. SYNTHETIC_* fixtures are made up; REAL_HEAD_* is the real file's header and first rows."""
 import csv
+import datetime as dt
 import json
 import sys
 from pathlib import Path
@@ -234,6 +235,7 @@ def test_committed_liquidity_snapshot_is_consistent():
 # ---------------- 07-4 / 07-5 (audit 22 Dec 2026): NSE Indices' demerger placeholder rows ----------------
 REAL_DUMMY = "Dummy Inox Green Ltd.,Construction,DUMMYINXGN,EQ,DUM510W01014"     # ind_niftytotalmarket_list.csv, 16 Dec 2026
 LISTS = CFG / "lists_2026-12-16"
+NOW_LISTS = dt.datetime(2026, 12, 21, 19, 5, tzinfo=constituents.IST)
 
 
 def test_the_real_placeholder_row_is_dropped_with_a_note_and_the_list_passes(tmp_path):
@@ -245,7 +247,7 @@ def test_the_real_placeholder_row_is_dropped_with_a_note_and_the_list_passes(tmp
     assert any("placeholder" in n and "DUMMYINXGN" in n for n in v["notes"])
     fresh = tmp_path / "ind_nifty500list.csv"
     fresh.write_bytes(raw)
-    st = constituents.universe_status(CFG / "nifty500.csv", fresh)
+    st = constituents.universe_status(CFG / "nifty500.csv", fresh, now=NOW_LISTS)
     assert st["status"] in ("ok", "changed") and st["fresh_symbols"] == 500 and "DUMMYINXGN" not in st["added"]
     for p in LISTS.iterdir():
         if p.name != fresh.name:
@@ -266,7 +268,7 @@ def test_total_market_names_are_used_although_the_list_holds_a_placeholder(tmp_p
     from universe import symbol_master
     lists = {"lists": {"nifty_total_market": {"url": "https://x/ind_niftytotalmarket_list.csv"}}}
     body = (LISTS / "ind_niftytotalmarket_list.csv").read_bytes()
-    log = constituents.fetch_all(tmp_path, lists, request=lambda url: (200, body))
+    log = constituents.fetch_all(tmp_path, lists, request=lambda url: (200, body), now=NOW_LISTS)
     e = log["lists"]["nifty_total_market"]
     assert e["status"] == "ok" and e["rows"] == 750 and any("DUMMYINXGN" in n for n in e["notes"])
     names = symbol_master.load_names([CFG / "nifty500.csv"], [tmp_path])
