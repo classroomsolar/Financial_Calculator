@@ -1086,7 +1086,10 @@
     var gains = S.profile && S.profile.allocation ? S.profile.allocation.gains_available_this_fy || null : null;
     var exempt = S.profile && S.profile.tax ? S.profile.tax.ltcgExemptionRemaining : null;
     var weekly = weeklyCheck();
-    var items = S.holdings.map(function (h) {
+    // 09-3: every row knows the date of its file (null = not set, or a date after today), so a split after it is seen
+    var fileDay = W.isDate(S.holdingsAsOf) && S.holdingsAsOf <= today ? S.holdingsAsOf : null;
+    var items = S.holdings.map(function (h0) {
+      var h = Object.assign({}, h0, { file_asof: fileDay });
       var it = { h: h, row: null, o: 'NONE', price: null, close: null, asof: null };
       if (h.type === 'STOCK') {
         var r = findRow(h.id);

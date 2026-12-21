@@ -1559,3 +1559,28 @@ test('09-2: a no-new-buys reason moves every BUY row to WATCH with the code and 
   assert.equal(W.blockBuyRows({ buy: [{ symbol: 'A', checks: ch }], watch: [] }, ['PAUSED']).watch[0].checks, ch);
   assert.equal(W.blockBuyRows(t, []), t); assert.equal(W.blockBuyRows(undefined, ['PAUSED']), undefined);
 });
+
+test('09-3: a split after the holdings file date (or no file date) turns the price rules off: WATCH check cost basis, never SELL', () => {
+  const rules = { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, hold_rank: 40 };
+  const row = { symbol: 'S', rank: 5, decision: 'BUY', asof: '2026-12-21', corporate_actions: { checked_from: '2021-01-01', checked_to: '2026-12-21', events: [{ ex_date: '2026-12-18', kind: 'SPLIT', factor: 0.2 }] } };
+  const lot = { type: 'STOCK', id: 'S', quantity: 100, avg_cost: 1000, buy_date: '2026-06-01', cost_basis: 'broker_adjusted' };
+  const run = h => { const al = W.sellAlerts(h, row, 200, { today: '2026-12-22', weightPct: 30, quantity: 100, highest: { value: 260 }, rules }); return { al, v: W.holdingVerdict(al).verdict, pos: W.position(h, row) }; };
+  for (const file_asof of ['2026-12-16', null]) {
+    const r = run({ ...lot, file_asof });
+    assert.equal(r.v, 'WATCH', String(file_asof));
+    assert.ok(!r.al.some(a => a.severity === 'SELL' || a.severity === 'TRIM'), JSON.stringify(r.al));
+    const c = r.al.find(a => a.code === 'COST_BASIS_CHECK');
+    assert.equal(c.severity, 'WATCH'); assert.match(c.text, /2026-12-18/);
+    assert.equal(r.pos.ok, false, 'no value and no ticket from this row');
+    assert.match(W.afterCostCheck({ ...lot, file_asof }, 200, '2026-12-22', null, { row }).reason, /^COST_BASIS_CHECK/);
+    assert.match(W.profitReview({ ...lot, file_asof }, 200, '2026-12-22', null, 0.033, { row }).reason, /^COST_BASIS_CHECK/);
+  }
+  assert.match(run({ ...lot, file_asof: null }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /Set the date/);
+  // a file from the ex-date on, a lot bought after the split, or a lot written as bought: worked out as before
+  assert.equal(run({ ...lot, file_asof: '2026-12-18' }).pos.ok, true);
+  assert.equal(run({ ...lot, buy_date: '2026-12-19', file_asof: null }).pos.ok, true);
+  assert.equal(run({ ...lot, cost_basis: 'original', file_asof: '2026-12-16' }).pos.quantity, 500);
+  assert.equal(run({ ...lot, buy_date: null, file_asof: null }).v, 'WATCH', 'no buy date and no file date: cannot tell');
+  // a CONFIRMED red flag still says SELL
+  assert.equal(W.holdingVerdict(W.sellAlerts({ ...lot, file_asof: null }, row, 200, { rules, redFlags: [{ symbol: 'S', type: 'x', level: 'CONFIRMED' }] })).verdict, 'SELL');
+});

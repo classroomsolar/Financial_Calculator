@@ -601,8 +601,8 @@ t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sel
   "Protects profits as well as capital; cut momentum-crash losses sharply in US data.",
   formula="trail stop = highest close since entry x (1 - 20/100)")
 t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
-  "This row is marked as an original lot, and the data cannot show which splits or bonuses came after you bought it.",
-  "Only for a row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank.",
+  "The site cannot tell whether the quantity and cost in your file already include every split and bonus.",
+  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. Fix: set the date of your holdings file on My Portfolio; if the file is older than the split, load a new one from your broker. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH.",
   "Illustration: an original lot bought in 2019, while the engine's corporate-action check starts in 2021 -> 'check cost basis'.",
   "Stops a false loss or a false 'sell' caused by a bonus or split, not by a real fall.",
   formula="original lot: quantity / product of factors, cost x product of factors (total cost unchanged)")
@@ -2024,7 +2024,7 @@ t("safe_limit", "Safe limit price", "today", TL,
   "A buy limit with a ceiling stops a fast market from filling you far above the signal; an exit limit below the live price makes sure the sale happens.")
 t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "The date your holdings.csv was downloaded from your broker.",
-  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). It is kept in this tab only.",
+  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). A split or bonus after this date (or no date set) turns the stop-losses and trim of that stock off: WATCH 'check cost basis'. It is kept in this tab only.",
   "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
   "Rules applied to stale holdings give stale answers.")
 t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",

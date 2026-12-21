@@ -436,6 +436,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += buy_row_helper_scenario(browser, base_doc, problems)
     out += tab_left_open_scenario(browser, base_doc, problems)
     out += stale_list_scenario(browser, base_doc, problems)
+    out += old_holdings_file_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -567,6 +568,41 @@ def stale_list_scenario(browser, base_doc: dict, problems: list[str]) -> list[st
     srv.shutdown()
     problems += [f"stale list: {b}" for b in bad]
     return [f"stale list: BUY rows become WATCH, no ticket (09-2): {'OK' if not bad else 'FAIL'}"]
+
+
+def old_holdings_file_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-3: a holdings file dated before a 1-to-5 split (or with no date) never gives a SELL or a ticket;
+    a file dated on the ex-date is worked out as before."""
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None)
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+             and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x.get("asof") == d["data_asof"]
+             and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or []) and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []})
+    close, asof = w["components"]["price"]["close"], dt.date.fromisoformat(d["data_asof"])
+    ex = (asof - dt.timedelta(days=1)).isoformat()
+    w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": [{"ex_date": ex, "kind": "SPLIT", "factor": 0.2}]}
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer":
+                         f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{w['symbol']},X,100,{close * 5:.2f},{(asof - dt.timedelta(days=100)).isoformat()}\n".encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    bad = []
+    for filed, want in ((None, "WATCH"), ((asof - dt.timedelta(days=5)).isoformat(), "WATCH"), (ex, "SELL")):
+        show(page, "portfolio")
+        if filed:
+            page.fill("#holdingsAsOf", filed)
+        table_txt = page.inner_text("#holdingsTable")
+        show(page, "today")
+        got = page.evaluate("[document.querySelector('#tlOwn .pill[class*=verdict-]').childNodes[0].textContent.trim(), document.querySelectorAll('#tlTickets tbody tr').length, document.querySelector('#tlOwn').innerText]")
+        if got[0] != want or (want == "WATCH") != (got[1] == 0) or (want == "WATCH") != ("Check cost basis" in got[2]):
+            bad.append(f"file date {filed}: verdict {got[0]} (expected {want}), {got[1]} ticket(s)")
+        if (want == "WATCH") != ("check cost basis" in table_txt):
+            bad.append(f"file date {filed}: My Portfolio does not match: {table_txt[-300:]!r}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"old holdings file: {b}" for b in bad]
+    return [f"holdings file older than a split (09-3): {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({

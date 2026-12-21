@@ -745,6 +745,8 @@
    * status: AS_GIVEN (broker_adjusted) | NONE (original, checked, nothing to adjust) | ADJUSTED |
    *         UNKNOWN_FACTOR | CANNOT_TELL. usable = AS_GIVEN, NONE or ADJUSTED; otherwise entry and quantity are
    *         null and the row shows "check cost basis" instead of a number.
+   * FILE_BEFORE_SPLIT (09-3, broker_adjusted): a split/bonus after the holdings file's own date (or no date set): not usable,
+   *         WATCH "check cost basis", the price rules (both stops, trim) off - never a SELL from the entry stop.
    * trail_ok is false when a split/bonus after the buy has no published factor (the history may be unadjusted).
    * later_events (broker_adjusted only) lists the splits/bonuses after the buy date the data knows of, so the
    * page can remind Jay that the row is read as the broker shows it. */
@@ -764,6 +766,17 @@
       if (published && isDate(buy) && closeDate) {
         out.later_events = ca.events.filter(after);
         out.trail_ok = !out.later_events.some(function (ev) { var x = num(ev.factor); return x === null || x <= 0; });
+      }
+      // 09-3: 'as the broker shows it today' cannot be true for a file older than the split. holding.file_asof = the
+      // date of the holdings file (null = Jay has not set it; undefined = the caller does not know about it: as before).
+      if (holding.file_asof !== undefined && published && closeDate) {
+        var from = isDate(holding.file_asof) ? holding.file_asof : null;
+        var missed = ca.events.filter(function (ev) {
+          return ev && CA_KINDS[ev.kind] && isDate(ev.ex_date) && ev.ex_date <= closeDate && (!isDate(buy) || ev.ex_date > buy) && (from === null || ev.ex_date > from); });
+        if (missed.length) {
+          out.status = 'FILE_BEFORE_SPLIT'; out.usable = false; out.factor = null; out.entry = null; out.quantity = null; out.trail_ok = false;
+          out.events = missed; out.file_asof = from; out.reason = from ? 'HOLDINGS_FILE_OLDER_THAN_SPLIT' : 'HOLDINGS_FILE_DATE_NOT_SET';
+        }
       }
       return out;
     }
@@ -804,6 +817,7 @@
       ? (cb.status === 'ADJUSTED' ? 'original lot, adjusted x' + round4(cb.factor)
         : cb.status === 'NONE' ? 'original lot, no split or bonus since the buy date'
           : 'original lot: split/bonus cannot be checked (' + cb.reason + ')')
+      : cb.status === 'FILE_BEFORE_SPLIT' ? 'check cost basis: a split/bonus on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' may be missing in your file'
       : 'cost as your broker shows it';
     return { ok: ok, cb: cb, quantity: ok ? cb.quantity : null, avg_cost: ok ? cb.entry : null,
       cost: qty !== null && cost !== null ? qty * cost : null, label: label,
@@ -947,7 +961,11 @@
     // review I1: no buy date - the entry stop is adjusted only for the last year's payouts; ask for the buy date
     if (!isDate(holding.buy_date) && cashEventFactors(row).length) alerts.push({ code: 'CASH_FACTOR_NO_BUY_DATE', rule: 'D22b', severity: 'INFO',
       text: 'No buy date in your file: the stop-loss from entry is adjusted only for dividend / rights payouts of the last year' + (cf !== 1 ? ' (x' + round4(cf) + ')' : '') + ', not for older ones. Add buy_date to this holdings.csv row for an exact stop-loss.' });
-    if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
+    if (row && cb.status === 'FILE_BEFORE_SPLIT') alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'WATCH', text: 'Check cost basis: a split or bonus on ' +
+      cb.events.map(function (e) { return e.ex_date; }).join(', ') + (cb.file_asof ? ' came after the date of your holdings file (' + cb.file_asof + '), so the quantity and cost in it are the old ones. Load a new file from your broker.' :
+        ' may be missing in your holdings file, because the file has no date. Set the date of the file on My Portfolio; if it is older than the split, load a new file from your broker.') +
+      ' Until then the stop-losses and trim are off for this stock, and its value and P&L are not worked out.' });
+    else if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
       ', so its value, P&L, weight and the stop-loss from entry' + (cb.status === 'UNKNOWN_FACTOR' ? ' and the trailing stop are' : ' are') + ' not worked out. Enter the quantity and average cost your broker shows today (cost_basis=broker_adjusted, the default).' });
     // broker_adjusted (default) with a split/bonus after the buy date: remind that the row is read as the broker shows it.
@@ -973,7 +991,7 @@
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
-    if (w !== null && trimAbove !== null && w > trimAbove) {
+    if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT') {
       // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
@@ -1026,7 +1044,7 @@
     var c = num(close);
     if (c === null) return { ok: false, reason: 'CLOSE_MISSING' };
     // WEB-01: an original lot is never computed from its raw numbers; opts.row carries the corporate actions.
-    if (holding.cost_basis === 'original') {
+    if (holding.cost_basis === 'original' || (holding.type === 'STOCK' && holding.file_asof !== undefined)) {
       var pos = position(holding, opts.row);
       if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
       holding = pos.holding;
@@ -1069,7 +1087,7 @@
     if (!holding || holding.type !== 'STOCK') return { ok: false, reason: 'NOT_A_STOCK' };
     var c = num(close);
     if (c === null || c <= 0) return { ok: false, reason: 'CLOSE_MISSING' };
-    if (holding.cost_basis === 'original') {
+    if (holding.cost_basis === 'original' || (holding.type === 'STOCK' && holding.file_asof !== undefined)) {
       var pos = position(holding, opts.row);
       if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
       holding = pos.holding;
