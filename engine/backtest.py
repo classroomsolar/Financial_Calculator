@@ -2045,6 +2045,30 @@ def gap_summary(data: Data, start: str, end: str) -> dict:
     return {"symbols_with_gaps": len(res), "total_missing_bars": sum(res.values()), "top25": top}
 
 
+MANY_UNRANKED_SHARE = 0.10     # 03-8: a check with more members than this without a launched quality list is flagged
+
+
+def ranked_universe(eng: "Engine", st: "Settings", check_days: list[str]) -> dict:
+    """03-8: how much of the Nifty 500 each weekly check could rank, per year, and the checks where many members had no
+    quality list yet (an index not launched on that day is never used earlier - no look-ahead - but it must be said)."""
+    years: dict[str, list] = {}
+    short = []
+    for day in check_days:
+        r = eng.rows(day, st)
+        no_list = sum(1 for w in r["insuff"].values() if w == "QUALITY_LISTS_MISSING")
+        n = len(eng.members(day))
+        years.setdefault(day[:4], []).append((r["n_ranked"], n, no_list))
+        if n and no_list > MANY_UNRANKED_SHARE * n:
+            short.append([day, r["n_ranked"], n, no_list])
+    mean = lambda rows, i: round(statistics.fmean(x[i] for x in rows), 1)  # noqa: E731
+    return {"by_year": {y: {"checks": len(v), "mean_ranked": mean(v, 0), "mean_members": mean(v, 1),
+                            "mean_without_a_launched_list": mean(v, 2)} for y, v in sorted(years.items())},
+            "checks_partly_unranked": {"rule": f"more than {100 * MANY_UNRANKED_SHARE:g}% of the members had no quality "
+                                               "list launched on that day", "checks": len(short),
+                                       "from": short[0][0] if short else None, "to": short[-1][0] if short else None,
+                                       "columns": ["date", "ranked", "members", "without_a_launched_list"], "rows": short}}
+
+
 # =====================================================================================  main run
 def build_engine(store_dir, bench_dir, *, membership=None, symbols=None, force_universe=None,
                  history_path=None):
@@ -2835,6 +2859,11 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if not all(a["identical_order"] for a in agree):
         flags.append("LIVE_ENGINE_RANK_DISAGREEMENT")
 
+    ranked = ranked_universe(eng, base, cds)
+    if ranked["checks_partly_unranked"]["checks"]:
+        flags.append(f"UNIVERSE_PARTLY_UNRANKED:{ranked['checks_partly_unranked']['from']}.."
+                     f"{ranked['checks_partly_unranked']['to']}")
+
     # ---------- survivorship / membership (W4: past members' prices loaded from market-data past_members/) ----------
     m = eng.m
     win_days = [x for x in eng.cal if start <= x <= end]
@@ -3110,6 +3139,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "studies": sections,
         "execution_variants": execution_variants,
         "live_engine_agreement": agree,
+        "ranked_universe": ranked,
         "survivorship": survivorship,
         "membership_history": {"file": "engine/config/index_membership_history.json",
                                 "anomalies": m.anomalies, "inferred_events": inferred,

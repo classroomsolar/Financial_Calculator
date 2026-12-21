@@ -1397,3 +1397,28 @@ def test_grade_replay_respects_the_series_cut_like_price_stats(tmp_path):
     assert u.stretch(s0, early) is None
     pe = ca.price_stats(bars, early, source="SYNTHETIC", cuts={s0: cut})
     assert "SERIES_REVIEW" in pe["symbols"][s0]["stretch"]["skip"] and cut in pe["symbols"][s0]["stretch"]["skip"]
+
+
+# ------------------------------------------------------------------ 03-8: checks that could rank only part of the list
+def test_report_flags_checks_with_many_stocks_without_a_launched_list(tmp_path, monkeypatch):
+    """03-8: before 15 Mar 2023 about 190 small caps had no quality list; the report now says from when to when."""
+    eng, _ = make_engine(tmp_path, name="unranked", n_sessions=420)
+    st = settings()
+    eng.set_window(bt.first_signal_day(eng), eng.cal[-1])
+    days = eng.check_days(st)[:4]
+    real = eng.rows
+
+    def rows(day, s):
+        r = real(day, s)
+        lost = r["order"][:6] if day in days[1:3] else []
+        return {**r, "n_ranked": r["n_ranked"] - len(lost),
+                "insuff": {**r["insuff"], **{x: "QUALITY_LISTS_MISSING" for x in lost}}}
+    monkeypatch.setattr(eng, "rows", rows)
+    out = bt.ranked_universe(eng, st, days)
+    p = out["checks_partly_unranked"]
+    assert (p["checks"], p["from"], p["to"]) == (2, days[1], days[2]) and p["rows"][0][3] == 6
+    assert sum(v["checks"] for v in out["by_year"].values()) == 4
+    monkeypatch.setattr(eng, "rows", real)
+    assert bt.ranked_universe(eng, st, days)["checks_partly_unranked"]["checks"] == 0
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "ranked_universe" in rep and not any(f.startswith("UNIVERSE_PARTLY_UNRANKED") for f in rep["flags"])
