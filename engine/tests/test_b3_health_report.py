@@ -514,3 +514,27 @@ def test_unlisted_year_a_missing_list_is_red_once_the_store_shows_the_day_was_a_
         rec = build(now, **{**kw, **k})
         assert rec["checks"]["morning_run"]["state"] == "UNCONFIRMED_SESSION"
         assert not {c for _, c in classes(rec)} & {"morning_run", "reader"}
+
+
+# ============================================================================ audit finding 08-9: a failing price job is said at once
+PENDING_STORE = dict(expected=dt.date(2026, 12, 11), logs=GOOD_LOGS, tags={"ledger-2026-12-10"})
+
+
+@pytest.mark.parametrize("change,red", [
+    (dict(trigger="workflow_run market-data failure run 50238617698"), True),
+    (dict(trigger="workflow_run market-data timed_out run 50238617698"), True),
+    (dict(manifest=dict(MAN, target_session="2026-12-11"), md_subject="market data VERIFY-FAILED exit 4 run 1"), True),
+    (dict(md_subject="market data VERIFY-FAILED exit 4 run 1"), False),        # the failed head is of an older session
+    (dict(trigger="workflow_run market-data success run 1"), False),
+    (dict(trigger="workflow_run daily-run failure run 1"), False),
+    (dict(trigger="workflow_dispatch timer"), False),
+])
+def test_a_failed_price_job_is_operational_the_same_evening(change, red):
+    """Fri 18 Dec 2026: the price job failed at 19:01, 22:00, 00:00 and 02:26 IST and eight health records after it said
+    OK, because the check waited until 09:00 the next day."""
+    rec = build(at(11, 22, 2), **{**PENDING_STORE, **change})
+    assert (("OPERATIONAL", "market_data") in classes(rec)) is red
+    assert rec["checks"]["market_data"]["state"] == ("PROBLEM" if red else "PENDING")
+    # a run that failed after the session was already published is no problem of the data
+    done = build(at(11, 11, 30), trigger="workflow_run market-data failure run 2")
+    assert done["checks"]["market_data"]["state"] == "OK"

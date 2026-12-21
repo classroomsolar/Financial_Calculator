@@ -256,13 +256,19 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 1. market data for the expected session
     pub, why = market_data_published(manifest, md_subject or "", expected)
-    st = "OK" if pub else ("PENDING" if now < store_due else "PROBLEM")
+    # 08-9: a price job that has just failed, or a failed store head of this very session, is said at once (a later slot
+    # may still repair it); "not due yet" holds only while nothing has failed
+    md_target = str((manifest or {}).get("target_session") or "")[:10] if isinstance(manifest, dict) else ""
+    md_failed = bool(re.search(r"\bmarket-data (failure|timed_out|startup_failure)\b", trigger or "")) or (
+        "VERIFY-FAILED" in (md_subject or "") and md_target >= S)
+    st = "OK" if pub else ("PENDING" if now < store_due and not md_failed else "PROBLEM")
     checks["market_data"] = {"state": st, "session": S, "verified_ok": "VERIFIED-OK" in (md_subject or ""),
                              "target_session": (manifest or {}).get("target_session") if isinstance(manifest, dict) else None,
                              "detail": why}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "market_data", f"market data for {S} not published by "
-                                                             f"{store_due:%Y-%m-%d %H:%M} IST: {why}"))
+                                                             f"{store_due:%Y-%m-%d %H:%M} IST: {why}" if now >= store_due
+                              else f"the price job for {S} failed (a later slot may still repair it): {why}"))
 
     # 2. the evening run on that close
     ev = [x for x in logs if x["mode"] == "evening" and x["data_asof"] == S]
