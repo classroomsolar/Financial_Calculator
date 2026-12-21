@@ -99,8 +99,10 @@ PATTERNS = {
     # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES)
     "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
                                                         r"\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
-    # audit 02-8: a UPI id (name@handle, no dot after the handle; with a dot it is an e-mail address, above)
-    "UPI id": re.compile(r"[A-Za-z0-9][\w.-]{2,}@[A-Za-z]{2,}\b(?!\.\w)"),
+    # audit 02-8: a UPI id = name@handle with a bank or app handle ("Modi@UNGA" in a headline is not one; with a dot
+    # after the handle it is an e-mail address, above)
+    "UPI id": re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
+                         r"kotak|fam|waaxis|wahdfcbank|waicici|wasbi|[a-z]*bank)\b(?!\.\w)"),
     # audit 02-8: a sentence about somebody's own holding
     "own-holding sentence": re.compile(r"(?i)\b(?:you|i|we|jay)\s+(?:hold|held|own|owned|bought|have)\s+[\d,]+\s+"
                                        r"(?:shares?|units?)\b|\bportfolio value\s*(?:is|of|:)?\s*(?:rs\b|inr\b|\u20b9)"),
@@ -975,7 +977,8 @@ def _check_published_constants(doc) -> list[str]:
             errors.append("FAIL tax_constants.dated_periods differ from engine/config/costs_tax.json")
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     if t is not None:
-        if t.get("honesty") != tl.honesty_block(tl.load_verdict()):
+        said = tl.honesty_block(tl.load_verdict())                 # as written, or after the text redaction of the run
+        if t.get("honesty") not in (said, latest21.sanitize(said, latest21.TEXT_LIMITS)):
             errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json")
         if not (t.get("rules") or {}).get("hard_rules"):
             errors.append("FAIL todays_list.rules.hard_rules is empty (the list must print its hard rules)")
@@ -1007,7 +1010,8 @@ def _check_actions_and_flags(doc) -> list[str]:
             stop = _num(sr.get("stop_loss_from_entry_pct" if m.group(3) == "entry" else "stop_loss_from_high_pct"))
             if own is not None and abs(own - close) > 0.0051:
                 errors.append(f"FAIL {p}: the stop-loss names a close of {close}, its watchlist row says {own}")
-            if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02:
+            # both prices are printed with 2 decimals: half a paisa each way matters on a low-priced stock
+            if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02 - 1.0 / base:
                 errors.append(f"FAIL {p}: close {close} is not {stop:g}% below {base} (D22b)")
     n_orders = _num((((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("orders_recorded"))
     n_acts = sum(1 for a in acts if a.get("action") in ("BUY", "SELL", "TRIM"))
@@ -1245,7 +1249,7 @@ def _order_scale_errors(p, r, w) -> list[str]:
         return []
     errors = []
     lows = r.get("lows_10")
-    if isinstance(lows, list) and lows and all(_pos(x) for x in lows) and (lows[-1] > c + 1e-6 or max(lows) > 3 * c):
+    if isinstance(lows, list) and lows and all(_pos(x) for x in lows) and (lows[-1] > c + 0.011 or max(lows) > 3 * c):
         errors.append(f"FAIL {p}: lows_10 do not fit the close {c} (last {lows[-1]}, highest {max(lows)})")
     if _pos(r.get("atr14")) and r["atr14"] > 0.25 * c:
         errors.append(f"FAIL {p}: atr14 {r['atr14']} is more than 25% of the close {c}")

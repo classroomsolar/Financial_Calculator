@@ -60,7 +60,8 @@ _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]
            # audit 02-8: a hyphenated mobile number next to a phone word, a UPI id, a sentence about an own holding
            re.compile(r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}"
                       r"(?!\d{3}[05]0-\d{3}[05]0)[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
-           re.compile(r"[A-Za-z0-9][\w.-]{2,}@[A-Za-z]{2,}\b(?!\.\w)"),
+           re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
+                      r"kotak|fam|waaxis|wahdfcbank|waicici|wasbi|[a-z]*bank)\b(?!\.\w)"),
            re.compile(r"(?i)\b(?:you|i|we|jay)\s+(?:hold|held|own|owned|bought|have)\s+[\d,]+\s+(?:shares?|units?)\b"
                       r"|\bportfolio value\s*(?:is|of|:)?\s*(?:rs\b|inr\b|\u20b9)")]
 

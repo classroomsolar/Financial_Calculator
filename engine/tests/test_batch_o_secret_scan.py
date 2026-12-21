@@ -107,6 +107,16 @@ def test_ci_runs_the_scanner():
 ACC, MOB, UID = "1234" + "5678" + "9012", ("98765", "43210"), ("2345", "6789", "0123")      # made up, joined here
 PLANTED = [f"account {ACC}", f"folio {ACC[:10]}", f"call +91 {MOB[0]} {MOB[1]}", f"call {MOB[0]}-{MOB[1]}",
            "id " + " ".join(UID), "id " + "-".join(UID)]
+UPI = ["name.sur" + "@okhdfcbank", "98765x" + "@ybl", "shop" + "@paytm"]
+
+
+@pytest.mark.parametrize("text", UPI)
+def test_a_upi_id_is_removed_and_refused(text):
+    import validate_latest_json as V
+    from decision import latest21
+    errors = []
+    V._walk({"note": "pay " + text}, "", errors)
+    assert errors and latest21.sanitize({"note": "pay " + text + "."})["note"] == "pay [removed]."
 
 
 @pytest.mark.parametrize("end", ["", ".", ",", ")", ". Then", "!"])
@@ -130,6 +140,7 @@ def test_decimals_ranges_years_hashes_and_links_stay_allowed(tmp_path):
     sha = "-".join(["2345", "6789", "0123"] + ["ab12"] * 13)
     for text in ("ratio 1234567890.55", "0.123456789", "Sensex call 82000-85000", "analyst call: Nifty 26000-26500",
                  "FY 2024 2025 2026.", "2024-2025-2026", f"head {sha}", "Rs 1,45,000 crore", "you hold the units",
+                 "Modi@UNGA: what he said", "Budget@2027",
                  "https://x.example/a/" + ACC):
         errors = []
         V._walk({"note": text}, "", errors)

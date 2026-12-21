@@ -625,9 +625,12 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
     at_common = {x["key"]: x["return_since_start_pct"] for x in then if x["status"] == "ok"}
     if common and common != last["date"]:
         for x in now_lines:
-            if x["status"] != "ok" and x["key"] in at_common:
+            # like with like: a tax shadow beside the model after tax, an index line beside the model before tax
+            m_key = MODEL_AFTER_TAX_KEY if x["key"].startswith("SHADOW") else MODEL_KEY
+            if x["status"] != "ok" and x["key"] in at_common and m_key in at_common:
                 x["reason"] = (f"last comparison, {common}: {at_common[x['key']]:+.2f}% (model "
-                               f"{at_common[MODEL_KEY]:+.2f}% on that day); " + str(x["reason"] or ""))
+                               f"{'after tax ' if m_key == MODEL_AFTER_TAX_KEY else ''}{at_common[m_key]:+.2f}% on that "
+                               "day); " + str(x["reason"] or ""))
     public = dict(base, status="RUNNING", start_session=start, sessions=len(sessions), last_session=last["date"],
                   lines=now_lines, lines_common={"session": common, "lines": then} if common else None, marks=marks,
                   reason=None,
