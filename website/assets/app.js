@@ -1673,17 +1673,22 @@
   function chartHtml(h, sym, ema) {
     if (!h || !h.closes || !h.closes[sym]) return empty(histMissingText(sym));
     var c = h.closes[sym], d = h.dates, Wd = 600, Ht = 220, P = 30;
-    var vals = c.filter(isNum), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var vals = c.filter(isNum);
+    if (!vals.length) return empty('No close for ' + sym + ' in the price history.');
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (isNum(ema)) { lo = Math.min(lo, ema); hi = Math.max(hi, ema); }
     function x(i) { return P + i * (Wd - 2 * P) / Math.max(1, c.length - 1); }
     function y(v) { return Ht - P - (v - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
-    var path = c.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
+    // 09-6: a day without a close breaks the line (never drawn as a fall to zero)
+    var first = c.findIndex(isNum), gaps = c.slice(first).filter(function (v) { return !isNum(v); }).length;
+    var path = c.map(function (v, i) { return isNum(v) ? (i && isNum(c[i - 1]) ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) : ''; }).filter(Boolean).join(' ');
     return '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Closing prices of ' + esc(sym) + ' from ' + esc(d[0]) + ' to ' + esc(d[d.length - 1]) + ', low ' + nf(lo) + ', high ' + nf(hi) + '">' +
       '<line x1="' + P + '" y1="' + (Ht - P) + '" x2="' + (Wd - P) + '" y2="' + (Ht - P) + '" class="axis"/>' +
       (isNum(ema) ? '<line x1="' + P + '" y1="' + y(ema).toFixed(1) + '" x2="' + (Wd - P) + '" y2="' + y(ema).toFixed(1) + '" class="emaline"/><text x="' + (Wd - P) + '" y="' + (y(ema) - 4).toFixed(1) + '" class="lbl" text-anchor="end">200-EMA ' + nf(ema) + '</text>' : '') +
       '<path d="' + path + '" class="line"/>' +
       '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(d[0]) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(d[d.length - 1]) + '</text>' +
-      '<text x="' + P + '" y="16" class="lbl">high ' + nf(hi) + ' · low ' + nf(lo) + '</text></svg>';
+      '<text x="' + P + '" y="16" class="lbl">high ' + nf(hi) + ' · low ' + nf(lo) + '</text></svg>' +
+      (gaps ? '<p class="tiny">' + gaps + ' day(s) without a close: the line is broken there.</p>' : '');
   }
 
   /* ---------- EXPERTS & MARKET ---------- */
@@ -2833,7 +2838,7 @@
           var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null));
           return portfolioCheckHtml({ plan: plan, holdings: c.holdings || null, weight_base: c.weight_base, caps: c.profile && c.profile.caps, mf_rows: c.mf_rows });
         }, 'Portfolio check');
-      }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history, c ? c.month_end : undefined); },
+      }, dailyChart: function (r, c) { return chartHtml(c && c.history, r && r.symbol, c && c.ema); }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history, c ? c.month_end : undefined); },
       expertCalled: function (r, c) { return expertCalledHtml(c || {}); }, caseFault: function (r, c) { return caseFaultHtml(c || {}); },
       cashIncome: function (r, c) { return cashIncomeHtml(c); }, filingMatch: function (r) { return filingMatchHtml(r); },
       sectorChip: function (r) { return sectorTrendChip(r); }, gradeChip: function (r) { return setupGradeChip(r); } } };
