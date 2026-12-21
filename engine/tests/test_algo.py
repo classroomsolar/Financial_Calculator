@@ -1181,3 +1181,19 @@ def test_end_date_hides_later_bars_from_the_exit_study(fx, tmp_path):
     for sid in asof:
         assert late[sid]["next_open"] == asof[sid]["next_open"], sid
         assert late[sid]["evidence"]["placebo_values"] == asof[sid]["evidence"]["placebo_values"], sid
+
+
+def test_stale_membership_makes_buy_strategies_information_only(fx, monkeypatch):
+    """03-4: the weekly statistics say so when new sessions are judged on lists from before their review; an EXIT warning
+    keeps its status (fewer warnings would be the less safe side)."""
+    class M:
+        asof = "2024-01-01"
+
+        def members(self, idx, day):
+            return frozenset(fx["syms"])
+    monkeypatch.setattr(ab, "activation", lambda *a, **k: ("ACTIVE", []))
+    doc = ab.run(fx["store"], membership=M(), sectors=fx["sectors"], run_date="2026-01-01", warmup=300,
+                 cfg={**CFG, "strategies": [STRATS["breakout_52w"], STRATS["trend_break"]]})
+    s = doc["strategies"]
+    assert s["breakout_52w"]["status"] == "INFORMATION_ONLY" and s["breakout_52w"]["status_reasons"] == ["MEMBERSHIP_STALE"]
+    assert s["trend_break"]["status"] == "ACTIVE" and any(q.startswith("MEMBERSHIP_STALE:2024-01-01") for q in doc["labels"])

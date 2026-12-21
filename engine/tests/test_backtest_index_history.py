@@ -126,3 +126,34 @@ def test_real_store_ranking_agrees_with_live_engine():
     assert [r["symbol"] for r in live if r["rank"]] == rows["order"]
     assert len(rows["order"]) > 300
     json.dumps(rows["qasof"])
+
+
+# ---------------------------------------------------------------- 03-4: old lists are never used silently
+def test_membership_after_the_next_review_date_is_flagged_stale(m):
+    """03-4: before, members() answered for June 2027 with the December 2026 lists and nothing said so."""
+    assert m.asof == "2026-12-08" and ih.next_review(m.asof) == "2026-12-31"
+    assert ih.stale_flag(m.asof, "2026-12-30") is None
+    assert ih.stale_flag(m.asof, "2026-12-31") == ih.stale_flag(m.asof, "2027-06-01") == "MEMBERSHIP_STALE:2026-12-08"
+    assert ih.next_review("2026-12-31") == "2027-03-31" and ih.stale_flag("2027-01-04", "2027-02-26") is None
+    assert ih.stale_flag(None, "2027-06-01") is None
+
+
+def test_the_newest_reviewed_folder_is_used_only_when_the_history_explains_it():
+    """03-4: a December folder merged without its press release would put its members into the past -> the older folder
+    stays in use (and the run is flagged stale); with the release in the history file it is picked by itself."""
+    old, new = {"A", "B", "C"}, {"A", "B", "D"}
+    ev = {"id": "r1", "index": "nifty500", "effective_date": "2026-12-31", "included": ["D"], "excluded": ["C"]}
+    folders = [("2026-12-07", {"nifty500": old}), ("2026-12-16", {"nifty500": old}), ("2027-01-04", {"nifty500": new})]
+    assert ih.newest_explained({"events": []}, folders) == 1
+    assert ih.newest_explained({"events": [ev]}, folders) == 2
+    assert ih.newest_explained({"events": [ev], "renames": {"B": {"to": "B2"}}},
+                               folders[:2] + [("2027-01-04", {"nifty500": {"A", "B2", "D"}})]) == 2
+    # a quality-only release (December) needs the new quality folder alone; the older Nifty 500 list is no error
+    cur = {k: set() for k in ih.INDEX_KEYS}
+    cur["nifty200_quality30"] = new
+    q = fx.membership_doc([{**ev, "index": "nifty200_quality30"}])
+    mm = ih.Membership(q, cur, "2026-12-16", {"nifty500": "2026-12-16", "nifty200_quality30": "2027-01-04"})
+    assert mm.members("nifty200_quality30", "2026-12-30") == frozenset(old)
+    with pytest.raises(ValueError):
+        ih.Membership(q, cur, "2026-12-16")
+    assert ih.NIFTY500_TODAY.parent.name == "lists_2026-12-16" and ih.QUALITY_SNAPSHOT.name == "2026-12-08"

@@ -1007,6 +1007,11 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         rec["research"] = bool(st.get("research"))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
         exit_recs[st["id"]] = rec
+    stale = index_history.stale_flag(getattr(membership, "asof", None), stop_day)
+    if stale:
+        labels.append(f"{stale}: the index lists in use are from {membership.asof}, before the review of "
+                      f"{index_history.next_review(membership.asof)}; sessions from that day on are judged on old members, "
+                      "so every BUY strategy is Information only until the reviewed lists are added (03-4)")
     # 04-5 (Dec25, as the live rule): no entry on a stock with an EXIT signal of an ACTIVE strategy at the same close
     avoid = {}
     for st in ex:
@@ -1047,6 +1052,8 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             cmp_series.append(monthly_excess(data, post_h["curve"]))
         rec["research"] = bool(st.get("research"))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY", research=rec["research"])
+        if stale:
+            rec["status"], rec["status_reasons"] = "INFORMATION_ONLY", rec["status_reasons"] + ["MEMBERSHIP_STALE"]
         if st["id"] == "sector_rotation":
             cov = rec["sector_coverage"] = sector_coverage(eng, days)
             if not cov["ok"]:                   # 04-3: judged on survivors only -> never ACTIVE

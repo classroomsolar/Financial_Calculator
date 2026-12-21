@@ -2054,7 +2054,8 @@ def build_engine(store_dir, bench_dir, *, membership=None, symbols=None, force_u
     data = Data(store_dir, symbols=symbols)
     cur, asof = index_history.current_sets()
     if membership is None and force_universe is None:
-        membership = index_history.Membership(index_history.load_history(history_path), cur, asof)
+        membership = index_history.Membership(index_history.load_history(history_path), cur, asof,
+                                              index_history.list_dates())
     bench = load_benchmarks(Path(bench_dir) if bench_dir else None)
     eng = Engine(data, membership, model, bcfg, costs, bench,
                  start_value=float(model["paper_ledger"]["start_value_inr"]), today_sets=cur,
@@ -2912,6 +2913,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                 "counted as a member that cannot be ranked or bought.",
     }
     flags += ["UNIVERSE_APPROXIMATION"]
+    stale = index_history.stale_flag(getattr(m, "asof", None), end) if m is not None else None
+    if stale:                                     # 03-4: new months judged on lists from before their review
+        flags.append(stale)
     if missing_days:
         flags.append("SURVIVORSHIP_PARTIAL")
     if eng.d.past_member_status:
