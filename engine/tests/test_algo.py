@@ -437,6 +437,76 @@ def _flagged_store(tmp_path, fx, flags):
     return dst
 
 
+# ============================================================================ 04-1: a split / bonus re-bases the store
+def _split_fx(fx, *, f=0.5, ex=None, recorded=True, flags=()):
+    """The module data after a split of SYN000 on `ex`: the store re-bases the WHOLE adjusted series by f and records
+    the event (recorded=False: a jump nobody explains)."""
+    d = data_for(fx["store"], fx)
+    x = d.series["SYN000"]
+    for k in ("o", "h", "l", "c"):
+        setattr(x, k, [q * f for q in getattr(x, k)])
+    x.entry = {**x.entry, "flags": list(flags),
+               "corporate_actions": {"status": "ok", "applied": [{"exDate": ex, "actionType": "BONUS", "factor": f}]
+                                     if recorded else []}}
+    return d
+
+
+def _tracked(fx, x, day, *, stop=0.9, **kw):
+    i = x.pos[day]
+    return {"symbol": "SYN000", "strategy": "breakout_52w", "side": "BUY", "state": "VALID", "signal_at": day,
+            "since": day, "entry_ref": None, "entry_date": None, "stop_loss": round(x.c[i] * stop, 2),
+            "effective_stop": round(x.c[i] * stop, 2), "target": round(x.c[i] * 3, 2), "last_close": round(x.c[i], 4),
+            "last_date": day, "high_close": None, "sessions": 0, "state_reason": "signal at the close"} | kw
+
+
+STRATS = {s["id"]: s for s in CFG["strategies"]}
+
+
+def test_open_signal_across_split_is_rebased_not_stopped(fx):
+    """04-1 (critical): stop, target, entry and highest close follow the store's re-base on a 1:1 bonus. Before: the
+    old stop met the halved price -> STOPPED -> a false SELL on a marked holding."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    st = {**STRATS, "breakout_52w": {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None}}
+    before = data_for(fx["store"], fx)
+    o = _tracked(fx, before.series["SYN000"], cal[-6], stop=0.5)
+    keep, closed = live.update_open([o], SignalEngine(before, CFG), st, cal[-3])
+    assert len(keep) == 1 and closed == []
+    want, _ = live.update_open(keep, SignalEngine(before, CFG), st, cal[-1])           # control: no split at all
+    after = _split_fx(fx, ex=ex)
+    got, closed = live.update_open(keep, SignalEngine(after, CFG), st, cal[-1])
+    assert closed == [] and got[0]["state"] == "VALID" and "data_check" not in got[0]
+    for k in ("stop_loss", "effective_stop", "target", "entry_ref", "high_close", "last_close"):
+        assert got[0][k] == pytest.approx(want[0][k] * 0.5, abs=0.011), k
+    assert f"split / bonus ex-date {ex}" in got[0]["state_reason"]
+    again, _ = live.update_open(got, SignalEngine(after, CFG), st, cal[-1])            # a re-run changes nothing
+    assert again == got
+
+
+@pytest.mark.parametrize("case", ["unexplained", "residual", "no_series"])
+def test_open_signal_with_an_unknown_factor_is_data_never_stopped(fx, case):
+    """04-1 (lead's rule): a factor nobody recorded, a residual the factor does not explain, or a withheld adjusted
+    series (NSE factor contradicted by the prices) -> DATA, no stop or exit decided; walked again next evening."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-3])
+    if case == "unexplained":
+        d = _split_fx(fx, recorded=False)
+    elif case == "residual":
+        d = _split_fx(fx, f=1.0, ex=ex, recorded=False, flags=[f"CA_RESIDUAL_ABOVE_12PCT {ex}"])
+        x = d.series["SYN000"]
+        for i in range(x.pos[ex], len(x.c)):
+            x.c[i] *= 0.4
+    else:
+        d = data_for(fx["store"], fx)
+        del d.series["SYN000"]
+    keep, closed = live.update_open([o], SignalEngine(d, CFG), STRATS, cal[-1])
+    assert closed == [] and keep[0]["state"] == "VALID" and keep[0]["data_check"]
+    assert keep[0]["stop_loss"] == o["stop_loss"] and keep[0]["last_date"] < ex
+    row = live.open_row(keep[0], [])
+    assert row["blocked_by"] == ["DATA_CHECK"] and row["state_reason"].startswith("DATA: ")
+    keep, _ = live.update_open(keep, SignalEngine(data_for(fx["store"], fx), CFG), STRATS, cal[-3])   # explained again
+    assert "data_check" not in keep[0]
+
+
 # ============================================================================ validator + pipeline
 def doc_with(sec, *, regime="RISK_ON", nnb=False, paused=False, red=()):
     return {"schema_version": "2.1", "data_asof": sec["asof"], "regime": {"state": regime},
