@@ -6,7 +6,8 @@
 # READ-ONLY copies of: branch market-data (head subject + manifest.json, blob-less), daily-log (run logs),
 # news-facts and filings-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
-# website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem exists, so GitHub e-mails
+# website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem is new or changed since the last
+# mail of the day (08-7: one alert per problem per day; the record itself stays RED while it is open), so GitHub e-mails
 # Jay. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
 # engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
@@ -112,9 +113,10 @@ jobs:
           { echo "### health check (exit $rc, record pushed: $pushed)"; echo '```'; cat /tmp/h/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ "$pushed" = yes ] || echo "::warning::health record not pushed to daily-log after 5 tries"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-      - name: Red when an OPERATIONAL problem exists (GitHub then e-mails Jay)
+      - name: Red when an OPERATIONAL problem is new today or changed (GitHub then e-mails Jay)
         run: |
           if [ "${{ steps.report.outputs.rc }}" != 0 ]; then
             grep -E "^  OPERATIONAL|^HEALTH" /tmp/h/report.txt | sed 's/^/::error::/' || true
             exit 1
           fi
+          grep -E "^  OPERATIONAL" /tmp/h/report.txt | sed 's/^/::warning::still open, already mailed today:/' || true

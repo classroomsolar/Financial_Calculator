@@ -39,7 +39,8 @@ CLI:
       [--filings-config FILE] [--slot daily|reader_1030] [--timer-slots] [--run-id ID] --append-to FOLDER
   python engine/ops/health_report.py close-issue --root DAILY_LOG_CLONE --id ID --investigate TEXT --fix "PR #N"|SHA
       --verify "run <run id> ..." [--now ISO]
-  exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
+  exit 1 = an OPERATIONAL problem that Jay has not been told about today, 0 = none, or only ones he has (08-7: the record
+  and its HEALTH line stay RED while a problem is open), 2 = bad arguments. The record is written either way.
 """
 from __future__ import annotations
 
@@ -1158,6 +1159,40 @@ def close_issue(root, iid: str, *, investigate: str, fix: str, verify: str, now:
     return x
 
 
+def alert_key(prob: dict, rec: dict) -> str:
+    """08-7: '<check> <day or session>|<what is wrong>' - the same text for the same problem in every record of a day. A
+    number in the text (a run id, a count) is no change; another cause is."""
+    key, _ = issue_key(prob, rec)
+    text = str(prob.get("text") or "")
+    if key.startswith("reader "):                    # the 10:31 slot and the 11:45 check word one fault differently
+        m = re.search(r"last status (\w+)", text)
+        return f"{key}|{m.group(1) if m else 'no line'}"
+    return key + "|" + re.sub(r"\d+", "#", text)
+
+
+def alerts_told(root, now: dt.datetime, run_id=None) -> set:
+    """The alert keys Jay was mailed today and that have stayed open since (from today's records on daily-log). A record of
+    a run GitHub's bot started reached nobody (08-8); one of this same run (a push retried) is not a mail either; a
+    check that was OK in between can alert again."""
+    doc = read_json(Path(root) / "health" / f"{now.date().isoformat()}.json")
+    told: set = set()
+    for x in (doc or {}).get("records") or [] if isinstance(doc, dict) else []:
+        if not isinstance(x, dict) or (run_id and str(x.get("run_id")) == str(run_id)):
+            continue
+        ok = {KEY_ALIAS.get(k, k) for k, v in (x.get("checks") or {}).items()
+              if isinstance(v, dict) and v.get("state") == "OK"}
+        told = {t for t in told if t.split(" ", 1)[0] not in ok}
+        if x.get("alert_mailed") is True:
+            told |= set(x.get("alerts") or [])
+    return told
+
+
+def mail_reaches_jay(env=None) -> bool:
+    """GitHub mails a red run to the account that started it; a run started by a bot mails nobody (08-8)."""
+    env = os.environ if env is None else env
+    return not any(str(env.get(k) or "").endswith("[bot]") for k in ("GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR"))
+
+
 def append(path: Path, record: dict) -> dict:
     """health/<IST date>.json = {"schema", "date", "records": [...]}: one record per trigger, appended."""
     path = Path(path)
@@ -1296,13 +1331,21 @@ def main(argv=None) -> int:
 
 
 def _finish(a, now: dt.datetime, rec: dict) -> int:
-    """Review issues (G089), then the record appended to health/<IST date>.json, the summary and the exit code."""
+    """Review issues (G089), then the record appended to health/<IST date>.json, the summary and the exit code (08-7: 1
+    only for a problem Jay was not told about today)."""
     review_update(a.append_to, rec, now, run_id=a.run_id)
+    told = alerts_told(a.append_to, now, a.run_id)
+    rec["run_id"] = a.run_id
+    rec["alerts"] = [k for k in dict.fromkeys(alert_key(p, rec) for p in rec["problems"] if p["class"] == "OPERATIONAL")
+                     if k not in told]
+    rec["alert_mailed"] = bool(rec["alerts"]) and mail_reaches_jay()
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))
     print(f"health record {len(doc['records'])} appended to {out}")
-    return 0 if rec["ok"] else 1
+    if not rec["ok"] and not rec["alerts"]:
+        print("every open problem was already mailed today: this run stays green (08-7)")
+    return 1 if rec["alerts"] else 0
 
 
 if __name__ == "__main__":
