@@ -263,10 +263,11 @@ def test_non_2xx_dispatch_emails_sir_once_a_day():
     js = apps_script()
     disp = fn(js, "dispatch_")
     assert "mailOnce_(" in disp
-    mail = fn(js, "mailOnce_")
+    mail = fn(js, "mailOnce_") + fn(js, "mailOnceA_")            # 08-10: the sending part, one flag per kind of mail
     assert "MailApp.sendEmail(" in mail and "Session.getEffectiveUser().getEmail()" in mail
     assert "'TIMER_MAIL_DAY'" in mail and "today_()" in mail
-    assert "getProperty('TIMER_MAIL_DAY') === day" in mail and "setProperty('TIMER_MAIL_DAY', day)" in mail
+    assert "getProperty(flag) === day" in mail
+    assert mail.index("MailApp.sendEmail(") < mail.index("setProperty(flag, day)")       # marked only after it was sent
     assert "workflow" in mail and "code" in mail and "401" in mail
     assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", js)                       # no e-mail address in the code
     # a missing token is also mailed (the timer would otherwise do nothing, silently)
@@ -289,10 +290,11 @@ def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
     ra = fn(js, "readerAlert")
     assert "if (!isWeekday_()) return;" in ra
     assert "if (alertDone_()) return;" in ra
-    assert "minutesIst_() >= 10 * 60 + 31" in ra and "fireReaderAlert_();" in ra
+    assert "minutesIst_() >= at" in ra and "var at = alertMinute_();" in ra and "fireReaderAlert_();" in ra
+    assert "10 * 60 + 31" in fn(js, "alertMinute_")                       # 10-9: Jay's time is the default
     assert "deleteReaderAlertFire_();" in ra                              # never two one-offs pending
     assert "ScriptApp.newTrigger('readerAlertFire').timeBased().after(ms).create();" in ra
-    assert "(10 * 60 + 31 - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
+    assert "(at - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
     rf = fn(js, "readerAlertFire")
     assert rf.index("deleteReaderAlertFire_();") < rf.index("fireReaderAlert_();")   # cleans up its own trigger first
     assert "if (!isWeekday_()) return;" in rf
@@ -306,14 +308,14 @@ def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
 
 
 def test_install_creates_its_triggers_and_never_touches_another_project():
-    """Nine daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
+    """Ten daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
     (readerAlertFire) between about 10:00 and 10:31. install() deletes only this project's triggers whose handler is one
     of the script's own (getProjectTriggers is per project), so the Gemini reader's triggers, in its own Apps Script
     project (D93), are never touched."""
     js = apps_script()
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
-    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "weeklySaturday", "healthCheck",
+    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "morningWatch", "weeklySaturday", "healthCheck",
                      "readerAlert", "filingsEvening", "filingsNight", "filingsLate"]
     assert ".newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create()" in inst
     assert "HANDLERS.indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
@@ -468,7 +470,7 @@ def test_health_check_slot_windows_match_the_script_install_times():
     from ops import health_report as H
     inst = fn(apps_script(), "install")
     times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
-    assert len(times) == 9
+    assert len(times) == 10 and times["morningWatch"] == (11, 20)       # 08-8: reads GitHub, no slot of its own
     names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
              "filings_evening": "filingsEvening", "filings_night": "filingsNight", "filings_late": "filingsLate"}
@@ -487,9 +489,9 @@ def test_health_check_slot_windows_match_the_script_install_times():
 
 
 def test_dispatch_catches_a_fetch_exception_and_mails_once():
-    """Q1b audit M6: UrlFetchApp.fetch can throw (DNS, timeout, quota): dispatch_ must mail and return false."""
+    """Q1b audit M6: UrlFetchApp.fetch can throw (DNS, timeout, quota): dispatch_ must mail and return false. The
+    request sits in fetchRetry_ since 08-10; test_outside_timer_run.py runs both."""
+    pre, post = fn(apps_script(), "fetchRetry_").split("UrlFetchApp.fetch", 1)
+    assert "try {" in pre and "catch (e)" in post and "code: 'exception'" in post.split("catch (e)", 1)[1]
     body = fn(apps_script(), "dispatch_")
-    pre, post = body.split("UrlFetchApp.fetch", 1)
-    assert "try {" in pre.split("var res")[-1] or "try {" in pre.rsplit("var token", 1)[-1]
-    assert "catch (e)" in post and "mailOnce_(workflow, 'exception'" in post
-    assert "return false" in post.split("catch (e)", 1)[1].split("var code")[0]
+    assert "fetchRetry_(" in body and body.rstrip().endswith("return false;") and "mailOnce_(workflow, code," in body
