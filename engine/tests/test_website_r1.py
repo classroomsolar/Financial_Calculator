@@ -77,3 +77,18 @@ def test_10_6_a_missed_weekly_check_is_said():
     assert "2026-12-24 was missed" in tl.weekly_check_text("2026-12-23", "2026-12-28")             # Fri 25 Dec is a holiday
     # a blocked day shows it too (a stale Monday is always blocked)
     assert "t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text)" in APP
+
+
+def test_09_14_set_off_vectors_give_the_same_carry_forward_in_the_engine():
+    """Browser gainsSetOff and engine fy_tax use the losses in the same order: the shared vectors through fy_tax."""
+    import costs_tax
+    vectors = [v for v in json.loads((DATA / "test_vectors.json").read_text(encoding="utf-8"))["capital_gains_setoff"] if v["expect"]["ok"]]
+    assert "CS5" in {v["id"] for v in vectors}
+    for v in vectors:
+        p, c, sell = v["position"], v["carried"] or {}, "2026-12-10"
+        real = [{"buy_date": b, "sell_date": sell, "gain_inr": s * p.get(k, 0)}
+                for k, b, s in (("stcg", "2026-09-01", 1), ("stcl", "2026-09-01", -1), ("ltcg", "2024-01-05", 1), ("ltcl", "2024-01-05", -1)) if p.get(k)]
+        r = costs_tax.fy_tax(real, carried_stcl=c.get("stcl", 0), carried_ltcl=c.get("ltcl", 0), surcharge_rate=v["surcharge_pct"] / 100)
+        e = v["expect"]
+        assert abs(r["tax_inr"] - e["tax"]) < 0.011, v["id"]
+        assert (round(r["carry_forward_stcl"], 2), round(r["carry_forward_ltcl"], 2)) == (e["carry_forward"]["stcl"], e["carry_forward"]["ltcl"]), v["id"]

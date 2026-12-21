@@ -18986,6 +18986,32 @@
    }
   },
   {
+   "id": "CS5",
+   "note": "09-14: a long-term loss is used on long-term gains before the short-term loss (s.108(2)), so the more useful short-term loss is kept: LTCG 1,47,545 is absorbed by LTCL 1,73,181 (25,636 left), STCL 3,31,617 is untouched; same split in engine/costs_tax.py fy_tax",
+   "position": {
+    "stcg": 0,
+    "stcl": 331617,
+    "ltcg": 147545,
+    "ltcl": 173181
+   },
+   "carried": null,
+   "surcharge_pct": 0,
+   "expect": {
+    "net_stcg": 0.0,
+    "net_ltcg": 0.0,
+    "exemption_used": 0.0,
+    "exemption_unused": 125000.0,
+    "taxable_ltcg": 0.0,
+    "tax": 0.0,
+    "carry_forward": {
+     "stcl": 331617.0,
+     "ltcl": 25636.0
+    },
+    "surcharge_applied_pct": 0.0,
+    "ok": true
+   }
+  },
+  {
    "id": "CS4",
    "note": "no STCG rate in the data: not computed (never a default rate)",
    "drop": [
