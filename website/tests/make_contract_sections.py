@@ -176,7 +176,7 @@ SECTOR_TREND = obj({
     "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history; a bank "
     "by its NSE basic industry: Nifty PSU Bank / Nifty Private Bank / Nifty Bank, else the Financial Services index "
     "with the reason in basis - DH-3b, G181); PROXY "
-    "= the chained median daily return of the industry's member stocks (no index for it; index null, members = how "
+    "= the chained average daily return of the industry's member stocks (no index for it; index null, members = how "
     "many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = "
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "
     "the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the "

@@ -528,7 +528,7 @@ def test_pipeline_fault_reading_a_bank_index_keeps_financial_services_with_its_r
     doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
     assert V.validate(doc, require_version="2.1") == []
     v = {r["symbol"]: r for r in doc["todays_list"]["buy"]}[bank]["sector_trend"]
-    # G246 (D133): the fallback is the Financial Services view, now the PROXY median, never a guessed index
+    # G246 (D133): the fallback is the Financial Services view, now the PROXY average, never a guessed index
     assert v["kind"] == "PROXY" and v["index"] is None and v.get("tag") is None
     assert "Nifty PSU Bank" in v["basis"] and "not read" in v["basis"]
     s = doc["pipeline_status"]["sources"]["sector_trend"]
@@ -590,7 +590,7 @@ def test_g246_live_map_proxy_rows_name_the_check_and_the_old_index():
     assert "50125640617" in m["check"] and m["asof"] == "2026-12-17"
     kept = {k for k, v in m["map"].items() if v["index"]}
     assert len(kept) == 13 and {"Capital Goods", "Power", "Telecommunication", "Metals & Mining"} <= kept
-    assert "PROXY median" in m["bank_sub_map"]["no_sub_class"]["basis"]
+    assert "PROXY average" in m["bank_sub_map"]["no_sub_class"]["basis"]
 
 
 def test_g246_live_map_bank_without_sub_class_reads_the_financial_services_proxy():
