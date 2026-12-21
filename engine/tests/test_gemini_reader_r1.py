@@ -122,3 +122,38 @@ env.clock.hhmm = '10:20'; await tick(env, ctx);
 return [early, env.generateCalls.filter(c => /paper code ET/.test(c.prompt)).length];
 """)
     assert r[0] == 0 and r[1] >= 1        # before 10:20 the 3 spare requests are kept for FE, ET and Mint
+
+
+# ---------------------------------------------------------------- 05-15: facts that could not be saved
+FAIL_WRITES = r"""
+function failWrites(ctx, from, to) {          // the from-th .. to-th write of a facts file fails (a Drive service error)
+  const real = ctx.writePaperOutput_; let n = 0;
+  ctx.writePaperOutput_ = function () { n++; if (n >= from && n <= to) throw new Error('Service error: Drive'); return real.apply(null, arguments); };
+}
+"""
+ONE_CALL = r"""
+const oneCall = (n, i, e) => { const a = e.defaultAnswer(i.prompt); const p = Number(/from page (\d+)/.exec(i.prompt)[1]);
+  a.company_news = [{page: p, company_text: 'Synthetic Co', ticker_text: null, category: 'OTHER', sentiment: 'NEUTRAL', summary: 'p' + p}];
+  return e.answer(a); };
+"""
+
+
+@pytest.mark.parametrize("first,last,requests", [(1, 1, 2), (1, 3, 3), (4, 4, 2)])
+def test_05_15_facts_that_could_not_be_saved_are_asked_again(tmp_path, first, last, requests):
+    r = scenario(tmp_path, FAIL_WRITES + ONE_CALL + r"""
+const env = H.makeEnv({totalPages: 22, props: TOKEN, hhmm: '10:05', gemini: oneCall}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); failWrites(ctx, %d, %d);
+const s = await run(env, ctx, '12:35'), f = facts(env, 'BS 16-12-2026.pdf');
+return {status: s.papers[0].status, used: s.requests_used, notes: f.chunk.page_notes.length, news: f.chunk.company_news.map(x => x.summary)};
+""" % (first, last))
+    assert r == {"status": "READ", "used": requests, "notes": 22, "news": ["p1", "p13"]}      # nothing lost, nothing twice
+
+
+def test_05_15_a_save_that_never_works_is_listed_as_not_read(tmp_path):
+    r = scenario(tmp_path, FAIL_WRITES + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:05'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); failWrites(ctx, 1, 9);
+const s = await run(env, ctx, '12:35');
+return {used: s.requests_used, status: s.papers[0].status, unread: s.unread_blocks.map(b => b.reason)};
+""")
+    assert r["used"] == 3 and r["status"] == "FAILED" and "facts not saved" in r["unread"][0]

@@ -810,7 +810,7 @@ function markTooBig_(folder, s, paper, why) {
   paper.error = why;
   paper.blocks.forEach(function (b) { if (b.status === 'PENDING') b.status = 'UNREAD'; });
   note_(s, paper.file_name + ': TOO_BIG - ' + why);
-  writePaperOutput_(folder, s, paper, null);
+  saveOutput_(folder, s, paper, null);
 }
 
 // ---------------------------------------------------------------- one paper: prepare, read a block, finish
@@ -935,7 +935,34 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   return out;
 }
 
+// 05-15: the facts are saved before a block counts as READ. When the save fails 3 times the paper goes back to what it
+// was before this answer and the block is asked again (after 3 such rounds it is FAILED and listed).
 function applyBlock_(folder, s, paper, blockIndex, data) {
+  var before = JSON.stringify(paper);
+  try { applyAnswer_(folder, s, paper, blockIndex, data); } catch (e) {
+    Object.keys(paper).forEach(function (k) { delete paper[k]; });
+    var old = JSON.parse(before);
+    Object.keys(old).forEach(function (k) { paper[k] = old[k]; });
+    var block = paper.blocks[blockIndex];
+    block.save_failures = (block.save_failures || 0) + 1;
+    block.error = 'facts not saved: ' + String(e).slice(0, 120);
+    if (block.save_failures >= MAX_ATTEMPTS) block.status = 'FAILED';
+    else block.attempts = Math.min(block.attempts || 0, MAX_ATTEMPTS - 1);
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': ' + block.error);
+  }
+}
+
+// A Drive write that fails is tried 3 times with short waits.
+function saveOutput_(folder, s, paper, chunk, printed, first, last) {
+  for (var i = 1; ; i++) {
+    try { writePaperOutput_(folder, s, paper, chunk, printed, first, last); return; } catch (e) {
+      if (i >= 3) throw e;
+      Utilities.sleep(2000 * i);
+    }
+  }
+}
+
+function applyAnswer_(folder, s, paper, blockIndex, data) {
   var block = paper.blocks[blockIndex], part = paper.parts[block.part];
   var total = parseInt(data.total_pages, 10);
   if (part.pages === null && total > 0) part.pages = Math.min(total, MAX_PAGES);
@@ -969,7 +996,7 @@ function applyBlock_(folder, s, paper, blockIndex, data) {
   if (paper.parts.every(function (p) { return p.pages !== null; })) {
     paper.total_pages = paper.parts.reduce(function (t, p) { return t + p.pages; }, 0);
   }
-  writePaperOutput_(folder, s, paper, norm.chunk, printed);
+  saveOutput_(folder, s, paper, norm.chunk, printed, block.first, effLast);
   finishPaperIfDone_(folder, s, paper);
 }
 
@@ -1010,11 +1037,20 @@ function busyWait_(s) {
   return !!(s.transient && s.transient.wait_until && !hhmmAtLeast_(nowHHMM_(), s.transient.wait_until));
 }
 
-function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd) {
+// first, last: the pages chunkAdd covers; what the file already holds for them is replaced, never doubled (05-15).
+function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd, first, last) {
   var name = paper.file_name + '.gemini.json', doc = null;
-  if (paper.output_file_id) { try { doc = readJsonFile_(DriveApp.getFileById(paper.output_file_id)); } catch (e) { doc = null; } }
+  if (paper.output_file_id) {
+    doc = readJsonFile_(DriveApp.getFileById(paper.output_file_id));
+    if (!doc) throw new Error('the facts file already saved today cannot be read');   // never start again without its facts
+  }
   if (!doc) doc = { kind: 'gemini_paper_facts', schema_version: 1, chunk: emptyChunk_() };
-  if (chunkAdd) doc.chunk = mergeChunk_(doc.chunk, chunkAdd);
+  if (chunkAdd) {
+    LIST_KEYS.forEach(function (k) {
+      doc.chunk[k] = (doc.chunk[k] || []).filter(function (x) { return !(x.page >= first && x.page <= last); });
+    });
+    doc.chunk = mergeChunk_(doc.chunk, chunkAdd);
+  }
   // G113: page = the PDF page of the paper (1 = its first page, the key every item uses); printed_pages = the number
   // printed on that page by the paper itself, null where it prints none
   doc.printed_pages = doc.printed_pages || {};
@@ -1046,7 +1082,7 @@ function finishPaperIfDone_(folder, s, paper) {
   var whole = paper.parts.every(function (p) { return p.pages !== null; });
   paper.status = read === 0 ? 'FAILED'
     : (read < paper.blocks.length || paper.unread_pages.length || !whole) ? 'PARTIAL' : 'READ';
-  writePaperOutput_(folder, s, paper, null);
+  saveOutput_(folder, s, paper, null);
   trashHalves_(paper, true);
   // GR-2: the facts files are shared and sent to the engine once, when the timer stops (sendToEngine_).
 }
@@ -1197,7 +1233,7 @@ function stopTimer_(reason, folder, s) {
       p.reason_code = 'GEMINI_BUSY';
       p.error = busyWords_(s.transient.by_kind, reason);
     } else if (!read) p.error = 'not read: ' + reason;
-    writePaperOutput_(folder, s, p, null);
+    saveOutput_(folder, s, p, null);
     trashHalves_(p, true);                         // AR-N42: a split paper still PENDING leaves no halves behind
   });
   s.state = reason;
