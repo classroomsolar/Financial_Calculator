@@ -136,6 +136,37 @@ def slab_tax_rate(day: str, costs: dict) -> float:
     return float(slab) * (1 + float(surcharge)) * (1 + float(cess))
 
 
+AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json "
+                       "investor_income_tax_assumption, Jay's setting: {rate:.1%} of the income), paid from the account "
+                       "at each financial-year end, the last part-year at the end of the window; the pass criteria stay on "
+                       "the capital-gains-tax figure they were registered on")
+
+
+def after_all_tax(curve: list, income: list, costs: dict) -> dict:
+    """03-1: the post-tax curve with the slab tax of its dividends and idle-cash interest taken out too. income =
+    [(day, rupees)]. At each FY end the account gives up the share t / value of itself, so later growth on the tax money
+    is lost as well."""
+    if len(curve) < 2:
+        return {"status": "MISSING", "reason": "no equity curve"}
+    last = {costs_tax.financial_year(d): (d, v) for d, v in curve}
+    keep, total, by_fy, out, due = 1.0, 0.0, {}, [], {}
+    for d, g in income:
+        fy = costs_tax.financial_year(d)
+        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs)
+    for d, v in curve:
+        fy = costs_tax.financial_year(d)
+        if d == last[fy][0] and due.get(fy):
+            tax = due[fy] * keep
+            keep *= 1 - due[fy] / v
+            total += tax
+            by_fy[fy] = round(tax, 2)
+        out.append([d, v * keep])
+    m = curve_metrics(out, 0.0)
+    return {"status": "ok", "cagr": m["cagr"], "max_drawdown": m["max_drawdown"], "end_value_inr": round(out[-1][1], 2),
+            "income_inr": round(sum(g for _, g in income), 2), "slab_tax_inr": round(total, 2), "slab_tax_by_fy": by_fy,
+            "basis": AFTER_ALL_TAX_BASIS.format(rate=slab_tax_rate(curve[-1][0], costs))}
+
+
 def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float = 4.0) -> dict:
     """Plausibility check of the MCP dividend rows against the index TRI-minus-price gap (batch 6C, 6.5).
 
@@ -1522,6 +1553,7 @@ class Engine:
                 self._sector_replay = grade_replay.SectorReplay.from_data(d_)
             against_of = self._sector_replay.against
         interest = overdraft_interest = 0.0
+        income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
         dividends_inr, div_credits = 0.0, []
         div_missing: dict[str, dict] = {}       # symbol -> {"sessions", "from", "to", "reason"} held without dividend data
@@ -1563,6 +1595,7 @@ class Engine:
                 cash += gain
                 if gain > 0:
                     interest += gain
+                    income.append((day, gain))
                 else:
                     overdraft_interest += gain
             # 0b. cash dividends (batch 6C, 6.5): a stock held at the previous close earns every NSE MCP DIVIDEND row
@@ -1592,6 +1625,7 @@ class Engine:
                             cr = raw_shares * amt
                             cash += cr
                             dividends_inr += cr
+                            income.append((day, cr))
                             if record_trades:
                                 div_credits.append({"symbol": s, "ex_date": ex, "credited_on": day,
                                                     "inr_per_share": amt, "raw_shares": round(raw_shares, 6),
@@ -1758,6 +1792,7 @@ class Engine:
                 "rate_flags": sorted(rate_flags),
                 "held_across_gaps": held_gaps,
                 "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
+                **({"after_all_tax": after_all_tax(curve, income, costs)} if pay_tax and record_trades else {}),
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
                 "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
@@ -1879,6 +1914,7 @@ def variant_block(res, oos_start, rf) -> dict:
                         "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
                         "member_share_of_holdings": m["member_share_of_holdings"]},
             "last_12_months_in_sample": split_metrics(res, oos_start, rf),
+            "after_all_tax": res["post"].get("after_all_tax"),
             "tax_shortfalls": res["post"]["tax_shortfalls"],
             "overdraft_interest_inr": res["post"].get("overdraft_interest_inr", 0.0),
             "rate_flags": res["post"].get("rate_flags", [])}

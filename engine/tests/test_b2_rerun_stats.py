@@ -278,7 +278,9 @@ def _report(model_m, bench_m, months=60):
             "verdict": {"result": "FAIL", "failed_criteria": [1]},
             "variants": {"default_50q_50m": {"equity_curve_post_tax": m, "metrics": {
                 "post_tax": {"cagr": be.cagr(m), "max_drawdown": be.max_drawdown(m), "sharpe": 0.5},
-                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}}}},
+                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}},
+                "after_all_tax": {"status": "ok", "cagr": be.cagr(m) - 0.005, "max_drawdown": be.max_drawdown(m),
+                                  "basis": "SYNTHETIC"}}},
             "studies": {"verdict_config": {"robustness": [{"post_tax": {"cagr": 0.08 + i / 1000, "sharpe": 0.3 + i / 50}}
                                                           for i in range(10)]}},
             "benchmarks": {be.N50: mk(n), be.MOM: mk(n), be.QUAL: mk(n), be.BLEND: mk(blend)}}
@@ -453,7 +455,9 @@ def test_site_json_labels_pre_and_after_tax_the_verdict_and_the_in_sample_window
         "pre_tax": {"in_sample": {"cagr": 0.14}, "out_of_sample": {"cagr": 0.05}}}
     site = be.site_json(be.build(rep, None, report_name="SYN.json"), "loc")
     names = [r["name"] for r in site["rows"]]
-    assert names[:2] == ["Model (after costs and tax)", "Model (after costs, before tax)"]
+    assert names[:3] == ["Model (after costs and capital-gains tax)",            # 03-1: it never had the slab tax
+                         "Model (after costs, before tax)",
+                         "Model (after costs and all tax: capital gains, dividends, interest)"]
     assert site["rows"][1]["cagr"] == 0.1 and site["rows"][1]["max_drawdown"] == -0.2
     assert site["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"], "basis": "next_open",
                                "basis_note": "the published verdict fills at the next open (B8, D24)"}
@@ -835,3 +839,35 @@ def test_excess_series_excludes_partial_first_and_last_month():
     assert [m for m, _ in ex] == [f"2026-{m:02d}" for m in range(1, 12)]
     ex = be.excess_series(curve("2026-01-01", "2026-04-30", 0.001), curve("2026-01-01", "2026-04-30", 0.0))
     assert [m for m, _ in ex] == ["2026-01", "2026-02", "2026-03", "2026-04"]
+
+
+# ---------------------------------------------------------------- 03-1: slab tax on dividends and idle-cash interest
+def test_after_all_tax_known_answer():
+    """03-1: Rs 10,000 of income in FY 2023-24 at 31.2% = Rs 3,120, paid on the FY's last session; the later growth on it
+    is lost too; the last part-year pays at the end of the window."""
+    import costs_tax
+    costs = costs_tax.load_constants()
+    curve = [["2024-03-01", 100_000.0], ["2024-03-28", 110_000.0], ["2024-04-01", 110_000.0], ["2025-02-28", 121_000.0]]
+    assert backtest.slab_tax_rate("2024-03-01", costs) == pytest.approx(0.312)
+    r = backtest.after_all_tax(curve, [("2024-03-10", 6_000.0), ("2024-03-20", 4_000.0), ("2024-06-03", 1_000.0)], costs)
+    k1 = 1 - 3_120 / 110_000
+    want = 121_000 * k1 * (1 - 312 / 121_000)
+    assert r["end_value_inr"] == pytest.approx(want, abs=0.01) and r["slab_tax_inr"] == pytest.approx(3_120 + 312 * k1, abs=0.01)
+    assert list(r["slab_tax_by_fy"]) == ["FY2023-24", "FY2024-25"] and "31.2%" in r["basis"]
+    assert backtest.after_all_tax(curve, [], costs)["end_value_inr"] == 121_000.0
+
+
+def test_switch_on_uses_model_after_slab_tax():
+    """03-1: a 0.3-point lead over the NIFTY 50 TRI that is only untaxed income is 'not met', never 'met'."""
+    rep = _report(lambda i: 0.0082 + 0.001 * (i % 3), lambda i: 0.008 + 0.001 * (i % 3))
+    v = rep["variants"]["default_50q_50m"]
+    lead = v["metrics"]["post_tax"]["cagr"] - rep["benchmarks"][be.N50]["cagr"]
+    assert 0 < lead < 0.004
+    sw = be.build(rep, None)["switch_on_test1"]
+    assert sw["parts"]["beats_nifty50_tri"]["met"] is False and sw["status"] == "NOT_MET"
+    assert "all tax" in sw["model_basis"]
+    v.pop("after_all_tax")                          # an older report: a lead before the slab tax is not evaluated
+    doc = be.build(rep, None)
+    assert doc["switch_on_test1"]["parts"]["beats_nifty50_tri"]["met"] is None
+    row = next(r for r in be.site_json(doc, "loc")["rows"] if "all tax" in r["name"])
+    assert row["status"] == "MISSING" and row["cagr"] is None and "03-1" in row["reason"]

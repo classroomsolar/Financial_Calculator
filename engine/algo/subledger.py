@@ -45,8 +45,8 @@ FILE = "algo/subledgers.json"
 SCHEMA = "algo-subledgers-1.0"
 MIN_VALUE_INR = 1000.0          # as algo_backtest.simulate: less than Rs 1,000 free = no position
 EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE", "DIVIDEND")
-BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, "
-         "pre-tax; fills at the next open after the signal close; algo.json sizing on the notional")
+BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next "
+         "open after the signal close; algo.json sizing on the notional")
 
 
 # ============================================================================ hash chain (engine/decision/ledger.py)

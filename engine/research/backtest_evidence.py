@@ -686,28 +686,60 @@ def tier_check(years: float, n50_curve: list, bar_tests: dict) -> dict:
             "passed": tier in ("PROVISIONAL_LT_10Y_PASSED",) or (tier == "FULL_10Y" and all(bar_tests.values()))}
 
 
-def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict) -> dict:
-    mc, nc, bc = model.get("cagr"), n50.get("cagr"), blend.get("cagr")
-    md, bd = model.get("max_drawdown"), blend.get("max_drawdown")
+def all_tax_block(report: dict, store=None, bench_dir=None) -> dict:
+    """03-1: the model after EVERY tax (backtest.after_all_tax), from the report; for a report written before the block
+    existed, from a re-run of the verdict variant on the report's own store - used only when that run's curve is the
+    report's curve, point for point. Else MISSING with the reason."""
+    var = report["variants"][MODEL_KEY]
+    blk = var.get("after_all_tax")
+    if isinstance(blk, dict):
+        return {**blk, "source": f"report variants.{MODEL_KEY}.after_all_tax"}
+    if store is None:
+        return {"status": "MISSING", "reason": "this report was written before the slab tax was worked out (03-1); give "
+                                               "--all-tax-store <the report's own market-data store>"}
+    import backtest as bt
+    eng = bt.build_engine(Path(store), Path(bench_dir) if bench_dir else None)
+    eng.set_window(report["config"]["start"], report["config"]["end"])
+    run = eng.simulate(bt.Settings({**bt.default_settings(eng.model), **eng.overrides}))
+    if [list(p) for p in run["curve"]] != [list(p) for p in var["equity_curve_post_tax"]]:
+        return {"status": "MISSING", "reason": "a re-run on the given store does not reproduce the report's curve"}
+    return {**run["after_all_tax"], "source": "re-run of the verdict variant on the report's own store: its curve equals "
+                                              "the report's, point for point"}
+
+
+def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict, all_tax: dict | None = None) -> dict:
+    """all_tax (03-1): the model after every tax; D39 says 'after all costs and Indian tax', so the test reads it. While
+    it is missing, a figure that fails before the slab tax fails (the tax only lowers it); one that passes is not
+    evaluated - never 'met' on a figure with tax still to pay."""
+    ok = (all_tax or {}).get("status") == "ok"
+    src = all_tax if ok else model
+    mc, nc, bc = src.get("cagr"), n50.get("cagr"), blend.get("cagr")
+    md, bd = src.get("max_drawdown"), blend.get("max_drawdown")
+
+    def above(line):
+        if mc is None or line is None:
+            return None
+        return (mc > line) if ok or mc <= line else None
     parts = {
-        "beats_nifty50_tri": {"model_cagr": mc, "nifty50_tri_cagr": nc,
-                              "met": None if mc is None or nc is None else mc > nc},
-        "beats_blend": {"model_cagr": mc, "blend_cagr": bc, "met": None if mc is None or bc is None else mc > bc},
+        "beats_nifty50_tri": {"model_cagr": mc, "nifty50_tri_cagr": nc, "met": above(nc)},
+        "beats_blend": {"model_cagr": mc, "blend_cagr": bc, "met": above(bc)},
         "drawdown_within_blend_plus_5": {"model_max_drawdown": md, "blend_max_drawdown": bd,
                                          "limit": None if bd is None else round(bd - SWITCH_DD_SLACK, 6),
                                          "met": None if md is None or bd is None else md >= bd - SWITCH_DD_SLACK},
         "provisional_tier": {"tier": tier["tier"], "met": bool(tier["passed"])},
     }
     vals = [p["met"] for p in parts.values()]
-    status = "MET" if all(v is True for v in vals) else ("NOT_EVALUATED" if any(v is None for v in vals) else "NOT_MET")
+    status = "MET" if all(v is True for v in vals) else "NOT_MET" if any(v is False for v in vals) else "NOT_EVALUATED"
     return {"rule": "D39 test 1: the repaired backtest, after all costs and Indian tax, beats the NIFTY 50 TRI and the "
                     "50/50 Momentum 30 + Quality 30 TRI blend, has a max drawdown no worse than the blend's + 5 "
-                    "points, and passes the PROVISIONAL < 10Y tier (D45)", "parts": parts, "status": status}
+                    "points, and passes the PROVISIONAL < 10Y tier (D45)", "parts": parts, "status": status,
+            "model_basis": "after costs and all tax (capital gains, dividends, interest)" if ok else
+                           "after costs and capital-gains tax only: slab tax on dividends and interest not worked out"}
 
 
 def build(report: dict, placebo: dict | None, earlier_report: dict | None = None, *, report_name: str = "",
           w4: dict | None = None, history: list[dict] | None = None, algo_stats: dict | None = None,
-          bench_dir=None) -> dict:
+          bench_dir=None, all_tax_store=None) -> dict:
     var = report["variants"][MODEL_KEY]
     mcurve = var["equity_curve_post_tax"]
     bench = report["benchmarks"]
@@ -739,10 +771,12 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     tier = tier_check(years, n50c, res["tests"])
     model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
     pre = var["metrics"].get("pre_tax") or {}
+    all_tax = all_tax_block(report, all_tax_store, bench_dir)
     rows = {"model_after_costs_and_tax": {**model, "status": "ok", "costs": "net"},
             "model_after_costs_before_tax": {"cagr": pre.get("cagr"), "max_drawdown": pre.get("max_drawdown"),
                                              "status": "ok" if pre.get("cagr") is not None else "MISSING",
-                                             "costs": "net"}}
+                                             "costs": "net"},
+            "model_after_all_tax": _all_tax_row(all_tax)}
     for k in (N50, MOM, QUAL, BLEND):
         b = bench.get(k) or {}
         rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING"),
@@ -751,7 +785,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     for k, sh in shadows.items():
         rows[f"index fund shadow ({k})"] = {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
                                             "status": sh.get("status"), "reason": sh.get("reason"), "costs": "fund"}
-    sw = switch_on_test1(model, rows[N50], rows[BLEND], tier)
+    sw = switch_on_test1(model, rows[N50], rows[BLEND], tier, all_tax)
     bs = res["bootstrap_range_yearly_excess"]
     doc = {
         "schema": "backtest-evidence-1.0",
@@ -781,6 +815,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "model_risk_adjusted": {"sharpe": var["metrics"]["post_tax"].get("sharpe"),
                                 "sortino": var["metrics"]["post_tax"].get("sortino"),
                                 "basis": "post-tax daily returns, backtest.curve_metrics (G057)"},
+        "after_all_tax": all_tax,
         "switch_on_test1": sw,
         "no_decay_multiplier": "none applied or printed (D38 / 6A.6)",
         "verdict": {"result": (report.get("verdict") or {}).get("result"),
@@ -796,6 +831,12 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     if w4:
         doc["vs_w4"] = compare_w4(report, w4)
     return doc
+
+
+def _all_tax_row(b: dict) -> dict:
+    ok = b.get("status") == "ok"
+    return {"cagr": b.get("cagr") if ok else None, "max_drawdown": b.get("max_drawdown") if ok else None,
+            "status": b.get("status"), "reason": None if ok else b.get("reason"), "costs": "net"}
 
 
 def _per_regime_of(report: dict, mcurve: list, n50c: list, bench_dir=None) -> dict:
@@ -1144,7 +1185,12 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
             "basis": "post-tax default_50q_50m, point-in-time quality lists, percentile ranks, weekly check, regime gate on",
             "window_from": report["config"]["start"], "window_to": report["config"]["end"],
             "window_years": round(doc["window"]["years"], 2), "verdict": v["result"], "failed_criteria": crit,
-            "model_return_pct_per_year_after_tax": pct(m["cagr"]), "benchmark": N50,
+            "model_return_pct_per_year_after_tax": pct(m["cagr"]),
+            "model_return_basis": "after costs and capital-gains tax - the figure the pass criteria were registered on",
+            "model_return_pct_per_year_after_all_tax": pct((doc.get("after_all_tax") or {}).get("cagr")),
+            "after_all_tax_basis": (doc.get("after_all_tax") or {}).get("basis")
+            or (doc.get("after_all_tax") or {}).get("reason"),
+            "benchmark": N50,
             "benchmark_return_pct_per_year": pct(b.get("cagr")),
             "audit": "PENDING (backtest audit)",
             "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
@@ -1173,7 +1219,8 @@ def _verdict_your_execution(doc: dict) -> dict:
 # Blocks of the page file entered by hand (never computed here) that a re-run of this tool keeps: `latest_rerun` = a
 # newer backtest run whose report is not on backtest-log / not audited yet, copied from the register row (MB-4).
 HAND_BLOCKS = ("latest_rerun",)
-SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and tax)",
+SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and capital-gains tax)",
+              "model_after_all_tax": "Model (after costs and all tax: capital gains, dividends, interest)",
               "model_after_costs_before_tax": "Model (after costs, before tax)"}
 
 
@@ -1215,6 +1262,10 @@ def site_json(doc: dict, report_location: str) -> dict:
             "switch_on_test1": {"status": sw["status"],
                                 "parts": {k: v["met"] for k, v in sw["parts"].items()}},
             "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
+            "after_all_tax": _clean({k: (r(v) if k in ("cagr", "max_drawdown") else v)
+                                     for k, v in (doc.get("after_all_tax") or
+                                                  {"status": "MISSING", "reason": "not in the evidence doc"}).items()
+                                     if not k.endswith("_inr") and k != "slab_tax_by_fy"}),
             "flags_dividends": [f for f in doc["flags"] if f.startswith("DIVIDEND")],
             "verdict": doc.get("verdict"),
             "your_execution": {k: (r(v) if isinstance(v, float) else
@@ -1296,7 +1347,7 @@ def write_site_json(doc: dict, report_location: str, site_path: Path, report_nam
 def _comparison_in_order(rows: dict) -> dict:
     """A stored evidence doc is written with sorted keys: put the comparison rows back in build()'s order (model rows,
     the index TRIs, the blend, the shadows) and give a row written before G144 its costs kind (net / index / fund)."""
-    order = ["model_after_costs_and_tax", "model_after_costs_before_tax", N50, MOM, QUAL, BLEND]
+    order = ["model_after_costs_and_tax", "model_after_costs_before_tax", "model_after_all_tax", N50, MOM, QUAL, BLEND]
     order += [k for k in rows if k.startswith("index fund shadow")]
     order += [k for k in rows if k not in order]
     out = {}
@@ -1347,6 +1398,8 @@ def main(argv=None) -> int:
     ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
     ap.add_argument("--verdict-out", help="write the decision-28 verdict file here (default: next to the evidence)")
     ap.add_argument("--reviewed-on", default=None, help="G220: the review date (YYYY-MM-DD); default today in IST")
+    ap.add_argument("--all-tax-store", help="03-1: the market-data store of THIS report (same manifest): works out the slab "
+                                            "tax of a report written before it carried variants.*.after_all_tax")
     ap.add_argument("--reuse-evidence", help="MB-1b: the stored evidence_<run>.json of THIS report (same report_sha256): "
                                              "its statistics (placebo, bootstrap, deflated Sharpe, trials) stay exactly "
                                              "as audited; only the report-only blocks (REPORT_BLOCKS) are added or "
@@ -1373,7 +1426,7 @@ def main(argv=None) -> int:
                 if h["report"].get("report_sha256") != report.get("report_sha256")]
     algo = load_algo_stats(Path(a.algo_stats)) if a.algo_stats else None
     doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist, algo_stats=algo,
-                       bench_dir=Path(a.benchmarks)))
+                       bench_dir=Path(a.benchmarks), all_tax_store=a.all_tax_store))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"

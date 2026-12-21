@@ -132,7 +132,7 @@ def test_every_published_return_is_net_of_costs():
     for row in site["rows"]:
         assert row.get("costs") in be.COSTS_KINDS, row
     by = {r["name"]: r for r in site["rows"]}
-    assert by["Model (after costs and tax)"]["costs"] == "net"
+    assert by["Model (after costs and capital-gains tax)"]["costs"] == "net"
     assert by["Model (after costs, before tax)"]["costs"] == "net"
     assert by[be.N50]["costs"] == "index"
     for k, v in doc["comparison"].items():                      # the evidence doc itself too
