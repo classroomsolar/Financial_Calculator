@@ -281,7 +281,8 @@
     var n = Number(t.replace(/,/g, ''));
     return isFinite(n) ? n : null;
   }
-  function parseHoldingsCsv(text) {
+  // today (optional, IST day): a buy date after it is a row error (09-12).
+  function parseHoldingsCsv(text, today) {
     var t = csvRows(text), lines = t.rows;
     var errors = [], rows = [];
     if (t.errors.length) return { rows: rows, errors: t.errors };
@@ -318,6 +319,7 @@
       if (row.quantity === null || row.quantity <= 0) bad.push('quantity');
       if (row.avg_cost === null || row.avg_cost <= 0) bad.push('avg_cost');
       if (row.buy_date && !isDate(row.buy_date)) bad.push('buy_date');
+      else if (row.buy_date && isDate(today) && row.buy_date > today) bad.push('buy_date_after_today');
       if (bad.length) errors.push('LINE_' + row.line + '_INVALID:' + bad.join(','));
       else rows.push(row);
     }
@@ -1071,6 +1073,7 @@
     var tax = taxFromConstants(tc);
     if (!tax || tax.stcgRatePct === null || tax.ltcgRatePct === null || tax.cessPct === null || tax.longTermMonths === null) return { ok: false, reason: 'TAX_CONSTANTS_NOT_AVAILABLE' };
     var tt = taxTerm(holding.buy_date, today, tax.longTermMonths);
+    if (!tt.term) return { ok: false, reason: tt.reason };
     var sell = holding.type === 'STOCK' ? tradeCost('sell', value, tc, { bucket: opts.bucket || 'top_100', on: today }) : { ok: true, total_inr: 0, note: 'MF: exit load not modelled' };   // G263: periods of the sell date
     if (!sell.ok) return { ok: false, reason: 'COSTS_NOT_AVAILABLE' };
     var exempt = tt.term === 'LONG_TERM' ? Math.max(0, num(opts.ltcgExemptionRemaining) || 0) : 0;

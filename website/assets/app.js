@@ -2590,7 +2590,7 @@
   // 09-5: filesOrigin = where the holdings came from, profileOrigin = where the profile came from (USER | SAMPLE). A file of
   // your own never works with a fictional one: loading it removes the other file when that one is SAMPLE.
   function setHoldings(text, origin, fromBroker) {
-    var r = W.parseHoldingsCsv(text);
+    var r = W.parseHoldingsCsv(text, todayIst());
     if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
     S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;

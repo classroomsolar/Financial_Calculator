@@ -1664,3 +1664,12 @@ test('09-11: after 11:30 IST a morning run that never came is said out loud, not
   assert.equal(at('2026-12-21T20:00').morning_run_missing, false, 'the evening before');
   assert.equal(W.freshnessView({ ...f, generated_at_ist: '2026-12-22T10:36:00+05:30' }, '2026-12-22T16:00').morning_run_missing, false);
 });
+
+test('09-12: a buy date after today is a row error, and never an STCG row with blank days', () => {
+  const csv = d => `type,id,name,quantity,avg_cost,buy_date\nSTOCK,S,x,10,100,${d}\n`;
+  assert.deepEqual(W.parseHoldingsCsv(csv('2027-05-01'), '2026-12-22'), { rows: [], errors: ['LINE_2_INVALID:buy_date_after_today'] });
+  assert.equal(W.parseHoldingsCsv(csv('2026-12-22'), '2026-12-22').rows.length, 1);
+  assert.equal(W.parseHoldingsCsv(csv('2027-05-01')).rows.length, 1, 'without a day the file is only read');
+  const r = W.afterCostCheck({ type: 'STOCK', id: 'S', quantity: 1, avg_cost: 100, buy_date: '2027-05-01' }, 120, '2026-12-22', rn6Tc(), {});
+  assert.equal(r.ok, false); assert.equal(r.reason, 'DATE_INVALID');
+});
