@@ -949,11 +949,13 @@ def weekly_check(doc: dict) -> bool:
     return (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check") is True
 
 
-def weekly_check_text(asof, session) -> str:
+def weekly_check_text(asof, session, runs=None) -> str:
     """Why this list has no rank-model BUY row and when the next ones come (10-6). BUY rows are published once a week, on
     the first morning list after the week's last close (D40, D62). session = the session this list is for
     (actions_valid_from.session_date): when the last week-end close before it is newer than this list's own close, that
-    weekly check is missing from the list, and the text says so."""
+    weekly check is missing from the list, and the text says so. runs = the paper-ledger anchor's run list (rows {data_asof,
+    mode}, one per persisted run): on a later list of the week it shows whether a morning run ever used that close. No run
+    list, or one that does not reach back before that close = not known, and nothing is claimed."""
     text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
             "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear once a week, on the first "
             "morning list after the week's last close (normally Monday).")
@@ -962,6 +964,12 @@ def weekly_check_text(asof, session) -> str:
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
             text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so there is no BUY list "
                      "for that week unless a later list of today brings it.")
+        else:
+            rows = [r for r in runs or [] if isinstance(r, dict) and isinstance(r.get("data_asof"), str)]
+            if any(r["data_asof"] < last for r in rows) and not any(
+                    r["data_asof"] == last and r.get("mode") == "morning" for r in rows):
+                text += (f" The weekly check of {last} was missed: no morning list was made on that close, so there is no BUY "
+                         "list this week.")
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1255,7 +1263,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
           case_events_note: str | None = None, sector_trends: dict | None = None,
-          order_data: dict | None = None, grade_config: dict | None = None) -> dict:
+          order_data: dict | None = None, grade_config: dict | None = None, weekly_runs: list | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1273,7 +1281,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     DH-4 (G167): every BUY row gets setup_grade (engine/decision/setup_grade.py) after case_against and sector_trend -
     display only; a fault gives that row INCOMPLETE with the reason (fault: true) and a ::warning::, never a stopped
     list. grade_config = setup_grade.load_config() (the published ticket-halving switch, OFF), as
-    setup_grade_config."""
+    setup_grade_config.
+    10-6: weekly_runs = the paper-ledger anchor's run list, only for weekly_check_text (a missed weekly check)."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1464,7 +1473,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     if gblock:
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
-    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"))
+    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs)
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),

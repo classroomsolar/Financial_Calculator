@@ -92,3 +92,24 @@ def test_09_14_set_off_vectors_give_the_same_carry_forward_in_the_engine():
         e = v["expect"]
         assert abs(r["tax_inr"] - e["tax"]) < 0.011, v["id"]
         assert (round(r["carry_forward_stcl"], 2), round(r["carry_forward_ltcl"], 2)) == (e["carry_forward"]["stcl"], e["carry_forward"]["ltcl"]), v["id"]
+
+
+def test_10_6_a_missed_weekly_check_is_named_on_every_later_list_of_the_week():
+    """The paper-ledger anchor's run list (one row per persisted run) shows whether a morning run ever used the week-end
+    close. The rows are those of the real branch paper-ledger on 21 Dec 2026: Friday 18 Dec has only the weekly run."""
+    from decision import todays_list as tl
+    row = lambda day, mode: {"data_asof": day, "mode": mode, "recorded_ist": day + "T19:00:00+05:30", "orders": 0, "fills": 0}   # noqa: E731
+    runs = [row("2026-12-17", "evening"), row("2026-12-17", "morning"), row("2026-12-18", "weekly"), row("2026-12-21", "evening")]
+    for asof, session in (("2026-12-21", "2026-12-22"), ("2026-12-23", "2026-12-24")):
+        t = tl.weekly_check_text(asof, session, runs)
+        assert "The weekly check of 2026-12-18 was missed" in t and "no BUY list this week" in t, asof
+    assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [row("2026-12-18", "morning")])     # Monday's list was made
+    # not known -> nothing is claimed: no run list, a list that starts after that close, junk rows
+    for unknown in (None, [], [row("2026-12-21", "evening")], ["x", {"mode": "morning"}]):
+        assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", unknown), unknown
+
+
+def test_10_6_the_run_hands_the_anchor_runs_to_the_list():
+    src = (SITE.parent / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    assert 'weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None' in src
+    assert "weekly_runs=weekly_runs" in src
