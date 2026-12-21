@@ -2045,6 +2045,33 @@ def gap_summary(data: Data, start: str, end: str) -> dict:
     return {"symbols_with_gaps": len(res), "total_missing_bars": sum(res.values()), "top25": top}
 
 
+def live_rank_agreement(eng: "Engine", st: "Settings", ranks_dir: Path | None, end: str) -> dict:
+    """03-6: the backtest's own ranks against the ranks the live evening job RECORDED on the same day (branch paper-ledger
+    ranks/<date>.json {asof, ranks: {symbol: rank}}). formula_agreement feeds both sides the same stocks and prices, so
+    it proves the arithmetic only; this one shows a stock that only one side ranks. Information only."""
+    if ranks_dir is None:
+        return {"status": "NOT_COMPARED", "reason": "no recorded live ranks given (--live-ranks <paper-ledger>/ranks)"}
+    rows = []
+    for p in sorted(Path(ranks_dir).glob("????-??-??.json")):
+        live = {s: r for s, r in (json.loads(p.read_text(encoding="utf-8")).get("ranks") or {}).items() if r}
+        if not live or p.stem > end or p.stem not in eng.cal:
+            continue
+        mine = eng.rows(p.stem, st)
+        order = sorted(live, key=lambda s: (live[s], s))
+        both = set(live) & set(mine["rank"])
+        rows.append({"date": p.stem, "live_ranked": len(live), "backtest_ranked": len(mine["rank"]),
+                     "only_live": sorted(set(live) - both), "only_backtest": sorted(set(mine["rank"]) - both),
+                     "same_top20_names": set(order[:20]) == set(mine["order"][:20]),
+                     "same_top20_order": order[:20] == mine["order"][:20],
+                     "largest_rank_gap": max((abs(live[s] - mine["rank"][s]) for s in both), default=None)})
+    if not rows:
+        return {"status": "NOT_COMPARED", "reason": f"no recorded live ranks up to {end} in {Path(ranks_dir).name}/"}
+    same = [r for r in rows if not r["only_live"] and not r["only_backtest"] and not r["largest_rank_gap"]]
+    return {"status": "IDENTICAL" if len(same) == len(rows) else "DIFFERENT", "dates": len(rows),
+            "dates_identical": len(same), "rows": rows,
+            "note": "the store can have been repaired since a live run, so an older date may differ for that reason too"}
+
+
 MANY_UNRANKED_SHARE = 0.10     # 03-8: a check with more members than this without a launched quality list is flagged
 
 
@@ -2645,7 +2672,8 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
 
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
-        families: bool = False, trial_history: Path | None = None, algo_stats: Path | None = None) -> tuple[dict, Path]:
+        families: bool = False, trial_history: Path | None = None, algo_stats: Path | None = None,
+        live_ranks: Path | None = None) -> tuple[dict, Path]:
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
     families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
     6.12 circuit-hit list (report key research_rn2)."""
@@ -2844,7 +2872,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         return o
     sections = _strip(sections)
 
-    # ---------- agreement with the live engine (scoring.rank_universe) on sample dates ----------
+    # ---------- the ranking formula against scoring.rank_universe on sample dates (same inputs), then the backtest's
+    # ranks against the ranks the live job really recorded (03-6) ----------
     agree = []
     cds = eng.check_days(base)
     for day in [cds[0], cds[len(cds) // 2], cds[-1]]:
@@ -2859,6 +2888,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if not all(a["identical_order"] for a in agree):
         flags.append("LIVE_ENGINE_RANK_DISAGREEMENT")
 
+    live_agree = live_rank_agreement(eng, base, live_ranks, end)
+    if live_agree["status"] != "IDENTICAL":
+        flags.append(f"LIVE_RANKS_{live_agree['status']}" + (f":{live_agree['dates'] - live_agree['dates_identical']}_OF_"
+                                                              f"{live_agree['dates']}" if live_agree.get("dates") else ""))
     ranked = ranked_universe(eng, base, cds)
     if ranked["checks_partly_unranked"]["checks"]:
         flags.append(f"UNIVERSE_PARTLY_UNRANKED:{ranked['checks_partly_unranked']['from']}.."
@@ -3138,7 +3171,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "verdict": ver,
         "studies": sections,
         "execution_variants": execution_variants,
-        "live_engine_agreement": agree,
+        "formula_agreement": agree,
+        "live_engine_agreement": live_agree,
         "ranked_universe": ranked,
         "survivorship": survivorship,
         "membership_history": {"file": "engine/config/index_membership_history.json",
@@ -3193,11 +3227,13 @@ def main(argv=None) -> int:
                                             "distinct runs count in the report's trial_inventory (D44 'every trial')")
     ap.add_argument("--algo-stats", help="G067 (OH-5): an algo_stats.json written since OH-5 (engine/config/algo_stats.json); "
                                          "its every run replaces the flat 17-strategy row of trial_inventory")
+    ap.add_argument("--live-ranks", help="03-6: folder of the ranks the live job recorded (branch paper-ledger ranks/)")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
     rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
                     families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None,
-                    algo_stats=Path(a.algo_stats) if a.algo_stats else None)
+                    algo_stats=Path(a.algo_stats) if a.algo_stats else None,
+                    live_ranks=Path(a.live_ranks) if a.live_ranks else None)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")

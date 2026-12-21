@@ -1225,7 +1225,7 @@ def test_live_engine_agreement_identical_on_fixture_store(tmp_path):
     alphabetical order -> both fail)."""
     eng, _ = make_engine(tmp_path, name="agree", n_sessions=420)
     rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
-    ag = rep["live_engine_agreement"]
+    ag = rep["formula_agreement"]                    # 03-6: renamed - both sides get the same inputs here
     assert len(ag) == 3 and all(a["ranked"] >= 10 for a in ag)
     assert all(a["identical_order"] and a["first_difference"] is None for a in ag), ag
     assert "LIVE_ENGINE_RANK_DISAGREEMENT" not in rep["flags"]
@@ -1422,3 +1422,24 @@ def test_report_flags_checks_with_many_stocks_without_a_launched_list(tmp_path, 
     assert bt.ranked_universe(eng, st, days)["checks_partly_unranked"]["checks"] == 0
     rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
     assert "ranked_universe" in rep and not any(f.startswith("UNIVERSE_PARTLY_UNRANKED") for f in rep["flags"])
+
+
+# ------------------------------------------------------------------ 03-6: the ranks the live job really recorded
+def test_live_agreement_reports_a_stock_that_only_one_side_ranks(tmp_path):
+    """03-6: before, the report said 'identical' because both sides were fed the same stocks and prices."""
+    eng, _ = make_engine(tmp_path, name="liveranks", n_sessions=420)
+    st = settings()
+    a, b = eng.weekly_days[-2:]
+    rd = tmp_path / "ranks"
+    rd.mkdir()
+    ranks = dict(eng.rows(a, st)["rank"])
+    (rd / f"{a}.json").write_text(json.dumps({"asof": a, "ranks": ranks}))
+    out = bt.live_rank_agreement(eng, st, rd, eng.cal[-1])
+    assert out["status"] == "IDENTICAL" and out["rows"][0]["largest_rank_gap"] == 0
+    order = eng.rows(b, st)["order"]
+    (rd / f"{b}.json").write_text(json.dumps({"asof": b, "ranks": {s: i for i, s in enumerate(order[1:], start=1)}}))
+    out = bt.live_rank_agreement(eng, st, rd, eng.cal[-1])
+    assert out["status"] == "DIFFERENT" and (out["dates"], out["dates_identical"]) == (2, 1)
+    assert out["rows"][1]["only_backtest"] == [order[0]] and out["rows"][1]["only_live"] == []
+    assert out["rows"][1]["same_top20_names"] is False or len(order) <= 20
+    assert bt.live_rank_agreement(eng, st, None, eng.cal[-1])["status"] == "NOT_COMPARED"
