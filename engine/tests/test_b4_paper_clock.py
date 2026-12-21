@@ -541,6 +541,26 @@ def test_test2_computed_with_after_tax_value(tmp_path):
     assert m12["test2"]["status"] == "TOO_EARLY"
 
 
+def test_lines_at_the_last_common_session(tmp_path):
+    """Audit 02-7: the index files are refreshed weekly, so on 9 of 10 published lists every comparison line was MISSING.
+    The last session with all levels is published with its date, the model's return of the same day beside it."""
+    write_side(tmp_path, run(tmp_path, "2026-12-14"))
+    pub = run(tmp_path, "2026-12-18", lv=levels(days=CAL[:3]))["public"]       # levels only up to 16 Dec
+    assert line(pub, pc.MODEL_KEY)["status"] == "ok" and line(pub, N50)["status"] == "MISSING"
+    assert line(pub, N50)["return_since_start_pct"] is None                     # never carried forward
+    lc = pub["lines_common"]
+    assert lc["session"] == "2026-12-16"
+    got = {x["key"]: x["return_since_start_pct"] for x in lc["lines"]}
+    assert got[N50] == pytest.approx(2.0) and got[pc.MODEL_KEY] == pytest.approx(0.2)
+    assert line(pub, N50)["reason"].startswith("last comparison, 2026-12-16: +2.00% (model +0.20% on that day); ")
+    # every level there: the common session is the last one and no reason is added
+    full = run(tmp_path, "2026-12-18")["public"]
+    assert full["lines_common"]["session"] == "2026-12-18" and line(full, N50)["reason"] is None
+    # no session with every level: nothing to show, nothing invented
+    none = run(tmp_path, "2026-12-18", lv={N50: {}, MOM: {}, QUAL: {}})["public"]
+    assert none["lines_common"] is None and "last comparison" not in str(none["lines"])
+
+
 def test_test2_not_computed_while_the_shadow_inputs_are_null(tmp_path):
     pub = _long_run(tmp_path, at_growth=0.02, costs=_without_exit_loads())
     t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]

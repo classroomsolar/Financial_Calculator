@@ -618,13 +618,26 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
                             "the page recommends retiring the DIY stock ranker (D39 sunset rule)"}
         marks.append(mk)
 
+    # Audit 02-7: the TRI files are refreshed once a week (benchmarks-weekly), so on most days the index lines have no
+    # level for the last session. The comparison is then shown on the last session every level and the model value exist
+    # for, always with that date (lines_common); nothing is carried forward into `lines`.
+    common = next((s["date"] for s in reversed(sessions) if s["model_nav_inr"] is not None
+                   and all(s["levels"].get(k) is not None for k in lines)), None)
+    now_lines, then = returns_at(last["date"]), returns_at(common) if common else []
+    at_common = {x["key"]: x["return_since_start_pct"] for x in then if x["status"] == "ok"}
+    if common and common != last["date"]:
+        for x in now_lines:
+            if x["status"] != "ok" and x["key"] in at_common:
+                x["reason"] = (f"last comparison, {common}: {at_common[x['key']]:+.2f}% (model "
+                               f"{at_common[MODEL_KEY]:+.2f}% on that day); " + str(x["reason"] or ""))
     public = dict(base, status="RUNNING", start_session=start, sessions=len(sessions), last_session=last["date"],
-                  lines=returns_at(last["date"]), marks=marks,
+                  lines=now_lines, lines_common={"session": common, "lines": then} if common else None, marks=marks,
                   reason=None,
                   note="Returns since the start session. The model line is pre-tax after costs, with NSE dividends and "
                        "idle-cash T-bill interest; the after-tax line redeems everything at the close; index lines are "
                        "total-return levels from niftyindices.com files committed in the repo; a missing level is "
-                       "MISSING, never filled in. No index level or rupee value is published here.")
+                       "MISSING, never filled in - its line then names the last session with every level (lines_common), "
+                       "the model's return of that same day beside it. No index level or rupee value is published here.")
     side = None
     if persist:
         side = {"schema": SCHEMA, "start_session": start, "start_recorded_ist": recorded,
