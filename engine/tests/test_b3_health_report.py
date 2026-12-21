@@ -481,3 +481,13 @@ def test_workflow_passes_slot_trigger_and_timer_slots():
     assert '--slot "$SLOT"' in step and "--timer-slots" in step
     assert "SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}" in step
     assert "inputs.trigger" in step.split("TRIGGER:")[1].splitlines()[0]
+
+
+# ============================================================================ audit finding 08-1: a late list says so
+def test_a_morning_list_published_late_is_named_late():
+    rec = build(at(11, 13, 0), latest=latest(published="2026-12-11T12:41:00+05:30"))
+    m = rec["checks"]["morning_run"]
+    assert m["state"] == "OK" and m["published_late"] is True and rec["ok"]
+    assert any("LATE" in n and "12:41" in n and "11:20" in n for n in rec["notes"])
+    on_time = build(at(11, 13, 0))
+    assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])

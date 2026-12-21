@@ -63,7 +63,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "health 1"
 # Due times (IST, judgement; B3-8). The store and the evening run of session S are due by 09:00 on the next calendar
 # day (runs have finished as late as 03:27 IST after GitHub cron delays); the reader by 10:45 and the morning run by
-# 11:20 of a session day (after the 10:45 timer backup and the 11:07 fallback).
+# 11:20 of a session day (after the 10:45 timer backup). GitHub's own fallback crons can arrive until 15:30 IST (08-1):
+# a list they build after 11:20 is good, and the record says that it was late.
 STORE_DUE = dt.time(9, 0)
 READER_DUE = dt.time(10, 45)
 MORNING_DUE = dt.time(11, 20)
@@ -338,7 +339,13 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         if st == "PROBLEM" and unconfirmed:
             st = "UNCONFIRMED_SESSION"
             notes.append(f"morning list of {today} not published; " + unconfirmed_text)
+        pub_at = _ts(t.get("published_ist")) if published else None
+        late = pub_at is not None and pub_at > morning_due
+        if late:
+            notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
+                         f"{MORNING_DUE:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
         checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
+                                 "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,
                                  "runs": [x["run_id"] for x in mo][-3:]}
         if st == "PROBLEM":

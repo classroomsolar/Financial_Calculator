@@ -117,10 +117,69 @@ def test_backup_slot_delivered_outside_its_market_day_window_skips(hh, mm, day):
         assert "late slot" in gate["reason"]
 
 
-@pytest.mark.parametrize("hh,mm", [(9, 0), (10, 46), (13, 0), (15, 30)])
+@pytest.mark.parametrize("hh,mm", [(10, 40), (10, 46), (13, 0), (15, 30)])
 def test_backup_slot_inside_its_window_still_runs_when_nothing_ran(hh, mm):
     gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, [], "", T("2026-12-10", hh, mm))
     assert gate["run"] is True and gate["reason"].startswith("RUN")
+
+
+# ---------------------------------------------------------------- 2b. audit finding 08-1: GitHub's crons as a real fallback
+# The 7 real deliveries of the 11:07 IST cron, 12-21 Dec 2026 (Actions API; findings/08.json 08-1), as (hours, minutes)
+# after the slot's own time.
+REAL_DELAYS = [(16, 42), (17, 37), (19, 52), (10, 39), (6, 15), (5, 57), (7, 50)]
+
+
+def cron_times(cron, day):
+    """Every IST start time of `cron` (UTC, plain minute / hour lists, a weekday range) on UTC date `day`."""
+    mi, ho, _dom, _mon, dow = cron.split()
+    lo, _, hi = dow.partition("-")
+    if not int(lo) <= day.isoweekday() % 7 <= int(hi or lo):
+        return []
+    return [dt.datetime(day.year, day.month, day.day, int(h), int(m), tzinfo=dt.timezone.utc).astimezone(IST)
+            for h in ho.split(",") for m in mi.split(",")]
+
+
+def morning_cron_runs(day, delay):
+    """The schedule runs the gate lets through on IST date `day` when every morning cron comes `delay` late."""
+    out = []
+    for cron, mode in g.DAILY_CRONS.items():
+        for back in range(3):
+            for t in cron_times(cron, day - dt.timedelta(days=back)) if mode == "morning" else ():
+                got = t + delay
+                if got.date() == day and g.daily_gate("schedule", cron, "", 1, [], "", got)["run"]:
+                    out.append(got)
+    return sorted(out)
+
+
+@pytest.mark.parametrize("delay", [dt.timedelta(hours=h, minutes=m) for h, m in REAL_DELAYS]
+                         + [dt.timedelta(minutes=20 * k) for k in range(73)])
+def test_a_github_cron_lands_in_the_morning_window_whatever_its_delay(delay):
+    """Without the outside timer and its token a list must still be built: for every measured delay, and any delay from
+    none to 24 hours, at least one cron of each weekday (Monday too) arrives in 10:40-15:30 IST."""
+    for day in (dt.date(2026, 12, 14), dt.date(2026, 12, 15), dt.date(2026, 12, 18)):
+        assert morning_cron_runs(day, delay), (day, delay)
+
+
+def test_no_fallback_cron_runs_before_the_reader_or_at_the_weekend():
+    for cron in [c for c, m in g.DAILY_CRONS.items() if m == "morning"]:
+        for runs in ([], None):
+            early = g.daily_gate("schedule", cron, "", 1, runs, "", T("2026-12-10", 10, 39))
+            assert early["run"] is False and early["reason"].startswith("SKIP"), cron
+            for day in ("2026-12-12", "2026-12-13"):
+                assert g.daily_gate("schedule", cron, "", 1, runs, "", T(day, 11, 0))["run"] is False, (cron, day)
+        assert g.needs_evidence("daily", "schedule", cron) is True
+        done = [run(1, "morning", utc("2026-12-10", 10, 46))]
+        assert g.daily_gate("schedule", cron, "", 9, done, "", T("2026-12-10", 11, 30))["run"] is False, cron
+    # the timer and the retry keep the 09:00 start (the PF-1 rehearsal's retry is at about 09:26)
+    assert g.daily_gate("workflow_dispatch", "", "morning", 1, [], "", T("2026-12-10", 9, 26), trigger="retry",
+                        attempt="2")["run"] is True
+
+
+def test_fallback_slots_between_1050_and_1230():
+    slots = sorted(t.strftime("%H:%M") for c, m in g.DAILY_CRONS.items() if m == "morning"
+                   for t in cron_times(c, dt.date(2026, 12, 15)) if t.date() == dt.date(2026, 12, 15))
+    day = [t for t in slots if "10:50" <= t <= "12:30"]
+    assert len(day) >= 4 and day[0] <= "11:00" and day[-1] >= "12:20", slots
 
 
 def test_a_late_slot_never_blocks_the_reader_or_sir():
@@ -240,7 +299,9 @@ def test_cli_emits_github_output_lines(tmp_path, capsys):
 def test_daily_run_triggers():
     on = DAILY.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_run:\n    workflows: [market-data]\n    types: [completed]\n    branches: [main]" in on
-    assert sorted(crons(on)) == ["37 5 * * 1-5", "57 3 * * 6"]          # 05:37 UTC = 11:07 IST weekdays; Sat 09:27 IST
+    # 05:37 UTC = 11:07 IST weekdays; Sat 09:27 IST; the other morning fallbacks: audit finding 08-1
+    assert sorted(crons(on)) == sorted(["37 5 * * 1-5", "57 3 * * 6", "23 5 * * 1-5", "7,37,57 6 * * 1-5",
+                                        "27 2 * * 1-5", "27 8,11,14,17,20,23 * * 0-4"])
     assert "0 2 * * 1-5" not in crons(DAILY) and "0 18 * * 1-5" not in crons(DAILY)
     assert "workflow_dispatch:" in on and "options: [morning, evening, weekly]" in on
     assert "options: [manual, reader, timer, retry]" in on and "default: manual" in on
