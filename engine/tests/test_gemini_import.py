@@ -65,8 +65,17 @@ def chunk(**lists):
     return out
 
 
-def paper_doc(code, *, file_index=1, total=12, status="READ", ch=None, name=None, unread=()):
+def macro(page, name="CPI inflation", value="4.1%"):
+    return {"page": page, "name": name, "value_text": value, "unit_text": "%", "period_text": "November", "summary": None}
+
+
+def paper_doc(code, *, file_index=1, total=12, status="READ", ch=None, name=None, unread=(), empty=False):
+    """A block that is READ carries at least one fact (05-2), so a chunk with page notes only gets one macro figure on
+    its first READ page; empty=True keeps it without any fact."""
     ch = ch if ch is not None else chunk(page_notes=notes(1, total))
+    read = [n["page"] for n in ch["page_notes"] if n["status"] == "READ"]
+    if read and not empty and not any(ch[k] for k in ch if k != "page_notes"):
+        ch = {**ch, "macro_figures": [macro(read[0])]}
     blocks = [{"first": 1, "last": total, "status": "READ" if status != "TOO_BIG" else "UNREAD", "attempts": 1,
                "error": None, "at": "2026-12-16 09:45:00 IST"}]
     return {"kind": "gemini_paper_facts", "schema_version": 1, "date": DATE, "source": "gemini", "model": "synthetic-model",
@@ -208,6 +217,106 @@ def test_unknown_company_kept_unresolved():
     assert unknown["fact"]["company_text"] == "Zyxwv Quantum Widgets"
     assert unknown["derived"]["resolution"]["status"] == "UNRESOLVED"
     assert unknown["derived"]["resolution"]["nse_symbol"] is None
+
+
+# ---------------------------------------------------------------- 05-2: a block without any fact is not read
+def test_a_block_without_any_item_makes_the_paper_partial():
+    """19 Dec 2026, Mint: 16 of 16 pages READ, every item from pages 13-16."""
+    doc = paper_doc("Mint", total=16, ch=chunk(page_notes=notes(1, 16), stock_calls=[call(13, "SBI")]))
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 16, "status": "READ"}]
+    code, _, facts = one_paper(doc, "Mint")
+    m = _status(facts, "Mint")
+    assert m["status"] == "PARTIAL" and m["partial_reasons"] == ["EMPTY_PAGES"] and m["pages_read"] == 4
+    assert m["pages_unconfirmed"] == list(range(1, 13)) and "pages 1-12: no fact came back" in m["note"]
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_a_paper_with_no_fact_at_all_is_failed():
+    doc = paper_doc("BS", empty=True)
+    (et, et_id) = _et_good()
+    code, _, facts = convert({FID["BS"]: doc, et_id: et}, manifest([(doc, FID["BS"]), (et, et_id)]))
+    assert _status(facts, "BS")["status"] == "FAILED" and _status(facts, "ET")["status"] == "READ"
+
+
+def test_pages_marked_as_holding_nothing_stay_read_and_are_named():
+    ch = chunk(page_notes=notes(1, 12, "NO_RELEVANT_CONTENT") + notes(13, 24), macro_figures=[macro(14)])
+    doc = paper_doc("BS", total=24, ch=ch)
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 24, "status": "READ"}]
+    _, _, facts = one_paper(doc)
+    b = _status(facts, "BS")
+    assert b["status"] == "READ" and b["pages_read"] == 24 and "pages 1-12: reported as holding nothing" in b["note"]
+
+
+def test_a_block_the_script_found_empty_twice_is_partial():
+    doc = paper_doc("BS", total=24, status="PARTIAL", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 24, "status": "EMPTY"}]
+    man = manifest([(doc, FID["BS"])], unread_blocks=[{"code": "BS", "file": doc["file_name"], "first": 13, "last": 24,
+                                                       "reason": "EMPTY_PAGES: no fact came back in two answers"}])
+    _, _, facts = convert({FID["BS"]: doc}, man)
+    b = _status(facts, "BS")
+    assert b["status"] == "PARTIAL" and b["partial_reasons"] == ["EMPTY_PAGES"] and "13-24" in b["note"]
+
+
+# ---------------------------------------------------------------- 05-3: today's edition only
+def test_a_file_named_for_an_earlier_day_is_refused():
+    old = paper_doc("FE", name="Delhi_FE_15-12-2026.pdf", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    et, et_id = _et_good()
+    code, _, facts = convert({FID["FE"]: old, et_id: et}, manifest([(old, FID["FE"]), (et, et_id)]))
+    fe = _status(facts, "FE")
+    assert fe["status"] == "MISSING" and "the file name says 2026-12-15" in fe["note"] and fe["pages_read"] == 0
+    assert all(it["source"]["paper"] == "ET" for it in item_list(facts, "stock_calls"))
+
+
+@pytest.mark.parametrize("name,printed,status,reason", [
+    ("FE.pdf", ["2026-12-16"], "READ", None), ("FE.pdf", ["2026-12-15"], "MISSING", None),
+    ("FE.pdf", None, "PARTIAL", "EDITION_NOT_PROVEN"), ("Delhi_FE_16-12-2026.pdf", ["2026-12-15"], "PARTIAL", "EDITION_NOT_PROVEN"),
+    ("Delhi_FE_16-12-2026.pdf", ["2026-12-15", "2026-12-16"], "READ", None), ("FE-Delhi 16-12.pdf", None, "READ", None),
+    ("FE 17-12-2026.pdf", [], "PARTIAL", "EDITION_NOT_PROVEN"), ("FE 17-12-2026.pdf", ["2026-12-16"], "READ", None)])
+def test_the_printed_date_and_the_file_name_decide_the_edition(name, printed, status, reason):
+    fe, (et, et_id) = paper_doc("FE", name=name), _et_good()
+    if printed is not None:
+        fe["edition_dates"] = printed
+    _, _, facts = convert({FID["FE"]: fe, et_id: et}, manifest([(fe, FID["FE"]), (et, et_id)]))
+    r = _status(facts, "FE")
+    assert r["status"] == status and r.get("partial_reasons", []) == ([reason] if reason else [])
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_a_weekly_supplement_dated_ahead_is_todays():
+    et = paper_doc("ET", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    w = paper_doc("ET", file_index=2, total=4, name="ET Wealth 16 - 22  Dec 2026.pdf")
+    _, _, facts = convert({FID["ET"]: et, FID["BS2"]: w}, manifest([(et, FID["ET"]), (w, FID["BS2"])]))
+    assert _status(facts, "ET")["status"] == "READ" and _status(facts, "ET")["pages_total"] == 16
+
+
+# ---------------------------------------------------------------- 05-13: the same paper uploaded twice
+def test_duplicate_upload_counts_once():
+    one = paper_doc("ET", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    two = copy.deepcopy(one)
+    two.update(file_index=2, file_name="ET SYNTHETIC 16-12-2026 (1).pdf")
+    two["chunk"]["stock_calls"][0]["summary"] = "The second reading words it another way."
+    _, _, facts = convert({FID["ET"]: one, FID["BS2"]: two}, manifest([(one, FID["ET"]), (two, FID["BS2"])]))
+    et = _status(facts, "ET")
+    assert len(item_list(facts, "stock_calls")) == 1 and et["pages_total"] == 12 and et["status"] == "READ"
+    assert "the same PDF as" in et["note"]
+
+
+def test_an_item_repeated_word_for_word_on_its_page_counts_once():
+    ch = chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI"), call(3, "SBI"), call(4, "SBI")])
+    _, report, facts = one_paper(paper_doc("BS", ch=ch))
+    assert [c["source"]["page"] for c in item_list(facts, "stock_calls")] == [3, 4]
+    assert any("exact repeat" in d for d in report["items_dropped"])
+
+
+# ---------------------------------------------------------------- 05-14, 05-17: page count and page log
+def test_an_unproven_page_count_is_partial_and_the_page_log_is_compared():
+    doc = bs_sample()
+    doc.update(reason_code="PAGES_UNPROVEN", error="the answers gave different page counts: 12, 30",
+               page_log={"pages_read": 0, "pages_no_content": 0, "complete": False})
+    _, report, facts = one_paper(doc)
+    b = _status(facts, "BS")
+    assert b["status"] == "PARTIAL" and b["partial_reasons"] == ["PAGES_UNPROVEN"] and "different page counts" in b["note"]
+    assert report["page_logs"]["BS #1"]["pages_read"] == 0 and any("page log counts 0" in e for e in report["errors"])
 
 
 # ---------------------------------------------------------------- missing, never guessed

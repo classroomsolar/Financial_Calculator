@@ -33,6 +33,8 @@ DISPLAY = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "B
 MAX_EXTRA = 9
 EXTRA_CODES = [f"MAG{i}" for i in range(1, MAX_EXTRA + 1)]
 EXTRA_CODE_RE = re.compile(r"^MAG[1-9]$")
+# a supplement of a main paper (same pattern as SUPPLEMENT_RE in tools/apps_script/gemini_reader.gs; a test compares)
+SUPPLEMENT_RE = re.compile(r"\b(wealth|magazine|supplement|weekend|lounge|brunch|panache|pullout|special edition)\b", re.I)
 SOURCE_CODE_RE = re.compile(r"^(?:FE|ET|Mint|BS|MAG[1-9])$")
 
 
@@ -67,6 +69,51 @@ def dates_in_name(name: str) -> set[dt.date]:
         found.add(_mk(y, _MONTHS[m], d))
     found.discard(None)
     return found
+
+
+def edition_dates(name: str, today: dt.date) -> set[dt.date]:
+    """05-3: the dates in a file name as Jay's sources really write them: any signs between the numbers
+    ('21<12<2026' with odd brackets, '19--12') and, when no full date is there, day and month alone ('ET-Delhi 20-12.pdf' = the
+    year that brings it nearest to today). The same rule runs in tools/apps_script/gemini_reader.gs (editionDates_)."""
+    n = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\.pdf$", "", (name or "").lower()))
+    ds = dates_in_name(n)
+    if ds:
+        return ds
+    pairs = [(d, m) for d, m in re.findall(r"(?<!\d)(\d\d)-(\d\d)(?!-?\d)", n)]
+    pairs += [(d, _MONTHS[m]) for d, m in re.findall(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?-?(" + "|".join(_MONTHS)
+                                                    + r")[a-z]*(?!-?\d)", n)]
+    out = set()
+    for d, m in pairs:
+        near = [x for y in (today.year - 1, today.year, today.year + 1) if (x := _mk(y, m, d))]
+        if near:
+            out.add(min(near, key=lambda x: abs((x - today).days)))
+    return out
+
+
+def edition_check(name: str, printed: list, date: str, *, extra: bool = False) -> tuple[str, str | None]:
+    """05-3: is this file today's edition? -> ("OK" | "OLD" | "DOUBT", why). printed = the issue dates the reader read
+    on the pages (YYYY-MM-DD). OLD = the file name, or without a date in the name the page headers, say an earlier
+    day: not today's edition, its facts are not used. DOUBT = PARTIAL with the reason. extra = a supplement or
+    magazine: its issue date may lie ahead (ET Wealth 21-27 Dec), so only an earlier date counts against it."""
+    today = dt.date.fromisoformat(date)
+    ds = edition_dates(name, today)
+    pr = sorted({x for x in printed or [] if isinstance(x, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x)})
+    if ds and max(ds) < today:
+        return "OLD", f"the file name says {max(ds)}"
+    if extra:
+        if ds:
+            return "OK", None
+        if not pr:
+            return "DOUBT", "no date in the file name and none read on the pages"
+        return ("DOUBT", f"the pages say {pr[-1]}") if pr[-1] < date else ("OK", None)
+    named = ds == {today}
+    if not pr:
+        return ("OK", None) if named else ("DOUBT", "no date of today in the file name and none read on the pages")
+    if pr == [date] or (named and date in pr):
+        return "OK", None
+    if not named and pr[-1] < date:
+        return "OLD", f"the page headers say {pr[-1]}"
+    return "DOUBT", "the page headers say " + ", ".join(pr)
 
 
 def _created_ist(f: dict) -> dt.date | None:

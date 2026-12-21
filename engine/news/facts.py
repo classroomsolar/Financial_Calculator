@@ -42,6 +42,7 @@ class PagesRead(set):
         super().__init__(p for p, s in status_by_page.items() if s != "UNREADABLE")
         self.unreadable = {p for p, s in status_by_page.items() if s == "UNREADABLE"}
         self.reported = set(status_by_page)
+        self.status = dict(status_by_page)                # page -> READ | NO_RELEVANT_CONTENT | UNREADABLE (05-2)
 
 
 OPTIONAL_TOP = ("verify",)       # the verify record (D31, OPS-16): checked by session_mode, not an item list

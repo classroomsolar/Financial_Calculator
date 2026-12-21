@@ -352,6 +352,33 @@ def _shift(chunk: dict, offset: int) -> dict:
     return out
 
 
+def _edition_problem(code: str, doc: dict, entry: dict, date: str) -> tuple[str, str | None]:
+    """05-3: papers.edition_check for one file (its name, and the issue dates the reader read on its pages)."""
+    name = entry.get("file_name") or doc.get("file_name") or ""
+    printed = doc.get("edition_dates") if isinstance(doc.get("edition_dates"), list) else []
+    return paperlib.edition_check(name, printed, date,
+                                  extra=paperlib.is_extra_code(code) or bool(paperlib.SUPPLEMENT_RE.search(name)))
+
+
+def _empty_blocks(doc: dict, kept: dict, pages, offset: int) -> tuple[set, list]:
+    """05-2: a block whose pages were noted READ but gave no item at all is not read. -> (those pages, the page ranges
+    of 8 or more pages that the reader says hold nothing for the lists - accepted, but named in the note)."""
+    have = {it["page"] for k in facts.LISTS for it in kept[k]}
+    empty, nothing = set(), []
+    for b in doc.get("blocks") or []:
+        f, last = (b.get("first"), b.get("last")) if isinstance(b, dict) else (None, None)
+        if not (_is_int(f) and _is_int(last)) or b.get("status") != "READ" or not 1 <= f <= last <= MAX_TOTAL_PAGES:
+            continue
+        rng = {p for p in pages.reported if f + offset <= p <= last + offset}
+        if not rng or rng & have:
+            continue
+        said_read = {p for p in rng if pages.status.get(p) == "READ"}
+        empty |= said_read
+        if not said_read and len(rng) >= 8:
+            nothing.append(_ranges(rng))
+    return empty, nothing
+
+
 def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
                       fail_share: float) -> tuple[dict, dict, list[str], dict]:
     """One paper (or extra source) from its files in file_index order.
@@ -360,8 +387,10 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
     printed: dict = {}
     drops: list[str] = []
     offset, read, unreadable, total, total_known = 0, set(), set(), 0, True
+    empty_pages: set = set()
+    seen_files: dict = {}
     reasons, notes, ranges = [], [], []
-    too_big = attempted = 0
+    too_big = attempted = old = 0
     name = None
     for e in files:
         name = name or e.get("file_name")
@@ -373,6 +402,17 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             notes.append(f"{e.get('file_name')}: TOO_BIG ({(doc or e).get('error') or 'over the size limit'}) - not "
                          "read; nothing guessed")
             reasons.append("FILE_NOT_READ")
+            continue
+        if doc is not None and _is_int(doc.get("size_bytes")) and _is_int(doc.get("total_pages")):
+            key = (doc["size_bytes"], doc["total_pages"])             # 05-13: the same PDF uploaded twice counts once
+            if key in seen_files:
+                notes.append(f"{e.get('file_name')}: the same PDF as {seen_files[key]} (size and pages) - not counted again")
+                continue
+            seen_files[key] = e.get("file_name")
+        edition = _edition_problem(code, doc, e, date) if doc is not None else ("OK", None)
+        if edition[0] == "OLD":
+            old += 1
+            notes.append(f"{e.get('file_name')}: not today's edition ({edition[1]}) - its facts are not used")
             continue
         attempted += 1
         if doc is None:
@@ -392,9 +432,31 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         n = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else None
         kept, dr, pages = facts.check_chunk(_shift(doc["chunk"], offset), offset + 1, offset + (n or MAX_TOTAL_PAGES))
         drops += [f"{code} {d}" for d in dr]
+        for k in facts.LISTS:                          # the same item twice on one page is one item
+            uniq = list({json.dumps(it, sort_keys=True): it for it in kept[k]}.values())
+            if len(uniq) < len(kept[k]):
+                drops.append(f"{code} {k}: {len(kept[k]) - len(uniq)} exact repeat(s) dropped")
+            kept[k] = uniq
+        if edition[0] == "DOUBT":
+            reasons.append("EDITION_NOT_PROVEN")
+            notes.insert(0, f"{e.get('file_name')}: not proven to be today's edition ({edition[1]})")
+        if (doc.get("reason_code") or e.get("reason_code")) == "PAGES_UNPROVEN":
+            reasons.append("PAGES_UNPROVEN")
+            notes.append(f"{e.get('file_name')}: {doc.get('error') or 'the page count is not proven'}")
+        none_back, nothing = _empty_blocks(doc, kept, pages, offset)
+        empty_pages |= none_back
+        notes += [f"pages {r}: reported as holding nothing for the lists" for r in nothing]
+        log = doc.get("page_log")
+        if isinstance(log, dict):                      # 05-17: the reader's own page count beside the import's
+            report.setdefault("page_logs", {})[f"{code} #{e.get('file_index')}"] = log
+            mine = len(pages)
+            theirs = [log.get(k) for k in ("pages_read", "pages_no_content")]
+            if all(_is_int(x) for x in theirs) and sum(theirs) != mine:
+                report["errors"].append(f"{code} #{e.get('file_index')}: the reader's page log counts {sum(theirs)} "
+                                        f"pages read, the facts file {mine}")
         for k in facts.LISTS:
             kept_all[k] += kept[k]
-        read |= set(pages)
+        read |= set(pages) - none_back
         unreadable |= set(pages.unreadable)
         printed.update(_printed(doc, offset, n or MAX_TOTAL_PAGES))
         if doc.get("status") == "FAILED" and not pages:
@@ -413,17 +475,25 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         offset += n_here
     for b in unread_blocks:
         if b.get("code") == code and b.get("first") is not None:
-            notes.append(f"pages {b['first']}-{b['last']} not read ({str(b.get('reason') or '')[:60]})")
-    if too_big and not attempted:
+            why = str(b.get("reason") or "")
+            if why.startswith("EMPTY_PAGES"):          # 05-2: asked twice, no fact came back
+                empty_pages |= set(range(b["first"], b["last"] + 1))
+                continue
+            notes.append(f"pages {b['first']}-{b['last']} not read ({why[:60]})")
+    if (too_big or old) and not attempted:
         return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops, printed
     unconfirmed = [p for p in range(1, total + 1) if p not in read and p not in unreadable] if total_known else []
-    if unconfirmed or not total_known:
+    if empty_pages:
+        reasons.append("EMPTY_PAGES")
+        notes.insert(0, f"pages {_ranges(empty_pages)}: no fact came back - not counted as read")
+    if set(unconfirmed) - empty_pages or not total_known:
         reasons.append("PAGES_NOT_REPORTED")
     if unreadable:
         reasons.append("PAGES_UNREADABLE")
         notes.insert(0, f"{len(unreadable)} page(s) UNREADABLE ({_ranges(unreadable)})")
-    if unconfirmed:
-        notes.append(f"{len(unconfirmed)} page(s) not reported read ({_ranges(unconfirmed)})")
+    if set(unconfirmed) - empty_pages:
+        silent = set(unconfirmed) - empty_pages
+        notes.append(f"{len(silent)} page(s) not reported read ({_ranges(silent)})")
     notes = ranges + notes
     pages_total = total if total_known else None
     denom = total if total_known else max([*read, *unreadable, 0])

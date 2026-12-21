@@ -1194,7 +1194,7 @@
        "PAGES_UNREADABLE",
        "SCANNED_NO_TEXT_LAYER",
        "PAGES_MISSING",
-       "PAGES_UNPROVEN"
+       "PAGES_UNPROVEN", "EMPTY_PAGES", "EDITION_NOT_PROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1504,7 +1504,7 @@
        "PAGES_UNREADABLE",
        "SCANNED_NO_TEXT_LAYER",
        "PAGES_MISSING",
-       "PAGES_UNPROVEN"
+       "PAGES_UNPROVEN", "EMPTY_PAGES", "EDITION_NOT_PROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
