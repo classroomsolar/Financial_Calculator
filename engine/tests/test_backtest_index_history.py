@@ -157,3 +157,17 @@ def test_the_newest_reviewed_folder_is_used_only_when_the_history_explains_it():
     with pytest.raises(ValueError):
         ih.Membership(q, cur, "2026-12-16")
     assert ih.NIFTY500_TODAY.parent.name == "lists_2026-12-16" and ih.QUALITY_SNAPSHOT.name == "2026-12-08"
+
+
+def test_price_coverage_counts_missing_bars_inside_the_span():
+    """03-7: a hole inside a stock's first-to-last bar is a member-day without a price too; both numbers are shown."""
+    class M:
+        def members(self, idx, day):
+            return frozenset({"A", "B"})
+    days = ["2023-12-28", "2023-12-29", "2024-01-01", "2024-01-02"]
+    bars = {"A": {"2023-12-28", "2024-01-02"}, "B": {"2024-01-01": {}, "2024-01-02": {}}}
+    have = {"A": ("2023-12-28", "2024-01-02"), "B": ("2024-01-01", "2024-01-02")}
+    cov = ih.price_coverage(M(), "nifty500", days, have, bars=bars)
+    assert cov["member_days_without_prices"] == 2                                  # B before its first bar, as before
+    assert cov["without_a_bar"] == {"member_days": 4, "share": 0.5, "share_by_year": {"2023": 0.75, "2024": 0.25}}
+    assert "without_a_bar" not in ih.price_coverage(M(), "nifty500", days, have)

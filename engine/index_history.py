@@ -237,17 +237,20 @@ class Membership:
 
 
 def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None = None,
-                   listed: dict | None = None) -> dict:
+                   listed: dict | None = None, bars: dict | None = None) -> dict:
     """Member-days of `idx` over `days` (store sessions) split by whether the backtest has prices for the member
     on that day (`have`: {symbol: (first bar date, last bar date)}; a day inside that span counts as priced, a
     single missing bar inside it is a source gap, not survivorship). `past`: symbols priced from market-data
     past_members/ (W4), counted separately so the report shows how much of the survivorship gap they close.
+    bars (03-7): {symbol: collection of its bar dates} -> also `without_a_bar`: every member-day with no bar ON that
+    day (the days outside the span AND the holes inside it), in total and per year.
     -> {member_days, member_days_with_prices, member_days_without_prices,
         member_days_with_prices_from_past_members, symbols_without_prices: {symbol: member-days}}"""
     past = past or set()
     listed = listed or {}
     tot = with_p = from_past = pre = 0
     missing: dict[str, int] = {}
+    years: dict[str, list[int]] = {}
     for d in days:
         mem = m.members(idx, d) or frozenset()
         if listed:   # batch B2: rows before a proven listing date (universe/membership_check.clip) are not members
@@ -255,6 +258,10 @@ def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None =
             pre += len(mem) - len(kept)
             mem = kept
         tot += len(mem)
+        if bars is not None:
+            y = years.setdefault(d[:4], [0, 0])
+            y[0] += len(mem)
+            y[1] += sum(1 for s in mem if d not in (bars.get(s) or ()))
         for s in mem:
             span = have.get(s)
             if span and span[0] <= d <= span[1]:
@@ -265,7 +272,11 @@ def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None =
                 missing[s] = missing.get(s, 0) + 1
     return {"member_days": tot, "member_days_with_prices": with_p, "member_days_without_prices": tot - with_p,
             "member_days_with_prices_from_past_members": from_past, "pre_listing_member_days": pre,
-            "symbols_without_prices": dict(sorted(missing.items()))}
+            "symbols_without_prices": dict(sorted(missing.items())),
+            **({} if bars is None else {"without_a_bar": {
+                "member_days": sum(b for _, b in years.values()),
+                "share": round(sum(b for _, b in years.values()) / tot, 6) if tot else None,
+                "share_by_year": {y: round(b / a, 6) for y, (a, b) in sorted(years.items()) if a}}})}
 
 
 def build(history_path: Path | None = None) -> Membership:

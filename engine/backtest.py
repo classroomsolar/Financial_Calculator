@@ -2841,7 +2841,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if eng.force_universe is None:
         cov = index_history.price_coverage(m, "nifty500", win_days,
                                            {s: (ds[0], ds[-1]) for s, ds in eng.d.adj_dates.items() if ds},
-                                           past=set(eng.d.past_member_status), listed=eng.listed)
+                                           past=set(eng.d.past_member_status), listed=eng.listed,
+                                           bars=eng.d.adj_by_date)
         ever = m.ever_members("nifty500", start, end)
         pre_listing = membership_check.pre_listing(lambda d_: m.members("nifty500", d_), win_days, eng.listed)
     else:
@@ -2870,6 +2871,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                 "member_days": cov.get("pre_listing_member_days", 0)},
         "member_days": member_days, "member_days_without_prices": missing_days,
         "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
+        "share_without_prices_basis": "days outside a member's first-to-last bar only; the holes inside it are in "
+                                      "member_days_without_a_bar (03-7)",
+        "member_days_without_a_bar": cov.get("without_a_bar"),
         "member_days_with_prices_from_past_members": cov["member_days_with_prices_from_past_members"],
         "member_days_without_prices_split": {
             "past_members": sum(past_wop.values()), "live_store_symbols": sum(live_late.values()),
