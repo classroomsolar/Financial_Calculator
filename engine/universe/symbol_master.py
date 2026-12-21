@@ -191,6 +191,27 @@ def load_names(files=(), dirs=()) -> dict:
     return out
 
 
+NAMES_DROP_WARN = 0.10
+
+
+def names_warnings(status: dict, dirs=()) -> list[str]:
+    """07-5: company names went missing without a word on 16-21 Dec 2026 (519 in place of 749). -> texts when this run
+    filled more than 10% fewer names than the last one, or when the job's Total Market list did not pass its checks."""
+    from universe.constituents import NAMES_LIST
+    out, now, before = [], status.get("names_filled"), status.get("previous_names_filled")
+    if isinstance(now, int) and isinstance(before, int) and now < (1 - NAMES_DROP_WARN) * before:
+        out.append(f"company names: {now} now, {before} in the last run")
+    for d in dirs:
+        try:
+            e = (json.loads((Path(d) / "fetch_log.json").read_text(encoding="utf-8")).get("lists") or {}).get(NAMES_LIST)
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(e, dict) and e.get("status") != "ok":
+            why = e.get("error") or "; ".join(e.get("problems") or []) or "no reason given"
+            out.append(f"list {NAMES_LIST} failed ({str(why)[:160]}): companies outside the Nifty 500 have no name")
+    return out
+
+
 # ---------------------------------------------------------------- files
 def read_csv(path) -> list[dict]:
     """Rows of a symbol-master csv; ValueError when the header or a row is wrong."""
@@ -244,7 +265,8 @@ def refresh(out_dir, call, *, names: dict | None = None, now: dt.datetime | None
     status = {"file": CSV_NAME, "columns": COLUMNS, "source": SOURCE, "name_source": NAME_SOURCE,
               "checked_at_ist": now.isoformat(timespec="seconds"),
               "last_ok_at_ist": prev.get("last_ok_at_ist"), "last_ok_rows": prev.get("last_ok_rows"),
-              "decision": "D103 (NF-3, G018)"}
+              "decision": "D103 (NF-3, G018)",
+              "previous_names_filled": prev.get("names_filled", prev.get("previous_names_filled"))}
     try:
         expected, why = segment_count(call)
         rows, log = fetch_all(call, max_calls=max_calls)
@@ -381,6 +403,8 @@ def main(argv=None, call=None) -> int:
               + (f" | {st['detail']} | {st.get('note')}" if st["status"] != "OK" else
                  f" | {st.get('count_check')} | duplicates {st.get('duplicate_rows')} | two series "
                  f"{st.get('extra_series')}"))
+        for w in names_warnings(st, a.names_dir):
+            print("NAMES_WARNING " + w)
         return 0 if st["status"] == "OK" else 2
     if a.git:
         ok, msg = install_from_git(REPO, Path(a.dest), branch=a.branch)

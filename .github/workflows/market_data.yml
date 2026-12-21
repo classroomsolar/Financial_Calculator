@@ -39,7 +39,7 @@
 # FAILURES ARE RED: the run log is always published first (publish runs: branch 'market-data-log';
 # verify-only runs: the run summary), then the job fails if the backfill exited with an error (not 0/10),
 # if verify does not trust the store (exit 4; the rules stand in engine/universe/backfill.py: more bad symbols than the
-# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if liquidity/classify failed.
+# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if the liquidity screen failed.
 #
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
@@ -243,7 +243,8 @@ jobs:
           smrc=0; python engine/universe/symbol_master.py refresh --dir "$SM_DIR" --names engine/config/universe/nifty500.csv \
             --names-dir /tmp/lists > symbol_master.txt 2>&1 || smrc=$?
           cat symbol_master.txt
-          [ "$smrc" -eq 0 ] || echo "::warning::symbol master not refreshed (exit $smrc); the old list stays in use: $(tail -1 symbol_master.txt | cut -c1-300)"
+          [ "$smrc" -eq 0 ] || echo "::warning::symbol master not refreshed (exit $smrc); the old list stays in use: $(grep '^SYMBOL_MASTER' symbol_master.txt | tail -1 | cut -c1-300)"
+          grep -h '^NAMES_WARNING' symbol_master.txt | cut -c1-300 | while read -r ln; do echo "::warning::$ln"; done || true
           echo "SM_RC=$smrc" >> "$GITHUB_ENV"
       - name: Quality lists weekly refresh (niftyindices.com = NSE Indices Ltd; due 6+ days after the last verification)
         run: |
@@ -366,7 +367,8 @@ jobs:
           case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; bad=1;; esac
           [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = store not trusted; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
           [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
-          [ "${CLASSIFY_RC:-missing}" = 0 ] || { echo "::error::classification exit ${CLASSIFY_RC:-missing}"; bad=1; }
+          # 07-4: the classification goes only to the log branch, so its fault must not stop the evening run
+          [ "${CLASSIFY_RC:-missing}" = 0 ] || echo "::warning::classification exit ${CLASSIFY_RC:-missing} (log only; the store is not affected): $(tail -1 classify.txt 2>/dev/null | cut -c1-200)"
           [ "${QL_RC:-missing}" = 0 ] || { echo "::error::quality-list store broken (refresh exit ${QL_RC:-missing}); see quality_lists.txt"; bad=1; }
           [ "${QL_CARRY_RC:-missing}" = 0 ] || { echo "::error::an old quality_lists/ snapshot disappeared from the store"; bad=1; }
           exit $bad
