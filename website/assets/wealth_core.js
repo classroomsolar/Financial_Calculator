@@ -938,7 +938,7 @@
     var confirmed = flags.filter(function (f) { return f.level === 'CONFIRMED'; });
     var suspected = flags.filter(function (f) { return f.level !== 'CONFIRMED'; }).map(function (f) { return f.type; }).concat(tiFlags);
     if (confirmed.length) alerts.push({ code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL', text: 'Confirmed red flag (' + confirmed.map(function (f) { return f.type; }).join(', ') + '): research label SELL at the next open.' });
-    else if (suspected.length) alerts.push({ code: 'RED_FLAG_SUSPECTED', rule: 'D20', severity: 'WATCH', text: 'Suspected red flag (' + suspected.filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') + '), not confirmed: it blocks new buys and needs confirmation (an official item, a second paper or a hard event) before any sale. Watch it.' });
+    else if (suspected.length) alerts.push({ code: 'RED_FLAG_SUSPECTED', rule: 'D20', severity: 'WATCH', text: 'Suspected red flag (' + suspected.filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') + '), not confirmed: it blocks new buys and needs confirmation (an official item, a hard event or, for a serious event type, a second paper) before any sale. Watch it.' });
     var adj = cb.status === 'ADJUSTED' ? '; original lot: entry Rs ' + round2(cb.avg_cost) + ' adjusted for split/bonus x ' + round4(cb.factor) + ' = Rs ' + round2(cb.entry) : '';
     var asBroker = cb.convention === 'broker_adjusted' && cb.later_events.length ? ' A split/bonus came after your buy date: if this row is the lot as you bought it, this alert is false - add cost_basis=original.' : '';
     var cfTxt = cf !== 1 ? '; dividend/rights adjusted x' + round4(cf) + ' = Rs ' + round2(cb.entry * cf) : '';

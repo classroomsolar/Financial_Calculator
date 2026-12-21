@@ -78,13 +78,14 @@ def test_ops01_the_keyword_no_longer_matches_inside_non_promoter():
     assert found["promoter_exit_or_large_sale"]["negated"] is False
 
 
-def test_ops01_a_real_promoter_sale_still_flags_and_two_papers_still_confirm():
+def test_ops01_a_real_promoter_sale_still_flags_and_two_papers_stay_suspected():
     one = run([paper("promoter_exit_or_large_sale", "BHARTIARTL", "Promoter entity sold about 1% through a block deal.")])
     assert levels(one) == [("BHARTIARTL", "promoter_exit_or_large_sale", "SUSPECTED", False)]
     two = run([paper("promoter_exit_or_large_sale", "BHARTIARTL", "Promoter entity sold about 1% through a block deal."),
                paper("promoter_exit_or_large_sale", "BHARTIARTL", "A promoter group firm offloaded shares worth Rs 8,000 "
                                                                   "crore.", paper="Mint")])
-    assert levels(two) == [("BHARTIARTL", "promoter_exit_or_large_sale", "CONFIRMED", False)]     # D20 (b) unchanged
+    # 12-1 (22 Dec 2026): was CONFIRMED; Dec3 = two papers confirm only serious (hard-capable) event types
+    assert levels(two) == [("BHARTIARTL", "promoter_exit_or_large_sale", "SUSPECTED", False)]
     # promoters AND investors selling together is still a promoter sale (the investor cue never hides the keyword)
     both = run([paper("promoter_exit_or_large_sale", "BHARTIARTL", "Promoters and a private equity investor sold 5% in "
                                                                    "a block deal.")])
@@ -177,8 +178,12 @@ def test_ops02_a_genuine_hard_event_from_one_paper_is_still_confirmed(typ, sym, 
     assert g[0]["reasons"] == ["hard event reported by ET"]
 
 
-def test_ops02_two_papers_with_matching_summaries_still_confirm_d20b():
+def test_ops02_two_pledge_reports_confirm_only_within_7_days_dec15():
+    """12-1 (22 Dec 2026): this test pinned 15 Nov + 9 Dec = CONFIRMED, the opposite of Jay's Dec15 (10 Dec 2026)."""
     r = run([paper("pledge_increase", "VEDL", "Promoters pledged more shares.", date="2026-11-15"),
+             paper("pledge_increase", "VEDL", "Promoter pledge rose again this month.", paper="BS")])
+    assert levels(r) == [("VEDL", "pledge_increase", "SUSPECTED", False)] and "Dec15" in r["groups"][0]["reasons"][0]
+    r = run([paper("pledge_increase", "VEDL", "Promoters pledged more shares.", date="2026-12-02"),
              paper("pledge_increase", "VEDL", "Promoter pledge rose again this month.", paper="BS")])
     assert levels(r) == [("VEDL", "pledge_increase", "CONFIRMED", False)]
     assert r["groups"][0]["reasons"] == ["reported by two or more papers: BS, ET"]

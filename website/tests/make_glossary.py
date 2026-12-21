@@ -239,12 +239,12 @@ t("red_flag", "Red flag", "today", "learn-sells",
   "Such events often come before large falls; they override good ranks.")
 t("red_flag_suspected", "SUSPECTED red flag", "today", "learn-sells",
   "A warning sign that is not confirmed yet: no new buys of that stock, and watch it. It never sells a holding on its own.",
-  "Level SUSPECTED (D20 as amended 8 Dec 2026): one paper only, an unverified report, or a small official action (settlement order, monetary penalty, adjudication or penalty order, show-cause notice, compounding, an order against a person 'in the matter of' the company) without a strong cue. It blocks new buys until confirmed or cleared. A red flag in today's latest.json 2.0 (triage_inputs.red_flags) carries no level, so the site treats it as SUSPECTED (WATCH), never as a sell.",
+  "Level SUSPECTED (D20 as amended 8 Dec 2026): one paper only, two papers on an event type that is not a serious one (Dec3), an unverified report, or a small official action (settlement order, monetary penalty, adjudication or penalty order, show-cause notice, compounding, an order against a person 'in the matter of' the company) without a strong cue. It blocks new buys until confirmed or cleared. A red flag in today's latest.json 2.0 (triage_inputs.red_flags) carries no level, so the site treats it as SUSPECTED (WATCH), never as a sell.",
   "Illustration: BS alone reports a pledge increase.",
   "Caution without overreacting to one report.")
 t("red_flag_confirmed", "CONFIRMED red flag", "today", "learn-sells",
   "The warning is confirmed: the model sells at the next open.",
-  "Level CONFIRMED: an official item, or two papers, or one paper reporting a hard event (auditor resignation, default/downgrade below investment grade, SEBI/ED action, insolvency filing, regulator-alleged fraud) (D20, D22c). Only a red_flags row whose level is CONFIRMED gives a SELL label; the 30-day LTCG delay never applies to it (D22f).",
+  "Level CONFIRMED: an official item, or two different papers on a serious event type (fraud, regulator order, default or downgrade, auditor resignation, insolvency) that is not a small action, or two papers on a pledge dated at most 7 days apart, or one paper reporting a hard event (auditor resignation, default/downgrade below investment grade, SEBI/ED action, insolvency filing, regulator-alleged fraud) (D20, D22c, Dec3, Dec13, Dec15). Two papers on anything else, e.g. a guidance cut or a plant accident, stay SUSPECTED. Only a red_flags row whose level is CONFIRMED gives a SELL label; the 30-day LTCG delay never applies to it (D22f).",
   "Illustration: an exchange filing confirms the auditor resigned.",
   "Hard events are not worth waiting out.")
 t("papers_read", "Newspapers read today", "today", "learn-experts",
@@ -2954,7 +2954,7 @@ FORMULA_FILL = {
     'rate_source': 'No formula - rule: each rate needs {value, source, asof}; without both it is missing and the bucket is not funded',
     'real_data': 'No formula - rule: a section is REAL only when it comes from website/data/latest.json written by the daily job',
     'red_flag': 'No formula - rule: auditor resignation, qualified opinion, SEBI/ED action, default or downgrade below investment grade, insolvency filing, regulator-alleged fraud, or a rising / high promoter pledge',
-    'red_flag_confirmed': 'No formula - rule: CONFIRMED = an official item, two papers, or one paper reporting a hard event; a holder sells at the next session (D20, D22c)',
+    'red_flag_confirmed': 'No formula - rule: CONFIRMED = an official item, two papers on a serious event type (or on a pledge within 7 days), or one paper reporting a hard event; a holder sells at the next session (D20, D22c, Dec3, Dec13, Dec15)',
     'red_flag_suspected': 'No formula - rule: SUSPECTED = one paper only, an unverified report, or a small official action; it blocks new buys and asks you to check (D20)',
     'red_flags_unresolved': 'No formula - rule: a red flag whose company is outside the ranked list or not matched to an NSE symbol is listed here with its level if matched; it changes no model action',
     'regime_reason': 'No formula - rule: the engine fails closed: no or too short a NIFTY 50 series -> state UNKNOWN with this reason, treated as RISK_OFF',

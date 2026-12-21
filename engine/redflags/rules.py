@@ -14,7 +14,8 @@ Inputs come from two places and are turned into one kind of "evidence":
 Levels (D20):
   SUSPECTED  one newspaper, or an official item that is only a minor or indirect regulatory step
              -> blocks new buys
-  CONFIRMED  an official item, OR two different papers, OR one paper reporting a hard event
+  CONFIRMED  an official item, OR two different papers on a serious (hard-capable) event type that is not a small
+             action (Dec3, Dec13; a pledge: two papers at most 7 days apart, Dec15), OR one paper reporting a hard event
              -> sell at the next open (Step 3 acts on it)
 Hard events (D20): auditor resignation, default / downgrade below investment grade, SEBI/ED action,
 insolvency filing, regulator-alleged fraud.
@@ -34,7 +35,7 @@ Decisions taken in Step 2D (see the pull request):
     adjudication/penalty orders, show-cause notices, compounding) and orders against a person "in the
     matter of" a company are SUSPECTED unless a strong cue is present: they block buys only.
   * "Manipulation in the scrip of X" by other people is not a red flag about X.
-  * Two papers confirm only the SAME event type for the same symbol.
+  * Two papers confirm only the SAME event type for the same symbol, and only a serious one (two_papers).
   * AI proposes, code decides (AD6): the newspaper reader's hard_event flag is used only where the
     event type can be hard and no text is available to check it.
   * Headlines (9 Dec 2026, engine/news/feeds.py; source_kind "headline"): an RSS headline from the daily feeds
@@ -72,7 +73,8 @@ from redflags.sources import IST
 PAPERS = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
 # Extra sources (W6, 9 Dec 2026): magazines / other files Jay adds to the newspaper folder, codes MAG1..MAG9.
 # Design choice W6-E1: an extra source counts as one more publication under D20 exactly like a paper (one
-# source = SUSPECTED, two different publications = CONFIRMED, one hard event = CONFIRMED); its evidence is
+# source = SUSPECTED, two different publications = CONFIRMED for a serious event type (two_papers), one hard event =
+# CONFIRMED); its evidence is
 # source_kind "newspaper" with paper = its code and source = its name.
 EXTRA_CODE = re.compile(r"^MAG[1-9]$")
 
@@ -870,6 +872,36 @@ def within_window(evidence: list[dict], now: dt.datetime, lookback_days: float, 
     return fresh, ignored
 
 
+PLEDGE_PAIR_DAYS = 7          # Dec15: two pledge reports are the same event only when dated at most 7 days apart
+
+
+def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
+    """The newspaper items of one (symbol, type) -> (the papers that confirm it, or []; why two papers do not, or None).
+    Jay's answers of 10 Dec 2026: two different papers confirm only a serious (hard-capable) event type (Dec3), never a
+    small action (Dec13); a pledge is the exception - two reports at most PLEDGE_PAIR_DAYS apart (Dec15). An unverified
+    item never counts (OPS-02, B1-2, D96)."""
+    ok = [e for e in news if not e.get("unverified")]
+    full = [e for e in ok if not e.get("minor")]
+    names = sorted({e["paper"] for e in full})
+    said = sorted({e["paper"] for e in ok})
+    if len(said) < 2:
+        return [], None
+    if typ == "pledge_increase":
+        day = lambda e: dt.date.fromisoformat(e["edition_date"])  # noqa: E731
+        pair = {x["paper"] for a in full for b in full if a["paper"] != b["paper"]
+                and abs((day(a) - day(b)).days) <= PLEDGE_PAIR_DAYS for x in (a, b)}
+        if pair:
+            return sorted(pair), None
+        why = f"pledge reports more than {PLEDGE_PAIR_DAYS} days apart are not taken as the same event (Dec15)"
+    elif typ not in HARD_ALWAYS | HARD_CONDITIONAL:
+        why = "not a serious event type (Dec3)"
+    elif len(names) < 2:
+        why = "a small regulatory step (Dec13)"
+    else:
+        return names, None
+    return [], f"two papers ({', '.join(said)}), but {why}: blocks buys, no forced sale"
+
+
 def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     """Evidence for one (symbol, type) -> (level, hard_event, reasons)."""
     official = [e for e in evs if e["source_kind"] == "official"]
@@ -883,8 +915,9 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     reasons = []
     if strong:
         reasons.append("official item: " + ", ".join(sorted({e["source"] for e in strong})))
-    if len(papers) >= 2:
-        reasons.append("reported by two or more papers: " + ", ".join(papers))
+    pair, pair_why = two_papers(evs[0].get("type"), news)
+    if pair:
+        reasons.append("reported by two or more papers: " + ", ".join(pair))
     if paper_hard:
         reasons.append("hard event reported by " + ", ".join(sorted({e["paper"] for e in paper_hard})))
     if reasons:
@@ -903,7 +936,9 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
             why = ("order against a person or in a matter of the company, not shown to be against the company itself, "
                    "D20 (amended 8 Dec 2026)")
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
-    if papers:
+    if pair_why:
+        reasons.append(pair_why)
+    elif papers:
         small = any(e.get("minor") for e in news if not e.get("unverified"))
         reasons.append("one paper only (" + papers[0] + ")" + (", a small regulatory step" if small else "")
                        + ": blocks buys until confirmed")

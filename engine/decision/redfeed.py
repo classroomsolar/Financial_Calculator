@@ -3,7 +3,7 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 
 * Newspaper facts: every facts file on branch news-facts inside the red-flag lookback (30 days,
   engine/config/redflag_sources.json) goes through the C4 adapter, so a one-paper flag keeps blocking
-  buys for the whole lookback, and two papers on different days still confirm (D20 b).
+  buys for the whole lookback, and two papers on different days still confirm a serious event type (D20 b, Dec3).
 * newspaper_link_mode is forced to "nse_quote" here (Step 3 switch agreed in 2D): newspaper-only flags get
   the company's official NSE quote page as link, so they reach loaders.load_red_flags and the
   SUSPECTED level really blocks new buys.

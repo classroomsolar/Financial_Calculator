@@ -111,11 +111,56 @@ def test_negation_is_scoped_to_its_clause():
     assert found["fraud_or_forensic"]["negated"] and not found["auditor_resignation"]["negated"]
 
 
-def test_two_different_papers_confirm():
+def test_two_different_papers_on_a_promoter_sale_stay_suspected():
+    # 12-1 (22 Dec 2026): this test pinned CONFIRMED; Jay's Dec3 (10 Dec 2026) = only serious event types
     s = "Promoter sells 6% stake in Synthalpha Steel via block deal"
     g = only(run(facts=[paper("promoter_exit_or_large_sale", s, paper="FE"),
                         paper("promoter_exit_or_large_sale", s, paper="ET", page=3)]))
-    assert g["level"] == rules.CONFIRMED and "ET, FE" in g["reasons"][0]
+    assert g["level"] == rules.SUSPECTED and "ET, FE" in g["reasons"][0] and "Dec3" in g["reasons"][0]
+
+
+@pytest.mark.parametrize("typ,sentence", [
+    ("guidance_cut", "Synthalpha Steel cuts FY27 volume guidance"),
+    ("plant_shutdown_or_major_accident", "Fire at Synthalpha Steel plant halts production"),
+    ("qualified_audit_opinion", "Auditor gives qualified opinion on Synthalpha Steel accounts"),
+    ("promoter_exit_or_large_sale", "Promoter sells 6% stake in Synthalpha Steel via block deal")])
+def test_dec3_two_papers_do_not_confirm_a_type_that_is_not_serious(typ, sentence):
+    g = only(run(facts=[paper(typ, sentence, paper="FE"), paper(typ, sentence, paper="ET", page=3)]))
+    assert g["level"] == rules.SUSPECTED
+    assert any("two papers (ET, FE)" in x and "not a serious event type" in x for x in g["reasons"])
+
+
+@pytest.mark.parametrize("sentence", ["RBI imposed a penalty of Rs 5 lakh on Synthalpha Steel",
+                                      "SEBI has issued a show-cause notice to Synthalpha Steel"])
+def test_dec13_two_papers_on_a_small_action_stay_suspected(sentence):
+    t = "sebi_or_regulator_order"
+    g = only(run(facts=[paper(t, sentence, paper="FE"), paper(t, sentence, paper="ET", page=3)]))
+    assert g["level"] == rules.SUSPECTED and any("small regulatory step" in x for x in g["reasons"])
+    # one serious report and one small one are not two serious reports
+    g = only(run(facts=[paper("fraud_or_forensic", "Lenders order forensic audit at Synthalpha Steel", paper="FE"),
+                        paper("fraud_or_forensic", "Synthalpha Steel settled the forensic audit case, paid a penalty", paper="ET")]))
+    assert g["level"] == rules.SUSPECTED
+
+
+@pytest.mark.parametrize("first,second,want", [("2026-11-14", "2026-12-08", "SUSPECTED"), ("2026-11-30", "2026-12-08", "SUSPECTED"),
+                                               ("2026-12-01", "2026-12-08", "CONFIRMED"), ("2026-12-02", "2026-12-08", "CONFIRMED")])
+def test_dec15_two_pledge_reports_confirm_only_within_7_days(first, second, want):
+    s = "Promoters of Synthalpha Steel create fresh pledge on 8% stake"
+    g = only(run(facts=[paper("pledge_increase", s, paper="FE", edition=first),
+                        paper("pledge_increase", s, paper="ET", edition=second)]))
+    assert g["level"] == want
+    # the same paper twice within the 7 days is still one paper, and an old report of the other one does not help
+    g = only(run(facts=[paper("pledge_increase", s, paper="FE", edition="2026-12-07"),
+                        paper("pledge_increase", s, paper="FE", edition="2026-12-08"),
+                        paper("pledge_increase", s, paper="ET", edition="2026-11-14")]))
+    assert g["level"] == rules.SUSPECTED
+
+
+def test_dec3_two_papers_still_confirm_a_serious_type():
+    # a lender's forensic audit is not a hard event by itself: two papers are what confirms it
+    s = "Lenders order forensic audit at Synthalpha Steel after fund diversion found"
+    g = only(run(facts=[paper("fraud_or_forensic", s, paper="FE"), paper("fraud_or_forensic", s, paper="ET", page=3)]))
+    assert g["level"] == rules.CONFIRMED and g["reasons"] == ["reported by two or more papers: ET, FE"]
 
 
 def test_same_paper_twice_is_still_one_paper():
