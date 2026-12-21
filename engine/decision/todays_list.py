@@ -880,7 +880,8 @@ def global_blocks(doc: dict) -> list[str]:
         out.append("STALE_DATA")
     if fr.get("no_new_buys") is True and not (fr.get("no_new_buys_reasons") or []):
         out.append("NO_NEW_BUYS")
-    if store_block(doc):
+    no_store = not isinstance(((doc.get("pipeline_status") or {}).get("sources") or {}).get("market_data_store"), dict)
+    if store_block(doc) or (no_store and doc.get("sample") is not True):    # audit 02-1: no entry = unknown = no buys
         out.append("STORE_INCOMPLETE")
     m = doc.get("model") or {}
     ranked, min_u = _num(m.get("ranked_count")), _num(m.get("min_universe_for_buy"))

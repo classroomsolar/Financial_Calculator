@@ -313,6 +313,7 @@ def validate_2_1(doc) -> list[str]:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
     errors += _check_market_outlook(doc)
     errors += _check_decision_gaps(doc)
+    errors += _check_hard_rules(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
@@ -695,7 +696,7 @@ def store_problem(store) -> str | None:
     engine/config/model.json min_store_coverage (audit 9 Dec 2026, CODE-01). A file without coverage numbers
     (written before the audit) is judged by its status alone."""
     if not isinstance(store, dict):
-        return None
+        return "no market_data_store entry in pipeline_status"      # audit 02-1: unknown is not "fine" (fail closed)
     if store.get("status") != "ok":
         return f"status {store.get('status')!r}"
     need = max(_model_number("min_store_coverage", default=DEFAULT_MIN_STORE_COVERAGE),
@@ -707,6 +708,12 @@ def store_problem(store) -> str | None:
     if share is not None and share < need:
         return f"coverage share {share:g}, below {need:g}"
     return None
+
+
+def _store_why(doc, sources) -> str | None:
+    """store_problem of the file's own entry; the hand-made SAMPLE file (sample: true) may carry none."""
+    st = sources.get("market_data_store")
+    return None if st is None and doc.get("sample") is True else store_problem(st)
 
 
 def _check_decision_gaps(doc) -> list[str]:
@@ -728,7 +735,7 @@ def _check_decision_gaps(doc) -> list[str]:
     list_buys = [r for r in (tl.get("buy") if isinstance(tl.get("buy"), list) else []) if isinstance(r, dict)]
 
     # CODE-01: an incomplete price store never carries a BUY
-    why = store_problem(sources.get("market_data_store"))
+    why = _store_why(doc, sources)
     if why and (buys or buy_rows or list_buys):
         errors.append(f"FAIL BUY published while the price store is not complete ({why}): {len(buys)} BUY action(s), "
                       f"{len(buy_rows)} BUY label(s), {len(list_buys)} Today's-list BUY row(s)")
@@ -790,6 +797,101 @@ def _check_decision_gaps(doc) -> list[str]:
                       "is not true")
     if fr.get("data_asof") is not None and fr.get("data_asof") != asof:
         errors.append(f"FAIL freshness.data_asof {fr.get('data_asof')} != data_asof {asof}")
+    return errors
+
+
+# audit 02-1: the pipeline_status entries whose failure blocks every new buy, with the code the engine then writes
+# (decision/pipeline.py step 6). A list with BUY rows needs every one of them (a missing entry is unknown, not fine).
+_BLOCKING_SOURCES = ("market_data_store", "red_flags_official", "quality_lists", "paper_ledger", "session_check")
+
+
+def required_block_reasons(doc) -> dict:
+    """{code: why} - the no-new-buys reasons the raw sections call for, re-derived (never read from the reasons)."""
+    src = (doc.get("pipeline_status") or {}).get("sources") or {}
+
+    def entry(name):
+        return src[name] if isinstance(src.get(name), dict) else {}
+    out = {}
+    state = (doc.get("regime") or {}).get("state")
+    if (doc.get("freshness") or {}).get("is_stale") is True:
+        out["STALE_DATA"] = "freshness.is_stale is true"
+    if state in ("RISK_OFF", "UNKNOWN"):
+        out["REGIME_" + state] = f"the regime is {state}"
+    if entry("session_check").get("blocking") is True:
+        out["SESSION_MISMATCH"] = "session_check is blocking"
+    ql = entry("quality_lists").get("status")
+    if ql is not None and ql != "ok" and (doc.get("model") or {}).get("quality_source") == "nse_quality_lists":
+        out["QUALITY_LISTS_STALE" if ql == "stale" else "QUALITY_LISTS_MISSING"] = f"quality_lists is {ql}"
+    if entry("paper_ledger").get("status") == "failed":
+        out["LEDGER_INVALID"] = "paper_ledger failed"
+    if entry("market_data_verify").get("status") == "failed":
+        out["STORE_NOT_VERIFIED"] = "market_data_verify failed"
+    papers = [p.get("status") for p in (doc.get("newspapers") or {}).get("papers") or [] if isinstance(p, dict)]
+    off = entry("red_flags_official").get("status")
+    if off is not None and off != "ok" and papers and not any(x in ("READ", "PARTIAL") for x in papers):
+        out["RED_FLAG_CHECK_INCOMPLETE"] = "no official source answered and no paper was read (S7)"
+    return out
+
+
+def _check_hard_rules(doc) -> list[str]:
+    """Audit 02-1: the hard rules worked out again from the raw numbers, so a wrong flag, state or gate can not carry a
+    BUY: the regime from NIFTY 50's close, its 200-day EMA and its sessions; a weekly check only on the week's last
+    NSE session (D40, S5); a BUY only above the stock's own 200-day EMA; every blocking source named in
+    no_new_buys_reasons; morning BUY rows in market hours only with the live-price guard, on the committed limits."""
+    from decision import calendar as cal
+    from decision import live_quotes
+    from decision import todays_list as tl
+    errors = []
+    asof = doc.get("data_asof")
+    reg = doc.get("regime") or {}
+    close, ema, n = _num(reg.get("close")), _num(reg.get("ema200")), _num(reg.get("sessions"))
+    span = _num((doc.get("model") or {}).get("ema_span")) or 200
+    if reg.get("state") == "RISK_ON" and not (close is not None and ema is not None and close >= ema - 1e-4):
+        errors.append(f"FAIL regime RISK_ON but the NIFTY 50 close {close} is not above its 200-day EMA {ema} (AD11)")
+    if reg.get("state") == "RISK_OFF" and close is not None and ema is not None and close > ema + 1e-4:
+        errors.append(f"FAIL regime RISK_OFF but the NIFTY 50 close {close} is above its 200-day EMA {ema}")
+    if reg.get("state") in ("RISK_ON", "RISK_OFF") and n is not None and n < span + 1:
+        errors.append(f"FAIL regime {reg.get('state')} from {n:g} sessions: a {span:g}-day EMA needs {span + 1:g}")
+    if tl.weekly_check(doc) and _date_ok(asof) and not cal.is_week_end_session(asof, cal.load_holidays()):
+        errors.append(f"FAIL engine_mode.weekly_check true but {asof} is not the week's last NSE session (D40, S5)")
+    sample = doc.get("sample") is True                      # the hand-made website sample: made-up numbers, says so
+    for w in [] if sample else doc.get("watchlist") or []:
+        price = ((w.get("components") or {}).get("price") or {}) if isinstance(w, dict) else {}
+        if isinstance(w, dict) and w.get("decision") == "BUY":
+            c, e = _num(price.get("close")), _num(price.get("ema200"))
+            if price.get("above_ema200") is not True or (c is not None and e is not None and c < e - 1e-4):
+                errors.append(f"FAIL watchlist {w.get('symbol')} is BUY below its own 200-day EMA (close {c}, EMA {e}; "
+                              "BELOW_OWN_EMA200)")
+    # the session this run had to be built on, from its own publish time (an old file under a new time is not fresh)
+    fr, made = doc.get("freshness") or {}, None
+    try:
+        made = dt.datetime.fromisoformat(str(doc.get("generated_at_ist")))
+    except ValueError:
+        pass
+    if made is not None and not sample and fr.get("expected_session"):
+        want = cal.session_dates(made, {"data_ready_hour_ist": _model_number("data_ready_hour_ist", default=18)},
+                                 cal.load_holidays())[0].isoformat()
+        if fr["expected_session"] != want:
+            errors.append(f"FAIL freshness.expected_session {fr['expected_session']} is not {want}, the last session "
+                          f"before the run of {doc.get('generated_at_ist')}")
+    given = (doc.get("freshness") or {}).get("no_new_buys_reasons") or []
+    for code, why in required_block_reasons(doc).items():
+        if code not in given:
+            errors.append(f"FAIL freshness.no_new_buys_reasons has no {code} although {why}")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    if t.get("buy") and not sample:
+        src = (doc.get("pipeline_status") or {}).get("sources") or {}
+        gone = [k for k in _BLOCKING_SOURCES if not isinstance(src.get(k), dict)]
+        if gone:
+            errors.append(f"FAIL todays_list has BUY rows but pipeline_status has no {', '.join(gone)} (unknown = no "
+                          "new buys)")
+    lg = t.get("live_guard") if isinstance(t.get("live_guard"), dict) else None
+    if doc.get("synthetic") is not True:                    # a SYNTHETIC file is never Jay's list and asks no quote
+        if t.get("buy") and lg is None and t.get("built_by_mode") == "morning" and t.get("valid_reason") == "MARKET_HOURS":
+            errors.append("FAIL todays_list: BUY rows of a morning list in market hours without the live-price guard "
+                          "(live_guard block; step L.2)")
+        if lg is not None and lg.get("config") != tl.guard_config_view(live_quotes.load_cfg()):
+            errors.append("FAIL todays_list.live_guard.config differs from engine/config/live_guard.json")
     return errors
 
 
@@ -942,7 +1044,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         why_blocked.append(f"no_new_buys {fr.get('no_new_buys_reasons')}")
     if fr.get("is_stale") is True:
         why_blocked.append("stale data")
-    if store_problem(sources.get("market_data_store")):
+    if _store_why(doc, sources):
         why_blocked.append("price store not complete")
     if ranked is not None and min_u is not None and ranked < min_u:
         why_blocked.append("too few ranked stocks")
@@ -1043,6 +1145,8 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
                 bad.append("triage_inputs.red_flags")
             if w.get("decision") == "INSUFFICIENT_DATA" or w.get("missing"):
                 bad.append("INSUFFICIENT_DATA / missing inputs")
+            # audit 02-1: the list's own gate list (no second copy to forget a code, e.g. UNIVERSE_REMOVED_PENDING_REVIEW)
+            bad += [x for x in tl.stock_blocks(sym, w, {}, None) if x not in bad and x != "INSUFFICIENT_DATA"]
             if bad:
                 errors.append(f"FAIL {p}: BUY despite a hard-rule gate {bad}")
         if tl.BLOCK_ON_ACTIVE_ALGO_EXIT and sym in exit_sig:
