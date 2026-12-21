@@ -2019,7 +2019,7 @@ t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
   "It keeps a morning list from sending you after a price that has already run away.")
 t("order_ticket", "Order ticket (yours)", "today", TL,
   "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
-  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). When one lot of a stock is sold on the same day, its shares count towards the trim and only the rest gets a TRIM ticket. Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
   "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
 t("price_unverified", "Unverified call price", "experts", "learn-experts",

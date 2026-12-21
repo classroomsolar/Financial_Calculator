@@ -810,31 +810,51 @@
     if (!S.holdings.length) return out;
     // 09-9: your lots per demat, oldest first (the same table as My Portfolio): a sale takes the oldest shares, whichever row fired
     var inp = taxLotsInputs(pf), fifo = W.taxLots(inp.rows, inp.prices, today, T.tc), sells = {}, hv = holdingVerdicts(pf);
-    hv.forEach(function (x) {
-      var v = x.v.verdict, it = x.it, tkt, extra = null;
-      if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
-      var base = Object.assign({}, common, { side: v, symbol: it.h.id, prev_close: it.close, live: null, buy_date: it.h.buy_date,
+    var baseOf = function (it, side) {
+      return Object.assign({}, common, { side: side, symbol: it.h.id, prev_close: it.close, live: null, buy_date: it.h.buy_date,
         live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) });   // G074: the live price of latest.json live_prices (same IST day only); none -> no limit printed, with the reason
-      if (v === 'SELL') {
-        var acct = it.h.account || null, key = String(acct) + '|' + it.h.id;
-        if (sells[key]) return;                         // one ticket for all SELL lots of one stock in one demat (one DP charge)
-        sells[key] = true;
-        var same = pf.items.filter(function (o) { return o.h.type === 'STOCK' && o.h.id === it.h.id && (o.h.account || null) === acct; });
-        var qty = hv.filter(function (y) { return y.v.verdict === 'SELL' && same.indexOf(y.it) >= 0 && y.it.pos && y.it.pos.ok; }).reduce(function (a, y) { return a + y.it.pos.quantity; }, 0);
-        base.quantity = qty;
-        if (same.length > 1) {
-          var g = fifo.groups.filter(function (q) { return q.type === 'STOCK' && q.id === it.h.id && q.account === acct; })[0], sale = W.fifoSale(g, qty);
-          base.lots = sale.ok ? sale.lines : null;
-          extra = sale.ok ? sale.text : null;
-        }
-      } else {
-        // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
-        var lots = it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
-          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
-        base.quantity = lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
-        if (lots) { base.lots = lots.ok ? lots.lines : null; extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.'; }
+    };
+    var usable = function (x) { return x.it.h.type === 'STOCK' && x.it.pos && x.it.pos.ok; };
+    hv.forEach(function (x) {
+      var it = x.it, acct = it.h.account || null, key = it.h.id;
+      if (x.v.verdict !== 'SELL' || !usable(x)) return;
+      sells[key] = sells[key] || [];
+      if (sells[key].some(function (s) { return s.account === acct; })) return;      // one ticket for all SELL lots of one stock in one demat (one DP charge)
+      var same = hv.filter(function (y) { return y.it.h.type === 'STOCK' && y.it.h.id === key && (y.it.h.account || null) === acct; });
+      var qty = same.filter(function (y) { return y.v.verdict === 'SELL' && usable(y); }).reduce(function (a, y) { return a + y.it.pos.quantity; }, 0);
+      var base = baseOf(it, 'SELL'), extra = null;
+      base.quantity = qty;
+      if (same.length > 1) {
+        var g = fifo.groups.filter(function (q) { return q.type === 'STOCK' && q.id === key && q.account === acct; })[0], sale = W.fifoSale(g, qty);
+        base.lots = sale.ok ? sale.lines : null;
+        extra = sale.ok ? sale.text : null;
       }
-      tkt = W.orderTicket(base);
+      var tkt = W.orderTicket(base);
+      if (extra && tkt.notes) tkt.notes.unshift(extra);
+      sells[key].push({ account: acct, quantity: qty, ticket: tkt });
+      out.push(tkt);
+    });
+    // The TRIM of each stock (G072: once per stock, on the summed weight, oldest lot first). Shares already in today's SELL
+    // tickets count towards it; only the rest is a TRIM ticket. The row that carries the TRIM may itself say SELL.
+    hv.forEach(function (x) {
+      var it = x.it, sold = sells[it.h.id] || [];
+      var due = usable(x) && W.holdingVerdict(x.alerts.filter(function (a) { return a && a.severity !== 'SELL'; }), { holdingType: it.h.type }).verdict === 'TRIM';
+      if (!due) return;
+      var multi = it.groupRows && it.groupRows.length > 1;
+      if (sold.length && !multi) return;                // its only lot is already sold in full
+      var base = baseOf(it, 'TRIM'), extra = null;
+      if (multi) {
+        var lots = W.trimLots(it.groupRows.map(function (j) {
+          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct, sold);
+        if (lots.ok && lots.sold > 0 && lots.quantity <= 0) {
+          if (lots.sold < lots.total_quantity) sold[0].ticket.notes.unshift(lots.text);
+          return;
+        }
+        base.quantity = lots.ok ? lots.quantity : null;
+        base.lots = lots.ok ? lots.lines : null;
+        extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.';
+      } else base.quantity = W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+      var tkt = W.orderTicket(base);
       if (extra && tkt.notes) tkt.notes.unshift(extra);
       out.push(tkt);
     });

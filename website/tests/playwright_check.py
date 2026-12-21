@@ -439,6 +439,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += old_holdings_file_scenario(browser, base_doc, problems)
     out += sample_then_own_file_scenario(browser, base_doc, problems)
     out += sell_lots_scenario(browser, base_doc, problems)
+    out += sell_and_trim_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
@@ -671,6 +672,52 @@ def sell_lots_scenario(browser, base_doc: dict, problems: list[str]) -> list[str
     ctx.close(); srv.shutdown()
     problems += [f"sell lots: {b}" for b in bad]
     return [f"SELL of newer lots: one ticket, tax of the oldest lot (09-9): {'OK' if not bad else 'FAIL'}"]
+
+
+def sell_and_trim_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """One stock, a SELL on its newer lot and a TRIM on the same day (follow-up of 09-9): the two tickets together sell the
+    trim quantity, not more; when the SELL is enough there is no TRIM ticket and the SELL ticket says so. The lot that sells
+    may also be the first row of the file (which carries the TRIM of the stock)."""
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None); d["peak_staircase"] = None
+    asof = dt.date.fromisoformat(d["data_asof"])
+    ok = [x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+          and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []}
+          and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or [])]
+    w, c = ok[0], ok[0]["components"]["price"]["close"]
+    w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []}
+    old, new = (asof - dt.timedelta(days=400)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    bad = []
+    nav = next(n["nav"] for n in d["mf_navs"] if n.get("nav"))
+    code = next(n["scheme_code"] for n in d["mf_navs"] if n.get("nav"))
+    for first in ("old", "new"):
+        for want_rest in (True, False):
+            lots = [(100, c, old), (20 if want_rest else 90, c * 1.5, new)]
+            if first == "new":
+                lots.reverse()
+            total = sum(q for q, _, _ in lots)
+            weight = 30 if want_rest else 14
+            units = total * c * (100 - weight) / weight / nav
+            csv_text = "type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{w['symbol']},X,{q},{p:.2f},{b}\n" for q, p, b in lots) + f"MF,{code},Fund,{units:.3f},{nav},2024-01-01\n"
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+            page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+            page.wait_for_function("() => window.MM.state().holdings === 3")
+            page.fill("#holdingsAsOf", asof.isoformat())
+            show(page, "today")
+            got = page.evaluate("Array.from(document.querySelectorAll('#tlTickets tbody tr')).map(r => [r.cells[0].innerText.trim(), parseInt(r.cells[1].innerText), r.cells[1].innerText])")
+            need, sell = int(total * (weight - 10) / (weight * 0.9) + 1e-9), lots[0 if first == "new" else 1][0]
+            kinds = [g[0].split(" " + w["symbol"])[0] for g in got]
+            if want_rest and (kinds != ["SELL", "SELL (trim)"] or got[0][1] != sell or abs(got[1][1] - (need - sell)) > 1 or "already in your SELL ticket" not in got[1][2]):
+                bad.append(f"{first} lot first, rest wanted: need {need}, sell {sell}: {[(g[0], g[2][:160]) for g in got]}")
+            if not want_rest and (kinds != ["SELL"] or got[0][1] != sell or "no extra TRIM" not in got[0][2]):
+                bad.append(f"{first} lot first, no rest: need {need}, sell {sell}: {[(g[0], g[2][:160]) for g in got]}")
+            if errors:
+                bad.append(f"errors {errors[:2]}")
+            ctx.close()
+    srv.shutdown()
+    problems += [f"sell and trim: {b}" for b in bad]
+    return [f"SELL and TRIM of one stock are netted: {'OK' if not bad else 'FAIL'}"]
 
 
 def unverified_prices_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:

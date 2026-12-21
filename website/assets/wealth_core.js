@@ -1190,28 +1190,36 @@
   // A lot with no valid quantity or buy date -> fail closed (no ticket quantity). Lots without an account (the optional
   // holdings.csv column, RN-6) are taken as held in one demat: one sell of one ISIN in one demat on one day = ONE DP
   // charge; lots in two demats = two sells = two DP charges.
-  function trimLots(lots, weightPct, trimToPct) {
+  // soldToday (optional): [{account, quantity}] = the shares of this stock already in today's SELL tickets, per demat. They
+  // count towards the trim (needed): quantity is only the rest, taken from the lots that are left after that sale.
+  function trimLots(lots, weightPct, trimToPct, soldToday) {
     lots = Array.isArray(lots) ? lots : [];
     if (!lots.length) return { ok: false, reason: 'NO_LOTS', quantity: null, lines: [] };
     var bad = lots.filter(function (l) { return !l || num(l.quantity) === null || num(l.quantity) <= 0 || !isDate(l.buy_date); });
     if (bad.length) return { ok: false, reason: 'LOT_INVALID', quantity: null, lines: [] };
     var total = lots.reduce(function (a, l) { return a + num(l.quantity); }, 0);
-    var qty = trimQuantity(total, weightPct, trimToPct);
-    var order = lots.map(function (l, k) { return { l: l, k: k }; }).sort(function (x, y) {
+    var needed = trimQuantity(total, weightPct, trimToPct), sold = 0;
+    var order = lots.map(function (l, k) { return { l: l, k: k, q: num(l.quantity) }; }).sort(function (x, y) {
       return x.l.buy_date < y.l.buy_date ? -1 : x.l.buy_date > y.l.buy_date ? 1 : x.k - y.k; });
-    var left = qty, lines = [], accts = [];
+    (soldToday || []).forEach(function (s) {           // the SELL ticket takes the oldest shares of its own demat
+      var g = num(s.quantity) || 0; sold += g;
+      order.forEach(function (x) { if (g > 0 && (x.l.account || null) === (s.account || null)) { var u = Math.min(g, x.q); x.q -= u; g -= u; } });
+    });
+    var qty = Math.max(0, Math.floor(needed - sold + 1e-9)), left = qty, lines = [], accts = [];
     order.forEach(function (x) {
-      if (left <= 0) return;
-      var take = Math.min(left, num(x.l.quantity)); left -= take;
+      if (left <= 0 || x.q <= 0) return;
+      var take = Math.min(left, x.q); left -= take;
       var line = { index: x.l.index, buy_date: x.l.buy_date, quantity: take };
       // RN-6 (G077): with the optional holdings.csv account column a lot names its demat; one sell per demat = one DP charge
       if (x.l.account !== undefined) { line.account = x.l.account === '' ? null : x.l.account; if (accts.indexOf(line.account) < 0) accts.push(line.account); }
       lines.push(line);
     });
     var dps = qty > 0 ? Math.max(1, accts.length) : 0;
-    return { ok: true, quantity: qty, total_quantity: total, lots: lots.length, lines: lines, dp_charges: dps,
-      text: qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date + (l.account ? ' (' + l.account + ')' : ''); }).join('; ') +
-        (dps > 1 ? '. ' + dps + ' sell orders, one in each demat (FIFO is applied per demat): one DP charge each.' : '. One sell order of one stock in one demat on one day: one DP charge.') : 'The trim is less than one share: no order.' };
+    return { ok: true, quantity: qty, needed: needed, sold: sold, total_quantity: total, lots: lots.length, lines: lines, dp_charges: dps,
+      text: sold > 0 && qty <= 0 ? 'Your SELL ticket also covers the trim back to ' + num(trimToPct) + '% (' + needed + ' of ' + total + ' shares needed): no extra TRIM ticket.' :
+        (sold > 0 ? 'The trim back to ' + num(trimToPct) + '% needs ' + needed + ' of ' + total + ' shares; ' + round4(sold) + ' are already in your SELL ticket, so ' + qty + ' more. ' : '') + (qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date + (l.account ? ' (' + l.account + ')' : ''); }).join('; ') +
+        (dps > 1 ? '. ' + dps + ' sell orders, one in each demat (FIFO is applied per demat): one DP charge each.' : '. One sell order of one stock in one demat on one day: one DP charge.') +
+          (sold > 0 && accts.every(function (a) { return soldToday.some(function (s) { return (s.account || null) === a; }); }) ? ' Placed on the same day as the SELL it is the same demat, so the DP charge is paid only once.' : '') : 'The trim is less than one share: no order.') };
   }
 
   /* ---------- one yearly LTCG exemption, shared out once (audit WEB-13) ----------
