@@ -116,7 +116,8 @@ def _summary(doc) -> list[str]:
 def _write_json(path: Path, obj, compact=False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    text = json.dumps(obj, separators=(",", ":"), ensure_ascii=True) if compact else \
+    # audit 02-3: the public files (compact) never hold NaN / Infinity - a browser refuses such a file
+    text = json.dumps(obj, separators=(",", ":"), ensure_ascii=True, allow_nan=False) if compact else \
         json.dumps(obj, indent=1, ensure_ascii=True)
     tmp.write_text(text + "\n", encoding="utf-8")
     os.replace(tmp, path)
@@ -218,10 +219,26 @@ OPTIONAL_DISPLAY_FIELDS = {
     # DH-4 (G167): the setup grade (re-derived from sector_trend / case_against, so a drop of either above can expose
     # it - the next round drops the grade too; the site then shows no grade and the switch reads OFF)
     "setup_grade": ("setup_grade_config", "setup_grade"),
+    # Audit 02-12 / 02-9: facts shown next to the list that can make no wrong BUY or SELL. _drop_display_field says
+    # what is left out, or put back from its own source file.
+    "scorecard": ("scorecard[",),
+    "call_levels": ("call_levels",),
+    "mf_navs": ("mf_navs[",),
+    "paper_clock": ("paper_clock",),
+    "peak_staircase": ("peak_staircase",),
+    "headline_link": ("headline_link",),
+    "news_basis": ("news_basis",),
+    "filings_basis": ("filings_basis",),
+    "tax_constants": ("tax_constants",),
+    "honesty": ("todays_list.honesty",),
+    "hard_rules": ("rules.hard_rules",),
+    "unknown_section": ("unknown_section",),
 }
 _SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
                     "order_helpers": "order_helpers", "month_end_closes": "month_end_closes",
-                    "mf_review": "mf_review", "market_context": "market_context"}
+                    "mf_review": "mf_review", "market_context": "market_context", "peak_staircase": "peak_staircase"}
+_AUDIT_02_FIELDS = ("scorecard", "call_levels", "mf_navs", "paper_clock", "headline_link", "news_basis", "filings_basis",
+                    "tax_constants", "honesty", "hard_rules", "unknown_section")
 
 
 def display_field_of(err: str) -> str | None:
@@ -257,8 +274,10 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
     fails (no field, no rule line, its source 'failed')."""
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     keys = list(OPTIONAL_DISPLAY_FIELDS[field])
-    if field in ("live_prices", "month_end_closes", "mf_review", "market_context"):
+    if field in ("live_prices", "month_end_closes", "mf_review", "market_context", "peak_staircase"):
         doc.pop(field, None)
+    elif field in _AUDIT_02_FIELDS:
+        _drop_audit_02(doc, field, why, t)
     elif field == "nse_tick_size":
         vals = (doc.get("tax_constants") or {}).get("values")
         if isinstance(vals, dict):
@@ -290,6 +309,49 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
     if src and isinstance(sources, dict):
         old = sources.get(src) if isinstance(sources.get(src), dict) else {"asof": None}
         sources[src] = {**old, "status": "failed", "error": f"dropped at publish (AR-E19): {why}"[:200]}
+
+
+def _drop_audit_02(doc: dict, field: str, why: str, t: dict | None) -> None:
+    """_drop_display_field for the audit 02-9 / 02-12 fields: only the part at fault goes. Bad rows are left out, a
+    tax constant or honesty line is written again from its own config file, news that contradicts itself is 'not read'."""
+    from decision import calendar as cal, todays_list as tl_mod
+    v = validate_latest_json
+    day = str(doc.get("generated_at_ist") or "")[:10]
+    if field == "scorecard":
+        doc["scorecard"] = []
+    elif field == "call_levels":
+        for _, c in v.call_rows(doc):
+            if v.bad_call_levels(c):
+                c.update(target=None, stop_loss=None)
+    elif field == "mf_navs":
+        rows = [n for n in doc.get("mf_navs") or [] if isinstance(n, dict) and not v.bad_nav(n, day)]
+        doc["mf_navs"] = rows if len(rows) < len(doc.get("mf_navs") or []) else []
+    elif field == "paper_clock":
+        doc["performance"]["paper_clock"] = {"schema": "paper-clock-1", "status": "FAILED", "asof": doc.get("data_asof"),
+                                             "reason": f"paper clock dropped at publish (AR-E19): {why}"[:240]}
+    elif field == "headline_link":
+        doc["news"] = [n for n in doc.get("news") or [] if str(n.get("link") or "").startswith("https://")]
+    elif field == "news_basis":
+        tl_mod.without_news(doc, cal.edition_date(day, holidays=load_holidays()).isoformat(), why[17:])
+        for f in ("case_against", "setup_grade"):            # their news lines came from the same papers
+            _drop_display_field(doc, f, why)
+        _rehash_todays_list(doc)
+    elif field == "filings_basis":
+        tl_mod.filings_not_today(doc, why)
+        _rehash_todays_list(doc)
+    elif field == "tax_constants":
+        nts = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size") or {}
+        doc["tax_constants"] = latest21.tax_constants_for(doc["data_asof"], costs_tax.load_constants(),
+                                                          order_day=nts.get("resolved_for"))
+    elif field == "unknown_section":
+        known = json.loads(v.CONTRACT.read_text(encoding="utf-8"))["properties"]
+        for k in [k for k in doc if k not in known]:
+            doc.pop(k)
+    elif t is not None and field == "honesty":
+        t["honesty"] = tl_mod.honesty_block(tl_mod.load_verdict())
+    elif t is not None and field == "hard_rules":
+        t["rules"]["hard_rules"] = list(tl_mod.HARD_RULES)
+        _rehash_todays_list(doc)
 
 
 def publish_gate(doc: dict) -> tuple[list[str], list[str]]:

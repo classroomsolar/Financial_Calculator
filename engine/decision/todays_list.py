@@ -1450,6 +1450,72 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         if status != "FINAL" else ""))}
 
 
+def _refresh_news(doc: dict) -> None:
+    """Work out news, pills, reason lines, counts and list_hash of every row again after news_status changed (used only
+    by the publish gate, audit 02-12). No label, block, rank or order changes: news never lifts or blocks a row."""
+    t = doc["todays_list"]
+    ns = t["news_status"]
+    overall, edition = news_effective(ns), ns.get("edition")
+    for r in (t.get("buy") or []) + (t.get("watch") or []):
+        if overall == "MISSING":
+            r["news"] = _news_view(None, None, "MISSING", edition)
+            r["reasons"] = [x for x in r.get("reasons") or [] if x.get("layer") != "NEWS"] + [
+                {"layer": "NEWS", "rule": "W9", "text": r["news"]["note"], "source": "branch news-facts", "asof": edition}]
+        r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
+        r["reason"] = reason_line(r["label"], r)
+    for r in t.get("expert_called") or []:
+        if "checks" in r:
+            r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
+    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [])}
+    t["list_hash"] = recompute_hash(t)
+
+
+def without_news(doc: dict, edition: str, why: str) -> None:
+    """Audit 02-12: the publish gate's answer to a newspaper section that contradicts itself (in place): no paper counts
+    as read, every row says 'Newspapers: not read today', the news sections are left out with the reason. The rank,
+    the blocks and the labels are untouched; rule S7 still counts the papers as not read."""
+    note = f"Newspapers not shown: the reading record contradicted itself ({why})."[:300]
+    np_ = doc.get("newspapers") if isinstance(doc.get("newspapers"), dict) else {}
+    np_["date"] = edition
+    for p in np_.get("papers") or []:
+        p.update(status="FAILED", pages_read=0, note=note)
+        p.pop("pages_unreadable", None)
+    doc.update(newspaper_views=[], market_outlook=None, market_outlook_reason=note)
+    for k in ("stock_news", "experts_themes"):
+        doc.pop(k, None)
+        doc[k + "_reason"] = note
+    src = (doc.get("pipeline_status") or {}).get("sources") or {}
+    src["news_layer"] = {"status": "failed", "state": "FAILED", "error": note[:200], "asof": None}
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    ns = t["news_status"]
+    for s_ in ns.get("sources") or []:
+        if s_.get("kind") in ("paper", "magazine"):
+            s_.update(status="MISSING", reader_status="FAILED", pages_read=0)
+    ns.update(overall="MISSING", layer="FAILED", edition=edition, note=note)
+    t.update(expert_called=[], expert_called_total=0)
+    _refresh_news(doc)
+
+
+def filings_not_today(doc: dict, why: str) -> None:
+    """Audit 02-12: NSE filings called OK / PARTIAL although their newest file is not of today (in place): STALE, so the
+    pills say 'not checked today' (never 'clear')."""
+    src = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("red_flags_nse_filings_facts")
+    if isinstance(src, dict):
+        src.update(status="stale", state="STALE", failed_feeds=[], error=why[:200])
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    ns = t["news_status"]
+    for s_ in ns.get("sources") or []:
+        if s_.get("kind") == "filings":
+            s_.update(status="MISSING", reader_status="STALE")
+    ns.update(filings_state="STALE", filings_failed_feeds=[], filings_published=False,
+              note=str(ns.get("note") or "") + " NSE filing facts are from an earlier day.")
+    _refresh_news(doc)
+
+
 def recompute_hash(tl: dict) -> str:
     return canonical_hash({"signal_close": tl.get("signal_close"), "buy_blocked_reasons": tl.get("buy_blocked_reasons"),
                            "weekly_check": tl.get("weekly_check"), "buy": tl.get("buy"), "watch": tl.get("watch"),
