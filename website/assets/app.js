@@ -50,7 +50,7 @@
     PRICE_SOURCE_FAILED: 'code_price_source_failed', CORPORATE_ACTIONS_UNVERIFIED: 'code_corporate_actions_unverified', STALE_PRICES: 'code_stale_prices',
     PRICE_GAPS_IN_LOOKBACK: 'code_price_gaps_in_lookback', LENDER_TYPE_UNRESOLVED: 'code_lender_type_unresolved',
     NEWS_UNAVAILABLE: 'code_news_unavailable', FUNDAMENTALS_STALE: 'code_fundamentals_stale', SOURCE_SERIES_COLLISION: 'code_source_series_collision',
-    PAUSED: 'kill_switch', STALE_DATA: 'stale_data', REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', STORE_INCOMPLETE: 'code_store_incomplete',
+    PAUSED: 'kill_switch', STALE_DATA: 'stale_data', REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', STORE_INCOMPLETE: 'code_store_incomplete', STORE_NOT_VERIFIED: 'code_store_not_verified',
     // blocking codes of Today's list (engine/decision/todays_list.py)
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', QUANT_NOT_BUY: 'code_quant_not_buy',
     NOT_IN_UNIVERSE: 'code_not_in_universe', INSUFFICIENT_DATA: 'decision_insufficient', NO_NEW_BUYS: 'no_new_buys', ALGO_EXIT_ACTIVE: 'code_algo_exit_active',

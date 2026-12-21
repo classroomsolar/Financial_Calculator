@@ -3488,6 +3488,17 @@
    "india": null,
    "learn": "learn-today"
   },
+  "code_store_not_verified": {
+   "title": "STORE_NOT_VERIFIED",
+   "category": "today",
+   "plain": "No checked copy of the price data was available, so there are no new buys today.",
+   "definition": "Before the morning and weekly runs the saved price data must pass its own check. When neither the newest copy nor the one before it passes, the engine blocks every BUY and says why in an amber line. Sell rules still apply.",
+   "formula": "No formula - rule: neither the newest price store nor the one before it passed its check -> no new buy",
+   "example": "Illustration: the newest copy fails its check and the older copy cannot be read -> STORE_NOT_VERIFIED: hold what you have, no new buys.",
+   "why": "Prices nobody checked could give wrong ranks and wrong buys.",
+   "india": null,
+   "learn": "learn-today"
+  },
   "engine_note": {
    "title": "Note from the engine",
    "category": "data",

@@ -3394,7 +3394,8 @@
        "LENDER_TYPE_UNRESOLVED",
        "SURVEILLANCE_SERIES",
        "CA_RESIDUAL_REVIEW",
-       "UNIVERSE_REMOVED_PENDING_REVIEW"
+       "UNIVERSE_REMOVED_PENDING_REVIEW",
+       "STORE_NOT_VERIFIED"
       ],
       "description": "Reason codes (engine/scoring.py, engine/decision/pipeline.py, engine/decision/prices.py). x-known-codes lists every code the engine writes; each has a plain-English glossary entry on the website (engine/tests/test_website_v4.py). A new code must be added here and to the glossary."
      },

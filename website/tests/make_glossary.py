@@ -1629,6 +1629,11 @@ code("code_store_incomplete", "STORE_INCOMPLETE",
      "The engine counts how many universe stocks have a price bar on the data date. Below the minimum share in the model file (min_store_coverage) the nightly download was not complete: the run is marked stale, every BUY is blocked and the freshness line says how many stocks have the bar. Sell rules still apply.",
      "Illustration: 250 of 450 symbols have the day's bar -> STORE_INCOMPLETE: hold what you have, no new buys.",
      "Ranking half a universe would give wrong ranks and wrong buys.", learn="learn-today", cat="today")
+code("code_store_not_verified", "STORE_NOT_VERIFIED",
+     "No checked copy of the price data was available, so there are no new buys today.",
+     "Before the morning and weekly runs the saved price data must pass its own check. When neither the newest copy nor the one before it passes, the engine blocks every BUY and says why in an amber line. Sell rules still apply.",
+     "Illustration: the newest copy fails its check and the older copy cannot be read -> STORE_NOT_VERIFIED: hold what you have, no new buys.",
+     "Prices nobody checked could give wrong ranks and wrong buys.", learn="learn-today", cat="today")
 # ---------------- audit batch 3 (9 Dec 2026): engine notes, holiday list, benchmark file ----------------
 t("engine_note", "Note from the engine", "data", "learn-data",
   "A reminder the engine writes with the day's file. It blocks nothing; someone should look at it.",
@@ -2791,6 +2796,7 @@ FORMULA_FILL = {
     'code_stale_data_no_new_buys': 'No formula - rule: freshness.is_stale true -> no new buys; holdings keep their sell rules (D26)',
     'code_stale_prices': "No formula - rule: the stock's last bar is before everyone else's session -> INSUFFICIENT_DATA",
     'code_store_incomplete': 'STORE_INCOMPLETE when universe stocks with a bar on the data date / universe size < min_store_coverage -> no new buys',
+    'code_store_not_verified': 'No formula - rule: neither the newest price store nor the one before it passed its check -> no new buy',
     'code_surveillance_series': 'No formula - rule: a stock in series BE or BZ stays ranked but its BUY becomes HOLD with this code',
     'code_unadjusted_cash_event': "No formula - rule: a dividend or rights date whose amount NSE's text does not give stays unadjusted and is flagged for a check",
     'code_universe_removed_pending_review': 'No formula - rule: while the Nifty 500 list has changed and is not reviewed, a removed stock gets no new buy',
