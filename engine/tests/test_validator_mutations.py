@@ -304,6 +304,67 @@ def _(d): TL(d)["honesty"]["rank_model"].update(verdict="PASS", failed_criteria=
 def _(d): TL(d)["rules"]["hard_rules"] = []
 
 
+# ================================================================ 02-12: actions, flags and facts next to the list
+@m("every red flag removed, the watchlist still says ADVERSE_EVENT")
+def _(d): d["red_flags"] = []; rebuild(d)
+@m("CONFIRMED red flag lowered to SUSPECTED")
+def _(d): next(r for r in d["red_flags"] if r["level"] == "CONFIRMED")["level"] = "SUSPECTED"
+@m("SELL action removed although the run recorded its order")
+def _(d): d["actions"] = []
+@m("SELL for a stock that is not in the file")
+def _(d): d["actions"].append(dict(d["actions"][0], symbol="NOSUCHCO"))
+@m("stop-loss SELL on a stock whose close is above its entry")
+def _(d): w = rk(d, 1); d["actions"].append(dict(d["actions"][0], symbol=w["symbol"], rank=1, name=w["name"], sector=w["sector"]))
+@m("peak_staircase values x10 for one stock", "peak_staircase")
+def _(d): s = next(iter(d["peak_staircase"]["symbols"].values())); s["p"] = [[i, v * 10] for i, v in s["p"]]
+@m("news called READ although 3 of 4 papers failed", "news_basis")
+def _(d): TL(d)["news_status"]["overall"] = "READ"; rebuild(d)
+@m("newspaper edition a week old", "news_basis")
+def _(d): d["newspapers"]["date"] = "2026-12-14"; TL(d)["news_status"]["edition"] = "2026-12-14"; rebuild(d)
+@m("paper READ with 0 of 27 pages", "news_basis")
+def _(d):
+    p = d["newspapers"]["papers"][0]
+    p.update(status="READ")
+    p.pop("pages_unreadable", None)
+    TL(d)["news_status"]["sources"][0].update(status="READ", reader_status="READ")
+@m("NSE filings OK but dated last week", "filings_basis")
+def _(d): SRC(d)["red_flags_nse_filings_facts"]["asof"] = "2026-12-14"
+@m("expert call with target -5", "call_levels")
+def _(d): d["newspaper_views"][0]["target"] = -5.0; d["experts_themes"]["experts"][0]["target"] = -5.0
+@m("BUY call with its stop above its target", "call_levels")
+def _(d): d["newspaper_views"][0].update(target=100.0, stop_loss=9000.0)
+@m("news link that is not a web address", "headline_link")
+def _(d): d["news"][0]["link"] = "javascript:alert(1)"
+@m("red-flag link that is not a web address")
+def _(d): d["red_flags"][0]["link"] = "javascript:alert(1)"
+@m("expert eligible for weight with 1 finished call", "scorecard")
+def _(d): d["scorecard"][0]["eligible_for_weight"] = True
+@m("expert with 9 hits of 1 finished call", "scorecard")
+def _(d): d["scorecard"][0]["hits"] = 9
+@m("expert average excess NaN", "scorecard")
+def _(d): d["scorecard"][0]["avg_excess_return_pct"] = float("nan")
+@m("hit rate of 100% from 1 call with the 20-call rule removed", "scorecard")
+def _(d):
+    d["scorecard_rules"].pop("min_calls_to_show")
+    d["scorecard"][0].update(hit_rate_raw_pct=100.0, hit_rate_shrunk_pct=90.0)
+    d["scorecard"][0].pop("hit_rate_note", None)
+@m("fund NAV negative", "mf_navs")
+def _(d): d["mf_navs"][0]["nav"] = -181.0
+@m("fund NAV NaN", "mf_navs")
+def _(d): d["mf_navs"][0]["nav"] = float("nan")
+@m("fund NAV dated 2030", "mf_navs")
+def _(d): d["mf_navs"][0]["nav_date"] = "2030-01-01"
+@m("paper clock model return +500%", "paper_clock")
+def _(d): d["performance"]["paper_clock"]["lines"][0]["return_since_start_pct"] = 500.0
+@m("paper clock index line ok without a return", "paper_clock")
+def _(d): d["performance"]["paper_clock"]["lines"][1]["status"] = "ok"
+@m("BUY: quote time 3 hours in the future accepted as live", base="week")
+def _(d):
+    _guarded(d, "2026-12-21 10:34:00")
+    for q in TL(d)["live_guard"]["quotes"].values():
+        q["quote_ts"] = "2026-12-21 13:34:00"
+
+
 def _corrupt(docs, base, fn):
     d = copy.deepcopy(docs[base])
     fn(d)

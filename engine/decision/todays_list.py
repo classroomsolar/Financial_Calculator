@@ -652,9 +652,18 @@ def quote_fresh(quote_ts, cfg: dict, checked_ist) -> tuple[bool, str | None]:
     if ts.date() != ist_now.date():
         return False, f"quote not from today ({quote_ts})"
     age = (ist_now - ts).total_seconds()
+    if _future_quote(age):
+        return False, _future_quote(age)
     if age > max_age:
         return False, f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)"
     return True, None
+
+
+FUTURE_QUOTE_S = 300        # audit 02-12: the check time is taken just before the quotes, so up to 5 minutes is normal
+
+
+def _future_quote(age_s: float) -> str | None:
+    return f"quote time is {int(-age_s // 60)} min in the future" if age_s < -FUTURE_QUOTE_S else None
 
 
 def _pct(x: float) -> str:
@@ -694,6 +703,8 @@ def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
     if ts.date() != ist_now.date():
         return nc(f"quote not from today ({q.get('quote_ts')})")
     age = (ist_now - ts).total_seconds()
+    if _future_quote(age):
+        return nc(_future_quote(age))
     if age > max_age:
         return nc(f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)")
     move = round((ltp / prev - 1) * 100, 2) + 0.0

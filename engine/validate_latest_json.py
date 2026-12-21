@@ -321,6 +321,8 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_ranks_and_labels(doc)
     errors += _check_row_numbers(doc)
     errors += _check_published_constants(doc)
+    errors += _check_actions_and_flags(doc)
+    errors += _check_display_facts(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
@@ -948,6 +950,183 @@ def _check_published_constants(doc) -> list[str]:
             errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json")
         if not (t.get("rules") or {}).get("hard_rules"):
             errors.append("FAIL todays_list.rules.hard_rules is empty (the list must print its hard rules)")
+    return errors
+
+
+_CLOSE_IS = re.compile(r"Close (\d+(?:\.\d+)?) is (\d+(?:\.\d+)?)% below the (entry|highest close since entry) (\d+(?:\.\d+)?)")
+_LEVEL_IN_TEXT = re.compile(r", (CONFIRMED|SUSPECTED) - ")
+
+
+def _check_actions_and_flags(doc) -> list[str]:
+    """Audit 02-12: an actions row carries its watchlist row's rank, name and sector (all empty for a stock without a
+    row, as rules.decide writes it); a stop-loss SELL names the stock's own close and a fall that reaches the stop; the
+    actions are at least the orders this run recorded; a red flag's level is the one its own sentence and effect say,
+    and a flag the rank model saw (ADVERSE_EVENT) is still in red_flags."""
+    errors = []
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    sr = doc.get("sell_rules") or {}
+    acts = [a for a in doc.get("actions") or [] if isinstance(a, dict)]
+    for i, a in enumerate(acts):
+        p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
+        for k in ("rank", "name", "sector"):
+            if a.get(k) != w.get(k):
+                errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
+        m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
+        if m:
+            close, base = float(m.group(1)), float(m.group(4))
+            own = _num(((w.get("components") or {}).get("price") or {}).get("close"))
+            stop = _num(sr.get("stop_loss_from_entry_pct" if m.group(3) == "entry" else "stop_loss_from_high_pct"))
+            if own is not None and abs(own - close) > 0.0051:
+                errors.append(f"FAIL {p}: the stop-loss names a close of {close}, its watchlist row says {own}")
+            if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02:
+                errors.append(f"FAIL {p}: close {close} is not {stop:g}% below {base} (D22b)")
+    n_orders = _num((((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("orders_recorded"))
+    n_acts = sum(1 for a in acts if a.get("action") in ("BUY", "SELL", "TRIM"))
+    if n_orders is not None and n_acts < n_orders:
+        errors.append(f"FAIL actions has {n_acts} BUY / SELL / TRIM row(s) but the run recorded {n_orders:g} order(s)")
+    have = set()
+    for i, r in enumerate(doc.get("red_flags") or []):
+        if not isinstance(r, dict):
+            continue
+        have.add((r.get("symbol"), r.get("type")))
+        m = _LEVEL_IN_TEXT.search(str(r.get("summary") or ""))
+        eff = str(r.get("effect") or "")
+        if (m and m.group(1) != r.get("level")) or (eff and eff.startswith("SELL") != (r.get("level") == "CONFIRMED")):
+            errors.append(f"FAIL red_flags[{i}] {r.get('symbol')}: level {r.get('level')} but its own text says "
+                          f"{m.group(1) if m else eff[:40]}")
+    for w in rows.values():
+        lost = [str(f)[14:] for f in w.get("flags") or [] if str(f).startswith("ADVERSE_EVENT:")
+                and (w.get("symbol"), str(f)[14:]) not in have]
+        if lost:
+            errors.append(f"FAIL watchlist {w.get('symbol')} carries the red flag(s) {lost} but red_flags has no such row")
+    return errors
+
+
+def bad_call_levels(c) -> str | None:
+    """Audit 02-12: why the printed target / stop-loss of an expert call can not be right, or None. Shared with the
+    publish gate, which then shows the call without them."""
+    t, s = c.get("target"), c.get("stop_loss")
+    for name, v in (("target", t), ("stop-loss", s)):
+        if v is not None and not _pos(v):
+            return f"{name} {v} is not a positive price"
+    if t is not None and s is not None:
+        if c.get("call") in ("BUY", "ACCUMULATE") and s >= t:
+            return f"stop-loss {s} is not below the target {t} on a {c['call']}"
+        if c.get("call") in ("SELL", "REDUCE") and s <= t:
+            return f"stop-loss {s} is not above the target {t} on a {c['call']}"
+    return None
+
+
+def call_rows(doc):
+    """(where, row) of every published expert call: newspaper_views, experts_themes, stock_news, expert_called."""
+    for i, v in enumerate(doc.get("newspaper_views") or []):
+        if isinstance(v, dict) and v.get("kind") == "STOCK_CALL":
+            yield f"newspaper_views[{i}]", v
+    et = doc.get("experts_themes") if isinstance(doc.get("experts_themes"), dict) else {}
+    for i, v in enumerate(et.get("experts") or []):
+        if isinstance(v, dict):
+            yield f"experts_themes.experts[{i}]", v
+    sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else {}
+    for sym, r in (sn.get("symbols") or {}).items():
+        for i, v in enumerate((r or {}).get("expert_calls") or []):
+            if isinstance(v, dict):
+                yield f"stock_news.{sym}.expert_calls[{i}]", v
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    for r in t.get("expert_called") if isinstance(t.get("expert_called"), list) else []:
+        for i, v in enumerate((r.get("calls") or []) if isinstance(r, dict) else []):
+            if isinstance(v, dict):
+                yield f"todays_list.expert_called {r.get('symbol')} calls[{i}]", v
+
+
+def bad_nav(n, run_day) -> str | None:
+    """Audit 02-12: why one mf_navs row can not be right, or None (the publish gate leaves such a row out)."""
+    if not _pos(n.get("nav")) or not math.isfinite(n["nav"]):
+        return f"nav {n.get('nav')} is not a positive number"
+    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day):
+        return f"nav_date {n.get('nav_date')} is not a date up to the run's day {run_day}"
+    return None
+
+
+CLOCK_MAX_PCT = 300.0       # judgement (audit 02-12): more than this since the start is a fault, not a return
+
+
+def _check_display_facts(doc) -> list[str]:
+    """Audit 02-12: facts the page shows next to the list. None of them can make a wrong BUY or SELL, so every message
+    starts with the display field it is about and the publish gate drops that part only (run_daily
+    OPTIONAL_DISPLAY_FIELDS): scorecard rows, call_levels, mf_navs, paper_clock, headline_link, news_basis (which
+    papers were read), filings_basis (how old the NSE filings are), peak_staircase."""
+    from decision import calendar as cal
+    from decision import todays_list as tl
+    errors = []
+    run_day = str(doc.get("generated_at_ist") or "")[:10]
+    rules = doc.get("scorecard_rules") if isinstance(doc.get("scorecard_rules"), dict) else {}
+    need = _num(rules.get("min_resolved_calls")) or _model_number("scorecard", "min_resolved_calls", default=30)
+    show = _num(rules.get("min_calls_to_show"))
+    for i, r in enumerate(doc.get("scorecard") or []):
+        if not isinstance(r, dict):
+            continue
+        p = f"FAIL scorecard[{i}] {r.get('source_id')}"
+        n, hits, tot = _num(r.get("calls_resolved")), _num(r.get("hits")), _num(r.get("calls_total"))
+        if n is None or n < 0 or (hits is not None and not 0 <= hits <= n) or (tot is not None and tot < n):
+            errors.append(f"{p}: {hits} hit(s) of {n} resolved of {tot} calls can not be")
+            continue
+        if r.get("eligible_for_weight") is True and (n < need or not (_num(r.get("avg_excess_return_pct")) or 0) > 0):
+            errors.append(f"{p}: eligible for rank weight with {n:g} resolved calls (needs {need:g} and a positive "
+                          "excess, D18)")
+        if show is None and r.get("hit_rate_raw_pct") is not None and n < 20:
+            errors.append(f"{p}: a hit rate from {n:g} resolved calls and no scorecard_rules.min_calls_to_show (R9)")
+    for where, c in call_rows(doc):
+        why = bad_call_levels(c)
+        if why:
+            errors.append(f"FAIL call_levels {where}: {why}")
+    for i, n in enumerate(doc.get("mf_navs") or []):
+        why = bad_nav(n, run_day) if isinstance(n, dict) else "not an object"
+        if why:
+            errors.append(f"FAIL mf_navs[{i}] {n.get('scheme_code') if isinstance(n, dict) else ''}: {why}")
+    for i, n in enumerate(doc.get("news") or []):
+        if isinstance(n, dict) and n.get("link") and not str(n["link"]).startswith("https://"):
+            errors.append(f"FAIL headline_link news[{i}]: the link is not an https address")
+    pc = (doc.get("performance") or {}).get("paper_clock") if isinstance(doc.get("performance"), dict) else None
+    for blk in ("lines", "lines_common"):
+        v = (pc or {}).get(blk) if isinstance(pc, dict) else None
+        for ln in (v.get("lines") if isinstance(v, dict) else v) or []:
+            r = _num(ln.get("return_since_start_pct"))
+            if (ln.get("status") == "ok") != (r is not None):
+                errors.append(f"FAIL paper_clock {blk} {ln.get('key')}: status {ln.get('status')} with return {r}")
+            elif r is not None and not -100 <= r <= CLOCK_MAX_PCT:
+                errors.append(f"FAIL paper_clock {blk} {ln.get('key')}: a return of {r}% since the start can not be")
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    ps = doc.get("peak_staircase") if isinstance(doc.get("peak_staircase"), dict) else {}
+    dates = ps.get("dates") if isinstance(ps.get("dates"), list) else []
+    for sym, st in (ps.get("symbols") or {}).items():
+        try:
+            day, v = dates[int(st["p"][-1][0])], float(st["p"][-1][1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            continue                                        # the shape is reported by _check_sw2
+        w = rows.get(sym) or {}
+        close = _num(((w.get("components") or {}).get("price") or {}).get("close"))
+        if close is not None and day == w.get("asof") and abs(v - close) > 0.011:
+            errors.append(f"FAIL peak_staircase {sym}: its last point {v} is not the close {close} of {day}")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    ns = t.get("news_status") if t is not None and isinstance(t.get("news_status"), dict) else {}
+    states = [s.get("status") for s in ns.get("sources") or [] if isinstance(s, dict) and s.get("kind") in ("paper", "magazine")]
+    want = "READ" if states and all(x == "READ" for x in states) else \
+        "PARTIAL" if any(x in ("READ", "PARTIAL") for x in states) else "MISSING"
+    if t is not None and ns and ns.get("overall") != want:
+        errors.append(f"FAIL news_basis: news is called {ns.get('overall')} but its papers say {want}")
+    for q in (doc.get("newspapers") or {}).get("papers") or []:
+        if isinstance(q, dict) and q.get("status") in ("READ", "PARTIAL") and (_num(q.get("pages_total")) or 0) > 0 \
+                and _num(q.get("pages_read")) == 0:
+            errors.append(f"FAIL news_basis: {q.get('paper')} is {q['status']} with 0 of {q['pages_total']} pages read")
+    ed = (doc.get("newspapers") or {}).get("date")
+    if _date_ok(ed) and _date_ok(run_day):
+        first = cal.edition_date(run_day, holidays=cal.load_holidays()).isoformat()
+        if not first <= ed <= run_day:
+            errors.append(f"FAIL news_basis: the edition {ed} is not the one a run on {run_day} reads (from {first})")
+    fil = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("red_flags_nse_filings_facts") or {})
+    if fil.get("state") in ("OK", "PARTIAL") and run_day and fil.get("asof") != run_day:
+        errors.append(f"FAIL filings_basis: NSE filings {fil.get('state')} but the newest file is of {fil.get('asof')}, "
+                      f"not of {run_day}")
     return errors
 
 
