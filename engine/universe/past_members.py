@@ -279,6 +279,33 @@ def summary(man: dict, symbols: list[str]) -> dict:
             "pending": sorted(s for s, v in st.items() if v not in FINAL)}
 
 
+def _override_pending(sym: str, e: dict) -> bool:
+    """07-7: a stored, verified entry for which engine/config/corporate_action_overrides.json now holds a reviewed row
+    inside its bars that its adjusted series was built without."""
+    ca = e.get("corporate_actions") or {}
+    used = {(r.get("ex_date"), r.get("event")) for r in ca.get("overrides") or []}
+    return (e.get("status") in ("OK", "PARTIAL") and ca.get("status") == "ok" and "dividend_events" in ca
+            and any((r["ex_date"], r["event"]) not in used and e["first_date"] < r["ex_date"] <= e["last_date"]
+                    for r in backfill._ca_override_rows(sym)))
+
+
+def apply_new_overrides(d: Path, man: dict, symbols: list[str], log=print) -> None:
+    """07-7: a walked symbol is never fetched again, so a row added later never reached it. Rebuild its adjusted series
+    from the stored raw bars and the saved events (no call; the store's own price check still decides)."""
+    for sym in symbols:
+        e = man["symbols"].get(sym) or {}
+        if not _override_pending(sym, e):
+            continue
+        ca = e["corporate_actions"]
+        bars = store.read_bars(store.raw_path(d, sym))
+        backfill._adjusted(d, sym, bars, backfill.saved_actions(ca), e,
+                           {k: ca[k] for k in ("checked_from", "checked_to", "source") if k in ca}, bars[-1]["date"])
+        e.pop("ca_checked_through", None)          # past members carry no live-store field (as fetch_symbol)
+        e["override_rebuilt_at_ist"] = backfill.now_ist()
+        log(f"{sym}: adjusted series rebuilt with the reviewed override row(s): "
+            f"{[(r['ex_date'], r['status']) for r in e['corporate_actions'].get('overrides') or []]} flags {e['flags']}")
+
+
 def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None = None,
         budget_s: float | None = None, refresh: bool = False, clock=time.monotonic, log=print,
         calendar: list[str] | None = None) -> int:
@@ -290,6 +317,7 @@ def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None 
     man["run_started_at_ist"] = backfill.now_ist()
     man["target_session"] = target
     symbols, spans = listing["symbols"], listing.get("spans", {})
+    apply_new_overrides(d, man, symbols, log)
     done = 0
     for sym in symbols:
         prev = man["symbols"].get(sym, {})

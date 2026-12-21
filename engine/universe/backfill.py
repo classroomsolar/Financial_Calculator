@@ -501,6 +501,14 @@ def _hold_quarantined(st: Path, sym: str, entry: dict) -> None:
                      error=entry["quarantine"].get("why"))
 
 
+def saved_actions(ca: dict) -> list[dict]:
+    """NSE's own event list rebuilt from what the manifest keeps of it (splits / bonuses, other events, dividends), before
+    any reviewed override: for rebuilding an adjusted series without a call."""
+    return [dict(a) for a in ca.get("nse_split_bonus_events", ca.get("split_bonus_events") or [])] + \
+        [dict(a) for a in ca.get("other_events") or [] if not a.get("override")] + \
+        [dict(a) for a in ca.get("dividend_events") or []]
+
+
 def _release_quarantined(st: Path, sym: str, entry: dict, target: str) -> None:
     """The doubtful close is confirmed: status ok and the adjusted series rebuilt from the saved events (no call)."""
     entry.pop("quarantine", None)
@@ -508,11 +516,8 @@ def _release_quarantined(st: Path, sym: str, entry: dict, target: str) -> None:
     entry["status"] = "ok"
     ca = entry.get("corporate_actions") or {}
     if ca.get("status") == "ok":
-        actions = [dict(a) for a in ca.get("nse_split_bonus_events", ca.get("split_bonus_events") or [])] + \
-            [dict(a) for a in ca.get("other_events") or [] if not a.get("override")] + \
-            [dict(a) for a in ca.get("dividend_events") or []]
         base = {k: ca[k] for k in ("checked_from", "checked_to", "source", "also_checked_old_symbol") if k in ca}
-        _adjusted(st, sym, store.read_bars(store.raw_path(st, sym)), actions, entry, base, target)
+        _adjusted(st, sym, store.read_bars(store.raw_path(st, sym)), saved_actions(ca), entry, base, target)
 
 
 def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple[list[dict], dict]:
