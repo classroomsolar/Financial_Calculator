@@ -56,6 +56,7 @@
    "stock_news.symbols",
    "algo.signals",
    "algo.open_signals",
+   "algo.exit_not_checked",
    "sell_rules",
    "pipeline_status.sources.engine_mode.weekly_check",
    "watchlist",
@@ -838,7 +839,10 @@
           "NO_NEW_BUYS",
           "RED_FLAG_SUSPECTED",
           "RED_FLAG_CONFIRMED",
-          "DEMERGER_UNADJUSTED_REVIEW"
+          "DEMERGER_UNADJUSTED_REVIEW",
+          "ALGO_EXIT_ACTIVE",
+          "DATA_CHECK",
+          "LATE_SIGNAL"
          ]
         }
        },
@@ -921,6 +925,10 @@
        },
        "real_trading_authorized": {
         "const": false
+       },
+       "outside_screen": {
+        "const": true,
+        "description": "Optional (audit 04-6): present only on an EXIT of a universe stock that is outside today's liquidity / data screen. Such a stock never gets a BUY; its exit is shown because Jay may hold it."
        }
       },
       "required": [
@@ -1047,7 +1055,10 @@
           "NO_NEW_BUYS",
           "RED_FLAG_SUSPECTED",
           "RED_FLAG_CONFIRMED",
-          "DEMERGER_UNADJUSTED_REVIEW"
+          "DEMERGER_UNADJUSTED_REVIEW",
+          "ALGO_EXIT_ACTIVE",
+          "DATA_CHECK",
+          "LATE_SIGNAL"
          ]
         }
        },
@@ -1269,6 +1280,28 @@
        }
       }
      }
+    },
+    "exit_not_checked": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "reasons": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "symbol",
+       "reasons"
+      ]
+     },
+     "description": "Optional (audit 04-6): every universe stock whose EXIT rules were NOT checked at this close, with the reason codes: the data-gate codes of the stock, NO_BAR_OR_DEMERGER_WINDOW (no bar on the close, or inside a demerger window) or OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file."
     }
    },
    "required": [

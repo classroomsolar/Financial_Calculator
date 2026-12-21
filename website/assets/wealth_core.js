@@ -1820,6 +1820,16 @@
       });
     return out;
   }
+  // 04-6: a held stock whose algo EXIT rules could not be checked at the last close (latest.json algo.exit_not_checked).
+  // "No exit signal" would then be silence, not an all-clear: WATCH for a row marked as an algo position, else a note.
+  function algoNotCheckedAlerts(position, algo) {
+    var p = position || {}, l = algo && algo.exit_not_checked;
+    var r = Array.isArray(l) ? l.filter(function (x) { return x && x.symbol === p.id; })[0] : null;
+    if (!r) return [];
+    return [{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
+      text: 'The algo exit signals were NOT checked for this stock at the last close (' + ((r.reasons || []).join(', ') || 'no reason given') + '): no exit signal here does not mean all clear.' +
+        (p.algo_strategy ? ' This row is marked as an algo position: check its exit rule yourself.' : '') }];
+  }
   // NR-3 (G022 rest): a held symbol OUTSIDE the store whose NSE series is BE / BZ (trade-for-trade, surveillance)
   // in latest.json surveillance_series (from the NF-3 symbol master): a WATCH note, never a sale. A stock inside the
   // store has the row flag SURVEILLANCE_SERIES instead, so it is never on this list.
@@ -2972,7 +2982,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,

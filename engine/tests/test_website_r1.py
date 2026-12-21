@@ -125,3 +125,26 @@ def test_filings_row_names_who_read_them():
     assert name({}) == "NSE filings (branch filings-facts)"                      # not known: nobody is named
     assert "reader task" not in APP.split("red_flags_nse_filings_facts: ")[1].split("',")[0]
     assert "reader task" not in GLOSSARY["check_nse_filings"]["definition"]
+
+
+# ---------------- the algo facts of the audit's core branch (04-1, 04-4, 04-5, 04-6) on the page ----------------
+_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL")
+
+
+def test_algo_outside_screen_and_not_checked_are_in_the_contract_and_on_the_page(tmp_path):
+    from test_website_v4 import CONTRACT, _hook_html
+    a = CONTRACT["properties"]["algo"]["properties"]
+    assert a["signals"]["items"]["properties"]["outside_screen"]["const"] is True
+    assert a["exit_not_checked"]["items"]["required"] == ["symbol", "reasons"]
+    for part in ("signals", "open_signals"):
+        assert set(_BLOCK_CODES) <= set(a[part]["items"]["properties"]["blocked_by"]["items"]["x-known-codes"]), part
+    term = dict(re.findall(r"(\w+): '(\w+)'", APP.split("var ALGO_BLOCK_TERM = {")[1].split("};")[0]))
+    for c in _BLOCK_CODES:
+        assert term[c] in GLOSSARY, c
+    h = _hook_html("algo", "notCheckedHtml", [{"exit_not_checked": [
+        {"symbol": "AAA", "reasons": ["PRICE_GAPS_IN_LOOKBACK"]}, {"symbol": "BBB", "reasons": ["NO_BAR_OR_DEMERGER_WINDOW"]},
+        {"symbol": "C<b>", "reasons": ["PRICE_GAPS_IN_LOOKBACK"]}]}, ["BBB"]], tmp_path)
+    assert "3 stock(s)" in h and 'data-term="algo_exit_not_checked"' in h and "C&lt;b&gt;" in h and "PRICE_GAPS_IN_LOOKBACK" in h
+    assert "you hold BBB" in h and "no close on this day, or inside a demerger" in h
+    assert _hook_html("algo", "notCheckedHtml", [{"exit_not_checked": []}, []], tmp_path) == ""
+    assert "not in this file" in _hook_html("algo", "notCheckedHtml", [{}, []], tmp_path)              # an older file: said, not hidden

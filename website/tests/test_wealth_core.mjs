@@ -1707,3 +1707,11 @@ test('SELL + TRIM of one stock on one day: the shares already in the SELL ticket
   const none = W.trimLots(lots, 11, 10, [{ account: 'A', quantity: 30 }]);
   assert.equal(none.quantity, 0); assert.equal(none.needed, 12); assert.deepEqual(none.lines, []); assert.match(none.text, /no extra TRIM/);
 });
+
+test('Algo exits not checked on a stock you hold: a note, WATCH only for a row you marked as an algo position', () => {
+  const algo = { status: 'OK', exit_not_checked: [{ symbol: 'S', reasons: ['PRICE_GAPS_IN_LOOKBACK'] }] };
+  const n = W.algoNotCheckedAlerts({ id: 'S' }, algo)[0], m = W.algoNotCheckedAlerts({ id: 'S', algo_strategy: 'donchian_55' }, algo)[0];
+  assert.equal(n.severity, 'INFO'); assert.equal(m.severity, 'WATCH'); assert.match(n.text, /PRICE_GAPS_IN_LOOKBACK/);
+  assert.equal(W.holdingVerdict([n]).verdict, 'HOLD'); assert.equal(W.holdingVerdict([m]).verdict, 'WATCH');
+  assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
+});

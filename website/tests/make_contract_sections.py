@@ -561,7 +561,16 @@ REASON_KEY = dict(STR_N, description="Why the section is absent from this file (
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
+ALGO_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL")
+ALGO_OUTSIDE_SCREEN = {"const": True, "description":
+    "Optional (audit 04-6): present only on an EXIT of a universe stock that is outside today's liquidity / data screen. "
+    "Such a stock never gets a BUY; its exit is shown because Jay may hold it."}
+ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol", "reasons"]),
+    "Optional (audit 04-6): every universe stock whose EXIT rules were NOT checked at this close, with the reason codes: "
+    "the data-gate codes of the stock, NO_BAR_OR_DEMERGER_WINDOW (no bar on the close, or inside a demerger window) or "
+    "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
+                   "algo.exit_not_checked",
                    "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
                    "regime", "freshness"],
          "Stock detail": ["stock_news", "stock_news_reason"],
@@ -591,6 +600,13 @@ def apply(contract: dict) -> dict:
         o["properties"]["page_label"]["pattern"] = PAGE_LABEL_PATTERN
     props["newspaper_views"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
     props["red_flags"]["items"]["properties"]["evidence"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
+    # Audit 04-1 / 04-4 / 04-5 / 04-6: the additive facts of the hand-kept algo section
+    algo = props["algo"]["properties"]
+    for part in ("signals", "open_signals"):
+        codes = algo[part]["items"]["properties"]["blocked_by"]["items"]["x-known-codes"]
+        codes += [c for c in ALGO_BLOCK_CODES if c not in codes]
+    algo["signals"]["items"]["properties"]["outside_screen"] = ALGO_OUTSIDE_SCREEN
+    algo["exit_not_checked"] = ALGO_EXIT_NOT_CHECKED
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

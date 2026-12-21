@@ -24,7 +24,7 @@
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
-    ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
+    ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_EXIT_NOT_CHECKED: 'algo_exit_not_checked', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
@@ -68,7 +68,8 @@
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule', DEMERGER_UNADJUSTED: 'algo_state' };
   var ALGO_BLOCK_TERM = { REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', PAUSED: 'kill_switch', NO_NEW_BUYS: 'algo_no_new_buys',
-    RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review' };
+    RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
+    ALGO_EXIT_ACTIVE: 'code_algo_exit_active', DATA_CHECK: 'code_data_check', LATE_SIGNAL: 'code_late_signal' };
   var ALGO_STRAT_TERM = { ma_cross_20_50: 'algo_s_ma_cross_20_50', ma_cross_50_200: 'algo_s_ma_cross_50_200', ema200_rising: 'algo_s_ema200_rising',
     rs_momentum: 'algo_s_rs_momentum', breakout_52w: 'algo_s_breakout_52w', donchian_55: 'algo_s_donchian_55', rsi2_pullback: 'algo_s_rsi2_pullback',
     rsi14_oversold: 'algo_s_rsi14_oversold', bollinger_reentry: 'algo_s_bollinger_reentry', pullback_ema50: 'algo_s_pullback_ema50',
@@ -770,7 +771,7 @@
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });
-        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.newsPositionAlerts(h.id, sn),
+        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.algoNotCheckedAlerts(h, algo), W.newsPositionAlerts(h.id, sn),
           W.surveillancePositionAlerts(h.id, sec('surveillance_series').v));   // NR-3 (G022)
       }
       var v = W.holdingVerdict(alerts, { holdingType: h.type });
@@ -2333,7 +2334,7 @@
       var exitTxt = [isNum(sg.target) ? 'target ' + nf(sg.target) : '', sg.trailing_rule || ''].filter(Boolean).join('; ');
       var why = (sg.blocked_by || []).map(function (b) { return algoChip(ALGO_BLOCK_TERM, b, 'algo_blocked_by'); }).join(' ');
       return '<tr' + cls + '>' +
-        td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>', 'algo_page') +
+        td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>' + (sg.outside_screen === true ? '<br><small' + tm('algo_outside_screen') + '>outside the liquidity screen</small>' : ''), 'algo_page') +
         td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>' + algoResearchTag(st), 'algo_strategy', 'wrap') +
         td('<span' + tm(algoTerm(ALGO_SIDE_TERM, sg.side, 'algo_side_exit')) + '>' + esc(sg.side) + '</span>', 'algo_side_exit') +
         td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (sg.actionable ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
@@ -2506,6 +2507,7 @@
     el('algoSignals').innerHTML = shown.length ? table(ALGO_SIGNAL_HEAD, [algoSignalRows(shown, strat, sz.cap, A.o)]) +
       '<p class="hint">Source: ' + esc((shown[0] || {}).source || '') + '. Stats: ' + esc(a.stats_source || '') + (a.stats_window ? ', window ' + esc(a.stats_window.from) + ' to ' + esc(a.stats_window.to) : '') + '. The tool never places an order.</p>'
       : empty(f === 'actionable' ? 'No actionable algo BUY today (see "Everything" for blocked and information-only signals).' : 'No signal matches.');
+    el('algoSignals').innerHTML += safeHtml(function (x) { return algoNotCheckedHtml(x, S.holdings.map(function (h) { return h.id; })); }, 'The exits-not-checked list')(a);
     var op = a.open_signals || [];
     el('algoOpen').innerHTML = op.length ? table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
       ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) +
@@ -2520,6 +2522,19 @@
       ['Evidence (R1)', 'algo_evidence']], [algoStrategyRows(a.strategies || [])]) +
       '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') +
       ' <span' + tm('algo_evidence') + '>Evidence (R1): information only - it never changes a status.</span></p>';
+  }
+  // 04-6: the stocks whose EXIT rules could not be checked at this close, grouped by reason; the ones held are named first.
+  var ALGO_UNCHECKED_TEXT = { NO_BAR_OR_DEMERGER_WINDOW: 'no close on this day, or inside a demerger window', OUTSIDE_SCREEN_CHECK_FAILED: 'the check itself failed in this run' };
+  function algoNotCheckedHtml(a, held) {
+    if (a.status && a.status !== 'OK') return '';
+    var l = a.exit_not_checked, head = '<span' + tm('algo_exit_not_checked') + '>Exit signals not checked</span>: ';
+    if (!Array.isArray(l)) return '<p class="hint">' + head + 'not in this file (written by an older engine).</p>';
+    if (!l.length) return '';
+    var by = {}, mine = l.filter(function (x) { return (held || []).indexOf(x.symbol) >= 0; }).map(function (x) { return x.symbol; });
+    l.forEach(function (x) { var k = (x.reasons || []).join(' + ') || 'no reason given'; (by[k] = by[k] || []).push(x.symbol); });
+    return '<details class="algounchecked"><summary>' + head + l.length + ' stock(s)' + (mine.length ? ' - <b class="warntxt">you hold ' + esc(mine.join(', ')) + '</b>' : '') + '</summary><ul class="evidence">' +
+      Object.keys(by).sort().map(function (k) { return '<li>' + (ALGO_UNCHECKED_TEXT[k] ? esc(ALGO_UNCHECKED_TEXT[k]) + ' ' : '') + '<small>(' + esc(k) + ')</small>: ' + esc(by[k].join(', ')) + '</li>'; }).join('') +
+      '</ul><p class="hint">No exit signal on these stocks does not mean all clear.</p></details>';
   }
   // WEB-10: every BUY ticket is sized on the FULL capital, so the tickets shown can add up to several times the
   // capital. Say so, with the arithmetic, and how many can be taken (optionally Jay's own limit; in this tab only).
@@ -2873,7 +2888,7 @@
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
       riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
     experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },
-    algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows },
+    algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows, notCheckedHtml: algoNotCheckedHtml },
     market: { contextHtml: marketContextHtml },
     planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml, rollingHtml: rollingHtml, listsSnapshotHtml: listsSnapshotHtml }, tax: { taxLotsHtml: taxLotsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
