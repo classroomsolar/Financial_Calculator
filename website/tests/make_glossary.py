@@ -2028,7 +2028,7 @@ t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
   "Rules applied to stale holdings give stale answers.")
 t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",
-  "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, mf_kind) as a JSON file on your own device.",
+  "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, cost_basis_checked, mf_kind and the demat label account) as a JSON file on your own device.",
   "Batch B3 step L.4: the file is made in your browser and saved only where you choose (a download); nothing is uploaded. Quantities and costs are not in it - they stay in your broker's holdings file. Keep it private.",
   "Illustration: marketmind_backup_2026-12-11.json with your profile and 2 tagged rows.",
   "Your tags and settings survive a lost tab or a new device.")

@@ -2542,9 +2542,9 @@
     return { state: 'OK', days: d, text: 'Holdings as of ' + asof + (d === 0 ? ' (today).' : ' (' + d + ' day' + (d === 1 ? '' : 's') + ' old).') };
   }
   function backupDoc(profile, holdings, savedIst) {
-    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind); }).map(function (h) {
+    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind || h.account); }).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
-      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
+      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked', 'account'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
     });
     return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,

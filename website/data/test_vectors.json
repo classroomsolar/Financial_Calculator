@@ -10442,6 +10442,54 @@
      }
     ]
    }
+  },
+  {
+   "id": "BK2",
+   "note": "the demat label of a lot is kept (FIFO is per demat); a row with only a label is saved too",
+   "profile": null,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "name": "A",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2026-01-02",
+     "cost_basis": "original",
+     "account": "Demat-2"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "name": "B",
+     "quantity": 5,
+     "avg_cost": 50,
+     "buy_date": "2026-02-02",
+     "account": "Demat-1"
+    }
+   ],
+   "saved_ist": "2026-12-22T10:50:00+05:30",
+   "expect": {
+    "schema": "marketmind_backup 1",
+    "saved_ist": "2026-12-22T10:50:00+05:30",
+    "note": "Your own backup, made in your browser and saved only where you chose. Keep it private.",
+    "profile": null,
+    "lot_tags": [
+     {
+      "type": "STOCK",
+      "id": "SYN_A",
+      "buy_date": "2026-01-02",
+      "cost_basis": "original",
+      "account": "Demat-2"
+     },
+     {
+      "type": "STOCK",
+      "id": "SYN_B",
+      "buy_date": "2026-02-02",
+      "account": "Demat-1"
+     }
+    ]
+   }
   }
  ],
  "holding_rows": [

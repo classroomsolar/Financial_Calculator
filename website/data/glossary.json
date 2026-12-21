@@ -4338,7 +4338,7 @@
   "backup_file": {
    "title": "Backup file (yours)",
    "category": "portfolio",
-   "plain": "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, mf_kind) as a JSON file on your own device.",
+   "plain": "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, cost_basis_checked, mf_kind and the demat label account) as a JSON file on your own device.",
    "definition": "Batch B3 step L.4: the file is made in your browser and saved only where you choose (a download); nothing is uploaded. Quantities and costs are not in it - they stay in your broker's holdings file. Keep it private.",
    "formula": "No formula - rule: made in your browser and saved only where you choose; no quantities or costs in it",
    "example": "Illustration: marketmind_backup_2026-12-11.json with your profile and 2 tagged rows.",

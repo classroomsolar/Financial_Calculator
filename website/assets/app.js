@@ -875,7 +875,7 @@
       var v = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
       parts.push('<p class="' + (v.state === 'OK' ? 'good' : 'warntxt') + '" id="holdingsAsOfText"><span' + tm('holdings_asof') + '>' + esc(v.text) + '</span></p>');
     }
-    if ((S.profile || S.holdings.some(function (h) { return h.algo_strategy || h.cost_basis || h.mf_kind; })) && !S.backedUp && S.filesOrigin !== 'SAMPLE' && S.profileOrigin !== 'SAMPLE')
+    if ((S.profile || S.holdings.some(function (h) { return h.algo_strategy || h.cost_basis || h.mf_kind || h.account; })) && !S.backedUp && S.filesOrigin !== 'SAMPLE' && S.profileOrigin !== 'SAMPLE')
       parts.push('<p class="hint" id="backupReminder"><span' + tm('backup_file') + '>Back up your profile and tags</span>: press "Download backup" (a file on your device; nothing is uploaded).</p>');
     n.innerHTML = parts.join('');
   }
