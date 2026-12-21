@@ -44,6 +44,23 @@ def test_a_planted_pan_and_aadhaar_in_a_data_file_fail(tmp_path):
     assert sc.main([str(tmp_path / rel)]) == 1
 
 
+def test_a_grouped_ledger_hash_is_never_an_aadhaar_number(tmp_path):
+    """21 Dec 2026: two sub-ledger hashes of latest.json held three all-digit groups in a row and failed CI on main."""
+    import hashlib
+    import json
+    from decision import ledger
+    shas = [ledger.grouped(hashlib.sha256(str(i).encode()).hexdigest()) for i in range(3000)]
+    hit = [x for x in shas if sc.RULES_DATA["AADHAAR_LIKE"].search(x)]
+    assert len(hit) > 50                                    # the case is real: the bare pattern does match them
+    rel = plant(tmp_path, "website/data/h.json", json.dumps({"heads": shas}))
+    assert sc.scan_paths([rel], tmp_path) == []
+    # a real number next to a hash, or a hash-like text of another length, is still found
+    uid = "-".join(["2345", "6789", "0123"])
+    for text in (f'{{"a": "{hit[0]}", "uid": "{uid}"}}', f'{{"uid": "{uid}-4567"}}', f'{{"x": "{hit[0]}-{uid}"}}'):
+        r = plant(tmp_path, "website/data/i.json", text)
+        assert [f["rule"] for f in sc.scan_paths([r], tmp_path)][:1] == ["AADHAAR_LIKE"], text
+
+
 def test_an_email_in_website_data_fails_but_test_fixtures_and_dates_pass(tmp_path):
     rel = plant(tmp_path, "website/data/x.json", '{"contact": "%s"}\n' % ("someone" + "@" + "gmail.com"))
     assert [f["rule"] for f in sc.scan_paths([rel], tmp_path)] == ["EMAIL"]

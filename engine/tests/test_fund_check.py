@@ -313,3 +313,19 @@ def test_young_fund_proxy_is_index_tri_less_ter_and_labelled():
     assert p["median_pct"] == pytest.approx(100 * (1.10 * 0.995 - 1), abs=0.05)
     m = fund_check.proxy_rolling(tri, 3, None)
     assert m["status"] == "MISSING" and "no dated, sourced expense ratio" in m["reason"] and m["median_pct"] is None
+
+
+def test_the_committed_weekly_file_gives_a_block_the_privacy_scan_accepts():
+    """21 Dec 2026: ter_source names a GitHub run ('benchmarks-probe run <11 digits>'); the validator read it as an
+    account number and the publish gate dropped mf_review from both lists of the day. REAL committed file."""
+    import validate_latest_json as vlj
+    from sources import mf_tracking
+    doc = mf_tracking.load(ENGINE / "config" / "benchmarks" / mf_tracking.FILE)
+    navs = [{"scheme_code": c, "tracks": f["tracks"]} for c, f in doc["funds"].items() if f.get("tracks")]
+    blk = mf_tracking.review_block(navs, doc, today=dt.date(2026, 12, 21))
+    assert blk["status"] == "OK" and blk["funds"]
+    text = json.dumps(blk, ensure_ascii=False)
+    for name, rx in vlj.PATTERNS.items():
+        assert not rx.search(text), name
+    assert "benchmarks-probe run ..." in text              # the source is still named, shortened
+    assert "benchmarks-probe run ..." not in json.dumps(doc)   # the weekly file itself is not changed
