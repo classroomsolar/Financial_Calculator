@@ -562,7 +562,7 @@
   function safeRows(f) { try { return f(); } catch (e) { return []; } }
   function helperCtx(t, r, rules, sm) {
     var q = guardQuote(t, r.symbol);
-    return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules),
+    return { rules: rules, live: q ? q.ltp : null, live_text: q ? q.time_text : '', prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules),
       switch_on: sec('switch_on').v, budget: S.buyPlan && S.buyPlan.by ? S.buyPlan.by[r.symbol] || null : null,
       setup_grade: gradeOf(r), halve_b_on_tickets: halveOn(t) };   // DH-4 (G167): the grade step behind the published switch; DH-5: the tickets-sum row; AR-W01 (D39): no quantity until switch_on is MET (fail closed)
   }
@@ -579,7 +579,7 @@
       var copy = g.ok ? sym + ' BUY limit ' + g.buy_limit.toFixed(2) + ' | GTT stop trigger ' + g.stop_trigger.toFixed(2) : '';
       var gtt = g.ok ? '<div class="gtt"><b' + tm('gtt_numbers') + '>GTT numbers</b>: buy limit <b>' + nf(g.buy_limit) + '</b> · stop trigger <b>' + nf(g.stop_trigger) + '</b> ' +
           '<button type="button" class="btn ghost copyone" data-copy="' + esc(copy) + '"' + tm('gtt_numbers') + '>Copy</button> <span class="copyone-status" role="status"></span>' +
-          '<br><small>' + esc(g.stop_pct) + '% below the buy limit (D22b); a GTT does not trail, move it up yourself. ' + esc(g.note) + '</small></div>'
+          '<br><small>' + esc(g.stop_pct) + '% below the buy limit (D22b); a GTT does not trail, move it up yourself. ' + esc((c.live_text ? c.live_text + ' ' : '') + g.note) + '</small></div>'
         : '<small' + tm('gtt_numbers') + '>GTT numbers not available (' + esc(String(g.reason || '').replace(/_/g, ' ').toLowerCase()) + ').</small>';
       var cs = W.chartStopInfo(r.lows_10 || null, isNum(r.atr14) ? r.atr14 : null, g.ok ? g.buy_limit : null, rules);
       return links + gtt + '<small class="chartstop"' + tm('chart_stop_info') + '>' + esc(cs.text) + '</small>';
@@ -788,10 +788,7 @@
     });
   }
   /* ---------- batch B3 L.3: order tickets, worked out in this tab only (the site never places an order) ---------- */
-  function guardQuote(t, sym) {
-    var q = t && t.live_guard && t.live_guard.quotes ? t.live_guard.quotes[sym] : null;
-    return q && (q.state === 'PASS' || q.state === 'FAIL') && isNum(q.ltp) ? q : null;
-  }
+  function guardQuote(t, sym) { return W.buyQuote(t, sym, todayIst()); }   // 09-4: only a quote taken today (IST)
   function ticketRows(t, pf, rules, sm) {
     var T = taxCtx(), today = todayIst(), out = [], plan = S.buyPlan || safePlan(t, rules, sm);
     var dp = S.profile && S.profile.broker ? S.profile.broker.dp_charge_inr : null;
@@ -800,7 +797,7 @@
       var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
       out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, budget: plan.by[r.symbol] || null, tick_table: W.rowTickTable(r.nse_tick, today), tick_note: W.rowTickNote(r.nse_tick, today), switch_on: sec('switch_on').v,
         setup_grade: gradeOf(r), halve_b_on_tickets: halveOn(t),   // DH-4 (G167)
-        prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
+        prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null, live_text: q ? q.time_text : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
       var v = x.v.verdict, it = x.it;

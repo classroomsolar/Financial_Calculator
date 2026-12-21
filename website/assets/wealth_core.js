@@ -1944,7 +1944,7 @@
    * the row's own DH-2b nse_tick (gttNumbers, floorTo), a SELL / TRIM limit from a live price on the stock's tick in
    * live_prices (G245, orderTicket, floorTo). Without this month's tick the limit stays in paise, with a note.
    * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
-   * used (state PASS or FAIL); otherwise the ticket says the live price is not known.
+   * used (state PASS or FAIL) and taken today (IST); otherwise the ticket says the live price is not known.
    * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
    * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
   var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995 };
@@ -2007,6 +2007,14 @@
       tick: tt ? tt.bands[0].tick : null, tick_table: tt, tick_note: tnote,
       reason: null, text: 'Live price ' + num(p.ltp).toFixed(2) + ' at ' + String(p.quote_ts) + ' IST (' + String(block.source || 'NSE') + '); it moves - check it in your broker app.' };
   }
+  // 09-4: the BUY side of the same rule. The live-price guard's quote of one BUY row (todays_list.live_guard) is 'live' only
+  // on the IST day it was taken; an older one, or one without a readable time -> null, and the limit comes from the
+  // previous close. time_text says when it was taken.
+  function buyQuote(t, symbol, todayIst) {
+    var q = t && t.live_guard && t.live_guard.quotes ? t.live_guard.quotes[symbol] : null;
+    if (!q || (q.state !== 'PASS' && q.state !== 'FAIL') || !isNumW(q.ltp) || !isDate(todayIst) || quoteDay(q.quote_ts) !== todayIst) return null;
+    return Object.assign({}, q, { time_text: 'Live price ' + q.ltp.toFixed(2) + ' taken at ' + q.quote_ts + ' IST; it moves - check it in your broker app.' });
+  }
   // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
   function trimQuantity(quantity, weightPct, trimToPct) {
     var q = num(quantity), w = num(weightPct), t = num(trimToPct);
@@ -2037,6 +2045,7 @@
     out.limit = lim;
     var qty = null, r0 = o.rules || {};
     if (side === 'BUY') {
+      if (typeof o.live_text === 'string' && o.live_text) out.notes.push(o.live_text);      // 09-4: when the live price was taken
       // DH-2 (G150 + G151 / S15): the GTT numbers and the risk-sized quantity use the SAME stop, so the rupee risk
       // shown is the risk Jay really carries. o.chart_stop (S6, G149) is information only and never read here.
       var g = gttNumbers(o.prev_close, o.live, o.limit_cfg, r0.stop_loss_from_entry_pct, o.tick_table, o.tick_note);
@@ -2898,7 +2907,7 @@
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
-    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
+    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

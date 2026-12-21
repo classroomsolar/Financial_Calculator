@@ -1584,3 +1584,14 @@ test('09-3: a split after the holdings file date (or no file date) turns the pri
   // a CONFIRMED red flag still says SELL
   assert.equal(W.holdingVerdict(W.sellAlerts({ ...lot, file_asof: null }, row, 200, { rules, redFlags: [{ symbol: 'S', type: 'x', level: 'CONFIRMED' }] })).verdict, 'SELL');
 });
+
+test('09-4: the BUY live quote is used only on its own IST day, and its time is in the note', () => {
+  const t = { live_guard: { quotes: { A: { state: 'PASS', ltp: 101, prev_close: 100, quote_ts: '22-Dec-2026 10:35:12' }, B: { state: 'NOT_CHECKED', ltp: 5, quote_ts: '22-Dec-2026 10:35:12' }, C: { state: 'PASS', ltp: 101, prev_close: 100 } } } };
+  const q = W.buyQuote(t, 'A', '2026-12-22');
+  assert.equal(q.ltp, 101); assert.match(q.time_text, /Live price 101\.00 taken at 22-Dec-2026 10:35:12 IST/);
+  assert.equal(W.buyQuote(t, 'A', '2026-12-23'), null, 'a later day: not live');
+  assert.equal(W.buyQuote(t, 'B', '2026-12-22'), null); assert.equal(W.buyQuote(t, 'C', '2026-12-22'), null, 'no quote time'); assert.equal(W.buyQuote({}, 'A', '2026-12-22'), null);
+  const tk = W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: 101, live_text: q.time_text, rules: { stop_loss_from_entry_pct: 18 } });
+  assert.ok(tk.notes.includes(q.time_text));
+  assert.match(W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: null, rules: { stop_loss_from_entry_pct: 18 } }).limit.text, /live price not known/);
+});
