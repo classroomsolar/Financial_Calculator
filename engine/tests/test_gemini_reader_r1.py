@@ -1,0 +1,47 @@
+"""Audit 22 Dec 2026, findings 05-2 .. 05-17, 05-23 and 10-3 in the Gemini reader script: every case runs the real
+script in the node harness (SYNTHETIC papers, no network). The import side of the same findings: test_gemini_import.py."""
+import json
+
+import pytest
+
+from test_gemini_reader_script import TICKS_WITH_CLOCK, run_scenario
+
+GITHUB = "env.fetches.filter(u => u.indexOf('api.github.com') > 0).length"
+
+
+def scenario(tmp_path, body):
+    """`day(env, ctx, until)` ticks every 5 minutes WHILE the timer trigger exists: no trigger = Google calls nothing."""
+    return run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+async function run(env, ctx, until) {
+  for (let i = 0; i < 80 && env.readerTriggers() > 0 && env.clock.hhmm <= until; i++) {
+    await tick(env, ctx); env.clock.hhmm = hhmmPlus(env.clock.hhmm, 5);
+  }
+  return env.summary();
+}
+function start(env) { env.triggers.push({handler: 'readerTick'}); }
+const TOKEN = {GH_TOKEN: 'SYNTHETIC-NOT-A-TOKEN'};
+const facts = (env, name) => JSON.parse(env.fileByName(name + '.gemini.json').content);
+const manifest = (env) => JSON.parse(env.fileByName('gemini_day_' + env.clock.date + '.json').content);
+""" + body)
+
+
+# ---------------------------------------------------------------- 05-17: the page log counted nothing
+def test_05_17_page_log_of_a_read_paper_counts_its_pages(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:20'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await run(env, ctx, '12:35');
+return [facts(env, 'BS 16-12-2026.pdf').page_log, manifest(env).papers[0].page_log];
+""")
+    for log in r:
+        assert log["pages_total"] == log["pages_read"] == 11 and log["complete"] is True and log["reason"] is None
+
+
+# ---------------------------------------------------------------- 05-23: broken JSON text (the import has the same rule)
+def test_05_23_json_debris_is_cut_as_in_the_import(tmp_path):
+    from news import gemini_import as gi
+    texts = ['US core PCE inflation (MoM)}{"unused":null}', 'CY2026}{"unused":nu', '4.1%","unit_text":null', 'x"},{"page',
+             'He called it "a strong quarter": steady', 'the "AI", "cloud" pair']
+    r = scenario(tmp_path, "const ctx = H.load(GS, H.makeEnv({}));\nreturn " + json.dumps(texts) + r"""
+  .map(t => ctx.cleanItem_('macro_figures', {name: t, value_text: '1', unit_text: null, period_text: null, summary: null}).name);
+""")
+    assert r == [gi.cut_debris(t) for t in texts] and "{" not in "".join(r)

@@ -238,6 +238,10 @@ function cleanItem_(k, item) {
   var props = CHUNK_SCHEMA.properties[k].items.properties, limits = TEXT_MAX[k] || {}, out = {};
   Object.keys(props).forEach(function (f) { if (Object.prototype.hasOwnProperty.call(item, f)) out[f] = item[f]; });
   Object.keys(out).forEach(function (f) {
+    if (typeof out[f] !== 'string' || !JSON_DEBRIS.test(out[f])) return;
+    out[f] = out[f].replace(JSON_DEBRIS, '') || (SHORT_FIELDS.indexOf(f) >= 0 ? '?' : null);
+  });
+  Object.keys(out).forEach(function (f) {
     if (f === 'summary' || typeof out[f] !== 'string' || quotedRun_(out[f]) <= MAX_RUN_WORDS) return;
     out[f] = SHORT_FIELDS.indexOf(f) >= 0 ? words_(out[f]).slice(0, MAX_RUN_WORDS).join(' ') : null;
   });
@@ -247,6 +251,9 @@ function cleanItem_(k, item) {
   });
   return out;
 }
+
+// 05-23: broken answer syntax inside a text field ('CPI (YoY)}{"unused":null}') is cut; the import applies the same rule.
+var JSON_DEBRIS = /\s*(?:"?\s*\}\s*[{,\]]|\{\s*"|"\s*,\s*"[a-z_]+"\s*:)[\s\S]*$/;
 
 function emptyChunk_() {
   var c = {};
@@ -962,7 +969,7 @@ function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd) {
     return { first: b.first, last: b.last, status: b.status, attempts: b.attempts || 0, error: b.error || null, at: b.at || null };
   });
   doc.unread_pages = paper.unread_pages.slice().sort(function (a, b) { return a - b; });
-  doc.page_log = pageLog_(doc.page_notes, paper);
+  doc.page_log = pageLog_(doc.chunk.page_notes, paper);
   paper.page_log = doc.page_log;
   doc.updated_at = stamp_();
   paper.output_file_id = writeJson_(folder, name, doc, paper.output_file_id);
