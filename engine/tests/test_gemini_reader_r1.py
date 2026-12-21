@@ -84,3 +84,41 @@ return {papers: s.papers.map(p => [p.code, p.status]), bs: s.papers[0].error, er
 """)
     assert r["papers"] == [["BS", "FAILED"], ["ET", "READ"], ["FE", "READ"], ["Mint", "READ"]]
     assert "Drive could not open the PDF" in r["bs"] and r["errors"] == 0
+
+
+# ---------------------------------------------------------------- 05-11: a full Monday (21 Dec 2026: 12 blocks) and busy answers
+MONDAY = r"""
+const pages = {'BS 16-12-2026.pdf': 30, 'ET 16-12-2026.pdf': 22, 'FE 16-12-2026.pdf': 30, 'Mint 16-12-2026.pdf': 22, 'ET Wealth 16-12-2026.pdf': 24};
+function monday(busy, extra) {
+  const env = H.makeEnv(Object.assign({props: TOKEN, hhmm: '09:40', gemini: (n, i, e) => {
+    if (n <= busy) return {code: 503, body: {error: {message: 'high demand'}}};
+    const m = /paper code (\w+)/.exec(i.prompt)[1]; e.totalPages = m === 'BS' || m === 'FE' ? 30 : 22;
+    return null; }}, extra || {}));
+  Object.keys(pages).forEach((n, k) => env.addPdf(n, 1e6 + k)); start(env);
+  return env;
+}
+"""
+
+
+@pytest.mark.parametrize("busy", [0, 2, 6, 8])
+def test_05_11_main_papers_are_read_before_the_supplement(tmp_path, busy):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(%d), ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {papers: s.papers.map(p => [p.file_name, p.status]), used: s.requests_used, state: s.state};
+""" % busy)
+    assert all(st == "READ" for name, st in r["papers"] if "Wealth" not in name), r
+    assert r["used"] <= 18
+    if busy <= 2:
+        assert all(st == "READ" for _, st in r["papers"]), r
+
+
+def test_05_11_a_supplement_waits_while_main_papers_are_still_missing(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 60, props: {DAILY_REQUEST_BUDGET: '8'}, hhmm: '10:05'});
+env.addPdf('ET Wealth 16-12-2026.pdf', 1e6); env.addPdf('BS 16-12-2026.pdf', 2e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); await tick(env, ctx); await tick(env, ctx); await tick(env, ctx);
+const early = env.generateCalls.filter(c => /paper code ET/.test(c.prompt)).length;
+env.clock.hhmm = '10:20'; await tick(env, ctx);
+return [early, env.generateCalls.filter(c => /paper code ET/.test(c.prompt)).length];
+""")
+    assert r[0] == 0 and r[1] >= 1        # before 10:20 the 3 spare requests are kept for FE, ET and Mint

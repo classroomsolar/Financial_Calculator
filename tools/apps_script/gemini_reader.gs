@@ -57,8 +57,9 @@
 //   later runs the same day reuse it) and read in blocks of 12 pages. A PDF over 50 MB (up to 100 MB) is split in
 //   two inside this script with pdf-lib (fetched at run time, version pinned, SHA-256 checked); if that fails the
 //   paper is TOO_BIG and named in the summary.
-// - Main papers first (BS, ET, FE, Mint), unknown PDFs next, supplements and magazines last. Paper codes follow
-//   the engine's contract C1: FE, ET, Mint, BS; other files MAG1..MAG9.
+// - Main papers first (BS, ET, FE, Mint), unknown PDFs next, supplements and magazines last - and those only with
+//   requests the main papers do not need (05-11). Paper codes follow the engine's contract C1: FE, ET, Mint, BS;
+//   other files MAG1..MAG9.
 // - A daily request budget (default 18) below the free limit; every generate request counts, failures too.
 // - New PDFs uploaded before 10:20 IST join the queue; the timer stops itself when every block is read (after
 //   10:20 IST), at the budget, at 12:30 IST, or at the runtime cap. The summary is also the resume state.
@@ -82,6 +83,7 @@ var RUN_LIMIT_MS = 330000;
 var NEW_BLOCK_BEFORE_MS = 150000;
 var DAILY_RUNTIME_CAP_S = 4200;
 var MAX_ATTEMPTS = 3;
+var BLOCKS_PER_PAPER = 3;                 // a main paper of up to 36 pages (30 on 21 Dec 2026): 3 requests
 var MAX_PAGES = 1000;
 var WORK_FOLDER = '_gemini_work';
 var GITHUB_API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
@@ -389,14 +391,34 @@ function reminderMail_(date, missing, present, folderName) {
            body: lines.join('\n') };
 }
 
+// 05-11: requests the main papers of today still need: their unread blocks (a file whose page count is not known yet
+// counts BLOCKS_PER_PAPER) and, before the 10:20 IST cutoff, BLOCKS_PER_PAPER for each main paper not uploaded yet.
+function mainReserve_(s, now) {
+  var need = 0, have = {};
+  (s.papers || []).forEach(function (p) {
+    if (p.rank !== 0) return;
+    have[p.code_hint] = true;
+    if (p.status !== 'PENDING') return;
+    p.blocks.forEach(function (b) { if (b.status === 'PENDING') need += b.probe ? BLOCKS_PER_PAPER : 1; });
+  });
+  if (!hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF)) {
+    MAIN_PAPERS.forEach(function (code) { if (!have[code]) need += BLOCKS_PER_PAPER; });
+  }
+  return need;
+}
+
+// Supplements, magazines and second readings use only requests that the main papers do not need.
+function extrasMayRun_(s, now) { return s.budget - s.requests_used > mainReserve_(s, now); }
+
 // The next block to read: papers in summary order, the first PENDING block of each PENDING paper. Main papers always
 // before supplements and magazines (05-11); then a paper without Drive or upload failures (05-7); then the block with
 // the fewest busy-server answers (G258), so a block that keeps getting 5xx does not hold up the others.
-function nextWork_(summary) {
+// mainOnly = true: supplements and magazines wait (extrasMayRun_).
+function nextWork_(summary, mainOnly) {
   var papers = (summary && summary.papers) || [], best = null, bestKey = null;
   for (var i = 0; i < papers.length; i++) {
     var p = papers[i];
-    if (p.status !== 'PENDING') continue;
+    if (p.status !== 'PENDING' || (mainOnly && p.rank)) continue;
     var blocks = p.blocks || [];
     for (var j = 0; j < blocks.length; j++) {
       if (blocks[j].status === 'PENDING' && (blocks[j].attempts || 0) < MAX_ATTEMPTS) {
@@ -1233,7 +1255,7 @@ function readerTick() {
     }
     var blocksSent = 0;
     while (blocksSent < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS && s.requests_used < s.budget) {
-      var w = nextWork_(s);
+      var w = nextWork_(s, !extrasMayRun_(s, now));
       if (!w) break;
       if (busyWait_(s)) break;                          // G258: Gemini was busy - a later tick tries again
       var paper = s.papers[w.paperIndex];
