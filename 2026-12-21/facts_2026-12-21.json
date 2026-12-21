@@ -1,0 +1,648 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-21",
+ "generated_at_ist": "2026-12-21T09:43:49+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 27,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "27 of 27 section(s) UNREADABLE (1-27): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 27,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:29:42+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 49,
+   "pages_read": 49,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable; 2 files in upload order: 'ET Wealth 21 - 27  Dec 2026.pdf' text sections 1-11; 'Delhi_ET_21-12-2026_extracted_12210817.pdf' text sections 12-49; identified b",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 11,
+    "fixed": 3,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "FAILED",
+   "pages_total": 23,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "23 of 23 section(s) UNREADABLE (1-23): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 23,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'BS ● Delhi ● 21‹12‹2026.pdf'"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [],
+  "views": [],
+  "stock_calls": [
+   {
+    "id": "ET-p41-call-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "Medanta",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 1,575",
+     "target_text": "Rs 1,850",
+     "stop_loss_text": "Rs 1,390",
+     "horizon_text": "90 days",
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": "V-shaped recovery from 2026 lows, near previous record high, weekly RSI 66.73. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "MEDANTA",
+      "matched_name": "Global Health Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": {
+      "text": "CMP Rs 1,575",
+      "parse": "SINGLE",
+      "value": 1575.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 1,850",
+      "parse": "SINGLE",
+      "value": 1850.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 1,390",
+      "parse": "SINGLE",
+      "value": 1390.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p41-call-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "Naukri",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 1,245",
+     "target_text": "Rs 1,420",
+     "stop_loss_text": "Rs 1,160",
+     "horizon_text": "90 days",
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": "Trading above Ichimoku Cloud with positive Tenkan-Kijun crossover, weekly RSI 58.69. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "NAUKRI",
+      "matched_name": "Info Edge (India) Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": {
+      "text": "CMP Rs 1,245",
+      "parse": "SINGLE",
+      "value": 1245.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 1,420",
+      "parse": "SINGLE",
+      "value": 1420.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 1,160",
+      "parse": "SINGLE",
+      "value": 1160.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p41-call-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "L\\&T",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 4,324",
+     "target_text": "Rs 4,650",
+     "stop_loss_text": "Rs 4,180",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": "Higher-high, higher-low structure; above key moving averages. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALIAS",
+      "nse_symbol": "LT",
+      "matched_name": "Larsen & Toubro Ltd.",
+      "in_master": true,
+      "detail": "aliases.csv"
+     },
+     "entry": {
+      "text": "CMP Rs 4,324",
+      "parse": "SINGLE",
+      "value": 4324.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 4,650",
+      "parse": "SINGLE",
+      "value": 4650.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 4,180",
+      "parse": "SINGLE",
+      "value": 4180.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p41-call-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "Lupin",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 2,285",
+     "target_text": "Rs 2,650",
+     "stop_loss_text": "Rs 2,085",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": "Bullish breakout on rising volumes above consolidation range and 21/50-day EMAs. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "LUPIN",
+      "matched_name": "Lupin Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": {
+      "text": "CMP Rs 2,285",
+      "parse": "SINGLE",
+      "value": 2285.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 2,650",
+      "parse": "SINGLE",
+      "value": 2650.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 2,085",
+      "parse": "SINGLE",
+      "value": 2085.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p41-call-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "Emcure",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 2,325",
+     "target_text": "Rs 2,500",
+     "stop_loss_text": "Rs 2,225",
+     "horizon_text": "two to three weeks",
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": null
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "EMCURE",
+      "matched_name": "Emcure Pharmaceuticals Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": {
+      "text": "CMP Rs 2,325",
+      "parse": "SINGLE",
+      "value": 2325.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 2,500",
+      "parse": "SINGLE",
+      "value": 2500.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 2,225",
+      "parse": "SINGLE",
+      "value": 2225.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "REMOVED_COPY_RUN",
+     "words": 0,
+     "detail": "summary removed: a run of 13+ words matches the paper text"
+    }
+   },
+   {
+    "id": "ET-p41-call-6",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "FACT",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": "CMP Rs 817",
+     "target_text": "Rs 880",
+     "stop_loss_text": "Rs 770",
+     "horizon_text": "two to three weeks",
+     "expert_name": null,
+     "firm": null,
+     "call_type": "technical",
+     "summary": "Broke resistance near 200-day EMA at Rs 815 with expanding volumes. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "FACT",
+      "matched_name": "Fertilisers and Chemicals Travancore Ltd.",
+      "in_master": true,
+      "detail": "company text in capitals"
+     },
+     "entry": {
+      "text": "CMP Rs 817",
+      "parse": "SINGLE",
+      "value": 817.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "Rs 880",
+      "parse": "SINGLE",
+      "value": 880.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "Rs 770",
+      "parse": "SINGLE",
+      "value": 770.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p41-call-7",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 41,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 41,
+     "company_text": "Anjali Labtech",
+     "ticker_text": null,
+     "action_text": "may consider the IPO",
+     "action": "OTHER",
+     "entry_text": "IPO price Rs 512-539",
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": "Snehal Mergu",
+     "firm": "ET Intelligence Group",
+     "call_type": "fundamental",
+     "summary": "IPO Watch on lab-grown diamond machine maker: strong revenue and profit growth but higher net debt, falling diamond prices and rich valuation versus Goldiam; suitable only for high-risk investors. Issue Dec 18-22."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.52, runner-up 0.50)"
+     },
+     "entry": {
+      "text": "IPO price Rs 512-539",
+      "parse": "RANGE",
+      "value": null,
+      "low": 512.0,
+      "high": 539.0
+     },
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 32,
+     "detail": null
+    }
+   }
+  ],
+  "company_news": [],
+  "red_flags": [
+   {
+    "id": "ET-p23-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 23,
+     "unit": "text_section",
+     "printed_page": 8
+    },
+    "fact": {
+     "page": 23,
+     "company_text": "ECL (Eastern Coalfields, Coal India subsidiary)",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Explosion on December 13 at Chinakuri No. 3 coal mine in Asansol, run by private operator IMPPL; death toll at 42, rescue slowed by flooding; ECL leads rescue; eight arrested for allegedly destroying evidence."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.48, runner-up 0.46)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p29-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 29,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 29,
+     "company_text": "SpiceJet",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "airline grounded / operations collapsed",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Op-ed by Air Deccan founder GR Gopinath describes SpiceJet as having suddenly collapsed and now near-dormant; the adjoining edit (section 28) says oil shocks and an engine recall grounded GoFirst and SpiceJet."
+    },
+    "derived": {
+     "resolution": {
+      "status": "NOT_IN_NSE_EQUITY_LIST",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "SPICEJET (route ALIAS) is not in the NSE equity list: not trading in the NSE equity segment today"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 32,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p32-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 32,
+     "unit": "text_section",
+     "printed_page": 12
+    },
+    "fact": {
+     "page": 32,
+     "company_text": "SpiceJet",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "unpaid salaries, PF and TDS dues; staff protest",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "SpiceJet staff plan a Gurugram headquarters protest over unpaid salaries, pending PF, gratuity and allegedly undeposited TDS; the airline says an expected ECLGS disbursement has not arrived and it is pursuing a capital raise of up to Rs 5,500 crore."
+    },
+    "derived": {
+     "resolution": {
+      "status": "NOT_IN_NSE_EQUITY_LIST",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "SPICEJET (route ALIAS) is not in the NSE equity list: not trading in the NSE equity segment today"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 40,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p43-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-21",
+     "page": 43,
+     "unit": "text_section",
+     "printed_page": 19
+    },
+    "fact": {
+     "page": 43,
+     "company_text": "Bank of Maharashtra",
+     "ticker_text": null,
+     "type": "fraud_or_forensic",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Cyber breach at the state-run bank: hackers bypassed OTP and maker-checker controls, routing Rs 92.54 crore to accounts at 57 banks, including Rs 3.92 crore from BCCI's account (reversed); forensic audit ordered; bank says no material impact."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "MAHABANK",
+      "matched_name": "Bank of Maharashtra",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 37,
+     "detail": null
+    }
+   }
+  ],
+  "macro_figures": []
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Jay uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}

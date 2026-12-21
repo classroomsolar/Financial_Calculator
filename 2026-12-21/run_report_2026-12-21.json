@@ -1,0 +1,453 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-21",
+ "generated_at_ist": "2026-12-21T09:43:49+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 27,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "27 of 27 section(s) UNREADABLE (1-27): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 27,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:29:42+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 49,
+   "pages_read": 49,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable; 2 files in upload order: 'ET Wealth 21 - 27  Dec 2026.pdf' text sections 1-11; 'Delhi_ET_21-12-2026_extracted_12210817.pdf' text sections 12-49; identified b",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 11,
+    "fixed": 3,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "FAILED",
+   "pages_total": 23,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "23 of 23 section(s) UNREADABLE (1-23): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 23,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'BS ● Delhi ● 21‹12‹2026.pdf'"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 49,
+ "pages_unreadable": 50,
+ "files": [
+  {
+   "paper": "FE",
+   "file_name": "Delhi_FE_21-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 27,
+   "created_time": "2026-12-21T02:59:42.139Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "ET",
+   "file_name": "ET Wealth 21 - 27  Dec 2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 11,
+   "created_time": "2026-12-21T03:28:35.191Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "ET",
+   "file_name": "Delhi_ET_21-12-2026_extracted_12210817.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 38,
+   "created_time": "2026-12-21T03:28:35.682Z",
+   "time_source": "drive",
+   "printed_page_headers": 23
+  },
+  {
+   "paper": "Mint",
+   "file_name": "Mint Delhi 21-12-2026_extracted_12210831.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 23,
+   "created_time": "2026-12-21T03:28:35.414Z",
+   "time_source": "drive",
+   "printed_page_headers": 22
+  },
+  {
+   "paper": "BS",
+   "file_name": "BS ● Delhi ● 21‹12‹2026.pdf",
+   "route": "text",
+   "status": "FAILED",
+   "pages": 0,
+   "created_time": "2026-12-21T02:59:41.761Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  }
+ ],
+ "items_kept": {
+  "market_views": 0,
+  "views": 0,
+  "stock_calls": 7,
+  "company_news": 0,
+  "red_flags": 4,
+  "macro_figures": 0
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "PASS": 10,
+   "REMOVED_COPY_RUN": 1
+  },
+  "log": [
+   {
+    "paper": "ET",
+    "page": 41,
+    "kind": "stock_calls",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   }
+  ]
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_SYMBOL": 4,
+   "ALIAS": 1,
+   "EXACT_NAME": 2,
+   "UNRESOLVED": 2,
+   "NOT_IN_NSE_EQUITY_LIST": 2
+  }
+ },
+ "pdfs_downloaded": 5,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-21",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": 27,
+    "pages_unreadable": 27,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "lead",
+     "checked": 0,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-21T08:29:42+05:30",
+    "items": 0
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "PARTIAL",
+    "pages_read": 49,
+    "pages_total": 49,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 11,
+     "fixed": 3,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+    "items": 11
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": 23,
+    "pages_unreadable": 23,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "lead",
+     "checked": 0,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-21T08:58:35+05:30",
+    "items": 0
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   }
+  ],
+  "red_flags": {
+   "total": 4,
+   "by_source": {
+    "ET": 4
+   }
+  },
+  "expert_calls": 7,
+  "expert_stocks": 6,
+  "expert_calls_unresolved": 1,
+  "themes": [],
+  "theme_mentions": 0
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "ET-p41-call-1",
+    "symbol": "MEDANTA",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "Medanta",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 1575.0,
+    "target": 1850.0,
+    "stop_loss": 1390.0,
+    "entry_text": "CMP Rs 1,575",
+    "target_text": "Rs 1,850",
+    "stop_loss_text": "Rs 1,390",
+    "horizon": "90 days",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "V-shaped recovery from 2026 lows, near previous record high, weekly RSI 66.73. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-2",
+    "symbol": "NAUKRI",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "Naukri",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 1245.0,
+    "target": 1420.0,
+    "stop_loss": 1160.0,
+    "entry_text": "CMP Rs 1,245",
+    "target_text": "Rs 1,420",
+    "stop_loss_text": "Rs 1,160",
+    "horizon": "90 days",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "Trading above Ichimoku Cloud with positive Tenkan-Kijun crossover, weekly RSI 58.69. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-3",
+    "symbol": "LT",
+    "resolved": true,
+    "resolution": "ALIAS",
+    "company_text": "L\\&T",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 4324.0,
+    "target": 4650.0,
+    "stop_loss": 4180.0,
+    "entry_text": "CMP Rs 4,324",
+    "target_text": "Rs 4,650",
+    "stop_loss_text": "Rs 4,180",
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "Higher-high, higher-low structure; above key moving averages. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-4",
+    "symbol": "LUPIN",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Lupin",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 2285.0,
+    "target": 2650.0,
+    "stop_loss": 2085.0,
+    "entry_text": "CMP Rs 2,285",
+    "target_text": "Rs 2,650",
+    "stop_loss_text": "Rs 2,085",
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "Bullish breakout on rising volumes above consolidation range and 21/50-day EMAs. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-5",
+    "symbol": "EMCURE",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "Emcure",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 2325.0,
+    "target": 2500.0,
+    "stop_loss": 2225.0,
+    "entry_text": "CMP Rs 2,325",
+    "target_text": "Rs 2,500",
+    "stop_loss_text": "Rs 2,225",
+    "horizon": "two to three weeks",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": null,
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-6",
+    "symbol": "FACT",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "FACT",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 817.0,
+    "target": 880.0,
+    "stop_loss": 770.0,
+    "entry_text": "CMP Rs 817",
+    "target_text": "Rs 880",
+    "stop_loss_text": "Rs 770",
+    "horizon": "two to three weeks",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "Broke resistance near 200-day EMA at Rs 815 with expanding volumes. Weekly Technical Views panel of Uttekar (Tradebulls), Kothari (Anand Rathi), Shetti (HDFC Securities); text does not show which analyst made this pick.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p41-call-7",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Anjali Labtech",
+    "action": "OTHER",
+    "call": null,
+    "expert": "Snehal Mergu",
+    "firm": "ET Intelligence Group",
+    "source_id": "snehal-mergu--et-intelligence-group",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": "IPO price Rs 512-539",
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 41,
+    "page_label": "p.18",
+    "date": "2026-12-21",
+    "summary": "IPO Watch on lab-grown diamond machine maker: strong revenue and profit growth but higher net debt, falling diamond prices and rich valuation versus Goldiam; suitable only for high-risk investors. Issue Dec 18-22.",
+    "scorecard": null
+   }
+  ],
+  "themes": []
+ },
+ "papers_kept": null
+}
