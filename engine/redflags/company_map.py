@@ -146,20 +146,22 @@ class Universe:
 
 
 def resolve(universe: "Universe | None", *, symbol=None, company=None, text=None, subject=None) -> dict:
-    """-> {"symbols": [...], "status": resolved|unresolved|no_universe, "how": str}"""
+    """-> {"symbols": [...], "status": resolved|unresolved|no_universe, "how": str,
+    "names": {symbol: listed name} when resolved (redflags/subject.py reads who the text is about)}"""
     if universe is None:
         return {"symbols": [], "status": "no_universe", "how": "universe file not available"}
     if symbol:
         s = universe.symbol_ok(symbol)
         if s:
-            return {"symbols": [s], "status": "resolved", "how": "symbol in universe"}
+            return {"symbols": [s], "status": "resolved", "how": "symbol in universe",
+                    "names": {s: universe.by_symbol[s]}}
         if not company:
             return {"symbols": [], "status": "unresolved", "how": f"symbol {symbol!r} not in universe"}
     for name, how in ((subject, "subject name"), (company, "company name")):
         if name:
             s = universe.by_exact_name(name)
             if s:
-                return {"symbols": [s], "status": "resolved", "how": f"exact {how}"}
+                return {"symbols": [s], "status": "resolved", "how": f"exact {how}", "names": {s: universe.by_symbol[s]}}
     if subject:   # a structured subject (IBBI corporate debtor) is never searched loosely
         return {"symbols": [], "status": "unresolved", "how": "subject not in universe"}
     free = text or company or ""
@@ -168,7 +170,9 @@ def resolve(universe: "Universe | None", *, symbol=None, company=None, text=None
         why = related_party(free, matches)
         if why:
             return {"symbols": [], "status": "unresolved", "how": why}
-        return {"symbols": sorted({m["symbol"] for m in matches}), "status": "resolved", "how": "full name in text"}
+        syms = sorted({m["symbol"] for m in matches})
+        return {"symbols": syms, "status": "resolved", "how": "full name in text",
+                "names": {s: universe.by_symbol[s] for s in syms}}
     return {"symbols": [], "status": "unresolved", "how": "no universe name in text"}
 
 

@@ -45,7 +45,8 @@ RULES_ALL = {
 }
 RULES_DATA = {
     "PAN": re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])"),
-    "AADHAAR_LIKE": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))\d{4}[ -]\d{4}[ -]\d{4}(?![\d.])"),
+    "AADHAAR_LIKE": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                               r"\d{4}[ -]\d{4}[ -]\d{4}(?!\d|\.\d)"),        # 08-5: a full stop ends the number
 }
 # latest.json publishes SHA-256 heads as 16 groups of 4 hex characters (decision/ledger.py grouped()). Three all-digit
 # groups in a row happen by chance in about 4% of hashes, so a list with 14 of them failed this scan about every second

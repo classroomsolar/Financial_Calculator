@@ -28,16 +28,22 @@ ITEM (these fields, plus the two optional ones):
                  company + title identify the filing
   date_kind      optional, "published" | "fetched" (NF-1 G120): "fetched" = the feed gives no date, so
                  published_ist is the fetch time
+  text_status    optional, runner only (audit 21 Dec 2026, 06-3): "plain" | "clarification" | "denied", read from the
+                 FULL description (the title is cut to 200 characters); not "plain" = SUSPECTED at most
+  confirms       optional, runner only: "full_text" = the full description matches rules.FILING_CONFIRMS
   A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
   "claude_digest" (the reader task's filings step) | "runner_rss" (the GitHub runner, RU-2), synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
   status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
   Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today"). Since NF-1 a quiet,
   undated or stale_source feed is not a failure (G006), so PARTIAL means a real fault.
+  coverage, coverage_gaps (runner only, audit 21 Dec 2026, 06-5): {slot: {fetched_at_ist, feeds}} of the fetches made
+  for the date, and what none of them read ("evening fetch", "Announcements on 2026-12-23"). A gap = PARTIAL: before,
+  a missed or failed evening fetch was shown as "NSE filings checked today".
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
-Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
-strong-action cue; otherwise SUSPECTED (blocks buys only).
+Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for an exact event on
+the company itself (rules.FILING_CONFIRMS, audit 21 Dec 2026); otherwise SUSPECTED (blocks buys only).
 """
 from __future__ import annotations
 
@@ -67,7 +73,10 @@ ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com",
                  "nsearchives.nseindia.in", "www.nseindia.in"}
 # NF-1 (G006, G121): quiet / undated / stale_source are not failures; "empty" stays valid for files before NF-1.
 FEED_STATES = {"ok", "failed", "empty", "quiet", "undated", "stale_source"}
-OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched")}
+OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched"),
+                        "text_status": ("plain", "clarification", "denied"), "confirms": ("full_text",)}
+# read by code from the filing's full description (06-3): believed only from the runner's own files
+RUNNER_ONLY_FIELDS = ("text_status", "confirms")
 # Hosts that serve the filing files themselves (a link_kind "filing" must point here, not to a listing page).
 ARCHIVE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in", "archives.nseindia.com"}
 MAX_NOTE_CHARS = 300
@@ -234,23 +243,26 @@ def failed_feeds(feeds: dict | None) -> list[str]:
     return sorted(k for k, v in (feeds or {}).items() if v == "failed") if isinstance(feeds, dict) else []
 
 
-def run_status(feeds: dict | None, items: list) -> str:
+def run_status(feeds: dict | None, items: list, gaps=()) -> str:
     """FAILED when every listed feed failed and nothing was found; PARTIAL when at least one listed feed failed
     (audit A, AUD-A-01, 12 Dec 2026: before, a run with e.g. the pledge and results feeds failed was OK, and the
-    NSE_FILINGS pill said "checked today"); otherwise OK. The failed names stay in `feeds`."""
+    NSE_FILINGS pill said "checked today") or when a fetch the day needs is missing or lost a feed (gaps, 06-5);
+    otherwise OK. The failed names stay in `feeds`, the gaps in `coverage_gaps`."""
     if feeds and all(v == "failed" for v in feeds.values()) and not items:
         return "FAILED"
-    return "PARTIAL" if failed_feeds(feeds) else "OK"
+    return "PARTIAL" if failed_feeds(feeds) or gaps else "OK"
 
 
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime,
-              feed_notes: dict | None = None, mode: str = MODE) -> dict:
+              feed_notes: dict | None = None, mode: str = MODE, coverage: dict | None = None, gaps=()) -> dict:
     if mode not in MODES:
         raise ValueError(f"mode {mode!r} is not one of {list(MODES)}")
     items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"], x["title"]))
     doc = {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
            "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode, "synthetic": False,
-           "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items()))}
+           "status": run_status(feeds, items, gaps), "feeds": dict(sorted((feeds or {}).items()))}
+    if coverage is not None:           # 06-5: what each fetch of the day read, and what no fetch read
+        doc["coverage"], doc["coverage_gaps"] = coverage, list(gaps)
     if feed_notes:                     # G006: the reason per feed is published, not thrown away
         doc["feed_notes"] = dict(sorted(feed_notes.items()))
     doc.update(items=items, note=RUNNER_NOTE if mode == RUNNER_MODE else NOTE)
@@ -274,8 +286,11 @@ def check_doc(doc) -> list[str]:
         return [f"status {doc.get('status')!r} is not one of {list(STATUSES)}"]
     if doc.get("status") == "FAILED" and doc["items"]:
         return ["a FAILED file carries no items"]
-    if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")):
-        return ["a PARTIAL file must name at least one failed feed in feeds"]
+    gaps = doc.get("coverage_gaps", [])
+    if not isinstance(gaps, list) or any(not isinstance(g, str) or not g for g in gaps):
+        return ["coverage_gaps must be a list of texts"]
+    if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")) and not gaps:
+        return ["a PARTIAL file must name at least one failed feed in feeds (or a gap in coverage_gaps)"]
     notes_err = check_feed_notes(doc.get("feed_notes"))
     if notes_err:
         return [notes_err]
@@ -299,8 +314,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
       "no red flags"); STALE = the newest file is older than today's date; FAILED = files exist but none is valid."""
     if root is None or not Path(root).is_dir():
         return [], {"state": "MISSING", "latest": None, "files": 0, "items": 0, "bad": [],
-                    "error": "filings-facts branch not available to this run (the reader task's filings step did "
-                             "not publish, or the branch is not checked out)"}
+                    "error": "filings-facts branch not available to this run (nothing was published by the "
+                             "reader task's filings step or the GitHub runner, or the branch is not checked out)"}
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
     docs, bad, seen_files, failed_days = [], [], 0, []
@@ -332,19 +347,23 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         state = "FAILED" if seen_files else "MISSING"
         return [], {"state": state, "latest": None, "files": 0, "items": 0, "bad": bad, "failed_days": failed_days,
                     "error": ("no valid filings-facts file in the red-flag lookback" if seen_files else
-                              "no filings-facts file in the red-flag lookback (the reader task's filings step did "
-                              "not publish)")}
+                              "no filings-facts file in the red-flag lookback (nothing was published by the reader "
+                              "task's filings step or the GitHub runner)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
-    failed = failed_feeds(docs[-1].get("feeds")) if state == "OK" else []
+    # 06-5: a fetch that never ran, or lost a feed, is named next to the failed feeds ("evening fetch")
+    failed = failed_feeds(docs[-1].get("feeds")) + list(docs[-1].get("coverage_gaps") or []) if state == "OK" else []
     error = None if state == "OK" else f"newest filings-facts file is {latest}"
     if failed:                         # AUD-A-01: today's file was read, but not every feed (read from `feeds`,
                                        # so a file published OK before the fix with a failed feed is PARTIAL too)
         state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
-                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error}
+                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error,
+                  "mode": docs[-1].get("mode")}      # 06-7: who published the newest file
 
 
 def items_from(docs: list[dict]) -> list[dict]:
-    """Flat filing items for rules.evaluate(filing_items=...), oldest file first (each file's own order)."""
-    return [dict(it) for d in docs for it in d["items"]]
+    """Flat filing items for rules.evaluate(filing_items=...), oldest file first (each file's own order). The fields
+    only the runner's code may set are dropped from any other file (AI proposes, code decides, AD6)."""
+    return [{k: v for k, v in it.items() if d.get("mode") == RUNNER_MODE or k not in RUNNER_ONLY_FIELDS}
+            for d in docs for it in d["items"]]

@@ -16,8 +16,8 @@ Retry rules (no loop is possible):
   * attempt 1 failed -> one retry (trigger retry, attempt 2) RETRY_WAIT_MIN minutes later, when that time is still
     inside the morning window (09:00-15:30 IST, the same window as the backup slot, schedule_guard); outside it there
     is no retry: the evening run publishes the next list.
-  * attempt 2 failed -> no retry. The outside timer's 10:45 slot and GitHub's 11:07 fallback still run if no
-    morning run succeeded today (their gate counts only successful morning runs).
+  * attempt 2 failed -> no retry. The outside timer's 10:45 slot and GitHub's fallback crons (planned from
+    11:07 IST on, often hours late; one that arrives by 15:30 counts, 08-1) still run if no morning run succeeded today (their gate counts only successful morning runs).
 The retry itself goes through the same gate as the backup: it skips when a morning run has succeeded meanwhile.
 
 CLI:
@@ -85,9 +85,9 @@ def failure_status(mode: str, failed_step: str | None, result: str, attempt, now
         note = (f"One automatic retry (attempt {att + 1} of {MAX_ATTEMPTS}) starts about {_iso(retry_at)[11:16]} IST. "
                 "The list below is the last one published.")
     elif att >= MAX_ATTEMPTS:
-        note = ("The automatic retry failed too; no more automatic retries. The 10:45 IST timer slot and the 11:07 IST "
-                "GitHub fallback still run if no morning run succeeded today. The list below is the last one "
-                "published.")
+        note = ("The automatic retry failed too; no more automatic retries. The 10:45 IST timer slot and GitHub's own "
+                "fallback runs (from 11:07 IST, often late; until 15:30 IST) still try if no morning run succeeded "
+                "today. The list below is the last one published.")
     else:
         note = ("No automatic retry: it would start outside the morning window (09:00-15:30 IST). The evening run "
                 "publishes the next list. The list below is the last one published.")

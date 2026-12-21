@@ -17,7 +17,11 @@
 #                        like the morning backup; attempt 2 is never retried again.
 #   "37 5 * * 1-5"     11:07 IST Mon-Fri BACKUP morning run (fallback for the timer's 10:45): skips itself when a
 #                      morning run already succeeded today (IST, created at or after 09:00) or when it starts outside
-#                      09:00-15:30 IST (a late slot).
+#                      10:40-15:30 IST Mon-Fri (an early or late slot).
+#   4 more morning crons (audit finding 08-1): 10:53, 11:37, 12:07 and 12:27 IST, and every 3 hours from 13:57 IST the
+#                      day before to 07:57. GitHub delivered the 11:07 cron 6 to 20 hours late on 7 of 7 days, so one of
+#                      these must arrive inside 10:40-15:30 IST for the list to exist without the timer and its token.
+#                      The same gate as 11:07: every one skips in seconds when the list is already there.
 #   "57 3 * * 6"       09:27 IST Saturday mode weekly (fallback for the timer's 09:05): rank-exit list for Monday,
 #                      expert scorecard and model-portfolio summary saved to paper-ledger weekly/<date>.json; skips
 #                      itself when a weekly run already succeeded this weekend (Sat 00:00 - Mon 09:00 IST). A weekend
@@ -29,8 +33,8 @@
 # FAILED MORNING RUN (batch O, O.2; decision 18): job on-failure writes website/data/run_status.json (mode, failed
 # step, failed_at_ist, retry_at_ist, attempt; nothing personal; engine/ops/run_status.py) to main, so the Today page
 # names the failed step and the retry time, and dispatches ONE retry (trigger retry, attempt 2) after 5 minutes. A
-# retry that fails is not retried again; the 11:07 IST fallback (and the timer's 10:45) still run if no morning run
-# succeeded.
+# retry that fails is not retried again; the timer's 10:45 and the first GitHub fallback cron that arrives by 15:30 IST
+# still run if no morning run succeeded.
 # Mode and skip decisions: engine/ops/schedule_guard.py (unit-tested offline). The mode follows the trigger, never
 # the clock (GitHub delivers schedules hours late). Every run carries its mode in its run name ("daily-run mode
 # morning"), which is how the skip checks find earlier runs in the Actions API (GITHUB_TOKEN, actions: read).
@@ -51,7 +55,7 @@
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
-run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '37 5 * * 1-5' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
+run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '37 5 * * 1-5' && 'morning' || github.event.schedule == '23 5 * * 1-5' && 'morning' || github.event.schedule == '7,37,57 6 * * 1-5' && 'morning' || github.event.schedule == '27 2 * * 1-5' && 'morning' || github.event.schedule == '27 8,11,14,17,20,23 * * 0-4' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
 on:
   workflow_run:
     workflows: [market-data]
@@ -59,6 +63,10 @@ on:
     branches: [main]
   schedule:
     - cron: "37 5 * * 1-5"     # 11:07 IST Mon-Fri  -> morning (fallback for the timer's 10:45; skips if a morning run succeeded today)
+    - cron: "23 5 * * 1-5"     # 10:53 IST Mon-Fri  -> morning (this and the next three: audit finding 08-1, same gate)
+    - cron: "7,37,57 6 * * 1-5"  # 11:37, 12:07, 12:27 IST Mon-Fri -> morning
+    - cron: "27 2 * * 1-5"     # 07:57 IST Mon-Fri  -> morning (arrives hours late; skips when it comes before 10:40)
+    - cron: "27 8,11,14,17,20,23 * * 0-4"  # 13:57, 16:57, 19:57, 22:57 IST the day before, 01:57, 04:57 IST -> morning
     - cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly (fallback for the timer's 09:05; skips when a weekly run succeeded this weekend, Sat 00:00 - Mon 09:00 IST)
   workflow_dispatch:
     inputs:
@@ -92,6 +100,7 @@ permissions:
 concurrency:
   group: daily-run
   cancel-in-progress: false
+  queue: max       # 08-14: without it GitHub keeps ONE waiting run and a third one cancels it (docs, control workflow concurrency)
 jobs:
   gate:
     # evening only after a SUCCESSFUL market-data run on main (never a pull_request verify-only run)
@@ -250,7 +259,7 @@ jobs:
       - name: Smoke tests and offline dry run
         id: smoke
         run: |
-          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
+          pip install -q pytest==9.1.1 pypdf==7.3.0      # exact pins (OPS-20, 08-11): a new release must never stop the list
           python -m pytest -q $SMOKE_TESTS 2>&1 | tee pytest.txt | tail -5
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
@@ -265,6 +274,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
+          set -o pipefail          # 06-5: tee must not hide a filings run that failed
           timeout 120 python engine/universe/symbol_master.py install --git || echo "symbol master not installed: outside-Nifty-500 names stay unresolved"
           python engine/news/filings_build.py run --slot "$MODE" --publish --run-id "$GITHUB_RUN_ID" 2>&1 | tee filings_runner.txt
       - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds, redflag-archive)
@@ -504,6 +514,6 @@ jobs:
           { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
             echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
-            echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning)" filings_runner.txt 2>/dev/null | head -8
+            echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning|::error)" filings_runner.txt 2>/dev/null | head -8
             echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
           bash .github/scripts/push_log.sh daily-log /tmp/daily_log.txt daily_log.txt

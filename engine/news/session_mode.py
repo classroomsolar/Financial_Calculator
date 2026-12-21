@@ -1318,6 +1318,10 @@ def session_suffix(session: str | None) -> str | None:
 def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "origin",
             runner=subprocess.run, sleep=time.sleep, session: str | None = None) -> int:
     scfg = cfg["session"]
+    if cfg.get("mode") != MODE:                   # 05-10: after the switch (GR-4) the Gemini import owns the edition
+        print(f"publish: REFUSED - news_reader.json mode is {cfg.get('mode')!r}: the papers are read by the Gemini "
+              "reader (GR-4, D142); nothing was published")
+        return 1
     if session is not None and not SESSION_ID.fullmatch(session):
         print("publish: REFUSED - --session may hold only letters, digits, '_', '.' and '-' (max 80)")
         return 1

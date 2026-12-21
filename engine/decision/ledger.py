@@ -14,7 +14,8 @@ Events
   ORDER   {order_id, side BUY|SELL|TRIM, symbol, rule, reason, signal_date, execute_date,
            value_inr (BUY: 5% of model value at the signal close), fraction (SELL 1.0, TRIM share to sell),
            sector, recorded_ist (when the run recorded it; execute_date's 09:15 open is after it),
-           recorded_by (evening | morning)}   (orders written before 9 Dec 2026 have no recorded_* fields)
+           recorded_by (evening | morning), rank (BUY, since 22 Dec 2026, 01-8: the fill order when cash is short)}
+           (orders written before 9 Dec 2026 have no recorded_* fields)
   FILL    {order_id, symbol, side, date, raw_open, adj_open, value_inr (BUY invested / SELL+TRIM proceeds),
            cost_inr, fraction; an exit whose cost used an out-of-date constant also carries cost_status OUT_OF_DATE
            and cost_note (AUD-B-08) - counted by out_of_date_fills() into pipeline_status.sources.paper_ledger and
@@ -34,6 +35,10 @@ the branch's commit message). On load, a ledger that is shorter than the anchor,
 has another hash, is refused (LedgerError -> LEDGER_INVALID: no actions, no new buys). A longer ledger is fine
 (the anchor is written after the append). No anchor file = first run: accepted. The anchor's `runs` list (newest
 60) records which run mode persisted on which close; the morning run uses it to see a missed evening run (CODE-07).
+
+Renames (01-1): a line keeps the symbol it was written with. The engine reads the events through Ledger.current(), which
+shows a company renamed by an accepted engine/config/symbol_renames.json row under its current symbol; nothing on disk
+changes.
 
 A folder holding SYNTHETIC_MARK was written by `run_daily.py --dry-run` (made-up orders): a real run refuses it.
 Value model: a position is tracked in rupees at its entry open, valued by the ratio of ADJUSTED prices
@@ -98,10 +103,12 @@ def load_anchor(folder) -> dict | None:
     return a
 
 
-def evening_recorded(anchor: dict | None, asof: str) -> bool:
-    """True when the anchor's run list shows a persisted EVENING run on the close `asof`."""
-    return any(isinstance(r, dict) and r.get("mode") == "evening" and r.get("data_asof") == asof
-               for r in (anchor or {}).get("runs") or [])
+def evening_recorded(anchor: dict | None, asof: str) -> bool | None:
+    """True when the anchor's run list shows a persisted EVENING run on the close `asof` that did (or may have done) the
+    weekly check, False when every such run was marked weekly_check false (01-3), None when the list shows none."""
+    seen = [r for r in (anchor or {}).get("runs") or []
+            if isinstance(r, dict) and r.get("mode") == "evening" and r.get("data_asof") == asof]
+    return any(r.get("weekly_check") is not False for r in seen) if seen else None
 
 
 class Ledger:
@@ -109,6 +116,7 @@ class Ledger:
         self.folder = Path(folder)
         self.path = self.folder / FILE
         self.events: list[dict] = []
+        self.renames: dict[str, str] = {}           # 01-1: {old: current symbol}, set by the caller (rename_map)
         self._raw = b""
         if not allow_synthetic and (self.folder / SYNTHETIC_MARK).exists():
             raise LedgerError(f"this folder holds SYNTHETIC dry-run orders ({SYNTHETIC_MARK}); a real run never "
@@ -201,8 +209,18 @@ class Ledger:
     def orders(self) -> list[dict]:
         return [e for e in self.events if e["event"] == "ORDER"]
 
-    def has_order(self, order_id: str) -> bool:
-        return any(e["event"] == "ORDER" and e["order_id"] == order_id for e in self.events)
+    def current(self) -> list[dict]:
+        """The events as every rule reads them: a renamed company under its current symbol (01-1). Read-time copies only;
+        `events` and the file keep the symbol each line was written with."""
+        if not self.renames:
+            return self.events
+        return [{**e, "symbol": self.renames[e["symbol"]]} if e.get("symbol") in self.renames else e
+                for e in self.events]
+
+    def has_order(self, order_id_: str) -> bool:
+        return any(e["event"] == "ORDER" and (e["order_id"] == order_id_ or (
+            e.get("symbol") in self.renames
+            and order_id(e["signal_date"], e["side"], self.renames[e["symbol"]]) == order_id_)) for e in self.events)
 
     def signal_dates(self) -> set[str]:
         return {e["signal_date"] for e in self.orders()}
@@ -210,6 +228,34 @@ class Ledger:
 
 def order_id(signal_date: str, side: str, symbol: str) -> str:
     return f"{signal_date}:{side}:{symbol}"
+
+
+def rename_map(symbols=None, path=None) -> dict[str, str]:
+    """01-1: {old symbol: current symbol} from the ACCEPTED rows of engine/config/symbol_renames.json (the rows the price
+    job stitches; a chain A -> B -> C gives C). symbols = the universe file: a row whose old symbol is still in it and
+    whose new one is not is not used yet (the reviewed universe change is not merged)."""
+    from universe import renames
+    rows = renames.load(path or renames.RENAMES_FILE)["accepted"]
+    step = {r["old"]: new for new, r in rows.items()}
+    have = set(symbols or ())
+    out = {}
+    for old in step:
+        new, seen = step[old], {old}
+        while new in step and new not in seen:
+            seen.add(new)
+            new = step[new]
+        if not (old in have and new not in have):
+            out[old] = new
+    return out
+
+
+def open_symbols(folder, symbols=None, allow_synthetic: bool = False) -> list[str]:
+    """01-1: the symbols the MODEL holds or has an order waiting for, under their current names, sorted (LedgerError for
+    a broken ledger). The price job must keep fetching them when they leave the universe file."""
+    lg = Ledger(folder, allow_synthetic=allow_synthetic)
+    lg.renames = rename_map(symbols)
+    st = replay(lg.current(), 0.0)
+    return sorted(set(st["positions"]) | {o["symbol"] for o in st["pending"]})
 
 
 class Income:

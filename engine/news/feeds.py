@@ -67,7 +67,7 @@ REPO = ENGINE.parent
 from decision import calendar as cal  # noqa: E402
 from news.resolver import light_norm, norm  # noqa: E402
 from news_dedupe import canonical_url, dedupe  # noqa: E402
-from redflags import company_map, rules  # noqa: E402
+from redflags import company_map, rules, subject  # noqa: E402
 from sources import net  # noqa: E402
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -362,6 +362,16 @@ _INSTITUTIONS = re.compile(r"\b(?:reserve bank of india|export[- ]import bank of
 _HEADLINE_RELATION = re.compile(r"\b(?:rivals?|peers?|competitors?)\b", re.IGNORECASE)
 
 
+# 05-20 (audit 22 Dec 2026): a short name that is also something else needs a word of the company beside it.
+# symbol -> (one of these must be in the headline, none of these may be)
+CONTEXT_RULES = {"ACC": (re.compile(r"\b(?:cements?|ltd|limited|shares?|stocks?|adani|ambuja|q[1-4]|quarter)\b", re.I),
+                         re.compile(r"\b(?:cricket\w*|cup|trophy|asian?|u-?19|t20i?|odi|bcci|pcb|naqvi|match(?:es)?)\b", re.I))}
+# "orders from Adani Cement and Ambuja Cements": the names after it are the customers, not the subject
+_CUSTOMER_BEFORE = re.compile(r"\b(?:orders?|contracts?|work order)\s+(?:worth\s+\S+(?:\s+\S+){0,2}\s+)?(?:from|by)\b[^,;:|]*$", re.I)
+# a broker's own forecast ("even as JM Financial projects 35% upside"), beside rules.ANALYST_VERBS
+_BROKER_FORECAST = re.compile(r"\b(?:projects|estimates|forecasts)\b", re.I)
+
+
 def _is_cap(tok: str) -> bool:
     """Written like a name word: starts with a capital or a digit, or has a capital inside ("eClerx")."""
     return tok == "&" or tok[:1].isdigit() or any(c.isupper() for c in tok)
@@ -473,7 +483,20 @@ class HeadlineMapper:
         return bool(re.search(r"(?:\bfrom|\bby|\bsays|\bat|\bof|:)$", before, re.IGNORECASE)
                     and re.search(rules.STOCK_RATING_CUE + r"|\b(?:downgrad\w*|upgrad\w*|ideas?|picks?|view|call)\b",
                                   title, re.IGNORECASE)) or \
-            bool(re.search(rules.ANALYST_VERBS, after, re.IGNORECASE))
+            bool(re.search(rules.ANALYST_VERBS, after, re.IGNORECASE)) or bool(_BROKER_FORECAST.match(after))
+
+    def _listed_beside(self, title: str, m: dict) -> str | None:
+        """05-20: another company named only by its NSE symbol in the same list as the match ("HAL, BEML top defence
+        stock picks") -> that symbol. A symbol outside a list ("PTC Industries wins HAL order") is not one."""
+        pos = 0
+        for seg in re.split(r"([:;|?!–—])", title):
+            if pos <= m["start"] < pos + len(seg):
+                for piece in re.split(r",|&|\band\b", seg):
+                    p = piece.strip()
+                    if len(p) >= 3 and p.isupper() and p in self.symbols and p != m["symbol"]:
+                        return p
+            pos += len(seg)
+        return None
 
     def map(self, title: str) -> tuple[str | None, str]:
         """-> (symbol or None, how)."""
@@ -509,6 +532,11 @@ class HeadlineMapper:
                 sym = next(iter(syms))
                 if sym in ACTOR_SYMBOLS:
                     continue
+                need, never = CONTEXT_RULES.get(sym, (None, None))
+                if need is not None and n == 1 and (not need.search(title) or never.search(title)):
+                    continue                         # "ACC chief Naqvi": the Asian Cricket Council
+                if _CUSTOMER_BEFORE.search(title[:toks[i].start()]):
+                    continue                         # the customer of an order, not the subject
                 if self._broker_actor(title, toks[i].start(), toks[i + n - 1].end()):
                     continue                         # a broker giving a view is the actor, never the subject
                 matches.append({"symbol": sym, "name": " ".join(words), "start": toks[i].start(),
@@ -518,6 +546,9 @@ class HeadlineMapper:
             return None, why_not[0]
         if len(found) != 1:
             return None, "no company in headline" if not found else f"{len(found)} companies in headline"
+        other = next((s for s in (self._listed_beside(title, m) for m in matches) if s), None)
+        if other:
+            return None, f"2 companies in headline ({found[0]}, {other})"
         rel = company_map.related_party(title, matches)
         if rel:
             return None, rel
@@ -531,15 +562,17 @@ class HeadlineMapper:
 
 
 # ------------------------------------------------------------------ red flags
-def redflag_type(title: str) -> str | None:
+def redflag_type(title: str, symbol: str | None = None) -> str | None:
     """First adverse event type in the headline that is not negated (redflags/rules.py event words and negation).
+    symbol: the mapped company, so a headline in which it is only the claimant or lender gives none (subject.py).
     Trading by others "in the scrip of" a company and market operations are not company red flags."""
-    if re.search(rules.SCRIP_OF, title or "", re.IGNORECASE):
+    if rules.about_trading_by_others(title or ""):
         return None
     for pat, _why in rules.SKIP_TITLES:
         if re.search(pat, title or "", re.IGNORECASE):
             return None
-    found = rules.headline_types(title or "")          # headline cues; a broker's stock rating is not a credit event
+    # headline cues; a broker's stock rating is not a credit event
+    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
     for typ in rules.KEYWORDS:              # fixed order, so the result never depends on dict order
         f = found.get(typ)
         if f and not f["negated"]:
@@ -547,12 +580,12 @@ def redflag_type(title: str) -> str | None:
     return None
 
 
-def redflag_type_holds(title: str, typ: str) -> bool:
+def redflag_type_holds(title: str, typ: str, symbol: str | None = None) -> bool:
     """Does the headline still carry this un-negated red-flag type under today's rules? (A stored file may have
     been written by older rules; rules.headline_evidence makes the same re-check for the red flags.)"""
-    if re.search(rules.SCRIP_OF, title or "", re.IGNORECASE):
+    if rules.about_trading_by_others(title or ""):
         return False
-    found = rules.headline_types(title or "")
+    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
     return typ in found and not found[typ]["negated"]
 
 
@@ -591,7 +624,7 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
         sym, _how = mapper.map(title)
         out.append({"source": feed["publisher"], "feed_id": feed["id"], "title": title, "link": link,
                     "published_ist": t.isoformat(timespec="seconds"), "symbol": sym,
-                    "redflag_type": redflag_type(title)})
+                    "redflag_type": redflag_type(title, sym)})
     return out, counts
 
 
@@ -826,7 +859,7 @@ def news_rows(doc: dict | None) -> list[dict]:
     out = []
     for it in doc.get("items") or []:
         typ = it.get("redflag_type") if it.get("symbol") else None
-        if typ and redflag_type_holds(it["title"], typ) is False:
+        if typ and redflag_type_holds(it["title"], typ, it.get("symbol")) is False:
             typ = None                        # code decides at the time of use (AD6): same re-check as the red-flag rules
         row = {"kind": "headline", "title": it["title"], "link": it["link"], "source": it["source"],
                "published_ist": it["published_ist"], "symbol": it.get("symbol"),

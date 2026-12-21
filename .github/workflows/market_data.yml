@@ -38,7 +38,8 @@
 #
 # FAILURES ARE RED: the run log is always published first (publish runs: branch 'market-data-log';
 # verify-only runs: the run summary), then the job fails if the backfill exited with an error (not 0/10),
-# if verify reports any spot-check mismatch or any symbol not ok (exit 4), or if liquidity/classify failed.
+# if verify does not trust the store (exit 4; the rules stand in engine/universe/backfill.py: more bad symbols than the
+# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if the liquidity screen failed.
 #
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
@@ -59,6 +60,12 @@
 #   Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
 #   pull_request verify runs always run. Two triggers for one slot -> ONE run: the concurrency group below queues
 #   the second until the first has finished, and its gate then finds the session published and skips (success).
+# WEEKEND RETRIES (07-1, audit 22 Dec 2026; crons only): on 18 Dec 2026 all four Friday slots failed and Monday's list lost
+#   its BUY rows. "33 2 * * 6" Sat 08:03, "27 13 * * 0" Sun 18:57 and "3 2 * * 1" Mon 07:33 IST go through the same gate:
+#   they skip in seconds when Friday is VERIFIED-OK, when they come late (after the next session's 09:00) or twice. A
+#   recovered store starts the evening run as on any day (orders with their real recording time, filled at the next open;
+#   the website keeps Friday's list, D62), and job `weekly-followup` starts one more weekly run when Saturday's used the
+#   older store.
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
 # run already succeeded on the same store; so a skipped slot does not repeat the evening run.
 name: market-data
@@ -86,6 +93,9 @@ on:
   schedule:
     - cron: "57 13 * * 1-5"      # 19:27 IST weekdays: fallback for the timer's 19:05 (GitHub runs schedules from main only)
     - cron: "57 16 * * 1-5"      # 22:27 IST weekdays: fallback for the timer's 22:05 retry slot
+    - cron: "33 2 * * 6"         # 08:03 IST Saturday: only when the week's last session is not VERIFIED-OK yet (07-1)
+    - cron: "27 13 * * 0"        # 18:57 IST Sunday: same
+    - cron: "3 2 * * 1"          # 07:33 IST Monday: same, the last try before Monday's list
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
 # Concurrency (audit 9 Dec 2026, DATA-09): GitHub keeps ONE pending run per group and cancels an older pending
@@ -105,6 +115,7 @@ jobs:
     outputs:
       run: ${{ steps.gate.outputs.run }}
       reason: ${{ steps.gate.outputs.reason }}
+      weekend: ${{ steps.gate.outputs.weekend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -207,7 +218,8 @@ jobs:
           if [ "$PUBLISH" = true ] && git -C store rev-parse -q --verify HEAD >/dev/null; then
             msg=$(git -C store log -1 --format=%s); prev=$(grep '^market-data-prev ' /tmp/heads_before.txt | cut -d' ' -f2)
             if [[ "$msg" == *VERIFIED-OK* ]] || [ -z "$prev" ]; then
-              for i in 1 2 3 4 5; do git -C store push -qf origin HEAD:refs/heads/market-data-prev && break; sleep 15; done
+              ok=0; for i in 1 2 3 4 5; do git -C store push -qf origin HEAD:refs/heads/market-data-prev && { ok=1; break; }; sleep 15; done
+              [ "$ok" = 1 ] || { echo "::error::rollback copy to market-data-prev failed 5 times: the run stops before it overwrites the last verified store (07-6)"; exit 1; }
               echo "market-data-prev <- $(git -C store rev-parse HEAD) ($msg)"
             else
               echo "::warning::current market-data head is not VERIFIED-OK ($msg); market-data-prev kept at $prev"
@@ -232,7 +244,8 @@ jobs:
           smrc=0; python engine/universe/symbol_master.py refresh --dir "$SM_DIR" --names engine/config/universe/nifty500.csv \
             --names-dir /tmp/lists > symbol_master.txt 2>&1 || smrc=$?
           cat symbol_master.txt
-          [ "$smrc" -eq 0 ] || echo "::warning::symbol master not refreshed (exit $smrc); the old list stays in use: $(tail -1 symbol_master.txt | cut -c1-300)"
+          [ "$smrc" -eq 0 ] || echo "::warning::symbol master not refreshed (exit $smrc); the old list stays in use: $(grep '^SYMBOL_MASTER' symbol_master.txt | tail -1 | cut -c1-300)"
+          grep -h '^NAMES_WARNING' symbol_master.txt | cut -c1-300 | while read -r ln; do echo "::warning::$ln"; done || true
           echo "SM_RC=$smrc" >> "$GITHUB_ENV"
       - name: Quality lists weekly refresh (niftyindices.com = NSE Indices Ltd; due 6+ days after the last verification)
         run: |
@@ -264,13 +277,19 @@ jobs:
           # session as done (manifest no_bar_for_target), and this loop also stops by itself when MAX_IDLE_PASSES
           # passes in a row leave the manifest's pending count unchanged (nothing more can be fetched now; the
           # 22:00 slot or the next day resumes). Before: one such symbol kept exit 10 for all 285 minutes.
+          # 01-1: read-only copy of the paper ledger, so a stock the MODEL holds keeps its prices (stop-loss, rank exit)
+          # after it left the Nifty 500 file; not readable = a warning, only the universe is fetched
+          LEDGER=/tmp/paper_ledger
+          if ! { git fetch -q --depth 1 origin paper-ledger && git worktree add -q --detach "$LEDGER" FETCH_HEAD; }; then
+            LEDGER=""; echo "::warning::branch paper-ledger not read: held model stocks outside the universe file are not fetched this run"
+          fi
           end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0; idle=0; left_before=""
           while true; do
             pass=$((pass+1)); rc=0
             if [ "$PUBLISH" = true ]; then
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             else
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             fi
             left=$(python -c "import json; m=json.load(open('store/manifest.json')); print(len(m.get('pending') or []) + len(m.get('dividend_pending') or []))" 2>/dev/null || echo unknown)
             echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log
@@ -291,7 +310,9 @@ jobs:
           grep -h '^SECTOR_INDEX_FAILED' run.log | sort -u | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
       - name: Verify store, liquidity screen, classification
         run: |
-          vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || vrc=$?
+          vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" > verify.txt 2>&1 || vrc=$?
+          # 07-1: faults the engine itself tolerates (a few bad symbols, one doubtful old close) are warnings, not red
+          grep -h '^VERIFY_WARNING' verify.txt | cut -c1-300 | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
           lrc=0; python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || lrc=$?
           crc=0
           # NF-3 (G017): coverage is measured every run - with tonight's Nifty 500 list, or, when that fetch failed, with
@@ -350,10 +371,11 @@ jobs:
         if: always()
         run: |
           bad=0
-          case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; bad=1;; esac
-          [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = spot-check mismatch or symbol not ok; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
+          case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable, or its snapshot went back to an older session)"; bad=1;; esac
+          [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = store not trusted; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
           [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
-          [ "${CLASSIFY_RC:-missing}" = 0 ] || { echo "::error::classification exit ${CLASSIFY_RC:-missing}"; bad=1; }
+          # 07-4: the classification goes only to the log branch, so its fault must not stop the evening run
+          [ "${CLASSIFY_RC:-missing}" = 0 ] || echo "::warning::classification exit ${CLASSIFY_RC:-missing} (log only; the store is not affected): $(tail -1 classify.txt 2>/dev/null | cut -c1-200)"
           [ "${QL_RC:-missing}" = 0 ] || { echo "::error::quality-list store broken (refresh exit ${QL_RC:-missing}); see quality_lists.txt"; bad=1; }
           [ "${QL_CARRY_RC:-missing}" = 0 ] || { echo "::error::an old quality_lists/ snapshot disappeared from the store"; bad=1; }
           exit $bad
@@ -370,3 +392,40 @@ jobs:
             echo "::error::a verify-only run must not change market-data / market-data-prev / market-data-log"; exit 1
           fi
           echo "no data branch changed (verify-only run)"
+  # 07-1: after a weekend recovery the Saturday weekly list (paper-ledger weekly/<date>.json) was made on the older
+  # store: start daily-run mode weekly once more. Decision: schedule_guard.py weekly-followup (tested). trigger manual,
+  # because every other trigger skips once a weekly run succeeded this weekend. continue-on-error: a fault here must not
+  # turn this run red - the evening run starts only after a successful market-data run.
+  weekly-followup:
+    needs: [gate, data]
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.gate.outputs.weekend == 'true' && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write         # list daily_run.yml's runs, start one weekly run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: One more weekly run when Saturday's used an older store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 50 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/mdw
+          git -C /tmp/mdw log -50 --format='%cI%x09%s' > /tmp/mdw_log.txt
+          git -C /tmp/mdw show HEAD:manifest.json > /tmp/mdw_manifest.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?status=success&per_page=50" > /tmp/mdw_runs.json
+          python engine/ops/schedule_guard.py weekly-followup --manifest /tmp/mdw_manifest.json \
+            --store-log /tmp/mdw_log.txt --runs /tmp/mdw_runs.json | tee /tmp/followup.txt
+          { echo "### weekly run after a weekend recovery"; echo '```'; cat /tmp/followup.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if grep -qx 'dispatch=true' /tmp/followup.txt; then
+            gh workflow run daily_run.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=weekly -f trigger=manual -f attempt=1
+            echo "weekly run dispatched"
+          fi

@@ -85,7 +85,8 @@ jobs:
           echo "PARENT_SUBJECT=$(printf '%s' "$msg" | tr -d '\r\n' | cut -c1-200)" >> "$GITHUB_ENV"
           echo "market-data head $base: $msg"
           if [[ "$msg" == *VERIFIED-OK* ]]; then
-            for i in 1 2 3 4 5; do git -C md push -qf origin HEAD:refs/heads/market-data-prev && break; sleep 15; done
+            ok=0; for i in 1 2 3 4 5; do git -C md push -qf origin HEAD:refs/heads/market-data-prev && { ok=1; break; }; sleep 15; done
+            [ "$ok" = 1 ] || { echo "::error::rollback copy to market-data-prev failed 5 times: the run stops before any push (07-6)"; exit 1; }
             echo "market-data-prev <- $base ($msg)"; echo "PARENT_TAG=VERIFIED-OK" >> "$GITHUB_ENV"
           else
             echo "::warning::market-data head is not VERIFIED-OK ($msg); market-data-prev left as it is"; echo "PARENT_TAG=parent-not-verified" >> "$GITHUB_ENV"

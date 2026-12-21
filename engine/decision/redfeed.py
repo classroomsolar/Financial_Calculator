@@ -3,7 +3,7 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 
 * Newspaper facts: every facts file on branch news-facts inside the red-flag lookback (30 days,
   engine/config/redflag_sources.json) goes through the C4 adapter, so a one-paper flag keeps blocking
-  buys for the whole lookback, and two papers on different days still confirm (D20 b).
+  buys for the whole lookback, and two papers on different days still confirm a serious event type (D20 b, Dec3).
 * newspaper_link_mode is forced to "nse_quote" here (Step 3 switch agreed in 2D): newspaper-only flags get
   the company's official NSE quote page as link, so they reach loaders.load_red_flags and the
   SUSPECTED level really blocks new buys.
@@ -188,7 +188,8 @@ COVER_STATES = ("ok", "quiet")
 def events_route(mode: str) -> tuple[str, str]:
     """(sub-folder, label) of branch filings-facts the dated events are read from. Proof mode (RU-2 until gate P4)
     -> the runner's own files under runner/ (only their `events`, never their red-flag `items`); source mode (RU-3)
-    -> the top-level edition the runner then writes (NR-2 design choice, records note NR-2)."""
+    -> the top-level edition the runner then writes (NR-2 design choice, records note NR-2); for a day whose top-level
+    file has no events (the Claude edition, before the switch) load_events reads that day's runner/ file (06-7)."""
     return ("runner", "runner/") if mode != "source" else ("", "top-level")
 
 
@@ -217,7 +218,9 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
     docs = {}
-    for p in sorted(base.iterdir()):
+    # 06-7: in source mode the days before the switch are read from runner/ (a top-level file with events wins)
+    bases = [base] + ([base / "runner"] if not sub and (base / "runner").is_dir() else [])
+    for base, p in [(b, p) for b in bases for p in sorted(b.iterdir())]:
         if not (p.is_dir() and len(p.name) == 10 and p.name[4] == "-" and p.name[7] == "-"):
             continue
         try:
@@ -235,6 +238,8 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
         errs = rf_filings.check_doc(doc) + fb.check_events(doc)
         if errs or doc.get("date") != p.name:
             info["bad"].append(f"{p.name}: " + ("; ".join(errs[:2]) if errs else "date differs from its folder"))
+            continue
+        if isinstance((docs.get(day) or {}).get("events"), list) and base is not bases[0]:
             continue
         docs[day] = doc
     if not docs:
@@ -451,7 +456,8 @@ def filings_status(summary: dict) -> dict:
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [],
-            "source": "branch filings-facts (09:30 reader task, filings step)"}
+            "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else
+                       "branch filings-facts (09:30 reader task, filings step)")}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
@@ -459,6 +465,9 @@ def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
     for r in rows:
         by.setdefault(r["symbol"], []).append(r)
     return by
+
+
+OFFICIAL_NAMES = {"sebi_rss": "SEBI", "rbi_press_releases": "RBI", "ibbi_public_announcements": "IBBI"}
 
 
 def pipeline_entries(doc: dict, summary: dict) -> dict:
@@ -476,6 +485,10 @@ def pipeline_entries(doc: dict, summary: dict) -> dict:
                                  "newspaper_unresolved_flags": len(doc.get("newspaper_unresolved") or []),
                                  "newspaper_files_read": summary["newspaper_files"]}
     out["red_flags_official"]["ignored"] = c.get("ignored", 0)
+    # audit 02-5: rule S7 needs only one official source, but the page must say which ones did not answer
+    ok_ids = set(summary.get("official_ok") or [])
+    out["red_flags_official"]["failed_feeds"] = [OFFICIAL_NAMES.get(k, k) for k in summary.get("official_enabled") or []
+                                                 if k not in ok_ids]
     out["red_flags_nse_filings_facts"] = filings_status(summary)
     out["red_flags_archive"] = archive_status(summary)
     return out

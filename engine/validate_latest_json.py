@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -72,25 +73,46 @@ FORBIDDEN_KEYS = {
 # shared with the website contract (x-privacy).
 FORBIDDEN_KEY_TOKENS = re.compile(
     r"(?:^|_)(holdings?|portfolio|quantity|qty|shares|avg_cost|average_cost|buy_value|buy_price|net_worth|"
-    r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email)(?:_|$)")
+    r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email|entry_price|cost_price|my|mine|upi)(?:_|$)")
 # Public keys that contain such a word, by exact path (list indexes removed). The MODEL portfolio (paper ledger)
 # is public research, never Jay's holdings (contract performance.model_portfolio, D25).
-ALLOWED_KEY_PATHS = {".performance.model_portfolio"}
+ALLOWED_KEY_PATHS = {".performance.model_portfolio",
+                     ".algo.signals.entry_price"}      # the strategy's own reference price, never a holding
 PATTERNS = {
     "PAN-like": re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),
-    "long digit run (account/folio/demat?)": re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"),
+    # audit 08-5: a number is closed by "not a digit, and not a decimal part", so a full stop at the end of the sentence
+    # does not hide it; 1234567890.55 and 0.123456789 are still decimals
+    "long digit run (account/folio/demat?)": re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"),
     "NSDL demat-like": re.compile(r"\bIN\d{14}\b"),
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
     # audit 9 Dec 2026: the same private numbers written another way (not checked inside links)
     "PAN-like (any letter case)": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
     # 5 + 5 digits with a space, or with a country / trunk prefix (+91, 91, 0) and a space or hyphen. A bare
     # hyphen pair is NOT matched: "Sensex seen at 82000-85000" is an index range, not a phone number.
-    "Indian mobile number (spaced)": re.compile(r"(?<![\d.])(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|"
-                                                r"[6-9]\d{4}\s\d{5})(?![\d.])"),
+    "Indian mobile number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|"
+                                                r"[6-9]\d{4}\s\d{5})(?!\d|\.\d)"),
+    # audit 02-8: the bare hyphen pair is refused next to a phone word, unless both halves are round (an index range)
+    "Indian mobile number (hyphen, next to a phone word)": re.compile(
+        r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}(?!\d{3}[05]0-\d{3}[05]0)"
+        r"[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
     # 4 + 4 + 4 digits with spaces (how an Aadhaar number is printed); three years in a row are not one
-    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d\s?){3}(?![\d.]))"
-                                                        r"\d{4}\s\d{4}\s\d{4}(?![\d.])"),
+    # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES)
+    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                                                        r"\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+    # audit 02-8: a UPI id = name@handle with a bank or app handle ("Modi@UNGA" in a headline is not one; with a dot
+    # after the handle it is an e-mail address, above)
+    "UPI id": re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
+                         r"kotak|fam|waaxis|wahdfcbank|waicici|wasbi|[a-z]*bank)\b(?!\.\w)"),
+    # audit 02-8: a sentence about somebody's own holding
+    "own-holding sentence": re.compile(r"(?i)\b(?:you|i|we|jay)\s+(?:hold|held|own|owned|bought|have)\s+[\d,]+\s+"
+                                       r"(?:shares?|units?)\b|\bportfolio value\s*(?:is|of|:)?\s*(?:rs\b|inr\b|\u20b9)"),
 }
+# Complete published hashes (SHA-256 in groups of 4) and UUIDs (article ids) can hold three all-digit groups by
+# chance: taken out before the Aadhaar pattern, exactly as engine/ops/secret_scan.py does (GROUPED_SHA, UUID).
+_HASHES = re.compile(r"(?<![0-9A-Za-z-])(?:(?:[0-9a-f]{4}-){15}[0-9a-f]{4}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
+                     r"(?![0-9A-Za-z-])")
+_KEY_PATTERNS = ("long digit run (account/folio/demat?)", "Aadhaar-like 12-digit number (spaced)",
+                 "Indian mobile number (spaced)")
 _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
 # Batch B2 (final re-run): a backtest report's file name carries hex hash prefixes that can be all digits by chance
 # (backtest_2026-12-08_8000129623_8356ac04.json); the exact name format is not a private number. Only that format is
@@ -183,6 +205,9 @@ def _walk(node, path, errors):
         for k, v in node.items():
             if _private_key(k, path):
                 errors.append(f"FAIL private key '{k}' at {path or '$'}")
+            # audit 02-8: a number used as a key is a value too
+            elif any(PATTERNS[n].search(str(k)) for n in _KEY_PATTERNS):
+                errors.append(f"FAIL long digit run used as a key at {path or '$'}")
             _walk(v, f"{path}.{k}", errors)
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -195,10 +220,17 @@ def _walk(node, path, errors):
         for name, rx in PATTERNS.items():
             if is_url and name.startswith(_NOT_IN_LINKS):
                 continue  # article IDs and slugs in news URLs are not account numbers
-            if rx.search(node):
+            if rx.search(_HASHES.sub("<hash>", node) if name.startswith("Aadhaar") else node):
                 if name.startswith("PAN-like (any") and PATTERNS["PAN-like"].search(node):
                     continue  # already reported once as PAN-like
                 errors.append(f"FAIL {name} value at {path}")
+    elif isinstance(node, (int, float)) and not isinstance(node, bool) and math.isfinite(node) \
+            and abs(node) >= 1e8 and node == int(node):
+        # audit 02-8: a phone or account number stored as a JSON number; no public number of latest.json is this big
+        errors.append(f"FAIL long digit run stored as a number at {path}")
+    elif isinstance(node, float) and not math.isfinite(node):
+        # audit 02-3: Python writes NaN / Infinity into JSON, but a browser refuses the whole file
+        errors.append(f"FAIL number at {path} is {node} (not a finite number: the website could not read the file)")
     elif node is True and path.endswith("real_trading_authorized"):
         errors.append(f"FAIL real_trading_authorized=true at {path}")
 
@@ -279,6 +311,9 @@ def validate_2_1(doc) -> list[str]:
         import jsonschema_lite
         contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
         errors += [f"FAIL contract {e}" for e in jsonschema_lite.check(doc, contract)]
+        # audit 02-8: a section nobody described is not published (the publish gate leaves it out: unknown_section)
+        errors += [f"FAIL unknown_section {k!r}: not a section of the website contract"
+                   for k in doc if k not in contract["properties"]]
     except (OSError, ValueError, ImportError) as e:
         errors.append(f"FAIL website contract not readable ({type(e).__name__}: {e})")
     errors += _check_filing_match(doc)
@@ -313,6 +348,12 @@ def validate_2_1(doc) -> list[str]:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
     errors += _check_market_outlook(doc)
     errors += _check_decision_gaps(doc)
+    errors += _check_hard_rules(doc)
+    errors += _check_ranks_and_labels(doc)
+    errors += _check_row_numbers(doc)
+    errors += _check_published_constants(doc)
+    errors += _check_actions_and_flags(doc)
+    errors += _check_display_facts(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
@@ -695,7 +736,7 @@ def store_problem(store) -> str | None:
     engine/config/model.json min_store_coverage (audit 9 Dec 2026, CODE-01). A file without coverage numbers
     (written before the audit) is judged by its status alone."""
     if not isinstance(store, dict):
-        return None
+        return "no market_data_store entry in pipeline_status"      # audit 02-1: unknown is not "fine" (fail closed)
     if store.get("status") != "ok":
         return f"status {store.get('status')!r}"
     need = max(_model_number("min_store_coverage", default=DEFAULT_MIN_STORE_COVERAGE),
@@ -707,6 +748,12 @@ def store_problem(store) -> str | None:
     if share is not None and share < need:
         return f"coverage share {share:g}, below {need:g}"
     return None
+
+
+def _store_why(doc, sources) -> str | None:
+    """store_problem of the file's own entry; the hand-made SAMPLE file (sample: true) may carry none."""
+    st = sources.get("market_data_store")
+    return None if st is None and doc.get("sample") is True else store_problem(st)
 
 
 def _check_decision_gaps(doc) -> list[str]:
@@ -728,7 +775,7 @@ def _check_decision_gaps(doc) -> list[str]:
     list_buys = [r for r in (tl.get("buy") if isinstance(tl.get("buy"), list) else []) if isinstance(r, dict)]
 
     # CODE-01: an incomplete price store never carries a BUY
-    why = store_problem(sources.get("market_data_store"))
+    why = _store_why(doc, sources)
     if why and (buys or buy_rows or list_buys):
         errors.append(f"FAIL BUY published while the price store is not complete ({why}): {len(buys)} BUY action(s), "
                       f"{len(buy_rows)} BUY label(s), {len(list_buys)} Today's-list BUY row(s)")
@@ -790,6 +837,429 @@ def _check_decision_gaps(doc) -> list[str]:
                       "is not true")
     if fr.get("data_asof") is not None and fr.get("data_asof") != asof:
         errors.append(f"FAIL freshness.data_asof {fr.get('data_asof')} != data_asof {asof}")
+    return errors
+
+
+# audit 02-1: the pipeline_status entries whose failure blocks every new buy, with the code the engine then writes
+# (decision/pipeline.py step 6). A list with BUY rows needs every one of them (a missing entry is unknown, not fine).
+_BLOCKING_SOURCES = ("market_data_store", "red_flags_official", "quality_lists", "paper_ledger", "session_check")
+
+
+def required_block_reasons(doc) -> dict:
+    """{code: why} - the no-new-buys reasons the raw sections call for, re-derived (never read from the reasons)."""
+    src = (doc.get("pipeline_status") or {}).get("sources") or {}
+
+    def entry(name):
+        return src[name] if isinstance(src.get(name), dict) else {}
+    out = {}
+    state = (doc.get("regime") or {}).get("state")
+    if (doc.get("freshness") or {}).get("is_stale") is True:
+        out["STALE_DATA"] = "freshness.is_stale is true"
+    if state in ("RISK_OFF", "UNKNOWN"):
+        out["REGIME_" + state] = f"the regime is {state}"
+    if entry("session_check").get("blocking") is True:
+        out["SESSION_MISMATCH"] = "session_check is blocking"
+    ql = entry("quality_lists").get("status")
+    if ql is not None and ql != "ok" and (doc.get("model") or {}).get("quality_source") == "nse_quality_lists":
+        out["QUALITY_LISTS_STALE" if ql == "stale" else "QUALITY_LISTS_MISSING"] = f"quality_lists is {ql}"
+    if entry("paper_ledger").get("status") == "failed":
+        out["LEDGER_INVALID"] = "paper_ledger failed"
+    if entry("market_data_verify").get("status") == "failed":
+        out["STORE_NOT_VERIFIED"] = "market_data_verify failed"
+    papers = [p.get("status") for p in (doc.get("newspapers") or {}).get("papers") or [] if isinstance(p, dict)]
+    off = entry("red_flags_official").get("status")
+    if off is not None and off != "ok" and papers and not any(x in ("READ", "PARTIAL") for x in papers):
+        out["RED_FLAG_CHECK_INCOMPLETE"] = "no official source answered and no paper was read (S7)"
+    return out
+
+
+def _check_hard_rules(doc) -> list[str]:
+    """Audit 02-1: the hard rules worked out again from the raw numbers, so a wrong flag, state or gate can not carry a
+    BUY: the regime from NIFTY 50's close, its 200-day EMA and its sessions; a weekly check only on the week's last
+    NSE session (D40, S5); a BUY only above the stock's own 200-day EMA; every blocking source named in
+    no_new_buys_reasons; morning BUY rows in market hours only with the live-price guard, on the committed limits."""
+    from decision import calendar as cal
+    from decision import live_quotes
+    from decision import todays_list as tl
+    errors = []
+    asof = doc.get("data_asof")
+    reg = doc.get("regime") or {}
+    close, ema, n = _num(reg.get("close")), _num(reg.get("ema200")), _num(reg.get("sessions"))
+    span = _num((doc.get("model") or {}).get("ema_span")) or 200
+    if reg.get("state") == "RISK_ON" and not (close is not None and ema is not None and close >= ema - 1e-4):
+        errors.append(f"FAIL regime RISK_ON but the NIFTY 50 close {close} is not above its 200-day EMA {ema} (AD11)")
+    if reg.get("state") == "RISK_OFF" and close is not None and ema is not None and close > ema + 1e-4:
+        errors.append(f"FAIL regime RISK_OFF but the NIFTY 50 close {close} is above its 200-day EMA {ema}")
+    if reg.get("state") in ("RISK_ON", "RISK_OFF") and n is not None and n < span + 1:
+        errors.append(f"FAIL regime {reg.get('state')} from {n:g} sessions: a {span:g}-day EMA needs {span + 1:g}")
+    if tl.weekly_check(doc) and _date_ok(asof) and not cal.is_week_end_session(asof, cal.load_holidays()):
+        errors.append(f"FAIL engine_mode.weekly_check true but {asof} is not the week's last NSE session (D40, S5)")
+    sample = doc.get("sample") is True                      # the hand-made website sample: made-up numbers, says so
+    for w in [] if sample else doc.get("watchlist") or []:
+        price = ((w.get("components") or {}).get("price") or {}) if isinstance(w, dict) else {}
+        if isinstance(w, dict) and w.get("decision") == "BUY":
+            c, e = _num(price.get("close")), _num(price.get("ema200"))
+            if price.get("above_ema200") is not True or (c is not None and e is not None and c < e - 1e-4):
+                errors.append(f"FAIL watchlist {w.get('symbol')} is BUY below its own 200-day EMA (close {c}, EMA {e}; "
+                              "BELOW_OWN_EMA200)")
+    # the session this run had to be built on, from its own publish time (an old file under a new time is not fresh)
+    fr, made = doc.get("freshness") or {}, None
+    try:
+        made = dt.datetime.fromisoformat(str(doc.get("generated_at_ist")))
+    except ValueError:
+        pass
+    if made is not None and not sample and fr.get("expected_session"):
+        want = cal.session_dates(made, {"data_ready_hour_ist": _model_number("data_ready_hour_ist", default=18)},
+                                 cal.load_holidays())[0].isoformat()
+        if fr["expected_session"] != want:
+            errors.append(f"FAIL freshness.expected_session {fr['expected_session']} is not {want}, the last session "
+                          f"before the run of {doc.get('generated_at_ist')}")
+    given = (doc.get("freshness") or {}).get("no_new_buys_reasons") or []
+    for code, why in required_block_reasons(doc).items():
+        if code not in given:
+            errors.append(f"FAIL freshness.no_new_buys_reasons has no {code} although {why}")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    if t.get("buy") and not sample:
+        src = (doc.get("pipeline_status") or {}).get("sources") or {}
+        gone = [k for k in _BLOCKING_SOURCES if not isinstance(src.get(k), dict)]
+        if gone:
+            errors.append(f"FAIL todays_list has BUY rows but pipeline_status has no {', '.join(gone)} (unknown = no "
+                          "new buys)")
+    lg = t.get("live_guard") if isinstance(t.get("live_guard"), dict) else None
+    if doc.get("synthetic") is not True:                    # a SYNTHETIC file is never Jay's list and asks no quote
+        if t.get("buy") and lg is None and t.get("built_by_mode") == "morning" and t.get("valid_reason") == "MARKET_HOURS":
+            errors.append("FAIL todays_list: BUY rows of a morning list in market hours without the live-price guard "
+                          "(live_guard block; step L.2)")
+        if lg is not None and lg.get("config") != tl.guard_config_view(live_quotes.load_cfg()):
+            errors.append("FAIL todays_list.live_guard.config differs from engine/config/live_guard.json")
+    return errors
+
+
+def _check_published_constants(doc) -> list[str]:
+    """Audit 02-9: the numbers the website applies to Jay's own holdings are the ones in their source files:
+    sell_rules = engine/config/model.json, tax_constants = engine/config/costs_tax.json on the published dates, the
+    honesty lines = engine/config/backtest_verdict.json, and the hard rules are printed. A SYNTHETIC or SAMPLE file
+    runs on test constants and is not compared. A wrong tax constant or honesty line names its field, so the publish
+    gate writes the source file's value back; a wrong sell rule stops the list."""
+    if doc.get("synthetic") is True or doc.get("sample") is True:
+        return []
+    import costs_tax
+    from decision import latest21
+    from decision import todays_list as tl
+    errors = []
+    try:
+        want = latest21.sell_rules(json.loads(MODEL_FILE.read_text(encoding="utf-8")))
+        got = doc.get("sell_rules") if isinstance(doc.get("sell_rules"), dict) else {}
+        for k in sorted(set(want) | set(got)):
+            if got.get(k) != want.get(k):
+                errors.append(f"FAIL sell_rules.{k} {got.get(k)!r} is not {want.get(k)!r}, the rule in "
+                              "engine/config/model.json")
+    except (OSError, ValueError, KeyError) as e:
+        errors.append(f"FAIL sell_rules not checked: engine/config/model.json not readable ({type(e).__name__})")
+    tc = doc.get("tax_constants") if isinstance(doc.get("tax_constants"), dict) else {}
+    vals = tc.get("values") if isinstance(tc.get("values"), dict) else {}
+    day = tc.get("resolved_for")
+    if day != doc.get("data_asof"):
+        errors.append(f"FAIL tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
+    else:
+        tick = vals.get("nse_tick_size") if isinstance(vals.get("nse_tick_size"), dict) else {}
+        try:
+            want = latest21.tax_constants_for(day, costs_tax.load_constants(), order_day=tick.get("resolved_for"))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return errors + [f"FAIL tax_constants not checked: engine/config/costs_tax.json not readable "
+                             f"({type(e).__name__})"]
+        for k in sorted(set(want["values"]) | set(vals)):
+            if k == "nse_tick_size" and k not in vals:
+                continue                                    # optional; the publish gate may have dropped the table
+            if vals.get(k) != want["values"].get(k):
+                errors.append(f"FAIL tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
+        if tc.get("dated_periods") != want.get("dated_periods"):
+            errors.append("FAIL tax_constants.dated_periods differ from engine/config/costs_tax.json")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    if t is not None:
+        said = tl.honesty_block(tl.load_verdict())                 # as written, or after the text redaction of the run
+        if t.get("honesty") not in (said, latest21.sanitize(said, latest21.TEXT_LIMITS)):
+            errors.append("FAIL todays_list.honesty differs from engine/config/backtest_verdict.json")
+        if not (t.get("rules") or {}).get("hard_rules"):
+            errors.append("FAIL todays_list.rules.hard_rules is empty (the list must print its hard rules)")
+    return errors
+
+
+_CLOSE_IS = re.compile(r"Close (\d+(?:\.\d+)?) is (\d+(?:\.\d+)?)% below the (entry|highest close since entry) (\d+(?:\.\d+)?)")
+_LEVEL_IN_TEXT = re.compile(r", (CONFIRMED|SUSPECTED) - ")
+
+
+def _check_actions_and_flags(doc) -> list[str]:
+    """Audit 02-12: an actions row carries its watchlist row's rank, name and sector (no rank for a stock without a row:
+    a held stock that left the universe file, 01-1); a stop-loss SELL names the stock's own close and a fall that reaches the stop; the
+    actions are at least the orders this run recorded; a red flag's level is the one its own sentence and effect say,
+    and a flag the rank model saw (ADVERSE_EVENT) is still in red_flags."""
+    errors = []
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    sr = doc.get("sell_rules") or {}
+    acts = [a for a in doc.get("actions") or [] if isinstance(a, dict)]
+    for i, a in enumerate(acts):
+        p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
+        # 01-1: a held stock that left the universe file has no watchlist row; its name and sector come from NSE's lists
+        for k in ("rank", "name", "sector") if w else ("rank",):
+            if a.get(k) != w.get(k):
+                errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
+        m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
+        if m:
+            close, base = float(m.group(1)), float(m.group(4))
+            own = _num(((w.get("components") or {}).get("price") or {}).get("close"))
+            stop = _num(sr.get("stop_loss_from_entry_pct" if m.group(3) == "entry" else "stop_loss_from_high_pct"))
+            if own is not None and abs(own - close) > 0.0051:
+                errors.append(f"FAIL {p}: the stop-loss names a close of {close}, its watchlist row says {own}")
+            # both prices are printed with 2 decimals: half a paisa each way matters on a low-priced stock
+            if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02 - 1.0 / base:
+                errors.append(f"FAIL {p}: close {close} is not {stop:g}% below {base} (D22b)")
+    n_orders = _num((((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("orders_recorded"))
+    n_acts = sum(1 for a in acts if a.get("action") in ("BUY", "SELL", "TRIM"))
+    if n_orders is not None and n_acts < n_orders:
+        errors.append(f"FAIL actions has {n_acts} BUY / SELL / TRIM row(s) but the run recorded {n_orders:g} order(s)")
+    have = set()
+    for i, r in enumerate(doc.get("red_flags") or []):
+        if not isinstance(r, dict):
+            continue
+        have.add((r.get("symbol"), r.get("type")))
+        m = _LEVEL_IN_TEXT.search(str(r.get("summary") or ""))
+        eff = str(r.get("effect") or "")
+        if (m and m.group(1) != r.get("level")) or (eff and eff.startswith("SELL") != (r.get("level") == "CONFIRMED")):
+            errors.append(f"FAIL red_flags[{i}] {r.get('symbol')}: level {r.get('level')} but its own text says "
+                          f"{m.group(1) if m else eff[:40]}")
+    for w in rows.values():
+        lost = [str(f)[14:] for f in w.get("flags") or [] if str(f).startswith("ADVERSE_EVENT:")
+                and (w.get("symbol"), str(f)[14:]) not in have]
+        if lost:
+            errors.append(f"FAIL watchlist {w.get('symbol')} carries the red flag(s) {lost} but red_flags has no such row")
+    return errors
+
+
+def bad_call_levels(c) -> str | None:
+    """Audit 02-12: why the printed target / stop-loss of an expert call can not be right, or None. Shared with the
+    publish gate, which then shows the call without them."""
+    t, s = c.get("target"), c.get("stop_loss")
+    for name, v in (("target", t), ("stop-loss", s)):
+        if v is not None and not _pos(v):
+            return f"{name} {v} is not a positive price"
+    if t is not None and s is not None:
+        if c.get("call") in ("BUY", "ACCUMULATE") and s >= t:
+            return f"stop-loss {s} is not below the target {t} on a {c['call']}"
+        if c.get("call") in ("SELL", "REDUCE") and s <= t:
+            return f"stop-loss {s} is not above the target {t} on a {c['call']}"
+    return None
+
+
+def call_rows(doc):
+    """(where, row) of every published expert call: newspaper_views, experts_themes, stock_news, expert_called."""
+    for i, v in enumerate(doc.get("newspaper_views") or []):
+        if isinstance(v, dict) and v.get("kind") == "STOCK_CALL":
+            yield f"newspaper_views[{i}]", v
+    et = doc.get("experts_themes") if isinstance(doc.get("experts_themes"), dict) else {}
+    for i, v in enumerate(et.get("experts") or []):
+        if isinstance(v, dict):
+            yield f"experts_themes.experts[{i}]", v
+    sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else {}
+    for sym, r in (sn.get("symbols") or {}).items():
+        for i, v in enumerate((r or {}).get("expert_calls") or []):
+            if isinstance(v, dict):
+                yield f"stock_news.{sym}.expert_calls[{i}]", v
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    for r in t.get("expert_called") if isinstance(t.get("expert_called"), list) else []:
+        for i, v in enumerate((r.get("calls") or []) if isinstance(r, dict) else []):
+            if isinstance(v, dict):
+                yield f"todays_list.expert_called {r.get('symbol')} calls[{i}]", v
+
+
+def bad_nav(n, run_day) -> str | None:
+    """Audit 02-12: why one mf_navs row can not be right, or None (the publish gate leaves such a row out)."""
+    if not _pos(n.get("nav")) or not math.isfinite(n["nav"]):
+        return f"nav {n.get('nav')} is not a positive number"
+    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day):
+        return f"nav_date {n.get('nav_date')} is not a date up to the run's day {run_day}"
+    return None
+
+
+CLOCK_MAX_PCT = 300.0       # judgement (audit 02-12): more than this since the start is a fault, not a return
+
+
+def _check_display_facts(doc) -> list[str]:
+    """Audit 02-12: facts the page shows next to the list. None of them can make a wrong BUY or SELL, so every message
+    starts with the display field it is about and the publish gate drops that part only (run_daily
+    OPTIONAL_DISPLAY_FIELDS): scorecard rows, call_levels, mf_navs, paper_clock, headline_link, news_basis (which
+    papers were read), filings_basis (how old the NSE filings are), peak_staircase."""
+    from decision import calendar as cal
+    from decision import todays_list as tl
+    errors = []
+    run_day = str(doc.get("generated_at_ist") or "")[:10]
+    rules = doc.get("scorecard_rules") if isinstance(doc.get("scorecard_rules"), dict) else {}
+    need = _num(rules.get("min_resolved_calls")) or _model_number("scorecard", "min_resolved_calls", default=30)
+    show = _num(rules.get("min_calls_to_show"))
+    for i, r in enumerate(doc.get("scorecard") or []):
+        if not isinstance(r, dict):
+            continue
+        p = f"FAIL scorecard[{i}] {r.get('source_id')}"
+        n, hits, tot = _num(r.get("calls_resolved")), _num(r.get("hits")), _num(r.get("calls_total"))
+        if n is None or n < 0 or (hits is not None and not 0 <= hits <= n) or (tot is not None and tot < n):
+            errors.append(f"{p}: {hits} hit(s) of {n} resolved of {tot} calls can not be")
+            continue
+        if r.get("eligible_for_weight") is True and (n < need or not (_num(r.get("avg_excess_return_pct")) or 0) > 0):
+            errors.append(f"{p}: eligible for rank weight with {n:g} resolved calls (needs {need:g} and a positive "
+                          "excess, D18)")
+        if show is None and r.get("hit_rate_raw_pct") is not None and n < 20:
+            errors.append(f"{p}: a hit rate from {n:g} resolved calls and no scorecard_rules.min_calls_to_show (R9)")
+    for where, c in call_rows(doc):
+        why = bad_call_levels(c)
+        if why:
+            errors.append(f"FAIL call_levels {where}: {why}")
+    for i, n in enumerate(doc.get("mf_navs") or []):
+        why = bad_nav(n, run_day) if isinstance(n, dict) else "not an object"
+        if why:
+            errors.append(f"FAIL mf_navs[{i}] {n.get('scheme_code') if isinstance(n, dict) else ''}: {why}")
+    for i, n in enumerate(doc.get("news") or []):
+        if isinstance(n, dict) and n.get("link") and not str(n["link"]).startswith("https://"):
+            errors.append(f"FAIL headline_link news[{i}]: the link is not an https address")
+    pc = (doc.get("performance") or {}).get("paper_clock") if isinstance(doc.get("performance"), dict) else None
+    for blk in ("lines", "lines_common"):
+        v = (pc or {}).get(blk) if isinstance(pc, dict) else None
+        for ln in (v.get("lines") if isinstance(v, dict) else v) or []:
+            r = _num(ln.get("return_since_start_pct"))
+            if (ln.get("status") == "ok") != (r is not None):
+                errors.append(f"FAIL paper_clock {blk} {ln.get('key')}: status {ln.get('status')} with return {r}")
+            elif r is not None and not -100 <= r <= CLOCK_MAX_PCT:
+                errors.append(f"FAIL paper_clock {blk} {ln.get('key')}: a return of {r}% since the start can not be")
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    ps = doc.get("peak_staircase") if isinstance(doc.get("peak_staircase"), dict) else {}
+    dates = ps.get("dates") if isinstance(ps.get("dates"), list) else []
+    for sym, st in (ps.get("symbols") or {}).items():
+        try:
+            day, v = dates[int(st["p"][-1][0])], float(st["p"][-1][1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            continue                                        # the shape is reported by _check_sw2
+        w = rows.get(sym) or {}
+        close = _num(((w.get("components") or {}).get("price") or {}).get("close"))
+        if close is not None and day == w.get("asof") and abs(v - close) > 0.011:
+            errors.append(f"FAIL peak_staircase {sym}: its last point {v} is not the close {close} of {day}")
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    ns = t.get("news_status") if t is not None and isinstance(t.get("news_status"), dict) else {}
+    states = [s.get("status") for s in ns.get("sources") or [] if isinstance(s, dict) and s.get("kind") in ("paper", "magazine")]
+    want = "READ" if states and all(x == "READ" for x in states) else \
+        "PARTIAL" if any(x in ("READ", "PARTIAL") for x in states) else "MISSING"
+    if t is not None and ns and ns.get("overall") != want:
+        errors.append(f"FAIL news_basis: news is called {ns.get('overall')} but its papers say {want}")
+    for q in (doc.get("newspapers") or {}).get("papers") or []:
+        if isinstance(q, dict) and q.get("status") in ("READ", "PARTIAL") and (_num(q.get("pages_total")) or 0) > 0 \
+                and _num(q.get("pages_read")) == 0:
+            errors.append(f"FAIL news_basis: {q.get('paper')} is {q['status']} with 0 of {q['pages_total']} pages read")
+    ed = (doc.get("newspapers") or {}).get("date")
+    if _date_ok(ed) and _date_ok(run_day):
+        first = cal.edition_date(run_day, holidays=cal.load_holidays()).isoformat()
+        if not first <= ed <= run_day:
+            errors.append(f"FAIL news_basis: the edition {ed} is not the one a run on {run_day} reads (from {first})")
+    fil = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("red_flags_nse_filings_facts") or {})
+    if fil.get("state") in ("OK", "PARTIAL") and run_day and fil.get("asof") != run_day:
+        errors.append(f"FAIL filings_basis: NSE filings {fil.get('state')} but the newest file is of {fil.get('asof')}, "
+                      f"not of {run_day}")
+    return errors
+
+
+def _check_ranks_and_labels(doc) -> list[str]:
+    """Audit 02-3: ranks 1..ranked_count with no gap, in score order (the score is 100 x (n - rank) / (n - 1), one
+    decimal, scoring.rank_universe; a D18 scorecard tilt may move a stock, never the others past each other), the
+    label by the band rule (BUY to top_n, HOLD to hold_rank, AVOID below; a HOLD inside the buy band says why), and a
+    positive close dated the data date on every ranked row."""
+    if doc.get("sample") is True:                           # the hand-made website sample shows 27 rows of 452
+        return []
+    errors = []
+    model = doc.get("model") or {}
+    top_n, hold = _num(model.get("top_n")), _num(model.get("hold_rank"))
+    ranked = [w for w in doc.get("watchlist") or [] if isinstance(w, dict) and _num(w.get("rank")) is not None]
+    ranked.sort(key=lambda w: w["rank"])
+    n = len(ranked)
+    if [w["rank"] for w in ranked] != list(range(1, n + 1)) or model.get("ranked_count", n) != n:
+        errors.append(f"FAIL watchlist ranks must be 1 to ranked_count without a gap (ranked_count "
+                      f"{model.get('ranked_count')}, {n} ranked rows)")
+        return errors
+    still = [w for w in ranked if not any(str(f).startswith("SCORECARD_TILT_") for f in w.get("flags") or [])]
+    tilted = len(still) < n
+    for i, w in enumerate(ranked):
+        sym, r, s = w.get("symbol"), w["rank"], _num(w.get("score"))
+        want = round(100.0 * (n - r) / (n - 1), 1) if n > 1 else 100.0
+        if s is None or not 0 <= s <= 100 or (not tilted and abs(s - want) > 0.051):
+            errors.append(f"FAIL watchlist {sym}: score {w.get('score')} does not belong to rank {r} of {n} "
+                          f"(expected {want})")
+        dec = w.get("decision")
+        if top_n is not None and hold is not None:
+            ok = dec == "AVOID" if r > hold else dec == "HOLD" if r > top_n else \
+                dec == "BUY" or (dec == "HOLD" and bool(w.get("reasons")))
+            if not ok:
+                errors.append(f"FAIL watchlist {sym}: label {dec} at rank {r} (BUY to {top_n:g}, HOLD to {hold:g}, "
+                              "AVOID below; a HOLD in the buy band needs its reason)")
+        comp = w.get("components") or {}
+        if not _pos((comp.get("price") or {}).get("close")):
+            errors.append(f"FAIL watchlist {sym}: ranked with close {(comp.get('price') or {}).get('close')!r}")
+        if w.get("asof") != doc.get("data_asof"):
+            errors.append(f"FAIL watchlist {sym}: ranked on a close of {w.get('asof')}, not of {doc.get('data_asof')}")
+        for k in ("quality_pct", "momentum_pct"):
+            if comp.get(k) is not None and not (_num(comp[k]) is not None and 0 <= comp[k] <= 1):
+                errors.append(f"FAIL watchlist {sym}: {k} {comp[k]} is not a percentile from 0 to 1")
+    for a, b in zip(still, still[1:]):
+        ca, cb = (_num((x.get("components") or {}).get("composite")) for x in (a, b))
+        if (_num(a.get("score")) or 0) < (_num(b.get("score")) or 0) or (None not in (ca, cb) and ca < cb):
+            errors.append(f"FAIL watchlist: {a.get('symbol')} (rank {a['rank']}) scores below {b.get('symbol')} (rank "
+                          f"{b['rank']})")
+    return errors
+
+
+def _check_row_numbers(doc) -> list[str]:
+    """Audit 02-3: every row of Today's list shows its watchlist row's own numbers, and the stop reference is the D22b
+    rule on that close; the order-helper numbers (display only: they name their field) are on the scale of the close."""
+    errors = []
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    pct = _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))
+    for sec in ("buy", "watch", "expert_called"):
+        for r in t.get(sec) if isinstance(t.get(sec), list) else []:
+            w = rows.get(r.get("symbol")) if isinstance(r, dict) else None
+            if w is None:
+                continue
+            p = f"todays_list.{sec} {r.get('symbol')}"
+            comp = w.get("components") or {}
+            want = {"name": w.get("name"), "sector": w.get("sector"), "decision": w.get("decision"),
+                    "quality_pct": comp.get("quality_pct"), "momentum_pct": comp.get("momentum_pct"),
+                    "close": _num((comp.get("price") or {}).get("close")), "close_asof": w.get("asof")}
+            if sec != "expert_called":
+                want["score"] = w.get("score")
+                c = want["close"]
+                want["stop_reference"] = round(c * (1 - pct / 100), 2) if c and pct is not None else None
+            for k, v in want.items():
+                if r.get(k) != v:
+                    errors.append(f"FAIL {p}: {k} {r.get(k)!r} is not {v!r}, the value of its watchlist row"
+                                  + (f" (close less {pct:g}%, D22b)" if k == "stop_reference" and pct is not None else ""))
+            errors += _order_scale_errors(p, r, w)
+    return errors
+
+
+def _order_scale_errors(p, r, w) -> list[str]:
+    """The last of the 10 lows is the signal session's own low, so it is never above the close; an ATR above 25% of the
+    close or a low above 3 times it is another scale; the tick's month-end close stays within 3 times the close unless
+    a split or bonus lies between them. NSE's widest daily band is 20%, so real rows are far inside."""
+    c = r.get("close")
+    if not _pos(c):
+        return []
+    errors = []
+    lows = r.get("lows_10")
+    if isinstance(lows, list) and lows and all(_pos(x) for x in lows) and (lows[-1] > c + 0.011 or max(lows) > 3 * c):
+        errors.append(f"FAIL {p}: lows_10 do not fit the close {c} (last {lows[-1]}, highest {max(lows)})")
+    if _pos(r.get("atr14")) and r["atr14"] > 0.25 * c:
+        errors.append(f"FAIL {p}: atr14 {r['atr14']} is more than 25% of the close {c}")
+    nt = r.get("nse_tick") if isinstance(r.get("nse_tick"), dict) else {}
+    b, day = nt.get("basis_close"), str(nt.get("basis_date") or "")
+    moved = any(str(e.get("ex_date") or "") > day for e in (w.get("corporate_actions") or {}).get("events") or []
+                if isinstance(e, dict))
+    if _pos(b) and not moved and not c / 3 <= b <= 3 * c:
+        errors.append(f"FAIL {p}: nse_tick.basis_close {b} is not on the scale of the close {c}")
     return errors
 
 
@@ -942,7 +1412,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         why_blocked.append(f"no_new_buys {fr.get('no_new_buys_reasons')}")
     if fr.get("is_stale") is True:
         why_blocked.append("stale data")
-    if store_problem(sources.get("market_data_store")):
+    if _store_why(doc, sources):
         why_blocked.append("price store not complete")
     if ranked is not None and min_u is not None and ranked < min_u:
         why_blocked.append("too few ranked stocks")
@@ -992,6 +1462,17 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if fstate is not None and nfail is not None and list(fsrc.get("failed_feeds") or []) != list(nfail or []):
         errors.append(f"FAIL todays_list.news_status.filings_failed_feeds {nfail} != pipeline_status "
                       f"red_flags_nse_filings_facts failed_feeds {fsrc.get('failed_feeds')}")
+    # audit 02-5: every official feed whose own entry failed is named, and then the feeds are not "READ"
+    off = sources.get("red_flags_official") if isinstance(sources.get("red_flags_official"), dict) else {}
+    down = {n for k, n in (("sebi_rss", "SEBI"), ("rbi_press_releases", "RBI"), ("ibbi_public_announcements", "IBBI"))
+            if (sources.get("red_flags_" + k) or {}).get("status") == "failed"}
+    if "official_failed_feeds" in ns or "failed_feeds" in off:        # files before 22 Dec 2026 have neither
+        want_off = tl.official_not_read(off)
+        shown = [s.get("status") for s in ns.get("sources") or [] if isinstance(s, dict)
+                 and s.get("source") == "OFFICIAL_RED_FLAGS"]
+        if ns.get("official_failed_feeds") != want_off or not down <= set(want_off) or (want_off and "READ" in shown):
+            errors.append(f"FAIL todays_list.news_status.official_failed_feeds {ns.get('official_failed_feeds')} (shown "
+                          f"{shown}) but pipeline_status says not read: {sorted(down | set(want_off))}")
     overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
     sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
     sn_syms = (sn or {}).get("symbols") or {}
@@ -1043,6 +1524,8 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
                 bad.append("triage_inputs.red_flags")
             if w.get("decision") == "INSUFFICIENT_DATA" or w.get("missing"):
                 bad.append("INSUFFICIENT_DATA / missing inputs")
+            # audit 02-1: the list's own gate list (no second copy to forget a code, e.g. UNIVERSE_REMOVED_PENDING_REVIEW)
+            bad += [x for x in tl.stock_blocks(sym, w, {}, None) if x not in bad and x != "INSUFFICIENT_DATA"]
             if bad:
                 errors.append(f"FAIL {p}: BUY despite a hard-rule gate {bad}")
         if tl.BLOCK_ON_ACTIVE_ALGO_EXIT and sym in exit_sig:
@@ -1857,7 +2340,10 @@ def _check_live_guard(t, buy, watch) -> list[str]:
             continue
         if "tool" in q and q.get("tool") not in LIVE_QUOTE_TOOLS:
             errors.append(f"FAIL {p}: tool {q.get('tool')!r} is not one of {list(LIVE_QUOTE_TOOLS)} (G176)")
-        ev = tl.guard_eval(q, cfg, lg.get("checked_ist"))
+        if "signal_close" in q and _num(q.get("signal_close")) != _num(r.get("close")):
+            errors.append(f"FAIL {p}: signal_close {q.get('signal_close')} is not the row's close {r.get('close')}")
+        # audit 02-4: the row's own close, whatever the record says (a record without it is from before 22 Dec 2026)
+        ev = tl.guard_eval({**q, "signal_close": _num(r.get("close"))}, cfg, lg.get("checked_ist"))
         if (q.get("state"), q.get("why"), q.get("move_pct")) != (ev["state"], ev["why"], ev["move_pct"]):
             errors.append(f"FAIL {p}: state {q.get('state')} / move {q.get('move_pct')} differ from the rule on its "
                           f"numbers ({ev['state']} / {ev['move_pct']})")

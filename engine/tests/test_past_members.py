@@ -198,3 +198,36 @@ def test_calendar_from_committed_benchmarks_has_no_weekend_sessions():
         pytest.skip("benchmarks not committed")
     assert cal == sorted(cal) and all(dt.date.fromisoformat(d).weekday() < 5 for d in cal)
     assert "2023-11-12" not in cal                            # Muhurat session (Sunday) left out
+
+
+# ---------------- 07-7 (audit 22 Dec 2026): a reviewed override row added after the walk ----------------
+def test_a_new_override_row_rebuilds_the_adjusted_file_without_a_price_call(tmp_path):
+    """INFIBEAM's 1:1 bonus (ex-date 2022-03-14) is missing from NSE's list. The four real NSE closes around it; the walk
+    is long done (status OK), so only the saved bars and events are used."""
+    from universe import ca_overrides
+    row = next(r for r in ca_overrides.load()["accepted"]["INFIBEAM"])
+    assert (row["event"], row["ex_date"], row["factor"]) == ("EQUITY_FACTOR", "2022-03-14", 0.5)
+    # CLAUDE.md rule 3 (NSE only, no BSE): the evidence is the company's own website
+    assert row["source_url"].startswith("https://avenuesai.com/") and "bseindia" not in json.dumps(row)
+    real = [("2022-03-10", 41.9, 43.8, 41.75), ("2022-03-11", 43.8, 44.75, 43.8), ("2022-03-14", 21.5, 21.5, 44.75),
+            ("2022-03-15", 21.7, 21.05, 21.5)]
+    raw = [{"date": d, "series": "EQ", "open": o, "high": max(o, c), "low": min(o, c), "close": c, "prev_close": p,
+            "volume": 100.0, "traded_value": 1e6} for d, o, c, p in real]
+    store.write_gz(store.raw_path(tmp_path, "INFIBEAM"), store.to_csv_bytes(raw, store.RAW_COLUMNS))
+    div = [{"exDate": "2022-03-15", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 0.1 Per Share"}]
+    ca = {"status": "ok", "checked_from": "2022-03-10", "checked_to": "2022-03-15", "source": "x", "applied": [],
+          "split_bonus_events": [], "other_events": [], "dividend_events": div}
+    man = {"symbols": {"INFIBEAM": {"symbol": "INFIBEAM", "status": "OK", "rows": 4, "flags": [], "corporate_actions": ca,
+                                    "first_date": "2022-03-10", "last_date": "2022-03-15"}}}
+    store.save_json(tmp_path / "manifest.json", man)
+    fake = FakeMcp({})
+    rc, m = run(tmp_path, {"symbols": ["INFIBEAM"], "spans": {}}, fake)
+    e = m["symbols"]["INFIBEAM"]
+    assert rc == 0 and [c[0] for c in fake.calls] == ["get_index_snapshot"]
+    adj = {b["date"]: b for b in store.read_bars(store.adj_path(tmp_path, "INFIBEAM"))}
+    assert adj["2022-03-11"]["close"] == 22.375 and adj["2022-03-11"]["volume"] == 200 and adj["2022-03-14"]["close"] == 21.5
+    assert e["flags"] == [] and e["status"] == "OK" and e["corporate_actions"]["dividend_events"] == div
+    assert e["corporate_actions"]["applied"][0]["price_check"] == "confirmed" and "ca_checked_through" not in e
+    before = e.pop("override_rebuilt_at_ist")
+    _, m = run(tmp_path, {"symbols": ["INFIBEAM"], "spans": {}}, fake)                # once is enough
+    assert m["symbols"]["INFIBEAM"].pop("override_rebuilt_at_ist") == before and m["symbols"]["INFIBEAM"] == e

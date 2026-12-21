@@ -146,6 +146,27 @@ def _store_with(e, sym, change):
     return ps
 
 
+def test_unexplained_move_gates_like_a_residual_until_cleared(syn, monkeypatch):
+    """07-2: the store's UNEXPLAINED_MOVE <date> (a jump no corporate action explains) inside the lookback -> no rank, no
+    BUY, the series is cut there; a CLEARED row in series_review.json (a real fall) puts the stock back."""
+    from universe import ca_overrides
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ex = [d for d in calendar if d <= asof][-40]
+
+    def add(ent):
+        ent.setdefault("flags", []).append(f"UNEXPLAINED_MOVE {ex}")
+    p = prices.symbol_prices(ps := _store_with(e, "SYN050", add), "SYN050", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["CA_RESIDUAL_REVIEW"] and f"CA_RESIDUAL_REVIEW {ex}" in p["flags"]
+    assert p["last_close"] == ps.adj("SYN050")[-1]["close"]
+    assert prices.series_cut(ps.entry("SYN050"), asof) == ex and prices.unexplained_dates(ps.entry("SYN050")) == [ex]
+    man = json.loads((prices.Path(e["store"]) / "manifest.json").read_text())
+    monkeypatch.setattr(prices.store, "load_json", lambda path, default: add(man["symbols"]["SYN050"]) or man)
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("SYN050", ex)})
+    ps = prices.PriceStore(e["store"])
+    assert prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)["ok"] and prices.unexplained_dates(ps.entry("SYN050")) == []
+
+
 def test_residual_flag_in_window_blocks_buy(syn):
     """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> flag inside the 253-session lookback -> flag
     'CA_RESIDUAL_REVIEW <date>', INSUFFICIENT_DATA reason CA_RESIDUAL_REVIEW (so never BUY), close still shown;
@@ -162,6 +183,42 @@ def test_residual_flag_in_window_blocks_buy(syn):
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {old}"))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
     assert p["ok"] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
+
+
+def test_cleared_series_review_row_reopens_the_live_gate(syn, tmp_path, monkeypatch):
+    """03-5: a residual date the D15 series review CLEARED (CUPID 2026-03-09: a real 13.9% rise) no longer blocks the
+    stock in the live list, as in the backtest. EXCLUDE, no row for that date / symbol, or an unreadable file: blocked."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ex, other = [d for d in calendar if d <= asof][-40], [d for d in calendar if d <= asof][-41]
+    review = tmp_path / "series_review.json"
+    monkeypatch.setattr(prices, "SERIES_REVIEW", review)
+    flag = {"flag": "CA_RESIDUAL_ABOVE_12PCT"}
+
+    def check(rows):
+        review.write_text(rows if isinstance(rows, str) else json.dumps({"rows": rows}), encoding="utf-8")
+        ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {ex}"))
+        return prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL), ps
+
+    p, ps = check([{"symbol": "SYN050", "date": ex, "decision": "CLEARED", **flag}])
+    assert p["ok"] and p["reasons"] == [] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
+    assert prices.residual_dates(ps.entry("SYN050")) == [] and prices.series_cut(ps.entry("SYN050"), asof) is None
+    for rows in ([{"symbol": "SYN050", "date": ex, "decision": "EXCLUDE", **flag}],
+                 [{"symbol": "SYN050", "date": other, "decision": "CLEARED", **flag}],
+                 [{"symbol": "SYN051", "date": ex, "decision": "CLEARED", **flag}],
+                 [{"symbol": "SYN050", "date": ex, "decision": "CLEARED", "flag": "DEMERGER_UNADJUSTED"}],
+                 [{"symbol": "SYN050", "date": ex, "decision": "CLEARED", **flag},
+                  {"symbol": "SYN050", "date": ex, "decision": "EXCLUDE", **flag}],
+                 [], "not json", "[1]"):
+        p, ps = check(rows)
+        assert not p["ok"] and p["reasons"] == ["CA_RESIDUAL_REVIEW"], rows
+        assert prices.residual_dates(ps.entry("SYN050")) == [ex]
+
+
+def test_the_committed_series_review_clears_cupid_and_keeps_the_excluded_rows_blocked():
+    done = prices.cleared_residuals()
+    assert ("CUPID", "2026-03-09") in done
+    assert ("PNBHOUSING", "2023-04-05") not in done and ("MAHLOG", "2025-07-23") not in done
 
 
 def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):

@@ -33,3 +33,10 @@ def too_small(value_inr: float, one_share_inr: float | None, min_inr: float) -> 
     if value_inr < min_inr:
         return f"Rs {value_inr:,.2f} is below the minimum order of Rs {min_inr:,.0f} (model.json min_order_value_inr, G174)"
     return None
+
+
+def position_limits(sell_rules: dict | None = None) -> tuple[int, int]:
+    """(positions, positions per NSE sector) of the model portfolio (D21; model.json sell_rules: 20, and 25% / 5% = 5)."""
+    sr = sell_rules if sell_rules is not None else \
+        json.loads(MODEL_PATH.read_text(encoding="utf-8"))["sell_rules"]
+    return int(sr["positions"]), int(sr["sector_cap_pct"] // sr["position_weight_pct"])

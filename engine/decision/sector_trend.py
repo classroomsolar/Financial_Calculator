@@ -10,7 +10,9 @@ Before a BUY, look at the trend of the stock's sector: a FALLING sector marks th
               example a dip below a still-rising average). SHORT_HISTORY = fewer than ma + slope_sessions closes.
   The sector's series: the NSE sectoral PRICE index of engine/config/sector_index_map.json from the store's index/
   folder (the evening market-data job fetches it through NSE MCP get_index_history), or - for an industry without an
-  index - a PROXY: the chained median daily return of the industry's member stocks (store, split/bonus adjusted).
+  index - a PROXY: the chained average daily return of the industry's member stocks (store, split/bonus adjusted; an
+  equal-weight index. Audit 02-2: before, the median - it is below the average on most days, so chaining it lost 25-33%
+  a year by construction and called sectors FALLING whose average stock was rising).
   The series must have a value ON the signal close, else NO_DATA with the reason (never yesterday's value as today's).
 
   Banks (DH-3b, G181, Jay's delegated choice of 16 Dec 2026): a bank in Financial Services follows the map's
@@ -39,7 +41,7 @@ RULE = ("Sector against (G166, Jay's addition S16, D85): a BUY whose sector inde
         "The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/"
         "sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private "
         "Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial "
-        "Services view, and the basis line says why); an industry without an index uses the median daily return of its member stocks, "
+        "Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, "
         "labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against "
         "check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a "
         "BUY; a quantity effect can come only through the S17 setup grade, on paper first.")
@@ -157,8 +159,9 @@ def index_names(m: dict) -> list[str]:
 
 # ---------------------------------------------------------------- the PROXY series
 def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -> list[tuple[str, float]]:
-    """Chained median daily return of the members: level 100 on the first date where at least `min_members` have a
-    close, then level x (1 + median of the members' close-to-close returns between consecutive dates of the union).
+    """Chained average daily return of the members (an equal-weight index; audit 02-2): level 100 on the first date where
+    at least `min_members` have a close, then level x (1 + average of the close-to-close returns, between consecutive
+    dates of the union, of the members with a close on both - the same members at both ends of every step).
     A step with fewer than `min_members` returns keeps the level (no guess). Bars after `asof` are never read."""
     need = int(min_members or SETTINGS["proxy_min_members"])
     series = {}
@@ -179,7 +182,7 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -
             continue
         rets = [series[s][day] / series[s][prev] - 1.0 for s in have if prev in series[s]]
         if len(rets) >= need:
-            level = level * (1.0 + statistics.median(rets))
+            level = level * (1.0 + statistics.fmean(rets))
         out.append((day, round(level, 6)))
         prev = day
     return out
@@ -190,7 +193,7 @@ def _view(kind, index, basis, source, closes_by_date: list[tuple[str, float]], a
     v = {"state": "NO_DATA", "kind": kind, "index": index, "basis": basis, "members": members, "close": None,
          "average": None, "average_prev": None, "sessions": 0, "date": None, "source": source, "reason": None}
     pts = [(d, c) for d, c in closes_by_date if d <= asof and _num(c) is not None]
-    what = index or "the member-stock median"
+    what = index or "the member-stock average"
     if not pts:
         v["reason"] = (f"no {what} values in the store yet (the sectoral indices are back-filled by the evening "
                        "market-data job)" if kind == "INDEX" else f"no member-stock values for {what}")
@@ -230,7 +233,7 @@ def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: st
                                              "no sectoral index")
         syms = [s for s in members_by_sector.get(sector) or [] if s in member_bars]
         need = SETTINGS["proxy_min_members"]
-        src = (f"PROXY: median daily return of the industry's member stocks (market-data store, split/bonus "
+        src = (f"PROXY: average daily return of the industry's member stocks (market-data store, split/bonus "
                f"adjusted) - no NSE sectoral index for {sector}")
         if len(syms) < need:
             v = _view("PROXY", None, basis, src, [], asof, members=len(syms))

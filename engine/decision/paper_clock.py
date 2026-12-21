@@ -544,11 +544,9 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
         t2 = sw.get("test2") or {}
         if not isinstance(v0, (int, float)) or v0 <= 0:
             return {"status": "NOT_COMPUTED", "reason": "model value missing on the start session"}
-        m_prev, why = (at_value(start).get("value_inr"), None)
-        if m_prev is None:
-            return {"status": "NOT_COMPUTED", "reason": at_value(start).get("reason") or "model after-tax value "
-                                                                                          "missing on the start"}
-        s_prev, quarters = shadow_start, []
+        # audit 02-10: quarter 1 starts both from the same value - the model's NAV on the start session, which is also
+        # what the shadow funds were bought with (before: the model's value after selling charges, a free 0.28 points)
+        m_prev, s_prev, quarters = float(v0), shadow_start, []
         for q in range(1, n_quarters + 1):
             qd = first_session_on_or_after(add_months(dt.date.fromisoformat(start), 3 * q).isoformat())
             if qd is None or qd > hit:
@@ -618,13 +616,29 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
                             "the page recommends retiring the DIY stock ranker (D39 sunset rule)"}
         marks.append(mk)
 
+    # Audit 02-7: the TRI files are refreshed once a week (benchmarks-weekly), so on most days the index lines have no
+    # level for the last session. The comparison is then shown on the last session every level and the model value exist
+    # for, always with that date (lines_common); nothing is carried forward into `lines`.
+    common = next((s["date"] for s in reversed(sessions) if s["model_nav_inr"] is not None
+                   and all(s["levels"].get(k) is not None for k in lines)), None)
+    now_lines, then = returns_at(last["date"]), returns_at(common) if common else []
+    at_common = {x["key"]: x["return_since_start_pct"] for x in then if x["status"] == "ok"}
+    if common and common != last["date"]:
+        for x in now_lines:
+            # like with like: a tax shadow beside the model after tax, an index line beside the model before tax
+            m_key = MODEL_AFTER_TAX_KEY if x["key"].startswith("SHADOW") else MODEL_KEY
+            if x["status"] != "ok" and x["key"] in at_common and m_key in at_common:
+                x["reason"] = (f"last comparison, {common}: {at_common[x['key']]:+.2f}% (model "
+                               f"{'after tax ' if m_key == MODEL_AFTER_TAX_KEY else ''}{at_common[m_key]:+.2f}% on that "
+                               "day); " + str(x["reason"] or ""))
     public = dict(base, status="RUNNING", start_session=start, sessions=len(sessions), last_session=last["date"],
-                  lines=returns_at(last["date"]), marks=marks,
+                  lines=now_lines, lines_common={"session": common, "lines": then} if common else None, marks=marks,
                   reason=None,
                   note="Returns since the start session. The model line is pre-tax after costs, with NSE dividends and "
                        "idle-cash T-bill interest; the after-tax line redeems everything at the close; index lines are "
                        "total-return levels from niftyindices.com files committed in the repo; a missing level is "
-                       "MISSING, never filled in. No index level or rupee value is published here.")
+                       "MISSING, never filled in - its line then names the last session with every level (lines_common), "
+                       "the model's return of that same day beside it. No index level or rupee value is published here.")
     side = None
     if persist:
         side = {"schema": SCHEMA, "start_session": start, "start_recorded_ist": recorded,

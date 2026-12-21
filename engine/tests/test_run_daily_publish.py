@@ -165,7 +165,12 @@ def test_optional_display_fields_constant_cites_the_audit():
     assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
                                                       "nse_tick_size", "order_helpers", "month_end_closes", "mf_review",
                                                       "setup_grade",      # DH-4 (G167)
-                                                      "market_context"}   # MG-2 (G114)
+                                                      "market_context",   # MG-2 (G114)
+                                                      # audit 02-9 / 02-12: facts next to the list (each one is
+                                                      # exercised in test_validator_mutations.py)
+                                                      "scorecard", "call_levels", "mf_navs", "paper_clock",
+                                                      "peak_staircase", "headline_link", "news_basis", "filings_basis",
+                                                      "tax_constants", "honesty", "hard_rules", "unknown_section"}
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")
     assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]
@@ -197,6 +202,26 @@ def test_malformed_order_helper_data_and_month_end_block_are_dropped_and_the_lis
     st = doc["pipeline_status"]["sources"]
     assert st["order_helpers"]["status"] == "failed" and st["month_end_closes"]["status"] == "failed"
     assert V.validate(doc, "2.1") == []
+
+
+def test_public_files_are_never_written_with_nan(tmp_path):
+    """Audit 02-3: Python writes NaN, a browser refuses the file. A public (compact) file raises before the old file is
+    replaced; the private ledger side files keep their format."""
+    p = tmp_path / "latest.json"
+    p.write_text("old", encoding="utf-8")
+    with pytest.raises(ValueError):
+        run_daily._write_json(p, {"close": float("nan")}, compact=True)
+    assert p.read_text(encoding="utf-8") == "old"
+    run_daily._write_json(p, {"close": 1.5}, compact=True)
+    assert json.loads(p.read_text(encoding="utf-8")) == {"close": 1.5}
+
+
+def test_one_bad_fund_nav_leaves_the_others(res):
+    doc = copy.deepcopy(res["doc"])
+    good = {**doc["mf_navs"][0], "scheme_code": "100002"}
+    doc["mf_navs"] = [{**doc["mf_navs"][0], "nav": -1.0}, good]
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [] and doc["mf_navs"] == [good] and any("mf_navs dropped" in ln for ln in lines)
 
 
 # ---------------------------------------------------------------- AR-W18

@@ -66,4 +66,5 @@ jobs:
           mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
           git add -A
           git commit -qm "fundamentals probe log after run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
-          for i in 1 2 3; do git push -qf origin HEAD:fundamentals-probe-log && break; sleep 10; done
+          ok=0; for i in 1 2 3; do git push -qf origin HEAD:fundamentals-probe-log && { ok=1; break; }; sleep 10; done
+          [ "$ok" = 1 ] || echo "::warning::fundamentals-probe-log not updated after 3 tries: this run's log is only in the run summary (07-6)"

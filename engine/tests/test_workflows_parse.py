@@ -28,19 +28,21 @@ def test_workflow_is_valid_yaml_with_triggers_and_jobs(path):
     assert doc.get("jobs"), f"{path.name}: no jobs"
 
 
-def test_filings_fetch_workflow_parses_as_the_light_late_fetch():
-    """RU-2 (G013, step 12): the ~23:40 fetch is its own light workflow - ubuntu-slim, 5 minutes, fetch + build +
-    publish to filings-facts only, the 23:43 IST cron plus workflow_dispatch; the job alone may write."""
+def test_filings_fetch_workflow_parses_as_the_light_evening_fetch():
+    """RU-2 (G013, step 12), audit finding 08-2: the evening fetches are their own light workflow - ubuntu-slim, 5
+    minutes, fetch + build + publish to filings-facts only, GitHub's crons plus workflow_dispatch, never after the
+    price job (no workflow_run); the job alone may write."""
     doc = yaml.safe_load((WF / "filings_fetch.yml").read_text())
     on = doc.get(True, doc.get("on"))
-    assert [c["cron"] for c in on["schedule"]] == ["13 18 * * 1-5"] and "workflow_dispatch" in on
+    assert [c["cron"] for c in on["schedule"]] == ["33 14 * * *", "23 16 * * *", "7 18 * * *", "3 0,4,8,10,12,20 * * *"]
+    assert set(on) == {"schedule", "workflow_dispatch"}
     assert doc["permissions"] == {"contents": "read"}
     (job,) = doc["jobs"].values()
     assert job["runs-on"] == "ubuntu-slim" and job["timeout-minutes"] == 5
     # OH-2: actions: read only for the cron's gate (it reads this workflow's recent runs); never actions: write
     assert job["permissions"] == {"contents": "write", "actions": "read"}
     runs = [s.get("run", "") for s in job["steps"]]
-    assert any("filings_build.py run --slot late --publish" in r for r in runs)
+    assert any('filings_build.py run --slot "$SLOT" --publish' in r for r in runs)
     assert job["steps"][0]["id"] == "gate" and job["steps"][0]["if"] == "github.event_name == 'schedule'"
     assert all(s.get("if") == "steps.gate.outputs.skip != 'yes'" for s in job["steps"][1:])
     assert on["workflow_dispatch"]["inputs"]["trigger"]["options"] == ["manual", "timer"]

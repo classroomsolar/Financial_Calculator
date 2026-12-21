@@ -365,6 +365,24 @@ def test_an_expert_buy_call_counts_only_with_scorecard_weight_and_a_sell_call_al
     assert view["items"][0]["counted"] is False and view["items"][0]["rule"] == "D18"
 
 
+def test_an_avoid_call_is_negative_news():
+    """Audit 02-11: AVOID counts -1 in the scorecard, so it is negative on the list too (it has call null)."""
+    from decision import newsfeed
+    assert newsfeed.DIRECTION["AVOID"] == -1 and newsfeed.CALL_MAP["AVOID"] is None
+    row = {"expert_calls": [{"call": None, "action": "AVOID", "expert": "A", "paper": "FE", "page_label": "p.1",
+                             "date": EDITION}], "news_balance": {}}
+    assert tl.news_score(row)["expert_sell"] == 1 and tl.news_signal(row, "READ") == "NEGATIVE"
+    item = tl._news_view(row, [], "NEGATIVE", EDITION)["items"][0]
+    assert item["polarity"] == "NEGATIVE" and item["counted"] is True and item["text"].startswith("AVOID call by A")
+    alerts = tl.news_position_alerts("X", {"symbols": {"X": row}})
+    assert alerts[0]["severity"] == "WATCH" and tl.holding_verdict(alerts)["verdict"] == "WATCH"     # never a sale
+    from decision import case_against as ca
+    out, skipped = [], []
+    ca._check1("X", {"stock_news": {"X": row}, "red_flags": {}, "asof": EDITION}, out, skipped)
+    assert [x["code"] for x in out] == ["EXPERT_SELL"] and out[0]["text"].startswith("Expert AVOID call by A")
+    assert tl.news_signal({"expert_calls": [{"call": None, "action": "OTHER"}], "news_balance": {}}, "READ") == "NEUTRAL"
+
+
 def test_text_route_items_are_cited_as_sections_and_marked_pages_as_pages():
     from news import stock_layer
     doc = synthetic.facts_doc(EDITION)
@@ -1521,3 +1539,17 @@ def test_trim_below_one_share_is_a_price_rule_not_applied_across_a_demerger():
     assert (r["verdict"], r["rules"], r["basis"]) == ("WATCH", ["DATA"], ["DEMERGER_CHECK"])
     plain = tl.holding_verdict([alerts[1]])
     assert plain["verdict"] == "WATCH" and plain["rules"] == ["D22d"]
+
+
+def test_every_no_new_buys_reason_has_plain_words():
+    """Audit 02-13: every reason pipeline.run can add to no_new_buys_reasons is in BLOCK_TEXT (the banner showed the bare
+    code STORE_NOT_VERIFIED) and in the contract's list."""
+    import re
+    src = (H.ENGINE / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'nnb\.append\("([A-Z_]+)"\)', src)) | {"REGIME_RISK_OFF", "REGIME_UNKNOWN",
+                                                                     "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING"}
+    assert {"STORE_NOT_VERIFIED", "SESSION_MISMATCH", "PAUSED"} <= codes
+    assert codes <= set(tl.BLOCK_TEXT), codes - set(tl.BLOCK_TEXT)
+    c = json.loads((H.ENGINE.parent / "website" / "data" / "contract_latest_2_1.json").read_text(encoding="utf-8"))
+    text = c["properties"]["freshness"]["properties"]["no_new_buys_reasons"]["description"]
+    assert all(x in text for x in codes)

@@ -951,7 +951,7 @@ def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
     by = {v["id"]: v["expect"] for v in V["freshness"]}
     assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
     fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
-    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the IST day AND time
     assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
     assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
 
@@ -1874,7 +1874,7 @@ def test_trim_two_lots_vector_is_per_instrument():
             continue
         total = sum(l["quantity"] for l in v["lots"])
         w, to = e["group_weight"][0], v["rules"]["trim_to_weight_pct"]
-        q = math.floor(total * (w - to) / w + 1e-9)
+        q = math.floor(total * (w - to) / (w * (1 - to / 100)) + 1e-9)     # 09-7: back to the target of what remains (no cash in the base)
         assert q == e["quantity"] and sum(l["quantity"] for l in e["lines"]) == q, v["id"]
         dates = [l["buy_date"] for l in e["lines"]]
         assert dates == sorted(dates), v["id"]
@@ -1997,7 +1997,7 @@ def test_g230_csv_tokenizer_vectors_match_python_csv_module():
 
 def test_g230_one_tokenizer_for_every_csv_the_browser_reads():
     assert "function splitCsvLine" not in CORE and ".split(/\\r?\\n/)" not in CORE
-    for fn in ("function parseHoldingsCsv(text) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
+    for fn in ("function parseHoldingsCsv(text, today) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
                "function importBrokerHoldings(text, opts) {"):
         assert fn in CORE, fn
     tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
@@ -2318,3 +2318,13 @@ def test_mg1_morning_guide_on_learn():
         assert b.replace("&amp;", "&") in APP + CORE, b
     _no_order_words(seg)
     assert not list(ROOT.glob("website/**/*.md"))
+
+
+def test_live_price_terms_say_the_band_test_is_off():
+    """12-3 (audit 22 Dec 2026): the help text said the check fails 'within 1% of the upper band', but NSE's quote gives
+    no band, so live_guard.json upper_band_fields is empty (B3-5) and that test has never run."""
+    guard = json.loads((ROOT / "engine" / "config" / "live_guard.json").read_text(encoding="utf-8"))
+    if not guard["upper_band_fields"]:
+        for k in ("check_live_price", "code_price_moved_too_far"):
+            for part in ("formula", "definition"):
+                assert "band test is off" in GLOSSARY[k][part], (k, part)

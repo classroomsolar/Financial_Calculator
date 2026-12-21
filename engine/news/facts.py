@@ -42,6 +42,7 @@ class PagesRead(set):
         super().__init__(p for p, s in status_by_page.items() if s != "UNREADABLE")
         self.unreadable = {p for p, s in status_by_page.items() if s == "UNREADABLE"}
         self.reported = set(status_by_page)
+        self.status = dict(status_by_page)                # page -> READ | NO_RELEVANT_CONTENT | UNREADABLE (05-2)
 
 
 OPTIONAL_TOP = ("verify",)       # the verify record (D31, OPS-16): checked by session_mode, not an item list
@@ -210,8 +211,16 @@ def _to_float(tok: str) -> float | None:
         return None
 
 
-def parse_number(text: str | None) -> dict | None:
-    """'Rs 1,250' -> SINGLE 1250.0; '1,240-1,260' or '1240 to 1260' -> RANGE; anything else UNPARSED."""
+_CUR = r"(?:rs\.?|₹|(?:us)?\$|£|€)?"
+_NEGATIVE = re.compile(rf"^\s*(?:{_CUR}\s*[-−]\s*(?=\d)|[-−]\s*{_CUR}\s*(?=\d)|{_CUR}\s*\(\s*{_CUR}\s*[\d,.]+\s*%?\s*\))", re.I)
+
+
+def parse_number(text: str | None, *, price: bool = False) -> dict | None:
+    """'Rs 1,250' -> SINGLE 1250.0; '1,240-1,260' or '1240 to 1260' -> RANGE; anything else UNPARSED.
+
+    05-22: '-$5.8 billion' and '(5.2)%' are negative. price = a stock call's entry, target or stop: brackets or a
+    dash before the currency sign are no minus there, and '2,540/2,600' is a range when the two are close (under
+    1.5 times); for any other figure 'a / b' is two different figures (production / exports) = UNPARSED."""
     if text is None:
         return None
     t = text.strip()[:60] or "?"
@@ -219,12 +228,16 @@ def parse_number(text: str | None) -> dict | None:
     rng = re.fullmatch(rf"\D*?({_NUM})\s*(?:-|–|—|to|/)\s*(?:rs\.?|₹)?\s*({_NUM})\D*", t, re.I)
     if rng and len(nums) == 2:
         lo, hi = _to_float(rng.group(1)), _to_float(rng.group(2))
+        if "/" in t[rng.end(1):rng.start(2)] and not (price and lo and hi and 0 < max(lo, hi) / min(lo, hi) < 1.5):
+            return {"text": t, "parse": "UNPARSED", "value": None, "low": None, "high": None}
         if lo is not None and hi is not None:
             return {"text": t, "parse": "RANGE", "value": None, "low": min(lo, hi), "high": max(lo, hi)}
     if len(nums) == 1:
         v = _to_float(nums[0])
         # a leading hyphen is a minus only when nothing but a currency sign / space comes before it
         if v is not None and v < 0 and not re.match(r"^\s*(?:rs\.?|₹|\$)?\s*[-−]", t, re.I):
+            v = -v
+        if v is not None and v > 0 and not price and _NEGATIVE.match(t):
             v = -v
         if v is not None:
             return {"text": t, "parse": "SINGLE", "value": v, "low": None, "high": None}
@@ -251,8 +264,9 @@ def derive(kind: str, fact: dict, resolver, sectors) -> dict:
         return {"value": parse_number(fact["value_text"])}
     res = resolver.resolve(fact["company_text"], fact.get("ticker_text"))
     if kind == "stock_calls":
-        return {"resolution": res, "entry": parse_number(fact.get("entry_text")),
-                "target": parse_number(fact.get("target_text")), "stop_loss": parse_number(fact.get("stop_loss_text"))}
+        return {"resolution": res, "entry": parse_number(fact.get("entry_text"), price=True),
+                "target": parse_number(fact.get("target_text"), price=True),
+                "stop_loss": parse_number(fact.get("stop_loss_text"), price=True)}
     if kind == "company_news":
         return {"resolution": res}
     return {"resolution": res, "hard_event": hard_event(fact),

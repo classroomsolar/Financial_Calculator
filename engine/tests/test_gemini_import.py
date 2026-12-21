@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import http.client
+import io
 import json
 import subprocess
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -22,10 +25,20 @@ REPO = ENGINE.parent
 DATE = "2026-12-16"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 NOW = dt.datetime(2026, 12, 16, 10, 22, tzinfo=IST)
-CFG = json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8"))
+# the mode is fixed here (05-10): the tests of the state before the switch hold after GR-4 too
+CFG = {**json.loads((ENGINE / "config" / "news_reader.json").read_text(encoding="utf-8")), "mode": "claude_session"}
+SWITCHED = {**CFG, "mode": "gemini_script"}
 FID = {"BS": "1BSfactsSYNTHETICfileId0001", "ET": "1ETfactsSYNTHETICfileId0002", "FE": "1FEfactsSYNTHETICfileId0003",
        "Mint": "1MintfactsSYNTHETICfileId04", "MAG1": "1MAGfactsSYNTHETICfileId005", "BS2": "1BS2factsSYNTHETICfileId06"}
 MANIFEST_ID = "1DayManifestSYNTHETICfileId7"
+
+
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    """The import's retry waits (05-4) are recorded, never slept."""
+    waits = []
+    monkeypatch.setattr(gi.time, "sleep", waits.append)
+    return waits
 
 
 # ---------------------------------------------------------------- SYNTHETIC builders
@@ -52,8 +65,17 @@ def chunk(**lists):
     return out
 
 
-def paper_doc(code, *, file_index=1, total=12, status="READ", ch=None, name=None, unread=()):
+def macro(page, name="CPI inflation", value="4.1%"):
+    return {"page": page, "name": name, "value_text": value, "unit_text": "%", "period_text": "November", "summary": None}
+
+
+def paper_doc(code, *, file_index=1, total=12, status="READ", ch=None, name=None, unread=(), empty=False):
+    """A block that is READ carries at least one fact (05-2), so a chunk with page notes only gets one macro figure on
+    its first READ page; empty=True keeps it without any fact."""
     ch = ch if ch is not None else chunk(page_notes=notes(1, total))
+    read = [n["page"] for n in ch["page_notes"] if n["status"] == "READ"]
+    if read and not empty and not any(ch[k] for k in ch if k != "page_notes"):
+        ch = {**ch, "macro_figures": [macro(read[0])]}
     blocks = [{"first": 1, "last": total, "status": "READ" if status != "TOO_BIG" else "UNREAD", "attempts": 1,
                "error": None, "at": "2026-12-16 09:45:00 IST"}]
     return {"kind": "gemini_paper_facts", "schema_version": 1, "date": DATE, "source": "gemini", "model": "synthetic-model",
@@ -169,12 +191,132 @@ def test_copy_check_drops_long_quotes():
     assert report["copy_check"]["counts"]["REMOVED_COPY_RUN"] == 1
 
 
+DEBRIS = [('US core PCE inflation (MoM)}{"unused":null}', "US core PCE inflation (MoM)"),
+          ('CY2026 (as of Dec 18, 2026)}{"unused":nu', "CY2026 (as of Dec 18, 2026)"),
+          ('4.1%","unit_text":null', "4.1%"), ('November"},{"page', "November")]
+
+
+@pytest.mark.parametrize("raw,clean", DEBRIS)
+def test_json_debris_is_cut(raw, clean):
+    ch = chunk(page_notes=notes(1, 12), macro_figures=[{"page": 7, "name": raw, "value_text": "4.1%", "unit_text": "%",
+                                                       "period_text": raw[:40], "summary": None}])
+    code, report, facts = one_paper(paper_doc("BS", ch=ch))
+    (it,) = item_list(facts, "macro_figures")
+    assert it["fact"]["name"] == clean and "{" not in it["fact"]["period_text"]
+    assert any("broken JSON" in (x["detail"] or "") for x in report["copy_check"]["log"])
+
+
+@pytest.mark.parametrize("text", ['He called it "a strong quarter": steady', "Rs 1,250 (from Rs 1,100)", 'the "AI", "cloud" pair'])
+def test_normal_text_is_not_cut(text):
+    assert gi.cut_debris(text) == text
+
+
 def test_unknown_company_kept_unresolved():
     code, _, facts = one_paper(bs_sample())
     unknown = item_list(facts, "stock_calls")[1]
     assert unknown["fact"]["company_text"] == "Zyxwv Quantum Widgets"
     assert unknown["derived"]["resolution"]["status"] == "UNRESOLVED"
     assert unknown["derived"]["resolution"]["nse_symbol"] is None
+
+
+# ---------------------------------------------------------------- 05-2: a block without any fact is not read
+def test_a_block_without_any_item_makes_the_paper_partial():
+    """19 Dec 2026, Mint: 16 of 16 pages READ, every item from pages 13-16."""
+    doc = paper_doc("Mint", total=16, ch=chunk(page_notes=notes(1, 16), stock_calls=[call(13, "SBI")]))
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 16, "status": "READ"}]
+    code, _, facts = one_paper(doc, "Mint")
+    m = _status(facts, "Mint")
+    assert m["status"] == "PARTIAL" and m["partial_reasons"] == ["EMPTY_PAGES"] and m["pages_read"] == 4
+    assert m["pages_unconfirmed"] == list(range(1, 13)) and "pages 1-12: no fact came back" in m["note"]
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_a_paper_with_no_fact_at_all_is_failed():
+    doc = paper_doc("BS", empty=True)
+    (et, et_id) = _et_good()
+    code, _, facts = convert({FID["BS"]: doc, et_id: et}, manifest([(doc, FID["BS"]), (et, et_id)]))
+    assert _status(facts, "BS")["status"] == "FAILED" and _status(facts, "ET")["status"] == "READ"
+
+
+def test_pages_marked_as_holding_nothing_stay_read_and_are_named():
+    ch = chunk(page_notes=notes(1, 12, "NO_RELEVANT_CONTENT") + notes(13, 24), macro_figures=[macro(14)])
+    doc = paper_doc("BS", total=24, ch=ch)
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 24, "status": "READ"}]
+    _, _, facts = one_paper(doc)
+    b = _status(facts, "BS")
+    assert b["status"] == "READ" and b["pages_read"] == 24 and "pages 1-12: reported as holding nothing" in b["note"]
+
+
+def test_a_block_the_script_found_empty_twice_is_partial():
+    doc = paper_doc("BS", total=24, status="PARTIAL", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    doc["blocks"] = [{"first": 1, "last": 12, "status": "READ"}, {"first": 13, "last": 24, "status": "EMPTY"}]
+    man = manifest([(doc, FID["BS"])], unread_blocks=[{"code": "BS", "file": doc["file_name"], "first": 13, "last": 24,
+                                                       "reason": "EMPTY_PAGES: no fact came back in two answers"}])
+    _, _, facts = convert({FID["BS"]: doc}, man)
+    b = _status(facts, "BS")
+    assert b["status"] == "PARTIAL" and b["partial_reasons"] == ["EMPTY_PAGES"] and "13-24" in b["note"]
+
+
+# ---------------------------------------------------------------- 05-3: today's edition only
+def test_a_file_named_for_an_earlier_day_is_refused():
+    old = paper_doc("FE", name="Delhi_FE_15-12-2026.pdf", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    et, et_id = _et_good()
+    code, _, facts = convert({FID["FE"]: old, et_id: et}, manifest([(old, FID["FE"]), (et, et_id)]))
+    fe = _status(facts, "FE")
+    assert fe["status"] == "MISSING" and "the file name says 2026-12-15" in fe["note"] and fe["pages_read"] == 0
+    assert all(it["source"]["paper"] == "ET" for it in item_list(facts, "stock_calls"))
+
+
+@pytest.mark.parametrize("name,printed,status,reason", [
+    ("FE.pdf", ["2026-12-16"], "READ", None), ("FE.pdf", ["2026-12-15"], "MISSING", None),
+    ("FE.pdf", None, "PARTIAL", "EDITION_NOT_PROVEN"), ("Delhi_FE_16-12-2026.pdf", ["2026-12-15"], "PARTIAL", "EDITION_NOT_PROVEN"),
+    ("Delhi_FE_16-12-2026.pdf", ["2026-12-15", "2026-12-16"], "READ", None), ("FE-Delhi 16-12.pdf", None, "READ", None),
+    ("FE 17-12-2026.pdf", [], "PARTIAL", "EDITION_NOT_PROVEN"), ("FE 17-12-2026.pdf", ["2026-12-16"], "READ", None)])
+def test_the_printed_date_and_the_file_name_decide_the_edition(name, printed, status, reason):
+    fe, (et, et_id) = paper_doc("FE", name=name), _et_good()
+    if printed is not None:
+        fe["edition_dates"] = printed
+    _, _, facts = convert({FID["FE"]: fe, et_id: et}, manifest([(fe, FID["FE"]), (et, et_id)]))
+    r = _status(facts, "FE")
+    assert r["status"] == status and r.get("partial_reasons", []) == ([reason] if reason else [])
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_a_weekly_supplement_dated_ahead_is_todays():
+    et = paper_doc("ET", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    w = paper_doc("ET", file_index=2, total=4, name="ET Wealth 16 - 22  Dec 2026.pdf")
+    _, _, facts = convert({FID["ET"]: et, FID["BS2"]: w}, manifest([(et, FID["ET"]), (w, FID["BS2"])]))
+    assert _status(facts, "ET")["status"] == "READ" and _status(facts, "ET")["pages_total"] == 16
+
+
+# ---------------------------------------------------------------- 05-13: the same paper uploaded twice
+def test_duplicate_upload_counts_once():
+    one = paper_doc("ET", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    two = copy.deepcopy(one)
+    two.update(file_index=2, file_name="ET SYNTHETIC 16-12-2026 (1).pdf")
+    two["chunk"]["stock_calls"][0]["summary"] = "The second reading words it another way."
+    _, _, facts = convert({FID["ET"]: one, FID["BS2"]: two}, manifest([(one, FID["ET"]), (two, FID["BS2"])]))
+    et = _status(facts, "ET")
+    assert len(item_list(facts, "stock_calls")) == 1 and et["pages_total"] == 12 and et["status"] == "READ"
+    assert "the same PDF as" in et["note"]
+
+
+def test_an_item_repeated_word_for_word_on_its_page_counts_once():
+    ch = chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI"), call(3, "SBI"), call(4, "SBI")])
+    _, report, facts = one_paper(paper_doc("BS", ch=ch))
+    assert [c["source"]["page"] for c in item_list(facts, "stock_calls")] == [3, 4]
+    assert any("exact repeat" in d for d in report["items_dropped"])
+
+
+# ---------------------------------------------------------------- 05-14, 05-17: page count and page log
+def test_an_unproven_page_count_is_partial_and_the_page_log_is_compared():
+    doc = bs_sample()
+    doc.update(reason_code="PAGES_UNPROVEN", error="the answers gave different page counts: 12, 30",
+               page_log={"pages_read": 0, "pages_no_content": 0, "complete": False})
+    _, report, facts = one_paper(doc)
+    b = _status(facts, "BS")
+    assert b["status"] == "PARTIAL" and b["partial_reasons"] == ["PAGES_UNPROVEN"] and "different page counts" in b["note"]
+    assert report["page_logs"]["BS #1"]["pages_read"] == 0 and any("page log counts 0" in e for e in report["errors"])
 
 
 # ---------------------------------------------------------------- missing, never guessed
@@ -312,6 +454,53 @@ def test_download_refuses_bad_ids_hosts_and_html(tmp_path):
         gi.download_day(MANIFEST_ID, DATE, tmp_path, http=evil)
 
 
+# 05-4 (audit 22 Dec 2026): one network error on one file must not kill the import
+def _faulty(good, fid, faults):
+    faults = list(faults)
+
+    def http(url):
+        if fid in url and faults:
+            f = faults.pop(0)
+            if isinstance(f, Exception):
+                raise f
+            return f
+        return good(url)
+    return http
+
+
+def _http_error(code):
+    return urllib.error.HTTPError("https://drive.google.com/", code, "synthetic", {}, io.BytesIO())
+
+
+@pytest.mark.parametrize("fault", [_http_error(500), _http_error(429), TimeoutError("timed out"),
+                                   http.client.IncompleteRead(b"x"), urllib.error.URLError("reset"),
+                                   ("https://drive.google.com/x", b"<html>Sign in</html>")])
+def test_one_failed_download_is_retried(tmp_path, no_waiting, fault):
+    doc = bs_sample()
+    good = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
+    man, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [fault, fault]))
+    assert errors == [] and docs[FID["BS"]]["paper_code"] == "BS" and no_waiting == [5, 15]
+
+
+def test_a_file_that_keeps_failing_fails_only_its_paper(tmp_path, no_waiting):
+    bs, (et, et_id) = bs_sample(), _et_good()
+    good = FakeHttp({MANIFEST_ID: manifest([(bs, FID["BS"]), (et, et_id)]), FID["BS"]: bs, et_id: et})
+    man, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(503)] * 9))
+    assert set(docs) == {et_id} and len(errors) == 1 and "HTTP 503" in errors[0] and no_waiting == [5, 15, 30]
+    code, _, facts = convert(docs, man)
+    assert code == 0 and _status(facts, "BS")["status"] == "FAILED" and _status(facts, "ET")["status"] == "READ"
+
+
+def test_a_refused_file_is_not_retried_and_the_retries_have_a_time_limit(tmp_path, no_waiting, monkeypatch):
+    doc = bs_sample()
+    good = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
+    _, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(404)]))
+    assert docs == {} and "HTTP 404" in errors[0] and no_waiting == []
+    monkeypatch.setattr(gi, "DOWNLOAD_BUDGET_S", 0)
+    _, docs, errors = gi.download_day(MANIFEST_ID, DATE, tmp_path, http=_faulty(good, FID["BS"], [_http_error(500)]))
+    assert docs == {} and no_waiting == []
+
+
 def test_download_refuses_a_manifest_for_another_day(tmp_path):
     m = manifest([])
     m["date"] = "2026-12-15"
@@ -398,21 +587,59 @@ def test_publish_refuses_another_mode(tmp_path, repo):
 
 
 def test_morning_run_only_after_the_switch():
-    assert gi.morning_dispatch(CFG) is False                  # GR-4 not done: the Claude reader dispatches it
-    assert gi.morning_dispatch({**CFG, "mode": "gemini_script"}) is True
+    assert gi.morning_dispatch(CFG, NOW)[0] is False          # GR-4 not done: the Claude reader dispatches it
+    assert gi.morning_dispatch(SWITCHED, NOW)[0] is True
 
 
-def test_run_cli_writes_github_output(tmp_path, repo, monkeypatch):
+@pytest.mark.parametrize("when,why", [
+    ("2026-12-26T10:25:00", "not an NSE session"), ("2026-12-27T10:25:00", "not an NSE session"),   # Saturday, Sunday
+    ("2026-12-25T10:25:00", "not an NSE session"),                                                  # Christmas (NSE)
+    ("2026-12-24T18:05:00", "outside"), ("2026-12-24T08:59:00", "outside"), ("2026-12-24T13:30:00", "outside")])
+def test_g273_no_morning_run_on_a_day_without_a_session_or_after_the_morning(when, why):
+    ok, reason = gi.morning_dispatch(SWITCHED, dt.datetime.fromisoformat(when).replace(tzinfo=IST))
+    assert ok is False and why in reason
+
+
+@pytest.mark.parametrize("when", ["2026-12-24T10:25:00", "2026-12-28T12:35:00"])
+def test_g273_a_session_morning_starts_the_morning_run(when):
+    now = dt.datetime.fromisoformat(when).replace(tzinfo=IST)
+    assert gi.morning_dispatch(SWITCHED, now, date=when[:10])[0] is True
+    assert gi.morning_dispatch(SWITCHED, now, date="2026-12-23")[0] is False       # an older day imported again
+
+
+class FixedClock(dt.datetime):
+    at = NOW
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.at.astimezone(tz)
+
+
+def _cli(tmp_path, repo, monkeypatch, cfg, at):
     remote, clone = repo
     doc = bs_sample()
     http = FakeHttp({MANIFEST_ID: manifest([(doc, FID["BS"])]), FID["BS"]: doc})
     monkeypatch.setattr(gi, "http_get", http)
+    monkeypatch.setattr(FixedClock, "at", at)
+    monkeypatch.setattr(gi.dt, "datetime", FixedClock)
     gh_out = tmp_path / "gh_output"
+    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
     rc = gi.main(["run", "--date", DATE, "--manifest-id", MANIFEST_ID, "--out", str(tmp_path / "o"), "--publish",
-                  "--repo", str(clone), "--github-output", str(gh_out)])
+                  "--repo", str(clone), "--github-output", str(gh_out), "--config", str(tmp_path / "cfg.json")])
     assert rc == 0
-    assert "morning_dispatch=no" in gh_out.read_text()
-    assert f"gemini/{DATE}/facts_{DATE}.json" in remote_files(remote)
+    return gh_out.read_text(), remote_files(remote)
+
+
+def test_run_cli_writes_github_output(tmp_path, repo, monkeypatch):
+    gh, files = _cli(tmp_path, repo, monkeypatch, CFG, NOW)
+    assert "morning_dispatch=no" in gh and f"gemini/{DATE}/facts_{DATE}.json" in files
+
+
+def test_run_cli_after_the_switch_starts_the_morning_run_only_in_the_morning(tmp_path, repo, monkeypatch):
+    gh, files = _cli(tmp_path, repo, monkeypatch, SWITCHED, NOW)
+    assert "morning_dispatch=yes" in gh and f"{DATE}/facts_{DATE}.json" in files
+    gh, _ = _cli(tmp_path, repo, monkeypatch, SWITCHED, NOW.replace(hour=18))
+    assert "morning_dispatch=no" in gh.splitlines()[-2]
 
 
 # ---------------------------------------------------------------- the workflow (D95)
@@ -625,3 +852,26 @@ def test_g258_bad_transient_block_is_ignored_and_named(bad):
     code, report, _ = convert({FID["FE"]: fe}, man)
     assert report["gemini_transient"]["requests"] is None
     assert any("transient" in e for e in report["errors"])
+
+
+# ---------------------------------------------------------------- 05-1: engine price checks inside the import
+def test_second_reading_and_price_checks_reach_the_facts_and_the_report():
+    one = paper_doc("ET", total=12, ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    two = paper_doc("ET", file_index=2, total=4, name="ET Wealth 16-12-2026.pdf",
+                    ch=chunk(page_notes=notes(1, 4), stock_calls=[call(2, "Infosys")]))
+    two["call_rechecks"] = [{"first": 1, "last": 4, "calls": [{"page": 2, "company_text": "Infosys Ltd", "entry_text": "Rs 812",
+                                                               "target_text": "Rs 950", "stop_loss_text": "Rs 770"}, "junk"]}, "junk"]
+    _, report, facts = convert({FID["ET"]: one, FID["BS2"]: two}, manifest([(one, FID["ET"]), (two, FID["BS2"])]))
+    a, b = item_list(facts, "stock_calls")
+    assert a["derived"]["price_check"]["second_reading"] is None and a["derived"]["target"]["value"] == 905
+    assert b["source"]["page"] == 14 and b["derived"]["target"] is None and b["derived"]["stop_loss"]["value"] == 770
+    nc = report["number_checks"]
+    assert nc["price_store"] == "not available" and nc["calls_checked"] == 2 and nc["calls_second_reading"] == 1
+    assert "905 / Rs 950" in nc["calls_rejected"][0]
+    assert validate.validate_def(facts, "facts_file") == []
+
+
+def test_the_workflow_gives_the_import_the_price_store():
+    text = WF.read_text(encoding="utf-8")
+    assert "origin market-data" in text and '--store "$RUNNER_TEMP/md"' in text
+    assert text.index("origin market-data") < text.index("gemini_import.py run") and "continue-on-error: true" in text

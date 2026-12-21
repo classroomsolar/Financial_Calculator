@@ -64,7 +64,7 @@ jobs:
           python-version: "3.11"
       - name: Offline tests of the algo engine
         run: |
-          pip install -q pytest
+          pip install -q pytest==9.1.1      # same pin as ci.yml (08-11)
           python -m pytest -q engine/tests/test_algo.py
       # G272 (AR-O30, Check 3, D145): stats only from a VERIFIED store (engine/ops/store_verify.py, the same rule as the
       # evening gate). Not verified -> the backtest and the commit are skipped, the job ends success with a notice and

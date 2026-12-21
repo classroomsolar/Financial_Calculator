@@ -309,3 +309,10 @@ def test_store_step_without_prev_keeps_the_head_and_marks_not_verified(tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
     assert head == FAILED and chk["state"] == "NOT_VERIFIED"
     assert "::warning::" in p.stdout and "STORE_NOT_VERIFIED" in p.stdout
+
+
+def test_public_subject_masks_a_long_number_before_a_full_stop():
+    """Audit finding 08-5: '(?![\\\\d.])' was meant for decimals, but a number that ends a sentence passed too."""
+    for tail in (".", ",", ")", "", ". Next"):
+        assert sv.public_subject("run 48656626142" + tail) == "run ...6142" + tail
+    assert sv.public_subject("1234567890.55 and 0.123456789") == "1234567890.55 and 0.123456789"      # decimals stay

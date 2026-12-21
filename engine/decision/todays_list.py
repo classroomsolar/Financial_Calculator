@@ -22,8 +22,8 @@ BUY candidates (batch 6A):
   still keeps a stock out of BUY (decision 25, fail closed), and a holding Jay tagged with algo_strategy still gets
   its algo exit in the browser (decision 26).
 Weekly check (D40, S5): rank-model BUY rows appear only on the lists that belong to a weekly check - the lists whose
-signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: the Friday evening
-list, the Saturday weekly list and the Monday morning list for the Monday open). On any other list a candidate is
+signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: of these the site
+publishes only the first morning list after that close, normally Monday's, D62). On any other list a candidate is
 WATCH with the code NEXT_WEEKLY_CHECK ("Monday candidate"); an unknown weekly flag is not a weekly check (fail
 closed).
 Every candidate must pass the HARD RULES (HARD_RULES below; the validator re-checks them from the raw sections):
@@ -54,11 +54,14 @@ as an algo position; a weight above the trim level is TRIM (D22d), never SELL; e
 from __future__ import annotations
 
 import copy
+import datetime as dt
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
+from decision import calendar as cal  # noqa: E402  (10-6: the week's last session)
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
@@ -72,6 +75,14 @@ LIMITS = {"per_symbol": 6, "theme_stocks": 12, "experts": 150, "themes": 60, "wo
 NEWS_STATES = ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")
 BUY_CALLS = ("BUY", "ACCUMULATE")
 SELL_CALLS = ("SELL", "REDUCE")
+
+
+def is_sell_call(c: dict) -> bool:
+    """A negative expert call: SELL / REDUCE, or an AVOID (it has no call code of its own, but the scorecard counts it
+    as -1; audit 02-11: the list called it neutral)."""
+    return c.get("call") in SELL_CALLS or c.get("action") == "AVOID"
+
+
 LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
               "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
@@ -100,7 +111,7 @@ CHECKS_RULE = (
     "to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its "
     "200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only "
     "when the NSE filings were checked in full today), WARN SUSPECTED, FAIL "
-    "CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL "
+    "CONFIRMED, NOT_CHECKED when the red-flag check was incomplete or SEBI, RBI or IBBI was not read (named). DATA = the stock's price data (PASS fresh, FAIL "
     "stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the "
     "bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = "
     "the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far "
@@ -111,8 +122,8 @@ CHECKS_RULE = (
     "is also a hard rule, so a BUY row has none. Expert calls are information only (D18).")
 WEEKLY_CHECK_RULE = (
     "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the "
-    "week's last session - the evening list of that close, the Saturday weekly list and the Monday morning list for "
-    "the Monday open. On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday "
+    "week's last session. Only one of them is published: the first morning list after the week's last close, normally "
+    "Monday's, because the site keeps its list over the weekend (D62). On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday "
     "candidate): the model's paper ledger buys only at the weekly check, and so does the list.")
 ORDER_RULE = "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol."
 HARD_RULES = [
@@ -142,6 +153,9 @@ BLOCK_TEXT = {
     "REGIME_UNKNOWN": "the NIFTY 50 regime is UNKNOWN",
     "UNIVERSE_TOO_SMALL": "too few stocks could be ranked",
     "NO_NEW_BUYS": "the engine says no new buys",
+    # audit 02-13: two reasons the pipeline writes had no plain words
+    "STORE_NOT_VERIFIED": "no verified copy of the price store was available",
+    "SESSION_MISMATCH": "NSE's trading days and our holiday list do not agree on this date",
 }
 
 
@@ -153,7 +167,8 @@ def _words(s, n=LIMITS["words"]):
 
 
 def _num(x):
-    return x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    # audit 02-3: NaN / Infinity is no number (a NaN live price used to PASS the guard: every comparison is false)
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
 def _int(x):
@@ -277,8 +292,10 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
                  "kind": "filings", "status": "READ" if fstate == "OK" else "PARTIAL" if fstate == "PARTIAL" else "MISSING",
                  "reader_status": fstate, "pages_read": None, "pages_total": None})
     o = official or {}
+    ofailed = official_not_read(o)               # audit 02-5: one answering feed is not "READ" for the other two
     rows.append({"source": "OFFICIAL_RED_FLAGS", "name": "SEBI / RBI / IBBI feeds", "kind": "official",
-                 "status": "READ" if o.get("status") == "ok" else "MISSING", "reader_status": o.get("status"),
+                 "status": ("PARTIAL" if ofailed else "READ") if o.get("status") == "ok" else "MISSING",
+                 "reader_status": o.get("status"),
                  "pages_read": None, "pages_total": None})
     if feeds is not None:
         rows.append({"source": "HEADLINES", "name": "Daily headline feeds (titles and links only)", "kind": "headlines",
@@ -305,10 +322,20 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     elif fstate != "OK":
         note += (" NSE filing facts are from an earlier day." if fstate == "STALE"
                  else " NSE filing facts are MISSING today.")
+    if ofailed:
+        note += f" Official red-flag feeds not read today: {', '.join(ofailed)}."
     return {"overall": overall, "layer": "OK", "edition": edition, "sources": rows,
             "reader_published": reader_published, "filings_published": fstate in ("OK", "PARTIAL"),
-            "filings_state": fstate, "filings_failed_feeds": ffailed,
+            "filings_state": fstate, "filings_failed_feeds": ffailed, "official_failed_feeds": ofailed,
             "claude_free": (not reader_published) and fstate not in ("OK", "PARTIAL"), "note": note}
+
+
+def official_not_read(o: dict | None) -> list[str]:
+    """Audit 02-5: the official red-flag feeds (SEBI, RBI, IBBI) that were not read in this run, from pipeline_status
+    red_flags_official: its failed_feeds; every one when the entry is missing or no source answered."""
+    o = o or {}
+    named = [str(x) for x in o.get("failed_feeds") or []]
+    return named if o.get("status") == "ok" else named or ["SEBI", "RBI", "IBBI"]
 
 
 def filings_failed_text(failed) -> str:
@@ -444,7 +471,7 @@ def news_score(news_row: dict | None) -> dict:
     buys = sum(1 for c in calls if c.get("call") in BUY_CALLS
                and (c.get("scorecard") or {}).get("eligible_for_weight") is True)
     buys_shown = sum(1 for c in calls if c.get("call") in BUY_CALLS)
-    sells = sum(1 for c in calls if c.get("call") in SELL_CALLS)
+    sells = sum(1 for c in calls if is_sell_call(c))
     pos, neg, neu = (int(_num(bal.get(k)) or 0) for k in ("POSITIVE", "NEGATIVE", "NEUTRAL"))
     return {"score": buys - sells + pos - neg, "expert_buy_counted": buys, "expert_buy_shown": buys_shown,
             "expert_sell": sells, "positive": pos, "negative": neg, "neutral": neu,
@@ -469,7 +496,7 @@ def checks_passed(inp: dict) -> dict:
     """The "Checks passed" pills (CHECKS_RULE) from flat inputs - the same function as wealth_core.checksPassed:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
-    CONFIRMED; red_flag_check_complete bool; data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
+    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
@@ -498,6 +525,9 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("RED_FLAGS", "WARN", "Red flags: SUSPECTED"))
     elif i.get("red_flag_check_complete") is False:
         out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: check incomplete"))
+    elif i.get("official_failed"):         # audit 02-5: never "clear" (nor PASS) with an official feed not read
+        out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: none found, but not checked today at "
+                         + ", ".join(str(x) for x in i["official_failed"])))
     elif i.get("filings") == "OK":
         out.append(_pill("RED_FLAGS", "PASS", "Red flags: clear"))
     else:       # AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
@@ -588,7 +618,8 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
             "newspapers": papers, "news": news_signal(sn, papers),
             "filings": n.get("filings_state") or "MISSING",
             "filings_failed": ([str(x) for x in n.get("filings_failed_feeds") or []] or None)
-            if n.get("filings_state") == "PARTIAL" else None}
+            if n.get("filings_state") == "PARTIAL" else None,
+            **({"official_failed": [str(x) for x in n["official_failed_feeds"]]} if n.get("official_failed_feeds") else {})}
 
 
 # ---------------------------------------------------------------- live-price guard (batch B3, step L.2)
@@ -602,8 +633,12 @@ LIVE_GUARD_RULE = (
     "publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = "
     "live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within "
     "near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with "
-    "PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
+    "PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built "
+    "on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
     "and blocks nothing: check the live price yourself.")
+
+
+BASIS_TOLERANCE_PCT = 1.0       # audit 02-4: quote previous close against the list's own signal close
 
 
 def guard_config_view(cfg: dict) -> dict:
@@ -650,9 +685,18 @@ def quote_fresh(quote_ts, cfg: dict, checked_ist) -> tuple[bool, str | None]:
     if ts.date() != ist_now.date():
         return False, f"quote not from today ({quote_ts})"
     age = (ist_now - ts).total_seconds()
+    if _future_quote(age):
+        return False, _future_quote(age)
     if age > max_age:
         return False, f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)"
     return True, None
+
+
+FUTURE_QUOTE_S = 300        # audit 02-12: the check time is taken just before the quotes, so up to 5 minutes is normal
+
+
+def _future_quote(age_s: float) -> str | None:
+    return f"quote time is {int(-age_s // 60)} min in the future" if age_s < -FUTURE_QUOTE_S else None
 
 
 def _pct(x: float) -> str:
@@ -661,7 +705,8 @@ def _pct(x: float) -> str:
 
 def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
     """One quote -> {state PASS | FAIL | NOT_CHECKED, why, move_pct, code}. q = {ltp, prev_close, upper_band,
-    quote_ts, error}. Pure: the validator calls it again on the numbers stored in latest.json. move_pct is rounded
+    quote_ts, error, signal_close}. signal_close (audit 02-4) = the close the list is built on: when the quote's own
+    previous close is more than BASIS_TOLERANCE_PCT away from it, the row's numbers are on another scale -> FAIL. Pure: the validator calls it again on the numbers stored in latest.json. move_pct is rounded
     to 2 decimals and the thresholds are compared with that rounded number (what the page shows is what decided)."""
     import datetime as _dt
     q, c = q or {}, cfg or {}
@@ -692,9 +737,16 @@ def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
     if ts.date() != ist_now.date():
         return nc(f"quote not from today ({q.get('quote_ts')})")
     age = (ist_now - ts).total_seconds()
+    if _future_quote(age):
+        return nc(_future_quote(age))
     if age > max_age:
         return nc(f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)")
     move = round((ltp / prev - 1) * 100, 2) + 0.0
+    sig = _num(q.get("signal_close"))
+    if sig is not None and sig > 0 and abs(round((prev / sig - 1) * 100, 2)) > BASIS_TOLERANCE_PCT:
+        return {"state": "FAIL", "why": f"the quote's previous close {prev:g} is not the close {sig:g} of this list "
+                f"({_pct(round((prev / sig - 1) * 100, 2))}): split, bonus or another price change, so the close and stop "
+                "shown here do not fit the live price", "move_pct": move, "code": "PRICE_BASIS"}
     band = _num(q.get("upper_band"))
     if move >= up:
         return {"state": "FAIL", "why": f"{_pct(move)} since the previous close (limit +{up:g}%)", "move_pct": move,
@@ -767,6 +819,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
         if prev is None or prev <= 0:
             prev, src = _num(r.get("close")), f"signal close {r.get('close_asof') or t.get('signal_close')}"
         rec = {"ltp": _num(raw.get("ltp")), "prev_close": prev, "prev_close_source": src,
+               "signal_close": _num(r.get("close")),
                "upper_band": _num(raw.get("upper_band")), "quote_ts": raw.get("quote_ts"),
                "error": (str(raw["error"])[:120] if raw.get("error") else None),
                "tool": raw.get("tool") if raw.get("tool") in ("cm_get_equity_stocks", "cm_get_stock_quote")
@@ -880,7 +933,8 @@ def global_blocks(doc: dict) -> list[str]:
         out.append("STALE_DATA")
     if fr.get("no_new_buys") is True and not (fr.get("no_new_buys_reasons") or []):
         out.append("NO_NEW_BUYS")
-    if store_block(doc):
+    no_store = not isinstance(((doc.get("pipeline_status") or {}).get("sources") or {}).get("market_data_store"), dict)
+    if store_block(doc) or (no_store and doc.get("sample") is not True):    # audit 02-1: no entry = unknown = no buys
         out.append("STORE_INCOMPLETE")
     m = doc.get("model") or {}
     ranked, min_u = _num(m.get("ranked_count")), _num(m.get("min_universe_for_buy"))
@@ -893,6 +947,24 @@ def weekly_check(doc: dict) -> bool:
     """True only when the run says its signal close is the week's last session (D40); unknown = False (fail
     closed: no rank-model BUY row)."""
     return (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check") is True
+
+
+def weekly_check_text(asof, session) -> str:
+    """Why this list has no rank-model BUY row and when the next ones come (10-6). BUY rows are published once a week, on
+    the first morning list after the week's last close (D40, D62). session = the session this list is for
+    (actions_valid_from.session_date): when the last week-end close before it is newer than this list's own close, that
+    weekly check is missing from the list, and the text says so."""
+    text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
+            "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear once a week, on the first "
+            "morning list after the week's last close (normally Monday).")
+    try:
+        last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
+        if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
+            text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so there is no BUY list "
+                     "for that week unless a later list of today brings it.")
+    except (TypeError, ValueError):
+        pass                                          # no session date: nothing is claimed about a missed check
+    return text
 
 
 def red_flag_levels(red_flags: list[dict]) -> dict:
@@ -944,10 +1016,10 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
     sc = news_score(news_row)
     items = []
     for c in r.get("expert_calls") or []:
-        counted = c.get("call") in SELL_CALLS or (c.get("call") in BUY_CALLS
+        counted = is_sell_call(c) or (c.get("call") in BUY_CALLS
                                                   and (c.get("scorecard") or {}).get("eligible_for_weight") is True)
         items.append({"kind": "EXPERT_CALL", "polarity": ("POSITIVE" if c.get("call") in BUY_CALLS else
-                                                         "NEGATIVE" if c.get("call") in SELL_CALLS else "NEUTRAL"),
+                                                         "NEGATIVE" if is_sell_call(c) else "NEUTRAL"),
                       "counted": bool(counted), "rule": "D18",
                       "text": f"{c.get('call') or c.get('action') or 'call'} call"
                               + (f" by {c['expert']}" if c.get("expert") else "")
@@ -1392,10 +1464,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     if gblock:
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
-    weekly_text = None if weekly else (
-        f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
-        "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear on the lists of the weekly "
-        "check (Friday evening, Saturday, Monday morning).")
+    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"))
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),
@@ -1445,6 +1514,72 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                      + LIVE_PRICE_NOTE.format(close=asof)
                      + (" PROVISIONAL: the morning run replaces it after reading the newspapers."
                         if status != "FINAL" else ""))}
+
+
+def _refresh_news(doc: dict) -> None:
+    """Work out news, pills, reason lines, counts and list_hash of every row again after news_status changed (used only
+    by the publish gate, audit 02-12). No label, block, rank or order changes: news never lifts or blocks a row."""
+    t = doc["todays_list"]
+    ns = t["news_status"]
+    overall, edition = news_effective(ns), ns.get("edition")
+    for r in (t.get("buy") or []) + (t.get("watch") or []):
+        if overall == "MISSING":
+            r["news"] = _news_view(None, None, "MISSING", edition)
+            r["reasons"] = [x for x in r.get("reasons") or [] if x.get("layer") != "NEWS"] + [
+                {"layer": "NEWS", "rule": "W9", "text": r["news"]["note"], "source": "branch news-facts", "asof": edition}]
+        r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
+        r["reason"] = reason_line(r["label"], r)
+    for r in t.get("expert_called") or []:
+        if "checks" in r:
+            r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
+    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [])}
+    t["list_hash"] = recompute_hash(t)
+
+
+def without_news(doc: dict, edition: str, why: str) -> None:
+    """Audit 02-12: the publish gate's answer to a newspaper section that contradicts itself (in place): no paper counts
+    as read, every row says 'Newspapers: not read today', the news sections are left out with the reason. The rank,
+    the blocks and the labels are untouched; rule S7 still counts the papers as not read."""
+    note = f"Newspapers not shown: the reading record contradicted itself ({why})."[:300]
+    np_ = doc.get("newspapers") if isinstance(doc.get("newspapers"), dict) else {}
+    np_["date"] = edition
+    for p in np_.get("papers") or []:
+        p.update(status="FAILED", pages_read=0, note=note)
+        p.pop("pages_unreadable", None)
+    doc.update(newspaper_views=[], market_outlook=None, market_outlook_reason=note)
+    for k in ("stock_news", "experts_themes"):
+        doc.pop(k, None)
+        doc[k + "_reason"] = note
+    src = (doc.get("pipeline_status") or {}).get("sources") or {}
+    src["news_layer"] = {"status": "failed", "state": "FAILED", "error": note[:200], "asof": None}
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    ns = t["news_status"]
+    for s_ in ns.get("sources") or []:
+        if s_.get("kind") in ("paper", "magazine"):
+            s_.update(status="MISSING", reader_status="FAILED", pages_read=0)
+    ns.update(overall="MISSING", layer="FAILED", edition=edition, note=note)
+    t.update(expert_called=[], expert_called_total=0)
+    _refresh_news(doc)
+
+
+def filings_not_today(doc: dict, why: str) -> None:
+    """Audit 02-12: NSE filings called OK / PARTIAL although their newest file is not of today (in place): STALE, so the
+    pills say 'not checked today' (never 'clear')."""
+    src = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("red_flags_nse_filings_facts")
+    if isinstance(src, dict):
+        src.update(status="stale", state="STALE", failed_feeds=[], error=why[:200])
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    ns = t["news_status"]
+    for s_ in ns.get("sources") or []:
+        if s_.get("kind") == "filings":
+            s_.update(status="MISSING", reader_status="STALE")
+    ns.update(filings_state="STALE", filings_failed_feeds=[], filings_published=False,
+              note=str(ns.get("note") or "") + " NSE filing facts are from an earlier day.")
+    _refresh_news(doc)
 
 
 def recompute_hash(tl: dict) -> str:
@@ -1516,7 +1651,7 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
     if not r:
         return []
     neg = int(_num((r.get("news_balance") or {}).get("NEGATIVE")) or 0)
-    sells = sum(1 for c in r.get("expert_calls") or [] if c.get("call") in SELL_CALLS)
+    sells = sum(1 for c in r.get("expert_calls") or [] if is_sell_call(c))
     if not neg and not sells:
         return []
     bits = ([f"{neg} negative company news item(s)"] if neg else []) + \

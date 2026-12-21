@@ -142,17 +142,19 @@ def test_fixture_feeds_give_the_exact_facts_file():
          "title": "Synthalpha Industries Limited - Resignation of Statutory Auditor of the Company",
          "link": AUD[3], "published_ist": "2026-12-16T18:05:00+05:30",
          "summary": fb.summary_for("Announcements", "auditor_resignation", "Resignation of Statutory Auditor"),
-         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published"},
+         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published", "text_status": "plain",
+         "confirms": "full_text"},
         {"symbol": "SYNGAMMA", "company": "Synthgamma Limited", "type": "pledge_increase",
          "title": "Synthgamma Limited - Reason For Encumbrance: Gamma Promoters Private Limited",
          "link": ENC, "published_ist": "2026-12-16T19:35:00+05:30",
          "summary": fb.summary_for("Reason For Encumbrance", "pledge_increase", None),
-         "source": "NSE-RSS Reason For Encumbrance", "link_kind": "feed", "date_kind": "fetched"},
+         "source": "NSE-RSS Reason For Encumbrance", "link_kind": "feed", "date_kind": "fetched",
+         "text_status": "plain"},
         {"symbol": "SYNDELTA", "company": "Synthdelta Limited", "type": "pledge_increase",
          "title": "Synthdelta Limited - Disclosure of creation of pledge on shares held by the promoter group",
          "link": PLEDGE[3], "published_ist": "2026-12-16T22:10:00+05:30",
          "summary": fb.summary_for("Announcements", "pledge_increase", "pledge"),
-         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published"},
+         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published", "text_status": "plain"},
     ]
     # the board outcome and the ex-date have no red-flag type; the unlisted company is not guessed
     assert rep["unresolved"] == [{"feed": "Announcements", "company": "Unlistedco Private Limited",
@@ -219,21 +221,59 @@ def test_long_description_keeps_the_keyword_in_the_title():
     assert t.startswith("Synthalpha Industries Limited - ")
 
 
+def test_the_full_description_decides_not_the_cut_title():
+    """Audit 21 Dec 2026 (06-3): the 200-character title loses 'has sought clarification' / 'denies'."""
+    def one(desc):
+        raw = {"feeds": {"Announcements": "ok"}, "items": [
+            {"feed": "Announcements", "title": "Synthbeta Limited", "description": desc, "link": AUD[3],
+             "link_kind": "filing", "published_ist": "2026-12-16T18:00:00+05:30", "date_kind": "published"}]}
+        doc, _ = fb.build(raw, "2026-12-17", resolve=resolve, names=NAMES, now=EVENING)
+        assert rf_filings.check_doc(doc) == []
+        (it,) = doc["items"]
+        return it, _levels(doc["items"])[("SYNBETA", "auditor_resignation")]
+    long = "the statutory auditors of the Company have resigned with immediate effect" + ", as set out in the letter" * 9
+    it, level = one(f"The Exchange has sought clarification from Synthbeta Limited with respect to the recent news item "
+                    f"captioned on several portals this morning, published after market hours on the previous "
+                    f"trading day and repeated since by the other business channels and newspapers, that {long}")
+    assert "clarification" not in it["title"] and it["text_status"] == "clarification" and "confirms" not in it
+    assert level == rules.SUSPECTED
+    it, level = one("Intimation under Regulation 30 of the listing regulations read with the master circular; " * 3 + long)
+    assert "..." in it["title"] and it["confirms"] == "full_text" and level == rules.CONFIRMED
+    # a file that is not the runner's own cannot carry the answer
+    doc = {"mode": "claude_digest", "items": [it]}
+    assert _levels(rf_filings.items_from([doc]))[("SYNBETA", "auditor_resignation")] == rules.SUSPECTED
+
+
 # ---------------------------------------------------------------- the three fetch times (G119)
 def test_target_date_and_window():
     def tw(slot, now):
         d = fb.target_date(slot, now, HOL)
         return d.isoformat(), fb.window_start(d, HOL).isoformat(timespec="minutes")
-    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T15:30+05:30")
-    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T15:30+05:30")
+    # audit 21 Dec 2026 (06-4): from 09:00 of the session before when its morning fetch is not on record (was 15:30,
+    # which left every filing made in market hours in no file)
+    assert tw("evening", EVENING) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("late", LATE) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("late", dt.datetime(2026, 12, 17, 0, 40, tzinfo=IST)) == ("2026-12-17", "2026-12-16T09:00+05:30")
+    assert tw("morning", MORNING) == ("2026-12-17", "2026-12-16T09:00+05:30")
     fri = dt.datetime(2026, 12, 18, 19, 40, tzinfo=IST)
-    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T15:30+05:30")     # Friday evening -> Monday's file
+    assert tw("evening", fri) == ("2026-12-21", "2026-12-18T09:00+05:30")     # Friday evening -> Monday's file
     thu = dt.datetime(2026, 12, 24, 23, 44, tzinfo=IST)
-    assert tw("late", thu) == ("2026-12-28", "2026-12-24T15:30+05:30")        # 25 Dec is an NSE holiday
+    assert tw("late", thu) == ("2026-12-28", "2026-12-24T09:00+05:30")        # 25 Dec is an NSE holiday
     with pytest.raises(ValueError):
         fb.target_date("noon", MORNING, HOL)
+
+
+def test_window_starts_at_the_previous_sessions_morning_fetch():
+    def r(at, target="2026-12-16", slot="morning", state="ok", published=True):
+        return {"slot": slot, "target_date": target, "fetched_at_ist": at, "published": published,
+                "feeds": {"Announcements": {"state": state}}}
+    thu = dt.date(2026, 12, 17)
+    def ws(*recs):
+        return fb.window_start(thu, HOL, recs).isoformat(timespec="minutes")
+    assert ws(r("2026-12-16T10:22:14+05:30"), r("2026-12-16T09:45:00+05:30")) == "2026-12-16T09:45+05:30"
+    # a failed or unpublished fetch read nothing for sure; another day's or slot's fetch is not this one
+    assert ws(r("2026-12-16T09:45:00+05:30", state="failed"), r("2026-12-16T09:46:00+05:30", published=False),
+              r("2026-12-15T10:00:00+05:30"), r("2026-12-16T09:47:00+05:30", slot="late")) == "2026-12-16T09:00+05:30"
 
 
 @pytest.fixture
@@ -296,6 +336,21 @@ def test_seen_set_merges_evening_late_and_morning(remote):
                          "website/vercel.json"]
 
 
+def test_a_filing_made_in_market_hours_or_on_a_saturday_is_in_the_next_file(remote):
+    rem, clone = remote
+    link = "https://nsearchives.nseindia.in/corporate/SYN_%s.pdf"
+    noon = ("Synthalpha Industries Limited", "Resignation of Statutory Auditor", "16-Dec-2026 11:30:00", link % "noon")
+    assert run_slot(clone, "morning", dt.datetime(2026, 12, 16, 9, 45, tzinfo=IST), bodies(()))[0] == 0
+    code, rep = run_slot(clone, "evening", EVENING, bodies((noon,)))
+    assert rep["since"] == "2026-12-16T09:45+05:30"
+    doc = json.loads(show(rem, "runner/2026-12-17/filings_2026-12-17.json"))
+    assert [(i["symbol"], i["published_ist"][:16]) for i in doc["items"]] == [("SYNALPHA", "2026-12-16T11:30")]
+    sat = ("Synthbeta Limited", "Resignation of Statutory Auditor", "19-Dec-2026 12:00:00", link % "sat")
+    assert run_slot(clone, "late", dt.datetime(2026, 12, 19, 18, 0, tzinfo=IST), bodies((sat,)))[0] == 0
+    doc = json.loads(show(rem, "runner/2026-12-21/filings_2026-12-21.json"))
+    assert [i["symbol"] for i in doc["items"]] == ["SYNBETA"]
+
+
 def test_proof_mode_keeps_the_engine_on_the_claude_edition(remote, tmp_path):
     rem, clone = remote
     assert run_slot(clone, "morning", MORNING, bodies((AUD,), ()))[0] == 0
@@ -315,9 +370,126 @@ def test_source_mode_publishes_the_edition_and_a_runs_log_line(remote):
     doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
     assert doc["mode"] == "runner_rss" and doc["items"][0]["symbol"] == "SYNALPHA"
     lines = health_report.filings_runs(show(rem, "runs.log"))
-    assert lines == [{"date": "2026-12-17", "status": "OK", "failed": []}]
+    # audit 21 Dec 2026 (06-5): only the morning fetch ran, so the file says so (this test had pinned OK here)
+    assert lines == [{"date": "2026-12-17", "status": "PARTIAL", "failed": ["evening fetch", "late fetch"]}]
     assert "runner_rss" in show(rem, "runs.log")
     assert json.loads(show(rem, "runner/proof.log").splitlines()[0])["mode"] == "source"
+
+
+def _source():
+    cfg = json.loads(json.dumps(CFG))
+    cfg["runner_route"]["mode"] = "source"
+    return cfg
+
+
+def test_a_failed_or_missing_fetch_is_partial_not_checked_today(remote, tmp_path):
+    """06-5: the published file carried only the last fetch's feed states."""
+    rem, clone = remote
+
+    def state(name):
+        co = tmp_path / name
+        subprocess.run(["git", "clone", "-q", "--branch", "filings-facts", str(rem), str(co)], check=True,
+                       capture_output=True)
+        st = rf_filings.load_window(co, MORNING, 30)[1]
+        return st["state"], st["failed_feeds"]
+    bad = bodies(())
+    bad[URL["Announcements"]] = TimeoutError("timed out")
+    night = dt.datetime(2026, 12, 17, 3, 36, tzinfo=IST)
+    run_slot(clone, "evening", EVENING, bad, cfg=_source())
+    run_slot(clone, "late", night, bodies(()), cfg=_source())
+    run_slot(clone, "morning", MORNING, bodies(()), cfg=_source())
+    assert state("a") == ("PARTIAL", ["Announcements on 2026-12-16"])       # NSE's feed was reset at midnight
+    doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
+    assert list(doc["coverage"]) == ["evening", "late", "morning"]
+    assert doc["coverage"]["evening"]["feeds"]["Announcements"] == "failed"
+    assert health_report.filings_runs(show(rem, "runs.log"))[-1] == {
+        "date": "2026-12-17", "status": "PARTIAL", "failed": ["Announcements on 2026-12-16"]}
+
+
+def _state(rem, dest, now, mode="source"):
+    """The engine's view of the branch: (red-flag items, events by symbol, status)."""
+    from decision import redfeed
+    subprocess.run(["git", "clone", "-q", "--branch", "filings-facts", str(rem), str(dest)], check=True,
+                   capture_output=True)
+    docs, st = rf_filings.load_window(dest, now, 30)
+    ev, _ = redfeed.load_events(dest, now, mode=mode, holidays=HOL)
+    return {(i["symbol"], i["type"]) for i in rf_filings.items_from(docs)}, set(ev or {}), st
+
+
+@pytest.mark.parametrize("flip", range(5), ids=["before", "after-evening", "after-late", "after-morning", "after-next-evening"])
+def test_the_switch_to_source_at_any_time_loses_nothing(remote, tmp_path, flip):
+    """06-7: runner_route.mode goes proof -> source between two fetches; the red flags, the undated pledge items and
+    the dated board meetings of the fetches made before it stay readable for the engine (no switch is made here)."""
+    rem, clone = remote
+    link = "https://nsearchives.nseindia.in/corporate/SYN_%s.pdf"
+    fri = lambda h, m: dt.datetime(2026, 12, 18, h, m, tzinfo=IST)  # noqa: E731
+    default = ("Synthbeta Limited", "Default in payment of interest on debentures", "17-Dec-2026 18:00:00", link % "def")
+    b1 = bodies((AUD,), (ENC1,))
+    b1[URL["Board Meetings"]] = rss(BM_RESULTS)
+    b4 = bodies((default,), (ENC1,))
+    b4[URL["Board Meetings"]] = rss(BM_PLAIN17)
+    steps = [("evening", EVENING, b1), ("late", LATE, bodies((AUD, PLEDGE), (ENC1,))), ("morning", MORNING, bodies((), (ENC1,))),
+             ("evening", dt.datetime(2026, 12, 17, 19, 30, tzinfo=IST), b4), ("morning", fri(9, 45), bodies((), (ENC1,)))]
+    for i, (slot, now, b) in enumerate(steps):
+        assert run_slot(clone, slot, now, b, cfg=_source() if i >= flip else None)[0] == 0
+    items, events, _ = _state(rem, tmp_path / "co", fri(10, 30))
+    want = {("SYNBETA", "debt_default_or_downgrade")}
+    if flip <= 2:                      # from the switch on the runner's file is the engine's; before it the Claude edition
+        want |= {("SYNALPHA", "auditor_resignation"), ("SYNGAMMA", "pledge_increase"), ("SYNDELTA", "pledge_increase")}
+    assert want <= items
+    assert events == {"SYNBETA", "SYNDELTA"}                                       # every notice, whenever the switch
+
+
+def test_the_runners_edition_keeps_the_claude_items_and_is_not_overwritten(remote, tmp_path, capsys):
+    from news import filings_mode
+    rem, clone = remote
+    day = "2026-12-17"
+    f = tmp_path / "in.json"
+    item = {"symbol": "TITAN", "company": "Titan Company Limited", "type": "pledge_increase", "title": "Titan - pledge created",
+            "link": "https://nsearchives.nseindia.com/corporate/t.pdf", "published_ist": "2026-12-17T09:00:00+05:30",
+            "summary": "SYNTHETIC: a pledge was created.", "source": "NSE-RSS Announcements", "confirms": "full_text"}
+    f.write_text(json.dumps({"date": day, "items": [item], "feeds": {"Announcements": "ok"}}))
+    assert filings_mode.publish(f, day, repo=clone, now=MORNING, sleep=lambda s: None) == 0
+    assert run_slot(clone, "morning", MORNING, bodies((AUD,)), cfg=_source())[0] == 0
+    doc = json.loads(show(rem, f"{day}/filings_{day}.json"))
+    assert doc["mode"] == "runner_rss" and {i["symbol"] for i in doc["items"]} == {"TITAN", "SYNALPHA"}
+    assert "confirms" not in next(i for i in doc["items"] if i["symbol"] == "TITAN")
+    capsys.readouterr()
+    assert filings_mode.publish(f, day, repo=clone, now=MORNING, sleep=lambda s: None) == 0
+    assert "runner's edition" in capsys.readouterr().out
+    assert json.loads(show(rem, f"{day}/filings_{day}.json")) == doc
+
+
+def test_coverage_rules():
+    day = dt.date(2026, 12, 17)
+
+    def r(slot, at, st="ok"):
+        return {"slot": slot, "target_date": "2026-12-17", "fetched_at_ist": at + ":00+05:30", "published": True,
+                "feeds": {"Announcements": {"state": st}}}
+    def gaps(*recs):
+        return fb.coverage(day, list(recs))[1]
+    ev, late, mo = "2026-12-16T19:35", "2026-12-16T23:20", "2026-12-17T09:45"
+    assert gaps(r("evening", ev), r("late", late), r("morning", mo)) == []
+    assert gaps(r("evening", ev), r("late", late)) == ["morning fetch"]     # until the morning has run
+    assert gaps(r("evening", ev), r("morning", mo)) == ["late fetch"]
+    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch"]
+    # the late fetch of the same day read the whole day again: nothing is lost
+    assert gaps(r("evening", ev, "failed"), r("late", late), r("morning", mo)) == []
+    assert gaps(r("late", late), r("morning", mo)) == []
+    # a Sunday run is not Monday's morning fetch
+    mon = {**r("morning", "2026-12-20T10:21"), "target_date": "2026-12-21"}
+    assert "morning fetch" in fb.coverage(dt.date(2026, 12, 21), [mon])[1]
+
+
+def test_a_source_run_that_is_not_published_is_an_error_and_exit_1(remote, capsys):
+    rem, clone = remote
+
+    def runner(cmd, cwd, **kw):
+        if "push" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, "", "rejected")
+        return subprocess.run(cmd, cwd=cwd, **kw)
+    code, rep = run_slot(clone, "morning", MORNING, bodies((AUD,)), cfg=_source(), runner=runner)
+    assert code == 1 and rep["published"] is False and "::error::" in capsys.readouterr().out
 
 
 def test_unknown_mode_fails_safe_to_proof():
@@ -371,9 +543,13 @@ def test_publish_refuses_extra_files(remote):
 
 
 # ---------------------------------------------------------------- the P4 proof rule (decided now)
-def rec(day, slot, *, failed=(), published=True):
+def rec(day, slot, *, failed=(), published=True, at=None):
+    """at = the fetch time; default: 19:21 / 23:20 on the evening of the session before `day`, or 10:22 on `day`."""
     feeds = {n: {"state": "failed" if n in failed else "ok", "window_items": 1, "new_items": 0} for n in URL}
-    return {"target_date": day, "slot": slot, "published": published, "feeds": feeds}
+    if at is None:
+        eve = fb.window_start(dt.date.fromisoformat(day), HOL).date().isoformat()
+        at = {"evening": f"{eve}T19:21:00", "late": f"{eve}T23:20:00", "morning": f"{day}T10:22:00"}[slot] + "+05:30"
+    return {"target_date": day, "slot": slot, "published": published, "feeds": feeds, "fetched_at_ist": at}
 
 
 def full(day, **kw):
@@ -410,6 +586,24 @@ def test_proof_restarts_on_a_failed_feed_or_a_missing_fetch():
     assert v["streak"] == 0
 
 
+@pytest.mark.parametrize("slot", ["evening", "late"])
+def test_proof_counts_an_evening_or_late_fetch_only_before_midnight(slot):
+    """Audit findings 08-2 / 10-1: NSE's feed drops the evening's filings at midnight. The real late fetches of 17-19 Dec
+    2026 came at 05:35, 03:36 and 03:29 IST and saw 5, 3 and 5 items, yet the day passed."""
+    now = dt.datetime(2026, 12, 18, 12, 0, tzinfo=IST)
+    others = [rec("2026-12-18", s) for s in fb.SLOTS if s != slot]
+    after = rec("2026-12-18", slot, at="2026-12-18T03:36:00+05:30")
+    v = fb.judge_proof(others + [after], holidays=HOL, now=now)
+    day = next(d for d in v["days"] if d["date"] == "2026-12-18")
+    assert day["ok"] is False and f"no {slot} fetch before midnight" in day["why"] and v["streak"] == 0
+    # one before midnight counts, also beside an after-midnight one; a record without a readable time does not
+    assert fb.judge_proof(others + [after, rec("2026-12-18", slot)], holidays=HOL, now=now)["streak"] == 1
+    assert fb.judge_proof(others + [rec("2026-12-18", slot, at="?")], holidays=HOL, now=now)["streak"] == 0
+    # Friday's evening serves Monday: a fetch in the small hours of Saturday is after midnight too
+    mon = [rec("2026-12-21", s) for s in fb.SLOTS if s != slot] + [rec("2026-12-21", slot, at="2026-12-19T03:29:00+05:30")]
+    assert fb.judge_proof(mon, holidays=HOL, now=dt.datetime(2026, 12, 21, 12, 0, tzinfo=IST))["streak"] == 0
+
+
 def test_proof_day_in_progress_is_pending_not_failed():
     recs = full("2026-12-17") + [rec("2026-12-18", "evening")]
     v = fb.judge_proof(recs, holidays=HOL, now=dt.datetime(2026, 12, 17, 20, 0, tzinfo=IST))
@@ -439,13 +633,14 @@ def test_runner_mode_is_a_valid_filings_mode():
 WF = REPO / ".github" / "workflows"
 
 
-def test_filings_fetch_workflow_is_the_light_2343_job():
+def test_filings_fetch_workflow_is_the_light_evening_job():
     t = (WF / "filings_fetch.yml").read_text(encoding="utf-8")
-    assert 'cron: "13 18 * * 1-5"' in t and "workflow_dispatch:" in t        # 23:43 IST Mon-Fri + timer later (OH-2)
+    assert 'cron: "33 14 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
     assert "runs-on: ubuntu-slim" in t and "timeout-minutes: 5" in t
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
     assert t.count("contents: write") == 1 and "actions: write" not in t
-    assert "python3 engine/news/filings_build.py run --slot late --publish" in t
+    assert 'python3 engine/news/filings_build.py run --slot "$SLOT" --publish' in t
+    assert "workflow_run" not in t.split("\non:\n")[1].split("\npermissions:")[0]      # never waits for the price job
     assert "${{ secrets." not in t and "HEAD:main" not in t
     assert re.search(r"uses: actions/checkout@[0-9a-f]{40} # v\d", t)      # I3: the shape, so a Dependabot bump stays green
 
@@ -457,6 +652,7 @@ def test_daily_run_fetches_before_the_data_branch_checkout():
     blk = t[i:t.index("- name: Check out data branches into .data/")]
     assert "if: env.MODE != 'weekly'" in blk and "continue-on-error: true" in blk and "timeout-minutes: 5" in blk
     assert 'python engine/news/filings_build.py run --slot "$MODE" --publish' in blk
+    assert "set -o pipefail" in blk                          # 06-5: tee must not hide exit 1
 
 
 def test_claude_md_rule_3_names_the_runner_fetch():
@@ -478,6 +674,8 @@ BM_RESULTS = bm("Synthbeta Limited", "Synthbeta Limited has informed the Exchang
                 "22-Dec-2026 to consider the financial results for the quarter ended 30-Sep-2026", "16-Dec-2026 17:20:00", 1)
 BM_PLAIN = bm("Synthdelta Limited", "Board meeting scheduled on December 21, 2026 to consider a bonus issue",
               "16-Dec-2026 18:00:00", 2)
+BM_PLAIN17 = ("Synthdelta Limited", "Board meeting scheduled on December 28, 2026 to consider a bonus issue",
+              "17-Dec-2026 18:00:00", "https://nsearchives.nseindia.in/corporate/SYN_7_17122026_bm.pdf")
 BM_NODATE = bm("Synthgamma Limited", "Prior intimation of board meeting under Regulation 29", "16-Dec-2026 18:10:00", 3)
 BM_LETTER = bm("Synthalpha Industries Limited", "Board meeting intimation dated 16-Dec-2026 under Regulation 29",
                "16-Dec-2026 18:20:00", 4)
@@ -612,7 +810,7 @@ def test_proof_record_counts_distinct_items_and_the_duplicates_dropped(remote):
 def _log_line(day, slot, states, published=True, extra=None):
     feeds = {n: {"state": states.get(n, "ok"), "window_items": 3, "new_items": 1, **(extra or {})} for n in URL}
     return json.dumps({"target_date": day, "slot": slot, "mode": "proof", "published": published, "feeds": feeds,
-                       "fetched_at_ist": f"{day}T10:30:00+05:30", "window_items": 18}, sort_keys=True)
+                       "fetched_at_ist": rec(day, slot)["fetched_at_ist"], "window_items": 18}, sort_keys=True)
 
 
 def _sample_log(extra=None):

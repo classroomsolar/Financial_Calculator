@@ -4872,6 +4872,46 @@
     }
    },
    "expect": "POSITIVE"
+  },
+  {
+   "id": "NS13",
+   "note": "audit 02-11: AVOID (call null) is a negative call",
+   "overall": "READ",
+   "row": {
+    "expert_calls": [
+     {
+      "call": null,
+      "action": "AVOID",
+      "scorecard": null
+     }
+    ],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    }
+   },
+   "expect": "NEGATIVE"
+  },
+  {
+   "id": "NS14",
+   "note": "audit 02-11: any other call without a code stays neutral",
+   "overall": "READ",
+   "row": {
+    "expert_calls": [
+     {
+      "call": null,
+      "action": "OTHER",
+      "scorecard": null
+     }
+    ],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    }
+   },
+   "expect": "NEUTRAL"
   }
  ],
  "holding_verdict": [
@@ -6316,6 +6356,35 @@
     }
    },
    "expect": []
+  },
+  {
+   "id": "NP6",
+   "symbol": "SMPL_X",
+   "stock_news": {
+    "symbols": {
+     "SMPL_X": {
+      "expert_calls": [
+       {
+        "call": null,
+        "action": "AVOID",
+        "scorecard": null
+       }
+      ],
+      "news_balance": {
+       "POSITIVE": 0,
+       "NEGATIVE": 0,
+       "NEUTRAL": 0
+      }
+     }
+    }
+   },
+   "expect": [
+    [
+     "NEWS_NEGATIVE",
+     "WATCH"
+    ]
+   ],
+   "note": "audit 02-11: an AVOID on a held stock is a WATCH note, never a sale"
   }
  ],
  "taxable_gain": [
@@ -8320,6 +8389,157 @@
      "NSE_FILINGS"
     ]
    }
+  },
+  {
+   "id": "CP28",
+   "note": "audit 02-5: SEBI and RBI not read, NSE filings read in full: RED_FLAGS is NOT_CHECKED and names them, never clear",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "official_failed": [
+     "SEBI",
+     "RBI"
+    ]
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "NOT_CHECKED",
+      "text": "Red flags: none found, but not checked today at SEBI, RBI"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 6,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "RED_FLAGS",
+     "LIVE_PRICE"
+    ]
+   }
+  },
+  {
+   "id": "CP29",
+   "note": "audit 02-5: a flag that was found keeps its own pill",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "official_failed": [
+     "SEBI",
+     "RBI"
+    ]
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "WARN",
+      "text": "Red flags: SUSPECTED"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 6,
+    "total": 8,
+    "failed": [],
+    "warned": [
+     "RED_FLAGS"
+    ],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
   }
  ],
  "check_inputs": [
@@ -9720,6 +9940,74 @@
     "filings": "OK",
     "filings_failed": null
    }
+  },
+  {
+   "id": "CI14",
+   "note": "audit 02-5: news_status.official_failed_feeds -> official_failed (absent when every official feed was read)",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_R",
+      "rank": 5,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     }
+    ],
+    "red_flags": [],
+    "stock_news": {
+     "symbols": {}
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK",
+      "official_failed_feeds": [
+       "RBI"
+      ]
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_R",
+   "expect": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "filings_failed": null,
+    "official_failed": [
+     "RBI"
+    ]
+   }
   }
  ],
  "safe_limit": [
@@ -9825,7 +10113,8 @@
    "quantity": 100,
    "weight_pct": 12.5,
    "trim_to_pct": 10,
-   "expect": 20
+   "expect": 22,
+   "note": "12.5% back to 10% of what remains (cash is not in the base, so the base shrinks by what is sold): floor(100 x 2.5 / (12.5 x 0.9)) = 22; 78 shares left = 10.03%"
   },
   {
    "id": "TQ2",
@@ -9843,11 +10132,11 @@
   },
   {
    "id": "TQ4",
-   "note": "TR-1 (D125): 12.4% back to 10%: floor(100 x 2.4 / 12.4) = 19 shares (whole shares rounded down: the weight can stay up to one share above 10%)",
+   "note": "TR-1 (D125): 12.4% back to 10% of what remains: floor(100 x 2.4 / (12.4 x 0.9)) = 21 shares (whole shares rounded down: the weight can stay up to one share above 10%)",
    "quantity": 100,
    "weight_pct": 12.4,
    "trim_to_pct": 10,
-   "expect": 19
+   "expect": 21
   },
   {
    "id": "TQ5",
@@ -9859,11 +10148,19 @@
   },
   {
    "id": "TQ6",
-   "note": "TR-1: 10.04% of 1000 shares -> floor(1000 x 0.04 / 10.04) = 3 shares",
+   "note": "TR-1: 10.04% of 1000 shares -> floor(1000 x 0.04 / (10.04 x 0.9)) = 4 shares",
    "quantity": 1000,
    "weight_pct": 10.04,
    "trim_to_pct": 10,
-   "expect": 3
+   "expect": 4
+  },
+  {
+   "id": "TQ7",
+   "note": "the only stock or fund in the file (100% of the base): no sale can bring it to 10% of what remains -> 0 shares, a WATCH note",
+   "quantity": 100,
+   "weight_pct": 100,
+   "trim_to_pct": 10,
+   "expect": 0
   }
  ],
  "order_ticket": [
@@ -10430,6 +10727,54 @@
       "id": "120716",
       "buy_date": "2025-06-01",
       "mf_kind": "debt"
+     }
+    ]
+   }
+  },
+  {
+   "id": "BK2",
+   "note": "the demat label of a lot is kept (FIFO is per demat); a row with only a label is saved too",
+   "profile": null,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "name": "A",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2026-01-02",
+     "cost_basis": "original",
+     "account": "Demat-2"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "name": "B",
+     "quantity": 5,
+     "avg_cost": 50,
+     "buy_date": "2026-02-02",
+     "account": "Demat-1"
+    }
+   ],
+   "saved_ist": "2026-12-22T10:50:00+05:30",
+   "expect": {
+    "schema": "marketmind_backup 1",
+    "saved_ist": "2026-12-22T10:50:00+05:30",
+    "note": "Your own backup, made in your browser and saved only where you chose. Keep it private.",
+    "profile": null,
+    "lot_tags": [
+     {
+      "type": "STOCK",
+      "id": "SYN_A",
+      "buy_date": "2026-01-02",
+      "cost_basis": "original",
+      "account": "Demat-2"
+     },
+     {
+      "type": "STOCK",
+      "id": "SYN_B",
+      "buy_date": "2026-02-02",
+      "account": "Demat-1"
      }
     ]
    }
@@ -18194,7 +18539,7 @@
  "trim_two_lots": [
   {
    "id": "TL1",
-   "note": "two rows of one symbol at 6% + 6% = 12% -> one TRIM back to trim_to (10%, D125) on the first row; per row (main) 6% < 10% gave no TRIM. floor(120 x (12 - 10) / 12) = 20 shares, all from the older lot (FIFO); one DP charge",
+   "note": "two rows of one symbol at 6% + 6% = 12% -> one TRIM back to trim_to (10%, D125) on the first row; per row (main) 6% < 10% gave no TRIM. floor(120 x (12 - 10) / (12 x 0.9)) = 22 shares, back to 10% of what remains, all from the older lot (FIFO); one DP charge",
    "rows": [
     {
      "type": "STOCK",
@@ -18254,12 +18599,12 @@
     ],
     "row_trim": false,
     "group_trim": true,
-    "quantity": 20,
+    "quantity": 22,
     "lines": [
      {
       "index": 0,
       "buy_date": "2026-01-10",
-      "quantity": 20
+      "quantity": 22
      }
     ],
     "dp_charges": 1
@@ -18267,7 +18612,7 @@
   },
   {
    "id": "TL2",
-   "note": "the same two lots with the gap row's older target of 5% (before D125): floor(120 x 7 / 12) = 70 shares -> 60 from the older lot, 10 from the newer, one ticket, one DP charge",
+   "note": "the same two lots with the gap row's older target of 5% (before D125): floor(120 x 7 / (12 x 0.95)) = 73 shares -> 60 from the older lot, 13 from the newer, one ticket, one DP charge",
    "rows": [
     {
      "type": "STOCK",
@@ -18327,7 +18672,7 @@
     ],
     "row_trim": false,
     "group_trim": true,
-    "quantity": 70,
+    "quantity": 73,
     "lines": [
      {
       "index": 0,
@@ -18337,7 +18682,7 @@
      {
       "index": 1,
       "buy_date": "2026-03-05",
-      "quantity": 10
+      "quantity": 13
      }
     ],
     "dp_charges": 1
@@ -18405,7 +18750,7 @@
     ],
     "row_trim": false,
     "group_trim": true,
-    "quantity": 70,
+    "quantity": 73,
     "lines": [
      {
       "index": 1,
@@ -18415,7 +18760,7 @@
      {
       "index": 0,
       "buy_date": "2026-03-05",
-      "quantity": 10
+      "quantity": 13
      }
     ],
     "dp_charges": 1
@@ -18549,12 +18894,12 @@
     ],
     "row_trim": false,
     "group_trim": true,
-    "quantity": 20,
+    "quantity": 22,
     "lines": [
      {
       "index": 0,
       "buy_date": "2026-01-10",
-      "quantity": 20
+      "quantity": 22
      }
     ],
     "dp_charges": 1
