@@ -494,3 +494,23 @@ def test_a_morning_list_published_late_is_named_late():
     assert any("LATE" in n and "12:41" in n and "11:20" in n for n in rec["notes"])
     on_time = build(at(11, 13, 0))
     assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])
+
+
+# ============================================================================ audit finding 08-6: the store proves today was a session
+def test_unlisted_year_a_missing_list_is_red_once_the_store_shows_the_day_was_a_session():
+    """Fri 1 Jan 2027, 20:29 IST, no 2027 holiday list: the verified store holds that day's close, so 'maybe an unlisted
+    holiday' is disproved the same evening."""
+    day, now = dt.date(2027, 1, 1), dt.datetime(2027, 1, 1, 20, 29, tzinfo=IST)
+    man = dict(MAN, target_session="2027-01-01")
+    kw = dict(expected=day, logs=[], runs=[], filings=[], filings_route=ROUTE, list_years={2026})
+    rec = build(now, manifest=man, **kw)
+    assert ("OPERATIONAL", "morning_run") in classes(rec) and not rec["ok"]
+    assert ("OPERATIONAL", "reader") in classes(rec) and ("OPERATIONAL", "nse_filings") in classes(rec)
+    # a NIFTY 50 index bar of the day proves it too
+    old = dict(MAN, target_session="2026-12-31")
+    assert ("OPERATIONAL", "morning_run") in classes(build(now, manifest=old, index_dates={"2027-01-01"}, **kw))
+    # no proof (store of the day before, or not verified): still only a note
+    for k in (dict(manifest=old), dict(manifest=man, md_subject="market data VERIFY-FAILED exit 4 run 1")):
+        rec = build(now, **{**kw, **k})
+        assert rec["checks"]["morning_run"]["state"] == "UNCONFIRMED_SESSION"
+        assert not {c for _, c in classes(rec)} & {"morning_run", "reader"}

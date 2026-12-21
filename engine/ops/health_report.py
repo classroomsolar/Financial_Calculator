@@ -238,7 +238,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     filings_route = load_filings_route(...) (NF-1 G012); None reads the repo's nse_filings_feeds.json.
     list_years = the years the VERIFIED holiday list covers (None: not known, every year treated as covered). AUD-B-05:
     on a weekday of a year it does not cover, today may be an unlisted holiday, so a missing reader or morning run is
-    UNCONFIRMED_SESSION (a note), never OPERATIONAL; the market-data, evening and tag checks use the expected session
+    UNCONFIRMED_SESSION (a note), never OPERATIONAL, until the verified store itself holds today's session (08-6); the market-data, evening and tag checks use the expected session
     the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note).
     G088: in such a year the PREVIOUS weekday is checked too (checks.previous_session): when the store shows it was a
     session (manifest target_session, or a NIFTY 50 index bar in index_dates) and its morning run is missing, the next
@@ -286,7 +286,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 4. this morning: reader, filings, morning run, the published list
     session_today = is_session(today, holidays)
-    unconfirmed = session_today and list_years is not None and today.year not in {int(y) for y in list_years}
+    unconfirmed = (session_today and list_years is not None and today.year not in {int(y) for y in list_years}
+                   and not store_confirms_session(today, manifest, md_subject, index_dates))        # 08-6
     unconfirmed_text = (f"{today} is a weekday of {today.year}, which the VERIFIED NSE holiday list does not cover: it "
                         f"may be an unlisted holiday, so this is not counted as a failure (AUD-B-05)")
     t = (latest or {}).get("todays_list") if isinstance(latest, dict) else None
@@ -591,6 +592,15 @@ def demerger_flags(latest, holidays: set) -> dict:
 
 
 # ---------------------------------------------------------------- G088: the previous weekday in a year the list does not cover
+def store_confirms_session(day: dt.date, manifest, md_subject, index_dates=None) -> bool:
+    """The VERIFIED-OK price store proves that `day` was an NSE session: its target_session is that day, or it holds a
+    NIFTY 50 index bar dated that day (G088; the same day too since audit finding 08-6)."""
+    if "VERIFIED-OK" not in (md_subject or ""):
+        return False
+    tgt = str(manifest.get("target_session") or "")[:10] if isinstance(manifest, dict) else ""
+    return tgt == day.isoformat() or (index_dates is not None and day.isoformat() in {str(x)[:10] for x in index_dates})
+
+
 def previous_session_check(today: dt.date, *, holidays: set, list_years, logs: list[dict], runs: list[dict], manifest,
                            md_subject, index_dates=None, reader_switch=None) -> dict:
     """-> {"state", "date", "detail", "note"} for the weekday before `today` (listed holidays skipped).
@@ -610,16 +620,7 @@ def previous_session_check(today: dt.date, *, holidays: set, list_years, logs: l
     out = {"state": "NOT_APPLICABLE", "date": prev.isoformat(), "detail": "", "note": None}
     if list_years is None or prev.year in {int(y) for y in list_years}:
         return out
-    verified = "VERIFIED-OK" in (md_subject or "")
-    tgt = None
-    if isinstance(manifest, dict):
-        try:
-            tgt = dt.date.fromisoformat(str(manifest.get("target_session") or "")[:10])
-        except ValueError:
-            tgt = None
-    bars = {str(x)[:10] for x in index_dates} if index_dates is not None else None
-    confirmed = verified and ((tgt == prev) or (bars is not None and prev.isoformat() in bars))
-    if confirmed:
+    if store_confirms_session(prev, manifest, md_subject, index_dates):
         mo_ok = [x for x in logs if x["mode"] == "morning" and x["status"] == "success" and x["date"] == prev.isoformat()]
         out["state"] = "OK" if mo_ok else "PROBLEM"
         out["detail"] = (f"morning list of {prev} " + ("published" if mo_ok else
