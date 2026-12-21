@@ -277,13 +277,19 @@ jobs:
           # session as done (manifest no_bar_for_target), and this loop also stops by itself when MAX_IDLE_PASSES
           # passes in a row leave the manifest's pending count unchanged (nothing more can be fetched now; the
           # 22:00 slot or the next day resumes). Before: one such symbol kept exit 10 for all 285 minutes.
+          # 01-1: read-only copy of the paper ledger, so a stock the MODEL holds keeps its prices (stop-loss, rank exit)
+          # after it left the Nifty 500 file; not readable = a warning, only the universe is fetched
+          LEDGER=/tmp/paper_ledger
+          if ! { git fetch -q --depth 1 origin paper-ledger && git worktree add -q --detach "$LEDGER" FETCH_HEAD; }; then
+            LEDGER=""; echo "::warning::branch paper-ledger not read: held model stocks outside the universe file are not fetched this run"
+          fi
           end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0; idle=0; left_before=""
           while true; do
             pass=$((pass+1)); rc=0
             if [ "$PUBLISH" = true ]; then
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             else
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             fi
             left=$(python -c "import json; m=json.load(open('store/manifest.json')); print(len(m.get('pending') or []) + len(m.get('dividend_pending') or []))" 2>/dev/null || echo unknown)
             echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log

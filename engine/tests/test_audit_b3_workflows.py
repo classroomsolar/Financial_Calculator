@@ -575,3 +575,11 @@ def test_planted_failure_writes_a_step_summary_line_m7():
     blk = step(t, "Planted failure (PF-1 rehearsal)")
     assert 'GITHUB_STEP_SUMMARY' in blk and "PF-1 planted failure" in blk and "${{ github.run_id }}" in blk
     assert blk.index("GITHUB_STEP_SUMMARY") < blk.index("exit 1")
+
+
+def test_the_price_job_reads_the_paper_ledger_so_a_held_stock_outside_the_universe_keeps_its_prices():
+    """01-1: backfill.py run --ledger existed but no workflow passed it, so the fix would never have worked live."""
+    text = TEXT["market_data.yml"]
+    runs = re.findall(r"backfill\.py run [^\n]*", text)
+    assert len(runs) == 2 and all('--ledger "$LEDGER"' in r for r in runs), runs
+    assert "git fetch -q --depth 1 origin paper-ledger" in text and 'LEDGER=""' in text
