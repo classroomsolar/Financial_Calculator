@@ -61,8 +61,11 @@
 //   requests the main papers do not need (05-11). Paper codes follow the engine's contract C1: FE, ET, Mint, BS;
 //   other files MAG1..MAG9.
 // - A daily request budget (default 18) below the free limit; every generate request counts, failures too.
-// - New PDFs uploaded before 10:20 IST join the queue; the timer stops itself when every block is read (after
-//   10:20 IST), at the budget, at 12:30 IST, or at the runtime cap. The summary is also the resume state.
+// - New PDFs uploaded before 10:20 IST join the queue; reading stops when every block is read (after 10:20 IST, or as
+//   soon as all four main papers are read), at the budget, at 12:30 IST, or at the runtime cap. The facts are then
+//   sent. On an NSE weekday with a main paper still missing the timer goes on looking for it until 12:30 IST (no
+//   Gemini request); such a late paper is read and the facts are sent again (05-16). If GitHub refuses the facts,
+//   every tick tries again until 13:00 IST, then one e-mail says so (05-6). The summary is also the resume state.
 // - A busy Gemini server (HTTP 500/502/503/504, "high demand", "overloaded", "UNAVAILABLE", a timeout; G258) is not
 //   a reading fault: the block keeps its attempts, the run sends nothing more and a later tick tries again (next tick,
 //   then 10, then every 15 minutes while it stays busy). Every request still counts against the budget. A paper
@@ -73,6 +76,7 @@ var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
 var HARD_STOP = '12:30';
+var SEND_UNTIL = '13:00';                 // 05-6: the last try to send the facts (the import starts the morning run until 13:30)
 var PAGES_PER_BLOCK = 12;
 var MAX_BLOCKS_PER_RUN = 2;
 var MAX_PDF_BYTES = 50 * 1000 * 1000;
@@ -586,7 +590,10 @@ function writeJson_(folder, name, obj, fileId) {
 
 function loadSummary_(folder, date) {
   var f = findFile_(folder, summaryName_(date));
-  return f ? readJsonFile_(f) : null;
+  if (!f) return null;
+  var s = readJsonFile_(f);
+  if (!s) throw new Error("today's summary file cannot be read now");     // never start the day again (05-5)
+  return s;
 }
 
 function newSummary_(date, cfg) {
@@ -1173,7 +1180,7 @@ function sendToEngine_(folder, s) {
   if (s.dispatch && s.dispatch.ok) return;
   var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
   if (!token) {
-    s.dispatch = { ok: false, at: stamp_(), error: 'GH_TOKEN is not set in Script Properties: facts not sent' };
+    s.dispatch = { ok: false, fatal: true, at: stamp_(), error: 'GH_TOKEN is not set in Script Properties: facts not sent' };
     note_(s, s.dispatch.error);
     return;
   }
@@ -1197,8 +1204,9 @@ function sendToEngine_(folder, s) {
       code = res.getResponseCode();
     } catch (e) { code = 0; }
   }
-  // 204 = GitHub accepted; 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo
-  s.dispatch = { ok: code === 204, at: stamp_(), http: code };
+  // 204 = GitHub accepted; 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
+  // three never pass by themselves: fatal, no more tries today)
+  s.dispatch = { ok: code === 204, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
   note_(s, 'gemini-import workflow ' + (code === 204 ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
@@ -1209,12 +1217,12 @@ function finishRun_(s) {
   if (s && !RUN.counted) { s.runtime_s = (s.runtime_s || 0) + Math.round((Date.now() - RUN.t0) / 1000); RUN.counted = true; }
 }
 
-// The timer stops itself: deletes the readerTick triggers, marks every unread block and writes the final summary.
+// The end of reading: marks every unread block, sends the facts and writes the final summary. 05-5: the reason is saved
+// first (s.stopping) and the 5-minute trigger is deleted last (closeOrWatch_), so a Drive fault or a killed run here is
+// finished by the next tick.
 function stopTimer_(reason, folder, s) {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'readerTick') ScriptApp.deleteTrigger(t);
-  });
-  if (!s || !folder) { Logger.log('timer stopped: ' + reason); return; }
+  if (!s || !folder) { deleteTriggers_('readerTick'); Logger.log('timer stopped: ' + reason); return; }
+  if (s.stopping !== reason) { s.stopping = reason; saveSummary_(folder, s); }
   // G258: the server was still busy at the stop (its last answer was a busy one) -> every block left unread is
   // unread because of Google, and says so
   var busyAtStop = !!(s.transient && s.transient.streak > 0);
@@ -1233,17 +1241,118 @@ function stopTimer_(reason, folder, s) {
       p.reason_code = 'GEMINI_BUSY';
       p.error = busyWords_(s.transient.by_kind, reason);
     } else if (!read) p.error = 'not read: ' + reason;
-    saveOutput_(folder, s, p, null);
+    try { saveOutput_(folder, s, p, null); } catch (e) { note_(s, p.file_name + ': final facts file not saved: ' + String(e).slice(0, 120)); }
     trashHalves_(p, true);                         // AR-N42: a split paper still PENDING leaves no halves behind
   });
   s.state = reason;
   s.unread_blocks = listUnread_(s, reason);
   s.stopped_at = stamp_();
-  try { sendToEngine_(folder, s); } catch (e) { note_(s, 'facts not sent to the engine: ' + String(e).slice(0, 160)); }
+  try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
+  finishRun_(s);
+  s.stopping = null;
+  saveSummary_(folder, s);
+  closeOrWatch_(folder, s);
+  Logger.log('reading stopped: ' + reason + ', requests ' + s.requests_used + '/' + s.budget +
+             ', unread blocks ' + s.unread_blocks.length);
+}
+
+function sendFailed_(s, e) {
+  s.dispatch = { ok: false, at: stamp_(), error: 'facts not sent to the engine: ' + String(e).slice(0, 160) };
+  note_(s, s.dispatch.error);
+}
+
+// 05-6: the facts must be sent again: GitHub (or Drive) refused, and trying again can help (not a wrong token).
+function mustSendAgain_(s, now) {
+  var d = s.dispatch || {};
+  return !d.ok && !d.fatal && !hhmmAtLeast_(now, SEND_UNTIL);
+}
+
+// 05-16: after DONE or NO_PAPERS on an NSE weekday the timer goes on listing the folder until 12:30 IST (no Gemini
+// request), so a main paper uploaded late is still read and the facts are sent again.
+function mayComeLate_(s, now) {
+  return (s.state === 'DONE' || s.state === 'NO_PAPERS') && !reminderSkip_(s.date, istDay_()) &&
+         !hhmmAtLeast_(now, HARD_STOP) && s.requests_used < s.budget && (s.runtime_s || 0) < DAILY_RUNTIME_CAP_S &&
+         notReadMainPapers_(s).length > 0;
+}
+
+// Main papers with no page read today -> ['FE (no PDF of today)', 'ET (FAILED: ...)'].
+function notReadMainPapers_(s) {
+  return MAIN_PAPERS.map(function (code) {
+    var mine = s.papers.filter(function (p) { return p.code_hint === code && !p.supplement; });
+    if (mine.some(function (p) { return p.status === 'READ' || p.status === 'PARTIAL'; })) return null;
+    return code + (mine.length ? ' (' + mine[0].status + ': ' + String(mine[0].error || 'not read').slice(0, 120) + ')'
+                               : ' (no PDF of today)');
+  }).filter(function (x) { return x; });
+}
+
+// The last step of every stop: keep the timer while there is something left to do, else delete it and send at most one
+// e-mail of each kind to Jay's own address (facts not sent; main papers not read, on NSE weekdays only).
+function closeOrWatch_(folder, s) {
+  var now = nowHHMM_(), d = s.dispatch || {};
+  if (d.fatal) mailOnce_(folder, s, 'send', sendMail_(s));
+  if (mustSendAgain_(s, now) || mayComeLate_(s, now)) return;
+  if (!d.ok) mailOnce_(folder, s, 'send', sendMail_(s));
+  var unread = notReadMainPapers_(s);
+  if (unread.length && !reminderSkip_(s.date, istDay_())) mailOnce_(folder, s, 'unread', unreadMail_(s, unread));
+  deleteTriggers_('readerTick');
+}
+
+function mailOnce_(folder, s, kind, mail) {
+  s.mails = s.mails || {};
+  if (s.mails[kind]) return;
+  s.mails[kind] = stamp_();                            // saved first: never a second e-mail of this kind the same day
+  saveSummary_(folder, s);
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), mail.subject, mail.body); } catch (e) {
+    note_(s, 'e-mail not sent (' + kind + '): ' + String(e).slice(0, 120));
+    saveSummary_(folder, s);
+  }
+}
+
+function sendMail_(s) {
+  var d = s.dispatch || {}, http = d.http;
+  var why = http === 401 ? 'GitHub says the token is wrong or expired (HTTP 401).'
+    : http === 403 || http === 404 ? 'GitHub refused the token (HTTP ' + http + '): it needs Actions: Read and write on this repo.'
+    : http ? 'GitHub did not accept the start (HTTP ' + http + ').' : (d.error || 'no answer from GitHub') + '.';
+  var fix = http === 401 || http === 403 || http === 404 || !http && /GH_TOKEN/.test(String(d.error))
+    ? 'What to do: put a working token into Script Properties -> GH_TOKEN of the "MarketMind Gemini reader" project ' +
+      '(the same one as in "MarketMind timer"), then run restartToday once.'
+    : 'What to do: open the "MarketMind Gemini reader" project and run restartToday once.';
+  return { subject: 'MarketMind: newspaper facts of ' + s.date + ' did not reach the engine',
+           body: ['Jay,', '', "Today's papers were read, but the facts were not sent to the engine. " + why, fix,
+                  "They are saved in the Drive folder. Until they are sent, today's list has no newspaper facts.", '',
+                  'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.'].join('\n') };
+}
+
+function unreadMail_(s, unread) {
+  return { subject: 'MarketMind: not read today (' + s.date + '): ' + unread.map(function (x) { return x.split(' ')[0]; }).join(', '),
+           body: ['Jay,', '', 'The Gemini reader has stopped for today. These main papers were not read:']
+             .concat(unread.map(function (x) { return '- ' + x; }))
+             .concat(['', 'If a paper did not come out today, ignore this e-mail. To read one that you upload now: run restartToday once ' +
+                      '(before 12:30 IST).', '', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.']).join('\n') };
+}
+
+// One tick after reading has stopped. -> true when a late paper reopened the queue (this tick then reads on).
+function afterStop_(folder, s, now) {
+  if (mustSendAgain_(s, now)) {
+    try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
+    saveSummary_(folder, s);
+  }
+  if (mayComeLate_(s, now)) {
+    var files = listTodaysPdfs_(folder, s.date), late = hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF);
+    if (late) files = files.filter(function (f) { return rankOf_(classifyPaper_(f.name)) === 0; });
+    var added = mergeNewFiles_(s, files);
+    if (added) {
+      s.state = 'RUNNING';
+      s.dispatch = null;                               // the facts are sent again when this paper is read
+      note_(s, added + ' PDF(s) uploaded after the stop: reading goes on');
+      saveSummary_(folder, s);
+      return true;
+    }
+  }
   finishRun_(s);
   saveSummary_(folder, s);
-  Logger.log('timer stopped: ' + reason + ', requests ' + s.requests_used + '/' + s.budget +
-             ', unread blocks ' + s.unread_blocks.length);
+  closeOrWatch_(folder, s);
+  return false;
 }
 
 // Daily trigger (about 09:40 IST): starts the 5-minute timer and runs the first tick. Weekends too (Jay, 18 Dec 2026:
@@ -1276,7 +1385,8 @@ function readerTick() {
     var cfg = config_(), date = today_();
     folder = DriveApp.getFolderById(cfg.folderId);
     s = loadSummary_(folder, date);
-    if (s && s.state !== 'RUNNING') { stopTimer_(s.state, null, null); s = null; return; }
+    if (s && s.stopping) { stopTimer_(s.stopping, folder, s); return; }        // 05-5: the last run did not finish its stop
+    if (s && s.state !== 'RUNNING' && !afterStop_(folder, s, now)) return;
     if (hhmmAtLeast_(now, HARD_STOP)) { stopTimer_('HARD_STOP', s ? folder : null, s); return; }
     if (!s) s = newSummary_(date, cfg);
     if (!cfg.ok) { note_(s, 'GEMINI_API_KEY or GEMINI_MODEL is missing in Script Properties: nothing sent'); stopTimer_('CONFIG_MISSING', folder, s); return; }
@@ -1317,7 +1427,8 @@ function readerTick() {
     var left = nextWork_(s);
     if (left && s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }
     if (left && s.runtime_s >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
-    if (!left && hhmmAtLeast_(nowHHMM_(), NO_NEW_PAPER_CUTOFF)) { stopTimer_('DONE', folder, s); return; }
+    // 10-9: with all four main papers read there is nothing to wait for (a later PDF still reopens the queue)
+    if (!left && (hhmmAtLeast_(nowHHMM_(), NO_NEW_PAPER_CUTOFF) || !notReadMainPapers_(s).length)) { stopTimer_('DONE', folder, s); return; }
     saveSummary_(folder, s);
   } catch (e) {
     Logger.log('readerTick error: ' + String(e).slice(0, 300));
@@ -1406,6 +1517,7 @@ function restartToday() {
   var cfg = config_(), folder = DriveApp.getFolderById(cfg.folderId), s = loadSummary_(folder, today_());
   if (s) {
     s.state = 'RUNNING';
+    s.stopping = null;
     s.dispatch = null;              // GR-2: the re-read is sent to the engine again when it stops
     serverAnswered_(s);             // G258: a restart by hand tries at once, without the busy wait
     s.papers.forEach(function (p) {

@@ -157,3 +157,98 @@ const s = await run(env, ctx, '12:35');
 return {used: s.requests_used, status: s.papers[0].status, unread: s.unread_blocks.map(b => b.reason)};
 """)
     assert r["used"] == 3 and r["status"] == "FAILED" and "facts not saved" in r["unread"][0]
+
+
+# ---------------------------------------------------------------- 05-5: a fault while the reader stops
+def test_05_5_a_drive_error_at_the_stop_does_not_lose_the_day(tmp_path):
+    r = scenario(tmp_path, FAIL_WRITES + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '12:25', gemini: () => ({code: 503, body: {error: {message: 'high demand'}}})});
+['FE 16-12-2026.pdf', 'ET 16-12-2026.pdf'].forEach(n => env.addPdf(n, 1e6)); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); env.clock.hhmm = '12:30';
+const real = ctx.saveSummary_; let n = 0;                                 // the stop itself is killed after its first save
+ctx.saveSummary_ = function (f, s) { real(f, s); if (s.stopping && ++n === 1) throw new Error('Exceeded maximum execution time'); };
+failWrites(ctx, 1, 1);
+await tick(env, ctx); const mid = [env.summary().state, env.readerTriggers()];
+await run(env, ctx, '12:55'); const s = env.summary();
+return {mid: mid, state: s.state, stopping: s.stopping, timers: env.readerTriggers(), sent: %s, papers: manifest(env).papers.map(p => p.status)};
+""" % GITHUB)
+    assert r == {"mid": ["RUNNING", 1], "state": "HARD_STOP", "stopping": None, "timers": 0, "sent": 1,
+                 "papers": ["FAILED", "FAILED"]}
+
+
+def test_05_5_an_unreadable_summary_never_starts_the_day_again(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 60, props: TOKEN, hhmm: '09:45'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx);
+const real = ctx.readJsonFile_; ctx.readJsonFile_ = (f) => /summary/.test(f.getName()) ? null : real(f);
+await tick(env, ctx); ctx.readJsonFile_ = real; await tick(env, ctx);
+return {used: env.summary().requests_used, sent: env.generateCalls.length};
+""")
+    assert r["used"] == r["sent"] == 4                    # tick 2 did nothing; no request was forgotten
+
+
+# ---------------------------------------------------------------- 05-6: GitHub refuses the start
+def test_05_6_a_refused_start_is_tried_again_on_the_next_tick(tmp_path):
+    r = scenario(tmp_path, r"""
+let n = 0; const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:20', github: () => H.response(++n <= 3 ? 503 : 204, '')});
+env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); const one = env.summary().dispatch.ok; await tick(env, ctx);
+await run(env, ctx, '13:05');
+return {one: one, ok: env.summary().dispatch.ok, tries: n, timers: env.readerTriggers(), mails: env.mails.map(m => m.subject)};
+""")
+    assert r["one"] is False and r["ok"] is True and r["tries"] == 4 and r["timers"] == 0
+    assert not any("did not reach" in m for m in r["mails"])
+
+
+@pytest.mark.parametrize("code,tries", [(401, 1), (403, 1), (404, 1), (500, 11 * 3)])
+def test_05_6_one_mail_says_why_the_facts_were_not_sent(tmp_path, code, tries):
+    r = scenario(tmp_path, r"""
+let n = 0; const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '12:05', github: () => { n++; return H.response(%d, ''); }});
+['BS', 'ET', 'FE', 'Mint'].forEach(p => env.addPdf(p + ' 16-12-2026.pdf', 1e6)); start(env);
+const ctx = H.load(GS, env); await run(env, ctx, '13:10');
+return {tries: n, timers: env.readerTriggers(), at: env.clock.hhmm, mails: env.mails, notes: env.summary().notes.slice(-4)};
+""" % code)
+    assert r["timers"] == 0 and len(r["mails"]) == 1, r
+    m = r["mails"][0]
+    assert "did not reach the engine" in m["subject"] and f"HTTP {code}" in m["body"] and "restartToday" in m["body"]
+    assert "UTC" not in m["body"] and m["to"] == "owner@example.invalid"
+    if code != 500:
+        assert r["tries"] <= 3 and "GH_TOKEN" in m["body"]
+
+
+# ---------------------------------------------------------------- 05-16: a paper uploaded after 10:20 IST; 10-9: no needless wait
+def test_05_16_a_late_main_paper_is_read_and_sent_again(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:15'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); env.clock.hhmm = '10:20'; await tick(env, ctx);
+const first = [env.summary().state, %s];
+env.clock.hhmm = '10:35'; env.addPdf('Synthetic Weekly 16-12-2026.pdf', 3e6); await tick(env, ctx); first.push(env.summary().state);
+env.clock.hhmm = '10:40'; env.addPdf('FE 16-12-2026.pdf', 2e6);
+const s = await run(env, ctx, '12:55');
+return {first: first, papers: s.papers.map(p => [p.code, p.status]), sent: %s, timers: env.readerTriggers(), at: env.clock.hhmm,
+        used: s.requests_used, mails: env.mails.map(m => m.subject)};
+""" % (GITHUB, GITHUB))
+    assert r["first"] == ["DONE", 1, "DONE"]                  # a magazine alone does not start the reading again
+    assert r["papers"][:2] == [["BS", "READ"], ["FE", "READ"]] and r["sent"] == 2
+    assert r["timers"] == 0 and r["at"] == "12:35"
+    assert len(r["mails"]) == 1 and "ET, Mint" in r["mails"][0] and "FE" not in r["mails"][0]
+
+
+@pytest.mark.parametrize("date,dow", [("2026-12-19", "6"), ("2026-12-25", "5")])
+def test_05_16_no_late_watch_and_no_mail_on_a_day_without_a_session(tmp_path, date, dow):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '%s', dow: '%s', props: TOKEN, hhmm: '10:15'}); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
+return {state: s.state, at: env.clock.hhmm, mails: env.mails.length, timers: env.readerTriggers()};
+""" % (date, dow))
+    assert r == {"state": "NO_PAPERS", "at": "10:25", "mails": 0, "timers": 0}
+
+
+def test_10_9_the_facts_are_sent_as_soon_as_all_four_main_papers_are_read(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:40'});
+['BS', 'ET', 'FE', 'Mint'].forEach(p => env.addPdf(p + ' 16-12-2026.pdf', 1e6)); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
+return {state: s.state, stopped: s.stopped_at, sent: %s, timers: env.readerTriggers()};
+""" % GITHUB)
+    assert r["state"] == "DONE" and "09:4" in r["stopped"] and r["sent"] == 1 and r["timers"] == 0
