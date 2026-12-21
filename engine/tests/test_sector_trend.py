@@ -78,7 +78,7 @@ def test_unmapped_industry_uses_labelled_proxy():
     t = st.build({}, {"Textiles": list(members), "Brand New Industry": list(members)}, members, ASOF, m)
     v = t["sectors"]["Textiles"]
     assert v["kind"] == "PROXY" and v["index"] is None and "PROXY" in v["source"] and v["members"] == 3
-    assert v["state"] == "FALLING"                    # every member falls the same way: the median level does too
+    assert v["state"] == "FALLING"                    # every member falls the same way: the average does too
     assert v["date"] == ASOF and v["close"] < v["average"] < v["average_prev"]
     # an industry missing from the map is a PROXY too, and says so
     u = t["sectors"]["Brand New Industry"]
@@ -88,13 +88,40 @@ def test_unmapped_industry_uses_labelled_proxy():
     assert few["sectors"]["Textiles"]["state"] == "NO_DATA" and "2 member" in few["sectors"]["Textiles"]["reason"]
 
 
-def test_proxy_median_return_known_answer():
-    # three members, two sessions: returns +10%, 0%, -50% -> median 0% -> the level stays 100
+def test_proxy_average_return_known_answer():
+    # audit 02-2: three members, two sessions: returns +10%, 0%, -50% -> average -13.333% (before: median 0% -> 100)
     a = [{"date": "2026-12-03", "close": 100.0}, {"date": "2026-12-04", "close": 110.0}]
     b = [{"date": "2026-12-03", "close": 50.0}, {"date": "2026-12-04", "close": 50.0}]
     c = [{"date": "2026-12-03", "close": 10.0}, {"date": "2026-12-04", "close": 5.0}]
     lv = st.proxy_levels({"A": a, "B": b, "C": c}, ASOF, min_members=3)
-    assert lv == [("2026-12-03", 100.0), ("2026-12-04", 100.0)]
+    assert lv == [("2026-12-03", 100.0), ("2026-12-04", 86.666667)]
+
+
+def test_proxy_has_no_drift():
+    """Audit 02-2: each day one member jumps 6% and the other four slip 1%; each member's own price rises over any 5 days
+    (1.06 x 0.99^4 = 1.018), so the sector line must rise too. The chained median fell 1% a day for ever."""
+    dd = days(300)
+    series = {}
+    for k in range(5):
+        p, rows = 100.0, []
+        for i, d in enumerate(dd):
+            p *= 1.06 if i % 5 == k else 0.99
+            rows.append({"date": d, "close": p})
+        series[f"S{k}"] = rows
+    assert all(r[-1]["close"] > 250 for r in series.values())
+    lv = st.proxy_levels(series, dd[-1])
+    assert lv[-1][1] > 100 and st.sector_trend([v for _, v in lv]) == "UP"
+
+
+def test_proxy_step_uses_only_members_with_both_closes():
+    """The members of one step are the stocks with a close on both days: a stock that joins, leaves or misses a day
+    never moves the line by its price level."""
+    d = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]
+    flat = {s: [{"date": x, "close": 10.0} for x in d] for s in "ABC"}
+    flat["NEW"] = [{"date": x, "close": 9000.0} for x in d[2:]]
+    flat["GONE"] = [{"date": x, "close": 5.0} for x in d[:2]]
+    flat["GAP"] = [{"date": d[0], "close": 1.0}, {"date": d[3], "close": 7.0}]
+    assert [v for _, v in st.proxy_levels(flat, d[-1])] == [100.0] * 4
 
 
 # ---------------------------------------------------------------- the map (reviewed like theme_map.json)
