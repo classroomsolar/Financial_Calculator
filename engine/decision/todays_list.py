@@ -604,8 +604,12 @@ LIVE_GUARD_RULE = (
     "publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = "
     "live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within "
     "near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with "
-    "PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
+    "PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built "
+    "on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
     "and blocks nothing: check the live price yourself.")
+
+
+BASIS_TOLERANCE_PCT = 1.0       # audit 02-4: quote previous close against the list's own signal close
 
 
 def guard_config_view(cfg: dict) -> dict:
@@ -672,7 +676,8 @@ def _pct(x: float) -> str:
 
 def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
     """One quote -> {state PASS | FAIL | NOT_CHECKED, why, move_pct, code}. q = {ltp, prev_close, upper_band,
-    quote_ts, error}. Pure: the validator calls it again on the numbers stored in latest.json. move_pct is rounded
+    quote_ts, error, signal_close}. signal_close (audit 02-4) = the close the list is built on: when the quote's own
+    previous close is more than BASIS_TOLERANCE_PCT away from it, the row's numbers are on another scale -> FAIL. Pure: the validator calls it again on the numbers stored in latest.json. move_pct is rounded
     to 2 decimals and the thresholds are compared with that rounded number (what the page shows is what decided)."""
     import datetime as _dt
     q, c = q or {}, cfg or {}
@@ -708,6 +713,11 @@ def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
     if age > max_age:
         return nc(f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)")
     move = round((ltp / prev - 1) * 100, 2) + 0.0
+    sig = _num(q.get("signal_close"))
+    if sig is not None and sig > 0 and abs(round((prev / sig - 1) * 100, 2)) > BASIS_TOLERANCE_PCT:
+        return {"state": "FAIL", "why": f"the quote's previous close {prev:g} is not the close {sig:g} of this list "
+                f"({_pct(round((prev / sig - 1) * 100, 2))}): split, bonus or another price change, so the close and stop "
+                "shown here do not fit the live price", "move_pct": move, "code": "PRICE_BASIS"}
     band = _num(q.get("upper_band"))
     if move >= up:
         return {"state": "FAIL", "why": f"{_pct(move)} since the previous close (limit +{up:g}%)", "move_pct": move,
@@ -780,6 +790,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
         if prev is None or prev <= 0:
             prev, src = _num(r.get("close")), f"signal close {r.get('close_asof') or t.get('signal_close')}"
         rec = {"ltp": _num(raw.get("ltp")), "prev_close": prev, "prev_close_source": src,
+               "signal_close": _num(r.get("close")),
                "upper_band": _num(raw.get("upper_band")), "quote_ts": raw.get("quote_ts"),
                "error": (str(raw["error"])[:120] if raw.get("error") else None),
                "tool": raw.get("tool") if raw.get("tool") in ("cm_get_equity_stocks", "cm_get_stock_quote")

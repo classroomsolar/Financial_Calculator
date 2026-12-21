@@ -2324,7 +2324,10 @@ def _check_live_guard(t, buy, watch) -> list[str]:
             continue
         if "tool" in q and q.get("tool") not in LIVE_QUOTE_TOOLS:
             errors.append(f"FAIL {p}: tool {q.get('tool')!r} is not one of {list(LIVE_QUOTE_TOOLS)} (G176)")
-        ev = tl.guard_eval(q, cfg, lg.get("checked_ist"))
+        if "signal_close" in q and _num(q.get("signal_close")) != _num(r.get("close")):
+            errors.append(f"FAIL {p}: signal_close {q.get('signal_close')} is not the row's close {r.get('close')}")
+        # audit 02-4: the row's own close, whatever the record says (a record without it is from before 22 Dec 2026)
+        ev = tl.guard_eval({**q, "signal_close": _num(r.get("close"))}, cfg, lg.get("checked_ist"))
         if (q.get("state"), q.get("why"), q.get("move_pct")) != (ev["state"], ev["why"], ev["move_pct"]):
             errors.append(f"FAIL {p}: state {q.get('state')} / move {q.get('move_pct')} differ from the rule on its "
                           f"numbers ({ev['state']} / {ev['move_pct']})")

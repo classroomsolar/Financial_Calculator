@@ -35,8 +35,10 @@ def q(ltp, prev=100.0, ts=TS, **kw):
 
 
 def quotes_for(doc, moves: dict | None = None, default=101.0):
-    """Every BUY row gets a quote with preClosePrice 100; moves maps symbol -> ltp."""
-    return {r["symbol"]: q((moves or {}).get(r["symbol"], default)) for r in doc["todays_list"]["buy"]}
+    """Every BUY row gets a quote whose preClosePrice is its signal close (audit 02-4: before, 100 for every stock);
+    moves maps symbol -> live price in % of that close."""
+    return {r["symbol"]: q((moves or {}).get(r["symbol"], default) * r["close"] / 100, prev=r["close"])
+            for r in doc["todays_list"]["buy"]}
 
 
 def published(doc, t):
@@ -165,12 +167,35 @@ def test_prev_close_falls_back_to_the_signal_close(base):
     assert V.validate(published(base, t), "2.1") == []
 
 
+def test_a_previous_close_that_differs_from_the_signal_close_is_not_a_buy(base):
+    """Audit 02-4: a 1:5 split on the order day. NSE's previous close is already 1/5, the live price moved +1%, but the
+    row still shows the old close and stop: WATCH with a plain reason, never '+1.00%, PASS'."""
+    r = base["todays_list"]["buy"][0]
+    qs = quotes_for(base)
+    qs[r["symbol"]] = q(r["close"] / 5 * 1.01, prev=r["close"] / 5)
+    t = tl.apply_live_guard(base, qs, CFG, CHECKED, applies=True)
+    assert t["live_guard"]["moved"] == [r["symbol"]] and r["symbol"] not in [x["symbol"] for x in t["buy"]]
+    w = next(x for x in t["watch"] if x["symbol"] == r["symbol"])
+    assert w["blocked_by"] == [tl.PRICE_MOVED_CODE]
+    pill = next(p for p in w["checks"]["pills"] if p["id"] == "LIVE_PRICE")
+    assert pill["state"] == "FAIL" and "split, bonus or another price change" in pill["text"] and "-80.00%" in pill["text"]
+    assert V.validate(published(base, t), "2.1") == []
+    # up to 1% is a rounding or a late correction, not another scale
+    near = {**qs, r["symbol"]: q(r["close"] * 1.01, prev=r["close"] * 1.009)}
+    assert tl.apply_live_guard(base, near, CFG, CHECKED, applies=True)["live_guard"]["moved"] == []
+    # the validator compares with the row's close itself: a PASS written on such a quote is refused
+    bad = copy.deepcopy(t)
+    bad["live_guard"]["quotes"][r["symbol"]].update(state="PASS", why="+1.00% since the previous close (limits +3.5% / -5%)")
+    bad["live_guard"]["quotes"][r["symbol"]].pop("signal_close")
+    assert any("differ from the rule" in e for e in V.validate(published(base, bad), "2.1"))
+
+
 def test_publish_guard_paths(base):
     calls = []
 
     def fetch(symbols, cfg):
         calls.append(list(symbols))
-        return {s: q(101.0) for s in symbols}
+        return {s: v for s, v in quotes_for(base).items() if s in symbols}
     t = tl.publish_guard(base, cfg=CFG, checked_ist=CHECKED, fetch=fetch)
     assert t["live_guard"]["status"] == "CHECKED" and calls == [[r["symbol"] for r in base["todays_list"]["buy"]]]
     dry = tl.publish_guard(base, cfg=CFG, checked_ist=CHECKED, fetch=fetch, dry_run=True)
@@ -200,7 +225,7 @@ def test_validator_catches_a_tampered_guard(base):
     # 2. the code without a FAIL quote
     bad = copy.deepcopy(t)
     other = bad["buy"][0]
-    bad["live_guard"]["quotes"][other["symbol"]]["ltp"] = 150.0
+    bad["live_guard"]["quotes"][other["symbol"]]["ltp"] = 1.5 * other["close"]
     assert any("differ from the rule" in e for e in V.validate(published(base, bad), "2.1"))
     # 3. quotes on a list not published in market hours
     bad = copy.deepcopy(t)

@@ -276,6 +276,9 @@ WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR
 
 LIVE_QUOTE = obj({
     "ltp": NUM_N, "prev_close": NUM_N, "prev_close_source": STR, "upper_band": NUM_N, "quote_ts": STR_N,
+    "signal_close": dict(NUM_N, description="Additive (audit 02-4, 22 Dec 2026): the close the list is built on. A "
+                                            "previous close more than 1% away from it (split, bonus) makes the row "
+                                            "WATCH with PRICE_MOVED_TOO_FAR and says so."),
     "error": STR_N, "state": {"type": "string", "enum": ["PASS", "FAIL", "NOT_CHECKED"]}, "why": STR,
     "move_pct": NUM_N,
     "tool": {"type": "string", "enum": ["cm_get_equity_stocks", "cm_get_stock_quote"],

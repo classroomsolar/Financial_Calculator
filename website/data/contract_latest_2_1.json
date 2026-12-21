@@ -6701,6 +6701,13 @@
            "null"
           ]
          },
+         "signal_close": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "Additive (audit 02-4, 22 Dec 2026): the close the list is built on. A previous close more than 1% away from it (split, bonus) makes the row WATCH with PRICE_MOVED_TOO_FAR and says so."
+         },
          "error": {
           "type": [
            "string",
