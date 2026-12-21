@@ -18,8 +18,10 @@ every item that shows a red-flag type into a filings fact in exactly the schema 
            every item of the Reason For Encumbrance feed is pledge_increase (the feed is the disclosure itself)
   symbol   news.resolver.from_config (NF-2: the one resolver, with the NSE equity list of NF-3 when installed);
            EXACT routes only, never FUZZY - a wrong company could get a CONFIRMED sell; unresolved = listed, not guessed
-  level    NOT decided here: the engine's rules.filing_evidence (D20 / Dec21) gives CONFIRMED only for a hard event or
-           a strong cue in the title on the filing's own link; a pledge, a feed link or a fetch-time date = SUSPECTED
+  level    NOT decided here: the engine's rules.filing_evidence (D20 / Dec21) gives CONFIRMED only for an exact event
+           on the company itself (rules.FILING_CONFIRMS) on the filing's own link; a pledge, a feed link or a
+           fetch-time date = SUSPECTED. The full description is read here (06-3) and only the answer is stored
+           (text_status, confirms), because the title is cut to 200 characters
   summary  own words, 40 or fewer; the title keeps NSE's own words cut to 200 characters (keyword kept)
   events   NR-2 (G173): every Board Meetings feed item also gives a DATED EVENT (results / board meeting, the meeting
            date read from the item's own text, its link and the feed date) in doc["events"], or a skip with its
@@ -145,7 +147,7 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
         return [(TYPE_BY_FEED[feed], None)]
     desc = it.get("description") or ""
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
-    if re.search(rules.SCRIP_OF, text, re.I):
+    if rules.about_trading_by_others(text):
         return []                       # trading in the company's shares by other people (rules.filing_evidence)
     found = rules.classify(text, names=subject.names_of(None, company_of(it.get("title") or "")))
     return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items()) if not v["negated"]]
@@ -202,12 +204,17 @@ def facts_from_raw(raw: dict, *, resolve) -> tuple[list[dict], dict]:
             unresolved.append({"feed": feed, "company": company, "types": [t for t, _ in types],
                                "why": str(rec.get("detail") or rec.get("status") or "unresolved")[:200]})
             continue
+        desc = " ".join((it.get("description") or "").split())
+        full = f"{company} - {desc}" if desc else company
+        whole = len(desc) < ff.DESC_MAX          # 06-3: a description the fetch had to cut can never confirm
         for typ, kw in types:
+            sure = feed not in TYPE_BY_FEED and whole and rules.filing_confirms(typ, full, subject.names_of(sym, company))
             out.append({"symbol": sym, "company": company, "type": typ,
                         "title": title_for(company, it.get("description") or "", feed, kw),
                         "link": it["link"], "published_ist": it["published_ist"],
                         "summary": summary_for(feed, typ, kw), "source": f"NSE-RSS {feed}",
-                        "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published")})
+                        "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published"),
+                        "text_status": rules.filing_text_status(full), **({"confirms": "full_text"} if sure else {})})
     return out, {"flagged": len(out), "unresolved": unresolved, "skipped": skipped}
 
 

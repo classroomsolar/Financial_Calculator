@@ -142,17 +142,19 @@ def test_fixture_feeds_give_the_exact_facts_file():
          "title": "Synthalpha Industries Limited - Resignation of Statutory Auditor of the Company",
          "link": AUD[3], "published_ist": "2026-12-16T18:05:00+05:30",
          "summary": fb.summary_for("Announcements", "auditor_resignation", "Resignation of Statutory Auditor"),
-         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published"},
+         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published", "text_status": "plain",
+         "confirms": "full_text"},
         {"symbol": "SYNGAMMA", "company": "Synthgamma Limited", "type": "pledge_increase",
          "title": "Synthgamma Limited - Reason For Encumbrance: Gamma Promoters Private Limited",
          "link": ENC, "published_ist": "2026-12-16T19:35:00+05:30",
          "summary": fb.summary_for("Reason For Encumbrance", "pledge_increase", None),
-         "source": "NSE-RSS Reason For Encumbrance", "link_kind": "feed", "date_kind": "fetched"},
+         "source": "NSE-RSS Reason For Encumbrance", "link_kind": "feed", "date_kind": "fetched",
+         "text_status": "plain"},
         {"symbol": "SYNDELTA", "company": "Synthdelta Limited", "type": "pledge_increase",
          "title": "Synthdelta Limited - Disclosure of creation of pledge on shares held by the promoter group",
          "link": PLEDGE[3], "published_ist": "2026-12-16T22:10:00+05:30",
          "summary": fb.summary_for("Announcements", "pledge_increase", "pledge"),
-         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published"},
+         "source": "NSE-RSS Announcements", "link_kind": "filing", "date_kind": "published", "text_status": "plain"},
     ]
     # the board outcome and the ex-date have no red-flag type; the unlisted company is not guessed
     assert rep["unresolved"] == [{"feed": "Announcements", "company": "Unlistedco Private Limited",
@@ -217,6 +219,29 @@ def test_long_description_keeps_the_keyword_in_the_title():
     t = fb.title_for("Synthalpha Industries Limited", long, "Announcements", "resignation of statutory auditor")
     assert len(t) <= 200 and "resignation of statutory auditor" in t.lower()
     assert t.startswith("Synthalpha Industries Limited - ")
+
+
+def test_the_full_description_decides_not_the_cut_title():
+    """Audit 21 Dec 2026 (06-3): the 200-character title loses 'has sought clarification' / 'denies'."""
+    def one(desc):
+        raw = {"feeds": {"Announcements": "ok"}, "items": [
+            {"feed": "Announcements", "title": "Synthbeta Limited", "description": desc, "link": AUD[3],
+             "link_kind": "filing", "published_ist": "2026-12-16T18:00:00+05:30", "date_kind": "published"}]}
+        doc, _ = fb.build(raw, "2026-12-17", resolve=resolve, names=NAMES, now=EVENING)
+        assert rf_filings.check_doc(doc) == []
+        (it,) = doc["items"]
+        return it, _levels(doc["items"])[("SYNBETA", "auditor_resignation")]
+    long = "the statutory auditors of the Company have resigned with immediate effect" + ", as set out in the letter" * 9
+    it, level = one(f"The Exchange has sought clarification from Synthbeta Limited with respect to the recent news item "
+                    f"captioned on several portals this morning, published after market hours on the previous "
+                    f"trading day and repeated since by the other business channels and newspapers, that {long}")
+    assert "clarification" not in it["title"] and it["text_status"] == "clarification" and "confirms" not in it
+    assert level == rules.SUSPECTED
+    it, level = one("Intimation under Regulation 30 of the listing regulations read with the master circular; " * 3 + long)
+    assert "..." in it["title"] and it["confirms"] == "full_text" and level == rules.CONFIRMED
+    # a file that is not the runner's own cannot carry the answer
+    doc = {"mode": "claude_digest", "items": [it]}
+    assert _levels(rf_filings.items_from([doc]))[("SYNBETA", "auditor_resignation")] == rules.SUSPECTED
 
 
 # ---------------------------------------------------------------- the three fetch times (G119)

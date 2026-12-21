@@ -184,9 +184,9 @@ NEGATION_GENERAL = [
     # audit 21 Dec 2026 (06-8): cleared, dropped, lifted, stayed
     r"\bclean chit\b", r"\b(?:allegations?|charges?|case|proceedings|petition|plea) (?:\w+ ){0,2}?(?:dismissed|dropped|quashed)\b",
     r"\bdrop(?:s|ped)? (?:\w+ ){0,3}?(?:charges?|case|proceedings|probe|allegations?)\b",
-    r"\blift(?:s|ed|ing)? (?:\w+ ){0,4}?(?:restrictions?|ban|curbs|suspension|embargo|order)\b",
+    r"\blift(?:s|ed|ing)? (?:\w+ ){0,4}?(?:restrictions?|ban|curbs|suspension|embargo|order|import alert|moratorium)\b",
     r"\bdismiss\w*\b[^.;]{0,30}\bappeal", r"\bstays\b (?=(?:\w+ ){0,3}?(?:insolvency|proceedings|order|demand|penalty|notice))",
-    r"\bstaying\b",
+    r"\bstaying\b", r"\b(?:wins?|won|gets?|got|secures?|secured|obtains?|obtained|grants?|granted) (?:an? |the )?(?:interim )?stay\b",
 ]
 # Headlines only (D32; classify(..., headline=True)): looser cues. A headline is SUSPECTED-only evidence, and a
 # wrong headline flag blocks buys of a stock for a week, so "no impact", "unlikely to" and "clears the air" cancel
@@ -278,6 +278,20 @@ STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(
           r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)", r"supersed\w* (?:the )?board",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
+# 06-2: an official order counts as one against the company only when the company is the party named in it
+NOTICEE = (r"\b(?:in the matter of|in respect of|against|by|upon|on|to|vs\.?|versus|debar\w*|restrain\w*|bar(?:s|red|ring)|"
+           r"prohibit\w*|penali[sz]\w*|supersed\w*|direct(?:s|ed|ing)|licen[cs]e of|board of)\s+(?:the |M/s\.? )?@C@|^@C@")
+AGAINST_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[^;]{0,80}\bin the matter of\b|@C@\s+against\s+(?!@C@)"
+
+
+def about_a_person_or_matter(typ: str, text: str, names=()) -> bool:
+    """True when an official regulator item names the company but not as the party the order is against."""
+    if re.search(PERSON_LEVEL, text, _I):
+        return True
+    marked = subject.mark(text, names)
+    if typ not in ("sebi_or_regulator_order", "fraud_or_forensic") or subject.C not in marked:
+        return False
+    return bool(re.search(AGAINST_OTHERS, marked, _I)) or not re.search(NOTICEE, marked, _I)
 SCRIP_OF = r"\bin (?:the )?scrips? of\b"
 # Audit 21 Dec 2026 (06-2): "insider trading in the shares of X", "front running trades of big client X" name the
 # stock traded or the victim, not the wrongdoer; read as an order against X they gave a CONFIRMED flag = a SELL.
@@ -499,35 +513,76 @@ def is_hard(typ: str, text: str | None, reader_flag: bool = False) -> bool:
     return bool(cased and re.search(cased, text))
 
 
-# Audit 21 Dec 2026 (06-1, 06-3): a filing can force a SELL only when its title says, in one of these exact ways, that
+# Audit 21 Dec 2026 (06-1, 06-3): a filing can force a SELL only when its text says, in one of these exact ways, that
 # the event happened to the company. Bare words are not enough ("fraud detection software", "pre-packed food", an NCLT
 # merger step were CONFIRMED). Everything else stays SUSPECTED: it blocks buys, never a forced sale (D20).
 FILING_CONFIRMS = {
-    "auditor_resignation": [r"\bresignation of (?:the |its |m/s )?(?:statutory|joint(?: statutory)?) auditors?\b",
-                            r"\b(?:statutory|joint(?: statutory)?) auditors?\b[^.;]{0,60}\b(?:has|have|had)? ?(?:resign(?:ed|s)|tendered)"],
-    "insolvency_or_nclt": [r"\b(?:admi(?:ts|tted|ssion)|commence(?:s|d|ment)|initiat(?:es|ed|ion))\b[^.;]{0,60}\b"
-                           r"(?:cirp|insolvency|liquidation)\b", r"\b(?:cirp|insolvency resolution process|liquidation)\b"
-                           r"[^.;]{0,40}\b(?:admitted|commenced|initiated|ordered)\b"],
-    "debt_default_or_downgrade": [r"\bdefault(?:s|ed)? (?:in|on|of) (?:the )?(?:re)?payments?\b",
-                                  r"\bdefault(?:s|ed)? (?:in|on) (?:its |the )?(?:loans?|interest|principal|debentures?|ncds?|bonds?|debt)\b",
-                                  r"\bmissed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)", *HARD_TEXT["debt_default_or_downgrade"][1:4], *HARD_TEXT["debt_default_or_downgrade"][5:]],
-    "sebi_or_regulator_order": [r"\b(?:sebi|rbi|reserve bank|enforcement directorate)\b[^.;]{0,80}\b(?:debar\w*|"
-                                r"restrain\w*|bar(?:s|red)|impound\w*|attach\w*|supersed\w*|cancel\w*|restrictions?)",
-                                r"\b(?:debarred|restrained|barred)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
-    "fraud_or_forensic": [r"\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b[^.;]{0,80}\bfraud",
-                          r"\bfraud\b[^.;]{0,80}\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b"],
+    "auditor_resignation": [
+        r"\bresignation (?:of|by) (?:the |its |m/s )?(?:statutory|joint(?: statutory)?) auditors?\b",
+        r"\b(?:statutory|joint(?: statutory)?) auditors?\b[^.;]{0,60}\b(?:has|have|had)? ?(?:resign(?:ed|s)|tendered)",
+        r"\bresign(?:ed|s|ation) as (?:the |one of the )?(?:joint |statutory ){1,2}auditors?\b"],
+    "insolvency_or_nclt": [
+        r"\b(?:admi(?:ts|tted|tting|ssion)|commence(?:s|d|ment)|initiat(?:es|ed|ion))\b[^.;]{0,60}\b(?:cirp|insolvency|liquidation)\b",
+        r"\b(?:cirp|insolvency resolution process|liquidation)\b[^.;]{0,40}\b(?:admitted|commenced|initiated|ordered)\b",
+        r"\border(?:s|ed|ing)? (?:for |the )?(?:the )?liquidation\b"],
+    "debt_default_or_downgrade": [
+        r"\bdefault(?:s|ed)? (?:in|on|of) (?:the )?(?:re)?payments?\b",
+        r"\bdefault(?:s|ed)? (?:in|on) (?:its |the )?(?:loans?|interest|principal|debentures?|ncds?|bonds?|debt)\b",
+        r"\bmissed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)",
+        r"\bnon[- ]?payment of (?:interest|principal)\b[^.;]{0,60}\bdue\b",
+        r"\b(?:declar|classif)\w*\b[^.;]{0,60}@C@[^.;]{0,30}\bwilful defaulter\b",
+        *HARD_TEXT["debt_default_or_downgrade"][1:4], *HARD_TEXT["debt_default_or_downgrade"][5:]],
+    "sebi_or_regulator_order": [
+        r"\b(?:sebi|rbi|reserve bank|enforcement directorate)\b[^.;]{0,80}\b(?:debar\w*|restrain\w*|bar(?:s|red)|impound\w*|"
+        r"attach\w*|supersed\w*|(?:cancel|revok)\w*[^.;]{0,30}(?:licen[cs]e|registration)|business restrictions)",
+        r"\b(?:debarred|restrained|barred)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
+    "fraud_or_forensic": [
+        r"\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b[^.;]{0,80}\bfraud",
+        r"\bfraud\b[^.;]{0,40}\b(?:alleged|found|established) by (?:the )?(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud)"],
 }
-FILING_NOT_ITS_OWN = (r"\b(?:scheme|merger|amalgamation|demerger|arrangement|subsidiar\w*|resolution applicant|resolution plan|"
-                      r"borrowers?|customers?|nil|no|not|without|clarif\w*|rumou?rs?|den(?:y|ies|ied|ying)|stay(?:s|ed)?|"
+# words that turn the matched clause round, or show it is about somebody else or is not certain
+FILING_NOT_ITS_OWN = (r"\b(?:scheme|merger|amalgamation|demerger|arrangement|subsidiar\w*|associate|joint venture|step[- ]down|"
+                      r"resolution applicant|resolution plan|"
+                      r"borrowers?|customers?|nil|no|not|without|stay(?:s|ed)?|"
                       r"set\w* aside|quash\w*|withdraw\w*|withdrawn|dismiss\w*|reject\w*|favou?r|lifted|vacat\w*|"
-                      r"detect\w*|prevent\w*|software|disclosure of)\b")
+                      r"detect\w*|prevent\w*|software|disclosure of|report(?:ing|ed) (?:of|to)|upgrad\w*|"
+                      r"may|might|could|if|possible|potential|likely|proposed|seeking|application for|"
+                      r"completion of (?:term|tenure)|rotation|from (?:below|non|sub)[- ]investment)\b")
+# words that make the whole filing an unproven report (the exchange asks, the company answers or denies)
+FILING_DOUBT = r"\b(?:clarif\w*|rumou?rs?|den(?:y|ies|ied|ying)|news ?(?:item|report|article)s?|media reports?|explanation sought)\b"
+_SOMEONE_ELSE = r"\b(?:against|of|by|in respect of|on) (?!@C@)(?:M/s\.? )?[A-Z][^.;]{0,60}?\b(?:Limited|Ltd|LIMITED|LTD)\b"
 
 
-def filing_confirms(typ: str, title: str) -> bool:
-    """True when a filing title is one of FILING_CONFIRMS with nothing that turns it round. A title the builder cut at
-    the front ('...') has lost its first words ('clarification sought'), so it never confirms."""
-    return ("..." not in title and "\u2026" not in title and not re.search(FILING_NOT_ITS_OWN, title, _I)
-            and _any(FILING_CONFIRMS.get(typ, []), title) is not None)
+# a regulator's action confirms only when the company is its object: "restraining the Company", "restrictions on the Bank"
+_REGULATOR_ON_US = (r"\b(?:restrain\w*|debar\w*|bar(?:s|red|ring)|supersed\w*|penali[sz]\w*|on|upon|against|by|at|"
+                    r"(?:licen[cs]e|board|properties|assets|accounts?|registration) of) (?:M/s\.? )?@C@|"
+                    r"@C@ (?:\w+ ){0,3}?(?:debarred|restrained|barred)\b")
+
+
+def filing_text_status(text: str) -> str:
+    """'denied' | 'clarification' | 'plain' for a filing's FULL description (06-3): the runner's builder stores it with
+    the fact, because the 200-character title can lose the words 'clarification sought' or 'denies'."""
+    if re.search(r"\bden(?:y|ies|ied|ying)\b|\brefut\w*|\bbaseless\b", text, _I):
+        return "denied"
+    return "clarification" if _any(UNVERIFIED + [FILING_DOUBT], text) else "plain"
+
+
+def filing_confirms(typ: str, text: str, names=()) -> bool:
+    """True when a filing's text says, in one of FILING_CONFIRMS, that the event happened to the company itself: the
+    clause that says so has nothing that turns it round and names no other company as the one it happened to, and
+    nothing in the text makes it an unproven report. A text cut with '...' may have lost those words: never."""
+    if "..." in text or "\u2026" in text or filing_text_status(text) != "plain":
+        return False
+    for cl in clauses(subject.mark(text, names)):
+        cl = re.sub(r"\bset\w* aside (?:the )?resolution plan\b", "", cl, flags=_I)
+        if _any(FILING_CONFIRMS.get(typ, []), cl) is None or re.search(FILING_NOT_ITS_OWN, cl, _I):
+            continue
+        if typ in ("sebi_or_regulator_order", "fraud_or_forensic"):
+            if re.search(_REGULATOR_ON_US, cl, _I):
+                return True
+        elif re.search(r"\b(?:against|of|in respect of|on) @C@", cl) or not re.search(_SOMEONE_ELSE, cl):
+            return True
+    return False
 
 
 # ---------- evidence from the two input kinds ----------
@@ -551,7 +606,8 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
             return [], [], [{**base, "reason": "not a company red flag: " + why}]
     text = f"{title}. {raw}" if raw and raw != title else title
     m = resolve(text=text, subject=item.get("subject"))
-    found = classify(text, names=_names_in(m, item.get("subject")))
+    names = _names_in(m, item.get("subject"))
+    found = classify(text, names=names)
     adverse = {t: f for t, f in found.items() if not f["negated"]}
     if not adverse:
         if found:
@@ -563,12 +619,11 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
     if m["status"] != "resolved":
         return [], [{**base, "types": sorted(adverse), "reason": m["how"]}], []
     minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
-    person = bool(re.search(PERSON_LEVEL, text, _I))
     ev = []
     for sym in m["symbols"]:
         for typ, f in adverse.items():
             ev.append({**base, "symbol": sym, "type": typ, "keyword": f["keyword"], "minor": minor,
-                       "person_level": person, "unverified": f["unverified"],
+                       "person_level": about_a_person_or_matter(typ, text, names), "unverified": f["unverified"],
                        "hard": is_hard(typ, text) and not f["unverified"], "resolved_by": m["how"]})
     return ev, [], []
 
@@ -776,9 +831,13 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
                                     if item.get("link_kind") == "feed" else None,
                                     "the NSE feed gives no date (the fetch time is used)"
                                     if item.get("date_kind") == "fetched" else None) if x)
-    own = filing_confirms(typ, title)
-    hard = is_hard(typ, title) and not unverified and own
-    strong = bool(_any(STRONG, title)) and not unverified and own
+    # 06-3: the runner's builder read the FULL description and stored what it says; a title that is not cut is read again
+    own = filing_confirms(typ, title, names) or ("..." in title and item.get("confirms") == "full_text")
+    if item.get("text_status") in ("clarification", "denied"):
+        unverified = True
+        why = "; ".join(x for x in (why, "the company denies it" if item["text_status"] == "denied"
+                                    else "clarification sought or given") if x)
+    hard = strong = own and not unverified
     return [{**base, "symbol": s, "type": typ,
              "keyword": in_title[typ]["keyword"] if confirmed_by_keywords else None,
              "minor": minor, "person_level": person, "unverified": unverified, "unverified_why": why, "hard": hard,
@@ -840,7 +899,8 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
         elif any(e.get("filing") for e in official) and not any(e["person_level"] for e in official):
             why = "exchange filing that is not a hard or strong action, D20 (W6)"
         else:
-            why = "order against a person in the company's matter, D20 (amended 8 Dec 2026)"
+            why = ("order against a person or in a matter of the company, not shown to be against the company itself, "
+                   "D20 (amended 8 Dec 2026)")
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
     if papers:
         small = any(e.get("minor") for e in news if not e.get("unverified"))

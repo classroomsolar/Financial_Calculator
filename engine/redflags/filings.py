@@ -28,6 +28,9 @@ ITEM (these fields, plus the two optional ones):
                  company + title identify the filing
   date_kind      optional, "published" | "fetched" (NF-1 G120): "fetched" = the feed gives no date, so
                  published_ist is the fetch time
+  text_status    optional, runner only (audit 21 Dec 2026, 06-3): "plain" | "clarification" | "denied", read from the
+                 FULL description (the title is cut to 200 characters); not "plain" = SUSPECTED at most
+  confirms       optional, runner only: "full_text" = the full description matches rules.FILING_CONFIRMS
   A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
   "claude_digest" (the reader task's filings step) | "runner_rss" (the GitHub runner, RU-2), synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
@@ -67,7 +70,10 @@ ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com",
                  "nsearchives.nseindia.in", "www.nseindia.in"}
 # NF-1 (G006, G121): quiet / undated / stale_source are not failures; "empty" stays valid for files before NF-1.
 FEED_STATES = {"ok", "failed", "empty", "quiet", "undated", "stale_source"}
-OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched")}
+OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched"),
+                        "text_status": ("plain", "clarification", "denied"), "confirms": ("full_text",)}
+# read by code from the filing's full description (06-3): believed only from the runner's own files
+RUNNER_ONLY_FIELDS = ("text_status", "confirms")
 # Hosts that serve the filing files themselves (a link_kind "filing" must point here, not to a listing page).
 ARCHIVE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in", "archives.nseindia.com"}
 MAX_NOTE_CHARS = 300
@@ -346,5 +352,7 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
 
 
 def items_from(docs: list[dict]) -> list[dict]:
-    """Flat filing items for rules.evaluate(filing_items=...), oldest file first (each file's own order)."""
-    return [dict(it) for d in docs for it in d["items"]]
+    """Flat filing items for rules.evaluate(filing_items=...), oldest file first (each file's own order). The fields
+    only the runner's code may set are dropped from any other file (AI proposes, code decides, AD6)."""
+    return [{k: v for k, v in it.items() if d.get("mode") == RUNNER_MODE or k not in RUNNER_ONLY_FIELDS}
+            for d in docs for it in d["items"]]
