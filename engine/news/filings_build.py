@@ -150,6 +150,36 @@ def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datet
     return min(times) if times else dt.datetime.combine(d, WINDOW_FROM, IST)
 
 
+def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
+    """What the fetches made for `target` read -> ({slot: {fetched_at_ist, feeds {name: state}}}, gaps) (06-5).
+    records = the proof.log records of that date (published ones), this fetch included, oldest first. Gaps:
+      "<slot> fetch"        no such fetch (the morning one must be made on the date itself; it is a gap until then). A
+                            late fetch on the evening's own day also covers the evening: NSE's feed keeps the whole day
+      "<feed> on <date>"    the feed's last read on that calendar day failed: what was filed that day may be lost
+    An earlier day's failure is never repaired by a later day's fetch, because the feed then no longer holds it."""
+    recs = sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
+                   and r.get("published") is True and _fetched(r)), key=_fetched)
+    cov, days = {}, {}
+    for r in recs:
+        feeds = {n: (f or {}).get("state") for n, f in (r.get("feeds") or {}).items()}
+        cov[r["slot"]] = {"fetched_at_ist": r["fetched_at_ist"], "feeds": feeds}
+        for n, st in feeds.items():
+            days.setdefault(_fetched(r).date(), {})[n] = st
+    gaps = []
+    late_same_day = any(r["slot"] == "late" and _fetched(r).date() < target for r in recs)
+    if "evening" not in cov and not late_same_day:
+        gaps.append("evening fetch")
+    if "late" not in cov:
+        gaps.append("late fetch")
+    if not any(r["slot"] == "morning" and _fetched(r).date() == target for r in recs):
+        gaps.append("morning fetch")
+    last_day = max(days, default=None)
+    for d in sorted(days):
+        if d != last_day:                      # the last day's failures are the file's own feed states
+            gaps += [f"{n} on {d.isoformat()}" for n, st in sorted(days[d].items()) if st == "failed"]
+    return {s: cov[s] for s in SLOTS if s in cov}, gaps
+
+
 # ---------------------------------------------------------------- the deterministic builder
 def company_of(title: str) -> str:
     """'Bosch Limited - Ex-Date: 23-Dec-2026' -> 'Bosch Limited' (NSE puts the company first in every feed title)."""
@@ -522,7 +552,7 @@ def check_events(doc: dict) -> list[str]:
 
 
 def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime, old_items=(),
-          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=()) -> tuple[dict, dict]:
+          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None) -> tuple[dict, dict]:
     """Raw fetch output (+ the facts already published for `date`) -> (filings_<date>.json document, report).
     Every item goes through filings.check_input (the Claude route's own checks, incl. the company-name test).
     NR-2 (G173): the Board Meetings items also give dated events (doc["events"]) and their skips
@@ -534,7 +564,8 @@ def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime
     rep["rejected"] = problems
     old_keys = {_key(i) for i in old}
     rep["facts_new"] = sum(1 for i in valid if _key(i) not in old_keys)
-    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode)
+    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode,
+                            **({"coverage": covered[0], "gaps": covered[1]} if covered else {}))
     ev, sk = events_from_raw(raw, resolve=resolve)
     note = doc.pop("note")
     doc["events"] = _merge_events(old_events, ev)
@@ -782,7 +813,10 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
             rep["note"] = "the published file for this date was not valid; rebuilt from this fetch only"
         ok_old = old_doc is not None and old_doc.get("date") == day and not filings.check_doc(old_doc) \
             and not check_events(old_doc)
-        doc, brep = build(raw, day, resolve=resolve, names=names, now=now, old_items=old_items,
+        log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
+        this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
+                "published": True}
+        doc, brep = build(raw, day, covered=coverage(target, proof_records(log_old) + [this]), resolve=resolve, names=names, now=now, old_items=old_items,
                           old_events=old_doc.get("events") or [] if ok_old else [],
                           old_skipped=old_doc.get("events_skipped") or [] if ok_old else [])
         rep.update(flagged=brep["flagged"], unresolved=brep["unresolved"], rejected=brep["rejected"],
@@ -797,17 +831,17 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
                   "events": brep["events"], "events_skipped": brep["events_skipped"],
                   "board_shapes": board_shapes(raw),               # NR-3 (G175): masked shapes only
                   "published": True}
-        log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         files = {facts_path: json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                  STATE_PATH: json.dumps(st, indent=1) + "\n",
                  PROOF_LOG: log_old + json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"}
         if mode == "source":
             runs_old = (root / "runs.log").read_text(encoding="utf-8") if (root / "runs.log").exists() else ""
-            failed = filings.failed_feeds(doc["feeds"])
+            failed = filings.failed_feeds(doc["feeds"]) + doc["coverage_gaps"]
             files["runs.log"] = runs_old + (f"{day} {doc['status']} {filings.RUNNER_MODE} items={len(doc['items'])} "
                                             f"{now.isoformat(timespec='seconds')} slot={slot}"
-                                            + (f" failed={'|'.join(failed)}" if failed else "")
-                                            + (f" run={run_id}" if run_id else "") + "\n")
+                                            + (f" run={run_id}" if run_id else "")
+                                            # last: health_report reads the names to the end of the line
+                                            + (f" failed={'|'.join(failed)}" if failed else "") + "\n")
         return files
 
     allowed = {facts_path, STATE_PATH, PROOF_LOG} | ({"runs.log"} if mode == "source" else set())
@@ -820,7 +854,8 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
             (out_dir / rel).write_text(text, encoding="utf-8")
         ok, why = True, f"written to {out_dir}"
     rep["published"], rep["publish_note"] = ok, why
-    warn = "::warning::"       # a GitHub annotation: shown on the run, never a red run by itself
+    # a GitHub annotation, never a red run by itself; ::error:: once the engine reads this file (06-5)
+    warn = "::warning::" if mode == "proof" else "::error::"
     print(f"filings-runner: {slot} -> {day} (mode {mode}, window from {rep['since']})")
     print("filings-runner: feeds " + ", ".join(f"{k}={v['state']}" for k, v in counts.items()))
     for k, v in counts.items():
@@ -887,7 +922,7 @@ def main(argv=None, *, opener=urllib.request.urlopen, sleep=time.sleep) -> int:
                       remote=a.remote, run_id=a.run_id)
         return code
     except Exception as e:  # noqa: BLE001 - proof mode: a WARN, never a red run
-        print(f"::warning::NSE filings runner ({mode} mode) stopped: {type(e).__name__}: {str(e)[:200]}")
+        print(f"::{'warning' if mode == 'proof' else 'error'}::NSE filings runner ({mode} mode) stopped: {type(e).__name__}: {str(e)[:200]}")
         if mode == "proof":
             return 0
         raise

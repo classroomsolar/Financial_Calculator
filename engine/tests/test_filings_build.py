@@ -370,9 +370,72 @@ def test_source_mode_publishes_the_edition_and_a_runs_log_line(remote):
     doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
     assert doc["mode"] == "runner_rss" and doc["items"][0]["symbol"] == "SYNALPHA"
     lines = health_report.filings_runs(show(rem, "runs.log"))
-    assert lines == [{"date": "2026-12-17", "status": "OK", "failed": []}]
+    # audit 21 Dec 2026 (06-5): only the morning fetch ran, so the file says so (this test had pinned OK here)
+    assert lines == [{"date": "2026-12-17", "status": "PARTIAL", "failed": ["evening fetch", "late fetch"]}]
     assert "runner_rss" in show(rem, "runs.log")
     assert json.loads(show(rem, "runner/proof.log").splitlines()[0])["mode"] == "source"
+
+
+def _source():
+    cfg = json.loads(json.dumps(CFG))
+    cfg["runner_route"]["mode"] = "source"
+    return cfg
+
+
+def test_a_failed_or_missing_fetch_is_partial_not_checked_today(remote, tmp_path):
+    """06-5: the published file carried only the last fetch's feed states."""
+    rem, clone = remote
+
+    def state(name):
+        co = tmp_path / name
+        subprocess.run(["git", "clone", "-q", "--branch", "filings-facts", str(rem), str(co)], check=True,
+                       capture_output=True)
+        st = rf_filings.load_window(co, MORNING, 30)[1]
+        return st["state"], st["failed_feeds"]
+    bad = bodies(())
+    bad[URL["Announcements"]] = TimeoutError("timed out")
+    night = dt.datetime(2026, 12, 17, 3, 36, tzinfo=IST)
+    run_slot(clone, "evening", EVENING, bad, cfg=_source())
+    run_slot(clone, "late", night, bodies(()), cfg=_source())
+    run_slot(clone, "morning", MORNING, bodies(()), cfg=_source())
+    assert state("a") == ("PARTIAL", ["Announcements on 2026-12-16"])       # NSE's feed was reset at midnight
+    doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
+    assert list(doc["coverage"]) == ["evening", "late", "morning"]
+    assert doc["coverage"]["evening"]["feeds"]["Announcements"] == "failed"
+    assert health_report.filings_runs(show(rem, "runs.log"))[-1] == {
+        "date": "2026-12-17", "status": "PARTIAL", "failed": ["Announcements on 2026-12-16"]}
+
+
+def test_coverage_rules():
+    day = dt.date(2026, 12, 17)
+
+    def r(slot, at, st="ok"):
+        return {"slot": slot, "target_date": "2026-12-17", "fetched_at_ist": at + ":00+05:30", "published": True,
+                "feeds": {"Announcements": {"state": st}}}
+    def gaps(*recs):
+        return fb.coverage(day, list(recs))[1]
+    ev, late, mo = "2026-12-16T19:35", "2026-12-16T23:20", "2026-12-17T09:45"
+    assert gaps(r("evening", ev), r("late", late), r("morning", mo)) == []
+    assert gaps(r("evening", ev), r("late", late)) == ["morning fetch"]     # until the morning has run
+    assert gaps(r("evening", ev), r("morning", mo)) == ["late fetch"]
+    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch"]
+    # the late fetch of the same day read the whole day again: nothing is lost
+    assert gaps(r("evening", ev, "failed"), r("late", late), r("morning", mo)) == []
+    assert gaps(r("late", late), r("morning", mo)) == []
+    # a Sunday run is not Monday's morning fetch
+    mon = {**r("morning", "2026-12-20T10:21"), "target_date": "2026-12-21"}
+    assert "morning fetch" in fb.coverage(dt.date(2026, 12, 21), [mon])[1]
+
+
+def test_a_source_run_that_is_not_published_is_an_error_and_exit_1(remote, capsys):
+    rem, clone = remote
+
+    def runner(cmd, cwd, **kw):
+        if "push" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, "", "rejected")
+        return subprocess.run(cmd, cwd=cwd, **kw)
+    code, rep = run_slot(clone, "morning", MORNING, bodies((AUD,)), cfg=_source(), runner=runner)
+    assert code == 1 and rep["published"] is False and "::error::" in capsys.readouterr().out
 
 
 def test_unknown_mode_fails_safe_to_proof():
@@ -512,6 +575,7 @@ def test_daily_run_fetches_before_the_data_branch_checkout():
     blk = t[i:t.index("- name: Check out data branches into .data/")]
     assert "if: env.MODE != 'weekly'" in blk and "continue-on-error: true" in blk and "timeout-minutes: 5" in blk
     assert 'python engine/news/filings_build.py run --slot "$MODE" --publish' in blk
+    assert "set -o pipefail" in blk                          # 06-5: tee must not hide exit 1
 
 
 def test_claude_md_rule_3_names_the_runner_fetch():

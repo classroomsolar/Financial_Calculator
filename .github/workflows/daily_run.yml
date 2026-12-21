@@ -265,6 +265,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
+          set -o pipefail          # 06-5: tee must not hide a filings run that failed
           timeout 120 python engine/universe/symbol_master.py install --git || echo "symbol master not installed: outside-Nifty-500 names stay unresolved"
           python engine/news/filings_build.py run --slot "$MODE" --publish --run-id "$GITHUB_RUN_ID" 2>&1 | tee filings_runner.txt
       - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds, redflag-archive)
@@ -504,6 +505,6 @@ jobs:
           { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
             echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
-            echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning)" filings_runner.txt 2>/dev/null | head -8
+            echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning|::error)" filings_runner.txt 2>/dev/null | head -8
             echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
           bash .github/scripts/push_log.sh daily-log /tmp/daily_log.txt daily_log.txt

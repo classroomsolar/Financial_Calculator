@@ -37,6 +37,9 @@ Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", da
   status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
   Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today"). Since NF-1 a quiet,
   undated or stale_source feed is not a failure (G006), so PARTIAL means a real fault.
+  coverage, coverage_gaps (runner only, audit 21 Dec 2026, 06-5): {slot: {fetched_at_ist, feeds}} of the fetches made
+  for the date, and what none of them read ("evening fetch", "Announcements on 2026-12-23"). A gap = PARTIAL: before,
+  a missed or failed evening fetch was shown as "NSE filings checked today".
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
 Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
@@ -240,23 +243,26 @@ def failed_feeds(feeds: dict | None) -> list[str]:
     return sorted(k for k, v in (feeds or {}).items() if v == "failed") if isinstance(feeds, dict) else []
 
 
-def run_status(feeds: dict | None, items: list) -> str:
+def run_status(feeds: dict | None, items: list, gaps=()) -> str:
     """FAILED when every listed feed failed and nothing was found; PARTIAL when at least one listed feed failed
     (audit A, AUD-A-01, 12 Dec 2026: before, a run with e.g. the pledge and results feeds failed was OK, and the
-    NSE_FILINGS pill said "checked today"); otherwise OK. The failed names stay in `feeds`."""
+    NSE_FILINGS pill said "checked today") or when a fetch the day needs is missing or lost a feed (gaps, 06-5);
+    otherwise OK. The failed names stay in `feeds`, the gaps in `coverage_gaps`."""
     if feeds and all(v == "failed" for v in feeds.values()) and not items:
         return "FAILED"
-    return "PARTIAL" if failed_feeds(feeds) else "OK"
+    return "PARTIAL" if failed_feeds(feeds) or gaps else "OK"
 
 
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime,
-              feed_notes: dict | None = None, mode: str = MODE) -> dict:
+              feed_notes: dict | None = None, mode: str = MODE, coverage: dict | None = None, gaps=()) -> dict:
     if mode not in MODES:
         raise ValueError(f"mode {mode!r} is not one of {list(MODES)}")
     items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"], x["title"]))
     doc = {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
            "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode, "synthetic": False,
-           "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items()))}
+           "status": run_status(feeds, items, gaps), "feeds": dict(sorted((feeds or {}).items()))}
+    if coverage is not None:           # 06-5: what each fetch of the day read, and what no fetch read
+        doc["coverage"], doc["coverage_gaps"] = coverage, list(gaps)
     if feed_notes:                     # G006: the reason per feed is published, not thrown away
         doc["feed_notes"] = dict(sorted(feed_notes.items()))
     doc.update(items=items, note=RUNNER_NOTE if mode == RUNNER_MODE else NOTE)
@@ -280,8 +286,11 @@ def check_doc(doc) -> list[str]:
         return [f"status {doc.get('status')!r} is not one of {list(STATUSES)}"]
     if doc.get("status") == "FAILED" and doc["items"]:
         return ["a FAILED file carries no items"]
-    if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")):
-        return ["a PARTIAL file must name at least one failed feed in feeds"]
+    gaps = doc.get("coverage_gaps", [])
+    if not isinstance(gaps, list) or any(not isinstance(g, str) or not g for g in gaps):
+        return ["coverage_gaps must be a list of texts"]
+    if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")) and not gaps:
+        return ["a PARTIAL file must name at least one failed feed in feeds (or a gap in coverage_gaps)"]
     notes_err = check_feed_notes(doc.get("feed_notes"))
     if notes_err:
         return [notes_err]
@@ -342,7 +351,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
                               "not publish)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
-    failed = failed_feeds(docs[-1].get("feeds")) if state == "OK" else []
+    # 06-5: a fetch that never ran, or lost a feed, is named next to the failed feeds ("evening fetch")
+    failed = failed_feeds(docs[-1].get("feeds")) + list(docs[-1].get("coverage_gaps") or []) if state == "OK" else []
     error = None if state == "OK" else f"newest filings-facts file is {latest}"
     if failed:                         # AUD-A-01: today's file was read, but not every feed (read from `feeds`,
                                        # so a file published OK before the fix with a failed feed is PARTIAL too)
