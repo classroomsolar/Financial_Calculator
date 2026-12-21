@@ -7,6 +7,11 @@
     "source": "PROJECT_MASTER.md section 10: D37 (Rs 0/month after 6 Jan 2027; the paid Claude plan ends 6 Jan 2027, so the 09:30 reader task is disabled) and section 10.18 row B4-8 (open item: a dated switch so the health check stops calling a missing reader run OPERATIONAL).",
     "why": "Read only by engine/ops/health_report.py. On or before last_expected_day the reader run is expected every weekday by 10:45 IST (missing or FAILED = OPERATIONAL, red). After it, or whenever claude_free is true, a missing, FAILED or NO_PAPERS reader run is only a note (Claude-free mode, newspapers MISSING) and a successful run still shows OK. To switch Claude-free mode on earlier set claude_free to true; to keep the reader expected for longer move last_expected_day (YYYY-MM-DD, IST). If this block is missing or unreadable the check fails safe: the reader stays expected and a note says so."
   },
+  "gemini_trust": {
+    "_note": "D96 / D106 (3): Gemini has no stored page text, so a stock-call price it reads cannot be grounded. Until the pass mark is met every price of a Gemini stock call is UNVERIFIED and the call stays out of the expert scorecard. When it is met, set call_prices_verified_from to the first edition date (YYYY-MM-DD) that counts and name the evidence; earlier editions stay out.",
+    "call_prices_verified_from": null,
+    "evidence": null
+  },
   "session": {
     "drive_folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
     "drive_folder_note": "Read only by the scheduled task through its Google Drive connector; no code in this repo talks to Drive.",

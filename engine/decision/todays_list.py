@@ -340,6 +340,7 @@ def _compact_call(c: dict) -> dict:
             "paper": c.get("paper"), "paper_name": c.get("paper_name"),
             "page": c.get("page"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date"),
             "summary": _words(c.get("summary")),
+            **({"price_status": "UNVERIFIED"} if c.get("price_status") == "UNVERIFIED" else {}),
             "scorecard": ({k: sc.get(k) for k in ("calls_total", "calls_resolved", "hit_rate_shrunk_pct",
                                                   "avg_excess_return_pct", "eligible_for_weight") if k in sc}
                           if sc else None)}
@@ -951,7 +952,9 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
                       "text": f"{c.get('call') or c.get('action') or 'call'} call"
                               + (f" by {c['expert']}" if c.get("expert") else "")
                               + (f" ({c['firm']})" if c.get("firm") else "")
-                              + (f", target {_fmt(c.get('target'))}" if _num(c.get("target")) is not None else ""),
+                              + (f", target {_fmt(c.get('target'))}" if _num(c.get("target")) is not None else "")
+                              + (" (price unverified: Gemini reading)" if c.get("price_status") == "UNVERIFIED"
+                                 and _num(c.get("target")) is not None else ""),
                       "paper": c.get("paper"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date")})
     for x in r.get("company_news") or []:
         items.append({"kind": "COMPANY_NEWS", "polarity": x.get("polarity"), "counted": True,

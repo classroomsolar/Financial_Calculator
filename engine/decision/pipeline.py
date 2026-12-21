@@ -486,9 +486,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # (the file's generated_at_ist); the VWAP takes the raw volume (ps.raw) and the adjusted bar's adj_factor
     published = {d: doc.get("generated_at_ist") for d, doc in all_days}
     sc_calls = [{**c, "published_ist": published.get(c["edition_date"])} for c in newsfeed.calls_from(all_days)]
+    sc_calls, sc_held = newsfeed.scorable_calls(sc_calls)       # D96: Gemini calls wait for the pass mark
     sc = scorecard.build(sc_calls, bars_adj=ps.adj, bars_raw=ps.raw,
                          index_bars=ps.index(prices.BENCHMARK_INDEX_FILE), calendar=calendar, asof=asof,
                          cfg=model["scorecard"])
+    sc["rules"]["calls_held_back_unverified"] = sc_held
     tilts = scorecard.rank_tilts(sc, {r["symbol"]: r["rank"] for r in ranked}, model["scorecard"])
     if tilts:
         _relabel(ranked, tilts, cfg, reg["state"])

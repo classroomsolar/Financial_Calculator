@@ -244,6 +244,19 @@ STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
 SCRIP_OF = r"\bin (?:the )?scrips? of\b"
+# Audit 21 Dec 2026 (06-2): "insider trading in the shares of X", "front running trades of big client X" name the
+# stock traded or the victim, not the wrongdoer; read as an order against X they gave a CONFIRMED flag = a SELL.
+TRADED_BY_OTHERS = (r"\bfront[- ]?running\b|\btrades? of (?:the |a )?big client\b|"
+                    r"\b(?:insider trading|trading activit\w*|dealings?|trades?|trading|manipulation|"
+                    r"unpublished price sensitive information)\b[^.;]{0,60}\b(?:in|of) (?:the )?"
+                    r"(?:scrips?|shares?|securities|stocks?|options?)\b[^.;]{0,20}\bof\b")
+
+
+def about_trading_by_others(text: str) -> bool:
+    return bool(re.search(SCRIP_OF, text, _I) or re.search(TRADED_BY_OTHERS, text, _I))
+
+
+
 
 # ---- headlines: a credit event or a broker's stock rating? (audit 9 Dec 2026, OPS-04) ----
 # "Dixon Tech shares get a 'double downgrade' from JM Financial" is a broker's rating of Dixon's SHARES: not a
@@ -445,6 +458,37 @@ def is_hard(typ: str, text: str | None, reader_flag: bool = False) -> bool:
     return bool(cased and re.search(cased, text))
 
 
+# Audit 21 Dec 2026 (06-1, 06-3): a filing can force a SELL only when its title says, in one of these exact ways, that
+# the event happened to the company. Bare words are not enough ("fraud detection software", "pre-packed food", an NCLT
+# merger step were CONFIRMED). Everything else stays SUSPECTED: it blocks buys, never a forced sale (D20).
+FILING_CONFIRMS = {
+    "auditor_resignation": [r"\bresignation of (?:the |its |m/s )?(?:statutory|joint(?: statutory)?) auditors?\b",
+                            r"\b(?:statutory|joint(?: statutory)?) auditors?\b[^.;]{0,60}\b(?:has|have|had)? ?(?:resign(?:ed|s)|tendered)"],
+    "insolvency_or_nclt": [r"\b(?:admi(?:ts|tted|ssion)|commence(?:s|d|ment)|initiat(?:es|ed|ion))\b[^.;]{0,60}\b"
+                           r"(?:cirp|insolvency|liquidation)\b", r"\b(?:cirp|insolvency resolution process|liquidation)\b"
+                           r"[^.;]{0,40}\b(?:admitted|commenced|initiated|ordered)\b"],
+    "debt_default_or_downgrade": [r"\bdefault(?:s|ed)? (?:in|on|of) (?:the )?(?:re)?payments?\b",
+                                  r"\bdefault(?:s|ed)? (?:in|on) (?:its |the )?(?:loans?|interest|principal|debentures?|ncds?|bonds?|debt)\b",
+                                  r"\bmissed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)", *HARD_TEXT["debt_default_or_downgrade"][1:4], *HARD_TEXT["debt_default_or_downgrade"][5:]],
+    "sebi_or_regulator_order": [r"\b(?:sebi|rbi|reserve bank|enforcement directorate)\b[^.;]{0,80}\b(?:debar\w*|"
+                                r"restrain\w*|bar(?:s|red)|impound\w*|attach\w*|supersed\w*|cancel\w*|restrictions?)",
+                                r"\b(?:debarred|restrained|barred)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
+    "fraud_or_forensic": [r"\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b[^.;]{0,80}\bfraud",
+                          r"\bfraud\b[^.;]{0,80}\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b"],
+}
+FILING_NOT_ITS_OWN = (r"\b(?:scheme|merger|amalgamation|demerger|arrangement|subsidiar\w*|resolution applicant|resolution plan|"
+                      r"borrowers?|customers?|nil|no|not|without|clarif\w*|rumou?rs?|den(?:y|ies|ied|ying)|stay(?:s|ed)?|"
+                      r"set\w* aside|quash\w*|withdraw\w*|withdrawn|dismiss\w*|reject\w*|favou?r|lifted|vacat\w*|"
+                      r"detect\w*|prevent\w*|software|disclosure of)\b")
+
+
+def filing_confirms(typ: str, title: str) -> bool:
+    """True when a filing title is one of FILING_CONFIRMS with nothing that turns it round. A title the builder cut at
+    the front ('...') has lost its first words ('clarification sought'), so it never confirms."""
+    return ("..." not in title and "\u2026" not in title and not re.search(FILING_NOT_ITS_OWN, title, _I)
+            and _any(FILING_CONFIRMS.get(typ, []), title) is not None)
+
+
 # ---------- evidence from the two input kinds ----------
 def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
     """One official item -> (evidence, unresolved, ignored). resolve(text=..., subject=...) -> mapping dict."""
@@ -465,7 +509,7 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
             t, f = next(iter(found.items()))
             return [], [], [{**base, "reason": f"negated: '{f['cue']}' ({LABELS[t]})"}]
         return [], [], []          # nothing adverse at all: not listed, only counted
-    if re.search(SCRIP_OF, text, _I):
+    if about_trading_by_others(text):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     m = resolve(text=text, subject=item.get("subject"))
     if m["status"] != "resolved":
@@ -611,7 +655,7 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
             "link": item.get("link"), "published_ist": item.get("published_ist"), "feed_id": item.get("feed_id")}
     typ = item.get("type")
     title = item.get("title") or ""
-    if re.search(SCRIP_OF, title, _I):
+    if about_trading_by_others(title):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     found = headline_types(title)
     if typ not in ADVERSE_EVENT_TYPES or typ not in found or found[typ]["negated"]:
@@ -656,7 +700,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
         if cue:
             return [], [], [{**base, "reason": f"negated in the filing text: '{cue}' (the text does not report "
                                                f"a {LABELS[typ]})"}]
-    if re.search(SCRIP_OF, text, _I):
+    if about_trading_by_others(text):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     m = resolve(symbol=item.get("symbol"), company=item.get("company"))
     if m["status"] != "resolved":
@@ -682,8 +726,9 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
                                     if item.get("link_kind") == "feed" else None,
                                     "the NSE feed gives no date (the fetch time is used)"
                                     if item.get("date_kind") == "fetched" else None) if x)
-    hard = is_hard(typ, title) and not unverified
-    strong = bool(_any(STRONG, title)) and not unverified
+    own = filing_confirms(typ, title)
+    hard = is_hard(typ, title) and not unverified and own
+    strong = bool(_any(STRONG, title)) and not unverified and own
     return [{**base, "symbol": s, "type": typ,
              "keyword": in_title[typ]["keyword"] if confirmed_by_keywords else None,
              "minor": minor, "person_level": person, "unverified": unverified, "unverified_why": why, "hard": hard,
