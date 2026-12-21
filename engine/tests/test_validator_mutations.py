@@ -1,4 +1,4 @@
-"""Audit 02 (22 Dec 2026): 116 deliberate corruptions of two real lists. A corruption that would be published is a hole
+"""Audit 02 (22 Dec 2026): deliberate corruptions of two real lists (the auditor's 116 and a few more). A corruption that would be published is a hole
 in the last safety check, so each one must end in one of three ways:
 
   STOP        the validator refuses it and the publish gate can not help: nothing is published (wrong action, price,
@@ -363,6 +363,17 @@ def _(d):
     _guarded(d, "2026-12-21 10:34:00")
     for q in TL(d)["live_guard"]["quotes"].values():
         q["quote_ts"] = "2026-12-21 13:34:00"
+
+
+# ================================================================ 11-3 / 02-8: one number of a displayed fact
+@m("expert target misread as 250000000", "one_value")
+def _(d):
+    for v in (d["newspaper_views"][0], d["experts_themes"]["experts"][0]):
+        v["target"] = 250000000
+@m("minus 3 unreadable pages", "one_value")
+def _(d): d["newspapers"]["papers"][0]["pages_unreadable"] = -3
+@m("minus 5 unresolved red flags", "one_value")
+def _(d): d["red_flags_unresolved_total"] = -5
 
 
 # ================================================================ 02-8 / 08-5: private data

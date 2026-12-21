@@ -2,8 +2,9 @@
 
 Supports exactly the keywords website/data/contract_latest_2_1.json uses: type (one or a list, with
 "integer" not matching booleans), required, properties, additionalProperties (schema or false), items,
-enum, const, pattern, minItems, maxItems, minLength, maxLength, anyOf. Unknown keywords
-(description, title, x-*) are ignored. Returns a list of "path: problem" strings (empty = valid).
+enum, const, pattern, minItems, maxItems, minLength, maxLength, minimum, maximum, anyOf. Notes (NOTES, x-*) are
+ignored; any other keyword is an error, so a new limit in the contract can never be skipped in silence (audit 11-3).
+Returns a list of "path: problem" strings (empty = valid).
 """
 from __future__ import annotations
 
@@ -20,6 +21,11 @@ _TYPES = {
 }
 
 
+KEYWORDS = {"type", "required", "properties", "additionalProperties", "items", "enum", "const", "pattern", "minItems",
+            "maxItems", "minLength", "maxLength", "minimum", "maximum", "anyOf"}
+NOTES = {"$schema", "$id", "title", "description"}
+
+
 def check(value, schema: dict, path: str = "$", limit: int = 200) -> list[str]:
     errs: list[str] = []
     _check(value, schema, path, errs, limit)
@@ -29,6 +35,9 @@ def check(value, schema: dict, path: str = "$", limit: int = 200) -> list[str]:
 def _check(v, s, path, errs, limit):
     if len(errs) >= limit or not isinstance(s, dict):
         return
+    for k in s:
+        if k not in KEYWORDS and k not in NOTES and not k.startswith("x-"):
+            errs.append(f"{path}: the contract uses the keyword '{k}', which this checker does not know")
     if "anyOf" in s:
         if not any(not check(v, sub, path, 5) for sub in s["anyOf"]):
             errs.append(f"{path}: matches none of the anyOf shapes")
@@ -43,6 +52,11 @@ def _check(v, s, path, errs, limit):
         errs.append(f"{path}: must be {s['const']!r}")
     if "enum" in s and v not in s["enum"]:
         errs.append(f"{path}: {v!r} not in {s['enum']}")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if "minimum" in s and v < s["minimum"]:
+            errs.append(f"{path}: {v} is below the minimum {s['minimum']}")
+        if "maximum" in s and v > s["maximum"]:
+            errs.append(f"{path}: {v} is above the maximum {s['maximum']}")
     if isinstance(v, str):
         if "pattern" in s and not re.search(s["pattern"], v):
             errs.append(f"{path}: {v[:40]!r} does not match {s['pattern']}")

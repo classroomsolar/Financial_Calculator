@@ -233,12 +233,14 @@ OPTIONAL_DISPLAY_FIELDS = {
     "honesty": ("todays_list.honesty",),
     "hard_rules": ("rules.hard_rules",),
     "unknown_section": ("unknown_section",),
+    # audit 11-3 / 02-8: one number of a displayed fact outside its limits (a misread price, a negative page count)
+    "one_value": ("one_value", " is below the minimum ", " is above the maximum "),
 }
 _SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
                     "order_helpers": "order_helpers", "month_end_closes": "month_end_closes",
                     "mf_review": "mf_review", "market_context": "market_context", "peak_staircase": "peak_staircase"}
 _AUDIT_02_FIELDS = ("scorecard", "call_levels", "mf_navs", "paper_clock", "headline_link", "news_basis", "filings_basis",
-                    "tax_constants", "honesty", "hard_rules", "unknown_section")
+                    "tax_constants", "honesty", "hard_rules", "unknown_section", "one_value")
 
 
 def display_field_of(err: str) -> str | None:
@@ -343,6 +345,11 @@ def _drop_audit_02(doc: dict, field: str, why: str, t: dict | None) -> None:
         nts = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size") or {}
         doc["tax_constants"] = latest21.tax_constants_for(doc["data_asof"], costs_tax.load_constants(),
                                                           order_day=nts.get("resolved_for"))
+    elif field == "one_value":                               # every such value of this round, not only the first
+        for e in v.validate(doc, require_version="2.1"):
+            if display_field_of(e) == "one_value":
+                v.drop_one_value(doc, e)
+        _rehash_todays_list(doc)
     elif field == "unknown_section":
         known = json.loads(v.CONTRACT.read_text(encoding="utf-8"))["properties"]
         for k in [k for k in doc if k not in known]:
