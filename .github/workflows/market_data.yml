@@ -38,7 +38,8 @@
 #
 # FAILURES ARE RED: the run log is always published first (publish runs: branch 'market-data-log';
 # verify-only runs: the run summary), then the job fails if the backfill exited with an error (not 0/10),
-# if verify reports any spot-check mismatch or any symbol not ok (exit 4), or if liquidity/classify failed.
+# if verify does not trust the store (exit 4; the rules stand in engine/universe/backfill.py: more bad symbols than the
+# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if liquidity/classify failed.
 #
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
@@ -268,9 +269,9 @@ jobs:
           while true; do
             pass=$((pass+1)); rc=0
             if [ "$PUBLISH" = true ]; then
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             else
-              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" >> run.log 2>&1 || rc=$?
+              python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" >> run.log 2>&1 || rc=$?
             fi
             left=$(python -c "import json; m=json.load(open('store/manifest.json')); print(len(m.get('pending') or []) + len(m.get('dividend_pending') or []))" 2>/dev/null || echo unknown)
             echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log
@@ -291,7 +292,9 @@ jobs:
           grep -h '^SECTOR_INDEX_FAILED' run.log | sort -u | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
       - name: Verify store, liquidity screen, classification
         run: |
-          vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || vrc=$?
+          vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" > verify.txt 2>&1 || vrc=$?
+          # 07-1: faults the engine itself tolerates (a few bad symbols, one doubtful old close) are warnings, not red
+          grep -h '^VERIFY_WARNING' verify.txt | cut -c1-300 | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
           lrc=0; python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || lrc=$?
           crc=0
           # NF-3 (G017): coverage is measured every run - with tonight's Nifty 500 list, or, when that fetch failed, with
@@ -351,7 +354,7 @@ jobs:
         run: |
           bad=0
           case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; bad=1;; esac
-          [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = spot-check mismatch or symbol not ok; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
+          [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = store not trusted; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
           [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
           [ "${CLASSIFY_RC:-missing}" = 0 ] || { echo "::error::classification exit ${CLASSIFY_RC:-missing}"; bad=1; }
           [ "${QL_RC:-missing}" = 0 ] || { echo "::error::quality-list store broken (refresh exit ${QL_RC:-missing}); see quality_lists.txt"; bad=1; }
