@@ -144,6 +144,35 @@ def test_symbol_master_names_only_from_official_lists(tmp_path):
     assert st["names_filled"] == 2
 
 
+def test_symbol_master_warns_when_names_go_missing(tmp_path, capsys):
+    """07-5: fewer names than the last run (more than 10%), or the names list failed -> a NAMES_WARNING line."""
+    from universe import constituents
+    lists, out = tmp_path / "lists", tmp_path / "out"
+    lists.mkdir()
+    head = "Company Name,Industry,Symbol,Series,ISIN Code\n"
+    syms = [s for s in synthetic_symbols()][:40]
+
+    def go(n, status="ok"):
+        (lists / "ind_niftytotalmarket_list.csv").write_text(
+            head + "".join(f"{s} Ltd.,Realty,{s},EQ,INE{i:03d}H01010\n" for i, s in enumerate(syms[:n])), encoding="utf-8")
+        (lists / "fetch_log.json").write_text(json.dumps({"lists": {constituents.NAMES_LIST: {
+            "file": "ind_niftytotalmarket_list.csv", "status": status}}}))
+        assert sm.main(["refresh", "--dir", str(out), "--names-dir", str(lists)], call=FakeMcp(synthetic_symbols())) == 0
+        return [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("NAMES_WARNING")]
+    assert go(40) == [] and go(37) == []                                # 7.5% fewer: no warning
+    assert "30 now, 37 " in go(30)[0]
+    assert any("failed" in w for w in go(30, "failed"))
+    wf = (REPO / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    assert "^NAMES_WARNING" in wf
+
+
+def test_a_classification_fault_is_a_warning_never_a_red_price_job():
+    """07-4: classify's result goes only to the log branch; as a red job it stopped the evening run."""
+    wf = (REPO / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    line = next(ln for ln in wf.splitlines() if "CLASSIFY_RC:-missing" in ln)
+    assert "::warning::" in line and "bad=1" not in line and "::error::" not in line
+
+
 def test_install_checks_age_and_size(tmp_path):
     src = tmp_path / "md"
     sm.refresh(src, FakeMcp(synthetic_symbols()), now=NOW)

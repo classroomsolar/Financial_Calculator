@@ -22,6 +22,9 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row adjusts the
     series, or a CLEARED row in engine/config/series_review.json says the move was real (03-5: the backtest's own review
     file, read by PriceStore.entry; an EXCLUDE row, no row or an unreadable file keeps the block).
+  * UNEXPLAINED_MOVE <date> (07-2: a jump no listed corporate action explains - a split or bonus NSE's list leaves out,
+    or a real crash) is treated exactly like CA_RESIDUAL_ABOVE_12PCT (same reason and row flag) until a CLEARED row in
+    series_review.json or a reviewed EQUITY_FACTOR row settles it.
   * a DIVIDEND / RIGHTS ex-date (G158, AR-E17; replaces the G140 2% gate): an amount NSE's text gives is ADJUSTED -
     flag 'CASH_EVENT_FACTOR <date> <KIND> <factor>' (dividend 1 - D / T-1 close; rights TERP / P, exact price only)
     for every such ex-date on or before the data date; rules.decide and the browser adjust the entry and the peak. An unread
@@ -55,7 +58,7 @@ import json
 from pathlib import Path
 
 from scoring import regime_state
-from universe import liquidity, store
+from universe import ca_overrides, liquidity, store
 
 REGIME_INDEX_FILE = "Nifty 50"
 BENCHMARK_INDEX_FILE = "Nifty 500"
@@ -123,9 +126,18 @@ class PriceStore:
             raise StoreError(f"unreadable manifest.json: {e}") from e
         if not isinstance(self.manifest, dict):
             raise StoreError("unreadable manifest.json: not a JSON object")
+        self._drop_cleared_moves()
         self._raw, self._adj, self._idx = {}, {}, {}
         self._cal = None
         self.unreadable: dict[str, str] = {}       # "raw/SYM" | "adj/SYM" | "index/NAME" -> "ErrorType: text"
+
+    def _drop_cleared_moves(self) -> None:
+        """07-2: a reviewed (CLEARED) UNEXPLAINED_MOVE is a real move: its flag is not seen by any reader of the store."""
+        cleared = ca_overrides.cleared_moves()
+        for sym, day in cleared:
+            e = (self.manifest.get("symbols") or {}).get(sym)
+            if e and e.get("flags"):
+                e["flags"] = [f for f in e["flags"] if f != f"{ca_overrides.UNEXPLAINED_MOVE} {day}"]
 
     def entry(self, sym) -> dict:
         """The symbol's manifest entry; a residual flag the series review CLEARED (03-5) is left out of its flags."""
@@ -236,9 +248,17 @@ def residual_dates(entry: dict) -> list[str]:
     """G034 (B2-3): ex-dates of the store flag 'CA_RESIDUAL_ABOVE_12PCT <date>' (a corporate-action ex-date whose
     close move is still above 12% after the applied factor, 6C-S6): the series is not trusted across it until a
     reviewed override row (engine/config/corporate_action_overrides.json) clears it in the store, or a CLEARED row in
-    engine/config/series_review.json takes the flag out of PriceStore.entry (03-5)."""
+    engine/config/series_review.json takes the flag out of PriceStore.entry (03-5). 07-2: the dates of
+    unexplained_dates() count the same way."""
     return sorted({f.split()[1] for f in (entry or {}).get("flags") or []
-                   if f.startswith("CA_RESIDUAL_ABOVE_12PCT ") and len(f.split()) > 1})
+                   if f.startswith("CA_RESIDUAL_ABOVE_12PCT ") and len(f.split()) > 1} | set(unexplained_dates(entry)))
+
+
+def unexplained_dates(entry: dict) -> list[str]:
+    """07-2: dates of the store flag 'UNEXPLAINED_MOVE <date>' (store.unexplained_moves: a jump like a split or bonus with
+    no such event in NSE's list), without the ones a reviewer CLEARED (PriceStore drops those)."""
+    return sorted({f.split()[1] for f in (entry or {}).get("flags") or []
+                   if f.startswith(f"{ca_overrides.UNEXPLAINED_MOVE} ") and len(f.split()) > 1})
 
 
 def series_cut(entry: dict, asof: str) -> str | None:

@@ -189,6 +189,77 @@ def test_revision_triggers_full_refetch(tmp_path):
     assert len([c for c in mcp.log if c[0] == "get_stock_history"]) > 5
 
 
+def test_an_older_snapshot_never_cuts_newer_stored_bars(tmp_path, monkeypatch):
+    """07-9: NSE's snapshot answers a session BEFORE the store's own -> nothing is changed, exit 3 (red, next slot)."""
+    monkeypatch.setattr(backfill, "today_ist", lambda now=None: LAST)
+    backfill.run(tmp_path, ["X", "Y"], F(SyntheticMcp()), log=lambda *_: None)
+    files = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    lines = []
+    mcp = SyntheticMcp(last=dt.date(2026, 12, 3))
+    assert backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lines.append) == 3
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == files
+    assert any("SNAPSHOT_WENT_BACK" in x and "2026-12-03" in x and "2026-12-04" in x for x in lines)
+    assert [c[0] for c in mcp.log] == ["get_index_snapshot"]
+    # a stored session that lies in the future (a bad snapshot once) must not lock the store for good
+    m = manifest(tmp_path)
+    m["target_session"] = "2027-01-04"
+    store.save_json(tmp_path / "manifest.json", m)
+    assert backfill.run(tmp_path, ["X", "Y"], F(SyntheticMcp()), log=lambda *_: None) == 0
+
+
+def test_a_bar_nse_adds_late_is_picked_up_with_a_note(tmp_path):
+    """07-8: the 3-month answer of a daily update now holds a session the store missed -> stored, note LATE_BAR."""
+    hole = {("Y", dt.date(2026, 11, 24))}
+    backfill.run(tmp_path, ["Y"], F(SyntheticMcp(last=dt.date(2026, 11, 27), holes=hole)), log=lambda *_: None)
+    assert "2026-11-24" not in {b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Y"))}
+    backfill.run(tmp_path, ["Y"], F(SyntheticMcp()), log=lambda *_: None)
+    days = [b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Y"))]
+    assert "2026-11-24" in days and days == sorted(set(days))
+    e = manifest(tmp_path)["symbols"]["Y"]
+    assert any(n.startswith("LATE_BAR") and "2026-11-24" in n for n in e["notes"]) and not any("REVISION" in n for n in e["notes"])
+
+
+def test_merge_bars_takes_late_bars_of_a_normal_series_only():
+    def b(d, series="EQ", c=1.0):
+        return {"date": d, "series": series, "close": c}
+    old = [b("2026-12-14"), b("2026-12-18")]
+    new = [b("2026-12-11"), b("2026-12-14"), b("2026-12-15"), b("2026-12-16", "N3"), b("2026-12-18"), b("2026-12-21")]
+    merged, rev = store.merge_bars(old, new)
+    assert [x["date"] for x in merged] == ["2026-12-14", "2026-12-15", "2026-12-18", "2026-12-21"] and rev == []
+    assert store.late_dates(old, new) == ["2026-12-15"]             # not before the first bar, not the bond row
+
+
+def test_a_recent_collision_date_is_asked_again_once_a_week(tmp_path):
+    """07-8: a date whose EQ row NSE's MCP lost was asked once, ever. Now: the last 3 months, at most every 7 days."""
+    d = dt.date(2026, 11, 25)
+    old_d = dt.date(2026, 3, 11)
+
+    class Collide(SyntheticMcp):
+        fixed = False
+
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            if tool == "get_stock_history" and a["symbol"] == "Z":
+                for r in out["data"]:
+                    if r["date"] == old_d.isoformat() or (r["date"] == d.isoformat() and not self.fixed):
+                        r["series"] = "N3"
+            return out
+
+    def day(last, fixed=False):
+        mcp = Collide(last=last)
+        mcp.fixed = fixed
+        backfill.run(tmp_path, ["Z"], F(mcp), log=lambda *_: None)
+        asked = [c[1]["endDate"] for c in mcp.log if c[0] == "get_stock_history" and c[1]["months"] == 1]
+        return asked, manifest(tmp_path)["symbols"]["Z"]["series_unresolved_dates"]
+    both = [old_d.isoformat(), d.isoformat()]
+    assert day(dt.date(2026, 11, 27))[1] == both
+    assert day(dt.date(2026, 11, 30)) == ([], both)                               # 3 days later: not asked
+    assert day(dt.date(2026, 12, 4)) == ([d.isoformat()], both)                   # a week later: only the recent one
+    asked, left = day(dt.date(2026, 12, 11), fixed=True)
+    assert left == [old_d.isoformat()]
+    assert d.isoformat() in {b["date"] for b in store.read_bars(store.raw_path(tmp_path, "Z")) if b["series"] == "EQ"}
+
+
 def test_split_adjustment_and_no_false_jump(tmp_path):
     mcp = SyntheticMcp()
     backfill.run(tmp_path, ["X", "Z"], F(mcp), log=lambda *_: None)
@@ -435,6 +506,91 @@ def test_factor_inside_a_data_gap_is_kept_unchecked():
     raw = [{"date": "2025-08-22", "close": 3294.6}, {"date": "2025-08-25", "close": 3284.7}]
     keep, bad, _ = store.check_factors(raw, [{"exDate": "2025-08-25", "actionType": "BONUS", "factor": 0.2}])
     assert keep == [] and bad[0]["price_check"] == "contradicted"
+
+
+def _halving(day="2026-03-10", factor=0.5, prev=None, **ca):
+    """SYNTHETIC raw bars at 100 that stand at 100 x factor from `day` on, prev_close = the last close (NSE's own)."""
+    days = [d.isoformat() for d in weekdays(dt.date(2026, 1, 5), dt.date(2026, 4, 30))]
+    raw, last = [], 100.0
+    for d in days:
+        c = 100.0 * factor if d >= day else 100.0
+        raw.append({"date": d, "series": "EQ", "open": c, "high": c, "low": c, "close": c,
+                    "prev_close": prev if prev is not None and d == day else last, "volume": 10.0, "traded_value": 1e3})
+        last = c
+    return raw
+
+
+def _flags_of(tmp_path, raw, actions, sym="HALF"):
+    e = {}
+    backfill._adjusted(tmp_path, sym, raw, actions, e, {"checked_from": raw[0]["date"], "checked_to": raw[-1]["date"]},
+                       raw[-1]["date"])
+    return [f for f in e["flags"] if f.startswith("UNEXPLAINED_MOVE")], e
+
+
+def test_a_halving_without_any_event_is_flagged_unexplained_move(tmp_path):
+    """07-2: NSE's list leaves a split or bonus out (INFIBEAM 2022-03-14) -> the store flags the date."""
+    d = "2026-03-10"
+    fl, e = _flags_of(tmp_path, _halving(d), [])
+    assert fl == [f"UNEXPLAINED_MOVE {d}"] and e["corporate_actions"]["status"] == "ok"
+    assert e["corporate_actions"]["unexplained_moves"][0]["close_move"] == 0.5
+    assert _flags_of(tmp_path, _halving(d, 2.0), [])[0] == [f"UNEXPLAINED_MOVE {d}"]            # a consolidation
+    for act in ({"actionType": "BONUS", "purpose": "Bonus 1:1", "adjustmentFactor": 0.5},
+                {"actionType": "OTHER", "purpose": "Demerger", "adjustmentFactor": 1.0},
+                {"actionType": "OTHER", "purpose": "Scheme Of Arrangement", "adjustmentFactor": 1.0},   # residual flag
+                {"actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 50 Per Share"}):
+        assert _flags_of(tmp_path, _halving(d), [dict(act, exDate=d)])[0] == [], act
+    assert _flags_of(tmp_path, _halving(d), [{"exDate": d, "actionType": "DIVIDEND", "purpose": "Dividend - Rs 1 Per Share"}])[0]
+    assert _flags_of(tmp_path, _halving(d, 0.75), [])[0] == []                                # an ordinary crash limit
+    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == []                           # a lost bar in between
+    crash = _halving(d)
+    crash[[b["date"] for b in crash].index(d)]["open"] = 95.0                                 # fell during the day: real
+    assert _flags_of(tmp_path, crash, [])[0] == []
+
+
+def test_verify_names_an_unexplained_move_until_it_is_cleared(tmp_path, monkeypatch):
+    from universe import ca_overrides
+    raw = _halving()
+    store.write_gz(store.raw_path(tmp_path, "HALF"), store.to_csv_bytes(raw, store.RAW_COLUMNS))
+    _, e = _flags_of(tmp_path, raw, [])
+    e.update(status="ok", first_date=raw[0]["date"], last_date=raw[-1]["date"], rows=len(raw))
+    store.save_json(tmp_path / "manifest.json", {"target_session": raw[-1]["date"], "symbols": {"HALF": e}, "indices": {}})
+    rep = backfill.verify(tmp_path, ["HALF"], None)
+    assert [r["symbol"] for r in rep["unexplained_moves"]["open"]] == ["HALF"]
+    assert any(w.startswith("UNEXPLAINED_MOVE HALF 2026-03-10") for w in backfill.verify_warnings(rep))
+    assert backfill.verify_failures(rep) == []
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("HALF", "2026-03-10")})
+    rep = backfill.verify(tmp_path, ["HALF"], None)
+    assert rep["unexplained_moves"]["open"] == [] and backfill.verify_warnings(rep) == []
+
+
+def test_cleared_moves_reads_only_complete_reviewed_rows(tmp_path):
+    from universe import ca_overrides
+    row = {"symbol": "HALF", "date": "2026-03-10", "flag": "UNEXPLAINED_MOVE", "decision": "CLEARED",
+           "reviewed_by": "x", "reviewed_on": "2026-12-21", "evidence": "y"}
+    bad = [dict(row, decision="EXCLUDE", symbol="B1"), dict(row, evidence="", symbol="B2"),
+           dict(row, flag="CA_RESIDUAL_ABOVE_12PCT", symbol="B3")]
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps({"rows": [row] + bad}))
+    assert ca_overrides.cleared_moves(p) == {("HALF", "2026-03-10")}
+    p.write_text("not json")
+    assert ca_overrides.cleared_moves(p) == set() == ca_overrides.cleared_moves(tmp_path / "none.json")
+    assert ca_overrides.cleared_moves() == set()                    # 21 Dec 2026: no live stock carries the flag
+
+
+def test_a_move_inside_the_price_band_never_contradicts_a_small_factor():
+    """07-10: 1:10 bonus (factor 0.909), stock up 5.6% on the ex-date (raw move 0.96) -> the factor is kept, marked
+    unchecked (the price cannot tell). TVSMOTOR's 0.2 with an unmoved price stays contradicted."""
+    def check(f, raw_move):
+        raw = [{"date": "2026-12-17", "close": 100.0}, {"date": "2026-12-18", "close": 100.0 * raw_move}]
+        return store.check_factors(raw, [{"exDate": "2026-12-18", "actionType": "BONUS", "factor": f}])
+    keep, bad, unchecked = check(0.909091, 0.96)
+    assert bad == [] and keep[0]["price_check"].startswith("unchecked") and unchecked == keep
+    assert keep[0]["raw_move"] == 0.96
+    keep, bad, unchecked = check(0.909091, 0.91)                      # the normal case stays confirmed
+    assert keep[0]["price_check"] == "confirmed" and bad == unchecked == []
+    for f, move in ((0.2, 0.997), (0.5, 0.99), (0.5, 0.75), (0.8, 1.05)):   # beyond the band: still contradicted
+        keep, bad, _ = check(f, move)
+        assert keep == [] and bad[0]["price_check"] == "contradicted", (f, move)
 
 
 # ---------------- review fixes (8 Dec 2026) ----------------

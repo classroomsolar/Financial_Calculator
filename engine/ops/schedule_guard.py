@@ -8,6 +8,10 @@ through the same gate, so two triggers for one slot do the work once (the second
   slot                     timer (IST)      GitHub cron (UTC)   = IST
   market-data main         19:05 Mon-Fri    "57 13 * * 1-5"     19:27   skips when the expected session is published
   market-data retry        22:05 Mon-Fri    "57 16 * * 1-5"     22:27   same check
+  market-data weekend      -                "33 2 * * 6", "27 13 * * 0", "3 2 * * 1" = Sat 08:03, Sun 18:57, Mon 07:33
+                                                                        same check (07-1): work only when the week's last
+                                                                        session is not VERIFIED-OK; outside the weekend
+                                                                        span (up to the next session's 09:00) they skip
   daily-run morning backup 10:45 Mon-Fri    "37 5 * * 1-5"      11:07   skips when a morning run succeeded today (IST)
                                                                         or when it starts outside 10:40-15:30 IST
                                                                         (timer and retry: 09:00-15:30)
@@ -51,6 +55,8 @@ CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=val
          [--trigger T] [--attempt N] [--runs runs.json] [--store-commit-time ISO] [--store-log FILE] [--now ISO]
   python engine/ops/schedule_guard.py market-data-gate --event E --schedule S [--trigger T]
          [--manifest manifest.json] [--head-subject TEXT] [--now ISO]
+  python engine/ops/schedule_guard.py weekly-followup --manifest FILE --store-log FILE --runs runs.json [--now ISO]
+         -> dispatch=true|false (07-1: market_data.yml job weekly-followup)
   python engine/ops/schedule_guard.py publish-check --mode M [--now ISO] [--live-latest FILE --new-latest FILE]
          -> publish=true|false (AUD-B-04 market hours, G029 weekend + live FINAL close, G095 morning window; commit time)
   python engine/ops/schedule_guard.py needs-evidence --workflow daily|market-data --event E --schedule S
@@ -87,7 +93,12 @@ DAILY_CRONS = {CRON_MORNING_BACKUP: "morning", CRON_WEEKLY: "weekly", **{c: "mor
 # market_data.yml schedules
 CRON_MD_MAIN = "57 13 * * 1-5"         # 19:27 IST Mon-Fri (timer 19:05)
 CRON_MD_BACKUP = "57 16 * * 1-5"       # 22:27 IST Mon-Fri (timer 22:05)
-MD_CRONS = (CRON_MD_MAIN, CRON_MD_BACKUP)
+# 07-1 (audit 22 Dec 2026): tries again only while the week's last session is not published VERIFIED-OK (GitHub cron only)
+CRON_MD_SAT = "33 2 * * 6"             # 08:03 IST Saturday
+CRON_MD_SUN = "27 13 * * 0"            # 18:57 IST Sunday
+CRON_MD_MON = "3 2 * * 1"              # 07:33 IST Monday
+MD_WEEKEND_CRONS = (CRON_MD_SAT, CRON_MD_SUN, CRON_MD_MON)
+MD_CRONS = (CRON_MD_MAIN, CRON_MD_BACKUP) + MD_WEEKEND_CRONS
 # The outside timer's slots (IST, D41); .github/scripts/outside_timer.gs (OH-2, G108) uses the same times.
 TIMER_SLOTS = {"market_data.yml": [("Mon-Fri", "19:05"), ("Mon-Fri", "22:05")],
                "daily_run.yml": [("Mon-Fri", "10:45", "morning"), ("Sat", "09:05", "weekly")]}
@@ -604,7 +615,7 @@ def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, 
 
 
 def market_data_gated(event, schedule="", trigger="") -> bool:
-    """Batch O: both GitHub crons (19:27 and 22:27 IST) and the outside timer's dispatches (19:05, 22:05) skip when
+    """Batch O: the GitHub crons (19:27 and 22:27 IST, and since 07-1 the three weekend ones) and the outside timer's dispatches (19:05, 22:05) skip when
     the expected session is already published; Jay's manual dispatch and pull_request verify runs always run."""
     if event == "schedule":
         return schedule in MD_CRONS
@@ -621,12 +632,55 @@ def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -
     if inside:                          # AUD-A-03: a late cron / timer slot never fetches the store mid-session
         return {"run": False, "reason": "SKIP: market-data " + inside + " (AUD-A-03); the next slot after the "
                 "close runs it"}
+    if event == "schedule" and schedule in MD_WEEKEND_CRONS and _weekend_gap(now.astimezone(IST), _holiday_set()) is None:
+        return {"run": False, "reason": f"SKIP: weekend retry slot delivered at {now.astimezone(IST):%a %Y-%m-%d %H:%M} IST, "
+                "after the weekend: late slot, the weekday slots do the work (07-1)"}
     exp, note = expected_session_info(now, manifest, head_subject)
     done, why = market_data_published(manifest, head_subject, exp)
     out = {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}
     if note:
         out["session_note"] = note
     return out
+
+
+WEEKLY_SLOTS_DONE = dt.time(9, 30)      # Saturday: the 09:05 timer and the 09:27 cron have had their turn
+
+
+def weekly_followup(now: dt.datetime, manifest, store_log: str | None, runs) -> dict:
+    """07-1: must market_data.yml start one more weekly daily-run? Asked at the end of every market-data run between the
+    week's last close and the next session's 09:00. -> {"dispatch": bool, "reason"}. Yes only when the store is
+    VERIFIED-OK on that last session and either every successful weekly run since its close started before the store was
+    verified (it used an older store), or none succeeded although Saturday's own slots are over. A repeat is harmless
+    (the weekly run records no orders and publishes nothing, D62); without proof the answer is no."""
+    t, hol = now.astimezone(IST), _holiday_set()
+
+    def no(why):
+        return {"dispatch": False, "reason": "NO: " + why}
+    if _weekend_gap(t, hol) is None:
+        return no("not between the week's last close and the next session's 09:00")
+    head = next((ln.split("\t", 1)[1] for ln in (store_log or "").splitlines() if "\t" in ln), "")
+    if "VERIFIED-OK" not in head:
+        return no(f"market-data head is not VERIFIED-OK ({head[:60] or 'not readable'})")
+    last = last_closed_session(t, hol)
+    tgt = (manifest or {}).get("target_session") if isinstance(manifest, dict) else None
+    if tgt != last.isoformat():
+        return no(f"store session {tgt} is not the week's last session {last}")
+    if runs is None:
+        return no("Actions run list not readable")
+    verified = _t(store_time_from_log(store_log)[0])
+    since = dt.datetime.combine(last, MARKET_GUARD_UNTIL, IST)
+    done = [c for c in (_t(r.get("created_at")) for r in _successful(runs, "weekly", None)) if c and c >= since]
+    if verified is None:
+        return no("time of the verified store commit not readable")
+    if any(c >= verified for c in done):
+        return no("a weekly run already used this store")
+    if done:
+        return {"dispatch": True, "reason": f"RUN: the weekly run of {max(done).astimezone(IST):%a %H:%M} IST used an older "
+                                            f"store; {last} was verified at {verified.astimezone(IST):%a %H:%M} IST"}
+    sat = last + dt.timedelta(days=(5 - last.weekday()) % 7)
+    if t < dt.datetime.combine(sat, WEEKLY_SLOTS_DONE, IST):
+        return no("Saturday's own weekly slots follow")
+    return {"dispatch": True, "reason": f"RUN: no successful weekly run since the {last} close"}
 
 
 def needs_evidence(workflow: str, event: str, schedule: str = "", trigger: str = "", input_mode: str = "") -> bool:
@@ -684,6 +738,11 @@ def main(argv=None) -> int:
     m.add_argument("--manifest")
     m.add_argument("--head-subject", default="")
     m.add_argument("--now")
+    wf = sub.add_parser("weekly-followup", help="07-1: one more weekly run after a weekend recovery of the store?")
+    wf.add_argument("--manifest")
+    wf.add_argument("--store-log", help="market-data `git log --format=%%cI%%x09%%s` (newest first)")
+    wf.add_argument("--runs", help="JSON of daily_run.yml's successful runs")
+    wf.add_argument("--now")
     pc = sub.add_parser("publish-check")
     pc.add_argument("--mode", required=True)
     pc.add_argument("--now")
@@ -718,11 +777,20 @@ def main(argv=None) -> int:
             # G162 (AR-O29): a live copy that was asked for but is missing / not JSON fails closed
             _emit(publish_check(a.mode.strip(), _now(a.now), live_status=live_status, live_close=live_close,
                                 new_close=new_close, live_unreadable=bool(a.live_latest) and not isinstance(live_doc, dict)))
+        elif a.cmd == "weekly-followup":
+            doc = _load_json(a.runs)
+            try:
+                log = Path(a.store_log).read_text(encoding="utf-8") if a.store_log else ""
+            except OSError:
+                log = ""
+            _emit(weekly_followup(_now(a.now), _load_json(a.manifest), log,
+                                  doc.get("workflow_runs") if isinstance(doc, dict) else None))
         elif a.cmd == "needs-evidence":
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:
-            _emit(market_data_gate(a.event, a.schedule, _load_json(a.manifest), a.head_subject, _now(a.now),
-                                   trigger=a.trigger))
+            now = _now(a.now)
+            _emit(market_data_gate(a.event, a.schedule, _load_json(a.manifest), a.head_subject, now, trigger=a.trigger))
+            _emit({"weekend": _weekend_gap(now, _holiday_set()) is not None})        # 07-1: job weekly-followup
     except GuardError as e:
         print(f"::error::{e}", file=sys.stderr)
         return 2

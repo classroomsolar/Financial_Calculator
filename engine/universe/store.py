@@ -184,17 +184,28 @@ def save_json(path: Path, obj) -> None:
     os.replace(tmp, p)
 
 
+def late_dates(old: list[dict], new: list[dict]) -> list[str]:
+    """07-8: dates inside the stored span that the store misses and `new` holds as a normal-market series row."""
+    if not old:
+        return []
+    have = {b["date"] for b in old}
+    return sorted({b["date"] for b in new if old[0]["date"] < b["date"] < old[-1]["date"] and b["date"] not in have
+                   and (b.get("series") or "EQ") in NORMAL_SERIES})
+
+
 def merge_bars(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str]]:
-    """Append sessions after the last stored date. Overlapping dates must agree on the close
-    (a disagreement is returned as a revision; the caller then refetches the whole symbol)."""
+    """Append sessions after the last stored date, and (07-8) put in the late_dates() bars NSE added inside the stored
+    span. Overlapping dates must agree on the close (a disagreement is returned as a revision; the caller then
+    refetches the whole symbol)."""
     if not old:
         return list(new), []
     have = {b["date"]: b for b in old}
     last = old[-1]["date"]
     revisions = [f"{b['date']}: stored close {have[b['date']]['close']} vs new {b['close']}"
                  for b in new if b["date"] in have and _num(have[b["date"]]["close"]) != _num(b["close"])]
-    out = list(old) + [b for b in new if b["date"] > last]
-    return out, revisions
+    late = set(late_dates(old, new))
+    out = list(old) + [b for b in new if b["date"] > last or b["date"] in late]
+    return sorted(out, key=lambda b: b["date"]) if late else out, revisions
 
 
 def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
@@ -239,6 +250,9 @@ def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     return out
 
 
+PRICE_BAND = 0.20      # NSE's widest daily price band for a stock without derivatives
+
+
 def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
     """Price check of NSE's split/bonus factors (D15 safety net).
 
@@ -248,7 +262,9 @@ def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], lis
     price, so r ~ 0.5 ~ f. It is CONTRADICTED when the price did not move that way - e.g. NSE's MCP
     lists TVSMOTOR 2025-08-25 'Bonus NCRPS 4:1' (preference shares) as BONUS factor 0.2 while the
     equity close went 3294.6 -> 3284.7. Without a bar on both sides within a week (e.g. PFC's 2023-09-21
-    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted.
+    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted. 07-10: also UNCHECKED
+    when the move left after the factor is one the 20% price band allows (|ln(r/f)| <= ln 1.20): a 1:10 bonus (0.909) on
+    a day the stock rises 5% looks closer to "no bonus", but that proves nothing against NSE's factor.
     -> (confirmed or unchecked events, contradicted events, unchecked events)."""
     import math
     by_date: dict[str, list[dict]] = {}
@@ -274,6 +290,10 @@ def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], lis
         info = {"raw_move": round(r, 4), "from": prev["date"], "to": cur["date"], "combined_factor": round(f, 6)}
         if abs(math.log(r / f)) < abs(math.log(r)):
             keep += [dict(ev, price_check="confirmed", **info) for ev in evs]
+        elif abs(math.log(r / f)) <= math.log(1 + PRICE_BAND) + 1e-9:
+            note = {"price_check": "unchecked (the move left after the factor is inside the 20% price band)"}
+            unchecked += [dict(ev, **note, **info) for ev in evs]
+            keep += [dict(ev, **note, **info) for ev in evs]
         else:
             bad += [dict(ev, price_check="contradicted", **info) for ev in evs]
     return keep, bad, unchecked
@@ -450,6 +470,34 @@ def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | N
         if abs(res) > limit:
             out.append(dict(row, raw_move=round(move, 4), residual_pct=round(res * 100, 2),
                             status="RESIDUAL_ABOVE_LIMIT"))
+    return out
+
+
+UNEXPLAINED_LOW, UNEXPLAINED_HIGH = 0.72, 1.40     # 07-2: open AND close beyond this = no market move seen in the store
+
+
+def unexplained_moves(raw: list[dict], adj: list[dict], known=(), dividend_shares: dict | None = None,
+                      tol: float = PREV_CLOSE_TOL) -> list[dict]:
+    """07-2: session-to-session jumps that look like a split or bonus NSE's list leaves out (INFIBEAM 2022-03-14: close
+    44.75 -> open and close 21.50, no event). On the adjusted series BOTH the open and the close stand below 0.72 or
+    above 1.40 of the close before (a real crash opens nearer to it, or is far smaller), the two bars are adjacent (the
+    later one's own raw prev_close = the earlier raw close), and the date is not in `known` (demerger dates and dates
+    the residual check already flags). A cash dividend whose amount NSE's text gives is taken out first
+    (dividend_shares = date -> share of the T-1 close). A smaller bonus (1:3 = 0.75, 1:4 = 0.80 ...) is NOT found.
+    -> [{"date", "prev_date", "prev_close", "open", "close", "open_move", "close_move"}] (adjusted prices)."""
+    raw_by, out = {b["date"]: b for b in raw}, []
+    for p, c in zip(adj, adj[1:]):
+        a, o, k = _num(p.get("close")), _num(c.get("open")), _num(c.get("close"))
+        if not a or not o or not k or c["date"] in known:
+            continue
+        rp, rc = _num(raw_by[p["date"]].get("close")), _num(raw_by[c["date"]].get("prev_close"))
+        if rp is None or rc is None or abs(rp - rc) > tol:
+            continue
+        base = a * (1 - ((dividend_shares or {}).get(c["date"]) or 0.0))
+        mo, mk = o / base, k / base
+        if max(mo, mk) < UNEXPLAINED_LOW or min(mo, mk) > UNEXPLAINED_HIGH:
+            out.append({"date": c["date"], "prev_date": p["date"], "prev_close": round(a, 4), "open": round(o, 4),
+                        "close": round(k, 4), "open_move": round(o / a, 4), "close_move": round(k / a, 4)})
     return out
 
 

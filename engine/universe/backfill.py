@@ -12,7 +12,7 @@ CLI (store = a checkout of the `market-data` branch):
   python engine/universe/backfill.py verify --store DIR --universe CSV [--checks 20]
 Exit codes of `run`: 0 = every symbol and index is at the latest session (or failed with a recorded
 reason this run, or has no bar for the target session - see NO BAR below); 10 = symbols still pending (run
-again); 3 = NSE MCP unreachable.
+again); 3 = NSE MCP unreachable, or its snapshot answered a session before the stored one (07-9: nothing changed).
 
 NO BAR FOR THE TARGET SESSION (audit 9 Dec 2026, DATA-01): a symbol can have no normal-series bar on the target
 session (a bond-series row stored instead, a suspension, a rename, a delisting; 28 of 253 sessions had one). It
@@ -23,11 +23,20 @@ that means the source has probably not published the session yet, so they stay `
 every symbol not yet tried for this target, oldest attempt first. The next session's run fetches from the last
 stored date, so a bar that arrives late is still picked up. The engine's `min_store_coverage` gate (model.json)
 still protects the ranking.
-Exit codes of `verify`: 0 = clean; 4 = any spot-check price mismatch, more than 20% of the planned spot checks
-ending with no NSE answer (G271: one None / unreadable answer is UNVERIFIABLE and replaced, not a mismatch; only
-bars inside NSE's ~5-year lookup window are drawn), or any universe symbol whose store entry is not ok (failed /
-not fetched); 3 = NSE MCP unreachable.
-The lines behind a 4 are printed as `verify_failures`.
+Exit codes of `verify` (audit 22 Dec 2026, 07-1): 0 = clean, or only faults the engine itself tolerates (printed as
+VERIFY_WARNING lines); 4 = the store as a whole is not trusted:
+  * more bad symbols (failed / not fetched / quarantined + no bar on the target session) than the engine's own
+    min_store_coverage tolerance (bad_symbol_limit, 15 of 500) - up to it the engine leaves them out one by one;
+  * 2 or more spot checks where the STORED close is wrong or cannot be confirmed (one = that symbol is refetched, or
+    quarantined, after a second set of draws found nothing else), or a mismatch that was never asked again;
+  * more than 10% of the planned checks where NSE's lookup contradicts NSE's own history row;
+  * more symbols than that same limit with a stored close that is not the next bar's own previous close (NSE PREVCLOSE);
+  * more than 20% of the planned spot checks ending with no NSE answer (G271: one None / unreadable answer is
+    UNVERIFIABLE and replaced; only bars inside NSE's ~5-year lookup window are drawn).
+3 = NSE MCP unreachable. The lines behind a 4 are printed as `verify_failures`.
+QUARANTINED: a symbol with one close nobody can confirm. Its adjusted series is withheld and its status is not "ok",
+so the engine reads PRICE_SOURCE_FAILED (no BUY, a held stock WATCH DATA). Every later run refetches it in full and
+verify asks for that close again; it is released only when NSE confirms it.
 """
 from __future__ import annotations
 
@@ -60,6 +69,9 @@ SECTOR_MAP = ENGINE / "config" / "sector_index_map.json"
 CALL_PAUSE_S = 0.25
 STORE_REV = 4             # 2 = other series dropped; 3 = month-window repair; 4 = factor price check
 MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 years of affected dates)
+RETRY_UNRESOLVED_MONTHS, RETRY_UNRESOLVED_DAYS = 3, 7     # 07-8: recent collision dates are asked again once a week
+MAX_ATTEMPTS_PER_RUN = 2   # 07-1: a failed symbol is tried once more in the same job run (run id), then left
+QUARANTINED = "quarantined"
 MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
 SURVIVORSHIP_LIMIT = (
     "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past "
@@ -174,20 +186,25 @@ def _complete(e: dict, target: str) -> bool:
 def _no_bar(e: dict, target: str) -> bool:
     """Fetched for `target` (marker written by run), corporate actions checked through it, but the newest stored
     normal-series bar is older: the source has no bar for this symbol on the target session."""
-    return (e.get("no_bar_for_target") == target and e.get("status") == "ok" and _rev_ok(e)
+    return (e.get("no_bar_for_target") == target and e.get("status") in ("ok", QUARANTINED) and _rev_ok(e)
             and e.get("ca_checked_through") == target and bool(e.get("last_date")) and e["last_date"] < target)
 
 
-def no_bar_limit(n_symbols: int) -> int:
-    """How many universe symbols may have no bar on the target session and still count as done: the share the
-    engine tolerates before it calls the store incomplete (model.json min_store_coverage, 0.97 -> 15 of 500),
-    at least 1. Above it the symbols stay pending (the source has probably not published the session yet)."""
+def bad_symbol_limit(n_symbols: int) -> int:
+    """07-1: how many symbols the engine itself can lose before it calls the store incomplete (model.json
+    min_store_coverage, 0.97 -> 15 of 500; 0 for a very small list)."""
     try:
         cov = float(json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
                     .get("min_store_coverage", 0.97))
     except (OSError, ValueError, TypeError):
         cov = 0.97
-    return max(1, int(n_symbols * (1.0 - cov) + 1e-9))
+    return int(n_symbols * (1.0 - cov) + 1e-9)
+
+
+def no_bar_limit(n_symbols: int) -> int:
+    """How many universe symbols may have no bar on the target session and still count as done: bad_symbol_limit, at
+    least 1. Above it the symbols stay pending (the source has probably not published the session yet)."""
+    return max(1, bad_symbol_limit(n_symbols))
 
 
 def _offline_upgrade(e: dict, target: str) -> bool:
@@ -207,6 +224,11 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     ren = _rename_row(sym)
     if ren and _stitch_pending(entry, ren, start, target):         # DATA-02: join the old symbol's history once
         return _stitch_symbol(st, man, f, sym, target, start, old, entry, ren)
+    if entry.get("quarantine") and old:                            # 07-1: every bar is asked again, once per job run
+        notes = [f"QUARANTINE_REFETCH: {entry['quarantine'].get('date')} not confirmed; refetched in full"]
+        merged = _full_refetch(f, sym, target, start, old, entry, notes)
+        merged, repairs = _repair_series(f, sym, [b for b in merged if b["date"] <= target], entry)
+        return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
     if old and old[-1]["date"] >= target and _dividends_pending(entry, target):
         # batch B2 (contract 6C-M1): an entry stored before dividend rows were kept gets ONE full-window
         # corporate-action re-read, so the next market-data run fills dividend_events for every symbol
@@ -225,15 +247,12 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     if old and old[-1]["date"] < target:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
         merged, revisions = store.merge_bars(old, store.bars_from_mcp(rows))
+        late = store.late_dates(old, store.bars_from_mcp(rows))
+        if late:
+            notes.append(f"LATE_BAR: NSE now has {len(late)} session(s) the store missed: {', '.join(late[:10])}")
         if revisions:
             notes.append(f"REVISION: NSE data changed for stored dates ({revisions[:3]}); refetched in full")
-            rows, n2 = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
-            notes += n2
-            # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
-            merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
-            merged = _keep_pc_backfill(old, merged, entry)
-            if kept:
-                notes.append(f"REFETCH_MERGED: {kept} stored bar(s) the refetch did not return were kept")
+            merged = _full_refetch(f, sym, target, start, old, entry, notes)
     elif not old:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
         merged = store.bars_from_mcp(rows)
@@ -242,6 +261,17 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     merged = [b for b in merged if b["date"] <= target]
     merged, repairs = _repair_series(f, sym, merged, entry)
     return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
+
+
+def _full_refetch(f: Fetcher, sym: str, target: str, start: str, old: list[dict], entry: dict, notes: list) -> list[dict]:
+    """The whole 60-month window asked again and merged over the stored bars (the new answer wins on every date)."""
+    rows, n2 = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
+    notes += n2
+    # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
+    merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
+    if kept:
+        notes.append(f"REFETCH_MERGED: {kept} stored bar(s) the refetch did not return were kept")
+    return _keep_pc_backfill(old, merged, entry)
 
 
 def _keep_pc_backfill(old: list[dict], merged: list[dict], entry: dict) -> list[dict]:
@@ -459,6 +489,15 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
                                 "unchecked_gap": [r["ex_date"] for r in res if r["status"] == "UNCHECKED_GAP"]}
         flags += [f"CA_RESIDUAL_ABOVE_12PCT {r['ex_date']}" for r in ca["residual_check"]["flagged"]]
         adj = store.adjust(raw, ca["applied"] + pf)
+        # 07-2: a jump no listed event explains (a split or bonus NSE's list leaves out, or a real crash): the engine gives
+        # no BUY and no stop-loss SELL across it until it is reviewed (series_review.json CLEARED or an EQUITY_FACTOR row)
+        shares = {c["ex_date"]: c["share"] for c in store.unadjusted_cash_events(raw, ca.get("dividend_events"), [], 0.0)
+                  if c["share"]}
+        moves = store.unexplained_moves(raw, adj, set(demergers) | {r["ex_date"] for r in ca["residual_check"]["flagged"]},
+                                        shares)
+        if moves:
+            ca["unexplained_moves"] = moves
+        flags += [f"{ca_overrides.UNEXPLAINED_MOVE} {m['date']}" for m in moves]
         adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
         store.write_gz(store.adj_path(st, sym), adj_bytes)
         entry.update(adj_sha256=store.sha256(adj_bytes), adjusted_status=store.ADJUSTED_STATUS)
@@ -471,17 +510,51 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     entry["ca_checked_through"] = target if ca.get("status") == "ok" or ca.get("applied") is not None else None
 
 
+def _hold_quarantined(st: Path, sym: str, entry: dict) -> None:
+    """07-1: while the entry carries `quarantine` its adjusted series is withheld and its status is not ok, whatever an
+    update wrote (engine: PRICE_SOURCE_FAILED; a held stock has no close to compare, so no stop-loss on a doubtful price)."""
+    if entry.get("quarantine") and entry.get("status") in ("ok", QUARANTINED):
+        store.adj_path(st, sym).unlink(missing_ok=True)
+        entry.update(status=QUARANTINED, adj_sha256=None, adjusted_status="withheld (quarantined)",
+                     error=entry["quarantine"].get("why"))
+
+
+def saved_actions(ca: dict) -> list[dict]:
+    """NSE's own event list rebuilt from what the manifest keeps of it (splits / bonuses, other events, dividends), before
+    any reviewed override: for rebuilding an adjusted series without a call."""
+    return [dict(a) for a in ca.get("nse_split_bonus_events", ca.get("split_bonus_events") or [])] + \
+        [dict(a) for a in ca.get("other_events") or [] if not a.get("override")] + \
+        [dict(a) for a in ca.get("dividend_events") or []]
+
+
+def _release_quarantined(st: Path, sym: str, entry: dict, target: str) -> None:
+    """The doubtful close is confirmed: status ok and the adjusted series rebuilt from the saved events (no call)."""
+    entry.pop("quarantine", None)
+    entry.pop("error", None)
+    entry["status"] = "ok"
+    ca = entry.get("corporate_actions") or {}
+    if ca.get("status") == "ok":
+        base = {k: ca[k] for k in ("checked_from", "checked_to", "source", "also_checked_old_symbol") if k in ca}
+        _adjusted(st, sym, store.read_bars(store.raw_path(st, sym)), saved_actions(ca), entry, base, target)
+
+
 def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple[list[dict], dict]:
     """Drop rows of non-normal series (BL block deals, T0, N1/N3 debentures, ...) and re-query those
     dates in 1-month windows (one call covers every such date in the month before its end date).
     A date whose window still has no normal-series row is recorded in series_unresolved_dates and
-    not retried (NSE's MCP keeps one row per symbol and date, so the EQ row is lost at the source:
+    not retried, except (07-8) the ones of the last 3 months, once a week (NSE's MCP keeps one row per symbol and date, so the EQ row is lost at the source:
     e.g. BRITANNIA 2021-12..2024-05 holds only its N3 debenture rows). Dates left over when the
     per-run call cap is reached go to series_repair_pending and are tried on the next run."""
     keep, dropped = store.normal_series(bars)
     have = {b["date"] for b in keep}
     tried = set(entry.get("series_unresolved_dates") or [])
     carried = set(entry.get("series_repair_pending") or [])
+    last = bars[-1]["date"] if bars else None
+    asked_on = entry.get("unresolved_asked_on")
+    recent = {d for d in tried if last and d >= months_back(dt.date.fromisoformat(last), RETRY_UNRESOLVED_MONTHS).isoformat()}
+    if recent and (not asked_on or (dt.date.fromisoformat(last) - dt.date.fromisoformat(asked_on)).days
+                   >= RETRY_UNRESOLVED_DAYS):
+        carried, tried, asked_on = carried | recent, tried - recent, last
     if entry.get("store_rev") == 2:          # rev 2 marked dates unresolved without trying them all
         carried, tried = carried | tried, set()
     todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
@@ -510,10 +583,13 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
                 unresolved.append(d)
         left = [d for d in left if d not in set(window)]
     keep.sort(key=lambda b: b["date"])
-    all_unresolved = sorted(tried | set(unresolved))
+    # a date NSE gave back meanwhile is no gap any more (a bar from the PC files stays listed: NSE still lacks it)
+    all_unresolved = sorted((tried | set(unresolved)) - ({b["date"] for b in keep} - _pc_dates(entry)))
     info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
             "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
             "series_unresolved_dates": all_unresolved, "series_repair_pending": pending}
+    if all_unresolved and last:
+        info["unresolved_asked_on"] = asked_on or last
     info["flags_series"] = []
     if all_unresolved:
         info["flags_series"] = [f"SOURCE_SERIES_COLLISION: {len(all_unresolved)} session(s) have no normal-series "
@@ -630,7 +706,8 @@ def latest_session(f: Fetcher) -> str:
 
 
 def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = None,
-        budget_s: float | None = None, clock=time.monotonic, log=print, sector_indices: list[str] | None = None) -> int:
+        budget_s: float | None = None, clock=time.monotonic, log=print, sector_indices: list[str] | None = None,
+        run_id: str = "") -> int:
     st = Path(st)
     man = store.load_json(st / "manifest.json", new_manifest())
     man.setdefault("symbols", {})
@@ -638,7 +715,13 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     t0 = clock()
     man["run_started_at_ist"] = now_ist()
     target = latest_session(f)
+    stored = str(man.get("target_session") or "")
+    if target < stored <= today_ist().isoformat():
+        # 07-9: an older answer would cut the newer stored bars off, and the short store would then pass as verified
+        log(f"SNAPSHOT_WENT_BACK: NSE's index snapshot says {target}, the store already holds {stored}; nothing changed")
+        return 3
     man["target_session"] = target
+    run_key = f"{target}|{run_id}"                 # 07-1: attempts are counted per job run (all its passes)
     for name in INDICES:
         try:
             e = update_index(st, man, f, name, target)
@@ -659,6 +742,8 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         ren = _rename_row(sym)
         if ren and _stitch_pending(e, ren, start, target):
             pass                                   # DATA-02: a complete symbol still gets its rename stitch once
+        elif e.get("quarantine") and (e.get("tries") or {}).get("key") != run_key:
+            pass                                   # 07-1: a quarantined symbol is refetched once per job run
         elif (_complete(e, target) or (len(marked) <= limit and _no_bar(e, target))) \
                 and not _dividends_pending(e, target):
             continue                               # batch B2: an entry without dividend rows is read once more
@@ -679,7 +764,10 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         e = man["symbols"].setdefault(sym, {})
         man["attempt_seq"] = int(man.get("attempt_seq") or 0) + 1
         e["attempted_target"], e["attempt_seq"] = target, man["attempt_seq"]
-        if (e.get("status") == "ok" and _rev_ok(e) and e.get("ca_checked_through") == target
+        t = e.get("tries") or {}
+        e["tries"] = {"key": run_key, "n": int(t.get("n") or 0) + 1 if t.get("key") == run_key else 1}
+        _hold_quarantined(st, sym, e)
+        if (e.get("status") in ("ok", QUARANTINED) and _rev_ok(e) and e.get("ca_checked_through") == target
                 and e.get("last_date") and e["last_date"] < target):
             e["no_bar_for_target"] = target
             log(f"{sym}: NO BAR for {target} (last stored {e['last_date']}); corporate actions checked through "
@@ -716,8 +804,12 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     log(f"target {target}: {len(symbols) - len(pending)}/{len(symbols)} complete, {len(pending)} pending, "
         f"{len(no_bar)} without a bar for the target (limit {limit}"
         + ("" if accepted else "; over the limit: kept pending") + f"), {f.calls} calls this run")
-    # symbols that failed in this pass do not keep the loop alive forever
-    left = [s for s in pending if s not in failed_this_target]
+    # symbols that failed in this pass do not keep the loop alive forever; 07-1: with a run id each gets one more
+    # attempt in the same job run (a single transient fault on the last symbol used to end the evening)
+    again = [s for s in failed_this_target if run_id and man["symbols"][s]["tries"]["n"] < MAX_ATTEMPTS_PER_RUN]
+    if again:
+        log(f"target {target}: {len(again)} failed symbol(s) get one more attempt in this run: {', '.join(again[:10])}")
+    left = [s for s in pending if s not in failed_this_target or s in again]
     # 11 Dec 2026 fix: the one-time dividend re-read (batch B2) must also keep the pass loop alive, else only the
     # first batch of a run gets it (the run of 11 Dec filled 40 of 500). Kept apart from `pending` (the skip gate and
     # VERIFIED-OK read that); an entry whose re-read failed is marked tried for this target, so this list ends.
@@ -839,25 +931,78 @@ def sessions_without_source_bars(cal: list[str], path: Path | None = None) -> li
     return sorted(d for d in ref if cal[0] <= d <= cal[-1] and d not in have)
 
 
+def _bad_symbols(rep: dict) -> tuple[list[dict], int, int | None]:
+    """-> (symbols not ok, bad symbols in all = those + no bar on the target session, the limit or None when the report
+    does not say how many symbols the universe has: then any bad symbol fails, as before 07-1)."""
+    rows = rep.get("symbols_missing_or_failed") or []
+    no_bar = set((rep.get("no_bar_for_target") or {}).get("symbols") or [])
+    n = rep.get("universe_symbols")
+    return rows, len({m["symbol"] for m in rows} | no_bar), bad_symbol_limit(n) if isinstance(n, int) else None
+
+
+def _symbol_line(m: dict) -> str:
+    return f"SYMBOL_NOT_OK {m['symbol']} ({m.get('status')}{': ' + str(m['error'])[:120] if m.get('error') else ''})"
+
+
+def _mismatch_line(c: dict) -> str:
+    return (f"{c.get('symbol')} {c.get('date')}: stored {c.get('stored_close')} vs NSE {c.get('nse_close')}"
+            + (f", NSE history {c['history_close']}" if "history_close" in c else "")
+            + (f" ({c['error']})" if c.get("error") else "") + (f" -> {c['resolution']}" if c.get("resolution") else ""))
+
+
 def verify_failures(rep: dict) -> list[str]:
-    """Reasons a verify report must fail the job: every universe symbol whose store entry is not ok
-    (failed, or not fetched), every spot check whose NSE close differs from the stored close, and (G271) more
-    than SPOT_CHECK_MAX_UNVERIFIABLE_SHARE of the planned spot checks ending with no NSE answer at all.
-    A single unverifiable answer (None / unreadable / error) is NOT a mismatch. A row without a `status`
-    (a report written before G271) keeps the old rule: not matched = mismatch. An offline report has no spot
-    checks and fails only on symbols."""
-    out = [f"SYMBOL_NOT_OK {m['symbol']} ({m.get('status')}{': ' + str(m['error'])[:120] if m.get('error') else ''})"
-           for m in rep.get("symbols_missing_or_failed") or []]
+    """Reasons a verify report must fail the job (07-1; the module text lists the rules). The bad-symbol limit is the
+    engine's own min_store_coverage tolerance. A spot check with status MISMATCH was not asked again (or is a report
+    written before 07-1) and fails alone; STORE_WRONG / UNRESOLVED rows fail from the second on, repaired or not - a
+    second wrong close out of 20 means a wrong store, not a wrong bar. A row without a `status` (before G271) keeps the
+    old rule: not matched = mismatch. An offline report has no spot checks."""
+    bad, n_bad, limit = _bad_symbols(rep)
+    out = [_symbol_line(m) for m in bad] if bad and (limit is None or n_bad > limit) else []
+    if out and limit is not None:
+        out.insert(0, f"TOO_MANY_BAD_SYMBOLS {n_bad} (not ok or no bar on the target session), limit {limit}")
     sc = rep.get("spot_checks") or {}
-    for c in sc.get("rows") or []:
-        if c.get("status") == "UNVERIFIABLE" or c.get("match"):
-            continue
-        out.append(f"SPOT_CHECK_MISMATCH {c.get('symbol')} {c.get('date')}: stored {c.get('stored_close')} "
-                   f"vs NSE {c.get('nse_close')}" + (f" ({c['error']})" if c.get("error") else ""))
+    rows = sc.get("rows") or []
+    out += ["SPOT_CHECK_MISMATCH " + _mismatch_line(c) for c in rows
+            if not c.get("match") and c.get("status") not in ("UNVERIFIABLE", "LOOKUP_DISAGREES") + STORE_ERRORS]
+    wrong = [c for c in rows if c.get("status") in STORE_ERRORS]
+    if len(wrong) > 1:
+        out += ["SPOT_CHECK_MISMATCH " + _mismatch_line(c) + f" [{c['status']}]" for c in wrong]
+    odd = [c for c in rows if c.get("status") == "LOOKUP_DISAGREES"]
+    if len(odd) > int(SPOT_CHECK_MAX_LOOKUP_DISAGREES_SHARE * (sc.get("n") or 0)):
+        out += ["SPOT_CHECK_MISMATCH " + _mismatch_line(c) + " [LOOKUP_DISAGREES]" for c in odd]
     if sc.get("unverifiable_end", 0) > sc.get("max_unverifiable", 0):
         out.append(f"SPOT_CHECK_UNVERIFIABLE {sc['unverifiable_end']} of {sc.get('n')} spot checks ended without an "
                    f"NSE answer after {sc.get('replacements')} replacement draw(s) (limit {sc.get('max_unverifiable')}"
                    f"): " + ", ".join(sc.get("unverifiable") or []))
+    cf = sc.get("confirm") or {}
+    if cf and cf["unverifiable"] > cf["max_unverifiable"]:
+        out.append(f"SPOT_CHECK_UNVERIFIABLE {cf['unverifiable']} of the {cf['n']} confirming checks after a wrong close "
+                   f"had no NSE answer (limit {cf['max_unverifiable']})")
+    ch = rep.get("prev_close_chain") or {}
+    if limit is not None and len(ch.get("symbols") or []) > limit:
+        out.append(f"PREV_CLOSE_CHAIN {len(ch['symbols'])} symbol(s) hold a close that is not the next bar's own "
+                   f"previous close (limit {limit}): " + ", ".join(ch["symbols"][:20]))
+    return out
+
+
+def verify_warnings(rep: dict) -> list[str]:
+    """07-1: the faults that did not fail the job (market_data.yml shows them as ::warning::)."""
+    out = []
+    bad, n_bad, limit = _bad_symbols(rep)
+    if bad and limit is not None and n_bad <= limit:
+        out += [_symbol_line(m) + f"; left out by the engine ({n_bad} bad symbol(s), limit {limit})" for m in bad]
+    failed = "\n".join(verify_failures(rep))
+    for c in (rep.get("spot_checks") or {}).get("rows") or []:
+        if c.get("status") in STORE_ERRORS + ("LOOKUP_DISAGREES",) and f" {_mismatch_line(c)}" not in failed:
+            out.append(f"SPOT_CHECK_{c['status']} " + _mismatch_line(c))
+    out += [f"QUARANTINE_RELEASED {x}" for x in rep.get("quarantine_released") or []]
+    out += [f"UNEXPLAINED_MOVE {m['symbol']} {m['date']}: close {m['prev_close']} -> open {m['open']}, close {m['close']}; "
+            "check for a split or bonus NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)"
+            for m in (rep.get("unexplained_moves") or {}).get("open") or []]
+    ch = rep.get("prev_close_chain") or {}
+    if ch.get("symbols") and "PREV_CLOSE_CHAIN" not in failed:
+        out.append("PREV_CLOSE_CHAIN " + ", ".join(f"{r['symbol']} {r['date']} {r['close']} vs {r['next_prev_close']} on "
+                                                   f"{r['next_date']}" for r in ch["rows"][:10]))
     return out
 
 
@@ -876,6 +1021,11 @@ SPOT_CHECK_MAX_REPLACEMENTS = 10
 # least 80% of the planned checks (16 of 20) must be real price comparisons, else the check proves too little.
 SPOT_CHECK_MAX_UNVERIFIABLE_SHARE = 0.20
 SPOT_CHECK_TOLERANCE = 0.005
+# 07-1: what a mismatch turned out to be after NSE's own history row for that date was asked again.
+STORE_ERRORS = ("STORE_WRONG", "UNRESOLVED")
+# NSE's lookup contradicting NSE's own history (which the store equals) is a fault of the lookup, e.g. a bond price;
+# more than this share of the planned checks (2 of 20) proves nothing about the store any more: fail.
+SPOT_CHECK_MAX_LOOKUP_DISAGREES_SHARE = 0.10
 
 
 def _spot_window_from(man: dict, seed: str) -> str | None:
@@ -916,12 +1066,24 @@ def _spot_ask(man: dict, f: Fetcher, sym: str, b: dict | None, window_from: str 
     return row
 
 
+def _pc_dates(entry: dict) -> set:
+    return set((entry.get("pc_backfill") or {}).get("dates") or [])
+
+
+def pc_filled_in_window(man: dict, seed: str) -> int:
+    """07-3: how many stored bars the spot check leaves out because they came from the PC bhavcopy files."""
+    lo = _spot_window_from(man, seed) or ""
+    return sum(1 for e in man["symbols"].values() if e.get("status") == "ok" for d in _pc_dates(e) if d >= lo)
+
+
 def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict]:
     """Pick n random (symbol, date) pairs from the RAW store and compare the close with a DIFFERENT
     NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session).
     G271: only bars inside NSE's lookup window are drawn (_spot_window_from); all n primary pairs are drawn first
-    (so the draw is the same as before G271 whenever every bar is inside the window), then asked; each
-    UNVERIFIABLE answer gets one replacement pair from the same rng (a symbol not drawn yet, else any pair not
+    (so the draw is the same as before G271 whenever every bar is inside the window), then asked.
+    07-3: a bar filled from Jay's PC bhavcopy files (manifest pc_backfill.dates) is never drawn - NSE's MCP holds another
+    series on exactly those sessions, so its lookup answers a bond price; the bar was checked against NSE's own file.
+    Each UNVERIFIABLE answer gets one replacement pair from the same rng (a symbol not drawn yet, else any pair not
     drawn yet), at most SPOT_CHECK_MAX_REPLACEMENTS. A replacement row carries `replaces`."""
     rng = random.Random(int(hashlib.sha256(seed.encode()).hexdigest(), 16))
     syms = sorted(s for s, e in man["symbols"].items() if e.get("status") == "ok")
@@ -930,8 +1092,8 @@ def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict
 
     def window_bars(sym: str) -> list[dict]:
         if sym not in cache:
-            bars = store.read_bars(store.raw_path(st, sym))
-            cache[sym] = [b for b in bars if window_from is None or b["date"] >= window_from]
+            bars, filled = store.read_bars(store.raw_path(st, sym)), _pc_dates(man["symbols"][sym])
+            cache[sym] = [b for b in bars if (window_from is None or b["date"] >= window_from) and b["date"] not in filled]
         return cache[sym]
 
     primary = []
@@ -971,9 +1133,112 @@ def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict
     return out
 
 
+def _history_close(f: Fetcher, sym: str, day: str) -> tuple[float | None, str | None]:
+    """NSE's own normal-series close of `day` from a fresh 1-month get_stock_history -> (close or None, error or None)."""
+    try:
+        data = f.call("get_stock_history", {"symbol": sym, "months": 1, "endDate": day})
+    except (McpError, net.HttpError, SourceDataError) as e:
+        return None, str(e)[:200]
+    good, _ = store.normal_series(store.bars_from_mcp([r for r in (data.get("data") or []) if r.get("date") == day]))
+    return (good[0]["close"], None) if good and good[0].get("close") is not None else (None, None)
+
+
+def _classify_mismatch(st: Path, f: Fetcher, row: dict) -> None:
+    """07-1: ask NSE's history for the drawn date once more and set the row's status.
+      LOOKUP_DISAGREES  history = the stored close; or history holds no normal-series row for the date (NSE's MCP keeps
+                        one row per date, sometimes a bond) and the next stored bar's own PREVCLOSE = the stored close
+      STORE_WRONG       history = the lookup, not the stored close
+      UNRESOLVED        anything else: nobody confirms the stored close"""
+    def same(a, b):
+        return a is not None and b is not None and abs(a - b) <= SPOT_CHECK_TOLERANCE
+    hist, err = _history_close(f, row.get("queried_symbol") or row["symbol"], row["date"])
+    row["history_close"] = hist
+    if err:
+        row["error"] = f"history not readable: {err}"
+    stored = row["stored_close"]
+    nxt = next((b for b in store.read_bars(store.raw_path(st, row["symbol"])) if b["date"] > row["date"]), None)
+    row["next_prev_close"] = nxt.get("prev_close") if nxt else None
+    if same(hist, stored) or (hist is None and not err and same(row["next_prev_close"], stored)):
+        row["status"] = "LOOKUP_DISAGREES"
+    else:
+        row["status"] = "STORE_WRONG" if same(hist, row["nse_close"]) else "UNRESOLVED"
+
+
+def _quarantine(st: Path, man: dict, row: dict) -> None:
+    e = man["symbols"][row["symbol"]]
+    e["quarantine"] = {"date": row["date"], "since_ist": now_ist(), "status": row["status"],
+                       "why": f"close of {row['date']} not confirmed by NSE: stored {row['stored_close']}, lookup "
+                              f"{row['nse_close']}, history {row.get('history_close')}"}
+    _hold_quarantined(st, row["symbol"], e)
+    row["resolution"] = QUARANTINED.upper()
+
+
+def recheck_quarantined(st: Path, man: dict, symbols: list[str], f: Fetcher) -> list[str]:
+    """07-1: ask again for the doubtful close of every quarantined symbol (its bars were refetched by `run`). Released
+    (status ok, adjusted series rebuilt) only when NSE's lookup gives the stored close, or when the next bar's own
+    PREVCLOSE does (history alone proves nothing: the refetch has just copied it into the store). Else it stays."""
+    out = []
+    for sym in symbols:
+        e = man["symbols"].get(sym) or {}
+        q = e.get("quarantine")
+        if not q or e.get("status") != QUARANTINED:
+            continue
+        bar = next((b for b in store.read_bars(store.raw_path(st, sym)) if b["date"] == q.get("date")), None)
+        row = _spot_ask(man, f, sym, bar, None)
+        if row["status"] == "MISMATCH":
+            _classify_mismatch(st, f, row)
+        npc = row.get("next_prev_close")
+        if row["status"] == "MATCH" or (row["status"] == "LOOKUP_DISAGREES" and npc is not None
+                                        and abs(npc - row["stored_close"]) <= SPOT_CHECK_TOLERANCE):
+            _release_quarantined(st, sym, e, man.get("target_session"))
+            out.append(f"{sym} {q['date']}: stored {row['stored_close']} now confirmed ({row['status']})")
+    return out
+
+
+def resolve_mismatches(st: Path, man: dict, f: Fetcher, rows: list[dict], n: int, seed: str) -> list[dict]:
+    """07-1: every MISMATCH row is asked again (_classify_mismatch). A single wrong or unconfirmed close brings n more
+    draws (`confirm` rows): if they find nothing, STORE_WRONG -> the symbol is refetched in full and the date checked
+    again (REPAIRED, else quarantined) and UNRESOLVED -> quarantined. Two or more -> all of them are quarantined (the
+    next run refetches them) and verify_failures fails the job. -> rows, the confirming ones appended."""
+    for r in rows:
+        if r.get("status") == "MISMATCH":
+            _classify_mismatch(st, f, r)
+    wrong = [r for r in rows if r.get("status") in STORE_ERRORS]
+    if len(wrong) == 1:
+        done = {(r["symbol"], r["date"]) for r in rows}
+        more = [r for r in spot_checks(st, man, f, n, seed + ":confirm") if (r["symbol"], r["date"]) not in done]
+        for r in more:
+            r["confirm"] = True
+            if r["status"] == "MISMATCH":
+                _classify_mismatch(st, f, r)
+        rows = rows + more
+        wrong += [r for r in more if r["status"] in STORE_ERRORS]
+    if len(wrong) == 1 and wrong[0]["status"] == "STORE_WRONG":
+        r = wrong[0]
+        sym, target = r["symbol"], man.get("target_session")
+        old, e = store.read_bars(store.raw_path(st, sym)), man["symbols"][sym]
+        start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
+        notes = [f"VERIFY_REFETCH: stored close of {r['date']} was wrong"]
+        try:
+            merged = [b for b in _full_refetch(f, sym, target, start, old, e, notes) if b["date"] <= target]
+            merged, repairs = _repair_series(f, sym, merged, e)
+            _store_and_adjust(st, man, f, sym, target, start, merged, e, notes, repairs)
+            new = next((b["close"] for b in merged if b["date"] == r["date"]), None)
+        except (McpError, net.HttpError, SourceDataError) as ex:
+            new, r["error"] = None, str(ex)[:200]
+        if new is not None and abs(new - r["nse_close"]) <= SPOT_CHECK_TOLERANCE:
+            r["resolution"] = "REPAIRED"
+    for r in wrong:
+        if not r.get("resolution"):
+            _quarantine(st, man, r)
+    return rows
+
+
 def spot_check_summary(rows: list[dict], n: int) -> dict:
     """The coverage report's spot_checks block. Planned checks = the primary draws (rows without `replaces`; at most
     n); each ends at its first readable answer, so the checks that ended with no NSE answer = planned - readable."""
+    confirm, rows_all = [r for r in rows if r.get("confirm")], rows
+    rows = [r for r in rows if not r.get("confirm")]
     planned = min(n, sum(1 for r in rows if not r.get("replaces")))
     window_from = next((r["window_from"] for r in rows if r.get("window_from")), None)
     verified = sum(1 for r in rows if r.get("status", "MATCH" if r.get("match") else "MISMATCH") != "UNVERIFIABLE")
@@ -987,14 +1252,46 @@ def spot_check_summary(rows: list[dict], n: int) -> dict:
                     f"{SPOT_CHECK_TOLERANCE}; only bars on or after window_from (target session - "
                     f"{SPOT_CHECK_WINDOW_MONTHS} months, inside NSE's ~5-year lookup window, G271); a None / "
                     f"unreadable / error answer = UNVERIFIABLE with a replacement draw (at most "
-                    f"{SPOT_CHECK_MAX_REPLACEMENTS}); fail on any price difference or when more than "
-                    f"{SPOT_CHECK_MAX_UNVERIFIABLE_SHARE:.0%} of the planned checks end unverifiable",
-            "rows": rows}
+                    f"{SPOT_CHECK_MAX_REPLACEMENTS}); a difference is asked again in NSE's history (07-1); fail on 2 or "
+                    f"more wrong or unconfirmed stored closes, on more than "
+                    f"{SPOT_CHECK_MAX_LOOKUP_DISAGREES_SHARE:.0%} lookups that contradict NSE's history, or when more "
+                    f"than {SPOT_CHECK_MAX_UNVERIFIABLE_SHARE:.0%} of the planned checks end unverifiable",
+            **({"confirm": {"n": len(confirm), "matches": sum(1 for r in confirm if r.get("match")),
+                            "unverifiable": sum(1 for r in confirm if r.get("status") == "UNVERIFIABLE"),
+                            "max_unverifiable": int(SPOT_CHECK_MAX_UNVERIFIABLE_SHARE * len(confirm))}}
+               if confirm else {}),
+            "rows": rows_all}
 
 
-def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) -> dict:
+def prev_close_chain(links: dict[str, int], breaks: list[dict]) -> dict:
+    """07-1: the whole store checked without a call - every close must equal the next session's own previous close (NSE
+    PREVCLOSE, unadjusted). `links` = date -> adjacent bar pairs ending on it; `breaks` = the pairs that do not join. A
+    date where at least half of the pairs break follows a session the source has no bars for (Muhurat, budget day) and
+    says nothing about a stock. On 21 Dec 2026: 551,239 pairs, 7 such dates, no other break."""
+    per: dict[str, int] = {}
+    for b in breaks:
+        per[b["next_date"]] = per.get(b["next_date"], 0) + 1
+    shared = {d for d, k in per.items() if 2 * k >= links.get(d, 0)}
+    rows = [b for b in breaks if b["next_date"] not in shared]
+    return {"rule": "stored close = the next adjacent session's own prev_close (within half a paisa); dates where at "
+                    "least half of the symbols break are left out (a session without source bars before them)",
+            "pairs": sum(links.values()), "shared_dates": sorted(shared), "breaks": len(rows),
+            "symbols": sorted({b["symbol"] for b in rows}), "rows": rows[:100]}
+
+
+def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20, run_id: str = "") -> dict:
+    """The coverage report (coverage_report.json). With a client it also asks for quarantined closes again and makes the
+    spot checks first, which can repair, quarantine or release a symbol (manifest rewritten). run_id: part of the draw's
+    seed, so a retry of the same session asks other pairs (07-1: four slots asked the same 20 on 18 Dec 2026)."""
     st = Path(st)
     man = store.load_json(st / "manifest.json", new_manifest())
+    checks, released, seed = None, [], None
+    if f is not None and man.get("target_session"):
+        seed = man["target_session"] + (f":{run_id}" if run_id else "")
+        released = recheck_quarantined(st, man, symbols, f)
+        checks = resolve_mismatches(st, man, f, spot_checks(st, man, f, n_checks, seed), n_checks, seed)
+        if released or any(r.get("resolution") for r in checks):
+            store.save_json(st / "manifest.json", man)
     cal = store.trading_calendar(st, symbols)
     idx_cal = [b["date"] for b in store.read_bars(store.index_path(st, CALENDAR_INDEX))]
     hol = _holidays()
@@ -1020,6 +1317,9 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
     extra_sessions = sessions_without_source_bars(cal)
     pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
+    links: dict[str, int] = {}
+    breaks: list[dict] = []
+    moves, cleared = [], ca_overrides.cleared_moves()
     for sym in symbols:
         e = man["symbols"].get(sym)
         if not e or e.get("status") != "ok":
@@ -1028,6 +1328,13 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             continue
         raw = store.read_bars(store.raw_path(st, sym))
         rdates = [b["date"] for b in raw]
+        for p, c in zip(raw, raw[1:]):                       # 07-1: adjacent sessions only
+            if pos.get(c["date"], -9) == pos.get(p["date"], -99) + 1:
+                links[c["date"]] = links.get(c["date"], 0) + 1
+                if c.get("prev_close") is None or p.get("close") is None or \
+                        abs(c["prev_close"] - p["close"]) > store.PREV_CLOSE_TOL:
+                    breaks.append({"symbol": sym, "date": p["date"], "close": p.get("close"), "next_date": c["date"],
+                                   "next_prev_close": c.get("prev_close")})
         g = store.gaps(rdates, cal, bars=raw, extra_sessions=extra_sessions)
         nt = set(store.prev_close_gaps(raw, cal)["not_traded"]) if g.get("not_traded_sessions") else set()
         per[sym] = {"first_date": e["first_date"], "last_date": e["last_date"], "rows": e["rows"], **g}
@@ -1043,6 +1350,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             residual_rows.append({"symbol": sym, **r})
         for r in (e.get("corporate_actions") or {}).get("overrides") or []:
             override_rows.append({"symbol": sym, **r})
+        for r in (e.get("corporate_actions") or {}).get("unexplained_moves") or []:
+            moves.append({"symbol": sym, **r, "cleared": (sym, r["date"]) in cleared})
         for r in (e.get("corporate_actions") or {}).get("rights") or []:
             rights_rows.append({"symbol": sym, **r})
         ca = e.get("corporate_actions", {})
@@ -1065,6 +1374,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                 status = "no corporate action on this date in NSE's list (genuine move or missing event): CHECK"
             jump_rows.append({"symbol": sym, **j, "corporate_action_status": status})
     report["symbols_ok"] = len(per)
+    report["quarantine_released"] = released
+    report["prev_close_chain"] = prev_close_chain(links, breaks)
     report["demergers_unadjusted"] = demergers
     report["symbols_missing_or_failed"] = missing_syms
     report["corporate_actions_unverified"] = unverified
@@ -1123,6 +1434,12 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                 "human / the reviewed override file; the series is not changed. Moves on dates with no corporate "
                 f"action stay in jump_check (limit {store.JUMP_LIMIT:.0%}).",
         "limit_pct": store.RESIDUAL_LIMIT * 100, "count": len(residual_rows), "rows": residual_rows}
+    report["unexplained_moves"] = {
+        "rule": f"07-2: open and close both below {store.UNEXPLAINED_LOW} or above {store.UNEXPLAINED_HIGH} of the close "
+                "before, adjacent bars, no listed split, bonus, demerger or large dividend on the date. The engine treats "
+                "an open one like a residual (no BUY, WATCH DATA) until series_review.json says CLEARED or a reviewed "
+                "EQUITY_FACTOR row adjusts it",
+        "open": [m for m in moves if not m["cleared"]], "cleared": [m for m in moves if m["cleared"]]}
     report["rights_unadjusted"] = {
         "rule": "G211 (MB-5, lead's flag-only ruling 17 Dec 2026): every rights ex-date (actionType RIGHTS or a strict "
                 "rights text) is left unadjusted (factor 1.0) and flagged RIGHTS_UNADJUSTED <date> for the D15 human "
@@ -1138,9 +1455,9 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         (v.get("causes") or {}).get("pre_first_date_collision_sessions", 0) for v in per.values())
     report["indices"] = man.get("indices", {})
     report["membership_check"] = _membership_check(man, cal)
-    if f is not None and man.get("target_session"):
-        checks = spot_checks(st, man, f, n_checks, man["target_session"])
-        report["spot_checks"] = spot_check_summary(checks, n_checks)
+    if checks is not None:
+        report["spot_checks"] = {**spot_check_summary(checks, n_checks), "seed": seed,
+                                 "pc_backfill_bars_left_out": pc_filled_in_window(man, seed)}
         try:
             snap = f.call("get_index_snapshot", {"date": "today", "filter": ""})
             names = sorted(i.get("indexName", "") for i in snap.get("indices", []))
@@ -1191,6 +1508,8 @@ def main(argv=None) -> int:
     v.add_argument("--store", required=True)
     v.add_argument("--universe", required=True)
     v.add_argument("--checks", type=int, default=20)
+    for x in (r, v):
+        x.add_argument("--run-id", default="", help="this job run (workflow: run id.attempt): attempts per run, draw seed")
     v.add_argument("--offline", action="store_true", help="no spot checks / TRI check (no network)")
     a = ap.parse_args(argv)
     symbols = read_universe_symbols(Path(a.universe))
@@ -1201,17 +1520,22 @@ def main(argv=None) -> int:
             sec, err = load_sector_indices(SECTOR_MAP)
             if err:
                 print(f"SECTOR_INDEX_FAILED sector_index_map.json not read ({err}); no sectoral indices this run")
-            return run(Path(a.store), symbols + held_model_symbols(a.ledger, symbols), f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec)
-        rep = verify(Path(a.store), symbols, f, a.checks)
+            return run(Path(a.store), symbols + held_model_symbols(a.ledger, symbols), f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec,
+                       run_id=a.run_id)
+        rep = verify(Path(a.store), symbols, f, a.checks, run_id=a.run_id)
         sc = rep.get("spot_checks", {})
         failures = verify_failures(rep)
         for line in coverage_lines(rep):
             print(line)
+        for line in verify_warnings(rep):
+            print("VERIFY_WARNING " + line)
         print(json.dumps({"symbols_ok": rep["symbols_ok"], "missing": len(rep["symbols_missing_or_failed"]),
                           "ca_unverified": len(rep["corporate_actions_unverified"]),
                           "adjusted_jumps": rep["jump_check"]["count"], "gap_summary": rep["gap_summary"],
                           "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
+                          "spot_checks_seed": sc.get("seed"),
                           "spot_checks_window_from": sc.get("window_from"),
+                          "spot_checks_pc_backfill_left_out": sc.get("pc_backfill_bars_left_out"),
                           "spot_checks_unverifiable": sc.get("unverifiable", []),
                           "tri": rep.get("tri_check", {}).get("tri_names_found"),
                           "coverage_red": [r["symbol"] for r in rep["coverage_check"]["red"]],

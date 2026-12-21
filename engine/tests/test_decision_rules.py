@@ -786,6 +786,29 @@ def test_residual_flag_after_entry_switches_the_stop_off():
     assert "residual" in mine[0]["reason"].lower()
 
 
+def test_unexplained_halving_is_watch_data_never_a_stop_loss_sell():
+    """07-2: a held stock halves and the store flags UNEXPLAINED_MOVE (a split or bonus NSE's list leaves out) -> WATCH
+    DATA that says what to check. Without the flag (cleared as a real fall) the stop-loss sells again."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 50.0, 100.0 if d < ex else 50.0) for d in S[-60:]]
+    for flags, want in (([f"UNEXPLAINED_MOVE {ex}"], ("WATCH", "DATA")), ([], ("SELL", "D22b"))):
+        for weekly in (False, True):
+            acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, flags={"AAA": flags}), rows={"AAA": row("AAA", 5)},
+                                            weekly=weekly, state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+            mine = [a for a in acts if a["symbol"] == "AAA"]
+            assert [(a["action"], a["rule"]) for a in mine] == [want], (flags, weekly)
+            assert bool(orders) is (want[0] == "SELL")
+            if flags:
+                assert "split or bonus" in mine[0]["reason"] and ex in mine[0]["reason"] and "is not a loss" not in mine[0]["reason"]
+                assert len(mine[0]["reason"]) <= 240
+    # as the pipeline sees it at the weekly check: the row has no rank (CA_RESIDUAL_REVIEW)
+    gated = dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=["CA_RESIDUAL_REVIEW"], missing=["reviewed_corporate_action_row"])
+    acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, flags={"AAA": [f"UNEXPLAINED_MOVE {ex}"]}), rows={"AAA": gated},
+                                    weekly=True, state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    assert [(a["action"], a["rule"]) for a in acts] == [("WATCH", "DATA")] and orders == []
+    assert "check for a split or bonus" in acts[0]["reason"]
+
+
 # ---------------- G141 (B2-3): a stock NSE removed from the fresh Nifty 500 list ----------------
 def test_stock_removed_from_fresh_nifty500_gets_no_buy():
     """G141: while universe_status is 'changed', a stock in its removed list gets no new BUY - WATCH 'left the Nifty
