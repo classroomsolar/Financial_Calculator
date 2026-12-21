@@ -499,7 +499,8 @@ def test_an_existing_resolution_is_never_changed_by_the_new_routes(resolver):
     assert resolver.resolve("Tata Motors")["detail"].startswith("AMBIGUOUS")
     assert resolver.resolve("SBI")["status"] == "ALIAS" and resolver.resolve("Infosys Ltd")["status"] == "EXACT_NAME"
     assert resolver.resolve("Bajaj Finance")["nse_symbol"] == "BAJFINANCE"
-    assert resolver.resolve("zzz", "TITAN")["status"] == "EXACT_SYMBOL"
+    assert resolver.resolve("Titan Watches", "TITAN")["status"] == "EXACT_SYMBOL"      # 05-9: the name must agree
+    assert resolver.resolve("zzz", "TITAN")["status"] == "UNRESOLVED"
 
 
 def test_alias_and_ambiguity_files_name_only_universe_symbols_added_in_batch_4(universe):

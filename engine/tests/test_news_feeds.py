@@ -327,3 +327,31 @@ def test_g255_web_sources_and_site_subtitle_tell_the_truth():
     sub = re.search(r'data-term="headline_feeds">Today\'s headlines</span> <small>([^<]*)</small>', html_text).group(1)
     assert sub == "ET · Mint · CNBC-TV18 · BusinessLine · FT"
     assert {f["publisher"] for f in feeds.load_config()["feeds"]} == {"ET", "Mint", "CNBC-TV18", "BusinessLine", "FT"}
+
+
+# ---------------------------------------------------------------- 05-20 (audit 22 Dec 2026): headlines on the wrong company
+@pytest.fixture(scope="module")
+def real_mapper():
+    return feeds.HeadlineMapper.from_files()
+
+
+@pytest.mark.parametrize("title", [
+    "India U-19 women win Asia Cup, refuse to receive champions trophy from ACC chief Naqvi",
+    "ACC probes match-fixing fraud in U-19 Asia Cup",
+    "LCC Projects shares rally 9% after bagging Rs 565 crore orders from Adani Cement and Ambuja Cements",
+    "Stocks To Buy: Newly listed healthcare name falls even as JM Financial projects 35% upside",
+    "HAL, BEML top defence stock picks ahead of Budget; 20 Tejas deliveries possible: Elara",
+    "Analysts favour Astra Micro, HDFC AMC, Apar Industries, FACT & Emcure Pharma",
+    "₹5 dividend, 3:1 bonus issue, 5:1 stock split: GAIL, Bosch, Bambino Agro among stocks to watch this week"])
+def test_a_headline_about_something_else_or_several_companies_is_not_mapped(real_mapper, title):
+    assert real_mapper.map(title)[0] is None, real_mapper.map(title)
+
+
+@pytest.mark.parametrize("title,symbol", [
+    ("ACC shares fall 4% as cement prices soften", "ACC"), ("Fire at ACC cement plant halts output", "ACC"),
+    ("PTC Industries wins HAL order for aerospace-grade titanium alloy materials", "PTCIL"),
+    ("BEML bags ₹284-crore Defence Ministry order for military vehicles", "BEML"),
+    ("JM Financial shares slide after SEBI order", "JMFINANCIL"),
+    ("Ambuja Cements wins Rs 500 crore order from NHAI", "AMBUJACEM")])
+def test_a_headline_about_one_company_is_still_mapped(real_mapper, title, symbol):
+    assert real_mapper.map(title)[0] == symbol, real_mapper.map(title)

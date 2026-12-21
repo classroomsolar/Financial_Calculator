@@ -1,0 +1,442 @@
+"""Audit 22 Dec 2026, findings 05-2 .. 05-17, 05-23 and 10-3 in the Gemini reader script: every case runs the real
+script in the node harness (SYNTHETIC papers, no network). The import side of the same findings: test_gemini_import.py."""
+import json
+
+import pytest
+
+from test_gemini_reader_script import TICKS_WITH_CLOCK, run_scenario
+
+GITHUB = "env.fetches.filter(u => u.indexOf('api.github.com') > 0).length"
+
+
+def scenario(tmp_path, body):
+    """`day(env, ctx, until)` ticks every 5 minutes WHILE the timer trigger exists: no trigger = Google calls nothing."""
+    return run_scenario(tmp_path, TICKS_WITH_CLOCK + r"""
+async function run(env, ctx, until) {
+  for (let i = 0; i < 80 && env.readerTriggers() > 0 && env.clock.hhmm <= until; i++) {
+    await tick(env, ctx); env.clock.hhmm = hhmmPlus(env.clock.hhmm, 5);
+  }
+  return env.summary();
+}
+function start(env) { env.triggers.push({handler: 'readerTick'}); }
+const TOKEN = {GH_TOKEN: 'SYNTHETIC-NOT-A-TOKEN'};
+const facts = (env, name) => JSON.parse(env.fileByName(name + '.gemini.json').content);
+const manifest = (env) => JSON.parse(env.fileByName('gemini_day_' + env.clock.date + '.json').content);
+""" + body)
+
+
+# ---------------------------------------------------------------- 05-17: the page log counted nothing
+def test_05_17_page_log_of_a_read_paper_counts_its_pages(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:20'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await run(env, ctx, '12:35');
+return [facts(env, 'BS 16-12-2026.pdf').page_log, manifest(env).papers[0].page_log];
+""")
+    for log in r:
+        assert log["pages_total"] == log["pages_read"] == 11 and log["complete"] is True and log["reason"] is None
+
+
+# ---------------------------------------------------------------- 05-23: broken JSON text (the import has the same rule)
+def test_05_23_json_debris_is_cut_as_in_the_import(tmp_path):
+    from news import gemini_import as gi
+    texts = ['US core PCE inflation (MoM)}{"unused":null}', 'CY2026}{"unused":nu', '4.1%","unit_text":null', 'x"},{"page',
+             'He called it "a strong quarter": steady', 'the "AI", "cloud" pair']
+    r = scenario(tmp_path, "const ctx = H.load(GS, H.makeEnv({}));\nreturn " + json.dumps(texts) + r"""
+  .map(t => ctx.cleanItem_('macro_figures', {name: t, value_text: '1', unit_text: null, period_text: null, summary: null}).name);
+""")
+    assert r == [gi.cut_debris(t) for t in texts] and "{" not in "".join(r)
+
+
+# ---------------------------------------------------------------- 10-3: the holiday list is read from the public repo
+def test_10_3_the_script_reads_the_repo_holiday_list_at_run_time(tmp_path):
+    r = scenario(tmp_path, r"""
+const list = (status, d) => H.response(200, {status: status, years: {'2027': [{date: d, description: 'SYNTHETIC'}]}});
+const out = {};
+for (const [k, h] of Object.entries({listed: () => list('VERIFIED', '2027-01-26'), unverified: () => list('DRAFT', '2027-01-26'),
+                                     bad_date: () => list('VERIFIED', '26 Jan 2027'), not_json: () => H.response(200, '<html>'),
+                                     down: () => { throw new Error('DNS'); }})) {
+  const env = H.makeEnv({hhmm: '09:15', date: '2027-01-26', dow: '2', holidays: h}), ctx = H.load(GS, env);
+  ctx.missingPaperMail();
+  out[k] = env.mails.length;
+  if (k === 'down') out.builtin = ctx.reminderSkip_('2026-12-25', 5);
+}
+return out;
+""")
+    assert r == {"listed": 0, "unverified": 1, "bad_date": 1, "not_json": 1, "down": 1, "builtin": "NSE holiday"}
+
+
+def test_10_3_the_url_is_the_engine_config_file_on_main():
+    from test_gemini_reader_script import REPO, const
+    url = const("HOLIDAYS_URL").strip("'")
+    assert url.startswith("https://raw.githubusercontent.com/classroomsolar/Financial_Calculator/main/")
+    assert (REPO / url.split("/main/")[1]).is_file()
+
+
+# ---------------------------------------------------------------- 05-7: one PDF that Drive cannot open
+def test_05_7_a_pdf_drive_cannot_open_fails_alone(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:45'}); const id = env.addPdf('BS 16-12-2026.pdf', 1e6);
+['ET 16-12-2026.pdf', 'FE 16-12-2026.pdf', 'Mint 16-12-2026.pdf'].forEach(n => env.addPdf(n, 1e6)); start(env);
+const ctx = H.load(GS, env), real = ctx.DriveApp.getFileById;
+ctx.DriveApp.getFileById = (x) => { if (x === id) throw new Error('No item with the given ID could be found.'); return real(x); };
+const s = await run(env, ctx, '12:35');
+return {papers: s.papers.map(p => [p.code, p.status]), bs: s.papers[0].error, errors: s.notes.filter(x => /run error/.test(x)).length};
+""")
+    assert r["papers"] == [["BS", "FAILED"], ["ET", "READ"], ["FE", "READ"], ["Mint", "READ"]]
+    assert "Drive could not open the PDF" in r["bs"] and r["errors"] == 0
+
+
+# ---------------------------------------------------------------- 05-11: a full Monday (21 Dec 2026: 12 blocks) and busy answers
+MONDAY = r"""
+const pages = {'BS 16-12-2026.pdf': 30, 'ET 16-12-2026.pdf': 22, 'FE 16-12-2026.pdf': 30, 'Mint 16-12-2026.pdf': 22, 'ET Wealth 16-12-2026.pdf': 24};
+function monday(busy, extra) {
+  const env = H.makeEnv(Object.assign({props: TOKEN, hhmm: '09:40', gemini: (n, i, e) => {
+    if (n <= busy) return {code: 503, body: {error: {message: 'high demand'}}};
+    if (i.recheck) return e.answer({calls: [{page: 18, company_text: 'Lupin', action_text: 'Buy', entry_text: 'CMP: 2,285', target_text: '2,650', stop_loss_text: '2,085'}]});
+    const m = /paper code (\w+)/.exec(i.prompt)[1]; e.totalPages = m === 'BS' || m === 'FE' ? 30 : 22;
+    const a = e.defaultAnswer(i.prompt);                    // stock calls on page 18 of ET and BS, as on 21 Dec 2026
+    if (/from page 13 /.test(i.prompt) && (m === 'ET' || m === 'BS')) a.stock_calls = [{page: 18, company_text: 'Lupin', ticker_text: null, action_text: 'Buy',
+      action: 'BUY', entry_text: 'CMP: 2,285', target_text: '2,540', stop_loss_text: '2,180', horizon_text: null, expert_name: null, firm: null, call_type: 'technical', summary: null}];
+    return e.answer(a); }}, extra || {}));
+  Object.keys(pages).forEach((n, k) => env.addPdf(n, 1e6 + k)); start(env);
+  return env;
+}
+"""
+
+
+@pytest.mark.parametrize("busy", [0, 2, 6, 8])
+def test_05_11_main_papers_are_read_before_the_supplement(tmp_path, busy):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(%d), ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {papers: s.papers.map(p => [p.file_name, p.status]), used: s.requests_used, state: s.state};
+""" % busy)
+    assert all(st == "READ" for name, st in r["papers"] if "Wealth" not in name), r
+    assert r["used"] <= 18
+    if busy <= 2:
+        assert all(st == "READ" for _, st in r["papers"]), r
+
+
+def test_05_11_a_supplement_waits_while_main_papers_are_still_missing(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 60, props: {DAILY_REQUEST_BUDGET: '8'}, hhmm: '10:05'});
+env.addPdf('ET Wealth 16-12-2026.pdf', 1e6); env.addPdf('BS 16-12-2026.pdf', 2e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); await tick(env, ctx); await tick(env, ctx); await tick(env, ctx);
+const early = env.generateCalls.filter(c => /paper code ET/.test(c.prompt)).length;
+env.clock.hhmm = '10:20'; await tick(env, ctx);
+return [early, env.generateCalls.filter(c => /paper code ET/.test(c.prompt)).length];
+""")
+    assert r[0] == 0 and r[1] >= 1        # before 10:20 the 3 spare requests are kept for FE, ET and Mint
+
+
+# ---------------------------------------------------------------- 05-15: facts that could not be saved
+FAIL_WRITES = r"""
+function failWrites(ctx, from, to) {          // the from-th .. to-th write of a facts file fails (a Drive service error)
+  const real = ctx.writePaperOutput_; let n = 0;
+  ctx.writePaperOutput_ = function () { n++; if (n >= from && n <= to) throw new Error('Service error: Drive'); return real.apply(null, arguments); };
+}
+"""
+ONE_CALL = r"""
+const oneCall = (n, i, e) => { const a = e.defaultAnswer(i.prompt); const p = Number(/from page (\d+)/.exec(i.prompt)[1]);
+  a.company_news = [{page: p, company_text: 'Synthetic Co', ticker_text: null, category: 'OTHER', sentiment: 'NEUTRAL', summary: 'p' + p}];
+  return e.answer(a); };
+"""
+
+
+@pytest.mark.parametrize("first,last,requests", [(1, 1, 2), (1, 3, 3), (4, 4, 2)])
+def test_05_15_facts_that_could_not_be_saved_are_asked_again(tmp_path, first, last, requests):
+    r = scenario(tmp_path, FAIL_WRITES + ONE_CALL + r"""
+const env = H.makeEnv({totalPages: 22, props: TOKEN, hhmm: '10:05', gemini: oneCall}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); failWrites(ctx, %d, %d);
+const s = await run(env, ctx, '12:35'), f = facts(env, 'BS 16-12-2026.pdf');
+return {status: s.papers[0].status, used: s.requests_used, notes: f.chunk.page_notes.length, news: f.chunk.company_news.map(x => x.summary)};
+""" % (first, last))
+    assert r == {"status": "READ", "used": requests, "notes": 22, "news": ["p1", "p13"]}      # nothing lost, nothing twice
+
+
+def test_05_15_a_save_that_never_works_is_listed_as_not_read(tmp_path):
+    r = scenario(tmp_path, FAIL_WRITES + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:05'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); failWrites(ctx, 1, 9);
+const s = await run(env, ctx, '12:35');
+return {used: s.requests_used, status: s.papers[0].status, unread: s.unread_blocks.map(b => b.reason)};
+""")
+    assert r["used"] == 3 and r["status"] == "FAILED" and "facts not saved" in r["unread"][0]
+
+
+# ---------------------------------------------------------------- 05-5: a fault while the reader stops
+def test_05_5_a_drive_error_at_the_stop_does_not_lose_the_day(tmp_path):
+    r = scenario(tmp_path, FAIL_WRITES + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '12:25', gemini: () => ({code: 503, body: {error: {message: 'high demand'}}})});
+['FE 16-12-2026.pdf', 'ET 16-12-2026.pdf'].forEach(n => env.addPdf(n, 1e6)); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); env.clock.hhmm = '12:30';
+const real = ctx.saveSummary_; let n = 0;                                 // the stop itself is killed after its first save
+ctx.saveSummary_ = function (f, s) { real(f, s); if (s.stopping && ++n === 1) throw new Error('Exceeded maximum execution time'); };
+failWrites(ctx, 1, 1);
+await tick(env, ctx); const mid = [env.summary().state, env.readerTriggers()];
+await run(env, ctx, '12:55'); const s = env.summary();
+return {mid: mid, state: s.state, stopping: s.stopping, timers: env.readerTriggers(), sent: %s, papers: manifest(env).papers.map(p => p.status)};
+""" % GITHUB)
+    assert r == {"mid": ["RUNNING", 1], "state": "HARD_STOP", "stopping": None, "timers": 0, "sent": 1,
+                 "papers": ["FAILED", "FAILED"]}
+
+
+def test_05_5_an_unreadable_summary_never_starts_the_day_again(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 60, props: TOKEN, hhmm: '09:45'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx);
+const real = ctx.readJsonFile_; ctx.readJsonFile_ = (f) => /summary/.test(f.getName()) ? null : real(f);
+await tick(env, ctx); ctx.readJsonFile_ = real; await tick(env, ctx);
+return {used: env.summary().requests_used, sent: env.generateCalls.length};
+""")
+    assert r["used"] == r["sent"] == 4                    # tick 2 did nothing; no request was forgotten
+
+
+# ---------------------------------------------------------------- 05-6: GitHub refuses the start
+def test_05_6_a_refused_start_is_tried_again_on_the_next_tick(tmp_path):
+    r = scenario(tmp_path, r"""
+let n = 0; const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:20', github: () => H.response(++n <= 3 ? 503 : 204, '')});
+env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); const one = env.summary().dispatch.ok; await tick(env, ctx);
+await run(env, ctx, '13:05');
+return {one: one, ok: env.summary().dispatch.ok, tries: n, timers: env.readerTriggers(), mails: env.mails.map(m => m.subject)};
+""")
+    assert r["one"] is False and r["ok"] is True and r["tries"] == 4 and r["timers"] == 0
+    assert not any("did not reach" in m for m in r["mails"])
+
+
+@pytest.mark.parametrize("code,tries", [(401, 1), (403, 1), (404, 1), (500, 11 * 3)])
+def test_05_6_one_mail_says_why_the_facts_were_not_sent(tmp_path, code, tries):
+    r = scenario(tmp_path, r"""
+let n = 0; const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '12:05', github: () => { n++; return H.response(%d, ''); }});
+['BS', 'ET', 'FE', 'Mint'].forEach(p => env.addPdf(p + ' 16-12-2026.pdf', 1e6)); start(env);
+const ctx = H.load(GS, env); await run(env, ctx, '13:10');
+return {tries: n, timers: env.readerTriggers(), at: env.clock.hhmm, mails: env.mails, notes: env.summary().notes.slice(-4)};
+""" % code)
+    assert r["timers"] == 0 and len(r["mails"]) == 1, r
+    m = r["mails"][0]
+    assert "did not reach the engine" in m["subject"] and f"HTTP {code}" in m["body"] and "restartToday" in m["body"]
+    assert "UTC" not in m["body"] and m["to"] == "owner@example.invalid"
+    if code != 500:
+        assert r["tries"] <= 3 and "GH_TOKEN" in m["body"]
+
+
+# ---------------------------------------------------------------- 05-16: a paper uploaded after 10:20 IST; 10-9: no needless wait
+def test_05_16_a_late_main_paper_is_read_and_sent_again(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:15'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); env.clock.hhmm = '10:20'; await tick(env, ctx);
+const first = [env.summary().state, %s];
+env.clock.hhmm = '10:35'; env.addPdf('Synthetic Weekly 16-12-2026.pdf', 3e6); await tick(env, ctx); first.push(env.summary().state);
+env.clock.hhmm = '10:40'; env.addPdf('FE 16-12-2026.pdf', 2e6);
+const s = await run(env, ctx, '12:55');
+return {first: first, papers: s.papers.map(p => [p.code, p.status]), sent: %s, timers: env.readerTriggers(), at: env.clock.hhmm,
+        used: s.requests_used, mails: env.mails.map(m => m.subject)};
+""" % (GITHUB, GITHUB))
+    assert r["first"] == ["DONE", 1, "DONE"]                  # a magazine alone does not start the reading again
+    assert r["papers"][:2] == [["BS", "READ"], ["FE", "READ"]] and r["sent"] == 2
+    assert r["timers"] == 0 and r["at"] == "12:35"
+    assert len(r["mails"]) == 1 and "ET, Mint" in r["mails"][0] and "FE" not in r["mails"][0]
+
+
+@pytest.mark.parametrize("date,dow", [("2026-12-19", "6"), ("2026-12-25", "5")])
+def test_05_16_no_late_watch_and_no_mail_on_a_day_without_a_session(tmp_path, date, dow):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '%s', dow: '%s', props: TOKEN, hhmm: '10:15'}); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
+return {state: s.state, at: env.clock.hhmm, mails: env.mails.length, timers: env.readerTriggers()};
+""" % (date, dow))
+    assert r == {"state": "NO_PAPERS", "at": "10:25", "mails": 0, "timers": 0}
+
+
+def test_10_9_the_facts_are_sent_as_soon_as_all_four_main_papers_are_read(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:40'});
+['BS', 'ET', 'FE', 'Mint'].forEach(p => env.addPdf(p + ' 16-12-2026.pdf', 1e6)); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
+return {state: s.state, stopped: s.stopped_at, sent: %s, timers: env.readerTriggers()};
+""" % GITHUB)
+    assert r["state"] == "DONE" and "09:4" in r["stopped"] and r["sent"] == 1 and r["timers"] == 0
+
+
+# ---------------------------------------------------------------- 05-3: today's edition only
+EDITIONS = [  # file name, printed dates, extra, state (date = 2026-12-24)
+    ("Delhi_FE_23-12-2026.pdf", [], False, "OLD"), ("Delhi_FE_24-12-2026.pdf", [], False, "OK"),
+    ("BS ● Delhi ● 24‹12‹2026.pdf", [], False, "OK"), ("FE DELHI 24--12.pdf", [], False, "OK"),
+    ("ET-Delhi 23-12.pdf", [], False, "OLD"), ("Mint 24 Dec 2026.pdf", [], False, "OK"), ("Mint Dec 23, 2026.pdf", [], False, "OLD"),
+    ("Mint.pdf", [], False, "DOUBT"), ("Mint.pdf", ["2026-12-24"], False, "OK"), ("Mint.pdf", ["2026-12-23"], False, "OLD"),
+    ("Mint.pdf", ["2026-12-23", "2026-12-24"], False, "DOUBT"), ("FE 24-12-2026.pdf", ["2026-12-23"], False, "DOUBT"),
+    ("FE 25-12-2026.pdf", [], False, "DOUBT"), ("FE 25-12-2026.pdf", ["2026-12-24"], False, "OK"),
+    ("ET Wealth 21 - 27  Dec 2026.pdf", [], True, "OK"), ("Weekly.pdf", ["2026-12-20"], True, "DOUBT"),
+    ("Weekly 20-12-2026.pdf", [], True, "OLD"), ("BS Delhi 24-12-2026_extracted_12240715.pdf", [], False, "OK"),
+    ("2026-12-24 ET.pdf", ["24 December"], False, "OK"), ("FE 31-02-2026.pdf", [], False, "DOUBT")]
+
+
+def test_05_3_the_script_and_the_import_judge_the_edition_alike(tmp_path):
+    from news import papers
+    r = scenario(tmp_path, "const ctx = H.load(GS, H.makeEnv({}));\nreturn " + json.dumps(EDITIONS)
+                 + ".map(x => ctx.editionCheck_(x[0], x[1], '2026-12-24', x[2]));")
+    for (name, printed, extra, want), js in zip(EDITIONS, r):
+        assert js["state"] == want, (name, printed, js)
+        assert papers.edition_check(name, printed, "2026-12-24", extra=extra) == (want, js["why"]), name
+    from test_gemini_reader_script import const
+    assert const("SUPPLEMENT_RE") == f"/{papers.SUPPLEMENT_RE.pattern}/i"
+
+
+def test_05_3_yesterdays_paper_is_not_read_and_is_named_as_missing(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '2026-12-24', dow: '4', totalPages: 11, props: TOKEN, hhmm: '09:15'});
+env.addPdf('Delhi_FE_23-12-2026.pdf', 1e6); env.addPdf('Mint.pdf', 1e6); env.addPdf('BS 24-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env); ctx.missingPaperMail();
+env.clock.hhmm = '10:15'; start(env);
+const real = env.defaultAnswer; ctx.UrlFetchApp.fetch = ((f) => (u, o) => {
+  const res = f(u, o); if (u.indexOf(':generateContent') < 0 || !/paper code Mint/.test(o.payload)) return res;
+  const b = JSON.parse(res.getContentText()), a = JSON.parse(b.candidates[0].content.parts[0].text);
+  a.edition_date = '2026-12-23'; a.total_pages = 40; b.candidates[0].content.parts[0].text = JSON.stringify(a); return H.response(200, b); })(ctx.UrlFetchApp.fetch);
+const s = await run(env, ctx, '12:35');
+return {mail: env.mails[0], papers: s.papers.map(p => [p.code, p.status, p.error]), used: s.requests_used,
+        fe: s.notes.filter(n => /Delhi_FE_23/.test(n)), last: env.mails.slice(-1)[0].subject};
+""")
+    assert "FE" in r["mail"]["subject"] and "Delhi_FE_23-12-2026.pdf" in r["mail"]["body"]
+    assert r["papers"] == [["BS", "READ", None], ["Mint", "FAILED", "not today's edition (the page headers say 2026-12-23)"]]
+    assert r["used"] == 2 and len(r["fe"]) == 1 and "not read" in r["fe"][0]      # Mint: 1 request, not 4
+    assert "FE" in r["last"] and "Mint" in r["last"]
+
+
+# ---------------------------------------------------------------- 05-13: the same paper uploaded twice
+def test_05_13_the_same_pdf_uploaded_twice_is_read_once(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:00'});
+env.addPdf('Delhi_ET_16-12-2026.pdf', 5000000); env.addPdf('Delhi_ET_16-12-2026 (1).pdf', 5000000);
+env.addPdf('ET Wealth 16-12-2026.pdf', 5000000); env.addPdf('Mumbai_ET_16-12-2026.pdf', 5000001); start(env);
+const ctx = H.load(GS, env); const s = await run(env, ctx, '10:30');
+return {n: s.papers.length, used: s.requests_used, notes: s.notes.filter(x => /same PDF as/.test(x)).length};
+""")
+    assert r == {"n": 3, "used": 3, "notes": 1}
+
+
+# ---------------------------------------------------------------- 05-2: an answer without any fact
+EMPTY = r"""
+const emptyFor = (pred, status) => (n, i, e) => { const a = e.defaultAnswer(i.prompt), p = Number(/from page (\d+)/.exec(i.prompt)[1]);
+  if (!pred(n, p)) return null; a.macro_figures = []; a.page_notes.forEach(x => { x.status = status || 'READ'; }); return e.answer(a); };
+const paper = async (gemini, pages) => { const env = H.makeEnv({totalPages: pages || 22, props: TOKEN, hhmm: '10:05', gemini: gemini});
+  env.addPdf('Mint 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+  return {env: env, ctx: ctx, s: s, r: {status: s.papers[0].status, used: s.requests_used, blocks: s.papers[0].blocks.map(b => b.status),
+          unread: s.unread_blocks.map(b => [b.first, b.last, b.reason]), notes: facts(env, 'Mint 16-12-2026.pdf').chunk.page_notes.length,
+          log: manifest(env).papers[0].page_log}}; };
+"""
+
+
+def test_05_2_an_empty_answer_is_asked_once_more(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => n === 1))).r;")
+    assert r["status"] == "READ" and r["used"] == 3 and r["notes"] == 22 and r["log"]["complete"] is True
+
+
+def test_05_2_empty_twice_is_partial_and_named(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => p === 1))).r;")
+    assert r["status"] == "PARTIAL" and r["used"] == 3 and r["blocks"] == ["EMPTY", "READ"]
+    assert r["unread"] == [[1, 12, "EMPTY_PAGES: no fact came back in two answers"]] and r["notes"] == 10
+    assert r["log"]["complete"] is False and r["log"]["pages_not_reached"] == list(range(1, 13))
+
+
+def test_05_2_pages_that_hold_nothing_are_asked_twice_then_believed(tmp_path):
+    r = scenario(tmp_path, EMPTY + "return (await paper(emptyFor((n, p) => p === 1, 'NO_RELEVANT_CONTENT'))).r;")
+    assert r["status"] == "READ" and r["used"] == 3 and r["log"]["pages_no_content"] == 12
+
+
+def test_05_2_a_restart_by_hand_asks_the_empty_block_again(tmp_path):
+    r = scenario(tmp_path, EMPTY + r"""
+let fixed = false; const x = await paper((n, i, e) => fixed ? null : emptyFor((n2, p) => p === 1)(n, i, e));
+fixed = true; x.env.clock.hhmm = '11:00'; await x.ctx.restartToday(); const s = await run(x.env, x.ctx, '12:35');
+return {before: x.r.status, after: s.papers[0].status, sent: %s};
+""" % GITHUB.replace("env.", "x.env."))
+    assert r == {"before": "PARTIAL", "after": "READ", "sent": 2}
+
+
+# ---------------------------------------------------------------- 05-14: the page count
+@pytest.mark.parametrize("said,real,pages,status,counts", [
+    ([12], 30, 24, "PARTIAL", True),                # always says 12; pages 13-24 exist: said, and never READ
+    ([12, 30, 30, 30], 30, 30, "PARTIAL", True), ([12], 12, 12, "READ", False), ([30], 30, 30, "READ", False),
+    ([22, 30, 30], 30, 30, "PARTIAL", True), ([30, 22, 22], 30, 30, "PARTIAL", True)])
+def test_05_14_the_page_count_of_every_answer_is_compared(tmp_path, said, real, pages, status, counts):
+    r = scenario(tmp_path, r"""
+const said = %s;
+const env = H.makeEnv({totalPages: %d, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => { const a = e.defaultAnswer(i.prompt);
+  a.total_pages = said[Math.min(n, said.length) - 1]; return e.answer(a); }});
+env.addPdf('BS 16-12-2026.pdf', 5e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+const m = manifest(env).papers[0];
+return {status: m.status, code: m.reason_code, error: m.error, notes: facts(env, 'BS 16-12-2026.pdf').chunk.page_notes.length, unread: s.unread_blocks};
+""" % (said, real))
+    assert r["status"] == status and r["notes"] == pages, r
+    assert (r["code"] == "PAGES_UNPROVEN" and "different page counts" in r["error"]) is counts and r["unread"] == []
+
+
+def test_05_14_an_unanswered_question_for_later_pages_leaves_the_paper_partial(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 12, props: Object.assign({DAILY_REQUEST_BUDGET: '1'}, TOKEN), hhmm: '10:15'});
+env.addPdf('BS 16-12-2026.pdf', 5e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+return {status: s.papers[0].status, unread: s.unread_blocks};
+""")
+    assert r["status"] == "PARTIAL" and r["unread"][0]["first"] == 13 and "later pages" in r["unread"][0]["reason"]
+
+
+# ---------------------------------------------------------------- 05-1: stock-call pages asked a second time, only with spare requests
+@pytest.mark.parametrize("busy,budget,papers_read,second", [
+    (0, 18, True, 3),       # 12 blocks + 3 second looks = 15 of 18 (21 Dec 2026 itself: 2 blocks had calls = 14)
+    (2, 18, True, 0),       # reading ends after 10:20 IST: no second look, the facts are not delayed
+    (0, 13, True, 0), (0, 12, True, 0)])
+def test_05_1_the_second_look_never_costs_a_page_or_time(tmp_path, busy, budget, papers_read, second):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(%d, {props: Object.assign({DAILY_REQUEST_BUDGET: '%d'}, TOKEN)}), ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {ok: s.papers.every(p => p.status === 'READ'), used: s.requests_used, sent: env.generateCalls.length, stopped: s.stopped_at.slice(11, 16),
+        second: env.generateCalls.filter(c => c.recheck).length, re: facts(env, 'ET 16-12-2026.pdf').call_rechecks};
+""" % (busy, budget))
+    assert r["ok"] is papers_read and r["second"] == second and r["used"] == r["sent"] == 12 + busy + second
+    if second:
+        assert r["re"] == [{"first": 13, "last": 22, "calls": [{"page": 18, "company_text": "Lupin", "action_text": "Buy",
+                            "entry_text": "CMP: 2,285", "target_text": "2,650", "stop_loss_text": "2,085"}]}]
+        assert r["stopped"] <= "10:20"
+
+
+def test_05_1_a_refused_second_look_is_not_repeated(tmp_path):
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(0), real = env.globals.UrlFetchApp.fetch;
+env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 0 && /You check the prices/.test(o.payload)) {
+  env.generateCalls.push({recheck: true}); return H.response(503, {error: {message: 'high demand'}}); } return real(u, o); };
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {state: s.state, ok: s.papers.every(p => p.status === 'READ'), second: env.generateCalls.filter(c => c.recheck).length};
+""")
+    assert r == {"state": "DONE", "ok": True, "second": 2}
+
+
+# ---------------------------------------------------------------- the script's own files through the engine's import
+def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
+    """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the
+    import reads (manifest and facts files, no hand-made copies of them)."""
+    import datetime as dt
+
+    import test_gemini_import as T
+    from news import gemini_import as gi, validate
+    r = scenario(tmp_path, MONDAY + r"""
+const env = monday(0); env.addPdf('Delhi_ET_15-12-2026.pdf', 7e6);
+const real = env.globals.UrlFetchApp.fetch;
+env.globals.UrlFetchApp.fetch = (u, o) => { const res = real(u, o);
+  if (u.indexOf(':generateContent') < 0 || !/paper code Mint/.test(o.payload) || !/from page 1 /.test(o.payload)) return res;
+  const b = JSON.parse(res.getContentText()), a = JSON.parse(b.candidates[0].content.parts[0].text);
+  a.macro_figures = []; b.candidates[0].content.parts[0].text = JSON.stringify(a); return H.response(200, b); };
+const ctx = H.load(GS, env); await run(env, ctx, '12:55');
+const m = manifest(env), docs = {}; m.papers.forEach(p => { docs[p.facts_file_id] = JSON.parse(env.files[p.facts_file_id].content); });
+return {m: m, docs: docs, sent: %s};
+""" % GITHUB)
+    assert r["sent"] == 1
+    code, report, facts = gi.convert(r["m"], r["docs"], "2026-12-16", T.CFG, now=dt.datetime(2026, 12, 16, 10, 22, tzinfo=T.IST))
+    assert code == 0 and validate.validate_def(facts, "facts_file") == [] and report["errors"] == []
+    from test_gemini_reader_script import const
+    assert report["script_version"] == const("SCRIPT_VERSION").strip("'")
+    st = {p["paper"]: (p["status"], p["pages_total"], p["pages_read"], p["partial_reasons"]) for p in facts["papers"]}
+    assert st == {"BS": ("READ", 30, 30, []), "FE": ("READ", 30, 30, []), "ET": ("READ", 44, 44, []),
+                  "Mint": ("PARTIAL", 22, 10, ["EMPTY_PAGES"])}
+    calls = facts["items"]["stock_calls"]
+    assert [c["derived"]["resolution"]["nse_symbol"] for c in calls] == ["LUPIN"] * 3
+    assert all(c["derived"]["price_check"]["second_reading"] == "DIFFERS" and c["derived"]["target"] is None
+               and c["derived"]["stop_loss"] is None and c["derived"]["entry"]["value"] == 2285 for c in calls), calls
+    assert report["page_logs"]["BS #1"]["complete"] is True and report["page_logs"]["Mint #1"]["pages_not_reached"] == list(range(1, 13))

@@ -1917,6 +1917,10 @@
    "level": "basic_industry",
    "name": "Hotels & Resorts"
   },
+  "healthcare": {
+   "level": "sector",
+   "name": "Healthcare"
+  },
   "hospitals": {
    "level": "basic_industry",
    "name": "Hospital"
@@ -2231,6 +2235,13 @@
   "technical",
   "power of",
   "purchasing power",
-  "pricing power"
+  "pricing power",
+  "bank of (?:japan|england|korea|canada)",
+  "central banks?",
+  "world bank",
+  "west bank",
+  "lines? of defen[cs]e",
+  "cyber[- ]?defen[cs]e",
+  "auto[- ]debit"
  ]
 }

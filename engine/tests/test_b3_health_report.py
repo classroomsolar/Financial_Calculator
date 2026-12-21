@@ -253,12 +253,12 @@ def test_filings_route_file_unreadable_fails_safe(tmp_path):
 
 def test_repo_route_block_matches_the_plan():
     """The repo's block: the Claude filings step from 17 Dec 2026 (first reader run on the NF-1 feed states) to
-    5 Jan 2027 (same last day as news_reader.json reader_expected); the runner route has no start date until RU-2."""
+    5 Jan 2027 (the last day of the Claude reader, D37); the runner route has no start date until RU-2."""
     sw = H.load_filings_route()
     assert sw["ok"] and sw["note"] is None
     by = {r["name"]: r for r in sw["routes"]}
     assert by["claude_filings_step"]["first_day"] == dt.date(2026, 12, 17)
-    assert by["claude_filings_step"]["last_expected_day"] == H.load_reader_switch()["last_expected_day"]
+    assert by["claude_filings_step"]["last_expected_day"] == dt.date(2027, 1, 5)
     assert by["github_runner"]["first_day"] is None
 
 
