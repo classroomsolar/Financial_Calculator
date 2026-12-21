@@ -1605,3 +1605,15 @@ test('09-7: after the trim the holding is at 10% of what remains, at most one sh
   assert.equal(W.holdingVerdict(al).verdict, 'WATCH', 'the only holding: never a ticket to sell all of it');
   assert.match(al.find(a => a.rule === 'D22d').text, /only stock or equity fund in your file/);
 });
+
+test('09-8: a loss still to be used absorbs a booked gain first, so no "use the exemption" row is shown', () => {
+  const tc = rn6Tc(), t = '2027-02-15', lots = W.taxLots([{ type: 'STOCK', id: 'A', quantity: 1000, avg_cost: 100, buy_date: '2024-01-05', account: null }], { A: 200 }, t, tc);
+  const run = o => W.harvestPreview(lots, tc, t, { surchargePct: 0, includeCosts: false, ...o });
+  for (const o of [{ carried: { stcl: 100000, ltcl: 0 } }, { carried: { stcl: 0, ltcl: 5000 } }, { realised: { stcg: 0, ltcg: 0, stcl: 80000, ltcl: 0 } }]) {
+    const h = run(o);
+    assert.deepEqual(h.fill, []); assert.ok(h.flags.includes('LOSS_ABSORBS_FIRST')); assert.ok(h.notes.some(n => /used up first/.test(n)));
+  }
+  assert.equal(run({}).fill.length, 1); assert.ok(!run({}).flags.includes('LOSS_ABSORBS_FIRST'));
+  // the carried loss is covered by what was booked: the exemption can be used again
+  assert.equal(run({ carried: { stcl: 20000, ltcl: 0 }, realised: { stcg: 20000, ltcg: 0, stcl: 0, ltcl: 0 } }).fill.length, 1);
+});

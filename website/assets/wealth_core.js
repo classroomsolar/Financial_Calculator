@@ -1229,6 +1229,7 @@
     SAME_DAY_REBUY_NETTED: 'A sell and a buy of the same stock on the same day in the same demat are netted by the broker as an intraday trade: no delivery, so no loss or gain is booked. To book it, buy back on a later trading day (the price can move in between).',
     FIFO_PER_DEMAT: 'Capital gains use FIFO per demat account (CBDT Circular 768, para 5(b)): a sale in one demat always takes that demat\'s oldest shares first; you cannot pick a lot.',
     ESTIMATE_NOT_ADVICE: 'Estimates from your own files and the dated constants (Income-tax Act 2025 s.108, s.111, s.198); not tax advice. Check your broker\'s tax P&L and a CA before acting. The site never places an order.',
+    LOSS_ABSORBS_FIRST: 'You still have a booked or carried-forward loss. By law (s.108, s.111) it is used up first by any gain you book now, before the yearly exemption. So no "unused exemption" sale is shown: it would use up the loss, not the exemption.',
     REALISED_NOT_ENTERED: 'Your profile has no gains or losses booked this financial year (tax.realised_this_fy), so none are assumed: the savings below are what the sales alone would change.'
   };
   function amt(x) { var n = num(x); return n === null || n < 0 ? 0 : n; }
@@ -1338,6 +1339,9 @@
     var base = gainsSetOff(realised || {}, carried, tc, { surchargePct: opts.surchargePct });
     if (!base.ok) return { ok: false, reason: base.reason, missing: base.missing };
     if (!realised) flags.push('REALISED_NOT_ENTERED');
+    // 09-8: a loss that is left (this year's or carried forward) absorbs a new gain before the exemption does
+    var lossLeft = base.carry_forward.stcl + base.carry_forward.ltcl > 0.005;
+    if (lossLeft) flags.push('LOSS_ABSORBS_FIRST');
     flags = flags.concat(base.flags, ['FIFO_PER_DEMAT', 'SAME_DAY_REBUY_NETTED', 'ESTIMATE_NOT_ADVICE']);
     var fy = fyOf(today), mo = parseDate(today).m, win = mo === 2 || mo === 3 ? 'OPEN' : 'PREVIEW';
     var withCosts = opts.includeCosts !== false, losses = [], fill = [], allLoss = {};
@@ -1372,7 +1376,7 @@
           tax_saved: saved, carry_forward_added: cfAdd, sell_cost: sellCost, round_trip_cost: rt, net_after_costs: rt === null ? null : round2(saved - rt), flags: cflags, sale: sale,
           text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + (pos.stcl > 0 ? 'short-term ' : '') + (pos.ltcl > 0 ? 'long-term ' : '') + 'loss); tax this year down by about ' + saved +
             (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + '.' });
-      } else if (base.exemption_unused > 0.005 && realisedNet > 0) {
+      } else if (!lossLeft && base.exemption_unused > 0.005 && realisedNet > 0) {
         // fill the unused exemption: the oldest lots of this demat while they are long-term (FIFO), on this holding alone
         var left = base.exemption_unused, qty = 0, gain = 0;
         for (var i = 0; i < g.lots.length; i++) {
