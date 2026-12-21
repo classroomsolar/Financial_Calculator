@@ -519,11 +519,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                "error": None if idx_ok else (reg.get("reason") or f"NIFTY 50 last bar {reg.get('asof')}"),
                                "asof": reg.get("asof")}
     scored, excluded, closes_by, price_flags, history_syms = [], [], {}, {}, set()
+    data_gate = {}               # 04-6: {symbol: why its price data is not clean}, [] = clean (whatever the liquidity screen)
     for u in universe:
         sym, m = u["symbol"], meta[u["symbol"]]
         lr = liq["by_symbol"].get(sym) or {}
         p = prices.symbol_prices(ps, sym, asof, calendar, model)
         price_flags[sym] = p["flags"]
+        data_gate[sym] = [] if p["ok"] else [str(x) for x in p["reasons"]] or ["PRICE_DATA_NOT_CLEAN"]
         if p["closes"]:
             closes_by[sym] = p["closes"]
         lc = p.get("last_close")
@@ -814,7 +816,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     algo_sec, algo_side, status["algo_engine"] = _algo_section(
         ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
-        persist=persist, label=label, stats_file=algo_stats_file)
+        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate)
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
@@ -1425,10 +1427,12 @@ def _headline_rows(nf_doc) -> list[dict]:
 
 
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
-                  ledger_dir, mode, persist, label, stats_file=None):
+                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None):
     """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
     liquidity screen and price gates (incl. S4) can signal; a DEMERGER_UNADJUSTED_REVIEW flag blocks an algo BUY
-    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues."""
+    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues.
+    04-6: an EXIT is a warning for a stock Jay may hold, so the EXIT strategies also run on the universe stocks outside
+    that screen (_outside_signals; data_gate = the stocks whose price data is not clean: named in exit_not_checked)."""
     from algo import live as algo_live
     try:
         stats, stats_err = None, None
@@ -1459,10 +1463,59 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
             if codes:
                 extra[sym] = codes
         bcfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "backtest.json").read_text(encoding="utf-8"))
-        return algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
-                               sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
-                               bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
-                               red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
-                               label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
+        out = algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
+                              sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
+                              bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
+                              red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
+                              label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
+        if data_gate is not None and out[0].get("strategies"):
+            _add_outside_exits(out[0], out[2], ps=ps, asof=asof, inside={r["symbol"] for r in scored},
+                               universe=universe, data_gate=data_gate, model=model, bcfg=bcfg, paused=paused, label=label)
+        return out
     except Exception as e:  # noqa: BLE001 - fail closed, never stop the daily run
         return algo_live.not_available(asof, f"algo engine error: {type(e).__name__}: {e}")
+
+
+def _outside_signals(*, ps, asof, symbols, strategies, model, bcfg, paused, label, stats_date) -> tuple[list[dict], list[str]]:
+    """04-6: today's EXIT signal rows (outside_screen true) of `symbols`, worked out by the same engine and rules as the
+    screened stocks, and the symbols it could not check (no bar on the close, or inside a demerger window). The three EXIT
+    rules read the stock's own bars only, so nothing here depends on the liquidity screen."""
+    from algo import live as algo_live
+    from algo.data import AlgoData
+    from algo.signals import SignalEngine
+    cfg = algo_live.load_json(algo_live.CONFIG)
+    exits = {st["id"]: st for st in cfg["strategies"] if st["side"] == "EXIT"}
+    data = AlgoData.from_pricestore(ps, symbols, model=model, bcfg=bcfg)
+    use = {s: data.series[s].pos[asof] for s in symbols
+           if s in data.series and asof in data.series[s].pos and not data.in_demerger_window(s, asof)}
+    data._elig_cache[asof] = use                    # these stocks failed the liquidity screen: it is not applied again
+    status = {st["id"]: st["status"] for st in strategies}
+    rows = [algo_live._signal_row(h, exits[h["strategy"]], status[h["strategy"]], asof=asof,
+                                  blocked=["PAUSED"] if paused else [], label=label, stats_date=stats_date)
+            | {"outside_screen": True}
+            for h in SignalEngine(data, cfg).signals_on(asof, list(exits))] if use else []
+    return rows, [s for s in symbols if s not in use]
+
+
+def _add_outside_exits(section, pstat, *, ps, asof, inside, universe, data_gate, model, bcfg, paused, label) -> None:
+    """04-6: put the outside-screen EXIT rows into latest.json algo.signals and name every universe stock whose exits were
+    not checked (algo.exit_not_checked [{symbol, reasons}]). A fault names them all and never stops the section."""
+    outside = [s for s in universe if s not in inside]
+    clean = sorted(s for s in outside if not data_gate.get(s))
+    skipped = {s: list(data_gate[s]) for s in outside if data_gate.get(s)}
+    try:
+        rows, unchecked = _outside_signals(ps=ps, asof=asof, symbols=clean, strategies=section["strategies"], model=model,
+                                           bcfg=bcfg, paused=paused, label=label,
+                                           stats_date=section.get("stats_run_date"))
+        skipped.update({s: ["NO_BAR_OR_DEMERGER_WINDOW"] for s in unchecked})
+    except Exception as e:  # noqa: BLE001 - a warning layer never stops the algo section
+        rows = []
+        pstat["outside_screen_error"] = f"{type(e).__name__}: {e}"[:200]
+        skipped.update({s: ["OUTSIDE_SCREEN_CHECK_FAILED"] for s in clean})
+    if rows:
+        section["signals"] = sorted(section["signals"] + rows, key=lambda r: (
+            not r["actionable"], r["status"] != "ACTIVE", r["side"] != "BUY", r["strategy"], r["symbol"]))
+    n = section["counts"]
+    n["signals"], n["exit"] = n["signals"] + len(rows), n["exit"] + len(rows)
+    section["exit_not_checked"] = [{"symbol": s, "reasons": skipped[s]} for s in sorted(skipped)]
+    pstat.update(signals=n["signals"], exit_outside_screen=len(rows), exit_not_checked=len(skipped))
