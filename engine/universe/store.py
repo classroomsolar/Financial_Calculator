@@ -239,6 +239,9 @@ def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     return out
 
 
+PRICE_BAND = 0.20      # NSE's widest daily price band for a stock without derivatives
+
+
 def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
     """Price check of NSE's split/bonus factors (D15 safety net).
 
@@ -248,7 +251,9 @@ def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], lis
     price, so r ~ 0.5 ~ f. It is CONTRADICTED when the price did not move that way - e.g. NSE's MCP
     lists TVSMOTOR 2025-08-25 'Bonus NCRPS 4:1' (preference shares) as BONUS factor 0.2 while the
     equity close went 3294.6 -> 3284.7. Without a bar on both sides within a week (e.g. PFC's 2023-09-21
-    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted.
+    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted. 07-10: also UNCHECKED
+    when the move left after the factor is one the 20% price band allows (|ln(r/f)| <= ln 1.20): a 1:10 bonus (0.909) on
+    a day the stock rises 5% looks closer to "no bonus", but that proves nothing against NSE's factor.
     -> (confirmed or unchecked events, contradicted events, unchecked events)."""
     import math
     by_date: dict[str, list[dict]] = {}
@@ -274,6 +279,10 @@ def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], lis
         info = {"raw_move": round(r, 4), "from": prev["date"], "to": cur["date"], "combined_factor": round(f, 6)}
         if abs(math.log(r / f)) < abs(math.log(r)):
             keep += [dict(ev, price_check="confirmed", **info) for ev in evs]
+        elif abs(math.log(r / f)) <= math.log(1 + PRICE_BAND) + 1e-9:
+            note = {"price_check": "unchecked (the move left after the factor is inside the 20% price band)"}
+            unchecked += [dict(ev, **note, **info) for ev in evs]
+            keep += [dict(ev, **note, **info) for ev in evs]
         else:
             bad += [dict(ev, price_check="contradicted", **info) for ev in evs]
     return keep, bad, unchecked

@@ -506,6 +506,22 @@ def test_cleared_moves_reads_only_complete_reviewed_rows(tmp_path):
     assert ca_overrides.cleared_moves() == set()                    # 21 Dec 2026: no live stock carries the flag
 
 
+def test_a_move_inside_the_price_band_never_contradicts_a_small_factor():
+    """07-10: 1:10 bonus (factor 0.909), stock up 5.6% on the ex-date (raw move 0.96) -> the factor is kept, marked
+    unchecked (the price cannot tell). TVSMOTOR's 0.2 with an unmoved price stays contradicted."""
+    def check(f, raw_move):
+        raw = [{"date": "2026-12-17", "close": 100.0}, {"date": "2026-12-18", "close": 100.0 * raw_move}]
+        return store.check_factors(raw, [{"exDate": "2026-12-18", "actionType": "BONUS", "factor": f}])
+    keep, bad, unchecked = check(0.909091, 0.96)
+    assert bad == [] and keep[0]["price_check"].startswith("unchecked") and unchecked == keep
+    assert keep[0]["raw_move"] == 0.96
+    keep, bad, unchecked = check(0.909091, 0.91)                      # the normal case stays confirmed
+    assert keep[0]["price_check"] == "confirmed" and bad == unchecked == []
+    for f, move in ((0.2, 0.997), (0.5, 0.99), (0.5, 0.75), (0.8, 1.05)):   # beyond the band: still contradicted
+        keep, bad, _ = check(f, move)
+        assert keep == [] and bad[0]["price_check"] == "contradicted", (f, move)
+
+
 # ---------------- review fixes (8 Dec 2026) ----------------
 def test_liquidity_excludes_known_source_gaps_but_counts_no_trade_days(tmp_path):
     """A SOURCE_SERIES_COLLISION date (NSE's MCP lost the EQ row) is a data gap: it leaves the average's
