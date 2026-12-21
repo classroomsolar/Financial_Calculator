@@ -438,6 +438,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += stale_list_scenario(browser, base_doc, problems)
     out += old_holdings_file_scenario(browser, base_doc, problems)
     out += sample_then_own_file_scenario(browser, base_doc, problems)
+    out += sell_lots_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -638,6 +639,37 @@ def sample_then_own_file_scenario(browser, base_doc: dict, problems: list[str]) 
     ctx.close(); srv.shutdown()
     problems += [f"SAMPLE then own file: {b}" for b in bad]
     return [f"SAMPLE files, then your own file (09-5): {'OK' if not bad else 'FAIL'}"]
+
+
+def sell_lots_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-9: two old lots and two new lots of one stock in one demat, both new ones below the entry stop:
+    ONE SELL ticket for their sum, and its tax line names the older lot (FIFO), long term."""
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None); d["peak_staircase"] = None
+    asof = dt.date.fromisoformat(d["data_asof"])
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+             and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []}
+             and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or []))
+    w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []}
+    c = w["components"]["price"]["close"]
+    old, new = (asof - dt.timedelta(days=400)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    rows = [(60, c, old), (30, c * 1.5, new), (20, c * 1.6, new)]
+    csv_text = "type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{w['symbol']},X,{q},{p:.2f},{b}\n" for q, p, b in rows) + "MF,120716,Fund,999999,900,2024-01-01\n"
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 4")
+    page.fill("#holdingsAsOf", asof.isoformat())
+    show(page, "today")
+    got = page.evaluate("Array.from(document.querySelectorAll('#tlTickets tbody tr')).map(r => Array.from(r.cells).map(c => c.innerText))")
+    bad = []
+    if len(got) != 1 or not got[0][1].startswith("50") or "long term (LTCG)" not in got[0][5] or old not in got[0][5] or "short term" in got[0][5]:
+        bad.append(f"tickets {[(g[0], g[1][:120], g[5]) for g in got]}")
+    if errors:
+        bad.append(f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"sell lots: {b}" for b in bad]
+    return [f"SELL of newer lots: one ticket, tax of the oldest lot (09-9): {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({

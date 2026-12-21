@@ -1617,3 +1617,13 @@ test('09-8: a loss still to be used absorbs a booked gain first, so no "use the 
   // the carried loss is covered by what was booked: the exemption can be used again
   assert.equal(run({ carried: { stcl: 20000, ltcl: 0 }, realised: { stcg: 20000, ltcg: 0, stcl: 0, ltcl: 0 } }).fill.length, 1);
 });
+
+test('09-9: the tax line of a SELL / TRIM ticket names the lots the demat gives up first (FIFO), not the row that fired', () => {
+  const base = { side: 'SELL', symbol: 'S', prev_close: 100, today: '2026-12-22', long_term_months: 12, rules: {}, buy_date: '2026-12-10' };
+  const one = W.orderTicket({ ...base, quantity: 50, lots: [{ buy_date: '2025-12-08', quantity: 50 }] }).tax;
+  assert.equal(one.term, 'LONG_TERM'); assert.match(one.text, /long term \(LTCG\).*2025-12-08/);
+  const two = W.orderTicket({ ...base, quantity: 70, lots: [{ buy_date: '2025-12-08', quantity: 50 }, { buy_date: '2026-12-10', quantity: 20 }] }).tax;
+  assert.equal(two.term, 'MIXED'); assert.match(two.text, /50 long term \(LTCG\), lot of 2025-12-08; 20 short term \(STCG\), lot of 2026-12-10, long term from 2027-12-11/);
+  assert.equal(W.orderTicket({ ...base, quantity: 50, lots: null }).tax.term, null, 'the lots cannot be ordered: not known, never the row\'s own date');
+  assert.equal(W.orderTicket({ ...base, quantity: 50 }).tax.term, 'SHORT_TERM', 'one lot, no FIFO question: as before');
+});

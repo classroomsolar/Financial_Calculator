@@ -2030,6 +2030,16 @@
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
   var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1, HELD_NOT_VALUED: 1 };
+  // 09-9: the tax line of a SELL / TRIM from the lots the demat really gives up (oldest first, FIFO). lots = [{buy_date,
+  // quantity}] in that order; null = the lots cannot be put in order -> not known (never the date of the row that fired).
+  function lotsTax(lots, today, months) {
+    var ls = Array.isArray(lots) ? lots.map(function (l) { return { l: l, t: taxTerm(l && l.buy_date, today, months) }; }) : [];
+    if (!ls.length || ls.some(function (x) { return !x.t.term; })) return { term: null, text: 'tax term not known (a lot of this stock has no usable buy date, so the oldest-first order is not known)' };
+    var same = ls.every(function (x) { return x.t.term === ls[0].t.term; });
+    return { term: same ? ls[0].t.term : 'MIXED', text: ls.map(function (x) {
+      return (ls.length > 1 ? round4(num(x.l.quantity)) + ' ' : '') + (x.t.term === 'LONG_TERM' ? 'long term (LTCG), lot of ' + x.l.buy_date : 'short term (STCG), lot of ' + x.l.buy_date + ', long term from ' + x.t.long_term_from);
+    }).join('; ') + ' - your demat gives up the oldest shares first (FIFO)' };
+  }
   function orderTicket(o) {
     o = o || {};
     var side = o.side, out = { side: side, symbol: o.symbol, ok: false, notes: [] };
@@ -2111,7 +2121,8 @@
             (value === null ? ' at the previous close (estimate: no limit set)' : '') };
       }
     } else out.cost = { ok: false, text: 'Charges need a quantity.' };
-    if (side !== 'BUY') {
+    if (side !== 'BUY' && o.lots !== undefined) out.tax = lotsTax(o.lots, o.today, o.long_term_months);
+    else if (side !== 'BUY') {
       var tt = taxTerm(o.buy_date, o.today, o.long_term_months);
       out.tax = tt.term ? { term: tt.term, days_to_long_term: tt.days_to_long_term, long_term_from: tt.long_term_from,
         text: tt.term === 'LONG_TERM' ? 'long term (LTCG)' : 'short term (STCG); long term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days)' } :

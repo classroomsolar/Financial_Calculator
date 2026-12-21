@@ -799,18 +799,35 @@
         setup_grade: gradeOf(r), halve_b_on_tickets: halveOn(t),   // DH-4 (G167)
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null, live_text: q ? q.time_text : null })));
     });
-    if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
-      var v = x.v.verdict, it = x.it;
+    if (!S.holdings.length) return out;
+    // 09-9: your lots per demat, oldest first (the same table as My Portfolio): a sale takes the oldest shares, whichever row fired
+    var inp = taxLotsInputs(pf), fifo = W.taxLots(inp.rows, inp.prices, today, T.tc), sells = {}, hv = holdingVerdicts(pf);
+    hv.forEach(function (x) {
+      var v = x.v.verdict, it = x.it, tkt, extra = null;
       if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
-      // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
-      var lots = v === 'TRIM' && it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
-        var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
-      var qty = v === 'SELL' ? it.pos.quantity : lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
-      // G074: the live price from latest.json live_prices (same IST day only); none -> no limit printed, with the reason
-      var tkt = W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null,
-        buy_date: lots && lots.ok && lots.lines.length ? lots.lines[0].buy_date : it.h.buy_date,
-        live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) }));
-      if (lots && tkt.notes) tkt.notes.unshift(lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.');
+      var base = Object.assign({}, common, { side: v, symbol: it.h.id, prev_close: it.close, live: null, buy_date: it.h.buy_date,
+        live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) });   // G074: the live price of latest.json live_prices (same IST day only); none -> no limit printed, with the reason
+      if (v === 'SELL') {
+        var acct = it.h.account || null, key = String(acct) + '|' + it.h.id;
+        if (sells[key]) return;                         // one ticket for all SELL lots of one stock in one demat (one DP charge)
+        sells[key] = true;
+        var same = pf.items.filter(function (o) { return o.h.type === 'STOCK' && o.h.id === it.h.id && (o.h.account || null) === acct; });
+        var qty = hv.filter(function (y) { return y.v.verdict === 'SELL' && same.indexOf(y.it) >= 0 && y.it.pos && y.it.pos.ok; }).reduce(function (a, y) { return a + y.it.pos.quantity; }, 0);
+        base.quantity = qty;
+        if (same.length > 1) {
+          var g = fifo.groups.filter(function (q) { return q.type === 'STOCK' && q.id === it.h.id && q.account === acct; })[0], sale = W.fifoSale(g, qty);
+          base.lots = sale.ok ? sale.lines : null;
+          extra = sale.ok ? sale.text : null;
+        }
+      } else {
+        // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
+        var lots = it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
+          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
+        base.quantity = lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+        if (lots) { base.lots = lots.ok ? lots.lines : null; extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.'; }
+      }
+      tkt = W.orderTicket(base);
+      if (extra && tkt.notes) tkt.notes.unshift(extra);
       out.push(tkt);
     });
     return out;
