@@ -131,6 +131,7 @@
     if (q && W.isDate(q[1])) return q[1];
     return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   }
+  function istClock(ms) { return new Date(ms + 330 * 60000).toISOString().slice(11, 16); }
   function badge(o) {
     if (o === 'REAL') return '<span class="badge real"' + tm('real_data') + '>REAL</span>';
     if (o === 'SAMPLE') return '<span class="badge sample"' + tm('sample_data') + '>SAMPLE</span>';
@@ -282,6 +283,7 @@
   function renderBanners() {
     var f = freshness(), b = [], p = sec('paused'), g = sec('regime'), vv = W.validFromView(validFrom());
     if (vv.kind === 'banner') b.push('<div class="banner amber" role="alert"><b' + tm('actions_valid_from') + '>' + esc(vv.title) + '</b> ' + esc(vv.text) + ' ' + esc(validFrom().paper_orders_note || '') + '</div>');
+    if (S.refreshErr && !f.sampleOnly) b.push('<div class="banner amber" role="alert" id="refreshFailed"><b>Could not check for a newer list</b> The last try at ' + esc(istClock(S.triedAt)) + ' IST failed (' + esc(S.refreshErr) + '). You see the list loaded earlier. Reload the page before you act on it.</div>');
     var rsv = S.mode !== 'sample' ? W.runStatusView(S.runStatus, S.real, todayIst()) : { show: false };
     if (rsv.show) b.push('<div class="banner red" role="alert" id="runStatusBanner"><b' + tm('run_status_failed') + '>' + esc(rsv.title) + '</b> ' + esc(rsv.text) + ' ' + esc(rsv.note) + '</div>');
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
@@ -2726,33 +2728,77 @@
     window.MMTools.init();
     el('banners').innerHTML = '<div class="banner violet" role="status" id="loadingBanner">Loading today\'s data (latest.json)...</div>';
     var help = HELP.init(), t0 = now();
+    var live = loadLive(t0);
+    var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
+    Promise.all([help, live, sample]).then(function () {
+      S.load.ready_ms = Math.round(now() - t0);
+      afterLoad();
+      route();
+      document.body.setAttribute('data-ready', '1');
+    });
+    document.addEventListener('visibilitychange', refreshData);
+    window.addEventListener('pageshow', refreshData);
+    setInterval(refreshData, REFRESH_CHECK_MS);
+  }
+  // The three live files, read together. Nothing on screen changes until all three are in, and a failed latest.json
+  // keeps the list already loaded (its age is worked out again by freshness()) - never a blank page.
+  function loadLive(t0) {
+    S.busy = true; S.triedAt = Date.now(); S.triedDay = todayIst();
+    var ph = null, phErr = null, rs = null, rsOk = false;
     // SW-3d (G082 part 2): the price history comes from its own file, fetched beside latest.json and paired with it
     // after both are in (WealthCore.priceHistoryPair: same data_asof and generated_at_ist, else not available + reason).
     var phist = getText('data/price_history.json').then(function (t) {
-      return afterPaint().then(function () { var j = JSON.parse(t); S.phDoc = j; });
-    }).catch(function (e) { S.phErr = e.message; S.phDoc = null; });
+      return afterPaint().then(function () { ph = JSON.parse(t); });
+    }).catch(function (e) { phErr = e.message; });
     // latest.json is about 2 MB (contract x-size-budget): fetch it as text without blocking, let
     // the page shell paint, then parse in a later task so the first paint never waits for the parse.
     var real = getText('data/latest.json').then(function (t) {
-      S.load.fetch_ms = Math.round(now() - t0); S.load.bytes = t.length;
+      if (t0 !== undefined) { S.load.fetch_ms = Math.round(now() - t0); S.load.bytes = t.length; }
       return afterPaint().then(function () {
         var t1 = now(), j = JSON.parse(t);
         // a file that parses but is not an object (a bare string, list or null) is a failed load, never "real data"
         if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('latest.json is not a JSON object');
-        S.real = j; S.load.parse_ms = Math.round(now() - t1);
+        S.load.parse_ms = Math.round(now() - t1);
+        return j;
       });
-    }).catch(function (e) { S.realErr = e.message; });
-    var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
-    // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
-    var rstat = getJson('data/run_status.json').then(function (j) { S.runStatus = j; }).catch(function () { S.runStatus = null; });
-    Promise.all([help, real, sample, rstat, phist]).then(function () {
-      S.load.ready_ms = Math.round(now() - t0);
-      S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
-      var T = sec('tax_constants'), R = sec('sell_rules');
-      HELP.setContext(T.v || null, R.v || null, T.o);
-      route();
-      document.body.setAttribute('data-ready', '1');
     });
+    // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
+    var rstat = getJson('data/run_status.json').then(function (j) { rs = j; rsOk = true; }).catch(function () { /* kept as it was */ });
+    return Promise.all([real, phist, rstat]).then(function (x) {
+      var same = S.real && x[0].generated_at_ist === S.real.generated_at_ist;
+      S.real = x[0]; S.realErr = null; S.refreshErr = null;
+      if (!(phErr && same && S.phDoc)) { S.phDoc = ph; S.phErr = phErr; }     // the same run's history already loaded stays in use
+    }, function (e) {
+      if (S.real) S.refreshErr = e.message; else { S.realErr = e.message; S.phDoc = ph; S.phErr = phErr; }
+    }).then(function () { if (rsOk) S.runStatus = rs; S.busy = false; });
+  }
+  function afterLoad() {
+    S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
+    var T = sec('tax_constants'), R = sec('sell_rules');
+    HELP.setContext(T.v || null, R.v || null, T.o);
+    S.shown = screenKey();
+  }
+  // Audit 21 Dec 2026, 09-1: a tab left open must not keep an old list as "today". When the tab is shown again, and once
+  // a minute while it is on screen, the live files are read again if the IST day changed or 10 minutes passed since
+  // the last try (never more often). Your loaded holdings and profile stay in the tab; the page is drawn again only when
+  // the file, the day or the freshness changed, or when the check failed.
+  var REFRESH_MS = 10 * 60000, REFRESH_CHECK_MS = 60000;
+  function screenKey() {
+    var f = freshness();
+    return JSON.stringify([todayIst(), S.real && S.real.generated_at_ist, S.realErr, !!S.refreshErr, S.runStatus, f.stale, f.text, f.note || '']);
+  }
+  function redrawIfChanged() {
+    var before = S.shown;
+    afterLoad();
+    if (S.shown === before) return;
+    var y = window.scrollY;
+    renderPage(S.page);
+    window.scrollTo(0, y);
+  }
+  function refreshData() {
+    if (document.visibilityState === 'hidden' || S.busy) return;
+    if (todayIst() === S.triedDay && Math.abs(Date.now() - S.triedAt) < REFRESH_MS) { if (S.shown) redrawIfChanged(); return; }
+    loadLive().then(redrawIfChanged);
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).

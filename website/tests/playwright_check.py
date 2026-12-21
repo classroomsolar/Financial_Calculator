@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import functools
 import http.server
 import json
@@ -433,6 +434,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
 
     out += todays_list_scenarios(browser, base_doc, problems)
     out += buy_row_helper_scenario(browser, base_doc, problems)
+    out += tab_left_open_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -449,6 +451,92 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out.append(f"?today= hook on another host name: {'ignored OK' if ok else 'FAIL'}")
     return out
 
+
+
+def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 21 Dec 2026, 09-1: a tab opened on day D and shown again on D+3. The live files are read again (latest,
+    price history, run status), at most once in 10 minutes; an unchanged file shows the stale banner; a failed read keeps
+    the old list, says so and still shows the stale banner; a newer file replaces the list; the holdings stay loaded."""
+    d0 = json.loads(json.dumps(base_doc))
+    asof = d0["data_asof"]
+    sess = dt.date.fromisoformat(asof) + dt.timedelta(days=1)
+    while sess.weekday() >= 5:
+        sess += dt.timedelta(days=1)
+    d0["generated_at_ist"] = f"{asof}T20:05:00+05:30"
+    d0["freshness"] = dict(d0.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[])
+    d0.setdefault("pipeline_status", {})["expected_session"] = asof
+    d0["actions_valid_from"] = dict(d0.get("actions_valid_from") or {}, session_date=sess.isoformat(), reason="PRE_OPEN", signal_close=asof)
+    d0.pop("price_history", None)
+    at = lambda day, h, m=0: dt.datetime.combine(day, dt.time(h, m), dt.timezone(dt.timedelta(hours=5, minutes=30)))   # noqa: E731
+    srv, base = serve()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    gets, errors, live = [], [], {"doc": d0, "fail": False}
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def answer(route):
+        gets.append(route.request.url.split("/data/")[1].split("?")[0])
+        if live["fail"]:
+            route.abort()
+        elif "latest.json" in route.request.url:
+            route.fulfill(json=live["doc"])
+        else:
+            route.fulfill(status=404, body="")
+    for name in ("latest.json", "price_history.json", "run_status.json"):
+        page.route(f"**/data/{name}", answer)
+    page.clock.install(time=at(dt.date.fromisoformat(asof), 20, 30))
+    page.goto(f"{base}/index.html#/portfolio")
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+    row = next(w for w in d0["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float)))
+    page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer":
+                         f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{row['symbol']},X,1,{row['components']['price']['close']},2026-01-02\n".encode()})
+    page.wait_for_function("() => window.MM.state().holdings === 1")
+    page.evaluate("location.hash = '#/today'")
+    bad = []
+    banners = lambda: page.inner_text("#banners")     # noqa: E731
+    if "Stale data" in banners():
+        bad.append("the fresh file already shows the stale banner")
+
+    def shown_again(when):
+        page.clock.set_system_time(when)
+        page.evaluate("() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})); }")
+        page.clock.run_for(2000)
+        page.wait_for_timeout(500)
+        page.clock.run_for(1000)
+    later = sess + dt.timedelta(days=3)
+    while later.weekday() >= 5:
+        later += dt.timedelta(days=1)
+    n = len(gets)
+    shown_again(at(later, 11, 0))
+    if sorted(gets[n:]) != ["latest.json", "price_history.json", "run_status.json"]:
+        bad.append(f"day changed: requests {gets[n:]}, expected one read of each live file")
+    if "Stale data - no new buys" not in banners() or str(later.day) not in page.inner_text("#todayDate"):
+        bad.append("day changed, same file: no stale banner or the old day still in the heading")
+    n = len(gets)
+    shown_again(at(later, 11, 5))
+    if gets[n:]:
+        bad.append(f"5 minutes later: {gets[n:]} read again (at least 10 minutes apart)")
+    live["fail"] = True
+    shown_again(at(later, 11, 20))
+    if "Could not check for a newer list" not in banners() or "Stale data - no new buys" not in banners():
+        bad.append("failed read: the page does not say so, or lost the stale banner")
+    live["fail"] = False
+    prev = later - dt.timedelta(days=1)
+    while prev.weekday() >= 5:
+        prev -= dt.timedelta(days=1)
+    live["doc"] = dict(d0, data_asof=prev.isoformat(), generated_at_ist=f"{later}T10:36:00+05:30",
+                       pipeline_status=dict(d0["pipeline_status"], expected_session=prev.isoformat()),
+                       actions_valid_from=dict(d0["actions_valid_from"], session_date=later.isoformat(), signal_close=prev.isoformat()))
+    shown_again(at(later, 11, 40))
+    if "Stale data" in banners() or "Could not check" in banners() or prev.isoformat() not in page.inner_text("#todayDate"):
+        bad.append("newer file: it did not replace the old list")
+    if page.evaluate("window.MM.state().holdings") != 1:
+        bad.append("the loaded holdings were lost")
+    if errors:
+        bad.append(f"page errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"tab left open: {b}" for b in bad]
+    return [f"tab left open for days (09-1): {'OK' if not bad else 'FAIL'}"]
 
 
 BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({
