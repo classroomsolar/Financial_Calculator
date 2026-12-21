@@ -328,6 +328,14 @@ def test_pypdf_is_pinned_to_one_version_everywhere():
     assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
 
 
+def test_pytest_is_pinned_where_the_list_and_ci_depend_on_it():
+    """Audit finding 08-11: the daily list first installs pytest; an unpinned new major version could stop the morning
+    list, its retry and the evening list alike."""
+    for name in ("daily_run.yml", "ci.yml", "algo_stats.yml"):
+        pins = re.findall(r"^\s*pip install[^\n]*?\bpytest(\S*)", TEXT[name], flags=re.M)
+        assert pins == ["==9.1.1"], (name, pins)
+
+
 def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
     """G116 (step 7, Jay's yes 13 Dec 2026): documents-only changes skip test / website / live-check to save Actions
     minutes, but job `changes` still runs the secret scan (one green check per PR); docs tests read stay 'code'."""
@@ -466,7 +474,7 @@ def test_workflow_parse_test_fails_not_skips_in_ci_g117():
     """G117 / G101 (B2-1): CI installs a pinned pyyaml, runs pytest with -rs, and test_workflows_parse.py FAILS (not
     skips) when CI=true and PyYAML is missing; locally without PyYAML it still skips. CLAUDE.md rule 9 names pyyaml."""
     test = job(CI, "test")
-    assert re.search(r"pip install -q pytest pypdf==7\.3\.0 pyyaml==\d+\.\d+(\.\d+)?\b", test)
+    assert re.search(r"pip install -q pytest==\d+\.\d+\.\d+ pypdf==7\.3\.0 pyyaml==\d+\.\d+(\.\d+)?\b", test)
     assert "python -m pytest -q -rs > pytest.txt" in test
     claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     assert "installs `pytest pypdf pyyaml`" in claude and "installs `pytest pypdf`" not in claude

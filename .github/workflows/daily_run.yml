@@ -258,7 +258,7 @@ jobs:
       - name: Smoke tests and offline dry run
         id: smoke
         run: |
-          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
+          pip install -q pytest==9.1.1 pypdf==7.3.0      # exact pins (OPS-20, 08-11): a new release must never stop the list
           python -m pytest -q $SMOKE_TESTS 2>&1 | tee pytest.txt | tail -5
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
