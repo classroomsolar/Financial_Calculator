@@ -314,8 +314,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
       "no red flags"); STALE = the newest file is older than today's date; FAILED = files exist but none is valid."""
     if root is None or not Path(root).is_dir():
         return [], {"state": "MISSING", "latest": None, "files": 0, "items": 0, "bad": [],
-                    "error": "filings-facts branch not available to this run (the reader task's filings step did "
-                             "not publish, or the branch is not checked out)"}
+                    "error": "filings-facts branch not available to this run (nothing was published by the "
+                             "reader task's filings step or the GitHub runner, or the branch is not checked out)"}
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
     docs, bad, seen_files, failed_days = [], [], 0, []
@@ -347,8 +347,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         state = "FAILED" if seen_files else "MISSING"
         return [], {"state": state, "latest": None, "files": 0, "items": 0, "bad": bad, "failed_days": failed_days,
                     "error": ("no valid filings-facts file in the red-flag lookback" if seen_files else
-                              "no filings-facts file in the red-flag lookback (the reader task's filings step did "
-                              "not publish)")}
+                              "no filings-facts file in the red-flag lookback (nothing was published by the reader "
+                              "task's filings step or the GitHub runner)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
     # 06-5: a fetch that never ran, or lost a feed, is named next to the failed feeds ("evening fetch")
@@ -358,7 +358,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
                                        # so a file published OK before the fix with a failed feed is PARTIAL too)
         state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
-                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error}
+                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error,
+                  "mode": docs[-1].get("mode")}      # 06-7: who published the newest file
 
 
 def items_from(docs: list[dict]) -> list[dict]:

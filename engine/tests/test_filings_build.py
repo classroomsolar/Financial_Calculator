@@ -406,6 +406,60 @@ def test_a_failed_or_missing_fetch_is_partial_not_checked_today(remote, tmp_path
         "date": "2026-12-17", "status": "PARTIAL", "failed": ["Announcements on 2026-12-16"]}
 
 
+def _state(rem, dest, now, mode="source"):
+    """The engine's view of the branch: (red-flag items, events by symbol, status)."""
+    from decision import redfeed
+    subprocess.run(["git", "clone", "-q", "--branch", "filings-facts", str(rem), str(dest)], check=True,
+                   capture_output=True)
+    docs, st = rf_filings.load_window(dest, now, 30)
+    ev, _ = redfeed.load_events(dest, now, mode=mode, holidays=HOL)
+    return {(i["symbol"], i["type"]) for i in rf_filings.items_from(docs)}, set(ev or {}), st
+
+
+@pytest.mark.parametrize("flip", range(5), ids=["before", "after-evening", "after-late", "after-morning", "after-next-evening"])
+def test_the_switch_to_source_at_any_time_loses_nothing(remote, tmp_path, flip):
+    """06-7: runner_route.mode goes proof -> source between two fetches; the red flags, the undated pledge items and
+    the dated board meetings of the fetches made before it stay readable for the engine (no switch is made here)."""
+    rem, clone = remote
+    link = "https://nsearchives.nseindia.in/corporate/SYN_%s.pdf"
+    fri = lambda h, m: dt.datetime(2026, 12, 18, h, m, tzinfo=IST)  # noqa: E731
+    default = ("Synthbeta Limited", "Default in payment of interest on debentures", "17-Dec-2026 18:00:00", link % "def")
+    b1 = bodies((AUD,), (ENC1,))
+    b1[URL["Board Meetings"]] = rss(BM_RESULTS)
+    b4 = bodies((default,), (ENC1,))
+    b4[URL["Board Meetings"]] = rss(BM_PLAIN17)
+    steps = [("evening", EVENING, b1), ("late", LATE, bodies((AUD, PLEDGE), (ENC1,))), ("morning", MORNING, bodies((), (ENC1,))),
+             ("evening", dt.datetime(2026, 12, 17, 19, 30, tzinfo=IST), b4), ("morning", fri(9, 45), bodies((), (ENC1,)))]
+    for i, (slot, now, b) in enumerate(steps):
+        assert run_slot(clone, slot, now, b, cfg=_source() if i >= flip else None)[0] == 0
+    items, events, _ = _state(rem, tmp_path / "co", fri(10, 30))
+    want = {("SYNBETA", "debt_default_or_downgrade")}
+    if flip <= 2:                      # from the switch on the runner's file is the engine's; before it the Claude edition
+        want |= {("SYNALPHA", "auditor_resignation"), ("SYNGAMMA", "pledge_increase"), ("SYNDELTA", "pledge_increase")}
+    assert want <= items
+    assert events == {"SYNBETA", "SYNDELTA"}                                       # every notice, whenever the switch
+
+
+def test_the_runners_edition_keeps_the_claude_items_and_is_not_overwritten(remote, tmp_path, capsys):
+    from news import filings_mode
+    rem, clone = remote
+    day = "2026-12-17"
+    f = tmp_path / "in.json"
+    item = {"symbol": "TITAN", "company": "Titan Company Limited", "type": "pledge_increase", "title": "Titan - pledge created",
+            "link": "https://nsearchives.nseindia.com/corporate/t.pdf", "published_ist": "2026-12-17T09:00:00+05:30",
+            "summary": "SYNTHETIC: a pledge was created.", "source": "NSE-RSS Announcements", "confirms": "full_text"}
+    f.write_text(json.dumps({"date": day, "items": [item], "feeds": {"Announcements": "ok"}}))
+    assert filings_mode.publish(f, day, repo=clone, now=MORNING, sleep=lambda s: None) == 0
+    assert run_slot(clone, "morning", MORNING, bodies((AUD,)), cfg=_source())[0] == 0
+    doc = json.loads(show(rem, f"{day}/filings_{day}.json"))
+    assert doc["mode"] == "runner_rss" and {i["symbol"] for i in doc["items"]} == {"TITAN", "SYNALPHA"}
+    assert "confirms" not in next(i for i in doc["items"] if i["symbol"] == "TITAN")
+    capsys.readouterr()
+    assert filings_mode.publish(f, day, repo=clone, now=MORNING, sleep=lambda s: None) == 0
+    assert "runner's edition" in capsys.readouterr().out
+    assert json.loads(show(rem, f"{day}/filings_{day}.json")) == doc
+
+
 def test_coverage_rules():
     day = dt.date(2026, 12, 17)
 
@@ -597,6 +651,8 @@ BM_RESULTS = bm("Synthbeta Limited", "Synthbeta Limited has informed the Exchang
                 "22-Dec-2026 to consider the financial results for the quarter ended 30-Sep-2026", "16-Dec-2026 17:20:00", 1)
 BM_PLAIN = bm("Synthdelta Limited", "Board meeting scheduled on December 21, 2026 to consider a bonus issue",
               "16-Dec-2026 18:00:00", 2)
+BM_PLAIN17 = ("Synthdelta Limited", "Board meeting scheduled on December 28, 2026 to consider a bonus issue",
+              "17-Dec-2026 18:00:00", "https://nsearchives.nseindia.in/corporate/SYN_7_17122026_bm.pdf")
 BM_NODATE = bm("Synthgamma Limited", "Prior intimation of board meeting under Regulation 29", "16-Dec-2026 18:10:00", 3)
 BM_LETTER = bm("Synthalpha Industries Limited", "Board meeting intimation dated 16-Dec-2026 under Regulation 29",
                "16-Dec-2026 18:20:00", 4)

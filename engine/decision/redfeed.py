@@ -188,7 +188,8 @@ COVER_STATES = ("ok", "quiet")
 def events_route(mode: str) -> tuple[str, str]:
     """(sub-folder, label) of branch filings-facts the dated events are read from. Proof mode (RU-2 until gate P4)
     -> the runner's own files under runner/ (only their `events`, never their red-flag `items`); source mode (RU-3)
-    -> the top-level edition the runner then writes (NR-2 design choice, records note NR-2)."""
+    -> the top-level edition the runner then writes (NR-2 design choice, records note NR-2); for a day whose top-level
+    file has no events (the Claude edition, before the switch) load_events reads that day's runner/ file (06-7)."""
     return ("runner", "runner/") if mode != "source" else ("", "top-level")
 
 
@@ -217,7 +218,9 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
     docs = {}
-    for p in sorted(base.iterdir()):
+    # 06-7: in source mode the days before the switch are read from runner/ (a top-level file with events wins)
+    bases = [base] + ([base / "runner"] if not sub and (base / "runner").is_dir() else [])
+    for base, p in [(b, p) for b in bases for p in sorted(b.iterdir())]:
         if not (p.is_dir() and len(p.name) == 10 and p.name[4] == "-" and p.name[7] == "-"):
             continue
         try:
@@ -235,6 +238,8 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
         errs = rf_filings.check_doc(doc) + fb.check_events(doc)
         if errs or doc.get("date") != p.name:
             info["bad"].append(f"{p.name}: " + ("; ".join(errs[:2]) if errs else "date differs from its folder"))
+            continue
+        if isinstance((docs.get(day) or {}).get("events"), list) and base is not bases[0]:
             continue
         docs[day] = doc
     if not docs:
@@ -451,7 +456,8 @@ def filings_status(summary: dict) -> dict:
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [],
-            "source": "branch filings-facts (09:30 reader task, filings step)"}
+            "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else
+                       "branch filings-facts (09:30 reader task, filings step)")}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:

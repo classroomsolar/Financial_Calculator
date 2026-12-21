@@ -789,9 +789,11 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     (e.g. a pledge creation, a promoter sale, a guidance cut, a minor penalty) is SUSPECTED."""
     typ = str(item.get("type") or "").strip()
     title, summary = str(item.get("title") or ""), str(item.get("summary") or "")
+    # 06-7: text_status is set by the GitHub runner's builder only (filings.items_from drops it from any other file)
+    by = "GitHub runner" if item.get("text_status") else "reader task"
     base = {"source": "nse_filings", "source_kind": "official", "filing": True,
-            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}), read by the reader task",
-            "read_by": "reader task (the engine did not fetch this filing itself; verify it on the NSE link)",
+            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}), read by the {by}",
+            "read_by": f"{by} (the engine did not fetch this filing itself; verify it on the NSE link)",
             "title": title, "link": item.get("link"), "published_ist": item.get("published_ist")}
     if typ not in ADVERSE_EVENT_TYPES:
         return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]

@@ -807,8 +807,21 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
            "feeds": counts, "published": False}
 
     def compose(root: Path) -> dict:
-        old_doc = _json_or_none((root / facts_path).read_text(encoding="utf-8")) if (root / facts_path).exists() else None
-        old_items = old_doc["items"] if old_doc and not filings.check_doc(old_doc) and old_doc.get("date") == day else []
+        def published(rel: str) -> dict | None:
+            return _json_or_none((root / rel).read_text(encoding="utf-8")) if (root / rel).exists() else None
+
+        def good(d) -> bool:
+            return d is not None and d.get("date") == day and not filings.check_doc(d)
+        old_doc = published(facts_path)
+        old_items = old_doc["items"] if good(old_doc) else []
+        if good(old_doc) and old_doc["mode"] != filings.RUNNER_MODE:     # only the runner's code may set these
+            old_items = [{k: v for k, v in i.items() if k not in filings.RUNNER_ONLY_FIELDS} for i in old_items]
+        proof_doc = None
+        if mode == "source" and not (good(old_doc) and old_doc["mode"] == filings.RUNNER_MODE):
+            # 06-7: the switch was made after some of this date's fetches; what they published under runner/ is kept
+            proof_doc = published(f"{PROOF_DIR}/{day}/filings_{day}.json")
+            proof_doc = proof_doc if good(proof_doc) and not check_events(proof_doc) else None
+            old_items = old_items + (proof_doc["items"] if proof_doc else [])
         if old_doc and not old_items and old_doc.get("items"):
             rep["note"] = "the published file for this date was not valid; rebuilt from this fetch only"
         ok_old = old_doc is not None and old_doc.get("date") == day and not filings.check_doc(old_doc) \
@@ -817,8 +830,9 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
         this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
                 "published": True}
         doc, brep = build(raw, day, covered=coverage(target, proof_records(log_old) + [this]), resolve=resolve, names=names, now=now, old_items=old_items,
-                          old_events=old_doc.get("events") or [] if ok_old else [],
-                          old_skipped=old_doc.get("events_skipped") or [] if ok_old else [])
+                          old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
+                          old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
+                                       for e in d.get("events_skipped") or []])
         rep.update(flagged=brep["flagged"], unresolved=brep["unresolved"], rejected=brep["rejected"],
                    facts_items=len(doc["items"]), facts_new=brep["facts_new"], status=doc["status"])
         on_branch = (root / STATE_PATH).read_text(encoding="utf-8") if (root / STATE_PATH).exists() else None
