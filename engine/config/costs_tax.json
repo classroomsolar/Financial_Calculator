@@ -953,6 +953,27 @@
         "retrieved_at": "2026-12-10T00:39Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-11 IST by the batch 6C money builder)",
         "arithmetic_check": "(100 / 98.4911 - 1) x 365 / 91 = 0.0614490 -> agrees with the printed 6.1449% within 0.0001 percentage point",
         "note": "Batch 6C step 6.6: the in-force constant refreshed from the latest RBI auction result (the 2026-09-30 entry above is superseded and ends at this entry, O-7). The weekly history 2022-08-03 .. 2026-12-02 is in tbill_91d_history.json (_history_file below)."
+      },
+      {
+        "value": 0.061342,
+        "unit": "annual yield as a decimal (6.1342% printed as YTM at the cut-off price)",
+        "effective_from": "2026-12-16",
+        "valid_until": "2027-03-17",
+        "expiry_basis": "the bill's own tenor (batch O, O.4): a 91-day T-bill cut-off yield of the 2026-12-16 auction is valid for 91 days (to 2027-03-17); a later auction needs a new dated entry.",
+        "status": "VERIFIED",
+        "source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64205",
+        "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1727, dated Dec 16, 2026",
+        "as_printed": {
+          "tenor": "91-day",
+          "cut_off_price_inr": "98.4937",
+          "yield": "(YTM: 6.1342%)",
+          "notified_amount_inr_crore": "8,000"
+        },
+        "auction_date": "2026-12-16",
+        "auction_date_note": "The page prints the date line 'Dec 16, 2026'; RBI's cut-off release of the same day (prid=64204, 2026-2027/1726) prints the same price and yield.",
+        "retrieved_at": "2026-12-21T01:38Z (WebFetch copy of the RBI page as stored at that time; read 22 Dec 2026 IST, audit finding 06-10)",
+        "arithmetic_check": "(100 / 98.4937 - 1) x 365 / 91 = 0.0613415 -> agrees with the printed 6.1342% within 0.0001 percentage point",
+        "note": "Audit 21 Dec 2026, 06-10: the next weekly auction after the 2026-12-09 entry above, which ends at this entry (O-7)."
       }
     ],
     "_history_file": "tbill_91d_history.json",

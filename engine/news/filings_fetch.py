@@ -89,6 +89,7 @@ def flag_words(text: str) -> list[str]:
 
 STALE_SOURCE_DAYS = 7          # G121: newest item older than this on a weekday = stale_source (frozen feed)
 SEEN_CAP = 5000                # ids kept per feed in the seen-set (newest fetch first)
+DESC_MAX = 4000                # characters of a description kept for the builder (/tmp only; was 300, which cut "denies")
 NOTE_CAP = 300                 # = redflags.filings.MAX_NOTE_CHARS (the published feed_notes limit)
 # NSE hosts that serve the filing files themselves (G120); a link elsewhere on an NSE host is a listing page.
 ARCHIVE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in", "archives.nseindia.com"}
@@ -175,7 +176,7 @@ def parse_feed(name: str, body: bytes, since: dt.datetime, max_items: int, *, da
             continue
         else:
             pub, dkind = d, "published"
-        desc = " ".join(r["description"].split())[:300]
+        desc = " ".join(r["description"].split())[:DESC_MAX]
         lk = link_kind(r["link"])
         u = urlparse(r["link"])
         on_nse = u.scheme == "https" and (u.hostname or "").lower() in NSE_HOSTS

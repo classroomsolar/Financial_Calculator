@@ -132,6 +132,10 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
                 prev = json.loads(dest.read_text(encoding="utf-8"))
             except ValueError:
                 prev = None
+            if isinstance(prev, dict) and prev.get("mode") == filings.RUNNER_MODE:      # 06-7
+                print(f"publish: {date} already holds the GitHub runner's edition (runner_route.mode source): kept, "
+                      "nothing published")
+                return 0
             strip = lambda d: {k: v for k, v in (d or {}).items() if k != "generated_at_ist"}  # noqa: E731
             if prev is not None and strip(prev) == strip(doc):
                 print(f"publish: {date} is already on {BRANCH} with the same content - nothing to do (idempotent)")

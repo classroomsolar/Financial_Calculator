@@ -260,7 +260,8 @@ def test_free_text_with_relation_cue_or_other_company_stays_unresolved():
     assert m["status"] == "unresolved" and m["how"].startswith("OTHER_COMPANY_NAMED")
     # a plain listed-company title still resolves
     m = company_map.resolve(uni, text="Interim Order in the matter of NTPC Limited")
-    assert m == {"symbols": ["SYN_NTPC"], "status": "resolved", "how": "full name in text"}
+    assert m == {"symbols": ["SYN_NTPC"], "status": "resolved", "how": "full name in text",
+                 "names": {"SYN_NTPC": "NTPC Limited"}}
     m = company_map.resolve(uni, text="SEBI vs. Four Season Farms Ltd. and Others (SEBI Spl Case No. 428/ 2014)")
     assert m["symbols"] == ["SYN_FOURS"]
     # IBBI's structured subject path is unchanged

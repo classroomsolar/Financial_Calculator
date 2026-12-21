@@ -7,7 +7,9 @@ made after the close would be lost by a single morning fetch):
            `filingsLate` trigger is added when OH-2 brings the timer into the repo)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
-15:30 IST of the session before that date (as the Claude filings step, D30).
+the morning fetch of the session before that date (runner/proof.log), else 09:00 IST of that session, so a filing made
+in market hours is in the next file (06-4, audit 21 Dec 2026; before: from 15:30, and it was in no file). A filing seen
+twice is merged by its link.
 
 Steps: fetch the six feeds with engine/news/filings_fetch.py (the NF-1 feed states; the undated Reason For
 Encumbrance items are told apart by the seen-set of the earlier fetches, D98 (4)) -> the DETERMINISTIC builder turns
@@ -18,8 +20,10 @@ every item that shows a red-flag type into a filings fact in exactly the schema 
            every item of the Reason For Encumbrance feed is pledge_increase (the feed is the disclosure itself)
   symbol   news.resolver.from_config (NF-2: the one resolver, with the NSE equity list of NF-3 when installed);
            EXACT routes only, never FUZZY - a wrong company could get a CONFIRMED sell; unresolved = listed, not guessed
-  level    NOT decided here: the engine's rules.filing_evidence (D20 / Dec21) gives CONFIRMED only for a hard event or
-           a strong cue in the title on the filing's own link; a pledge, a feed link or a fetch-time date = SUSPECTED
+  level    NOT decided here: the engine's rules.filing_evidence (D20 / Dec21) gives CONFIRMED only for an exact event
+           on the company itself (rules.FILING_CONFIRMS) on the filing's own link; a pledge, a feed link or a
+           fetch-time date = SUSPECTED. The full description is read here (06-3) and only the answer is stored
+           (text_status, confirms), because the title is cut to 200 characters
   summary  own words, 40 or fewer; the title keeps NSE's own words cut to 200 characters (keyword kept)
   events   NR-2 (G173): every Board Meetings feed item also gives a DATED EVENT (results / board meeting, the meeting
            date read from the item's own text, its link and the feed date) in doc["events"], or a skip with its
@@ -65,7 +69,7 @@ REPO = ENGINE.parent
 from decision import calendar  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from ops import nodeploy  # noqa: E402
-from redflags import filings, rules  # noqa: E402
+from redflags import filings, rules, subject  # noqa: E402
 
 IST = filings.IST
 BRANCH = filings.BRANCH
@@ -79,7 +83,7 @@ STATE_SCHEMA = "filings-runner-state-1.0"
 EXACT_ROUTES = frozenset({"EXACT_SYMBOL", "EXACT_NAME", "ALIAS", "SHORT_NAME", "ALL_NSE_NAME", "ALL_NSE_SYMBOL"})
 # a feed whose every item is one event type (the feed is the disclosure itself)
 TYPE_BY_FEED = {"Reason For Encumbrance": "pledge_increase"}
-WINDOW_FROM = dt.time(15, 30)          # 15:30 IST of the session before the file date (D30)
+WINDOW_FROM = dt.time(9, 0)            # 06-4: the session before the file date, when its morning fetch is not recorded
 MORNING_FROM = dt.time(9, 0)           # an evening / late fetch that starts after midnight but before 09:00 serves today
 PUSH_TRIES = 5
 PUSH_RETRY_SLEEP_S = 15
@@ -106,12 +110,74 @@ def target_date(slot: str, now: dt.datetime, holidays: dict | None) -> dt.date:
     return calendar.next_session(d, holidays)
 
 
-def window_start(target: dt.date, holidays: dict | None) -> dt.datetime:
-    """15:30 IST of the NSE session before `target`."""
+def previous_session(target: dt.date, holidays: dict | None) -> dt.date:
     d = target - dt.timedelta(days=1)
     while not calendar.is_session(d, holidays):
         d -= dt.timedelta(days=1)
-    return dt.datetime.combine(d, WINDOW_FROM, IST)
+    return d
+
+
+def proof_records(text: str | None) -> list[dict]:
+    """The readable lines of runner/proof.log."""
+    out = []
+    for ln in (text or "").splitlines():
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(r, dict):
+            out.append(r)
+    return out
+
+
+def _fetched(r: dict) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(r["fetched_at_ist"]).astimezone(IST)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _failed_in(r: dict) -> list[str]:
+    return sorted(n for n, f in (r.get("feeds") or {}).items() if (f or {}).get("state") == "failed")
+
+
+def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datetime:
+    """The first morning fetch made on the NSE session before `target` that read every feed (runner/proof.log), else
+    09:00 IST of that session (06-4): what was filed after that fetch is in no earlier file."""
+    d = previous_session(target, holidays)
+    times = [t for r in records if r.get("slot") == "morning" and r.get("target_date") == d.isoformat()
+             and r.get("published") is True and not _failed_in(r) for t in [_fetched(r)] if t and t.date() == d]
+    return min(times) if times else dt.datetime.combine(d, WINDOW_FROM, IST)
+
+
+def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
+    """What the fetches made for `target` read -> ({slot: {fetched_at_ist, feeds {name: state}}}, gaps) (06-5).
+    records = the proof.log records of that date (published ones), this fetch included, oldest first. Gaps:
+      "<slot> fetch"        no such fetch (the morning one must be made on the date itself; it is a gap until then). A
+                            late fetch on the evening's own day also covers the evening: NSE's feed keeps the whole day
+      "<feed> on <date>"    the feed's last read on that calendar day failed: what was filed that day may be lost
+    An earlier day's failure is never repaired by a later day's fetch, because the feed then no longer holds it."""
+    recs = sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
+                   and r.get("published") is True and _fetched(r)), key=_fetched)
+    cov, days = {}, {}
+    for r in recs:
+        feeds = {n: (f or {}).get("state") for n, f in (r.get("feeds") or {}).items()}
+        cov[r["slot"]] = {"fetched_at_ist": r["fetched_at_ist"], "feeds": feeds}
+        for n, st in feeds.items():
+            days.setdefault(_fetched(r).date(), {})[n] = st
+    gaps = []
+    late_same_day = any(r["slot"] == "late" and _fetched(r).date() < target for r in recs)
+    if "evening" not in cov and not late_same_day:
+        gaps.append("evening fetch")
+    if "late" not in cov:
+        gaps.append("late fetch")
+    if not any(r["slot"] == "morning" and _fetched(r).date() == target for r in recs):
+        gaps.append("morning fetch")
+    last_day = max(days, default=None)
+    for d in sorted(days):
+        if d != last_day:                      # the last day's failures are the file's own feed states
+            gaps += [f"{n} on {d.isoformat()}" for n, st in sorted(days[d].items()) if st == "failed"]
+    return {s: cov[s] for s in SLOTS if s in cov}, gaps
 
 
 # ---------------------------------------------------------------- the deterministic builder
@@ -145,9 +211,9 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
         return [(TYPE_BY_FEED[feed], None)]
     desc = it.get("description") or ""
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
-    if re.search(rules.SCRIP_OF, text, re.I):
+    if rules.about_trading_by_others(text):
         return []                       # trading in the company's shares by other people (rules.filing_evidence)
-    found = rules.classify(text)
+    found = rules.classify(text, names=subject.names_of(None, company_of(it.get("title") or "")))
     return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items()) if not v["negated"]]
 
 
@@ -202,12 +268,17 @@ def facts_from_raw(raw: dict, *, resolve) -> tuple[list[dict], dict]:
             unresolved.append({"feed": feed, "company": company, "types": [t for t, _ in types],
                                "why": str(rec.get("detail") or rec.get("status") or "unresolved")[:200]})
             continue
+        desc = " ".join((it.get("description") or "").split())
+        full = f"{company} - {desc}" if desc else company
+        whole = len(desc) < ff.DESC_MAX          # 06-3: a description the fetch had to cut can never confirm
         for typ, kw in types:
+            sure = feed not in TYPE_BY_FEED and whole and rules.filing_confirms(typ, full, subject.names_of(sym, company))
             out.append({"symbol": sym, "company": company, "type": typ,
                         "title": title_for(company, it.get("description") or "", feed, kw),
                         "link": it["link"], "published_ist": it["published_ist"],
                         "summary": summary_for(feed, typ, kw), "source": f"NSE-RSS {feed}",
-                        "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published")})
+                        "link_kind": it.get("link_kind", "feed"), "date_kind": it.get("date_kind", "published"),
+                        "text_status": rules.filing_text_status(full), **({"confirms": "full_text"} if sure else {})})
     return out, {"flagged": len(out), "unresolved": unresolved, "skipped": skipped}
 
 
@@ -481,7 +552,7 @@ def check_events(doc: dict) -> list[str]:
 
 
 def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime, old_items=(),
-          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=()) -> tuple[dict, dict]:
+          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None) -> tuple[dict, dict]:
     """Raw fetch output (+ the facts already published for `date`) -> (filings_<date>.json document, report).
     Every item goes through filings.check_input (the Claude route's own checks, incl. the company-name test).
     NR-2 (G173): the Board Meetings items also give dated events (doc["events"]) and their skips
@@ -493,7 +564,8 @@ def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime
     rep["rejected"] = problems
     old_keys = {_key(i) for i in old}
     rep["facts_new"] = sum(1 for i in valid if _key(i) not in old_keys)
-    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode)
+    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode,
+                            **({"coverage": covered[0], "gaps": covered[1]} if covered else {}))
     ev, sk = events_from_raw(raw, resolve=resolve)
     note = doc.pop("note")
     doc["events"] = _merge_events(old_events, ev)
@@ -717,15 +789,16 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     names = names if names is not None else filings.universe_names()
     target = target_date(slot, now, holidays)
     day = target.isoformat()
-    since = window_start(target, holidays)
     facts_path = (f"{PROOF_DIR}/{day}/filings_{day}.json" if mode == "proof" else f"{day}/filings_{day}.json")
     if publish:
-        got = read_branch(repo, remote, [STATE_PATH], runner)
-        state = _json_or_none(got[STATE_PATH])
+        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner)
+        state, past = _json_or_none(got[STATE_PATH]), proof_records(got[PROOF_LOG])
     else:
         out_dir = Path(out_dir or tempfile.mkdtemp(prefix="filings_runner_out_"))
         state = _json_or_none((out_dir / STATE_PATH).read_text(encoding="utf-8")) \
             if (out_dir / STATE_PATH).exists() else None
+        past = proof_records((out_dir / PROOF_LOG).read_text(encoding="utf-8")) if (out_dir / PROOF_LOG).exists() else []
+    since = window_start(target, holidays, past)
     if state is not None and state.get("schema_version") != STATE_SCHEMA:
         state = None
     raw = ff.run(day, since, cfg, opener, sleep, prev={"seen": state.get("seen") or {}} if state else None, now=now)
@@ -734,15 +807,32 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
            "feeds": counts, "published": False}
 
     def compose(root: Path) -> dict:
-        old_doc = _json_or_none((root / facts_path).read_text(encoding="utf-8")) if (root / facts_path).exists() else None
-        old_items = old_doc["items"] if old_doc and not filings.check_doc(old_doc) and old_doc.get("date") == day else []
+        def published(rel: str) -> dict | None:
+            return _json_or_none((root / rel).read_text(encoding="utf-8")) if (root / rel).exists() else None
+
+        def good(d) -> bool:
+            return d is not None and d.get("date") == day and not filings.check_doc(d)
+        old_doc = published(facts_path)
+        old_items = old_doc["items"] if good(old_doc) else []
+        if good(old_doc) and old_doc["mode"] != filings.RUNNER_MODE:     # only the runner's code may set these
+            old_items = [{k: v for k, v in i.items() if k not in filings.RUNNER_ONLY_FIELDS} for i in old_items]
+        proof_doc = None
+        if mode == "source" and not (good(old_doc) and old_doc["mode"] == filings.RUNNER_MODE):
+            # 06-7: the switch was made after some of this date's fetches; what they published under runner/ is kept
+            proof_doc = published(f"{PROOF_DIR}/{day}/filings_{day}.json")
+            proof_doc = proof_doc if good(proof_doc) and not check_events(proof_doc) else None
+            old_items = old_items + (proof_doc["items"] if proof_doc else [])
         if old_doc and not old_items and old_doc.get("items"):
             rep["note"] = "the published file for this date was not valid; rebuilt from this fetch only"
         ok_old = old_doc is not None and old_doc.get("date") == day and not filings.check_doc(old_doc) \
             and not check_events(old_doc)
-        doc, brep = build(raw, day, resolve=resolve, names=names, now=now, old_items=old_items,
-                          old_events=old_doc.get("events") or [] if ok_old else [],
-                          old_skipped=old_doc.get("events_skipped") or [] if ok_old else [])
+        log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
+        this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
+                "published": True}
+        doc, brep = build(raw, day, covered=coverage(target, proof_records(log_old) + [this]), resolve=resolve, names=names, now=now, old_items=old_items,
+                          old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
+                          old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
+                                       for e in d.get("events_skipped") or []])
         rep.update(flagged=brep["flagged"], unresolved=brep["unresolved"], rejected=brep["rejected"],
                    facts_items=len(doc["items"]), facts_new=brep["facts_new"], status=doc["status"])
         on_branch = (root / STATE_PATH).read_text(encoding="utf-8") if (root / STATE_PATH).exists() else None
@@ -755,17 +845,17 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
                   "events": brep["events"], "events_skipped": brep["events_skipped"],
                   "board_shapes": board_shapes(raw),               # NR-3 (G175): masked shapes only
                   "published": True}
-        log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         files = {facts_path: json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                  STATE_PATH: json.dumps(st, indent=1) + "\n",
                  PROOF_LOG: log_old + json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n"}
         if mode == "source":
             runs_old = (root / "runs.log").read_text(encoding="utf-8") if (root / "runs.log").exists() else ""
-            failed = filings.failed_feeds(doc["feeds"])
+            failed = filings.failed_feeds(doc["feeds"]) + doc["coverage_gaps"]
             files["runs.log"] = runs_old + (f"{day} {doc['status']} {filings.RUNNER_MODE} items={len(doc['items'])} "
                                             f"{now.isoformat(timespec='seconds')} slot={slot}"
-                                            + (f" failed={'|'.join(failed)}" if failed else "")
-                                            + (f" run={run_id}" if run_id else "") + "\n")
+                                            + (f" run={run_id}" if run_id else "")
+                                            # last: health_report reads the names to the end of the line
+                                            + (f" failed={'|'.join(failed)}" if failed else "") + "\n")
         return files
 
     allowed = {facts_path, STATE_PATH, PROOF_LOG} | ({"runs.log"} if mode == "source" else set())
@@ -778,7 +868,8 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
             (out_dir / rel).write_text(text, encoding="utf-8")
         ok, why = True, f"written to {out_dir}"
     rep["published"], rep["publish_note"] = ok, why
-    warn = "::warning::"       # a GitHub annotation: shown on the run, never a red run by itself
+    # a GitHub annotation, never a red run by itself; ::error:: once the engine reads this file (06-5)
+    warn = "::warning::" if mode == "proof" else "::error::"
     print(f"filings-runner: {slot} -> {day} (mode {mode}, window from {rep['since']})")
     print("filings-runner: feeds " + ", ".join(f"{k}={v['state']}" for k, v in counts.items()))
     for k, v in counts.items():
@@ -845,7 +936,7 @@ def main(argv=None, *, opener=urllib.request.urlopen, sleep=time.sleep) -> int:
                       remote=a.remote, run_id=a.run_id)
         return code
     except Exception as e:  # noqa: BLE001 - proof mode: a WARN, never a red run
-        print(f"::warning::NSE filings runner ({mode} mode) stopped: {type(e).__name__}: {str(e)[:200]}")
+        print(f"::{'warning' if mode == 'proof' else 'error'}::NSE filings runner ({mode} mode) stopped: {type(e).__name__}: {str(e)[:200]}")
         if mode == "proof":
             return 0
         raise

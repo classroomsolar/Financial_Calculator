@@ -104,6 +104,8 @@ test('Planner waterfall: emergency -> short-term -> PPF room -> NPS -> equity sp
   const r = W.allocate(profile, RATES, TAX, { today: '2026-12-07' });
   const by = Object.fromEntries(r.buckets.map(b => [b.bucket, b.amount]));
   assert.equal(by.EMERGENCY_SWEEP_FD, 200000); assert.equal(by.PPF, 100000); assert.equal(by.NPS_TIER1, 50000);
+  // audit 21 Dec 2026 (06-11): since Dec 2025 a normal exit is also allowed after 15 years
+  assert.match(r.buckets.find(b => b.bucket === 'NPS_TIER1').why, /exit at 60 or after 15 years/);
   assert.equal(by.EQUITY_INDEX_SIP, 315000); assert.equal(by.EQUITY_FLEXI_SIP, 135000); assert.equal(r.remaining, 0);
   const later = W.allocate(profile, RATES, TAX, { today: '2027-01-02' });
   assert.ok(later.warnings.some(w => w.startsWith('PPF_RATE_EXPIRED')), 'PPF rate must expire after its quarter');

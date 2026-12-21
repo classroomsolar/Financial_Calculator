@@ -2318,3 +2318,13 @@ def test_mg1_morning_guide_on_learn():
         assert b.replace("&amp;", "&") in APP + CORE, b
     _no_order_words(seg)
     assert not list(ROOT.glob("website/**/*.md"))
+
+
+def test_live_price_terms_say_the_band_test_is_off():
+    """12-3 (audit 22 Dec 2026): the help text said the check fails 'within 1% of the upper band', but NSE's quote gives
+    no band, so live_guard.json upper_band_fields is empty (B3-5) and that test has never run."""
+    guard = json.loads((ROOT / "engine" / "config" / "live_guard.json").read_text(encoding="utf-8"))
+    if not guard["upper_band_fields"]:
+        for k in ("check_live_price", "code_price_moved_too_far"):
+            for part in ("formula", "definition"):
+                assert "band test is off" in GLOSSARY[k][part], (k, part)
