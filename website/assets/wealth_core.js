@@ -1627,6 +1627,8 @@
     if (i.red_flag === 'CONFIRMED') out.push(pill('RED_FLAGS', 'FAIL', 'Red flags: CONFIRMED'));
     else if (i.red_flag === 'SUSPECTED') out.push(pill('RED_FLAGS', 'WARN', 'Red flags: SUSPECTED'));
     else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
+    // audit 02-5: never "clear" (nor PASS) with an official feed (SEBI, RBI, IBBI) not read
+    else if (Array.isArray(i.official_failed) && i.official_failed.length) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: none found, but not checked today at ' + i.official_failed.map(String).join(', ')));
     else if (i.filings === 'OK') out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
     // AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
     else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
@@ -1700,7 +1702,7 @@
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
     var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
-    return { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
+    var out = { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
       regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
       data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
@@ -1708,6 +1710,8 @@
       filings: (ns && ns.filings_state) || 'MISSING',
       filings_failed: ns && ns.filings_state === 'PARTIAL' && Array.isArray(ns.filings_failed_feeds) && ns.filings_failed_feeds.length
         ? ns.filings_failed_feeds.map(String) : null };
+    if (ns && Array.isArray(ns.official_failed_feeds) && ns.official_failed_feeds.length) out.official_failed = ns.official_failed_feeds.map(String);
+    return out;
   }
 
   /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------

@@ -8320,6 +8320,157 @@
      "NSE_FILINGS"
     ]
    }
+  },
+  {
+   "id": "CP28",
+   "note": "audit 02-5: SEBI and RBI not read, NSE filings read in full: RED_FLAGS is NOT_CHECKED and names them, never clear",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "official_failed": [
+     "SEBI",
+     "RBI"
+    ]
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "NOT_CHECKED",
+      "text": "Red flags: none found, but not checked today at SEBI, RBI"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 6,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "RED_FLAGS",
+     "LIVE_PRICE"
+    ]
+   }
+  },
+  {
+   "id": "CP29",
+   "note": "audit 02-5: a flag that was found keeps its own pill",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "official_failed": [
+     "SEBI",
+     "RBI"
+    ]
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "WARN",
+      "text": "Red flags: SUSPECTED"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 6,
+    "total": 8,
+    "failed": [],
+    "warned": [
+     "RED_FLAGS"
+    ],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
   }
  ],
  "check_inputs": [
@@ -9719,6 +9870,74 @@
     "news": "NEUTRAL",
     "filings": "OK",
     "filings_failed": null
+   }
+  },
+  {
+   "id": "CI14",
+   "note": "audit 02-5: news_status.official_failed_feeds -> official_failed (absent when every official feed was read)",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_R",
+      "rank": 5,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     }
+    ],
+    "red_flags": [],
+    "stock_news": {
+     "symbols": {}
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK",
+      "official_failed_feeds": [
+       "RBI"
+      ]
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_R",
+   "expect": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "filings_failed": null,
+    "official_failed": [
+     "RBI"
+    ]
    }
   }
  ],
