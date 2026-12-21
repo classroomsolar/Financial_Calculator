@@ -544,11 +544,9 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
         t2 = sw.get("test2") or {}
         if not isinstance(v0, (int, float)) or v0 <= 0:
             return {"status": "NOT_COMPUTED", "reason": "model value missing on the start session"}
-        m_prev, why = (at_value(start).get("value_inr"), None)
-        if m_prev is None:
-            return {"status": "NOT_COMPUTED", "reason": at_value(start).get("reason") or "model after-tax value "
-                                                                                          "missing on the start"}
-        s_prev, quarters = shadow_start, []
+        # audit 02-10: quarter 1 starts both from the same value - the model's NAV on the start session, which is also
+        # what the shadow funds were bought with (before: the model's value after selling charges, a free 0.28 points)
+        m_prev, s_prev, quarters = float(v0), shadow_start, []
         for q in range(1, n_quarters + 1):
             qd = first_session_on_or_after(add_months(dt.date.fromisoformat(start), 3 * q).isoformat())
             if qd is None or qd > hit:

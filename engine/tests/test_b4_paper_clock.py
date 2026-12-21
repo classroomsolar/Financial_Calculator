@@ -561,6 +561,20 @@ def test_lines_at_the_last_common_session(tmp_path):
     assert none["lines_common"] is None and "last comparison" not in str(none["lines"])
 
 
+def test_quarter_one_uses_the_same_start_basis(tmp_path):
+    """Audit 02-10: the model's first quarter is measured from its start NAV, the value the shadow funds were bought
+    with. An after-tax value that already starts 1% lower (selling charges) must show that 1% in quarter 1."""
+    cfg = copy.deepcopy(CFG)
+    navf = lambda d: 1_000_000.0 if d in LONG_CAL else None
+    atf = lambda d: {"status": "ok", "value_inr": 990_000.0, "flags": []} if d in LONG_CAL else None
+    (tmp_path / pc.FILE).write_text(json.dumps({"start_session": LONG_CAL[0], "start_recorded_ist": "x"}), encoding="utf-8")
+    pub = pc.build(ledger_dir=tmp_path, calendar=LONG_CAL, asof=LONG_CAL[-1], persist=False, costs=_filled_costs(),
+                   bench_dir=None, nav_at=navf, after_tax_at=atf, config=cfg, levels=_long_levels(), level_notes={})["public"]
+    t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]
+    assert t2["quarters"][0]["model_after_tax_pct"] == pytest.approx(-1.0)
+    assert t2["quarters"][1]["model_after_tax_pct"] == pytest.approx(0.0)
+
+
 def test_test2_not_computed_while_the_shadow_inputs_are_null(tmp_path):
     pub = _long_run(tmp_path, at_growth=0.02, costs=_without_exit_loads())
     t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]
