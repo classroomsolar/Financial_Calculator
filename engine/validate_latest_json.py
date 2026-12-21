@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -199,6 +200,9 @@ def _walk(node, path, errors):
                 if name.startswith("PAN-like (any") and PATTERNS["PAN-like"].search(node):
                     continue  # already reported once as PAN-like
                 errors.append(f"FAIL {name} value at {path}")
+    elif isinstance(node, float) and not math.isfinite(node):
+        # audit 02-3: Python writes NaN / Infinity into JSON, but a browser refuses the whole file
+        errors.append(f"FAIL number at {path} is {node} (not a finite number: the website could not read the file)")
     elif node is True and path.endswith("real_trading_authorized"):
         errors.append(f"FAIL real_trading_authorized=true at {path}")
 
@@ -314,6 +318,8 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_market_outlook(doc)
     errors += _check_decision_gaps(doc)
     errors += _check_hard_rules(doc)
+    errors += _check_ranks_and_labels(doc)
+    errors += _check_row_numbers(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
@@ -892,6 +898,105 @@ def _check_hard_rules(doc) -> list[str]:
                           "(live_guard block; step L.2)")
         if lg is not None and lg.get("config") != tl.guard_config_view(live_quotes.load_cfg()):
             errors.append("FAIL todays_list.live_guard.config differs from engine/config/live_guard.json")
+    return errors
+
+
+def _check_ranks_and_labels(doc) -> list[str]:
+    """Audit 02-3: ranks 1..ranked_count with no gap, in score order (the score is 100 x (n - rank) / (n - 1), one
+    decimal, scoring.rank_universe; a D18 scorecard tilt may move a stock, never the others past each other), the
+    label by the band rule (BUY to top_n, HOLD to hold_rank, AVOID below; a HOLD inside the buy band says why), and a
+    positive close dated the data date on every ranked row."""
+    if doc.get("sample") is True:                           # the hand-made website sample shows 27 rows of 452
+        return []
+    errors = []
+    model = doc.get("model") or {}
+    top_n, hold = _num(model.get("top_n")), _num(model.get("hold_rank"))
+    ranked = [w for w in doc.get("watchlist") or [] if isinstance(w, dict) and _num(w.get("rank")) is not None]
+    ranked.sort(key=lambda w: w["rank"])
+    n = len(ranked)
+    if [w["rank"] for w in ranked] != list(range(1, n + 1)) or model.get("ranked_count", n) != n:
+        errors.append(f"FAIL watchlist ranks must be 1 to ranked_count without a gap (ranked_count "
+                      f"{model.get('ranked_count')}, {n} ranked rows)")
+        return errors
+    still = [w for w in ranked if not any(str(f).startswith("SCORECARD_TILT_") for f in w.get("flags") or [])]
+    tilted = len(still) < n
+    for i, w in enumerate(ranked):
+        sym, r, s = w.get("symbol"), w["rank"], _num(w.get("score"))
+        want = round(100.0 * (n - r) / (n - 1), 1) if n > 1 else 100.0
+        if s is None or not 0 <= s <= 100 or (not tilted and abs(s - want) > 0.051):
+            errors.append(f"FAIL watchlist {sym}: score {w.get('score')} does not belong to rank {r} of {n} "
+                          f"(expected {want})")
+        dec = w.get("decision")
+        if top_n is not None and hold is not None:
+            ok = dec == "AVOID" if r > hold else dec == "HOLD" if r > top_n else \
+                dec == "BUY" or (dec == "HOLD" and bool(w.get("reasons")))
+            if not ok:
+                errors.append(f"FAIL watchlist {sym}: label {dec} at rank {r} (BUY to {top_n:g}, HOLD to {hold:g}, "
+                              "AVOID below; a HOLD in the buy band needs its reason)")
+        comp = w.get("components") or {}
+        if not _pos((comp.get("price") or {}).get("close")):
+            errors.append(f"FAIL watchlist {sym}: ranked with close {(comp.get('price') or {}).get('close')!r}")
+        if w.get("asof") != doc.get("data_asof"):
+            errors.append(f"FAIL watchlist {sym}: ranked on a close of {w.get('asof')}, not of {doc.get('data_asof')}")
+        for k in ("quality_pct", "momentum_pct"):
+            if comp.get(k) is not None and not (_num(comp[k]) is not None and 0 <= comp[k] <= 1):
+                errors.append(f"FAIL watchlist {sym}: {k} {comp[k]} is not a percentile from 0 to 1")
+    for a, b in zip(still, still[1:]):
+        ca, cb = (_num((x.get("components") or {}).get("composite")) for x in (a, b))
+        if (_num(a.get("score")) or 0) < (_num(b.get("score")) or 0) or (None not in (ca, cb) and ca < cb):
+            errors.append(f"FAIL watchlist: {a.get('symbol')} (rank {a['rank']}) scores below {b.get('symbol')} (rank "
+                          f"{b['rank']})")
+    return errors
+
+
+def _check_row_numbers(doc) -> list[str]:
+    """Audit 02-3: every row of Today's list shows its watchlist row's own numbers, and the stop reference is the D22b
+    rule on that close; the order-helper numbers (display only: they name their field) are on the scale of the close."""
+    errors = []
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    pct = _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))
+    for sec in ("buy", "watch", "expert_called"):
+        for r in t.get(sec) if isinstance(t.get(sec), list) else []:
+            w = rows.get(r.get("symbol")) if isinstance(r, dict) else None
+            if w is None:
+                continue
+            p = f"todays_list.{sec} {r.get('symbol')}"
+            comp = w.get("components") or {}
+            want = {"name": w.get("name"), "sector": w.get("sector"), "decision": w.get("decision"),
+                    "quality_pct": comp.get("quality_pct"), "momentum_pct": comp.get("momentum_pct"),
+                    "close": _num((comp.get("price") or {}).get("close")), "close_asof": w.get("asof")}
+            if sec != "expert_called":
+                want["score"] = w.get("score")
+                c = want["close"]
+                want["stop_reference"] = round(c * (1 - pct / 100), 2) if c and pct is not None else None
+            for k, v in want.items():
+                if r.get(k) != v:
+                    errors.append(f"FAIL {p}: {k} {r.get(k)!r} is not {v!r}, the value of its watchlist row"
+                                  + (f" (close less {pct:g}%, D22b)" if k == "stop_reference" and pct is not None else ""))
+            errors += _order_scale_errors(p, r, w)
+    return errors
+
+
+def _order_scale_errors(p, r, w) -> list[str]:
+    """The last of the 10 lows is the signal session's own low, so it is never above the close; an ATR above 25% of the
+    close or a low above 3 times it is another scale; the tick's month-end close stays within 3 times the close unless
+    a split or bonus lies between them. NSE's widest daily band is 20%, so real rows are far inside."""
+    c = r.get("close")
+    if not _pos(c):
+        return []
+    errors = []
+    lows = r.get("lows_10")
+    if isinstance(lows, list) and lows and all(_pos(x) for x in lows) and (lows[-1] > c + 1e-6 or max(lows) > 3 * c):
+        errors.append(f"FAIL {p}: lows_10 do not fit the close {c} (last {lows[-1]}, highest {max(lows)})")
+    if _pos(r.get("atr14")) and r["atr14"] > 0.25 * c:
+        errors.append(f"FAIL {p}: atr14 {r['atr14']} is more than 25% of the close {c}")
+    nt = r.get("nse_tick") if isinstance(r.get("nse_tick"), dict) else {}
+    b, day = nt.get("basis_close"), str(nt.get("basis_date") or "")
+    moved = any(str(e.get("ex_date") or "") > day for e in (w.get("corporate_actions") or {}).get("events") or []
+                if isinstance(e, dict))
+    if _pos(b) and not moved and not c / 3 <= b <= 3 * c:
+        errors.append(f"FAIL {p}: nse_tick.basis_close {b} is not on the scale of the close {c}")
     return errors
 
 

@@ -97,6 +97,13 @@ def test_a_bad_quote_is_not_checked_never_a_crash(rec, why):
     assert ev == {"state": "NOT_CHECKED", "why": why, "move_pct": None, "code": None}
 
 
+def test_a_nan_quote_is_not_a_live_price():
+    """Audit 02-3 (probe 3): a NaN live price said '+nan%, PASS'."""
+    for bad in ({"ltp": float("nan"), "prev_close": 100.0}, {"ltp": 101.0, "prev_close": float("inf")}):
+        assert tl.guard_eval({**bad, "quote_ts": TS}, CFG, CHECKED)["why"] == "no live price in the quote"
+    assert live_quotes.parse_quote({"stock": {"lastTradedPrice": float("nan"), "preClosePrice": 100.0}})["ltp"] is None
+
+
 def test_expired_thresholds_check_nothing():
     later = dt.datetime(2027, 6, 14, 10, 35, tzinfo=H.IST).isoformat()
     ev = tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": "2027-06-14 10:33:00"}, CFG, later)

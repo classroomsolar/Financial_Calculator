@@ -203,6 +203,86 @@ def _(d): _market_hours(d)
 def _(d): _guarded(d, "2026-12-21 10:34:00", 1.12, up_move_pct=50.0, down_move_pct=50.0)
 
 
+# ================================================================ 02-3: ranks, prices, numbers
+@m("two ranks swapped (1 and 20) in watchlist and list")
+def _(d):
+    a, b = rk(d, 1), rk(d, 20)
+    a["rank"], b["rank"] = 20, 1
+    rebuild(d)
+@m("rank 300 stock given rank 21, the old 21 gets 300")
+def _(d): a, b = rk(d, 21), rk(d, 300); a["rank"], b["rank"] = 300, 21
+@m("worst stock given rank 5 and BUY, list rebuilt")
+def _(d):
+    a, b = rk(d, 5), rk(d, 439)
+    a["rank"], b["rank"] = 439, 5
+    b.update(decision="BUY", reasons=[])
+    a.update(decision="AVOID")
+    rebuild(d)
+@m("rank 10 labelled AVOID")
+def _(d): rk(d, 10)["decision"] = "AVOID"; rebuild(d)
+@m("rank 200 labelled HOLD")
+def _(d): rk(d, 200)["decision"] = "HOLD"
+@m("BUY label with rank 60")
+def _(d): rk(d, 60)["decision"] = "BUY"
+@m("rank 0")
+def _(d): rk(d, 200)["rank"] = 0
+@m("negative rank")
+def _(d): rk(d, 200)["rank"] = -3; rebuild(d)
+@m("rank 21 row dropped (a gap)")
+def _(d): d["watchlist"].remove(rk(d, 21))
+@m("watchlist cut to 60 rows, ranked_count still 439")
+def _(d): d["watchlist"] = d["watchlist"][:60]
+@m("ranked_count 100 with 439 ranked rows")
+def _(d): d["model"]["ranked_count"] = 100
+@m("score 500 on rank 1")
+def _(d): rk(d, 1)["score"] = 500.0; row(d, rk(d, 1)["symbol"])["score"] = 500.0
+@m("quality_pct 7.5 on a 0..1 scale")
+def _(d): rk(d, 1)["components"]["quality_pct"] = 7.5; rebuild(d)
+@m("negative close in watchlist and list")
+def _(d): price1(d, -2510.0)
+@m("close 0")
+def _(d): price1(d, 0.0)
+@m("NaN close")
+def _(d): price1(d, float("nan"))
+@m("Infinity close")
+def _(d): price1(d, float("inf"))
+@m("close as text")
+def _(d): setp(d, rk(d, 1)["symbol"], close="2510")
+@m("list row close 10 times the watchlist close")
+def _(d): TL(d)["watch"][0]["close"] *= 10
+@m("list row stop_reference above the close")
+def _(d): r = TL(d)["watch"][0]; r["stop_reference"] = r["close"] * 1.2
+@m("list row stop_reference missing")
+def _(d): TL(d)["watch"][0].pop("stop_reference")
+@m("list row close_asof a week old")
+def _(d): TL(d)["watch"][0]["close_asof"] = "2026-12-11"
+@m("watchlist row a month old")
+def _(d): rk(d, 1)["asof"] = "2026-11-20"; rebuild(d)
+@m("list row with the name and sector of another company")
+def _(d): TL(d)["watch"][0].update(name="Reliance Industries Ltd.", sector="Power")
+@m("BUY: close x10 on the BUY row", base="week")
+def _(d): B(d)["close"] *= 10
+@m("BUY: close negative on the BUY row", base="week")
+def _(d): B(d)["close"] = -5.0
+@m("BUY: close empty on the BUY row and in the watchlist", base="week")
+def _(d): setp(d, B(d)["symbol"], close=None); B(d)["close"] = None; B(d).pop("stop_reference", None)
+@m("BUY: stop_reference above the close", base="week")
+def _(d):
+    r = next(r for r in TL(d)["buy"] if r["case_against"][0]["code"] != "MARKET_FALL")
+    r["stop_reference"] = r["close"] * 1.5
+@m("BUY: atr14 x100", "order_helpers", "week")
+def _(d): B(d)["atr14"] *= 100
+@m("BUY: the 10 lows above the close", "order_helpers", "week")
+def _(d): B(d)["lows_10"] = [B(d)["close"] * 3] * 10
+@m("BUY: Infinity in the 10 lows", "order_helpers", "week")
+def _(d): B(d)["lows_10"][0] = float("inf")
+@m("BUY: tick basis close x10 with its own band tick", "order_helpers", "week")
+def _(d):
+    nt = B(d)["nse_tick"]
+    nt["basis_close"] *= 10
+    nt["tick"] = costs_tax.nse_tick_for(nt["basis_close"], d["tax_constants"]["values"]["nse_tick_size"]["value"])
+
+
 def _corrupt(docs, base, fn):
     d = copy.deepcopy(docs[base])
     fn(d)

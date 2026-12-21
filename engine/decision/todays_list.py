@@ -56,6 +56,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -153,7 +154,8 @@ def _words(s, n=LIMITS["words"]):
 
 
 def _num(x):
-    return x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    # audit 02-3: NaN / Infinity is no number (a NaN live price used to PASS the guard: every comparison is false)
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
 def _int(x):
