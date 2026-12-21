@@ -66,6 +66,10 @@ STATS = _ENGINE / "config" / "algo_stats.json"
 MODEL = _ENGINE / "config" / "model.json"
 BCFG = _ENGINE / "config" / "backtest.json"
 UNIVERSE_CSV = _ENGINE / "config" / "universe" / "nifty500.csv"
+# 04-3: NSE Indices' Nifty Total Market list (dated, fetch_log.json beside it) names the industry of the past Nifty 500
+# members that are still among NSE's 750 largest; nifty500.csv names today's members only
+TOTAL_MARKET_CSV = _ENGINE / "config" / "universe" / "lists_2026-12-16" / "ind_niftytotalmarket_list.csv"
+MAX_NO_SECTOR_SHARE = 0.02     # more eligible stock-days without a sector: sector_rotation is Information only
 BENCH_DIR = _ENGINE / "config" / "benchmarks"
 WARMUP_SESSIONS = 260          # longest lookback (252 sessions) + a few: every strategy can fire from day one
 VARIANTS = ("next_open", "vwap")
@@ -98,7 +102,9 @@ def load_cfg(path: Path | None = None) -> dict:
     return json.loads(Path(path or CONFIG).read_text(encoding="utf-8"))
 
 
-def load_sectors(path: Path = UNIVERSE_CSV) -> dict:
+def load_sectors(path: Path = UNIVERSE_CSV, past_path: Path | None = TOTAL_MARKET_CSV) -> dict:
+    """{symbol: NSE sector}: the reviewed universe file, then - for a symbol it does not have (a past member, 04-3) - the
+    Industry column of the Nifty Total Market list, spelled as in the universe file. A stock in neither has none."""
     out = {}
     if Path(path).exists():
         with open(path, encoding="utf-8", newline="") as fh:
@@ -106,7 +112,28 @@ def load_sectors(path: Path = UNIVERSE_CSV) -> dict:
                 s = (r.get("symbol") or "").strip().upper()
                 if s and (r.get("sector") or "").strip():
                     out[s] = r["sector"].strip()
+    if past_path is not None and Path(past_path).exists():
+        name = {v.replace(",", ""): v for v in out.values()}          # 'Oil Gas & ...' = 'Oil, Gas & ...'
+        with open(past_path, encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                s, ind = (r.get("Symbol") or "").strip().upper(), (r.get("Industry") or "").strip()
+                if s and ind and s not in out:
+                    out[s] = name.get(ind.replace(",", ""), ind)
     return out
+
+
+def sector_coverage(eng: SignalEngine, days: list[str]) -> dict:
+    """04-3: the share of eligible stock-days whose stock has no sector (sector_rotation can neither rank nor buy it)."""
+    total, missing, names = 0, 0, set()
+    for day in days:
+        e = eng.eligible(day)
+        no = [s for s in e if not eng.d.sectors.get(s)]
+        total, missing = total + len(e), missing + len(no)
+        names.update(no)
+    share = missing / total if total else 1.0
+    return {"eligible_stock_days": total, "without_sector": missing, "without_sector_pct": _r(100 * share, 2),
+            "symbols_without_sector": len(names), "limit_pct": 100 * MAX_NO_SECTOR_SHARE,
+            "ok": share <= MAX_NO_SECTOR_SHARE}
 
 
 def _sha(p: Path) -> str | None:
@@ -987,6 +1014,15 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             cmp_series.append(monthly_excess(data, post_h["curve"]))
         rec["research"] = bool(st.get("research"))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY", research=rec["research"])
+        if st["id"] == "sector_rotation":
+            cov = rec["sector_coverage"] = sector_coverage(eng, days)
+            if not cov["ok"]:                   # 04-3: judged on survivors only -> never ACTIVE
+                rec["status"] = "INFORMATION_ONLY"
+                rec["status_reasons"] = rec["status_reasons"] + ["SECTOR_HISTORY_MISSING"]
+                labels.append(f"SECTOR_SURVIVORSHIP_BIASED: sector_rotation cannot see {cov['without_sector_pct']}% of the "
+                              f"eligible stock-days ({cov['symbols_without_sector']} past members have no sector in the "
+                              "repo's NSE lists), mostly stocks that later left the index, so its result is biased "
+                              f"upwards; it stays Information only above {cov['limit_pct']:g}%")
         out_s[st["id"]] = rec
     for st in ex:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],

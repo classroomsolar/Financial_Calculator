@@ -1064,3 +1064,29 @@ def test_simulate_credits_dividends(fx):
     import backtest as bt
     paid = pre["curve"][-1][1] - post["curve"][-1][1]
     assert paid == pytest.approx(want * bt.slab_tax_rate(ex, costs), rel=1e-3) and sum(post["tax_by_fy"].values()) > 0
+
+
+# ============================================================================ 04-3: sectors of past members
+def test_sector_rotation_not_active_when_eligible_members_have_no_sector(fx, monkeypatch):
+    """04-3: before, the ACTIVE verdict of sector_rotation was read off today's survivors and no label said so."""
+    monkeypatch.setattr(ab, "activation", lambda *a, **k: ("ACTIVE", []))
+    kw = dict(fixed_universe=fx["syms"], run_date="2026-01-01", warmup=300,
+              cfg={**CFG, "strategies": [STRATS["sector_rotation"]]})
+    few = {s: v for s, v in fx["sectors"].items() if s not in fx["syms"][:3]}
+    doc = ab.run(fx["store"], sectors=few, **kw)
+    r = doc["strategies"]["sector_rotation"]
+    assert r["status"] == "INFORMATION_ONLY" and r["status_reasons"] == ["SECTOR_HISTORY_MISSING"]
+    assert r["sector_coverage"]["without_sector_pct"] > 2 and any("SECTOR_SURVIVORSHIP_BIASED" in q for q in doc["labels"])
+    doc = ab.run(fx["store"], sectors=fx["sectors"], **kw)
+    assert doc["strategies"]["sector_rotation"]["status"] == "ACTIVE"
+    assert not any("SECTOR_SURVIVORSHIP" in q for q in doc["labels"])
+
+
+def test_past_members_get_their_sector_from_the_total_market_list():
+    """04-3: a dated NSE Indices list already in the repo names the industry of the past members still listed there."""
+    got, today = ab.load_sectors(), ab.load_sectors(past_path=None)
+    assert {k: got[k] for k in today} == today and len(today) == 500
+    past = json.loads((ENGINE / "config" / "universe" / "past_members_2026-12-04.json").read_text(encoding="utf-8"))
+    named = [q for q in past["symbols"] if q in got]
+    assert len(named) == 93 and not set(named) & set(today)
+    assert "Oil Gas & Consumable Fuels" not in got.values()              # one spelling per sector
