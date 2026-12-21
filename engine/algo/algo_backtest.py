@@ -193,7 +193,8 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
-    interest = dividends = 0.0
+    interest = dividends = overdraft = 0.0
+    min_cash = capital
     income: list[tuple[str, float]] = []   # dividends and interest, taxed at the slab rate in the post-tax account
     rate_flags: set[str] = set()          # G062 (MB-2): EXPIRED_RATE flags of the tax / cost constants used
 
@@ -224,13 +225,17 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
 
     for k, day in enumerate(days):
         # 0. idle cash earns the sourced yield in force on the previous session (0 where not sourced)
-        if k and cash > 0 and cash_rate is not None:
+        #    04-8 (G055, ST7-6, as engine/backtest.py): a negative balance after an FY tax bill pays the same rate
+        if k and cash and cash_rate is not None:
             y = cash_rate(days[k - 1]) or 0.0
             if y:
                 gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[k - 1])).days / 365.0
                 cash += gain
-                interest += gain
-                income.append((day, gain))
+                if gain > 0:
+                    interest += gain
+                    income.append((day, gain))
+                else:
+                    overdraft += gain
         # 0b. dividend / rights ex-dates since the previous session, before the fills
         if k:
             for sym, p in pos.items():
@@ -344,6 +349,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
         if nxt is None or costs_tax.financial_year(nxt) != fy:
             pay_fy(fy, day)
             nav = cash + invested
+        min_cash = min(min_cash, cash)
         curve.append([day, round(nav, 2)])
         exposure.append(invested / nav if nav > 0 else 0.0)
         nav_prev = nav
@@ -382,7 +388,8 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
-            "cash_interest_inr": round(interest, 2), "dividends_inr": round(dividends, 2), "rate_flags": sorted(rate_flags),
+            "cash_interest_inr": round(interest, 2), "dividends_inr": round(dividends, 2),
+            "min_cash_inr": round(min_cash, 2), "overdraft_interest_inr": round(overdraft, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
 
@@ -530,6 +537,8 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
            "vs_nifty500_price": bench_compare(pre["curve"], data, start, end, "Nifty 500"),
            "cash_interest_inr_pre_tax": pre.get("cash_interest_inr"),
            "dividends_inr_pre_tax": pre.get("dividends_inr"),
+           "min_cash_inr_post_tax": post.get("min_cash_inr"),
+           "overdraft_interest_inr_post_tax": post.get("overdraft_interest_inr"),
            "fills_cancelled": pre["cancelled"],
            "basis": dict(BASIS_BUY),
            "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax"}
@@ -1049,6 +1058,13 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                               f"upwards; it stays Information only above {cov['limit_pct']:g}%")
         out_s[st["id"]] = rec
     out_s.update(exit_recs)
+    low = {sid: r["next_open"]["min_cash_inr_post_tax"] for sid, r in out_s.items() if r["side"] == "BUY"
+           and (r["next_open"].get("min_cash_inr_post_tax") or 0) < -1}
+    if low:
+        w = min(low, key=low.get)
+        labels.append(f"TAX_OVERDRAFT: in {len(low)} strategies the financial-year tax was larger than the free cash; the "
+                      f"negative balance (largest Rs {-low[w]:,.0f}, {w}) pays the idle-cash rate until the next sale "
+                      "(rule G055)")
     labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
     # ------------------------------------------------------------------ G067: R1 evidence for every strategy
     cfg_sha = hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest()

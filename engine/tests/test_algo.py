@@ -1134,3 +1134,30 @@ def test_backtest_uses_the_same_active_exit_rule(fx, monkeypatch):
         r = ab.run(fx["store"], **kw)["strategies"]
         assert list(r) == ["breakout_52w", "trend_break"]
         assert (r["breakout_52w"]["signals_blocked_by_active_exit"] > 0) == (status == "ACTIVE")
+
+
+# ============================================================================ 04-8: tax larger than the free cash
+def test_fy_tax_overdraft_pays_interest_and_is_published(fx, monkeypatch):
+    """04-8 (G055 / ST7-6, the model backtest's rule): a tax bill larger than the cash is no free loan."""
+    import costs_tax
+    cal = fx["cal"]
+    k = next(i for i in range(300, len(cal) - 5)
+             if costs_tax.financial_year(cal[i]) != costs_tax.financial_year(cal[i + 1]))
+    days, d = cal[k - 3:k + 4], data_for(fx["store"], fx)
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    x = d.series["SYN000"]
+    sig = {days[0]: [{"symbol": "SYN000", "stop": 0.5 * x.c[x.pos[days[0]]], "target": None}]}
+    monkeypatch.setattr(costs_tax, "fy_tax", lambda rows, **k_: {"tax_inr": 2e6, "flags": [], "carry_forward_stcl": 0.0,
+                                                                  "carry_forward_ltcl": 0.0})
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs_tax.load_constants(), max_wait=5,
+              regime=None, pay_tax=True, cash_rate=lambda day: 0.10)
+    monkeypatch.setattr(ab.costs_tax, "financial_year", lambda q: "A" if str(q) <= days[3] else "B")
+    exit_day = days[2]
+    monkeypatch.setattr(SignalEngine, "exit_on", lambda self, sid, s, day, pos, strat=None:
+                        ("STOPPED", "t") if day == days[1] else None)
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig, **kw)
+    assert len(r["trades"]) == 1 and r["trades"][0]["exit_date"] == exit_day
+    gap = (dt.date.fromisoformat(days[4]) - dt.date.fromisoformat(days[3])).days
+    assert r["min_cash_inr"] < -900_000 and r["overdraft_interest_inr"] < 0
+    lost = r["curve"][3][1] - r["curve"][4][1]                       # one step of the overdraft at 10% a year
+    assert lost == pytest.approx(-r["curve"][3][1] * 0.10 * gap / 365, abs=0.02)
