@@ -217,3 +217,54 @@ def test_the_1031_slot_and_the_1145_reader_check_are_one_alert(tmp_path, monkeyp
     assert finish(tmp_path, 11, 11, 46, d, states={"reader": "PROBLEM"}, monkeypatch=monkeypatch) == 0
     failed = [p("reader", "newspaper reader 2026-12-11: last status FAILED")]
     assert finish(tmp_path, 11, 12, 30, failed, monkeypatch=monkeypatch) == 1        # changed: it ran and failed
+
+
+# ---------------------------------------------------------------- audit finding 08-12: a constant's end is said 14 days before
+def _row(key, end, family="tax_rates"):
+    return {"family": family, "key": key, "end": end, "kind": "valid_until", "expired": False,
+            "source_file": "engine/config/costs_tax.json"}
+
+
+ROWS = [_row("ltcg_rate", "2027-03-31"), _row("stcg_rate", "2027-03-31"), _row("tick_size", "2027-06-17"),
+        {**_row("nse_holidays_2027", "2027-12-31", "holiday_list")}]
+
+
+def _ending(day, rows=ROWS):
+    now = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(11, 45), IST)
+    return now, H.constants_ending(rows, now.date())
+
+
+def test_a_constant_that_ends_in_14_days_is_one_problem_naming_all_keys():
+    assert _ending("2027-03-16") [1] == ([], [])                                      # 15 days before: nothing yet
+    probs, notes = _ending("2027-03-17")[1]
+    assert len(probs) == 1 and probs[0]["class"] == "OPERATIONAL" and probs[0]["check"] == "constants_ending"
+    assert "renew by 31 Mar 2027" in probs[0]["text"] and "ltcg_rate, stcg_rate" in probs[0]["text"] and notes == []
+    assert "engine/config/costs_tax.json" in probs[0]["text"]
+    assert _ending("2027-03-31")[1][0] and _ending("2027-04-01", [{**ROWS[0], "expired": True}])[1] == ([], [])
+    # the NSE holiday list is never OPERATIONAL (B4-7): a note, and only while the next year's list is missing
+    probs, notes = _ending("2027-12-20")[1]
+    assert probs == [] and len(notes) == 1 and "2028" in notes[0] and "holiday" in notes[0]
+    assert _ending("2027-12-20", ROWS + [_row("nse_holidays_2028", "2028-12-31", "holiday_list")])[1] == ([], [])
+
+
+def test_the_end_of_a_constant_mails_at_14_days_and_at_3_days_only(tmp_path, monkeypatch):
+    red = []
+    for k in range(20):
+        day = (dt.date(2027, 3, 13) + dt.timedelta(days=k)).isoformat()
+        now, (probs, notes) = _ending(day)
+        monkeypatch.setenv("GITHUB_ACTOR", "classroomsolar")
+        monkeypatch.setenv("GITHUB_TRIGGERING_ACTOR", "classroomsolar")
+        r = {**rec(now, probs), "slot": "daily", "operational": len(probs), "dev_gaps": 0, "ok": not probs}
+        a = type("A", (), {"append_to": str(tmp_path), "run_id": str(k)})()
+        if H._finish(a, now, r):
+            red.append(day)
+        elif "2027-03-17" < day <= "2027-03-31":
+            assert r["ok"] and any("renew by 31 Mar 2027" in n for n in r["notes"]), day      # told: a note, not red
+    assert red == ["2027-03-17", "2027-03-28"]
+
+
+def test_the_health_check_reads_the_config_dates_not_latest_json(tmp_path, monkeypatch, capsys):
+    from ops import expiry
+    monkeypatch.setattr(expiry, "report", lambda day, *a, **k: [_row("ppf_rate", "2026-12-31", "other_rates")])
+    H.main(["--now", "2026-12-22T11:45:00+05:30", "--append-to", str(tmp_path)])
+    assert "OPERATIONAL constants_ending: renew by 31 Dec 2026: ppf_rate" in capsys.readouterr().out

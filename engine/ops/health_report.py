@@ -231,7 +231,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
-          timer_reason: str | None = None) -> dict:
+          timer_reason: str | None = None, constants: list[dict] | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -245,7 +245,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     session (manifest target_session, or a NIFTY 50 index bar in index_dates) and its morning run is missing, the next
     record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected).
     timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
-    timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check)."""
+    timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
+    of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -446,6 +447,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     if hol_missing:
         notes.append(f"{hol_missing}: the NSE holiday list for this year is not in engine/config/nse_holidays.json; "
                      "sessions are confirmed from the NSE MCP data alone. Add it from NSE's own circular.")
+    e_probs, e_notes = constants_ending(constants, today)
+    problems.extend(e_probs)
+    notes.extend(e_notes)
     for k in holiday:
         notes.append(f"NSE holiday list {k} is past its date; sessions are confirmed from the NSE MCP data alone.")
 
@@ -596,6 +600,36 @@ def demerger_flags(latest, holidays: set) -> dict:
     out.sort(key=lambda h: (h["symbol"], h["ex_date"]))
     amber = any(h["weekly_checks"] > DEMERGER_AMBER_WEEKLY_CHECKS for h in out)
     return {"state": "AMBER" if amber else "OK", "held": out}
+
+
+# ---------------------------------------------------------------- 08-12: a hand-kept constant that is about to end
+CONSTANT_WARN_DAYS = (14, 3)                 # Jay is mailed once at each of these many days before the end date
+
+
+def constants_ending(rows, today: dt.date) -> tuple[list[dict], list[str]]:
+    """(problems, notes) for the constants of engine/ops/expiry.py report() whose last day is at most 14 days away: one
+    problem per end date, naming its keys. The NSE holiday list is only a note (B4-7), while next year's is missing."""
+    ends: dict[str, list] = {}
+    keys, notes = {str(x.get("key")) for x in rows or []}, []
+    for x in rows or []:
+        if not x.get("end") or x.get("expired") or x.get("history"):
+            continue
+        if not 0 <= (dt.date.fromisoformat(x["end"]) - today).days <= max(CONSTANT_WARN_DAYS):
+            continue
+        if x.get("family") != "holiday_list":
+            ends.setdefault(x["end"], []).append(x)
+        elif f"nse_holidays_{int(x['end'][:4]) + 1}" not in keys:
+            notes.append(f"the NSE holiday list for {int(x['end'][:4]) + 1} is not in engine/config/nse_holidays.json yet; "
+                         "add it from NSE's own circular (08-12, G052)")
+    probs = []
+    for end, xs in sorted(ends.items()):
+        files = ", ".join(sorted({str(x.get("source_file")) for x in xs}))
+        probs.append({**_prob("OPERATIONAL", "constants_ending", f"renew by {dt.date.fromisoformat(end):%-d %b %Y}: "
+                              f"{', '.join(sorted(str(x['key']) for x in xs))} ({files}); after that day the numbers they "
+                              "feed are blocked until a new dated entry from the official source is added"),
+                      "end": end, "level": min(d for d in CONSTANT_WARN_DAYS
+                                               if (dt.date.fromisoformat(end) - today).days <= d)})
+    return probs, notes
 
 
 # ---------------------------------------------------------------- G088: the previous weekday in a year the list does not cover
@@ -1055,6 +1089,8 @@ def issue_key(prob: dict, rec: dict) -> tuple[str, str]:
     if c == "previous_session":
         subj = str(((rec.get("checks") or {}).get("previous_session") or {}).get("date") or day)
         return f"{c} {subj}", subj
+    if c == "constants_ending":
+        return f"{c} {prob.get('end')}", str(prob.get("end"))
     if c == "constants":
         return f"{c} {str(prob.get('text') or '').split(':')[0]}", day
     return f"{c} {day}", day
@@ -1164,6 +1200,8 @@ def alert_key(prob: dict, rec: dict) -> str:
     number in the text (a run id, a count) is no change; another cause is."""
     key, _ = issue_key(prob, rec)
     text = str(prob.get("text") or "")
+    if prob.get("check") == "constants_ending":     # mailed once at 14 and once at 3 days before the end, not every day
+        return f"{key}|{prob.get('level')} days"
     if key.startswith("reader "):                    # the 10:31 slot and the 11:45 check word one fault differently
         m = re.search(r"last status (\w+)", text)
         return f"{key}|{m.group(1) if m else 'no line'}"
@@ -1173,9 +1211,14 @@ def alert_key(prob: dict, rec: dict) -> str:
 def alerts_told(root, now: dt.datetime, run_id=None) -> set:
     """The alert keys Jay was mailed today and that have stayed open since (from today's records on daily-log). A record of
     a run GitHub's bot started reached nobody (08-8); one of this same run (a push retried) is not a mail either; a
-    check that was OK in between can alert again."""
-    doc = read_json(Path(root) / "health" / f"{now.date().isoformat()}.json")
+    check that was OK in between can alert again. A constant's end counts as told for its whole 14 days (08-12)."""
     told: set = set()
+    for back in range(1, max(CONSTANT_WARN_DAYS) + 2):
+        old = read_json(Path(root) / "health" / f"{(now.date() - dt.timedelta(days=back)).isoformat()}.json")
+        for x in (old.get("records") or []) if isinstance(old, dict) else []:
+            if isinstance(x, dict) and x.get("alert_mailed") is True:
+                told |= {t for t in x.get("alerts") or [] if str(t).startswith("constants_ending ")}
+    doc = read_json(Path(root) / "health" / f"{now.date().isoformat()}.json")
     for x in (doc or {}).get("records") or [] if isinstance(doc, dict) else []:
         if not isinstance(x, dict) or (run_id and str(x.get("run_id")) == str(run_id)):
             continue
@@ -1294,6 +1337,7 @@ def main(argv=None) -> int:
                                                        "<folder>/review/issues.jsonl")
     a = ap.parse_args(argv)
     from decision.calendar import load_holidays
+    from ops import expiry
     from ops.schedule_guard import expected_session_info
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     hdoc = load_holidays()
@@ -1326,7 +1370,7 @@ def main(argv=None) -> int:
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
-                timer_runs=timer_runs, timer_reason=timer_reason)
+                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()))
     return _finish(a, now, rec)
 
 
@@ -1335,6 +1379,11 @@ def _finish(a, now: dt.datetime, rec: dict) -> int:
     only for a problem Jay was not told about today)."""
     review_update(a.append_to, rec, now, run_id=a.run_id)
     told = alerts_told(a.append_to, now, a.run_id)
+    for prob in [x for x in rec["problems"] if x["check"] == "constants_ending" and alert_key(x, rec) in told]:
+        rec["problems"].remove(prob)                # told: from now on a note, so the record is not red for two weeks
+        rec["notes"].append(prob["text"])
+        rec["operational"] -= 1
+    rec["ok"] = rec["operational"] == 0
     rec["run_id"] = a.run_id
     rec["alerts"] = [k for k in dict.fromkeys(alert_key(p, rec) for p in rec["problems"] if p["class"] == "OPERATIONAL")
                      if k not in told]
