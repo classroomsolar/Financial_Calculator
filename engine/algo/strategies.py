@@ -52,6 +52,14 @@ def build_indicators(x) -> dict:
     }
 
 
+def build_exit_indicators(x) -> dict:
+    """04-2: only what the falling exits read (the payout check of signals.cash_view; the full bundle twice would double
+    the memory of the weekly job)."""
+    c = x.c
+    return {"sma20": I.sma(c, 20), "sma50": I.sma(c, 50), "sma200": I.sma(c, 200), "ema200": I.ema(c, 200),
+            "don_low20": I.prior_min(x.l, 20), "close_prior_min252": I.prior_min(c, 252)}
+
+
 def _ok(*vals) -> bool:
     return all(isinstance(q, (int, float)) for q in vals)
 
@@ -439,8 +447,10 @@ def scale_out_trigger(strat: dict, pos: dict):
     return e + float(so.get("at_r", 1.0)) * (e - s0)
 
 
-# reversal rules that compare the stock with OTHER stocks or the index: they stay price-only (NSE's index method)
-RELATIVE_REVERSALS = ("rs_momentum", "sector_rotation")
+# reversal rules a payout alone can set off: the stock's own price falling through an average or a channel. The others
+# exit on a rise, or compare the stock with other stocks and stay price-only (NSE's index method)
+FALLING_REVERSALS = (r_below_ema200, r_donchian)
+FALLING_REVERSAL_IDS = tuple(k for k, (_e, r) in ENTRY.items() if r in FALLING_REVERSALS or k.startswith("ma_cross_"))
 
 
 def exit_check(strat: dict, x, ind, i, ctx, pos: dict, cash_view=None) -> tuple[str, str] | None:
@@ -483,7 +493,7 @@ def exit_check(strat: dict, x, ind, i, ctx, pos: dict, cash_view=None) -> tuple[
     rev = ENTRY[strat["id"]][1]
     if rev is not None:
         why = rev(x, ind, i, ctx, strat.get("params") or {}, pos)
-        cv = cash_view() if why and cash_view is not None and strat["id"] not in RELATIVE_REVERSALS else None
+        cv = cash_view() if why and cash_view is not None and strat["id"] in FALLING_REVERSAL_IDS else None
         if cv is not None and not rev(cv[0], cv[1], i, ctx, strat.get("params") or {}, pos):
             why = None
         if why:

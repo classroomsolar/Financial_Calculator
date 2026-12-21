@@ -27,6 +27,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -1189,7 +1190,7 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
     reviewed_on (G220, MB-1): the review date written into the file; the CLI passes --reviewed-on or today's IST
     date, tests pin it (engine/tests/test_clock_guard.py)."""
     if reviewed_on is None:
-        reviewed_on = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
+        reviewed_on = _today()
     v, b = report["verdict"], report["benchmarks"].get(N50) or {}
     m = report["variants"][MODEL_KEY]["metrics"]["post_tax"]
     crit = [f"C{c}" for c in v.get("failed_criteria") or []]
@@ -1222,6 +1223,10 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
             "use": "A quality score to read, not a lock on your own decisions (D13).",
             "your_execution": _verdict_your_execution(doc)},
     }
+
+
+def _today() -> str:
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
 
 
 def _verdict_your_execution(doc: dict) -> dict:
@@ -1348,14 +1353,27 @@ def _clean(o):
     return o
 
 
-def write_site_json(doc: dict, report_location: str, site_path: Path, report_name: str) -> None:
+def _audit_line(old_line: str, old_t, new_t, day: str) -> str:
+    """The hand-written audit line of the same report, kept - but when the evidence statistics are not the audited ones any
+    more, the line says so (03-1 to 03-10): an audit never covers a number worked out after it."""
+    if not isinstance(old_t, (int, float)) or not isinstance(new_t, (int, float)) or abs(old_t - new_t) < 0.006 \
+            or AFTER_AUDIT in old_line:
+        return old_line
+    return f"{old_line}. {AFTER_AUDIT} {day}: the backtest run is the audited one, these statistics were not part of that audit"
+
+
+AFTER_AUDIT = "Evidence statistics worked out again on"
+
+
+def write_site_json(doc: dict, report_location: str, site_path: Path, report_name: str,
+                    day: str | None = None) -> None:
     """The Performance page file from the evidence doc; keeps the hand-written audit line of the same report and the
     hand-entered blocks (HAND_BLOCKS) of another one (MB-4)."""
     sdoc = site_json(doc, report_location)
     try:     # MB-4: keep the hand-written audit line (same report) and the hand-entered blocks (latest_rerun)
         old = json.loads(site_path.read_text(encoding="utf-8"))
         if old.get("report") == report_name and old.get("step5_audit"):
-            sdoc["step5_audit"] = old["step5_audit"]
+            sdoc["step5_audit"] = _audit_line(old["step5_audit"], old.get("t_stat"), sdoc["t_stat"], day or _today())
         for k in HAND_BLOCKS:     # a hand block about THIS report is superseded by the tool's own numbers
             v = old.get(k)
             if isinstance(v, dict) and v.get("report") != report_name:
@@ -1470,13 +1488,17 @@ def main(argv=None) -> int:
             for k in ("audit", "audit_source"):
                 if k in orm:
                     vdoc["rank_model"][k] = orm[k]
+            m = re.search(r"t-statistic (-?[0-9.]+);", orm.get("reading") or "")
+            if orm.get("audit_source") and m:
+                vdoc["rank_model"]["audit_source"] = _audit_line(orm["audit_source"], float(m[1]), round(doc["t_stat"], 2),
+                                                                 a.reviewed_on or _today())
             if old.get("reviewed_on"):
                 vdoc["reviewed_on"] = old["reviewed_on"]
     except (OSError, ValueError):
         pass
     vp.write_text(json.dumps(_clean(vdoc), indent=1) + "\n", encoding="utf-8")
     if a.site_json:
-        write_site_json(doc, a.report_location, Path(a.site_json), rp.name)
+        write_site_json(doc, a.report_location, Path(a.site_json), rp.name, a.reviewed_on)
     sw = doc["switch_on_test1"]
     dsr = doc['deflated_sharpe']['dsr']
     print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {'NOT_COMPUTED' if dsr is None else f'{dsr:.4f}'} (trials "
