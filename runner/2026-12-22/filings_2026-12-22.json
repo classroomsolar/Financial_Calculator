@@ -1,0 +1,190 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-22",
+ "generated_at_ist": "2026-12-21T19:22:18+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "OK",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 73",
+  "Corporate Actions": "newest item 2026-12-21T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 26",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "IIFL",
+   "company": "IIFL Finance Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "IIFL Finance Limited - ...rification from IIFL Finance Limited with respect to recent news item captioned I-T department questions IIFL Finance over Rs 9,292-crore cash splitting, initiates penalty...",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
+   "published_ist": "2026-12-21T16:49:34+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"penalty\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "feed",
+   "date_kind": "published"
+  }
+ ],
+ "events": [
+  {
+   "symbol": "RVNL",
+   "company": "Rail Vikas Nigam Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2026-12-24",
+   "date_text": "24-Dec-2026",
+   "link": "https://nsearchives.nseindia.com/corporate/RVNL_21122026171157_Coveringletter.pdf",
+   "feed_date": "2026-12-21T17:12:11+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2026-12-24. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "IRCTC",
+   "company": "Indian Railway Catering And Tourism Corporation Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2026-12-28",
+   "date_text": "28-Dec-2026",
+   "link": "https://nsearchives.nseindia.com/corporate/IRCTC_21122026185139_BoardMeetingandtradingwindowclosurenotice.pdf",
+   "feed_date": "2026-12-21T18:52:49+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2026-12-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "HCLTECH",
+   "company": "HCL Technologies Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-12",
+   "date_text": "12-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/HCLTECH_21122026183533_BoardMeetingIntimation.pdf",
+   "feed_date": "2026-12-21T18:45:32+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-12. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "HDFCBANK",
+   "company": "HDFC Bank Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-16",
+   "date_text": "16-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_797_WebXMLFile_20261221_170750763.xml",
+   "feed_date": "2026-12-21T17:07:52+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-16. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "HDFCBANK",
+   "company": "HDFC Bank Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-16",
+   "date_text": "16-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/HDFCBANK3_21122026170013_SEIntimationBoardmeeting.pdf",
+   "feed_date": "2026-12-21T17:01:58+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-16. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CIPLA",
+   "company": "Cipla Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-22",
+   "date_text": "22-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_792_WebXMLFile_20261221_184756928.xml",
+   "feed_date": "2026-12-21T18:47:59+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-22. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CIPLA",
+   "company": "Cipla Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-22",
+   "date_text": "22-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/CIPLA_21122026183423_Cipla_BM_Prior_20270122_vFSigned.pdf",
+   "feed_date": "2026-12-21T18:36:15+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-22. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "Bedmutha Industries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_3634_WebXMLFile_20261221_161756379.xml",
+   "feed_date": "2026-12-21T16:17:58+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Bedmutha Industries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/BEDMUTHA_21122026162548_BIL_BSE_NSE_Notice_BM_Intimation_21122026.pdf",
+   "feed_date": "2026-12-21T16:26:14+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Sudarshan Chemical Industries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_1219_WebXMLFile_20261221_174007792.xml",
+   "feed_date": "2026-12-21T17:40:09+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Silgo Retail Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SILGO_21122026174754_Intimation_of_BM_21122026.pdf",
+   "feed_date": "2026-12-21T17:48:22+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Sudarshan Chemical Industries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SUDARSCHEM_21122026174838_BMIntimation21122026Signed.pdf",
+   "feed_date": "2026-12-21T17:49:25+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Silgo Retail Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_16785_WebXMLFile_20261221_175018773.xml",
+   "feed_date": "2026-12-21T17:50:20+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Spandana Sphoorty Financial Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SPANDANA_21122026184922_SE_Intimation.pdf",
+   "feed_date": "2026-12-21T18:53:21+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Spandana Sphoorty Financial Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_17567_WebXMLFile_20261221_185532092.xml",
+   "feed_date": "2026-12-21T18:55:34+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Acetech E-Commerce Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/ACETECHINC_21122026190558_BM_Intimation_SD.pdf",
+   "feed_date": "2026-12-21T19:06:09+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Acetech E-Commerce Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_26948_WebXMLFile_20261221_190825729.xml",
+   "feed_date": "2026-12-21T19:08:27+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
