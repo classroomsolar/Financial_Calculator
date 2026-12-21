@@ -455,3 +455,57 @@ def test_dividend_is_credited_and_never_a_stop(fx):
     assert len(ev) == 1 and ev[0]["credited_inr"] == round(b["dividends_inr"], 2) > 0
     # value = the same account without a payout, less 20% of the ex-day move (the cash part no longer moves)
     assert b["nav_prev_inr"] == pytest.approx(want["nav_prev_inr"], rel=2e-3) and SL.chain_ok(b["events"]) is None
+
+
+# ============================================================================ 04-4: an evening that did not run
+def _evening(fx, asof, prev=None, **kw):
+    """One persisted evening run of the whole algo section at `asof` (all strategies ACTIVE)."""
+    st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+          "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}}
+                         for s in CFG["strategies"] if s["side"] == "BUY"}}
+    a = dict(data=fx["data"], asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,
+             regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={}, mode="evening", persist=True,
+             open_doc=(prev or {}).get(live.OPEN_FILE), subledger_doc=(prev or {}).get(live.SUBLEDGER_FILE),
+             label="SYNTHETIC_TEST_ONLY", stats=st)
+    sec, side, _ = live.build(**(a | kw))
+    return sec, side
+
+
+def test_missed_evening_signals_are_caught_up_or_recorded(fx, monkeypatch):
+    """04-4: the evening of T+1 did not run. Before, its signals were lost from the tracker and every sub-ledger without
+    a word. Now the run of T+2 works them out from the stored closes, marked late, never as an entry."""
+    monkeypatch.setattr(live, "regime_on", lambda data, day, span=200: "RISK_ON")
+    cal = fx["data"].calendar
+    k = next(k for k in range(340, 400) if any(h["strategy"] == "breakout_52w" for h in
+                                               SignalEngine(fx["data"], CFG).signals_on(cal[k])))
+    _, e0 = _evening(fx, cal[k - 1])
+    _, e1 = _evening(fx, cal[k], e0)
+    _, want = _evening(fx, cal[k + 1], e1)                            # every evening ran
+    sec, got = _evening(fx, cal[k + 1], e0)                           # the evening of cal[k] did not
+    key = lambda o: (o["strategy"], o["symbol"], o["signal_at"], o["state"])  # noqa: E731
+    f = live.OPEN_FILE
+    assert [key(o) for o in got[f]["open"]] == [key(o) for o in want[f]["open"]]
+    assert {key(o) for o in got[f]["closed"]} == {key(o) for o in want[f]["closed"]}
+    late = [o for o in got[f]["open"] if o.get("late")]
+    assert late and all(o["signal_at"] == cal[k] for o in late)
+    rows = [r for r in sec["open_signals"] if r["signal_at"] == cal[k] and r["state"] == "VALID"]
+    assert rows and all("LATE_SIGNAL" in r["blocked_by"] and r["state_reason"].startswith("LATE: ") for r in rows)
+    assert not any(s["signal_at"] == cal[k] for s in sec["signals"])                      # never an actionable row
+    a, b = got[live.SUBLEDGER_FILE]["books"], want[live.SUBLEDGER_FILE]["books"]
+    assert {s: x["nav_prev_inr"] for s, x in a.items()} == {s: x["nav_prev_inr"] for s, x in b.items()}
+    marked = [e for x in a.values() for e in x["events"] if e.get("late")]
+    assert marked and all(e["event"] == "ORDER" and e["signal_date"] == cal[k] for e in marked)
+    # a missed evening with the index below its 200-EMA (or unknown) gives no late entry
+    monkeypatch.setattr(live, "regime_on", lambda data, day, span=200: "UNKNOWN")
+    _, got = _evening(fx, cal[k + 1], e0)
+    assert not any(o.get("late") for o in got[f]["open"])
+
+
+def test_regime_of_a_past_session_is_read_from_the_stored_index(fx):
+    """04-4: NIFTY 50 close vs its 200-EMA on that session; no index bar that day = UNKNOWN (no entry)."""
+    d = copy.copy(fx["data"])
+    days = d.calendar[:260]
+    for last, want in ((90.0, "RISK_OFF"), (110.0, "RISK_ON")):
+        d.index = {"Nifty 50": {"dates": days, "close": [100.0] * 258 + [last, 100.0]}}
+        assert live.regime_on(d, days[258]) == want
+    assert live.regime_on(d, d.calendar[261]) == "UNKNOWN"

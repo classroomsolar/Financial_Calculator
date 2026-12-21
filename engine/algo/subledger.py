@@ -212,7 +212,7 @@ def _payouts(book: dict, d, day: str, prev_day: str | None) -> None:
 
 # ============================================================================ one strategy, one session
 def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizing: dict, costs: dict,
-             cash_rate, hits: list[dict] | None) -> None:
+             cash_rate, hits: list[dict] | None, late: bool = False) -> None:
     d = eng.d
     sid = st["id"]
     maxpos = int(st.get("max_positions") or 10)
@@ -384,23 +384,26 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             o = {"order_id": f"{sid}:BUY:{h['symbol']}:{day}", "side": "BUY", "symbol": h["symbol"], "signal_date": day,
                  "stop": h["stop"], "target": h.get("target"), "ref_close": d.series[h["symbol"]].c[d.series[h["symbol"]].pos[day]],
                  "bucket": d.liquidity_bucket(h["symbol"], day)}
+            if late:
+                o["late"] = True
             pend.append(o)
             held.add(h["symbol"])
             slots -= 1
             _append(book, {"event": "ORDER", "strategy": sid, "order_id": o["order_id"], "side": "BUY",
                            "symbol": h["symbol"], "signal_date": day, "stop": round(h["stop"], 4),
                            "target": None if h.get("target") is None else round(h["target"], 4),
-                           "reasons": [str(r) for r in h.get("reasons") or []][:3]})
+                           "reasons": [str(r) for r in h.get("reasons") or []][:3]} | ({"late": True} if late else {}))
     # 4. the account's value at this close (the next session's sizing base)
     book["nav_prev_inr"] = book["cash_inr"] + sum(_worth(p, p["last_close"]) for p in pos.values())
 
 
 # ============================================================================ the evening step
 def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: dict, notional: float,
-            cash_rate=None, mode: str = "evening") -> dict:
+            cash_rate=None, mode: str = "evening", late_hits: dict | None = None) -> dict:
     """Walk every BUY strategy's book forward through each store session after its last close up to `asof`.
     hits: {strategy id: [entry signals at the close of asof, not blocked by the live hard rules, strongest first,
-    each {symbol, stop, target, reasons}]}. A book already at `asof` is not touched (idempotent); a BROKEN book is
+    each {symbol, stop, target, reasons}]}; late_hits {day: the same} = the signals of evenings whose own run never
+    happened (04-4): ordered at that close and filled at its next open like any other, marked late. A book already at `asof` is not touched (idempotent); a BROKEN book is
     never advanced. Only the evening run calls this (live.build); returns a new document."""
     out = load_checked(doc)
     cal = eng.d.calendar
@@ -420,7 +423,7 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
             _rebase(b, eng.d, days[0])
         for day in days:
             _session(b, st, eng, day, prev, sizing=cfg["sizing"], costs=costs, cash_rate=cash_rate,
-                     hits=(hits.get(sid) or []) if day == asof else None)
+                     hits=(hits if day == asof else (late_hits or {}).get(day) or {}).get(sid) or [], late=day != asof)
             prev = day
         if days:
             b["last_asof"] = days[-1]
