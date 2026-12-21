@@ -437,6 +437,75 @@ def test_factor_inside_a_data_gap_is_kept_unchecked():
     assert keep == [] and bad[0]["price_check"] == "contradicted"
 
 
+def _halving(day="2026-03-10", factor=0.5, prev=None, **ca):
+    """SYNTHETIC raw bars at 100 that stand at 100 x factor from `day` on, prev_close = the last close (NSE's own)."""
+    days = [d.isoformat() for d in weekdays(dt.date(2026, 1, 5), dt.date(2026, 4, 30))]
+    raw, last = [], 100.0
+    for d in days:
+        c = 100.0 * factor if d >= day else 100.0
+        raw.append({"date": d, "series": "EQ", "open": c, "high": c, "low": c, "close": c,
+                    "prev_close": prev if prev is not None and d == day else last, "volume": 10.0, "traded_value": 1e3})
+        last = c
+    return raw
+
+
+def _flags_of(tmp_path, raw, actions, sym="HALF"):
+    e = {}
+    backfill._adjusted(tmp_path, sym, raw, actions, e, {"checked_from": raw[0]["date"], "checked_to": raw[-1]["date"]},
+                       raw[-1]["date"])
+    return [f for f in e["flags"] if f.startswith("UNEXPLAINED_MOVE")], e
+
+
+def test_a_halving_without_any_event_is_flagged_unexplained_move(tmp_path):
+    """07-2: NSE's list leaves a split or bonus out (INFIBEAM 2022-03-14) -> the store flags the date."""
+    d = "2026-03-10"
+    fl, e = _flags_of(tmp_path, _halving(d), [])
+    assert fl == [f"UNEXPLAINED_MOVE {d}"] and e["corporate_actions"]["status"] == "ok"
+    assert e["corporate_actions"]["unexplained_moves"][0]["close_move"] == 0.5
+    assert _flags_of(tmp_path, _halving(d, 2.0), [])[0] == [f"UNEXPLAINED_MOVE {d}"]            # a consolidation
+    for act in ({"actionType": "BONUS", "purpose": "Bonus 1:1", "adjustmentFactor": 0.5},
+                {"actionType": "OTHER", "purpose": "Demerger", "adjustmentFactor": 1.0},
+                {"actionType": "OTHER", "purpose": "Scheme Of Arrangement", "adjustmentFactor": 1.0},   # residual flag
+                {"actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 50 Per Share"}):
+        assert _flags_of(tmp_path, _halving(d), [dict(act, exDate=d)])[0] == [], act
+    assert _flags_of(tmp_path, _halving(d), [{"exDate": d, "actionType": "DIVIDEND", "purpose": "Dividend - Rs 1 Per Share"}])[0]
+    assert _flags_of(tmp_path, _halving(d, 0.75), [])[0] == []                                # an ordinary crash limit
+    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == []                           # a lost bar in between
+    crash = _halving(d)
+    crash[[b["date"] for b in crash].index(d)]["open"] = 95.0                                 # fell during the day: real
+    assert _flags_of(tmp_path, crash, [])[0] == []
+
+
+def test_verify_names_an_unexplained_move_until_it_is_cleared(tmp_path, monkeypatch):
+    from universe import ca_overrides
+    raw = _halving()
+    store.write_gz(store.raw_path(tmp_path, "HALF"), store.to_csv_bytes(raw, store.RAW_COLUMNS))
+    _, e = _flags_of(tmp_path, raw, [])
+    e.update(status="ok", first_date=raw[0]["date"], last_date=raw[-1]["date"], rows=len(raw))
+    store.save_json(tmp_path / "manifest.json", {"target_session": raw[-1]["date"], "symbols": {"HALF": e}, "indices": {}})
+    rep = backfill.verify(tmp_path, ["HALF"], None)
+    assert [r["symbol"] for r in rep["unexplained_moves"]["open"]] == ["HALF"]
+    assert any(w.startswith("UNEXPLAINED_MOVE HALF 2026-03-10") for w in backfill.verify_warnings(rep))
+    assert backfill.verify_failures(rep) == []
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("HALF", "2026-03-10")})
+    rep = backfill.verify(tmp_path, ["HALF"], None)
+    assert rep["unexplained_moves"]["open"] == [] and backfill.verify_warnings(rep) == []
+
+
+def test_cleared_moves_reads_only_complete_reviewed_rows(tmp_path):
+    from universe import ca_overrides
+    row = {"symbol": "HALF", "date": "2026-03-10", "flag": "UNEXPLAINED_MOVE", "decision": "CLEARED",
+           "reviewed_by": "x", "reviewed_on": "2026-12-21", "evidence": "y"}
+    bad = [dict(row, decision="EXCLUDE", symbol="B1"), dict(row, evidence="", symbol="B2"),
+           dict(row, flag="CA_RESIDUAL_ABOVE_12PCT", symbol="B3")]
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps({"rows": [row] + bad}))
+    assert ca_overrides.cleared_moves(p) == {("HALF", "2026-03-10")}
+    p.write_text("not json")
+    assert ca_overrides.cleared_moves(p) == set() == ca_overrides.cleared_moves(tmp_path / "none.json")
+    assert ca_overrides.cleared_moves() == set()                    # 21 Dec 2026: no live stock carries the flag
+
+
 # ---------------- review fixes (8 Dec 2026) ----------------
 def test_liquidity_excludes_known_source_gaps_but_counts_no_trade_days(tmp_path):
     """A SOURCE_SERIES_COLLISION date (NSE's MCP lost the EQ row) is a data gap: it leaves the average's

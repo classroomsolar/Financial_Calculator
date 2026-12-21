@@ -146,6 +146,27 @@ def _store_with(e, sym, change):
     return ps
 
 
+def test_unexplained_move_gates_like_a_residual_until_cleared(syn, monkeypatch):
+    """07-2: the store's UNEXPLAINED_MOVE <date> (a jump no corporate action explains) inside the lookback -> no rank, no
+    BUY, the series is cut there; a CLEARED row in series_review.json (a real fall) puts the stock back."""
+    from universe import ca_overrides
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ex = [d for d in calendar if d <= asof][-40]
+
+    def add(ent):
+        ent.setdefault("flags", []).append(f"UNEXPLAINED_MOVE {ex}")
+    p = prices.symbol_prices(ps := _store_with(e, "SYN050", add), "SYN050", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["CA_RESIDUAL_REVIEW"] and f"CA_RESIDUAL_REVIEW {ex}" in p["flags"]
+    assert p["last_close"] == ps.adj("SYN050")[-1]["close"]
+    assert prices.series_cut(ps.entry("SYN050"), asof) == ex and prices.unexplained_dates(ps.entry("SYN050")) == [ex]
+    man = json.loads((prices.Path(e["store"]) / "manifest.json").read_text())
+    monkeypatch.setattr(prices.store, "load_json", lambda path, default: add(man["symbols"]["SYN050"]) or man)
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("SYN050", ex)})
+    ps = prices.PriceStore(e["store"])
+    assert prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)["ok"] and prices.unexplained_dates(ps.entry("SYN050")) == []
+
+
 def test_residual_flag_in_window_blocks_buy(syn):
     """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> flag inside the 253-session lookback -> flag
     'CA_RESIDUAL_REVIEW <date>', INSUFFICIENT_DATA reason CA_RESIDUAL_REVIEW (so never BUY), close still shown;

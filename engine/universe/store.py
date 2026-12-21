@@ -453,6 +453,34 @@ def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | N
     return out
 
 
+UNEXPLAINED_LOW, UNEXPLAINED_HIGH = 0.72, 1.40     # 07-2: open AND close beyond this = no market move seen in the store
+
+
+def unexplained_moves(raw: list[dict], adj: list[dict], known=(), dividend_shares: dict | None = None,
+                      tol: float = PREV_CLOSE_TOL) -> list[dict]:
+    """07-2: session-to-session jumps that look like a split or bonus NSE's list leaves out (INFIBEAM 2022-03-14: close
+    44.75 -> open and close 21.50, no event). On the adjusted series BOTH the open and the close stand below 0.72 or
+    above 1.40 of the close before (a real crash opens nearer to it, or is far smaller), the two bars are adjacent (the
+    later one's own raw prev_close = the earlier raw close), and the date is not in `known` (demerger dates and dates
+    the residual check already flags). A cash dividend whose amount NSE's text gives is taken out first
+    (dividend_shares = date -> share of the T-1 close). A smaller bonus (1:3 = 0.75, 1:4 = 0.80 ...) is NOT found.
+    -> [{"date", "prev_date", "prev_close", "open", "close", "open_move", "close_move"}] (adjusted prices)."""
+    raw_by, out = {b["date"]: b for b in raw}, []
+    for p, c in zip(adj, adj[1:]):
+        a, o, k = _num(p.get("close")), _num(c.get("open")), _num(c.get("close"))
+        if not a or not o or not k or c["date"] in known:
+            continue
+        rp, rc = _num(raw_by[p["date"]].get("close")), _num(raw_by[c["date"]].get("prev_close"))
+        if rp is None or rc is None or abs(rp - rc) > tol:
+            continue
+        base = a * (1 - ((dividend_shares or {}).get(c["date"]) or 0.0))
+        mo, mk = o / base, k / base
+        if max(mo, mk) < UNEXPLAINED_LOW or min(mo, mk) > UNEXPLAINED_HIGH:
+            out.append({"date": c["date"], "prev_date": p["date"], "prev_close": round(a, 4), "open": round(o, 4),
+                        "close": round(k, 4), "open_move": round(o / a, 4), "close_move": round(k / a, 4)})
+    return out
+
+
 # ===================================================================== dividends and rights (G140, B2-3)
 # Audit A (AUD-A-09): NSE also prints "Rs - 20 Per Share" (360ONE 2022-06-01) and the short "Per Sh" (ALKEM
 # 2022-02-10 "Interim Dividend - Rs 30 Per Sh", ANURAS 2025-07-21 "Rs 0.75 Per Sh", AXISBANK "Re 1 Per Sh").

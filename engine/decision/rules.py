@@ -19,7 +19,8 @@ Signals use the close of the signal session T (data_asof); every action executes
              said in that same row, not in a second one.
   WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) after
              its entry: D22b (entry and peak) and D22d are not evaluated across it until a reviewed factor row
-             adjusts the series; D22c still applies
+             adjusts the series; D22c still applies. 07-2: the same for an unexplained jump (store flag UNEXPLAINED_MOVE,
+             like a split or bonus NSE's list leaves out) until a CLEARED row or a factor row settles it
   D22b adj.  G158 (AR-E17, D83 replaces the G140 2% gate): a DIVIDEND / RIGHTS ex-date after the entry whose amount
              NSE's text gives is ADJUSTED - entry x F and each close before it x F (F = 1 - amount / T-1 close; rights
              TERP / P with the exact price) - so D22b and D22d stay on. An UNREAD amount gives WATCH DATA "amount not
@@ -489,13 +490,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         n_unread = int(ctx.get("cash_event_unread_watch_sessions")
                        or price_mod.CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT)
         u_from = own[-n_unread] if len(own) >= n_unread else (own[0] if own else "")
-        other_ev = [(d, "corporate-action residual") for d in price_mod.residual_dates(entry_of_sym)
+        jumps = set(price_mod.unexplained_dates(entry_of_sym))          # 07-2: no listed event explains the jump
+        other_ev = [(d, "unexplained jump" if d in jumps else "corporate-action residual")
+                    for d in price_mod.residual_dates(entry_of_sym)
                     if pos["entry_date"] < d <= asof and d not in dem]
         other_ev += [(c["ex_date"], ("dividend" if c["kind"] == "DIVIDEND" else "rights issue") + " (amount not read)")
                      for c in cadj["unread"] if pos["entry_date"] < c["ex_date"] <= asof and c["ex_date"] >= u_from
                      and c["ex_date"] not in dem]
         other_ev.sort()
         ev_txt = "; ".join(f"{lab} {d}" for d, lab in other_ev)
+        jumped = any(lab == "unexplained jump" for _, lab in other_ev)
         read = [c for c in cadj["read"] if pos["entry_date"] < c["ex_date"] <= asof]
         f_all = 1.0
         for c in read:
@@ -571,7 +575,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             gap_cap = max(60, min(150, 240 - 1 - len(dem_txt) - len(week_txt)))
             emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:gap_cap] + "."
                  + dem_txt + week_txt
-                 + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
+                 + ((f" Unexplained jump {other_ev[-1][0]}: check for a split or bonus." if jumped else
+                     f" Stop-loss and trim not checked across {ev_txt}"[:80] + ".") if other_ev else ""),
                  [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
                               f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof)]
                  + ([_ev("DATA", f"Store flag DEMERGER_UNADJUSTED {', '.join(dem)} (NSE gives no demerger ratio): the "
@@ -623,8 +628,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         elif other_ev:
-            emit(sym, "WATCH", "DATA", f"Stop-loss and trim not checked across {ev_txt}"[:170] + ": the price series is "
-                 "not adjusted for it, so the drop on that date is not a loss.",
+            emit(sym, "WATCH", "DATA", f"Stop-loss and trim not checked across {ev_txt}"[:150 if jumped else 170] + (
+                 ": check for a split or bonus NSE's list leaves out before you sell." if jumped else
+                 ": the price series is not adjusted for it, so the drop on that date is not a loss."),
                  [_ev("DATA", f"Unadjusted event after the entry ({ev_txt}); entry open {m['entry']:.2f} on "
                               f"{pos['entry_date']}, highest close {m['high']:.2f}, close {m['close']:.2f}; only splits "
                               "and bonuses are adjusted in the series.", src, asof),
