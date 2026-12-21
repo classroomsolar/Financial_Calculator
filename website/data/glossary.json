@@ -1797,7 +1797,7 @@
   "nps": {
    "title": "NPS Tier I",
    "category": "planner",
-   "plain": "National Pension System retirement account, locked until 60.",
+   "plain": "National Pension System retirement account with a long lock-in: a normal exit is allowed at 60 or after 15 years (PFRDA, Dec 2025; verify).",
    "definition": "Your planned amount this FY. Deductions depend on the regime (VERIFY under the new Act).",
    "formula": "No formula - rule: your planned NPS Tier I amount for this FY; deductions depend on the regime (VERIFY)",
    "example": "Illustration: Rs 50,000 planned this year.",

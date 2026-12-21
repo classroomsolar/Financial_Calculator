@@ -876,7 +876,7 @@ t("ppf_rate_expiry", "PPF rate expiry", "planner", "learn-planner",
   "Illustration: a rate for Oct-Dec 2026 expires after 31 Dec 2026.",
   "An old rate must never look current.")
 t("nps", "NPS Tier I", "planner", "learn-planner",
-  "National Pension System retirement account, locked until 60.",
+  "National Pension System retirement account with a long lock-in: a normal exit is allowed at 60 or after 15 years (PFRDA, Dec 2025; verify).",
   "Your planned amount this FY. Deductions depend on the regime (VERIFY under the new Act).",
   "Illustration: Rs 50,000 planned this year.",
   "Long-term retirement money, separate from trading.")
