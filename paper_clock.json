@@ -198,5 +198,5 @@
   "flags": [],
   "slippage_bucket": "rank_101_200"
  },
- "note": "MODEL paper ledger only (never Sir's holdings). Recomputed from the ledger and the committed TRI files at every persisted run; the start is never moved."
+ "note": "MODEL paper ledger only (never Jay's holdings). Recomputed from the ledger and the committed TRI files at every persisted run; the start is never moved."
 }
