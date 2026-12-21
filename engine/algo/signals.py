@@ -14,6 +14,7 @@ Cross-sectional inputs, all from data up to the signal day only:
 from __future__ import annotations
 
 import bisect
+import copy
 import datetime as dt
 import statistics
 
@@ -32,6 +33,7 @@ class SignalEngine:
         self.restrict = restrict
         self.strats = {s["id"]: s for s in cfg["strategies"]}
         self._ind = {}
+        self._cash_ind = {}
         self._ctx = {}
         self._sector_ranks = {}
         rot = (self.strats.get("sector_rotation") or {}).get("params") or {}
@@ -43,6 +45,29 @@ class SignalEngine:
         if sym not in self._ind:
             self._ind[sym] = S.build_indicators(self.d.series[sym])
         return self._ind[sym]
+
+    def cash_view(self, sym):
+        """04-2: (series, indicators) of `sym` with every read dividend / rights payout added back (each bar before an
+        ex-date x its factor, as the model's trailing peak, G158); None when the stock has none. Used ONLY to confirm an
+        exit: a fall that disappears here is a payout, not a loss. Later events scale all earlier bars alike, so no
+        comparison on an earlier day changes (no look-ahead). Entries and ranks stay price-only (NSE's index method)."""
+        x = self.d.series[sym]
+        ev = x.cash_events["read"]
+        if not ev:
+            return None
+        got = self._cash_ind.get(sym)
+        if got is None or got[0] is not x:
+            y = copy.copy(x)
+            f, k, fac = 1.0, len(ev) - 1, [1.0] * len(x.dates)
+            for i in range(len(x.dates) - 1, -1, -1):
+                while k >= 0 and ev[k]["ex_date"] > x.dates[i]:
+                    f *= ev[k]["factor"]
+                    k -= 1
+                fac[i] = f
+            for name in ("o", "h", "l", "c"):
+                setattr(y, name, [v * q for v, q in zip(getattr(x, name), fac)])
+            got = self._cash_ind[sym] = (x, y, S.build_indicators(y))
+        return got[1], got[2]
 
     def eligible(self, day) -> dict:
         e = self.d.eligible(day)
@@ -126,6 +151,9 @@ class SignalEngine:
             for s, i in ctx["eligible"].items():
                 x = self.d.series[s]
                 sig = S.entry_signal(st, x, self.ind(s), i, ctx)
+                if sig and st["side"] != "BUY":       # 04-2: a warning that is only a payout is no warning
+                    cv = self.cash_view(s)
+                    sig = sig if cv is None else S.entry_signal(st, cv[0], cv[1], i, ctx) and sig
                 if sig:
                     hits.append({"strategy": sid, "symbol": s, "i": i, "close": x.c[i], **sig})
             hits.sort(key=lambda h: (-h["strength"], h["symbol"]))
@@ -139,4 +167,5 @@ class SignalEngine:
         i = x.pos.get(day)
         if i is None:
             return None
-        return S.exit_check(strat or self.strats[sid], x, self.ind(sym), i, self.context(day), pos)
+        return S.exit_check(strat or self.strats[sid], x, self.ind(sym), i, self.context(day), pos,
+                            cash_view=lambda: self.cash_view(sym))

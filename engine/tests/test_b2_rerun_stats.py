@@ -278,7 +278,9 @@ def _report(model_m, bench_m, months=60):
             "verdict": {"result": "FAIL", "failed_criteria": [1]},
             "variants": {"default_50q_50m": {"equity_curve_post_tax": m, "metrics": {
                 "post_tax": {"cagr": be.cagr(m), "max_drawdown": be.max_drawdown(m), "sharpe": 0.5},
-                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}}}},
+                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}},
+                "after_all_tax": {"status": "ok", "cagr": be.cagr(m) - 0.005, "max_drawdown": be.max_drawdown(m),
+                                  "basis": "SYNTHETIC"}}},
             "studies": {"verdict_config": {"robustness": [{"post_tax": {"cagr": 0.08 + i / 1000, "sharpe": 0.3 + i / 50}}
                                                           for i in range(10)]}},
             "benchmarks": {be.N50: mk(n), be.MOM: mk(n), be.QUAL: mk(n), be.BLEND: mk(blend)}}
@@ -453,7 +455,9 @@ def test_site_json_labels_pre_and_after_tax_the_verdict_and_the_in_sample_window
         "pre_tax": {"in_sample": {"cagr": 0.14}, "out_of_sample": {"cagr": 0.05}}}
     site = be.site_json(be.build(rep, None, report_name="SYN.json"), "loc")
     names = [r["name"] for r in site["rows"]]
-    assert names[:2] == ["Model (after costs and tax)", "Model (after costs, before tax)"]
+    assert names[:3] == ["Model (after costs and capital-gains tax)",            # 03-1: it never had the slab tax
+                         "Model (after costs, before tax)",
+                         "Model (after costs and all tax: capital gains, dividends, interest)"]
     assert site["rows"][1]["cagr"] == 0.1 and site["rows"][1]["max_drawdown"] == -0.2
     assert site["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"], "basis": "next_open",
                                "basis_note": "the published verdict fills at the next open (B8, D24)"}
@@ -793,3 +797,111 @@ def test_trials_count_every_algo_run_of_the_stats_file_g067():
     assert doc["trials"]["n_trials"] == t["n_trials"]
     assert be.site_json(doc, "branch backtest-log")["n_trials_algo"] == 6
     assert be.load_algo_stats(Path("/nonexistent/algo_stats.json")) is None
+
+
+# ---------------------------------------------------------------- 03-9: an unfinished last month is no month end
+def test_rolling_gap_ignores_an_unfinished_last_month():
+    """03-9: a curve that ends on 11 Dec 2026 has 12 complete 3-year windows, not 13 (the 13th was 2.95 years long). A
+    curve that ends on the last NSE session of its month keeps it (30 Oct 2026 is the last weekday of October)."""
+    import datetime as dt
+
+    def curve(end, g):
+        out, d, v = [], dt.date(2022, 12, 16), 100.0
+        while d.isoformat() <= end:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    part = be.worst_rolling_gap(curve("2026-12-11", 0.001), curve("2026-12-11", 0.0005), years=3)
+    full = be.worst_rolling_gap(curve("2026-11-30", 0.001), curve("2026-11-30", 0.0005), years=3)
+    assert part["windows"] == full["windows"] == 12 and part["median_gap_pp_a_year"] == full["median_gap_pp_a_year"]
+    assert part["worst_window"]["to"] <= "2026-11-30"
+    assert be.month_finished("2026-11-30") and be.month_finished("2026-10-30") and not be.month_finished("2026-12-11")
+    assert be.month_finished("2026-12-31") and not be.month_finished("2026-12-30")
+
+
+# ---------------------------------------------------------------- 03-10: stub months are not months
+def test_excess_series_excludes_partial_first_and_last_month():
+    """03-10: a window from 16 Dec 2025 to 11 Dec 2026 has 11 full months (Jan to Nov 2026), not 13; one that starts on
+    a month's first session (1 Jan 2026) and ends on a month's last one keeps both."""
+    import datetime as dt
+
+    def curve(a, z, g):
+        out, d, v = [], dt.date.fromisoformat(a), 100.0
+        while d.isoformat() <= z:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    ex = be.excess_series(curve("2025-12-16", "2026-12-11", 0.001), curve("2025-12-16", "2026-12-11", 0.0))
+    assert [m for m, _ in ex] == [f"2026-{m:02d}" for m in range(1, 12)]
+    ex = be.excess_series(curve("2026-01-01", "2026-04-30", 0.001), curve("2026-01-01", "2026-04-30", 0.0))
+    assert [m for m, _ in ex] == ["2026-01", "2026-02", "2026-03", "2026-04"]
+
+
+# ---------------------------------------------------------------- 03-1: slab tax on dividends and idle-cash interest
+def test_after_all_tax_known_answer():
+    """03-1: Rs 10,000 of income in FY 2023-24 at 31.2% = Rs 3,120, paid on the FY's last session; the later growth on it
+    is lost too; the last part-year pays at the end of the window."""
+    import costs_tax
+    costs = costs_tax.load_constants()
+    curve = [["2024-03-01", 100_000.0], ["2024-03-28", 110_000.0], ["2024-04-01", 110_000.0], ["2025-02-28", 121_000.0]]
+    assert backtest.slab_tax_rate("2024-03-01", costs) == pytest.approx(0.312)
+    r = backtest.after_all_tax(curve, [("2024-03-10", 6_000.0), ("2024-03-20", 4_000.0), ("2024-06-03", 1_000.0)], costs)
+    k1 = 1 - 3_120 / 110_000
+    want = 121_000 * k1 * (1 - 312 / 121_000)
+    assert r["end_value_inr"] == pytest.approx(want, abs=0.01) and r["slab_tax_inr"] == pytest.approx(3_120 + 312 * k1, abs=0.01)
+    assert list(r["slab_tax_by_fy"]) == ["FY2023-24", "FY2024-25"] and "31.2%" in r["basis"]
+    assert backtest.after_all_tax(curve, [], costs)["end_value_inr"] == 121_000.0
+
+
+def test_switch_on_uses_model_after_slab_tax():
+    """03-1: a 0.3-point lead over the NIFTY 50 TRI that is only untaxed income is 'not met', never 'met'."""
+    rep = _report(lambda i: 0.0082 + 0.001 * (i % 3), lambda i: 0.008 + 0.001 * (i % 3))
+    v = rep["variants"]["default_50q_50m"]
+    lead = v["metrics"]["post_tax"]["cagr"] - rep["benchmarks"][be.N50]["cagr"]
+    assert 0 < lead < 0.004
+    sw = be.build(rep, None)["switch_on_test1"]
+    assert sw["parts"]["beats_nifty50_tri"]["met"] is False and sw["status"] == "NOT_MET"
+    assert "all tax" in sw["model_basis"]
+    v.pop("after_all_tax")                          # an older report: a lead before the slab tax is not evaluated
+    doc = be.build(rep, None)
+    assert doc["switch_on_test1"]["parts"]["beats_nifty50_tri"]["met"] is None
+    row = next(r for r in be.site_json(doc, "loc")["rows"] if "all tax" in r["name"])
+    assert row["status"] == "MISSING" and row["cagr"] is None and "03-1" in row["reason"]
+
+
+# ---------------------------------------------------------------- 03-2: the index-fund rows follow costs_tax.json
+def test_committed_page_shadow_matches_costs_file():
+    """03-2: the exit loads were filled on 20 Dec 2026 (G267), the page still said NOT_COMPUTED because of them."""
+    d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
+    funds = json.loads((ROOT / "engine" / "config" / "costs_tax.json").read_text(encoding="utf-8"))[
+        "index_fund_tax_shadow"]["funds"]
+    rows = {r["name"]: r for r in d["rows"]}
+    for k in (be.N50, be.MOM, be.QUAL):
+        ready = all(funds[k][f].get("status") == "VERIFIED" for f in backtest.SHADOW_FIELDS)
+        r = rows[f"index fund shadow ({k})"]
+        assert (r["status"] == "ok" and r["cagr"] is not None) if ready else r["status"] == "NOT_COMPUTED", k
+
+
+def test_shadow_is_worked_out_from_the_reports_curves_not_its_stored_copy(tmp_path):
+    """03-2: a report written while an input was missing gets the rows of today's costs file, also with
+    --reuse-evidence."""
+    rep = _report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    rep["benchmarks"][be.N50]["index_fund_shadow"] = {"status": "NOT_COMPUTED", "reason": "exit_load_pct missing"}
+    want = be.fund_shadows(rep)
+    assert want[be.N50]["status"] == "ok" and "equity_curve" not in want[be.N50]
+    doc = be.build(rep, None)
+    name = f"index fund shadow ({be.N50})"
+    assert doc["comparison"][name]["cagr"] == want[be.N50]["cagr_after_tax"]
+    stored = {**doc, "comparison": {**doc["comparison"], name: {"status": "NOT_COMPUTED", "cagr": None}}}
+    (tmp_path / "r.json").write_text(json.dumps(rep))
+    (tmp_path / "e.json").write_text(json.dumps(be._clean(stored)))
+    assert be.main(["--report", str(tmp_path / "r.json"), "--out", str(tmp_path / "o"), "--reuse-evidence",
+                    str(tmp_path / "e.json"), "--site-json", str(tmp_path / "s.json")]) == 0
+    site = json.loads((tmp_path / "s.json").read_text())
+    row = next(r for r in site["rows"] if r["name"] == name)
+    assert row["status"] == "ok" and row["cagr"] == round(want[be.N50]["cagr_after_tax"], 4)
+    assert site["after_all_tax"]["status"] == "ok" and [r["name"] for r in site["rows"]][2].endswith("interest)")

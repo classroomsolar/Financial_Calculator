@@ -44,8 +44,9 @@ def circuit_hit_share(bars: list[dict], bands: dict | None, *, sessions: int = S
                       tick: float | None = None) -> dict:
     """bars: [{date, high, low, close, prev_close[, price_band_pct]}] (raw bars, any order); bands: {date: band
     pct} from a price-band source, or None. The last `sessions` bars with a prev_close are judged.
-    -> {status, mode PROXY | EXACT, sessions, hits, upper_hits, lower_hits, share, from, to, hit_days, tolerance,
-    label}; status MISSING when no bar can be judged (never a guessed zero)."""
+    -> {status, mode PROXY | EXACT, sessions, not_judged, hits, upper_hits, lower_hits, share, from, to, hit_days,
+    tolerance, label}; status MISSING when no bar can be judged (never a guessed zero). EXACT mode: a day without its
+    band is not judged - left out of sessions and the share, counted in not_judged (03-11)."""
     rows = sorted((b for b in bars or [] if isinstance(b, dict) and b.get("date")), key=lambda b: b["date"])
     rows = [b for b in rows if all(_num(b.get(k)) is not None for k in ("prev_close", "close", "high", "low"))
             and _num(b["prev_close"]) > 0]
@@ -55,7 +56,7 @@ def circuit_hit_share(bars: list[dict], bands: dict | None, *, sessions: int = S
                 "sessions": 0, "hits": None, "share": None}
     bands = bands or {}
     exact = bool(bands) or any(_num(b.get("price_band_pct")) is not None for b in rows)
-    hits, up, dn = [], 0, 0
+    hits, up, dn, n = [], 0, 0, 0
     for b in rows:
         prev, close, high, low = (float(b[k]) for k in ("prev_close", "close", "high", "low"))
         tol = float(tick) if tick is not None else TOL_SHARE_OF_PREV_CLOSE * prev
@@ -66,13 +67,17 @@ def circuit_hit_share(bars: list[dict], bands: dict | None, *, sessions: int = S
             use = (own,)
         else:
             use = BANDS_PCT
+        n += 1
         side, band = _is_hit(prev, close, high, low, use, tol)
         if side:
             hits.append({"date": b["date"], "side": side, "band_pct": band})
             up += side == "upper"
             dn += side == "lower"
-    n = len(rows)
-    return {"status": "ok", "mode": "EXACT" if exact else "PROXY", "sessions": n, "hits": len(hits),
+    if not n:
+        return {"status": "MISSING", "reason": "no bar with its price band in the window", "mode": "EXACT",
+                "sessions": 0, "hits": None, "share": None}
+    return {"status": "ok", "mode": "EXACT" if exact else "PROXY", "sessions": n, "not_judged": len(rows) - n,
+            "hits": len(hits),
             "upper_hits": up, "lower_hits": dn, "share": len(hits) / n, "from": rows[0]["date"],
             "to": rows[-1]["date"], "hit_days": hits,
             "tolerance": {"kind": "tick", "inr": float(tick)} if tick is not None else

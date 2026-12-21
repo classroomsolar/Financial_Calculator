@@ -54,6 +54,7 @@ import backtest as bt  # noqa: E402  (Step 4 helpers: curve_metrics, load_benchm
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 from algo.data import AlgoData, load_benchmark_dir  # noqa: E402
+from algo import rebase as RB  # noqa: E402
 from algo.signals import SignalEngine  # noqa: E402
 from algo import strategies as S  # noqa: E402
 from research import backtest_evidence as be  # noqa: E402  (monthly excess helpers, D45 tier)
@@ -65,6 +66,10 @@ STATS = _ENGINE / "config" / "algo_stats.json"
 MODEL = _ENGINE / "config" / "model.json"
 BCFG = _ENGINE / "config" / "backtest.json"
 UNIVERSE_CSV = _ENGINE / "config" / "universe" / "nifty500.csv"
+# 04-3: NSE Indices' Nifty Total Market list (dated, fetch_log.json beside it) names the industry of the past Nifty 500
+# members that are still among NSE's 750 largest; nifty500.csv names today's members only
+TOTAL_MARKET_CSV = _ENGINE / "config" / "universe" / "lists_2026-12-16" / "ind_niftytotalmarket_list.csv"
+MAX_NO_SECTOR_SHARE = 0.02     # more eligible stock-days without a sector: sector_rotation is Information only
 BENCH_DIR = _ENGINE / "config" / "benchmarks"
 WARMUP_SESSIONS = 260          # longest lookback (252 sessions) + a few: every strategy can fire from day one
 VARIANTS = ("next_open", "vwap")
@@ -74,7 +79,8 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 1            # bump when the placebo design changes (part of the cache key)
+PLACEBO_VERSION = 2            # 2: dividends credited, payouts are no stop (04-2)
+                               # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
                    "INFORMATION_ONLY activation rule of algo.json is unchanged by these numbers")
@@ -96,7 +102,9 @@ def load_cfg(path: Path | None = None) -> dict:
     return json.loads(Path(path or CONFIG).read_text(encoding="utf-8"))
 
 
-def load_sectors(path: Path = UNIVERSE_CSV) -> dict:
+def load_sectors(path: Path = UNIVERSE_CSV, past_path: Path | None = TOTAL_MARKET_CSV) -> dict:
+    """{symbol: NSE sector}: the reviewed universe file, then - for a symbol it does not have (a past member, 04-3) - the
+    Industry column of the Nifty Total Market list, spelled as in the universe file. A stock in neither has none."""
     out = {}
     if Path(path).exists():
         with open(path, encoding="utf-8", newline="") as fh:
@@ -104,7 +112,28 @@ def load_sectors(path: Path = UNIVERSE_CSV) -> dict:
                 s = (r.get("symbol") or "").strip().upper()
                 if s and (r.get("sector") or "").strip():
                     out[s] = r["sector"].strip()
+    if past_path is not None and Path(past_path).exists():
+        name = {v.replace(",", ""): v for v in out.values()}          # 'Oil Gas & ...' = 'Oil, Gas & ...'
+        with open(past_path, encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                s, ind = (r.get("Symbol") or "").strip().upper(), (r.get("Industry") or "").strip()
+                if s and ind and s not in out:
+                    out[s] = name.get(ind.replace(",", ""), ind)
     return out
+
+
+def sector_coverage(eng: SignalEngine, days: list[str]) -> dict:
+    """04-3: the share of eligible stock-days whose stock has no sector (sector_rotation can neither rank nor buy it)."""
+    total, missing, names = 0, 0, set()
+    for day in days:
+        e = eng.eligible(day)
+        no = [s for s in e if not eng.d.sectors.get(s)]
+        total, missing = total + len(e), missing + len(no)
+        names.update(no)
+    share = missing / total if total else 1.0
+    return {"eligible_stock_days": total, "without_sector": missing, "without_sector_pct": _r(100 * share, 2),
+            "symbols_without_sector": len(names), "limit_pct": 100 * MAX_NO_SECTOR_SHARE,
+            "ok": share <= MAX_NO_SECTOR_SHARE}
 
 
 def _sha(p: Path) -> str | None:
@@ -147,7 +176,10 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
              sizing: dict, costs: dict, pay_tax: bool, max_wait: int, regime: Regime | None,
              cash_rate=None) -> dict:
     """cash_rate: optional day -> annual yield (decimal) or None; idle cash earns it per calendar day between sessions
-    at the rate in force on the previous session (same rule as engine/backtest.py, W3.5 / B4)."""
+    at the rate in force on the previous session (same rule as engine/backtest.py, W3.5 / B4).
+    Dividends (04-2, backtest rule 6C-M1): a position held at the previous close is credited every dividend NSE's text
+    gives, on the ex-date before that session's fills, and its stop / target / highest close fall by the payout (G158);
+    the post-tax account pays the slab tax on dividends and interest at each FY end (backtest.slab_tax_rate)."""
     d = eng.d
     sid = strat["id"]
     maxpos = int(strat.get("max_positions") or 10)
@@ -161,7 +193,9 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
-    interest = 0.0
+    interest = dividends = overdraft = 0.0
+    min_cash = capital
+    income: list[tuple[str, float]] = []   # dividends and interest, taxed at the slab rate in the post-tax account
     rate_flags: set[str] = set()          # G062 (MB-2): EXPIRED_RATE flags of the tax / cost constants used
 
     def bucket(sym, day):
@@ -174,24 +208,56 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
 
     def pay_fy(fy, day):
         nonlocal cash, cf_st, cf_lt
+        slab = sum(g * bt.slab_tax_rate(d_, costs) for d_, g in income if costs_tax.financial_year(d_) == fy)
+        if slab:
+            tax_by_fy[fy] = round(slab, 2)
+            if pay_tax:
+                cash -= slab
         rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
         if not rows and not cf_st and not cf_lt:
             return
         res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
         rate_flags.update(f for f in res["flags"] if f.startswith("EXPIRED_RATE:"))
         cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
-        tax_by_fy[fy] = round(res["tax_inr"], 2)
+        tax_by_fy[fy] = round(slab + res["tax_inr"], 2)
         if pay_tax and res["tax_inr"] > 0:
             cash -= res["tax_inr"]
 
     for k, day in enumerate(days):
         # 0. idle cash earns the sourced yield in force on the previous session (0 where not sourced)
-        if k and cash > 0 and cash_rate is not None:
+        #    04-8 (G055, ST7-6, as engine/backtest.py): a negative balance after an FY tax bill pays the same rate
+        if k and cash and cash_rate is not None:
             y = cash_rate(days[k - 1]) or 0.0
             if y:
                 gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[k - 1])).days / 365.0
                 cash += gain
-                interest += gain
+                if gain > 0:
+                    interest += gain
+                    income.append((day, gain))
+                else:
+                    overdraft += gain
+        # 0b. dividend / rights ex-dates since the previous session, before the fills
+        if k:
+            for sym, p in pos.items():
+                x = d.series[sym]
+                for c in RB.cash_between(x, days[k - 1], day):
+                    if c["kind"] == "DIVIDEND":
+                        j = x.index_on_or_before(days[k - 1])
+                        cr = p["qty"] * x.c[j] * c["share"]
+                        cash += cr
+                        dividends += cr
+                        income.append((day, cr))
+                        p["legs_gain"] = p.get("legs_gain", 0.0) + cr
+                        p["legs_r"] = p.get("legs_r", 0.0) + p["left"] * x.c[j] * c["share"] / (p["entry_price"] - p["stop0"])
+                    for f in ("stop", "target", "high_close"):
+                        if p[f] is not None:
+                            p[f] *= c["factor"]
+                    p["cash_k"] *= c["factor"]
+            for e in entries:
+                for c in RB.cash_between(d.series[e["symbol"]], e["signal_date"], day):
+                    e["stop"] *= c["factor"]
+                    if e["target"] is not None:
+                        e["target"] *= c["factor"]
         # 1. fills at this session's open / VWAP: exits first, then entries (strongest signal first)
         for sym in sorted(exits):
             ex = exits[sym]
@@ -265,7 +331,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             pos[sym] = {"qty": value / px, "entry_price": px, "entry_date": day, "basis": value + c,
                         "basis0": value + c, "tax_basis": value + cb["tax_deductible_inr"], "left": 1.0,
                         "stop": e["stop"], "stop0": e["stop"], "target": e["target"], "high_close": None,
-                        "sessions": 0}
+                        "sessions": 0, "cash_k": 1.0, "signal_date": e["signal_date"]}
         entries = []
         # 2. marks at the close
         invested = 0.0
@@ -283,6 +349,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
         if nxt is None or costs_tax.financial_year(nxt) != fy:
             pay_fy(fy, day)
             nav = cash + invested
+        min_cash = min(min_cash, cash)
         curve.append([day, round(nav, 2)])
         exposure.append(invested / nav if nav > 0 else 0.0)
         nav_prev = nav
@@ -298,7 +365,12 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 continue
             if d.series[sym].pos.get(day) is None:
                 continue
-            res = eng.exit_on(sid, sym, day, p, strat=strat)
+            if RB.unread_cash(eng, d.series[sym], p["signal_date"], day):     # payout without an amount: no exit yet
+                continue
+            chk = p if p["cash_k"] == 1.0 else {**p, "stop0": p["stop0"] * p["cash_k"],
+                                                "entry_price": p["entry_price"] * p["cash_k"]}
+            res = eng.exit_on(sid, sym, day, chk, strat=strat)
+            p["stop"] = chk["stop"]                     # a raised stop after a partial sale (G165)
             if res:
                 exits[sym] = {"state": res[0], "signal_date": day, "waited": 0,
                               "fraction": float((strat.get("scale_out") or {}).get("fraction", 0.5))
@@ -316,7 +388,8 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
-            "cash_interest_inr": round(interest, 2), "rate_flags": sorted(rate_flags),
+            "cash_interest_inr": round(interest, 2), "dividends_inr": round(dividends, 2),
+            "min_cash_inr": round(min_cash, 2), "overdraft_interest_inr": round(overdraft, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
 
@@ -463,6 +536,9 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
            "vs_benchmark_post_tax": bench_compare(post["curve"], data, start, end, basis="post-tax, after costs"),
            "vs_nifty500_price": bench_compare(pre["curve"], data, start, end, "Nifty 500"),
            "cash_interest_inr_pre_tax": pre.get("cash_interest_inr"),
+           "dividends_inr_pre_tax": pre.get("dividends_inr"),
+           "min_cash_inr_post_tax": post.get("min_cash_inr"),
+           "overdraft_interest_inr_post_tax": post.get("overdraft_interest_inr"),
            "fills_cancelled": pre["cancelled"],
            "basis": dict(BASIS_BUY),
            "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax"}
@@ -475,7 +551,8 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
 # out on the PRE-tax curve; every strategy uses the same NIFTY 50 TRI return, so this is a labelling fix.
 BASIS_BUY = {"trades, win_rate_pct, profit_factor, expectancy_inr, expectancy_pct": "after costs, pre-tax",
              "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs",
-             "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs",
+             "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs (capital gains, and "
+                                                                           "slab tax on dividends and interest)",
              "vs_benchmark.excess_return_pct": "pre-tax, after costs (strategy) vs the index total return",
              "excess_return_pct_post_tax": "post-tax, after costs (strategy) vs the index total return"}
 BASIS_EXIT = ("event study on prices: forward return from the next open (or VWAP) to the close 20 sessions after the "
@@ -526,7 +603,7 @@ def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, 
     univ_cache = {}
 
     def fwd(x, i):
-        if i + horizon >= len(x.dates):
+        if i + horizon >= len(x.dates) or x.dates[i + horizon] > end:      # 04-10: not known yet on `end`
             return None
         p0 = fill_price(x, i + 1, variant)
         return None if not p0 else x.c[i + horizon] / p0 - 1
@@ -650,7 +727,7 @@ def placebo_event_rows(eng: SignalEngine, days: list[str], rows: list, *, horizo
         rng.shuffle(cands)
         for sym in cands:
             x, i = d.series[sym], elig[sym]
-            if i + horizon >= len(x.dates):
+            if i + horizon >= len(x.dates) or x.dates[i + horizon] > days[-1]:       # 04-10
                 continue
             p0 = fill_price(x, i + 1, variant)
             if not p0:
@@ -900,6 +977,9 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     elif first_cash > start:
         labels.append(f"CASH_YIELD_ZERO_BEFORE:{first_cash}: idle cash earns the point-in-time RBI 91-day T-bill cut-off "
                       f"yield from costs_tax.json (costs_tax.cash_yield_on) only from {first_cash}; 0 before (not sourced)")
+    labels.append("DIVIDENDS_CREDITED: every dividend NSE's text gives is credited on its ex-date (rule 6C-M1); the "
+                  "post-tax figures deduct slab tax on dividends and idle-cash interest (costs_tax.json "
+                  "investor_income_tax_assumption, Jay's setting); rights entitlements are not credited")
     # signals at each close, once per strategy
     buy = [s for s in cfg["strategies"] if s["side"] == "BUY"]
     ex = [s for s in cfg["strategies"] if s["side"] != "BUY"]
@@ -915,9 +995,38 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     cmp_series: list = []                       # its monthly excess series (each a trial of the deflated Sharpe)
     exit_rows: dict = {}
     expired: set[str] = set()                   # G062 (MB-2): EXPIRED_RATE flags of every run, kept in labels
-    for st in buy:
+    exit_recs: dict = {}
+    for st in ex:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
+        for var in VARIANTS:
+            rows: list = []
+            rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
+                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
+            exit_rows[(st["id"], var)] = rows
+        rec["research"] = bool(st.get("research"))
+        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
+        exit_recs[st["id"]] = rec
+    stale = index_history.stale_flag(getattr(membership, "asof", None), stop_day)
+    if stale:
+        labels.append(f"{stale}: the index lists in use are from {membership.asof}, before the review of "
+                      f"{index_history.next_review(membership.asof)}; sessions from that day on are judged on old members, "
+                      "so every BUY strategy is Information only until the reviewed lists are added (03-4)")
+    # 04-5 (Dec25, as the live rule): no entry on a stock with an EXIT signal of an ACTIVE strategy at the same close
+    avoid = {}
+    for st in ex:
+        if exit_recs[st["id"]]["status"] == "ACTIVE":
+            for day, hs in sigs[st["id"]].items():
+                avoid.setdefault(day, set()).update(h["symbol"] for h in hs)
+    blocked_n = {}
+    for st in buy:
+        rows_ = sigs[st["id"]]
+        sigs[st["id"]] = {day: [h for h in hs if h["symbol"] not in avoid.get(day, ())] for day, hs in rows_.items()}
+        blocked_n[st["id"]] = sum(len(v) for v in rows_.values()) - sum(len(v) for v in sigs[st["id"]].values())
+    for st in buy:
+        rec = {"name": st["name"], "family": st["family"], "side": st["side"],
+               "signals_in_window": sum(len(v) for v in sigs[st["id"]].values()),
+               "signals_blocked_by_active_exit": blocked_n[st["id"]]}
         for var in VARIANTS:
             kw = dict(variant=var, capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
                       regime=regime if use_regime else None, cash_rate=cash_fn)
@@ -943,18 +1052,26 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
             cmp_series.append(monthly_excess(data, post_h["curve"]))
         rec["research"] = bool(st.get("research"))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY", research=rec["research"])
+        if stale:
+            rec["status"], rec["status_reasons"] = "INFORMATION_ONLY", rec["status_reasons"] + ["MEMBERSHIP_STALE"]
+        if st["id"] == "sector_rotation":
+            cov = rec["sector_coverage"] = sector_coverage(eng, days)
+            if not cov["ok"]:                   # 04-3: judged on survivors only -> never ACTIVE
+                rec["status"] = "INFORMATION_ONLY"
+                rec["status_reasons"] = rec["status_reasons"] + ["SECTOR_HISTORY_MISSING"]
+                labels.append(f"SECTOR_SURVIVORSHIP_BIASED: sector_rotation cannot see {cov['without_sector_pct']}% of the "
+                              f"eligible stock-days ({cov['symbols_without_sector']} past members have no sector in the "
+                              "repo's NSE lists), mostly stocks that later left the index, so its result is biased "
+                              f"upwards; it stays Information only above {cov['limit_pct']:g}%")
         out_s[st["id"]] = rec
-    for st in ex:
-        rec = {"name": st["name"], "family": st["family"], "side": st["side"],
-               "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
-        for var in VARIANTS:
-            rows: list = []
-            rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
-                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]), rows_out=rows)
-            exit_rows[(st["id"], var)] = rows
-        rec["research"] = bool(st.get("research"))
-        rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT", research=rec["research"])
-        out_s[st["id"]] = rec
+    out_s.update(exit_recs)
+    low = {sid: r["next_open"]["min_cash_inr_post_tax"] for sid, r in out_s.items() if r["side"] == "BUY"
+           and (r["next_open"].get("min_cash_inr_post_tax") or 0) < -1}
+    if low:
+        w = min(low, key=low.get)
+        labels.append(f"TAX_OVERDRAFT: in {len(low)} strategies the financial-year tax was larger than the free cash; the "
+                      f"negative balance (largest Rs {-low[w]:,.0f}, {w}) pays the idle-cash rate until the next sale "
+                      "(rule G055)")
     labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
     # ------------------------------------------------------------------ G067: R1 evidence for every strategy
     cfg_sha = hashlib.sha256(bt.canon_json(cfg).encode()).hexdigest()

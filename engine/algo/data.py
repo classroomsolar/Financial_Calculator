@@ -28,7 +28,7 @@ _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
-from decision.prices import GapCounter  # noqa: E402  (batch B2: not-traded gap rule)
+from decision.prices import GapCounter, cash_adjustments  # noqa: E402  (batch B2: not-traded gap rule; G158)
 from universe import store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
@@ -36,11 +36,21 @@ GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_date
 PAST_MEMBERS = "past_members"
 
 
+class _Raw:
+    """The raw bars of one symbol as decision/prices.cash_adjustments reads them."""
+
+    def __init__(self, bars):
+        self.bars = bars
+
+    def raw(self, _sym):
+        return self.bars
+
+
 class Series:
     """One symbol's bars (adjusted for signals, raw for traded value / VWAP)."""
 
     __slots__ = ("sym", "dates", "pos", "o", "h", "l", "c", "v", "vwap", "raw_dates", "raw_tv", "raw_tv_prefix",
-                 "first", "entry", "past_member", "adj_from_raw", "raw_pc")
+                 "first", "entry", "past_member", "adj_from_raw", "raw_pc", "_cash")
 
     def __init__(self, sym: str, adj: list[dict], raw: list[dict], entry: dict | None, *, past_member=False,
                  adj_from_raw=False):
@@ -73,6 +83,15 @@ class Series:
             pre.append(tot)
         self.raw_tv_prefix = pre
         self.first = raw[0]["date"] if raw else (self.dates[0] if self.dates else None)
+        self._cash = None
+
+    @property
+    def cash_events(self) -> dict:
+        """04-2: the dividend / rights ex-dates of this symbol, read exactly as the model's stop-loss reads them (G158,
+        decision/prices.cash_adjustments): {"read": [{ex_date, kind, share, factor}], "unread": [{ex_date, ...}]}."""
+        if self._cash is None or self._cash[0] is not self.entry:
+            self._cash = (self.entry, cash_adjustments(_Raw(self.raw_pc), self.sym, self.entry))
+        return self._cash[1]
 
     def index_on_or_before(self, day: str) -> int:
         return bisect.bisect_right(self.dates, day) - 1

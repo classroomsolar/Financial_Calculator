@@ -12,6 +12,11 @@ run walks it forward on each new close with exactly the backtest's rules (engine
      exit, scale-out) are checked on the close and become paper orders for the next open (algo.json exit_checks).
   3. today's entry signals of the strategy (not blocked by regime, pause, no-new-buys or a red flag - the live hard
      rules) become paper BUY orders, as many as the free position slots (max_positions) allow.
+A split or bonus re-bases the whole adjusted series: positions and pending orders are multiplied by the store's own
+factor first (event REBASE, 04-1). A factor that is not known freezes the position (data_check: valued at its last known
+close, no exit, no fill) and cancels a pending BUY (DATA_CHECK) - never a stop read off a changed price basis.
+On a dividend or rights ex-date the stop, target and highest close fall by the payout (G158, 04-2) and a position held at
+the close before it is credited the dividend in cash (backtest rule 6C-M1; event DIVIDEND; rights are not credited).
 Idle cash earns the point-in-time 91-day T-bill yield from costs_tax.json (costs_tax.cash_yield_on), as the backtest.
 Pre-tax: tax is not deducted here (the backtest's trade metrics are pre-tax too).
 
@@ -34,12 +39,12 @@ import copy
 import datetime as dt
 import math
 
-from . import strategies as S
+from . import rebase as RB
 
 FILE = "algo/subledgers.json"
 SCHEMA = "algo-subledgers-1.0"
 MIN_VALUE_INR = 1000.0          # as algo_backtest.simulate: less than Rs 1,000 free = no position
-EVENTS = ("ORDER", "FILL", "CANCEL")
+EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE", "DIVIDEND")
 BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next "
          "open after the signal close; algo.json sizing on the notional")
 
@@ -80,7 +85,7 @@ def new_doc() -> dict:
 def new_book(sid: str, notional: float, started: str) -> dict:
     return {"strategy": sid, "status": "OK", "reason": None, "started": started, "last_asof": None,
             "notional_inr": float(notional), "cash_inr": float(notional), "nav_prev_inr": float(notional),
-            "interest_inr": 0.0, "costs_inr": 0.0, "positions": {}, "pending": [], "closed": [],
+            "interest_inr": 0.0, "costs_inr": 0.0, "dividends_inr": 0.0, "positions": {}, "pending": [], "closed": [],
             "skipped_no_cash": 0, "events": []}
 
 
@@ -135,9 +140,79 @@ def streak_level(current: int, p95, mx) -> str | None:
     return "AMBER" if current > p95 else "OK"
 
 
+LEVELS = ("entry_price", "stop", "stop0", "target", "high_close", "last_close", "effective_stop")
+
+
+def _rebase(book: dict, d, day: str) -> None:
+    """04-1: move the stored levels of the book onto today's price basis before anything is compared with a price."""
+    asof = book["last_asof"]
+    for sym in sorted(book["positions"]):
+        p, x = book["positions"][sym], d.series.get(sym)
+        p.pop("data_check", None)                     # judged again on every run
+        # a book written before last_date was kept: the recorded factors after its last session alone
+        k, note = RB.factor(x, p["last_date"], p["last_close"]) if p.get("last_date") else RB.factor(x, asof, None)
+        if k is None:
+            p["data_check"] = note
+        elif k != 1.0:
+            for f in LEVELS:
+                if p.get(f) is not None:
+                    p[f] *= k
+            _append(book, {"event": "REBASE", "strategy": book["strategy"], "symbol": sym, "date": day,
+                           "factor": round(k, 8), "reason": note})
+    keep = []
+    for o in book["pending"]:
+        if o["side"] != "BUY":
+            keep.append(o)
+            continue
+        k, note = RB.factor(d.series.get(o["symbol"]), o["signal_date"], o.get("ref_close"))
+        if k is None:
+            _append(book, {"event": "CANCEL", "strategy": book["strategy"], "order_id": o["order_id"],
+                           "symbol": o["symbol"], "date": day, "reason": "DATA_CHECK", "note": note})
+            continue
+        if k != 1.0:
+            for f in ("stop", "target", "ref_close"):
+                if o.get(f) is not None:
+                    o[f] *= k
+            _append(book, {"event": "REBASE", "strategy": book["strategy"], "order_id": o["order_id"],
+                           "symbol": o["symbol"], "date": day, "factor": round(k, 8), "reason": note})
+        keep.append(o)
+    book["pending"] = keep
+
+
+def _payouts(book: dict, d, day: str, prev_day: str | None) -> None:
+    """04-2: dividend / rights ex-dates up to this session, before its fills (a buy at today's open is ex-dividend, a
+    sale at today's open still had the shares). entry_price / stop0 keep the money really paid and risked; cash_k carries
+    the payouts for the exit rules."""
+    for sym in sorted(book["positions"]):
+        p, x = book["positions"][sym], d.series.get(sym)
+        if x is None or p.get("data_check") or x.pos.get(day) is None:
+            continue
+        after = p.get("last_date") or prev_day or p["entry_date"]
+        for c in RB.cash_between(x, after, day):
+            if c["kind"] == "DIVIDEND":
+                cr = _worth(p, p["last_close"]) * c["share"]
+                book["cash_inr"] += cr
+                book["dividends_inr"] = book.get("dividends_inr", 0.0) + cr
+                p["legs_net_inr"] += cr
+                p["legs_r"] += p["left"] * p["last_close"] * c["share"] / (p["entry_price"] - p["stop0"])
+                _append(book, {"event": "DIVIDEND", "strategy": book["strategy"], "symbol": sym, "date": day,
+                               "ex_date": c["ex_date"], "share_of_close": c["share"], "credited_inr": round(cr, 2)})
+            for f in ("stop", "target", "high_close"):
+                if p.get(f) is not None:
+                    p[f] *= c["factor"]
+            p["cash_k"] = p.get("cash_k", 1.0) * c["factor"]
+    for o in book["pending"]:
+        x = d.series.get(o["symbol"])
+        if o["side"] == "BUY" and o["signal_date"] < day and x is not None:
+            for c in RB.cash_between(x, o["signal_date"], day):
+                for f in ("stop", "target"):
+                    if o.get(f) is not None:
+                        o[f] *= c["factor"]
+
+
 # ============================================================================ one strategy, one session
 def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizing: dict, costs: dict,
-             cash_rate, hits: list[dict] | None) -> None:
+             cash_rate, hits: list[dict] | None, late: bool = False) -> None:
     d = eng.d
     sid = st["id"]
     maxpos = int(st.get("max_positions") or 10)
@@ -151,6 +226,7 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             g = book["cash_inr"] * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(prev_day)).days / 365.0
             book["cash_inr"] += g
             book["interest_inr"] += g
+    _payouts(book, d, day, prev_day)
     # 1. fills at this session's open: exits first, then buys (in the order recorded = signal strength)
     keep = []
     for o in [q for q in pend if q["side"] == "SELL"] + [q for q in pend if q["side"] == "BUY"]:
@@ -164,7 +240,8 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             p = pos.get(o["symbol"])
             if p is None:                             # nothing left to sell (already closed): drop the order
                 continue
-            if not px:
+            if not px or p.get("data_check") or RB.residual_between(x, p.get("last_date") or p["entry_date"], day):
+                # no bar, or (04-1) no fill on a price basis that is not known
                 o["waited"] = int(o.get("waited") or 0) + 1
                 keep.append(o)
                 continue
@@ -208,6 +285,10 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
                            "date": day, "reason": "NO_BAR"})
             continue
+        if RB.residual_between(x, o["signal_date"], day):
+            _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
+                           "date": day, "reason": "DATA_CHECK"})
+            continue
         if px <= o["stop"]:
             _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
                            "date": day, "reason": "AT_OR_BELOW_STOP", "adj_open": round(px, 4)})
@@ -245,9 +326,14 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
         p = pos[sym]
         x = d.series.get(sym)
         i = x.pos.get(day) if x is not None else None
-        if i is None:
+        if i is None or p.get("data_check"):
             continue
         ex = _demerger_ex(x, prev_day or p["entry_date"], day)
+        res_ex = None if ex else RB.residual_between(x, p.get("last_date") or prev_day or p["entry_date"], day)
+        if res_ex:                                    # 04-1: an unexplained move on a corporate-action date
+            p["data_check"] = (f"the price move on the corporate-action date {res_ex} is not explained by the recorded "
+                               "factor (under review)")
+            continue
         if ex and sym not in selling:
             # G125 / G156 rule: valued at the last close before the ex-date, closed there (estimated), never a loss
             # read off the unadjusted fall
@@ -265,14 +351,17 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
                            "value_status": f"ESTIMATED_DEMERGER {ex}", "trade_net_inr": t["net_inr"],
                            "note": "unadjusted demerger ex-date: closed at the last close before it, no cost assumed"})
             continue
-        p["last_close"] = x.c[i]
+        p["last_close"], p["last_date"] = x.c[i], day
         p["high_close"] = x.c[i] if p["high_close"] is None else max(p["high_close"], x.c[i])
         p["sessions"] += 1
         if sym in selling:
             continue
-        chk = {"stop": p["stop"], "stop0": p["stop0"], "target": p.get("target"), "high_close": p["high_close"],
-               "sessions": p["sessions"], "entry_price": p["entry_price"], "scaled": p["scaled"]}
-        res = S.exit_check(st, x, eng.ind(sym), i, eng.context(day), chk)
+        ck = p.get("cash_k", 1.0)
+        chk = {"stop": p["stop"], "stop0": p["stop0"] * ck, "target": p.get("target"), "high_close": p["high_close"],
+               "sessions": p["sessions"], "entry_price": p["entry_price"] * ck, "scaled": p["scaled"]}
+        if RB.unread_cash(eng, x, p["signal_date"], day):       # a payout without an amount: no exit decided yet
+            continue
+        res = eng.exit_on(sid, sym, day, chk, strat=st)
         p["stop"] = chk["stop"]                       # a raised stop after a partial sale never moves down
         p["effective_stop"] = chk.get("effective_stop")
         if res:
@@ -293,24 +382,28 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             if h["symbol"] in held:
                 continue
             o = {"order_id": f"{sid}:BUY:{h['symbol']}:{day}", "side": "BUY", "symbol": h["symbol"], "signal_date": day,
-                 "stop": h["stop"], "target": h.get("target"), "bucket": d.liquidity_bucket(h["symbol"], day)}
+                 "stop": h["stop"], "target": h.get("target"), "ref_close": d.series[h["symbol"]].c[d.series[h["symbol"]].pos[day]],
+                 "bucket": d.liquidity_bucket(h["symbol"], day)}
+            if late:
+                o["late"] = True
             pend.append(o)
             held.add(h["symbol"])
             slots -= 1
             _append(book, {"event": "ORDER", "strategy": sid, "order_id": o["order_id"], "side": "BUY",
                            "symbol": h["symbol"], "signal_date": day, "stop": round(h["stop"], 4),
                            "target": None if h.get("target") is None else round(h["target"], 4),
-                           "reasons": [str(r) for r in h.get("reasons") or []][:3]})
+                           "reasons": [str(r) for r in h.get("reasons") or []][:3]} | ({"late": True} if late else {}))
     # 4. the account's value at this close (the next session's sizing base)
     book["nav_prev_inr"] = book["cash_inr"] + sum(_worth(p, p["last_close"]) for p in pos.values())
 
 
 # ============================================================================ the evening step
 def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: dict, notional: float,
-            cash_rate=None, mode: str = "evening") -> dict:
+            cash_rate=None, mode: str = "evening", late_hits: dict | None = None) -> dict:
     """Walk every BUY strategy's book forward through each store session after its last close up to `asof`.
     hits: {strategy id: [entry signals at the close of asof, not blocked by the live hard rules, strongest first,
-    each {symbol, stop, target, reasons}]}. A book already at `asof` is not touched (idempotent); a BROKEN book is
+    each {symbol, stop, target, reasons}]}; late_hits {day: the same} = the signals of evenings whose own run never
+    happened (04-4): ordered at that close and filled at its next open like any other, marked late. A book already at `asof` is not touched (idempotent); a BROKEN book is
     never advanced. Only the evening run calls this (live.build); returns a new document."""
     out = load_checked(doc)
     cal = eng.d.calendar
@@ -326,9 +419,11 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
         days = [x for x in cal if (b["last_asof"] or "") < x <= asof] if b["last_asof"] else \
             ([asof] if asof in eng.d.cal_pos else [])
         prev = b["last_asof"]
+        if days and prev:
+            _rebase(b, eng.d, days[0])
         for day in days:
             _session(b, st, eng, day, prev, sizing=cfg["sizing"], costs=costs, cash_rate=cash_rate,
-                     hits=(hits.get(sid) or []) if day == asof else None)
+                     hits=(hits if day == asof else (late_hits or {}).get(day) or {}).get(sid) or [], late=day != asof)
             prev = day
         if days:
             b["last_asof"] = days[-1]
