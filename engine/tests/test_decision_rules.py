@@ -961,3 +961,51 @@ def test_pending_sell_is_shown_once_and_frees_its_slot_at_the_weekly_check():
     acts, orders = rules.decide(ctx(rows=rows, flags=fl, ps=ps, weekly=False,
                                     state={"cash": 0.0, "positions": held, "pending": [sell]}))
     assert [a["symbol"] for a in acts] == ["H00"] and orders == []
+
+
+# ---------------- 01-6 (audit 22 Dec 2026): a SUSPECTED flag is never hidden; the gap counter counts a missing close ----
+SUSP = [{"type": "fraud_or_forensic", "level": "SUSPECTED", "evidence": [
+    {"source_kind": "newspaper", "source": "Economic Times", "source_ref": "ET 2026-12-04 p.2",
+     "published_ist": "2026-12-04T00:00:00+05:30"}]}]
+
+
+def _flag_text(a):
+    return [e["text"] for e in a["evidence"] if "fraud_or_forensic (SUSPECTED)" in e["text"]]
+
+
+def test_suspected_flag_shown_when_the_held_stock_has_no_close():
+    gaps = []
+    a, orders = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), flags={"AAA": SUSP},
+                           data_gaps=gaps, data_gap_weeks={"AAA": 1})
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "DATA", ["SUSPECTED_RED_FLAG"]) and orders == []
+    assert _flag_text(a) and "rank exit" in a["reason"]
+    # G033: a stock without a close at the weekly check is a data gap too (it was never counted)
+    assert gaps == [{"symbol": "AAA", "weekly_checks": 2, "reasons": ["STALE_PRICES"]}] and "Weekly check 2" in a["reason"]
+    gaps = []
+    a, _ = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), weekly=False, data_gaps=gaps)
+    assert gaps == [] and a["blocked_by"] == [] and "rank exit" not in a["reason"]
+
+
+def test_missing_close_asks_for_a_review_by_hand_after_four_weekly_checks():
+    a, _ = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), data_gaps=[],
+                      data_gap_weeks={"AAA": 4})
+    assert "Weekly check 5 with this gap - review by hand." in a["reason"] and len(a["reason"]) <= 240
+
+
+def test_suspected_flag_shown_beside_a_trim():
+    big = flat(50, lambda i, n: 100.0 if i < n - 1 else 300.0)
+    acts, orders = rules.decide(ctx(rows={"AAA": row("AAA", 5)}, weekly=False, flags={"AAA": SUSP},
+                                    ps=FakeStore({"AAA": big}),
+                                    state={"cash": 850_000.0, "positions": {"AAA": pos(50)}, "pending": []}))
+    by = {(a["action"], a["rule"]): a for a in acts}
+    assert set(by) == {("TRIM", "D22d"), ("WATCH", "D20")} and [o["side"] for o in orders] == ["TRIM"]
+    assert _flag_text(by[("TRIM", "D22d")]) and by[("TRIM", "D22d")]["blocked_by"] == []      # the trim itself is not blocked
+    assert by[("WATCH", "D20")]["blocked_by"] == ["SUSPECTED_RED_FLAG"]
+
+
+def test_suspected_flag_shown_while_the_rank_exit_waits_for_ltcg():
+    entry = next(i for i in range(len(S)) if S[i] >= "2025-12-15")
+    n = len(S) - entry
+    a, orders = decide_one("AAA", flat(n, lambda i, k: 100.0), pos(n), row("AAA", 45), flags={"AAA": SUSP})
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D22f", ["SUSPECTED_RED_FLAG"]) and orders == []
+    assert _flag_text(a)

@@ -449,6 +449,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     def weekly_count(sym):
         return int(gap_weeks.get(sym) or 0) + 1
 
+    def suspected_row(sym, susp, watched):
+        if susp and not watched:                    # a WATCH DATA row above already carries the flag
+            emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
+                 "): held, no forced sale; no new buys until it is confirmed or cleared.",
+                 flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
+                                              "papers or a hard event (D20).", src, asof)],
+                 blocked=["SUSPECTED_RED_FLAG"])
+
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
             # 01-5: an exit ordered by an earlier run and not filled yet is shown (never a second order) and its slot
@@ -473,11 +481,19 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             selling.add(sym)
             continue
         if m is None or not m["fresh"]:
-            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today"
-                 + (f"; {skip_text}." if skip_text and m is None else "."),
+            # 01-6: the row carries a SUSPECTED flag, and at the weekly check the missing close counts as a data gap (G033)
+            gap_txt = ""
+            if ctx["weekly"]:
+                n_week = weekly_count(sym)
+                data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["STALE_PRICES"]})
+                gap_txt = (f" Weekly check {n_week} with this gap"
+                           + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER else "."))
+            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss"
+                 + (", trim and rank exit" if ctx["weekly"] else " and trim") + " not checked today"
+                 + (f"; {skip_text}"[:120] + "." if skip_text and m is None else ".") + gap_txt,
                  [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + "."
                       + (" Counted at its ledger cost in the model value (PARTLY_ESTIMATED, G032)." if sym in estimated
-                         else ""), src, asof)])
+                         else ""), src, asof)] + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
         # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
@@ -556,7 +572,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                          f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG.",
                          [_ev("RANK", f"Rank {rank} at the weekly check.", src, asof),
                           _ev("RULE", "Tax-aware delay only for rank exits ranked 41-50 within 30 days of 12 months; "
-                                      "never for stop-loss or red flags.", src, asof)])
+                                      "never for stop-loss or red flags.", src, asof)]
+                         + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
                     continue
                 emit(sym, "SELL", "D22a", f"Weekly check: {why}; sell at the next open.",
                      [_ev("RANK", f"Rank {rank if rank is not None else 'none'} (previous "
@@ -669,8 +686,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                     emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
                          f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
                          [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close).", src, asof),
-                          _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
-                         order={"side": "TRIM", "fraction": round(frac, 6)})
+                          _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)]
+                         + flag_ev(susp), order={"side": "TRIM", "fraction": round(frac, 6)})
+                    suspected_row(sym, susp, watched)       # 01-6: the trim goes ahead, the flag keeps its own row
                     continue
         if ctx["weekly"] and isinstance(ctx.get("profit_review"), dict):
             # D22e (ST7-8, G035): weekly profit sell-review; never an order. SELL / TRIM rows above `continue` first
@@ -691,12 +709,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       _ev("RULE", f"D22e: a holding ahead of your compound {pr['goal_daily_pct']}%/day goal (D7) after "
                                   "costs and tax is shown for review at the weekly check; never an order, no fixed "
                                   "take-profit (D23). Dividends not counted (price gain only).", src, asof)])
-        if susp and not watched:                    # a WATCH DATA row above already carries the flag
-            emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
-                 "): held, no forced sale; no new buys until it is confirmed or cleared.",
-                 flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
-                                              "papers or a hard event (D20).", src, asof)],
-                 blocked=["SUSPECTED_RED_FLAG"])
+        suspected_row(sym, susp, watched)
 
     held_after = {s for s in state["positions"] if s not in selling}
     pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
