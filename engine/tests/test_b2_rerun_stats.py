@@ -793,3 +793,25 @@ def test_trials_count_every_algo_run_of_the_stats_file_g067():
     assert doc["trials"]["n_trials"] == t["n_trials"]
     assert be.site_json(doc, "branch backtest-log")["n_trials_algo"] == 6
     assert be.load_algo_stats(Path("/nonexistent/algo_stats.json")) is None
+
+
+# ---------------------------------------------------------------- 03-9: an unfinished last month is no month end
+def test_rolling_gap_ignores_an_unfinished_last_month():
+    """03-9: a curve that ends on 11 Dec 2026 has 12 complete 3-year windows, not 13 (the 13th was 2.95 years long). A
+    curve that ends on the last NSE session of its month keeps it (30 Oct 2026 is the last weekday of October)."""
+    import datetime as dt
+
+    def curve(end, g):
+        out, d, v = [], dt.date(2022, 12, 16), 100.0
+        while d.isoformat() <= end:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    part = be.worst_rolling_gap(curve("2026-12-11", 0.001), curve("2026-12-11", 0.0005), years=3)
+    full = be.worst_rolling_gap(curve("2026-11-30", 0.001), curve("2026-11-30", 0.0005), years=3)
+    assert part["windows"] == full["windows"] == 12 and part["median_gap_pp_a_year"] == full["median_gap_pp_a_year"]
+    assert part["worst_window"]["to"] <= "2026-11-30"
+    assert be.month_finished("2026-11-30") and be.month_finished("2026-10-30") and not be.month_finished("2026-12-11")
+    assert be.month_finished("2026-12-31") and not be.month_finished("2026-12-30")

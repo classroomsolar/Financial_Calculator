@@ -178,11 +178,27 @@ def monthly_returns(curve: list, start_value: float | None = None) -> dict[str, 
     return out
 
 
+def month_finished(day: str) -> bool:
+    """03-9: is `day` on (or after) the last NSE session of its month? The last weekday that is not an NSE holiday
+    (engine/config/nse_holidays.json; a year without a list: the last weekday, so a doubtful month is left out)."""
+    from decision import calendar as cal, prices
+    global _HOLIDAYS
+    if _HOLIDAYS is None:
+        _HOLIDAYS = cal.load_holidays()
+    return str(day)[:10] >= prices._last_session(str(day)[:7], _HOLIDAYS)
+
+
+_HOLIDAYS = None
+
+
 def _month_points(curve: list) -> dict[str, tuple[str, float]]:
-    """{YYYY-MM: (date, value)} - the LAST point of each calendar month."""
+    """{YYYY-MM: (date, value)} - the LAST point of each calendar month; a last month the curve does not finish is
+    left out (03-9: it is no month end)."""
     out: dict[str, tuple[str, float]] = {}
     for d, v in curve or []:
         out[str(d)[:7]] = (str(d), float(v))
+    if out and not month_finished(max(out.values())[0]):
+        del out[max(out)]
     return out
 
 

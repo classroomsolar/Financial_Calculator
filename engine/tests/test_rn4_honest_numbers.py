@@ -198,7 +198,7 @@ def test_per_regime_known_answer():
     model, tri, regime, v, t = [], [], [], 100.0, 100.0
     labels = ["RISK_ON", "RISK_ON", "RISK_OFF", "RISK_ON", "RISK_OFF", "RISK_OFF", "RISK_ON"]
     for i, lab in enumerate(labels):                  # month i ends with regime lab; month i+1 is governed by it
-        d = f"2024-{i + 1:02d}-28"
+        d = f"2024-{i + 1:02d}-{(31, 29, 31, 30, 31, 30, 31)[i]}"        # real month ends (03-9)
         model.append([d, v])
         tri.append([d, t])
         regime.append([d, lab])

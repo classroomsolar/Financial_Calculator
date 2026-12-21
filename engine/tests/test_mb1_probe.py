@@ -137,10 +137,13 @@ def test_rolling_three_year_view_worst_and_median_known_answer():
     sys.path.insert(0, str(ENGINE))
     from research import backtest_evidence as be
 
+    import calendar
+
     def curve(months, g):
         out, v = [], 100.0
         for i in range(months):
-            out.append([f"{2022 + i // 12:04d}-{i % 12 + 1:02d}-28", v])
+            y, m = 2022 + i // 12, i % 12 + 1
+            out.append([f"{y:04d}-{m:02d}-{calendar.monthrange(y, m)[1]}", v])      # real month ends (03-9)
             v *= 1 + g
         return out
     out = be.worst_rolling_gap(curve(48, 0.02), curve(48, 0.01), years=3)
