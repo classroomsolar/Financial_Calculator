@@ -24,6 +24,7 @@ from news.papers import IST, PAPERS, is_extra_code
 
 SCHEMA_VERSION = "news-facts-1.1"
 
+READER_MODES = ("claude_session", "gemini_script")       # news_reader.json mode: before / after the switch (GR-4)
 MODES = ("claude_session", "dry_run", "gemini_script")   # gemini_script: GR-2 importer (engine/news/gemini_import.py)
 NOTE = ("Facts and own-words summaries extracted from newspapers Jay uploads; no newspaper text or PDF is stored. "
         "Research only; not investment advice; no orders.")
@@ -34,8 +35,8 @@ def load_config(path: Path) -> dict:
     for k in ("session", "papers", "copy_check", "resolver", "sector_map"):
         if k not in cfg:
             raise ValueError(f"news_reader.json lacks '{k}'")
-    if cfg.get("mode") != "claude_session":
-        raise ValueError("news_reader.json mode must be claude_session (the only reader)")
+    if cfg.get("mode") not in READER_MODES:
+        raise ValueError("news_reader.json mode must be claude_session or gemini_script (the switch, GR-4)")
     if list(cfg["papers"]) != PAPERS:
         raise ValueError("news_reader.json papers must be exactly FE, ET, Mint, BS (in this order)")
     return cfg

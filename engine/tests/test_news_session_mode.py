@@ -17,7 +17,8 @@ from news.synthetic import SYNTHETIC_MASTER, make_pdf  # noqa: E402
 
 ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
-CFG = output.load_config(ENGINE / "config" / "news_reader.json")
+# these tests are the Claude reader's own path, so the mode is fixed here (05-10: they hold before and after GR-4)
+CFG = {**output.load_config(ENGINE / "config" / "news_reader.json"), "mode": "claude_session"}
 DATE = "2026-12-07"
 NOW = dt.datetime(2026, 12, 7, 7, 20, tzinfo=paperlib.IST)
 TEXT = ("SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER. Alpha Steel said on Monday that its board had approved a plan "
@@ -781,3 +782,33 @@ def test_add_chunk_twice_same_result(tmp_path):
     once = part.read_bytes()
     assert session_mode.add_chunk(part, "BS", DATE, ch, m)[0] == []
     assert part.read_bytes() == once
+
+
+# ---------------------------------------------------------------- 05-10 (audit 22 Dec 2026): the switch by mode only
+@pytest.mark.parametrize("mode", ["claude_session", "gemini_script"])
+def test_load_config_accepts_both_reader_modes(tmp_path, mode):
+    p = tmp_path / "news_reader.json"
+    p.write_text(json.dumps({**CFG, "mode": mode}), encoding="utf-8")
+    assert output.load_config(p)["mode"] == mode
+    # the offline dry run (CI, news_reader.yml) works in both modes
+    assert session_mode.main(["--config", str(p), "dry-run", "--date", DATE, "--out", str(tmp_path / "dry")]) == 0
+
+
+def test_the_claude_reader_cannot_publish_after_the_switch(tmp_path, repo, capsys):
+    remote, clone = repo
+    out = finalized_out(tmp_path)
+    cfg = {**CFG, "mode": "gemini_script"}
+    assert session_mode.publish(out, DATE, cfg, repo=clone, sleep=lambda s: None) == 1
+    assert "REFUSED" in capsys.readouterr().out and remote_files(remote) == []
+
+
+@pytest.mark.parametrize("mode", ["claude_session", "gemini_script"])
+def test_the_engine_upgrade_works_in_both_modes(monkeypatch, tmp_path, mode):
+    from decision import newsfeed
+    p = tmp_path / "news_reader.json"
+    p.write_text(json.dumps({**CFG, "mode": mode}), encoding="utf-8")
+    monkeypatch.setattr(newsfeed, "_UPGRADE", {})
+    monkeypatch.setattr(output, "load_config", lambda _p, real=output.load_config: real(p))
+    doc = {"items": {"red_flags": [{"fact": {"company_text": "SBI", "ticker_text": None},
+                                    "derived": {"resolution": {"nse_symbol": None}}}]}}
+    assert newsfeed.upgrade_doc(doc)["resolved"] == 1 and "error" not in doc["_engine_upgrade"]
