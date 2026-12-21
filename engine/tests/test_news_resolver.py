@@ -302,3 +302,27 @@ def test_every_reader_path_uses_one_resolver(tmp_path):
 def test_spicejet_alias_row_is_sourced():
     row = next(r for r in aliases() if r["alias"] == "SpiceJet")
     assert row["symbol"] == "SPICEJET" and "2023-04-28" in row["source"] and "16 Dec 2026" in row["source"]
+
+
+# ---------------------------------------------------------------- 05-9 (audit 22 Dec 2026): ticker against name
+TICKER_MASTER = MASTER + [
+    {"symbol": "HAL", "company_name": "Hindustan Aeronautics Ltd."}, {"symbol": "CUB", "company_name": "City Union Bank Ltd."},
+    {"symbol": "ADANIENT", "company_name": "Adani Enterprises Ltd."},
+    {"symbol": "ADANIPORTS", "company_name": "Adani Ports and Special Economic Zone Ltd."}]
+TICKER_EQUITY = [{"symbol": "RBA", "name": "", "series": "EQ"}, {"symbol": "HITECHCORP", "name": "", "series": "EQ"}]
+
+
+@pytest.mark.parametrize("text,ticker", [("Halliburton", "HAL"), ("Cubic Corp", "CUB"), ("RB Global", "RBA"),
+                                         ("Adani Enterprises", "ADANIPORTS"), ("Tata Sons", "TCS")])
+def test_a_ticker_that_contradicts_the_name_is_unresolved(text, ticker):
+    rr = Resolver(TICKER_MASTER, aliases(), equity_rows=TICKER_EQUITY)
+    res = rr.resolve(text, ticker)
+    assert res["status"] == "UNRESOLVED" and res["nse_symbol"] is None
+    assert ticker in res["detail"] and "disagree" in res["detail"]
+
+
+@pytest.mark.parametrize("text,ticker", [("Hindustan Aeronautics", "HAL"), ("HAL", "HAL"), ("Hindustan Aero", "NSE:HAL"),
+                                         ("City Union", "CUB"), ("Hitech Corporation Limited", "HITECHCORP")])
+def test_a_ticker_that_agrees_with_the_name_is_used(text, ticker):
+    rr = Resolver(TICKER_MASTER, aliases(), equity_rows=TICKER_EQUITY)
+    assert rr.resolve(text, ticker)["nse_symbol"] == ticker.removeprefix("NSE:")

@@ -5,7 +5,8 @@ Company resolution, in this order (first hit wins):
                     e.g. "BSE": exchange or BSE Ltd.; "Tata Motors": TMCV or TMPV after the
                     demerger) -> UNRESOLVED with detail "AMBIGUOUS: ...", never a symbol. Matching
                     keeps "Ltd" (so "BSE Ltd" still resolves by name) but ignores case/punctuation;
-  1. EXACT_SYMBOL - the ticker printed in the paper, or an all-capitals company text, is a symbol
+  1. EXACT_SYMBOL - the ticker printed in the paper (only when the company name does not contradict it,
+                    05-9), or an all-capitals company text, is a symbol
                     in the symbol master (Step 2A's engine/config/universe/nifty500.csv);
   2. EXACT_NAME   - the company text equals a master company name after normalising
                     (case, punctuation, "&" = "and", a trailing "Limited"/"Ltd" dropped);
@@ -191,17 +192,16 @@ class Resolver:
             out[f] = sym
         return out
 
-    def _exact(self, text: str, ticker_text: str | None = None, *, part: bool = False) -> dict | None:
+    def _exact(self, text: str) -> dict | None:
         """The exact routes (symbol, name, alias, short name) for one text; None when none applies. An AMBIGUOUS
         text returns its UNRESOLVED record."""
         text = (text or "").strip()
         amb = self.ambiguous.get(light_norm(text))
         if amb:
             return self._rec("UNRESOLVED", None, f"AMBIGUOUS: {text[:40]} could be {amb}"[:200])
-        for cand, why in ((ticker_text, "printed ticker"), (text, "company text in capitals")):
-            c = (cand or "").strip().upper().removeprefix("NSE:").strip()
-            if cand and c in self.symbols and (why == "printed ticker" or text.isupper()):
-                return self._rec("EXACT_SYMBOL", c, why)
+        c = text.upper().removeprefix("NSE:").strip()
+        if text.isupper() and c in self.symbols:
+            return self._rec("EXACT_SYMBOL", c, "company text in capitals")
         n = norm(text)
         if not n:
             return self._rec("UNRESOLVED", None, "empty company text")
@@ -256,19 +256,12 @@ class Resolver:
         why = f"{sym} (route {rec['status']}) is not in the NSE equity list: not trading in the NSE equity segment today"
         return self._rec("NOT_IN_NSE_EQUITY_LIST", None, why[:200])
 
-    def _outside(self, text: str, ticker_text: str | None) -> dict | None:
+    def _outside(self, text: str) -> dict | None:
         """Route 3c (exact only) against the NSE equity list, for a company outside the Nifty 500."""
         if not self.equity:
             return None
 
-        def rec(status, sym, why):
-            name, series = self.equity[sym]
-            r = self._rec(status, sym, f"{why}; outside the Nifty 500 (NSE equity list, series {series or '?'})")
-            r.update(matched_name=name or None, in_master=False)
-            return r
-        t = (ticker_text or "").strip().upper().removeprefix("NSE:").strip()
-        if t and t in self.equity:
-            return rec("ALL_NSE_SYMBOL", t, "printed ticker")
+        rec = self._outside_rec
         n = norm(text)
         hits = self.equity_by_name.get(n, []) if n else []
         if len(hits) == 1:
@@ -282,9 +275,51 @@ class Resolver:
             return rec("ALL_NSE_SYMBOL", up, "company text equals the NSE symbol (any letter case)")
         return None
 
+    def _outside_rec(self, status: str, sym: str, why: str) -> dict:
+        name, series = self.equity[sym]
+        r = self._rec(status, sym, f"{why}; outside the Nifty 500 (NSE equity list, series {series or '?'})")
+        r.update(matched_name=name or None, in_master=False)
+        return r
+
+    def _ticker_agrees(self, text: str, sym: str, listed_name: str) -> bool:
+        """05-9 (audit 22 Dec 2026): may the printed ticker name this company text, when the text alone resolves to
+        nothing? Yes when the text is the symbol, or shares its first distinctive word with the listed name (a group
+        word such as Tata or Bajaj needs a second shared word). Listed name not known: only the symbol text counts -
+        the text without spaces starts with a symbol of 5+ letters, or its first distinctive word is the symbol."""
+        def words(t):
+            return [w for w in norm(t).split() if w not in GENERIC_TAIL]
+        a, b = words(text), words(listed_name)
+        squeezed = re.sub(r"[^A-Z0-9&-]", "", text.upper())
+        if squeezed == sym:
+            return True
+        if not a:
+            return False
+        if not b:
+            return a[0].upper() == sym or (len(sym) >= SYMBOL_TEXT_MIN and squeezed.startswith(sym))
+        if a[0] != b[0]:
+            return False
+        group = a[0] in SHORT_BLOCK or a[0] in self.ambiguous
+        return not group or len(set(a) & set(b)) >= 2
+
     def _resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
+        """The name first, then the printed ticker: a ticker is used only when the name does not contradict it (05-9:
+        a foreign company's own ticker can be an NSE symbol - Halliburton HAL, Cubic Corp CUB)."""
         text = (company_text or "").strip()
-        rec = self._exact(text, ticker_text)
+        rec = self._resolve_name(text)
+        t = (ticker_text or "").strip().upper().removeprefix("NSE:").strip()
+        if not t or (t not in self.symbols and t not in self.equity) or \
+                str(rec.get("detail") or "").startswith("AMBIGUOUS"):
+            return rec
+        sym = rec["nse_symbol"]
+        listed = self.symbols.get(t) or (self.equity.get(t) or ("",))[0]
+        if sym == t or (sym is None and self._ticker_agrees(text, t, listed)):
+            return self._rec("EXACT_SYMBOL", t, "printed ticker") if t in self.symbols \
+                else self._outside_rec("ALL_NSE_SYMBOL", t, "printed ticker")
+        why = f"the name is {sym}" if sym else f"{t} is {listed or 'an NSE symbol with no listed name here'}"
+        return self._rec("UNRESOLVED", None, f"printed ticker {t} and company name disagree ({why})"[:200])
+
+    def _resolve_name(self, text: str) -> dict:
+        rec = self._exact(text)
         if rec is not None:
             return rec
         parts = self._parts(text)
@@ -298,7 +333,7 @@ class Resolver:
             if len(syms) > 1:
                 return self._rec("UNRESOLVED", None, "the parts of the printed text name different companies ("
                                  + ", ".join(sorted(syms)) + ")")
-        out = self._outside(text, ticker_text)
+        out = self._outside(text)
         if out is not None:
             return out
         return self._fuzzy(norm(text))
