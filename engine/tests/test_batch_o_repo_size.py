@@ -128,3 +128,11 @@ def test_never_run_by_a_workflow():
     wf = ENGINE.parent / ".github" / "workflows"
     for p in wf.glob("*.yml"):
         assert "repo_size.py rotate" not in p.read_text(encoding="utf-8"), p.name
+
+
+def test_every_data_branch_is_in_the_size_report():
+    """Audit finding 08-15: history-log and web-facts were missing; the list now follows the no-deploy list."""
+    from ops import nodeploy
+    assert set(rsz.DATA_BRANCHES) == set(nodeploy.NO_DEPLOY_BRANCHES) and {"history-log", "web-facts"} <= set(rsz.DATA_BRANCHES)
+    r = subprocess.run([sys.executable, str(ENGINE / "ops" / "repo_size.py"), "--help"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

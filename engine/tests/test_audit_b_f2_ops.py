@@ -378,7 +378,7 @@ def test_apps_script_dispatches_the_health_check_on_weekdays():
     assert "health_check.yml" in body and "isWeekday" in body and "trigger: 'timer'" in body
     inst = re.search(r"function install\(\)\s*\{(.*?)\n\}", text, re.S).group(1)
     assert "'healthCheck'" in inst and "atHour(11)" in inst and "nearMinute(45)" in inst
-    assert "7 triggers" in text
+    assert f"{inst.count('newTrigger(')} triggers" in text
 
 
 # ---------------------------------------------------------------- B2-2: G087 / G088 / G096 (health check fails closed)

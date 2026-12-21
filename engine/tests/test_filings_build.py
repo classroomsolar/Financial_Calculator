@@ -543,9 +543,13 @@ def test_publish_refuses_extra_files(remote):
 
 
 # ---------------------------------------------------------------- the P4 proof rule (decided now)
-def rec(day, slot, *, failed=(), published=True):
+def rec(day, slot, *, failed=(), published=True, at=None):
+    """at = the fetch time; default: 19:21 / 23:20 on the evening of the session before `day`, or 10:22 on `day`."""
     feeds = {n: {"state": "failed" if n in failed else "ok", "window_items": 1, "new_items": 0} for n in URL}
-    return {"target_date": day, "slot": slot, "published": published, "feeds": feeds}
+    if at is None:
+        eve = fb.window_start(dt.date.fromisoformat(day), HOL).date().isoformat()
+        at = {"evening": f"{eve}T19:21:00", "late": f"{eve}T23:20:00", "morning": f"{day}T10:22:00"}[slot] + "+05:30"
+    return {"target_date": day, "slot": slot, "published": published, "feeds": feeds, "fetched_at_ist": at}
 
 
 def full(day, **kw):
@@ -582,6 +586,24 @@ def test_proof_restarts_on_a_failed_feed_or_a_missing_fetch():
     assert v["streak"] == 0
 
 
+@pytest.mark.parametrize("slot", ["evening", "late"])
+def test_proof_counts_an_evening_or_late_fetch_only_before_midnight(slot):
+    """Audit findings 08-2 / 10-1: NSE's feed drops the evening's filings at midnight. The real late fetches of 17-19 Dec
+    2026 came at 05:35, 03:36 and 03:29 IST and saw 5, 3 and 5 items, yet the day passed."""
+    now = dt.datetime(2026, 12, 18, 12, 0, tzinfo=IST)
+    others = [rec("2026-12-18", s) for s in fb.SLOTS if s != slot]
+    after = rec("2026-12-18", slot, at="2026-12-18T03:36:00+05:30")
+    v = fb.judge_proof(others + [after], holidays=HOL, now=now)
+    day = next(d for d in v["days"] if d["date"] == "2026-12-18")
+    assert day["ok"] is False and f"no {slot} fetch before midnight" in day["why"] and v["streak"] == 0
+    # one before midnight counts, also beside an after-midnight one; a record without a readable time does not
+    assert fb.judge_proof(others + [after, rec("2026-12-18", slot)], holidays=HOL, now=now)["streak"] == 1
+    assert fb.judge_proof(others + [rec("2026-12-18", slot, at="?")], holidays=HOL, now=now)["streak"] == 0
+    # Friday's evening serves Monday: a fetch in the small hours of Saturday is after midnight too
+    mon = [rec("2026-12-21", s) for s in fb.SLOTS if s != slot] + [rec("2026-12-21", slot, at="2026-12-19T03:29:00+05:30")]
+    assert fb.judge_proof(mon, holidays=HOL, now=dt.datetime(2026, 12, 21, 12, 0, tzinfo=IST))["streak"] == 0
+
+
 def test_proof_day_in_progress_is_pending_not_failed():
     recs = full("2026-12-17") + [rec("2026-12-18", "evening")]
     v = fb.judge_proof(recs, holidays=HOL, now=dt.datetime(2026, 12, 17, 20, 0, tzinfo=IST))
@@ -611,13 +633,14 @@ def test_runner_mode_is_a_valid_filings_mode():
 WF = REPO / ".github" / "workflows"
 
 
-def test_filings_fetch_workflow_is_the_light_2343_job():
+def test_filings_fetch_workflow_is_the_light_evening_job():
     t = (WF / "filings_fetch.yml").read_text(encoding="utf-8")
-    assert 'cron: "13 18 * * 1-5"' in t and "workflow_dispatch:" in t        # 23:43 IST Mon-Fri + timer later (OH-2)
+    assert 'cron: "33 14 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
     assert "runs-on: ubuntu-slim" in t and "timeout-minutes: 5" in t
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
     assert t.count("contents: write") == 1 and "actions: write" not in t
-    assert "python3 engine/news/filings_build.py run --slot late --publish" in t
+    assert 'python3 engine/news/filings_build.py run --slot "$SLOT" --publish' in t
+    assert "workflow_run" not in t.split("\non:\n")[1].split("\npermissions:")[0]      # never waits for the price job
     assert "${{ secrets." not in t and "HEAD:main" not in t
     assert re.search(r"uses: actions/checkout@[0-9a-f]{40} # v\d", t)      # I3: the shape, so a Dependabot bump stays green
 
@@ -787,7 +810,7 @@ def test_proof_record_counts_distinct_items_and_the_duplicates_dropped(remote):
 def _log_line(day, slot, states, published=True, extra=None):
     feeds = {n: {"state": states.get(n, "ok"), "window_items": 3, "new_items": 1, **(extra or {})} for n in URL}
     return json.dumps({"target_date": day, "slot": slot, "mode": "proof", "published": published, "feeds": feeds,
-                       "fetched_at_ist": f"{day}T10:30:00+05:30", "window_items": 18}, sort_keys=True)
+                       "fetched_at_ist": rec(day, slot)["fetched_at_ist"], "window_items": 18}, sort_keys=True)
 
 
 def _sample_log(extra=None):

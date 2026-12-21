@@ -1,10 +1,10 @@
 """NSE filings on the GitHub runner (plan item RU-2; gaps G013, G119, G133; register D82 #1 (a), R.1b). Stdlib only.
 
-What it does, three times a weekday (G119: NSE's Announcements feed keeps only the current day's items, so filings
+What it does, several times a weekday (G119: NSE's Announcements feed keeps only the current day's items, so filings
 made after the close would be lost by a single morning fetch):
   evening  daily_run mode evening (after the market-data run), before the data-branch checkout
-  late     .github/workflows/filings_fetch.yml, cron 23:43 IST Mon-Fri (or a workflow_dispatch; the outside timer's
-           `filingsLate` trigger is added when OH-2 brings the timer into the repo)
+  evening, late  .github/workflows/filings_fetch.yml at about 19:40, 21:30 and 23:15 IST (outside timer, GitHub crons as
+           the fallback), whatever the price job does (audit findings 08-2, 10-1)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
 the morning fetch of the session before that date (runner/proof.log), else 09:00 IST of that session, so a filing made
@@ -637,7 +637,8 @@ def judge_proof(records: list[dict], *, holidays: dict | None, now: dt.datetime,
     (target date) from the first one with an evening fetch: ok when the evening, late and morning fetches each ran
     and published and none of their records names a feed outside ok_states; a record that failed or a fetch still
     missing after `morning_due` on that day = the day fails and the count restarts; still missing before it =
-    pending. PASS at `days` ok days in a row (3 since Jay's fast track of 18 Dec 2026, D135; was 5)."""
+    pending. An evening or late fetch counts only when it ran before midnight on the evening of the session before the
+    target date: NSE's feed drops that evening's filings at 00:00 (audit findings 08-2, 10-1). PASS at `days` ok days in a row (3 since Jay's fast track of 18 Dec 2026, D135; was 5)."""
     by: dict[str, dict[str, list]] = {}
     for r in records:
         if isinstance(r, dict) and r.get("slot") in SLOTS and r.get("target_date"):
@@ -663,14 +664,19 @@ def judge_proof(records: list[dict], *, holidays: dict | None, now: dt.datetime,
                                     if (f or {}).get("state") not in ok_states)
                     if failed:
                         bad.append(f"{s}: {', '.join(failed)} failed")
-            missing = [s for s in SLOTS if s not in slots]
+            eve = window_start(d, holidays).date().isoformat()
+            missing = [s for s in SLOTS if not any(s == "morning" or str(r.get("fetched_at_ist") or "")[:10] == eve
+                                                   for r in slots.get(s, []))]
+            too_late = [s for s in missing if s in slots]
             if bad:
                 ok, why = False, "; ".join(bad)
             elif missing:
                 if now < dt.datetime.combine(d, morning_due, IST):
                     ok, why = None, f"pending: no {', '.join(missing)} fetch yet"
                 else:
-                    ok, why = False, f"no {', '.join(missing)} fetch"
+                    ok, why = False, f"no {', '.join(missing)} fetch" + (
+                        f" (no {', '.join(too_late)} fetch before midnight: NSE had dropped the evening's filings)"
+                        if too_late else "")
             else:
                 ok, why = True, "3 fetches, every feed read"
             res["days"].append({"date": iso, "ok": ok, "why": why})

@@ -9,7 +9,11 @@ through the same gate, so two triggers for one slot do the work once (the second
   market-data main         19:05 Mon-Fri    "57 13 * * 1-5"     19:27   skips when the expected session is published
   market-data retry        22:05 Mon-Fri    "57 16 * * 1-5"     22:27   same check
   daily-run morning backup 10:45 Mon-Fri    "37 5 * * 1-5"      11:07   skips when a morning run succeeded today (IST)
-                                                                        or when it starts outside 09:00-15:30 IST
+                                                                        or when it starts outside 10:40-15:30 IST
+                                                                        (timer and retry: 09:00-15:30)
+    more morning fallbacks (audit finding 08-1)  MORNING_FALLBACK_CRONS: 10:53, 11:37, 12:07 and 12:27 IST, and every
+                           3 hours from 13:57 the day before to 07:57, because GitHub delivers a cron 6 to 20 hours late;
+                           the same gate as 11:07, so whichever arrives first inside the window builds a missing list
   daily-run weekly         09:05 Saturday   "57 3 * * 6"        09:27   skips when a weekly run succeeded this weekend,
                                                                         and outside Sat 00:00-Mon 09:00 IST (AUD-B-07)
   daily-run    workflow_run     after every completed market-data run on main (success only) -> evening;
@@ -72,7 +76,14 @@ MODES = ("morning", "evening", "weekly")
 # odd minutes, about 20 minutes AFTER the outside timer's slot (Apps Script nearMinute fires within +-15 minutes).
 CRON_MORNING_BACKUP = "37 5 * * 1-5"   # 11:07 IST Mon-Fri (timer 10:45)
 CRON_WEEKLY = "57 3 * * 6"             # 09:27 IST Saturday (timer 09:05)
-DAILY_CRONS = {CRON_MORNING_BACKUP: "morning", CRON_WEEKLY: "weekly"}
+# Audit finding 08-1 (21 Dec 2026): the 11:07 cron came 5h57 to 19h52 late on all 7 days (12-21 Dec), never inside the
+# window, so the list hung on the outside timer's token alone. These slots together put at least one arrival inside
+# 10:40-15:30 IST for ANY delay from none to 24 hours (test_schedule_guard); all skip when the list is already there.
+MORNING_FALLBACK_CRONS = ("23 5 * * 1-5",               # 10:53 IST Mon-Fri
+                          "7,37,57 6 * * 1-5",          # 11:37, 12:07, 12:27 IST Mon-Fri
+                          "27 2 * * 1-5",               # 07:57 IST Mon-Fri (arrives late)
+                          "27 8,11,14,17,20,23 * * 0-4")  # 13:57, 16:57, 19:57, 22:57 IST the day before, 01:57, 04:57
+DAILY_CRONS = {CRON_MORNING_BACKUP: "morning", CRON_WEEKLY: "weekly", **{c: "morning" for c in MORNING_FALLBACK_CRONS}}
 # market_data.yml schedules
 CRON_MD_MAIN = "57 13 * * 1-5"         # 19:27 IST Mon-Fri (timer 19:05)
 CRON_MD_BACKUP = "57 16 * * 1-5"       # 22:27 IST Mon-Fri (timer 22:05)
@@ -86,6 +97,7 @@ MD_TRIGGERS = ("manual", "timer")
 MAX_ATTEMPTS = 2                       # O.2: a failed morning run is retried once (attempt 2 never retries)
 
 MORNING_COUNTS_FROM = dt.time(9, 0)    # IST; see module docstring
+MORNING_CRON_FROM = dt.time(10, 40)    # a GitHub cron never builds the list before the newspaper reader is done (08-1)
 MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a 10:45 IST backup slot delivered later than this skips
 RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
 
@@ -145,13 +157,11 @@ def norm_trigger(trigger: str = "", allowed=TRIGGERS) -> str:
 
 
 def skip_check_for(event: str, schedule: str = "", trigger: str = "", mode: str = "") -> str | None:
-    """Which "already ran" check a trigger needs. Checked: the morning backup cron, the Saturday weekly cron, the
+    """Which "already ran" check a trigger needs. Checked: every morning fallback cron, the Saturday weekly cron, the
     market-data-triggered evening run, and the outside timer's / the retry's dispatches of those slots. Never
     checked: Jay's manual dispatch and the reader's mode=morning dispatch (D36)."""
-    if event == "schedule" and schedule == CRON_MORNING_BACKUP:
-        return "morning"
-    if event == "schedule" and schedule == CRON_WEEKLY:
-        return "weekly"
+    if event == "schedule" and schedule in DAILY_CRONS:
+        return DAILY_CRONS[schedule]
     if event == "workflow_run":
         return "evening"
     if event == "workflow_dispatch":
@@ -208,17 +218,21 @@ def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bo
     return False, f"no successful morning run since {start.isoformat(timespec='minutes')}"
 
 
-def morning_slot_out_of_window(now: dt.datetime) -> str | None:
+def morning_slot_out_of_window(now: dt.datetime, cron: bool = False) -> str | None:
     """The 10:45 IST backup slot is only worth running on its own market day: from 09:00 IST to the close
     (15:30 IST). GitHub can deliver a cron slot many hours late (on 9 Dec 2026 the 10:45 IST slot arrived at
     00:28 IST the next day and published a "morning" file for a day whose papers nobody had read yet). Outside
     the window the slot skips: after the close the evening run publishes the next file, and the next morning has
-    its own reader run and its own backup slot. This needs no API, so it is checked before the fail-open path."""
+    its own reader run and its own backup slot. This needs no API, so it is checked before the fail-open path.
+    cron = a GitHub schedule (08-1): its window starts at 10:40 (never before the reader) and it never runs on a
+    Saturday or Sunday, where a slot of the day before can arrive."""
     t = now.astimezone(IST)
-    if MORNING_COUNTS_FROM <= t.time() <= MORNING_BACKUP_UNTIL:
+    start = MORNING_CRON_FROM if cron else MORNING_COUNTS_FROM
+    if start <= t.time() <= MORNING_BACKUP_UNTIL and not (cron and t.weekday() >= 5):
         return None
-    return (f"the 10:45 IST backup slot was delivered at {t.isoformat(timespec='minutes')}, outside its window "
-            f"({MORNING_COUNTS_FROM:%H:%M}-{MORNING_BACKUP_UNTIL:%H:%M} IST): late slot, nothing to do")
+    return (f"the morning backup slot was delivered at {t.isoformat(timespec='minutes')}, outside its window "
+            f"({start:%H:%M}-{MORNING_BACKUP_UNTIL:%H:%M} IST{', Mon-Fri' if cron else ''}): early or late slot, "
+            "nothing to do")
 
 
 def weekly_window_start(now: dt.datetime) -> dt.datetime | None:
@@ -334,7 +348,7 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
                     + ": latest.json is NOT replaced (AUD-A-03)", **extra}
     if check is None:
         return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs", **extra}
-    late = (morning_slot_out_of_window(now) if check == "morning" else
+    late = (morning_slot_out_of_window(now, cron=event == "schedule") if check == "morning" else
             weekly_slot_out_of_window(now) if check == "weekly" else None)
     if late:
         return {"mode": mode, "run": False, "reason": "SKIP: " + late, **extra}
