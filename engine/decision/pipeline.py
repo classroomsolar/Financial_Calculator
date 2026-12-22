@@ -1230,7 +1230,7 @@ def _case_stats(ps, watch, asof, status):
 
 def _sector_trends(ps, meta, asof, status, universe_csv=None):
     """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
-    store's index/ folder, or the PROXY median of the industry's member stocks (engine/decision/sector_trend.py).
+    store's index/ folder, or the PROXY average (chained) of the industry's member stocks (engine/decision/sector_trend.py).
     Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
     (case-against check 7 skipped with its reason). DH-3b (G181): banks follow the map's bank_sub_map by the NSE basic
     industry in the run's own universe file; a fault reading the sub-classes or a bank index leaves the banks on the
