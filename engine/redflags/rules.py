@@ -131,7 +131,8 @@ KEYWORDS = {
         # audit 21 Dec 2026 (06-6): true events the table had no word for
         r"directorate of enforcement", r"\b(?:revok|cancel|suspen[ds])\w* (?:of )?(?:the |its )?(?:\w+ ){0,2}?licen[cs]e",
         r"\blicen[cs]e (?:\w+ ){0,3}?(?:revoked|cancelled|suspended)\b",
-        r"\b(?:us ?fda|fda)\b[^.;]{0,60}\b(?:warning letter|import alert|official action indicated|oai)\b",
+        r"\b(?:us ?fda|fda)\b[^.;]{0,120}\b(?:warning letter|import alert|official action indicated|oai)\b",
+        r"\b(?:official action indicated|oai)\b[^.;]{0,60}\b(?:us ?fda|fda)\b",
         r"\b(?:warning letter|import alert)\b[^.;]{0,40}\b(?:us ?fda|fda)\b",
         rf"\barrest(?:s|ed)?\b[^.;]{{0,40}}\b{_CHIEF}", rf"\b{_CHIEF}\b[^.;]{{0,40}}\barrest(?:s|ed)?\b",
         r"\b(?:raids?|raided|search(?:es|ed)?|survey)\b[^.;]{0,40}\b(?:income[- ]tax|cbi|central bureau of investigation|sfio)\b",
