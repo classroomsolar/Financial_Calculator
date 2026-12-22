@@ -46,6 +46,8 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | low | 15 |
 | **Total open** | **48** |
 
+**AI Studio audit #1 (register D170): section 14** - 104 findings: 16 already fixed, 13 wrong, 18 Jay's decision, 57 new (43 to fix, 14 closed without a fix).
+
 **Full audit of 21-22 Dec 2026 (register D149): section 13** - 147 findings, 141 fixed, 1 open (10-11, the final clean-up), 5 decided by Jay on 22 Dec 2026 (13.3, register D159-D167). The table above counts only the older rows of sections 2-8: 23 of them were closed long ago or by this work and moved to section 9 (71 - 23 = 48); AR-N26 stays open with G136.
 
 **Check 3 (19 Dec 2026, register D145):** four independent read-only auditors (website, engine, operations / news, research / records), each in its own fresh clone of main `1c77e0f`, plus the lead's gate reads: 20 new rows - high AR-D39, AR-O30; medium AR-O31, AR-N45, AR-A09; low AR-N46, AR-E21, AR-D40, AR-D41, AR-A10, AR-W23, AR-W24, AR-W25, AR-O32, AR-O33, AR-O34, AR-O35, AR-G13, AR-G14, AR-G15. No critical issue. AR-G13 named about 20 rows that were really closed; Batch H recounted (below).
@@ -747,3 +749,164 @@ Report `backtest_2026-12-11_4c5cdaa57e_e090e0cb.json` (branch `backtest-log`), c
 Two more checks: demerged stocks are left out from 20 sessions before their ex-date; starting only on the ex-date gives the same 11.78%, so this is no hidden help. The report's note "live ranks different on 4 of 4 dates" comes from later repairs (VEDL, IEX); the top 40 are the same names on 4 and 11 Dec.
 
 What the checks changed: two tests turned every pull request red as soon as an audit result was written, until the next list; they now write that line again as the daily run does. The audit line on the site and in the verdict file.
+
+## 14. AI Studio audit #1 of 21 Dec 2026, checked by Claude on 22 Dec 2026 (register D169 (2), D170)
+
+Jay's Google AI Studio audit (file "Audit #3" in his Drive) has 113 entries = 104 different findings, numbered AS-1 to AS-104 here. The report read the code of 20 Dec 2026 (`07c2b93`), before the full audit of section 13 was merged; Claude checked every finding against `main` `e1d9239`. Each "to fix" finding is reproduced again on the day's `main` before its fix; one that no longer reproduces is closed with that reason.
+
+### 14.1 Counts
+
+| Result | Findings |
+|---|---|
+| already fixed | 16 |
+| wrong | 13 |
+| Jay's decision | 18 |
+| really new, to fix | 43 (high 2, medium 12, low 29) |
+| really new, closed without a fix (low) | 14 |
+| **Total** | **104** |
+
+Critical: 0.
+
+### 14.2 Every finding
+
+| ID | Severity (new ones) | What the report says | Result on `main` `e1d9239` |
+|---|---|---|---|
+| AS-1 | - | The page log shows 0 pages | already fixed: 05-17 |
+| AS-2 | medium | `uploadPdf_` parses JSON before it checks the HTTP code (`tools/apps_script/gemini_reader.gs:786`) | new, to fix: batch B5, G313 |
+| AS-3 | - | Three imports on one HTTP 200 | already fixed: 08-17 |
+| AS-4 | - | A Drive glitch wipes the facts | already fixed: 05-15 |
+| AS-5 | low | Wrong order and one extra request when a block is split (`tools/apps_script/gemini_reader.gs:1238`) | new, to fix: batch B5, G314 |
+| AS-6 | - | The PDF split is not awaited | wrong: live proof 22 Dec 2026 10:23 IST: ET split into 13 + 13 pages |
+| AS-7 | low | A budget of 0 becomes 18 (`tools/apps_script/gemini_reader.gs:648`) | new, to fix: batch B5, G315 |
+| AS-8 | low | The store check is missing in "Record the failed step" (`.github/workflows/daily_run.yml`) | new, to fix: batch B7, G323 |
+| AS-9 | - | The old store is pushed when NSE is down | wrong: the run is red and the list uses the last verified store |
+| AS-10 | low | The web-facts branch is not refused (`benchmarks_probe.yml`) | new, closed without a fix (D170); G345 |
+| AS-11 | - | G148 code that nothing uses | Jay's decision: clean-up chat, D169 |
+| AS-12 | - | A failed push of the probe log is silent | already fixed: 07-6 |
+| AS-13 | - | The temp folder is not deleted | wrong: the GitHub machine is thrown away after the run |
+| AS-14 | - | The mail flag is set before the mail is sent | already fixed: 08-10; on purpose in the reader, so that no second mail goes out |
+| AS-15 | - | The CSV has a BOM | wrong: no code breaks on it |
+| AS-16 | medium | A newspaper's "found no fraud" makes a minor penalty CONFIRMED (the filing part was fixed by 06-1) (`engine/redflags/rules.py`) | new, to fix: batch B1, G302 |
+| AS-17 | medium | "not downgraded to D" is CONFIRMED; "revokes credit line after default" is ignored (the licence part was fixed by 06-6) (`engine/redflags/rules.py:177`) | new, to fix: batch B1, G303 |
+| AS-18 | high | The word "reaffirmed" or "release of pledge" cancels a real default or pledge in the same text (`engine/redflags/rules.py:202`, `:426` `_type_cue`) | new, to fix: batch B1, G304 |
+| AS-19 | low | Dividend rows dropped in the offline upgrade (`backfill.py:240`) | new, closed without a fix (D170): 500 of 500 stocks are fine; G345 |
+| AS-20 | low | A health line swallows "run=123" (`engine/ops/health_report.py:127`) | new, to fix: batch B7, G324 |
+| AS-21 | low | `algo_stats` ignored (`backtest_evidence.py:753`) | new, closed without a fix (D170): today's numbers are right; G345 |
+| AS-22 | - | Symbol rules differ | wrong: 0 of 3,182 NSE symbols has "." or "_" |
+| AS-23 | - | Rights factor and volume | Jay's decision: D128 (7) |
+| AS-24 | low | "Rs 5 including Rs 2" is read as 7 (`store.py:521`) | new, closed without a fix (D170): 0 of 3,671 dividends; G345 |
+| AS-25 | medium | Items on pages marked UNREADABLE are kept (`engine/news/gemini_import.py`, about line 480) | new, to fix: batch B4, G311 |
+| AS-26 | medium | "GDP -1.2%" becomes +1.2 (`engine/news/facts.py` `parse_number`) | new, to fix: batch B4, G312 |
+| AS-27 | low | The compare tool ignores the sign | new, closed without a fix (D170): it stops after Wed 23 Dec; G345 |
+| AS-28 | - | A loose VERIFIED-OK check | wrong: no job writes such a commit subject |
+| AS-29 | low | Two list folders of the same date are mixed (`engine/sources/mf_tracking.py` `_expire_lists`) | new, to fix: batch B7, G325 |
+| AS-30 | medium | An order "in the scrip of ABC" flags ABC (`engine/redflags/rules.py:688`) | new, to fix: batch B1, G305 |
+| AS-31 | low | A third duplicate override row (`classify.py`) | new, closed without a fix (D170); G345 |
+| AS-32 | low | A bad CSV is read without a fetch log (`symbol_master.py`) | new, closed without a fix (D170); G345 |
+| AS-33 | - | "OIL" in capitals means Oil India | Jay's decision: D102 |
+| AS-34 | low | A number of 19 or more digits passes the privacy check (`engine/validate_latest_json.py:85`) | new, to fix: batch B2, G306 |
+| AS-35 | low | Five store edge cases (`store.py:86`) | new, closed without a fix (D170); G345 |
+| AS-36 | low | XML entities stay in loose XML (`engine/news/filings_fetch.py:124`) | new, to fix: batch B7, G326 |
+| AS-37 | low | The TER date is compared as text (`amfi_ter.py:230`) | new, closed without a fix (D170); G345 |
+| AS-38 | low | 16 hygiene points | new, closed without a fix (D170); G345 |
+| AS-39 | medium | A false -38.8% loss on a demerger ex-date; a BUY of that day closes as a 0-day trade (`engine/algo/subledger.py` `_session`) | new, to fix: batch B6, G318 |
+| AS-40 | low | The Turtle stop is null in the live file (`engine/algo/live.py:182`) | new, to fix: batch B6, G319 |
+| AS-41 | low | An algo BUY stays actionable for a stock that has left the index (`engine/decision/pipeline.py` `_algo_section`) | new, to fix: batch B6, G320 |
+| AS-42 | low | The paper clock drops the EXPIRED flag (`paper_clock.py:449`) | new, closed without a fix (D170); G345 |
+| AS-43 | low | The key of the placebo cache does not hold the costs (the overdraft part was fixed by 04-8) (`engine/algo/algo_backtest.py:876`) | new, to fix: batch B6, G321 |
+| AS-44 | - | A quote with a time in the future | already fixed: 02-12 |
+| AS-45 | medium | E-mail or PAN-like text in one news link blocks the whole list (0 of 7,947 old links had it) (`engine/decision/latest21.py:281`) | new, to fix: batch B2, G307 |
+| AS-46 | low | A signal that opens below its stop is tracked (`engine/algo/live.py:266`) | new, to fix: batch B6, G322 |
+| AS-47 | low | Call target scaling on a suspension plus a split (`scorecard.py:123`) | new, closed without a fix (D170); G345 |
+| AS-48 | - | - | wrong: the report itself says it is safe |
+| AS-49 | - | A return 100 times too big | wrong: `app.js:2246` only rounds; the same at `07c2b93` and `079a0e4` |
+| AS-50 | high | The alert cards on Today and My Portfolio print the raw alerts while Today's list shows WATCH (HEGAM, HINDUNILVR, VEDL, TMPV) (`website/assets/app.js:1214` `alertsHtml`) | new, to fix: batch B3, G308 |
+| AS-51 | medium | A lot without a buy date has its loss treated as short-term (part fixed by 09-10) (`website/assets/wealth_core.js:626`) | new, to fix: batch B3, G309 |
+| AS-52 | - | The stop-loss runs on an unexplained jump | already fixed: 07-2 |
+| AS-53 | - | A buy date in the future gives NaN | already fixed: 09-12 |
+| AS-54 | medium | The "i" popup shows expired rates as valid (the PPF rate is valid until 31 Dec 2026) (`website/assets/help.js:20`) | new, to fix: batch B8, G329 |
+| AS-55 | low | The size cell ignores HELD_NOT_VALUED (`website/assets/app.js:608`) | new, to fix: batch B8, G330 |
+| AS-56 | medium | EXIT or HARVEST is shown on DEMERGER_ADJUSTED or UNADJUSTED_CASH_EVENT (`website/assets/wealth_core.js:626`) | new, to fix: batch B3, G310 |
+| AS-57 | - | [object Object] in the sample | wrong: the generated sample has text |
+| AS-58 | low | The backup reminder shows without tags (`website/assets/wealth_core.js:2608`) | new, to fix: batch B8, G331 |
+| AS-59 | medium | The Planner gives two answers for arbitrage, 7.00% and 6.09% at 13 months (`website/assets/wealth_core.js:453`, `:1470`) | new, to fix: batch B8, G332 |
+| AS-60 | low | A TRIM over two demats counts the DP charge once (`website/assets/app.js:846`) | new, to fix: batch B8, G333 |
+| AS-61 | low | A loss typed as "-10000" is read as 0 (`website/assets/wealth_core.js:1291`) | new, to fix: batch B8, G334 |
+| AS-62 | low | Next month's tick is missing on the last evening (`wealth_core.js:2343`) | new, closed without a fix (D170); G345 |
+| AS-63 | low | The old % stays on a ticket that was cut (`website/assets/wealth_core.js:2182`) | new, to fix: batch B8, G335 |
+| AS-64 | low | A "not checked" pill on a BE / BZ stock (`website/assets/wealth_core.js` `checkInputs`) | new, to fix: batch B8, G336 |
+| AS-65 | low | "Tata" matches any Tata holding (`website/assets/app.js:1082`) | new, to fix: batch B8, G337 |
+| AS-66 | low | The performance chart can cut off the 100 line (`website/assets/app.js:2297`) | new, to fix: batch B8, G338 |
+| AS-67 | low | The profile file accepts null (`website/assets/app.js:2687`) | new, to fix: batch B8, G339 |
+| AS-68 | low | 14 calculator edge cases, e.g. two quantity columns (list: A68 of the report) (`website/assets/wealth_core.js`, `website/assets/tools.js`) | new, to fix: batch B8, G340 |
+| AS-69 | low | RSI, XIRR and date edges (`tools.js:41`, `:78`) | new, closed without a fix (D170); G345 |
+| AS-70 | low | 18 small page points, e.g. P&L "Rs 0" when there is no price (list: A70 of the report) (`website/assets/app.js`) | new, to fix: batch B8, G341 |
+| AS-71 | low | `.dot` and `.dot.partial` have no CSS (`website/assets/app.css`) | new, to fix: batch B8, G342 |
+| AS-72 | low | The browser test skips 43 of 70 vector groups (`website/tests/`) | new, to fix: batch B8, G343 |
+| AS-73 | - | The PDF parts stay 30 days in the Drive Bin | Jay's decision: O046; Jay, 22 Dec 2026: leave it (D170) |
+| AS-74 | low | "weekdays" in comments; the reader runs at weekends too (D142) (`tools/apps_script/gemini_reader.gs:3`, `:35`, `:46`, `:54`) | new, to fix: batch B5, G316 |
+| AS-75 | - | The weekly job uses an unverified store | wrong: it is only a cross-check |
+| AS-76 | low | A paper uploaded before midnight for the next day is missed (`tools/apps_script/gemini_reader.gs:720`) | new, to fix: batch B5, G317 |
+| AS-77 | - | No mail when the token fails | already fixed: 05-6 |
+| AS-78 | - | The Monday probe runs without pyyaml | already fixed: 07-11 |
+| AS-79 | low | Stale CSV rows and comments (`.github/dependabot.yml:3` and others) | new, to fix: batch B7, G327 |
+| AS-80 | - | A false OK for a past member | wrong: 0 of 184 |
+| AS-81 | low | A PAN in lower case passes two scanners (`engine/redflags/sources.py:42`, `engine/ops/secret_scan.py:47`) | new, to fix: batch B7, G328 |
+| AS-82 | - | "Sir" in the engine | already fixed: D147 |
+| AS-83 | - | "Sir" on the website | already fixed: D147 |
+| AS-84 | - | "The verdict is not a lock" | Jay's decision: D13, D39 |
+| AS-85 | low | A few stale help texts, e.g. "unknown pledge" (`website/data/glossary.json`) | new, to fix: batch B8, G344 |
+| AS-86 | - | The 10:45 timer comes before Gemini has finished | Jay's decision: D166 |
+| AS-87 | - | Gemini is not done by 10:40 | Jay's decision: D166, D142; it happened on 22 Dec, facts at 12:32 IST |
+| AS-88 | - | The filings cron has a 3-hour window | already fixed: 08-2 |
+| AS-89 | - | The retry displaces the reader's run | already fixed: 08-14 |
+| AS-90 | - | The Monday probe takes over 15 minutes | already fixed: 07-11 |
+| AS-91 | - | The morning run takes 5-6 minutes | wrong: really 2-3 minutes |
+| AS-92 | - | Config and tests were not audited | already fixed: the full audit covers them, D149 |
+| AS-93 | - | The ASM probe block | Jay's decision: clean-up chat, D169 |
+| AS-94 | - | Two timer probe functions | Jay's decision: clean-up chat; one has a test |
+| AS-95 | - | `filings_headline_probe` and `reader_compare` | Jay's decision: clean-up chat, G295 |
+| AS-96 | - | Delete the gemini-helium file | wrong: helium is the right model, D147 |
+| AS-97 | - | `copies_body` | Jay's decision: clean-up chat; a test uses it |
+| AS-98 | - | `prior` | Jay's decision: clean-up chat |
+| AS-99 | - | `pos_total` | Jay's decision: clean-up chat |
+| AS-100 | - | `circuit_hit_share` | Jay's decision: clean-up chat; it has a test |
+| AS-101 | - | `bar_on_or_after` | Jay's decision: clean-up chat |
+| AS-102 | - | `engine/inputs/red_flags.json` | Jay's decision: clean-up chat; tests use it |
+| AS-103 | - | `buildPrompt` and `tickTableOf` | Jay's decision: clean-up chat; the second has a test |
+| AS-104 | - | The `MMTools.xirr` export | Jay's decision: clean-up chat |
+
+### 14.3 The fix plan (Jay's "go", 22 Dec 2026)
+
+One branch and one pull request per batch, test first; Jay merges. Fixes merge only after Wed 23 Dec 2026 11:15 IST. (*) = files the GR-4 / RU-3 chat also works on: merged only after gate P3 is read (Wed 23 Dec about 13:00 IST), and `main` is fetched again before.
+
+| Batch | Findings | Files | Risk to watch | Merge | Built (22 Dec 2026) |
+|---|---|---|---|---|---|
+| B1 | AS-16, 17, 18, 30 | `engine/redflags/rules.py` | more flags = fewer buys, so every old flag is compared before and after | before Thu 24 Dec morning | #236 |
+| B2 | AS-34, 45 | `latest21.py`, `validate_latest_json.py`, `run_daily.py` | the privacy check must not get looser | before Thu 24 Dec morning | #240 |
+| B3 | AS-50, 51, 56 | `app.js`, `wealth_core.js`, browser test | a real SELL must never be hidden | before Thu 24 Dec morning | #239 |
+| B4 (*) | AS-25, 26 | `gemini_import.py`, `facts.py` | "target - 500" must stay 500 | before Thu 24 Dec morning; after gate P3 is read | #237 |
+| B5 (*) | AS-2, 5, 7, 74, 76 | `gemini_reader.gs` | one paste by Jay, together with GR-4 on Wed evening | before GR-4; after gate P3 is read | #238 |
+| B6 | AS-39, 40, 41, 43, 46 | `engine/algo/`, `pipeline.py` | later paper-book numbers | by Sun 27 Dec | #242 |
+| B7 (*) | AS-8, 20, 29, 36, 79, 81 | `daily_run.yml`, `health_report.py`, `filings_fetch.py`, small files | - | by Sun 27 Dec, before gate P5; after gate P3 is read | #241 |
+| B8 | AS-54, 55, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 70, 71, 72, 85 | website | display, plus one small engine helper (AS-64) | always after B3; by Sun 27 Dec, not during P5 | #243 |
+
+B1 to B4 can run side by side; B8 always comes after B3 (its branch holds B3's commits) and, because of one small engine helper (AS-64), also merges by Sun 27 Dec, not during P5; B6 and B7 use separate files. The numbers of the gaps are in `plan/Gaps_list.md` (G302-G345).
+
+All 43 were reproduced on `main` `e1d9239` before the fix; none had gone away. Four were a little different from the report's words: AS-29 (no file is mixed; a list was judged by the date rule of the other folder), AS-40 (the stop *numbers* were there; the rule text of two Turtle settings was empty), AS-58 (the reminder came although there was nothing to back up), AS-59 (7.00% and 6.09% are both right for different exemptions; the real fault was that the planner left out exit load, STT and surcharge). Red flags: 3,995 checks on every archived text gave the same answer before and after B1. The gap rows G302-G344 are closed when their pull request is merged (first step of the clean-up chat).
+
+### 14.4 Seen while fixing - not in the report, not fixed, for the ONE list of remaining items
+
+| # | What | Where | Weight |
+|---|---|---|---|
+| 1 | ".5%" without a zero in front is read as 5.0 | `engine/news/facts.py` `parse_number` | medium |
+| 2 | The tax-lots card and the harvest preview do not know the demerger flags: an old VEDL lot can show a false loss there | `website/assets/app.js` `taxLotsInputs` | medium |
+| 3 | P&L % and "room to entry stop" of such a lot are still raw numbers in the holdings table | `website/assets/app.js` | low |
+| 4 | **Jay's decision:** some SEBI links contain a private person's PAN in small letters; they are kept as links on the public branch `redflag-archive` and in older commits of `latest.json`. SEBI publishes them itself; without that part the link does not open | `engine/redflags/archive.py` | medium |
+| 5 | A holdings row that is skipped as invalid is missing in the held cost, so the BUY budget can be too high | `website/assets/app.js` | medium |
+| 6 | A sale more than 12 months away uses this year's tax-free amount (Rs 1.25 lakh), although it falls into a later year | Planner | low |
+| 7 | Gemini reader: when the first half of a cut first question fails for good, the pages after the second half are not named as unread | `tools/apps_script/gemini_reader.gs` | low |
+| 8 | Gemini reader: a weekly paper named "21-27 Dec" that is uploaded the evening before is still missed | same | low |
+| 9 | The page does not say that a paper position is frozen (demerger or unexplained jump) | algo section | low |
+| 10 | The key of the placebo cache leaves out the benchmark files | `engine/algo/algo_backtest.py` | low |
+| 11 | An e-mail address written with `%40` inside a link is not seen by the privacy check | `engine/validate_latest_json.py` | low |
