@@ -134,6 +134,31 @@ def test_a_private_number_is_caught_however_the_sentence_ends(tmp_path, text, en
         assert [f["rule"] for f in sc.scan_paths([rel], tmp_path)] == ["AADHAAR_LIKE"]
 
 
+@pytest.mark.parametrize("digits", [18, 19, 24, 40])
+def test_as34_a_number_of_19_or_more_digits_is_refused_and_removed(digits):
+    """AS-34: the pattern stopped at 18 digits, so a longer number passed the privacy check."""
+    import validate_latest_json as V
+    from decision import latest21
+    num = ("1234567890" * 4)[:digits]                            # made up
+    for doc in ({"note": f"account {num}"}, {"note": f"account {num}."}, {num: "x"}):
+        errors = []
+        V._walk(doc, "", errors)
+        assert len(errors) == 1 and "long digit run" in errors[0], (doc, errors)
+    assert latest21.sanitize({"note": f"account {num}."})["note"] == "account [removed]."
+
+
+def test_as34_long_decimals_hashes_and_links_with_ids_stay_allowed():
+    import hashlib
+    import validate_latest_json as V
+    from decision import latest21
+    sha = hashlib.sha256(b"as34").hexdigest()
+    for text in ("0.1234567890123456789", "12345678901234567890.55", "-0.12345678901234567890123", f"sha256:{sha}",
+                 "https://x.example/a/1234567890123456789012"):
+        errors = []
+        V._walk({"note": text, "value": 0.1234567890123456789}, "", errors)
+        assert errors == [] and latest21.sanitize({"note": text})["note"] == text, text
+
+
 def test_decimals_ranges_years_hashes_and_links_stay_allowed(tmp_path):
     import validate_latest_json as V
     from decision import latest21

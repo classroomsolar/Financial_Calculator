@@ -51,7 +51,7 @@ TRI_MAX_SESSIONS_BEHIND = 7          # DATA-11: older than this many sessions = 
 _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
            # audit 08-5: closed by "not a digit and not a decimal part", so a full stop ends the number, it does not
            # hide it (the validator's PATTERNS use the same ends)
-           re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"), re.compile(r"\bIN\d{14}\b"),
+           re.compile(r"(?<!\d)(?<!\d\.)\d{9,}(?!\d|\.\d)"), re.compile(r"\bIN\d{14}\b"),
            # audit 9 Dec 2026: the validator's added value patterns (PAN in any letter case, a spaced mobile
            # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
            re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
