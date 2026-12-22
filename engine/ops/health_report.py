@@ -124,12 +124,13 @@ def daily_logs(folder) -> list[dict]:
     return out
 
 
-_FILINGS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (OK|PARTIAL|FAILED)\b(?:.* failed=(.+))?")
+# AS-20: a key=value field after the names (session=..., run=...) is not part of the last feed's name
+_FILINGS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (OK|PARTIAL|FAILED)\b(?:.* failed=(.+?)(?: \w+=\S*)*$)?")
 
 
 def filings_runs(text: str | None) -> list[dict] | None:
     """filings-facts runs.log lines (engine/news/filings_mode.py publish: 'D STATUS claude_digest items=N TS
-    [failed=A|B]') -> [{date, status, failed}] oldest first; None when the file was not readable (AUD-A-07)."""
+    [failed=A|B] [session=ID]') -> [{date, status, failed}] oldest first; None when the file was not readable (AUD-A-07)."""
     if text is None:
         return None
     out = []

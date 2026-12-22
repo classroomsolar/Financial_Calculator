@@ -129,6 +129,25 @@ def test_a01_publish_writes_partial_and_names_the_failed_feeds_in_runs_log(tmp_p
                                     "failed": ["Financial Results", "Reason For Encumbrance"]}]
 
 
+@pytest.mark.parametrize("tail", [" session=cse_01AbC", " run=123", " slot=morning run=123", ""])
+def test_as20_a_field_after_failed_is_not_part_of_the_feed_name(tail):
+    """AS-20: filings_mode.publish writes session=<id> after failed=...; the last feed name swallowed it."""
+    log = (f"{DATE} PARTIAL claude_digest items=0 2026-12-11T09:37:52+05:30 "
+           f"failed=Financial Results|Announcements on 2026-12-10{tail}\n")
+    assert H.filings_runs(log) == [{"date": DATE, "status": "PARTIAL",
+                                    "failed": ["Financial Results", "Announcements on 2026-12-10"]}]
+
+
+def test_as20_the_line_publish_writes_with_a_session_id(tmp_path, repo):  # noqa: F811
+    remote, clone = repo
+    f = write_in(tmp_path, [], feeds=FAILED2)
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None, session="cse_01AbC") == 0
+    log = subprocess.run(["git", "show", "filings-facts:runs.log"], cwd=str(remote), capture_output=True,
+                         text=True).stdout
+    assert log.rstrip().endswith("|Reason For Encumbrance session=cse_01AbC")
+    assert H.filings_runs(log)[-1]["failed"] == ["Financial Results", "Reason For Encumbrance"]
+
+
 def test_a01_js_twin_has_the_same_partial_rule():
     js = (REPO / "website/assets/wealth_core.js").read_text(encoding="utf-8")
     assert "'NSE filings partly checked: ' + filingsFailedText(i.filings_failed) + ' failed'" in js
