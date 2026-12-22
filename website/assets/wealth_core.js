@@ -1842,7 +1842,7 @@
     var out = { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
       regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
-      data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
+      data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: w ? seriesOf(w) : outsideSeries(symbol, d.surveillance_series),
       live_price: lq ? lq.state : 'NOT_CHECKED', live_why: lq ? lq.why : null, newspapers: papers, news: newsSignal(sn, papers),
       filings: (ns && ns.filings_state) || 'MISSING',
       filings_failed: ns && ns.filings_state === 'PARTIAL' && Array.isArray(ns.filings_failed_feeds) && ns.filings_failed_feeds.length
@@ -1901,12 +1901,16 @@
   // NR-3 (G022 rest): a held symbol OUTSIDE the store whose NSE series is BE / BZ (trade-for-trade, surveillance)
   // in latest.json surveillance_series (from the NF-3 symbol master): a WATCH note, never a sale. A stock inside the
   // store has the row flag SURVEILLANCE_SERIES instead, so it is never on this list.
-  function surveillancePositionAlerts(symbol, list) {
-    if (!Array.isArray(list) || typeof symbol !== 'string' || !symbol) return [];
+  function outsideSeries(symbol, list) {      // 'BE' / 'BZ' or null; AS-64: checkInputs reads it too, so the pill names the series
+    if (!Array.isArray(list) || typeof symbol !== 'string' || !symbol) return null;
     var r = list.filter(function (x) { return x && x.symbol === symbol && SURVEILLANCE_SERIES[x.series]; })[0];
-    if (!r) return [];
+    return r ? r.series : null;
+  }
+  function surveillancePositionAlerts(symbol, list) {
+    var sr = outsideSeries(symbol, list);
+    if (!sr) return [];
     return [{ code: 'SURVEILLANCE_SERIES_OUTSIDE', rule: 'G022', severity: 'WATCH',
-      text: 'NSE lists this stock in series ' + r.series + ' (trade-for-trade, a surveillance measure; NSE equity list, symbol master). A watch note, never a sale by itself: check the NSE surveillance page before adding.' }];
+      text: 'NSE lists this stock in series ' + sr + ' (trade-for-trade, a surveillance measure; NSE equity list, symbol master). A watch note, never a sale by itself: check the NSE surveillance page before adding.' }];
   }
   // Negative news on a held symbol: a WATCH note, never a sale by itself.
   function newsPositionAlerts(symbol, stockNews) {

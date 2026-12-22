@@ -591,6 +591,12 @@ def series_of(row: dict | None) -> str | None:
     return None
 
 
+def outside_series(doc: dict, sym: str) -> str | None:
+    """AS-64: BE / BZ of a symbol outside the store, from latest.json surveillance_series (NR-3); None = not on the list."""
+    return next((x["series"] for x in doc.get("surveillance_series") or [] if isinstance(x, dict) and x.get("symbol") == sym
+                 and x.get("series") in SURVEILLANCE_SERIES), None)
+
+
 def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
     """The flat inputs of checks_passed for one symbol, from the public sections of latest.json only (the same rule
     as wealth_core.checkInputs; vectors check_inputs). news = todays_list.news_status (None = no list: MISSING)."""
@@ -615,7 +621,8 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
     return {"rank": _int((w or {}).get("rank")), "top_n": _int(model.get("top_n")), "hold_rank": _int(model.get("hold_rank")),
             "regime": (doc.get("regime") or {}).get("state"), "red_flag": lvl,
             "red_flag_check_complete": "RED_FLAG_CHECK_INCOMPLETE" not in (fr.get("no_new_buys_reasons") or []),
-            "data": "MISSING" if w is None else "STALE" if stale else "FRESH", "liquidity": liq, "series": series_of(w),
+            "data": "MISSING" if w is None else "STALE" if stale else "FRESH", "liquidity": liq,
+            "series": series_of(w) if w is not None else outside_series(doc, sym),
             "live_price": lq["state"] if lq else "NOT_CHECKED", "live_why": lq["why"] if lq else None,
             "newspapers": papers, "news": news_signal(sn, papers),
             "filings": n.get("filings_state") or "MISSING",

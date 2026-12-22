@@ -1867,6 +1867,13 @@ test('AS-63: a BUY ticket that was cut shows the risk and value % of the shares 
   }
 });
 
+test('AS-64: the pill of a held BE / BZ stock outside the store names the series', () => {
+  const d = { surveillance_series: [{ symbol: 'SYN_BZ', series: 'BZ' }], watchlist: [] };
+  const pillOf = (sym) => W.checksPassed(W.checkInputs(d, sym)).pills.find((p) => p.id === 'LIQUIDITY_SERIES');
+  assert.deepEqual(pillOf('SYN_BZ'), { id: 'LIQUIDITY_SERIES', state: 'FAIL', text: 'Liquidity & series: series BZ (surveillance)' });
+  assert.equal(pillOf('SYN_OTHER').state, 'NOT_CHECKED');
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {
