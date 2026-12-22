@@ -4457,11 +4457,87 @@
    "milli_usd": 18,
    "minutes": 3
   },
+  "50976607982": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
   "50976607997": {
    "milli_usd": 0,
    "minutes": 0
   },
   "50976608060": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "50978046099": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50978046186": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50978046235": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "50978046561": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50978046765": {
+   "milli_usd": 34,
+   "minutes": 7
+  },
+  "50978254834": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "50978265229": {
+   "milli_usd": 96,
+   "minutes": 18
+  },
+  "50978265255": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50978265491": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50978265508": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50978265512": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50978461422": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "50980147193": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "50980147200": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "50980147231": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50980314263": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "50980363303": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "50980363372": {
    "milli_usd": 0,
    "minutes": 0
   }
