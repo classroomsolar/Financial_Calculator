@@ -1803,6 +1803,18 @@ test('AS-54: a dated constant is EXPIRED from the day after its end date, whatev
   assert.equal(W.constantStatus(null, '2026-12-22').status, 'MISSING');
 });
 
+test('AS-58: only a real tag counts - a plain holdings.csv row (the parser\'s defaults) has none', () => {
+  const HEAD = 'type,id,name,quantity,avg_cost,buy_date';
+  const plain = W.parseHoldingsCsv(HEAD + '\nSTOCK,SYN_A,A,10,100,2026-01-02\nMF,120716,F,1,1,2025-06-01\n').rows;
+  assert.equal(plain[0].cost_basis, 'broker_adjusted'); assert.equal(plain[1].mf_kind, 'equity');
+  assert.deepEqual(plain.map(W.hasTags), [false, false]);
+  assert.deepEqual(W.backupDoc(null, plain, null).lot_tags, []);
+  const tagged = W.parseHoldingsCsv(HEAD + ',cost_basis,mf_kind,algo_strategy,cost_basis_checked,account\nSTOCK,SYN_A,A,10,100,2026-01-02,original,,,,\nMF,120716,F,1,1,2025-06-01,,debt,,,\n' +
+    'STOCK,SYN_B,B,10,100,2026-01-02,,,donchian_55,,\nSTOCK,SYN_C,C,10,100,2026-01-02,,,,yes,\nSTOCK,SYN_D,D,10,100,2026-01-02,,,,,Demat-2\n').rows;
+  assert.deepEqual(tagged.map(W.hasTags), [true, true, true, true, true]);
+  assert.deepEqual(W.backupDoc(null, tagged, null).lot_tags.map((t) => t.id), ['SYN_A', '120716', 'SYN_B', 'SYN_C', 'SYN_D']);
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

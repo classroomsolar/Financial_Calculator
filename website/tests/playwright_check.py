@@ -856,9 +856,21 @@ def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
         if errors:
             bad.append(f"AS-54 {day}: errors {errors[:2]}")
         ctx.close()
+    # AS-58: the backup reminder - never for a plain holdings.csv without a profile (nothing to back up); it names what there is
+    head = "type,id,name,quantity,avg_cost,buy_date"
+    for name, csv_text, want in (("no tags", f"{head}\nSTOCK,SYN_A,A,10,100,2026-01-02\nMF,120716,F,1,1,2025-06-01\n", None),
+                                 ("a tag", f"{head},account\nSTOCK,SYN_A,A,10,100,2026-01-02,Demat-2\n", "Back up your tags")):
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio")
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+        page.wait_for_function("() => window.MM.state().holdings > 0")
+        page.wait_for_timeout(150)
+        got = page.evaluate("(e => e && e.innerText)(document.getElementById('backupReminder'))")
+        if (got is None) != (want is None) or (want and want not in got):
+            bad.append(f"AS-58 {name}: reminder {got!r}, wanted {want!r}")
+        ctx.close()
     srv.shutdown()
     problems += [f"B8 core: {b}" for b in bad]
-    return [f"popup rates expire by date (AS-54): {'OK' if not bad else 'FAIL'}"]
+    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58): {'OK' if not bad else 'FAIL'}"]
 
 
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:

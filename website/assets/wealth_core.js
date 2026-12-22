@@ -2642,8 +2642,13 @@
     if (d > mx) return { state: 'OLD', days: d, text: 'Holdings as of ' + asof + ' are ' + d + ' days old (more than ' + mx + '): download a fresh file from your broker before acting on SELL / TRIM.' };
     return { state: 'OK', days: d, text: 'Holdings as of ' + asof + (d === 0 ? ' (today).' : ' (' + d + ' day' + (d === 1 ? '' : 's') + ' old).') };
   }
+  // AS-58: a tag = an optional column Jay filled in. parseHoldingsCsv writes the defaults (broker_adjusted, equity) on every row:
+  // they are not tags, so a plain file gives no backup reminder and no lot_tags row.
+  function hasTags(h) {
+    return !!h && !!(h.algo_strategy || (h.cost_basis && h.cost_basis !== 'broker_adjusted') || (h.mf_kind && h.mf_kind !== 'equity') || h.cost_basis_checked || h.account);
+  }
   function backupDoc(profile, holdings, savedIst) {
-    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind || h.account); }).map(function (h) {
+    var tags = (holdings || []).filter(hasTags).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
       ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked', 'account'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
@@ -3079,7 +3084,7 @@
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
-    ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
+    ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, hasTags: hasTags, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
