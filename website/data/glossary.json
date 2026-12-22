@@ -2589,9 +2589,9 @@
   "code_ca_residual_review": {
    "title": "CA_RESIDUAL_REVIEW",
    "category": "rankings",
-   "plain": "A corporate action in the last year left a large unexplained price jump, so the stock is not ranked or bought until a person has checked it.",
-   "definition": "G034 (B2-3): the price store flags a corporate-action ex-date whose close-to-close move is still more than 12% after the applied split/bonus factor (CA_RESIDUAL_ABOVE_12PCT, 6C-S6). While that date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: reviewed_corporate_action_row): it leaves the percentile pool and gets no BUY; the DATA pill is FAIL; a held stock gets WATCH DATA and its stop-loss and trim are not compared across the date. A reviewed row in engine/config/corporate_action_overrides.json clears it in the store. As a flag it carries the date (CA_RESIDUAL_REVIEW <date>).",
-   "formula": "residual = |close / previous close x factor - 1| > 12% on a corporate-action ex-date inside the lookback -> review, not ranked",
+   "plain": "The price made a large jump in the last year that no split, bonus or other listed event explains, so the stock is not ranked or bought until a person has checked it.",
+   "definition": "G034 (B2-3): the price store flags a corporate-action ex-date whose close-to-close move is still more than 12% after the applied split/bonus factor (CA_RESIDUAL_ABOVE_12PCT, 6C-S6), and also a jump like a split or bonus on a day without any listed event (UNEXPLAINED_MOVE, 07-2: open and close both below 0.72 or above 1.40 of the close before). While that date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: reviewed_corporate_action_row): it leaves the percentile pool and gets no BUY; the DATA pill is FAIL; a held stock gets WATCH DATA and its stop-loss and trim are not compared across the date. A reviewed row in engine/config/corporate_action_overrides.json clears it in the store. As a flag it carries the date (CA_RESIDUAL_REVIEW <date>).",
+   "formula": "residual = |close / previous close x factor - 1| > 12% on a corporate-action ex-date, or open and close both < 0.72 or > 1.40 of the previous close with no listed event, inside the lookback -> review, not ranked",
    "example": "Illustration: a scheme of arrangement on 2 Nov moved the price 30% with no split factor -> not ranked until the event is reviewed.",
    "why": "A price jump nobody has explained may be a data error; trusting it could give a false rank or stop-loss.",
    "india": null,
@@ -4199,6 +4199,17 @@
    "definition": "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share. Once a reviewed price-factor row adjusts the history (DEMERGER_ADJUSTED), only a lot bought before the demerger keeps the stop-loss and trim off, until its holdings.csv row says cost_basis_checked=yes; the rank exit then applies again.",
    "formula": "No formula - rule: while an unadjusted demerger date is inside the 253-session history, the price rules are paused on that lot until you check its cost basis",
    "example": "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
+   "why": "Stops a false SELL on a holding that lost nothing.",
+   "india": null,
+   "learn": "learn-sells"
+  },
+  "alert_price_jump": {
+   "title": "Unexplained jump: check the price by hand",
+   "category": "today",
+   "plain": "The price of a stock you hold jumped after your buy date like a split or bonus, but NSE's list shows no such event.",
+   "definition": "A bonus or split lowers the price of one share and gives you more shares, so you lose nothing. When the price data missed it, your old cost against the new price looks like a big loss. Until a person has checked the date, both stop-losses, the trim, algo exits, gain and loss are switched off for that lot and the verdict is WATCH. Compare quantity and average cost in your broker app. The weekly rank exit and a CONFIRMED red flag still apply. A lot bought on or after the jump keeps all rules. A real crash can look the same, so do look at it the same day.",
+   "formula": "No formula - rule: row flag CA_RESIDUAL_REVIEW <date> with date > buy date (or no buy date) -> price rules off, WATCH",
+   "example": "Illustration: cost 200, a missed 1-for-1 bonus, close 100: the loss of 50% is not real, so no stop-loss SELL is shown.",
    "why": "Stops a false SELL on a holding that lost nothing.",
    "india": null,
    "learn": "learn-sells"

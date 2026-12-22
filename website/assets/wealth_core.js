@@ -769,15 +769,34 @@
    * FILE_BEFORE_SPLIT (09-3, broker_adjusted): a split/bonus after the holdings file's own date (or no date set): not usable,
    *         WATCH "check cost basis", the price rules (both stops, trim) off - never a SELL from the entry stop.
    * trail_ok is false when a split/bonus after the buy has no published factor (the history may be unadjusted).
+   * PRICE_JUMP_REVIEW (07-2, both conventions): a price jump after the buy date that no corporate action explains (row flag
+   *         CA_RESIDUAL_REVIEW): not usable - the price may include a split or bonus nobody published.
    * later_events (broker_adjusted only) lists the splits/bonuses after the buy date the data knows of, so the
    * page can remind Jay that the row is read as the broker shows it. */
   var CA_KINDS = { SPLIT: 1, BONUS: 1 };
+  // 07-2 / G034 on Jay's own lots: a jump in the price that no corporate action explains (engine row flag or reason
+  // CA_RESIDUAL_REVIEW, store flag UNEXPLAINED_MOVE) after the buy date may be a split or bonus the price data missed. Every
+  // comparison across it is unsafe: null = no such jump for this lot (also when the lot was bought on or after it).
+  function priceJump(holding, row) {
+    if (!holding || holding.type !== 'STOCK' || !row) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, all = [], bare = false;
+    (row.flags || []).concat(row.reasons || []).forEach(function (f) {
+      var p = String(f).split(/\s+/);
+      if (p[0] !== 'CA_RESIDUAL_REVIEW' && p[0] !== 'UNEXPLAINED_MOVE') return;
+      if (isDate(p[1])) { if (all.indexOf(p[1]) < 0) all.push(p[1]); } else bare = true;
+    });
+    if (!all.length) return bare ? { dates: [] } : null;
+    var after = all.filter(function (d) { return (!isDate(buy) || d > buy) && (!asof || d <= asof); });
+    return after.length ? { dates: after.sort() } : null;
+  }
   function costBasis(holding, row) {
     var cost = num(holding && holding.avg_cost), qty = num(holding && holding.quantity), buy = holding && holding.buy_date;
     var conv = holding && holding.cost_basis === 'original' ? 'original' : 'broker_adjusted';
     var out = { convention: conv, status: 'CANNOT_TELL', usable: false, factor: null, entry: null, quantity: null, avg_cost: cost,
       raw_quantity: qty, events: [], later_events: [], trail_ok: true, reason: null };
     if (cost === null || cost <= 0) { out.reason = 'AVG_COST_MISSING'; return out; }
+    var jump = priceJump(holding, row);
+    if (jump) { out.status = 'PRICE_JUMP_REVIEW'; out.reason = 'PRICE_JUMP_NOT_EXPLAINED'; out.trail_ok = false; out.jump_dates = jump.dates; return out; }
     var ca = row && row.corporate_actions;
     var closeDate = row && isDate(row.asof) ? row.asof : null;
     var published = !!(ca && isDate(ca.checked_from) && isDate(ca.checked_to) && Array.isArray(ca.events));
@@ -834,7 +853,7 @@
       : { convention: 'broker_adjusted', status: 'AS_GIVEN', usable: cost !== null && cost > 0, factor: 1, entry: cost, quantity: qty,
         avg_cost: cost, raw_quantity: qty, events: [], later_events: [], trail_ok: true, reason: cost !== null && cost > 0 ? null : 'AVG_COST_MISSING' };
     var ok = cb.usable && cb.quantity !== null && cb.quantity > 0;
-    var label = cb.convention === 'original'
+    var label = cb.status === 'PRICE_JUMP_REVIEW' ? 'check by hand: price may include a split or bonus' : cb.convention === 'original'
       ? (cb.status === 'ADJUSTED' ? 'original lot, adjusted x' + round4(cb.factor)
         : cb.status === 'NONE' ? 'original lot, no split or bonus since the buy date'
           : 'original lot: split/bonus cannot be checked (' + cb.reason + ')')
@@ -982,7 +1001,9 @@
     // review I1: no buy date - the entry stop is adjusted only for the last year's payouts; ask for the buy date
     if (!isDate(holding.buy_date) && cashEventFactors(row).length) alerts.push({ code: 'CASH_FACTOR_NO_BUY_DATE', rule: 'D22b', severity: 'INFO',
       text: 'No buy date in your file: the stop-loss from entry is adjusted only for dividend / rights payouts of the last year' + (cf !== 1 ? ' (x' + round4(cf) + ')' : '') + ', not for older ones. Add buy_date to this holdings.csv row for an exact stop-loss.' });
-    if (row && cb.status === 'FILE_BEFORE_SPLIT') alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'WATCH', text: 'Check cost basis: a split or bonus on ' +
+    var jump = priceJumpAlert(holding, row);          // 07-2: both stops (entry and high are null above) and the trim are off
+    if (jump) alerts.push(jump);
+    else if (row && cb.status === 'FILE_BEFORE_SPLIT') alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'WATCH', text: 'Check cost basis: a split or bonus on ' +
       cb.events.map(function (e) { return e.ex_date; }).join(', ') + (cb.file_asof ? ' came after the date of your holdings file (' + cb.file_asof + '), so the quantity and cost in it are the old ones. Load a new file from your broker.' :
         ' may be missing in your holdings file, because the file has no date. Set the date of the file on My Portfolio; if it is older than the split, load a new file from your broker.') +
       ' Until then the stop-losses and trim are off for this stock, and its value and P&L are not worked out.' });
@@ -1012,7 +1033,7 @@
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
-    if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT') {
+    if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT' && !jump) {
       // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
@@ -1796,7 +1817,7 @@
   var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1, TRIM_BELOW_ONE_SHARE: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1 };
+  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1, PRICE_JUMP_CHECK: 1 };
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
   // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
@@ -1923,6 +1944,14 @@
       text: 'Unadjusted demerger' + (after.length ? ' on ' + after.join(', ') : '') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
         ': the price drop on that date is not a loss. The stop-loss and trim rules are not applied across it - check the cost basis your broker shows. The weekly rank exit and algo exits are not checked while the false fall is in the price history (G001). A CONFIRMED red flag still applies.' };
   }
+  // 07-2: the note beside a lot whose price history holds an unexplained jump after its buy date (priceJump above).
+  function priceJumpAlert(holding, row) {
+    var j = priceJump(holding, row);
+    if (!j) return null;
+    return { code: 'PRICE_JUMP_CHECK', rule: 'DATA', severity: 'WATCH', dates: j.dates,
+      text: 'Check by hand: price may include a split or bonus. The price jumped' + (j.dates.length ? ' on ' + j.dates.join(', ') : '') + (isDate(holding.buy_date) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ' and NSE\'s list gives no event that explains it. Until it is checked, both stop-losses, the trim, algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your broker app. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
   // Underwater triage (D14) as a review note: EXIT_HARVEST from step 2 or 3 is a question to look at, never a sale
   // by itself (step 1 = a CONFIRMED red flag, which is already the D22c SELL alert).
   function triageAlert(tri) {
@@ -1936,14 +1965,16 @@
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
     // G140: CASH_EVENT_CHECK is always price-only (stop-loss and trim off; rank exit and algo exits on)
-    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK' || a.code === 'CASH_EVENT_CHECK'; })
-      .map(function (a) { return a.code === 'CASH_EVENT_CHECK' ? { price_only: true } : a; });
+    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK' || a.code === 'CASH_EVENT_CHECK' || a.code === 'PRICE_JUMP_CHECK'; })
+      .map(function (a) { return a.code === 'DEMERGER_CHECK' ? a : { price_only: true }; });
+    // 07-2: an unexplained jump also switches the algo exits off (their stops and targets are prices); the rank exit stays on
+    var jump = codes.indexOf('PRICE_JUMP_CHECK') >= 0;
     // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only.
     // G134: a price_only alert (demerger ADJUSTED in the series, lot bought before it, cost basis not checked) keeps
     // the price rules off but the rank exit and algo exits on (the adjusted series ranks correctly).
     var demerger = dem.some(function (a) { return a.price_only !== true; });
     var priceBlocked = dem.some(function (a) { return a.rank_only !== true; });
-    var live = alerts.filter(function (a) { return !((priceBlocked && PRICE_RULE_CODES[a.code]) || (demerger && LOOKBACK_RULE_CODES[a.code])); });
+    var live = alerts.filter(function (a) { return !((priceBlocked && PRICE_RULE_CODES[a.code]) || (demerger && LOOKBACK_RULE_CODES[a.code]) || (jump && ALGO_SELL_CODES[a.code])); });
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
     var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
     var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });
@@ -2982,7 +3013,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
