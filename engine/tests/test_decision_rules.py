@@ -936,7 +936,9 @@ def _d22e_action():
 def test_validator_accepts_a_d22e_watch_row_at_the_weekly_check():
     import validate_latest_json as V
     doc = _sample()
-    doc["actions"].append(_d22e_action())
+    row = next(w for w in doc["watchlist"] if w["symbol"] == "SMPL_ARC")       # rank and name are its watchlist row's
+    doc["actions"].append({**_d22e_action(), "symbol": row["symbol"], "name": row["name"], "sector": row["sector"],
+                           "rank": row["rank"]})
     assert V.validate(doc, "2.1") == []
 
 

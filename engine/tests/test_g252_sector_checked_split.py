@@ -71,13 +71,14 @@ def test_split_with_the_sector_filter_keeps_only_a_real_sector_check():
 
 def test_split_parity_on_the_synthetic_engine_fixture(tmp_path):
     """Parity on the synthetic engine fixture of the grade-replay tests: the unfiltered split is byte-identical to the
-    one recorded from main 1f19b46 (sha256 of the sorted JSON) and include=None changes nothing."""
+    recorded one (sha256 of the sorted JSON) and include=None changes nothing. "grade" recorded again on 22 Dec 2026:
+    the sector line is a chained average now (audit 02-2), so some sector checks changed; "grade_price_only" did not."""
     eng, info = tb.make_engine(tmp_path, name="g4")
     st = tb.settings()
     eng.set_window(eng.weekly_days[60], info["sessions"][-1])
     res = eng.simulate(st, pay_tax=True)
     grades = gr.replay(eng, st, res["trades"])
-    pin = {"grade": "2f9de6e0e1c8f5ae4fb915aa8880c8f282fefb2f840ff7be24694acc6a72a9d1",
+    pin = {"grade": "e19890ed19c8a382e3d694ce245a374cf7fbcf862df871000637d17feabbd9e7",
            "grade_price_only": "f0fd9dbffbd62f4ac878ad1497c1df5e37ade5fd5ef9dc71ca0dd4853180fb60"}
     for k, h in pin.items():
         a = gr.split(res["trades"], grades, key=k)

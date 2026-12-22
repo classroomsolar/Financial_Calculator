@@ -246,8 +246,6 @@ def test_the_pipeline_weekly_flag_follows_the_weeks_last_session(env):
     assert doc["data_asof"] == "2026-12-03"
     assert doc["todays_list"]["weekly_check"] is False and doc["todays_list"]["buy"] == []
     assert all("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in doc["todays_list"]["watch"])
-    for m in doc["mf_navs"]:                       # the test env's fund file is of 4 Dec, one day after this run
-        m["nav_date"] = "2026-12-02"
     assert V.validate(doc, "2.1") == []
 
 
