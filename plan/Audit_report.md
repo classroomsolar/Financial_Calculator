@@ -880,15 +880,33 @@ Critical: 0.
 
 One branch and one pull request per batch, test first; Jay merges. Fixes merge only after Wed 23 Dec 2026 11:15 IST. (*) = files the GR-4 / RU-3 chat also works on: merged only after gate P3 is read (Wed 23 Dec about 13:00 IST), and `main` is fetched again before.
 
-| Batch | Findings | Files | Risk to watch | Merge |
-|---|---|---|---|---|
-| B1 | AS-16, 17, 18, 30 | `engine/redflags/rules.py` | more flags = fewer buys, so every old flag is compared before and after | before Thu 24 Dec morning |
-| B2 | AS-34, 45 | `latest21.py`, `validate_latest_json.py`, `run_daily.py` | the privacy check must not get looser | before Thu 24 Dec morning |
-| B3 | AS-50, 51, 56 | `app.js`, `wealth_core.js`, browser test | a real SELL must never be hidden | before Thu 24 Dec morning |
-| B4 (*) | AS-25, 26 | `gemini_import.py`, `facts.py` | "target - 500" must stay 500 | before Thu 24 Dec morning; after gate P3 is read |
-| B5 (*) | AS-2, 5, 7, 74, 76 | `gemini_reader.gs` | one paste by Jay, together with GR-4 on Wed evening | before GR-4; after gate P3 is read |
-| B6 | AS-39, 40, 41, 43, 46 | `engine/algo/`, `pipeline.py` | later paper-book numbers | by Sun 27 Dec |
-| B7 (*) | AS-8, 20, 29, 36, 79, 81 | `daily_run.yml`, `health_report.py`, `filings_fetch.py`, small files | - | by Sun 27 Dec, before gate P5; after gate P3 is read |
-| B8 | AS-54, 55, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 70, 71, 72, 85 | website | display only | always after B3; AS-54 before 31 Dec, the rest may merge during P5 |
+| Batch | Findings | Files | Risk to watch | Merge | Built (22 Dec 2026) |
+|---|---|---|---|---|---|
+| B1 | AS-16, 17, 18, 30 | `engine/redflags/rules.py` | more flags = fewer buys, so every old flag is compared before and after | before Thu 24 Dec morning | #236 |
+| B2 | AS-34, 45 | `latest21.py`, `validate_latest_json.py`, `run_daily.py` | the privacy check must not get looser | before Thu 24 Dec morning | #240 |
+| B3 | AS-50, 51, 56 | `app.js`, `wealth_core.js`, browser test | a real SELL must never be hidden | before Thu 24 Dec morning | #239 |
+| B4 (*) | AS-25, 26 | `gemini_import.py`, `facts.py` | "target - 500" must stay 500 | before Thu 24 Dec morning; after gate P3 is read | #237 |
+| B5 (*) | AS-2, 5, 7, 74, 76 | `gemini_reader.gs` | one paste by Jay, together with GR-4 on Wed evening | before GR-4; after gate P3 is read | #238 |
+| B6 | AS-39, 40, 41, 43, 46 | `engine/algo/`, `pipeline.py` | later paper-book numbers | by Sun 27 Dec | #242 |
+| B7 (*) | AS-8, 20, 29, 36, 79, 81 | `daily_run.yml`, `health_report.py`, `filings_fetch.py`, small files | - | by Sun 27 Dec, before gate P5; after gate P3 is read | #241 |
+| B8 | AS-54, 55, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 70, 71, 72, 85 | website | display only | always after B3; AS-54 before 31 Dec, the rest may merge during P5 | #243 |
 
-B1 to B4 can run side by side; B8 always comes after B3; B6 and B7 use separate files. The numbers of the gaps are in `plan/Gaps_list.md` (G302-G345).
+B1 to B4 can run side by side; B8 always comes after B3 (its branch holds B3's commits) and, because of one small engine helper (AS-64), also merges by Sun 27 Dec, not during P5; B6 and B7 use separate files. The numbers of the gaps are in `plan/Gaps_list.md` (G302-G345).
+
+All 43 were reproduced on `main` `e1d9239` before the fix; none had gone away. Four were a little different from the report's words: AS-29 (no file is mixed; a list was judged by the date rule of the other folder), AS-40 (the stop *numbers* were there; the rule text of two Turtle settings was empty), AS-58 (the reminder came although there was nothing to back up), AS-59 (7.00% and 6.09% are both right for different exemptions; the real fault was that the planner left out exit load, STT and surcharge). Red flags: 3,995 checks on every archived text gave the same answer before and after B1. The gap rows G302-G344 are closed when their pull request is merged (first step of the clean-up chat).
+
+### 14.4 Seen while fixing - not in the report, not fixed, for the ONE list of remaining items
+
+| # | What | Where | Weight |
+|---|---|---|---|
+| 1 | ".5%" without a zero in front is read as 5.0 | `engine/news/facts.py` `parse_number` | medium |
+| 2 | The tax-lots card and the harvest preview do not know the demerger flags: an old VEDL lot can show a false loss there | `website/assets/app.js` `taxLotsInputs` | medium |
+| 3 | P&L % and "room to entry stop" of such a lot are still raw numbers in the holdings table | `website/assets/app.js` | low |
+| 4 | **Jay's decision:** some SEBI links contain a private person's PAN in small letters; they are kept as links on the public branch `redflag-archive` and in older commits of `latest.json`. SEBI publishes them itself; without that part the link does not open | `engine/redflags/archive.py` | medium |
+| 5 | A holdings row that is skipped as invalid is missing in the held cost, so the BUY budget can be too high | `website/assets/app.js` | medium |
+| 6 | A sale more than 12 months away uses this year's tax-free amount (Rs 1.25 lakh), although it falls into a later year | Planner | low |
+| 7 | Gemini reader: when the first half of a cut first question fails for good, the pages after the second half are not named as unread | `tools/apps_script/gemini_reader.gs` | low |
+| 8 | Gemini reader: a weekly paper named "21-27 Dec" that is uploaded the evening before is still missed | same | low |
+| 9 | The page does not say that a paper position is frozen (demerger or unexplained jump) | algo section | low |
+| 10 | The key of the placebo cache leaves out the benchmark files | `engine/algo/algo_backtest.py` | low |
+| 11 | An e-mail address written with `%40` inside a link is not seen by the privacy check | `engine/validate_latest_json.py` | low |
