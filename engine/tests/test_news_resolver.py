@@ -345,6 +345,14 @@ def test_a_unit_that_is_listed_itself_or_an_abbreviation_is_not_the_parent(text)
     assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] is None
 
 
+def test_a_company_and_its_unit_joined_by_a_slash():
+    """G265: two red flags of 17 Dec 2026 named "Coal India / Eastern Coalfields" and reached no stock."""
+    rr = Resolver(COAL_MASTER, aliases())
+    assert rr.resolve("Coal India / Eastern Coalfields")["nse_symbol"] == "COALINDIA"
+    for text in ("Coal India / Singareni Collieries", "Eastern Coalfields / Mahanadi Coalfields", "Coal India / Infosys"):
+        assert rr.resolve(text)["nse_symbol"] is None, text       # two companies, or one that is not known: not guessed
+
+
 # ---------------------------------------------------------------- 05-24: two sectors, and words that mean something else
 @pytest.fixture(scope="module")
 def routed():
