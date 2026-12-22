@@ -289,7 +289,7 @@
     if (t.errors.length) return { rows: rows, errors: t.errors };
     if (!lines.length) return { rows: rows, errors: ['EMPTY_FILE'] };
     var head = lines[0].cells.map(function (h) { return h.toLowerCase(); });
-    var missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
+    var accts = Object.create(null), missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
     if (missingCols.length) return { rows: rows, errors: ['MISSING_COLUMNS:' + missingCols.join(',')] };
     for (var i = 1; i < lines.length; i++) {
       var cells = lines[i].cells, r = {};
@@ -311,6 +311,7 @@
       row.cost_basis_checked = row.type === 'STOCK' && CHECKED_VALUES[cc] === true;                   // blank = not checked
       if (cc && CHECKED_VALUES[cc] !== true) bad.push('cost_basis_checked');
       var acct = String(r.account || '').trim().replace(/\s+/g, ' ');
+      var ak = acct.toLowerCase(); acct = accts[ak] = accts[ak] || acct;                               // AS-70: 'demat-1' is the 'Demat-1' of an earlier row
       row.account = acct || null;                                                                    // blank = the one default account
       if (acct && !ACCOUNT_RE.test(acct)) bad.push('account');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
@@ -2500,7 +2501,7 @@
     var rows = ['A+', 'B', 'WATCH', 'INCOMPLETE', 'UNGRADED'].filter(function (k) { return g[k] && typeof g[k] === 'object'; }).map(function (k) {
       var x = g[k], n = isNumW(x.trades) ? x.trades : 0;
       return { grade: k, trades: n, win_rate: isNumW(x.win_rate) ? x.win_rate : null, avg_net_return_pct: isNumW(x.avg_net_return_pct) ? x.avg_net_return_pct : null,
-        profit_factor: isNumW(x.profit_factor) ? x.profit_factor : null, bar: n < lo ? 'too few trades' : n < hi ? 'information only' : 'enough trades to propose' };
+        profit_factor: isNumW(x.profit_factor) ? x.profit_factor : null, bar: n < lo ? 'too few trades' : n < hi || (k !== 'A+' && k !== 'B') ? 'information only' : 'enough trades to propose' };
     });
     var n = function (k) { var x = g[k]; return x && isNumW(x.trades) ? x.trades : 0; };
     var ready = n('A+') >= hi && n('B') >= hi;

@@ -31,6 +31,27 @@ for (const v of V.triage) {
   });
 }
 
+// ---------- batch B8 part 2: the maths behind the page fixes (SYNTHETIC numbers) ----------
+test('AS-60: a ticket carries one DP charge per demat account, none where a SELL ticket already has it', () => {
+  const o = { side: 'TRIM', symbol: 'SYNA', quantity: 20, prev_close: 100, live: null, rules: {}, tc: Object.values(V.constants)[0], today: '2026-12-22', long_term_months: 12, buy_date: '2025-01-01', dp_charge_inr: 10 };
+  const one = W.orderTicket(o).cost, two = W.orderTicket({ ...o, dp_charges: 2 }).cost, none = W.orderTicket({ ...o, dp_charges: 0 }).cost;
+  assert.deepEqual([one.dp_charge_inr, two.dp_charge_inr, none.dp_charge_inr], [10, 20, 0]);
+  assert.ok(close(two.total_inr - one.total_inr, 10, 1e-6) && close(one.total_inr - none.total_inr, 10, 1e-6));
+  assert.match(two.dp_text, /2 demat accounts x 10\.00/); assert.match(none.dp_text, /SELL ticket of the same demat/);
+  const unset = W.orderTicket({ ...o, dp_charge_inr: null, dp_charges: 2 }).cost;
+  assert.equal(unset.dp_charge_inr, null); assert.match(unset.dp_text, /not set/);      // never guessed
+});
+test('AS-70: one demat spelled with other capitals is one demat', () => {
+  const r = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date,account\nSTOCK,SYNA,A,10,100,2025-01-01,Demat-1\nSTOCK,SYNA,A,5,100,2025-02-01,demat-1\nSTOCK,SYNA,A,5,100,2025-02-01,Demat-2\nSTOCK,SYNA,A,5,100,2025-02-01,\n');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.rows.map((x) => x.account), ['Demat-1', 'Demat-1', 'Demat-2', null]);
+});
+test('AS-70: the evidence bar "enough trades to propose" is only for A+ and B, the grades the proposal needs', () => {
+  const g = { trades: 73, win_rate: 0.5, avg_net_return_pct: 1, profit_factor: 1.1 };
+  const v = W.gradeSplitView({ status: 'ok', grades: { 'A+': g, B: g, WATCH: g, UNGRADED: g } });
+  assert.deepEqual(v.rows.map((x) => x.bar), ['enough trades to propose', 'enough trades to propose', 'information only', 'information only']);
+});
+
 test('tax term (long-term only AFTER buy + 12 calendar months, Python month arithmetic)', () => {
   for (const v of V.tax_term) {
     const t = W.taxTerm(v.buy, v.sell, 12);
