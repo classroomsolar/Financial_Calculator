@@ -1519,3 +1519,23 @@ def test_an_exit_waiting_for_its_fill_frees_its_slot_in_decide():
     out = bt.decide(day="2025-06-02", nxt="2025-06-03", total=1_000_000.0, view=view, rows=_rows(ranks), is_check=True,
                     st=settings(), pending=pend, costs=COSTS, regime_ok=True, sector_of=lambda s: "NEWSEC")
     assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["NEW"]
+
+
+# ------------------------------------------------------------------ 07-2: UNEXPLAINED_MOVE needs its own reviewed row
+def test_unexplained_move_is_excluded_like_a_residual(tmp_path):
+    """07-2: a jump no listed event explains: no buy, unranked while in the lookback, a holding leaves by the window exit
+    (never by a stop read off the jump); a CLEARED row says the move was real."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    T = info["sessions"][k]
+    flag = {"SYN003": [f"UNEXPLAINED_MOVE {T}"]}
+    eng, _ = make_engine(tmp_path, name="jump", n_sessions=n, flags=flag, overrides={"series_review": {"rows": []}})
+    cal = eng.cal
+    assert eng.base(cal[k + 10], True)["insuff"].get("SYN003") == "SERIES_REVIEW_WINDOW_EXCLUDED"
+    assert eng.rows(cal[k + 30], settings())["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
+    assert eng.in_demerger_window("SYN003", cal[k + 1]) and not eng.in_demerger_window("SYN003", T)
+    assert eng.series_review_status()["pending"][0]["flag"] == "UNEXPLAINED_MOVE"
+    row = {"symbol": "SYN003", "date": T, "flag": "UNEXPLAINED_MOVE", "decision": "CLEARED",
+           "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-21", "evidence": "test"}
+    ok, _ = make_engine(tmp_path, name="ok", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
+    assert "SYN003" not in ok.base(cal[k + 10], True)["insuff"] and ok.series_review_status()["pending"] == []

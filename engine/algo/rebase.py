@@ -71,6 +71,13 @@ def unread_cash(eng, x, since: str, day: str) -> str | None:
 
 
 def residual_between(x, after: str, upto: str) -> str | None:
-    """The first ex-date in (after, upto] whose price move the recorded factor does not explain (store flag
-    CA_RESIDUAL_ABOVE_12PCT, G034), or None: no stop or exit is decided across it until it is reviewed."""
+    """The first date in (after, upto] whose price move nothing recorded explains, or None: a corporate-action date with a
+    residual (store flag CA_RESIDUAL_ABOVE_12PCT, G034) or a jump without any listed event (UNEXPLAINED_MOVE, 07-2). No
+    stop or exit is decided across it until it is reviewed."""
     return next((d for d in prices.residual_dates(x.entry) if after < d <= upto), None)
+
+
+def residual_text(x, day: str) -> str:
+    if day in prices.unexplained_dates(x.entry):
+        return f"no listed split, bonus or demerger explains the price jump on {day} (under review)"
+    return f"the price move on the corporate-action date {day} is not explained by the recorded factor (under review)"

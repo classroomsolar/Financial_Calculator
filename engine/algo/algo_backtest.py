@@ -79,7 +79,7 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 2            # 2: dividends credited, payouts are no stop (04-2)
+PLACEBO_VERSION = 2            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
                                # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
@@ -190,7 +190,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     entries: list[dict] = []
     exits: dict[str, dict] = {}
     curve, trades, realised, tax_by_fy = [], [], [], {}
-    exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
+    exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0, "data_check": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
     interest = dividends = overdraft = 0.0
@@ -236,6 +236,26 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                     income.append((day, gain))
                 else:
                     overdraft += gain
+        # 0a. 07-2: a price jump nothing recorded explains - no stop is read off it and no false loss is booked: closed at
+        #     the last close before it (estimated, no cost), as an unadjusted demerger in the paper sub-ledger (G156)
+        if k:
+            for sym in [s for s in pos if RB.residual_between(d.series[s], days[k - 1], day)]:
+                p = pos.pop(sym)
+                exits.pop(sym, None)
+                x = d.series[sym]
+                value = p["qty"] * x.c[x.index_on_or_before(days[k - 1])]
+                cash += value
+                realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": value - p["tax_basis"]})
+                gain = p.get("legs_gain", 0.0) + value - p["basis"]
+                trades.append({"symbol": sym, "entry_date": p["entry_date"], "exit_date": day,
+                               "exit_reason": "PRICE_JUMP_UNEXPLAINED", "sessions": p["sessions"], "net_pnl_inr": gain,
+                               "basis_inr": p["basis0"], "tax_gain_inr": p.get("legs_tax_gain", 0.0) + value - p["tax_basis"],
+                               "net_return": gain / p["basis0"],
+                               "r_multiple": p.get("legs_r", 0.0) + p["left"] * (value / p["qty"] - p["entry_price"])
+                               / (p["entry_price"] - p["stop0"]), "scaled_out": bool(p.get("scaled"))})
+            n_e = len(entries)
+            entries = [e for e in entries if not RB.residual_between(d.series[e["symbol"]], e["signal_date"], day)]
+            cancelled["data_check"] += n_e - len(entries)
         # 0b. dividend / rights ex-dates since the previous session, before the fills
         if k:
             for sym, p in pos.items():

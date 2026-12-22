@@ -76,7 +76,8 @@ MODEL = ENGINE / "config" / "model.json"
 UNIVERSE_CSV = ENGINE / "config" / "universe" / "nifty500.csv"
 COSTS = ENGINE / "config" / "costs_tax.json"
 SERIES_REVIEW = ENGINE / "config" / "series_review.json"
-REVIEW_FLAGS = ("CA_RESIDUAL_ABOVE_12PCT",)       # G046: flags that need their own reviewed row (or are excluded)
+# G046: flags that need their own reviewed row (or are excluded); 07-2: UNEXPLAINED_MOVE, a jump no listed event explains
+REVIEW_FLAGS = ("CA_RESIDUAL_ABOVE_12PCT", "UNEXPLAINED_MOVE")
 NIFTY_HIST_URL = "https://www.niftyindices.com/reports/historical-data"
 BENCH_KEYS = ("NIFTY 50 TRI", "NIFTY200 MOMENTUM 30 TRI", "NIFTY200 QUALITY 30 TRI")
 QUALITY_KEYS = ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50", "smallcap250_quality50")
@@ -1171,7 +1172,8 @@ class Engine:
         EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date T (the adjusted series still jumps by more than 12% at a corporate
         action) without a CLEARED row is excluded FROM T ON, never before (AR-D30, D122: the jump is known only at
         T's close): unranked from T's close while T is inside the lookback (SERIES_REVIEW_PENDING), a stock held at
-        T's close sold at the open of T+1 (series_review_window_exit), no buy from T+1 to T+demerger_window
+        T's close sold at the open of T+1 (series_review_window_exit, never by a stop read off the jump; the same for an
+        UNEXPLAINED_MOVE date, 07-2), no buy from T+1 to T+demerger_window
         sessions_after (SERIES_REVIEW_WINDOW_EXCLUDED). A date that is also an unadjusted
         demerger is already excluded by that rule. Other flags are cleared by their own existing rule (listed)."""
         doc = self.overrides.get("series_review")
