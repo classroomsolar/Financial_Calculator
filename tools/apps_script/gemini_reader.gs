@@ -35,7 +35,7 @@
 //    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R2, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R4, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -76,7 +76,7 @@
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R3 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R4 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
