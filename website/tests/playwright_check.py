@@ -98,7 +98,10 @@ LIST_TEXT = ["BUY candidates", "prices have moved since - check the live price b
 # Website PR 2 (G266): the MB-1b blocks of data/performance_evidence.json (one file for both modes) on Performance; the
 # scorecard TRI-relative table (Experts) and the MF card's list-snapshot line and PROXY line (Planner) from the SAMPLE.
 PERF_G266_TEXT = ["Worst rolling 5-year gap", "By market regime", "Family 8: sector-against buys", "Variant table (6.10)",
-                  "Risk controls: what they cost", "risk control, not an edge", "Factor index TRIs beside the model"]
+                  "Risk controls: what they cost", "Factor index TRIs beside the model"]
+# each control's label follows its numbers (engine/research/backtest_evidence.py risk_controls): read from the file itself
+PERF_G266_TEXT += sorted({c["label"] for c in (json.loads((SITE / "data" / "performance_evidence.json").read_text(
+    encoding="utf-8")).get("risk_controls") or {}).get("controls", {}).values() if c.get("label")})
 EXPECT_TEXT = {
     "sample": {"today": [AVOID_EFFECT, "you hold it"], "rankings": [" of 2 lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
                "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"],
