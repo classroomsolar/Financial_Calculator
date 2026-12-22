@@ -104,7 +104,9 @@ def test_no_mail_when_the_list_is_out_or_being_built(runs):
 
 
 @pytest.mark.parametrize("runs", [[], [run("success", at="2026-12-22T00:10:00Z")],        # 05:40 IST: not today's list
-                                  [run("success", "daily-run mode evening trigger workflow_run attempt 1")]])
+                                  [run("success", "daily-run mode evening trigger workflow_run attempt 1")],
+                                  # a GitHub cron delivered at 09:33 IST: its gate skipped it, so it built no list
+                                  [run("success", "daily-run mode morning trigger schedule attempt 1", at="2026-12-22T04:03:00Z")]])
 def test_no_morning_run_at_all_is_mailed_too(runs):
     w = world(("morningWatch", t("11:20")), runs=runs)
     assert len(w["mails"]) == 1 and "no morning run" in w["mails"][0]

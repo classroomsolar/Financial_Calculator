@@ -218,11 +218,14 @@ def _successful(runs, mode: str, current_run_id) -> list[dict]:
 
 
 def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bool, str]:
-    """True when a successful morning run was created today (IST) at or after 09:00 IST."""
+    """True when a successful morning run was created today (IST) at or after 09:00 IST. A GitHub cron created before 10:40
+    does not count: its gate skipped it (MORNING_CRON_FROM), and a skipped run ends green with the same title."""
     now = now.astimezone(IST)
     start = dt.datetime.combine(now.date(), MORNING_COUNTS_FROM, IST)
     for r in _successful(runs, "morning", current_run_id):
         c = _t(r.get("created_at"))
+        if r.get("event") == "schedule" and c and c.astimezone(IST).time() < MORNING_CRON_FROM:
+            continue
         if c and start <= c.astimezone(IST) <= now:
             return True, (f"morning run {r.get('id')} succeeded today (created "
                           f"{c.astimezone(IST).isoformat(timespec='minutes')}, event {r.get('event')})")

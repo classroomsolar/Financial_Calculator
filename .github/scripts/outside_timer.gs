@@ -163,7 +163,8 @@ function morningWatch() {
   var ok = 0, failed = 0, going = 0;
   (JSON.parse(got.res.getContentText()).workflow_runs || []).forEach(function (r) {
     if (String(r.display_title).indexOf('mode morning') < 0) return;
-    if (String(r.created_at) < today_() + 'T03:30:00Z') return;            // before 09:00 IST: not today's list
+    // before 09:00 IST: not today's list; a GitHub cron before 10:40 IST: its gate skipped it, green but without a list
+    if (String(r.created_at) < today_() + (r.event === 'schedule' || /trigger schedule/.test(r.display_title) ? 'T05:10:00Z' : 'T03:30:00Z')) return;
     if (r.status !== 'completed') { going++; } else if (r.conclusion === 'success') { ok++; } else { failed++; }
   });
   Logger.log('morning runs today: ' + ok + ' succeeded, ' + failed + ' failed, ' + going + ' running');

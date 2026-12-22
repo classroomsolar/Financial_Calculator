@@ -175,6 +175,19 @@ def test_no_fallback_cron_runs_before_the_reader_or_at_the_weekend():
                         attempt="2")["run"] is True
 
 
+def test_a_cron_that_skipped_before_1040_never_counts_as_the_mornings_list():
+    """A gate-skipped run ends green with the same title. A fallback cron delivered at 09:33 IST skips (before 10:40); it
+    must not make the 10:45 timer run, the retry and every later fallback believe that the list is out."""
+    skipped = [run(1, "morning", utc("2026-12-10", 9, 33), event="schedule")]
+    for ev, cron, trig in (("workflow_dispatch", "", "timer"), ("workflow_dispatch", "", "retry"),
+                           ("schedule", g.CRON_MORNING_BACKUP, "")):
+        gate = g.daily_gate(ev, cron, "morning" if not cron else "", 9, skipped, "", T("2026-12-10", 10, 46), trigger=trig)
+        assert gate["run"] is True, (ev, trig)
+    # a cron of 10:40 or later that ended green did build the list, and a reader's or timer's run of 09:33 counts as before
+    for done in (run(1, "morning", utc("2026-12-10", 10, 41), event="schedule"), run(1, "morning", utc("2026-12-10", 9, 33))):
+        assert g.daily_gate("workflow_dispatch", "", "morning", 9, [done], "", T("2026-12-10", 10, 46), trigger="timer")["run"] is False
+
+
 def test_fallback_slots_between_1050_and_1230():
     slots = sorted(t.strftime("%H:%M") for c, m in g.DAILY_CRONS.items() if m == "morning"
                    for t in cron_times(c, dt.date(2026, 12, 15)) if t.date() == dt.date(2026, 12, 15))
