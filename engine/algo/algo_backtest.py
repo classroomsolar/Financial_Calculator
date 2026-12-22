@@ -237,7 +237,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 else:
                     overdraft += gain
         # 0a. 07-2: a price jump nothing recorded explains - no stop is read off it and no false loss is booked: closed at
-        #     the last close before it (estimated, no cost), as an unadjusted demerger in the paper sub-ledger (G156)
+        #     the last close before it (estimated, no cost); the paper sub-ledger keeps such a position frozen (D154 (1))
         if k:
             for sym in [s for s in pos if RB.residual_between(d.series[s], days[k - 1], day)]:
                 p = pos.pop(sym)

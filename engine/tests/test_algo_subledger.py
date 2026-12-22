@@ -528,3 +528,108 @@ def test_unexplained_jump_freezes_the_position_and_says_so(fx):
     b = adv(day2, {**fx, "data": d}, cfg, cal[k + 5])["books"][sid]
     assert b["closed"] == [] and b["pending"] == [] and f"jump on {cal[k + 3]}" in b["positions"][sym]["data_check"]
     assert b["nav_prev_inr"] == pytest.approx(day2["books"][sid]["nav_prev_inr"])
+
+
+# ============================================================================ AS-39: a demerger ex-date (SYNTHETIC)
+def _demerged(fx, sym, ex, *, f=0.612, flags=None):
+    """A copy of the module data in which value left `sym` on `ex`: the bars from ex on x f, the ones before it
+    unchanged (NSE gives no ratio: store flag DEMERGER_UNADJUSTED)."""
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    i = x.pos[ex]
+    for k in ("o", "h", "l", "c"):
+        v = getattr(x, k)
+        setattr(x, k, v[:i] + [q * f for q in v[i:]])
+    x.entry = {**x.entry, "flags": [f"DEMERGER_UNADJUSTED {ex}"] if flags is None else flags}
+    return {**fx, "data": d}
+
+
+def _demerger_factor(fx, sym, ex, f=0.612):
+    """The same store after the reviewed price-factor row: the bars before ex x f too, flag DEMERGER_ADJUSTED."""
+    out = _rebased(fx, sym, f, ex, recorded=False)
+    x = out["data"].series[sym]
+    x.entry = {**x.entry, "flags": [f"DEMERGER_ADJUSTED {ex}"], "corporate_actions": {
+        "status": "ok", "applied": [], "price_factors": [{"exDate": ex, "actionType": "DEMERGER_PRICE_FACTOR", "factor": f}]}}
+    return out
+
+
+def _evenings(doc, fx, cfg, days):
+    for day in days:
+        doc = adv(doc, fx, cfg, day)
+    return doc
+
+
+def _hit(fx, sym, day, stop=0.8):
+    x = fx["data"].series[sym]
+    return {HOLD["id"]: [{"symbol": sym, "stop": stop * x.c[x.pos[day]], "target": None, "reasons": ["t"]}]}
+
+
+@pytest.mark.parametrize("both", [False, True])
+@pytest.mark.parametrize("case", ["held", "sell_waiting"])
+def test_as39_demerger_ex_date_books_no_trade_and_no_loss(fx, case, both):
+    """AS-39 (D154 (1)): the fall of an unadjusted demerger is no loss and decides nothing: the position is frozen at its
+    last close before the ex-date, also with a SELL waiting for that open. `both`: a fall above 12% also carries the
+    store's residual flag (as SIEMENS, NMDC): before, the SELL waited one session and then booked the false loss."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    ex = cal[k + 3]
+    cfg = one({**HOLD, "time_exit_sessions": 2} if case == "sell_waiting" else HOLD)
+    day2 = _evenings(adv(None, fx, cfg, cal[k], _hit(fx, sym, cal[k])), fx, cfg, cal[k + 1:k + 3])
+    assert len(day2["books"][sid]["pending"]) == (case == "sell_waiting")
+    dem = _demerged(fx, sym, ex, flags=[f"DEMERGER_UNADJUSTED {ex}"] + [f"CA_RESIDUAL_ABOVE_12PCT {ex}"] * both)
+    for doc in (_evenings(day2, dem, cfg, cal[k + 3:k + 7]), adv(day2, dem, cfg, cal[k + 6])):
+        b, was = doc["books"][sid], day2["books"][sid]
+        assert b["closed"] == [] and [e["side"] for e in b["events"] if e["event"] == "FILL"] == ["BUY"]
+        assert b["nav_prev_inr"] == pytest.approx(was["nav_prev_inr"]) and b["cash_inr"] == was["cash_inr"]
+        p = b["positions"][sym]
+        assert p["last_date"] == cal[k + 2] and f"demerger ex-date {ex}" in p["data_check"]
+        assert len(b["pending"]) == len(was["pending"]) and SL.chain_ok(b["events"]) is None
+
+
+def test_as39_buy_waiting_for_a_demerger_ex_date_is_cancelled(fx):
+    """AS-39: before, it was bought at the ex-date's open and closed the same day as a trade of 0 days."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    dem = _demerged(fx, sym, cal[k + 1])
+    b = adv(adv(None, fx, one(HOLD), cal[k], _hit(fx, sym, cal[k], stop=0.4)), dem, one(HOLD), cal[k + 2])["books"][sid]
+    assert [(e["event"], e.get("reason")) for e in b["events"] if e["event"] != "ORDER"] == [("CANCEL", "DATA_CHECK")]
+    assert b["positions"] == {} and b["closed"] == [] and b["cash_inr"] == NOTIONAL and b["costs_inr"] == 0
+
+
+def test_as39_reviewed_factor_rebases_the_demerger_like_a_split(fx):
+    """AS-39: with a reviewed factor the levels move by it (REBASE) and the account equals the one without a demerger;
+    a position frozen until the review goes on from there."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    cfg, ex = one(HOLD), cal[k + 3]
+    day2 = _evenings(adv(None, fx, cfg, cal[k], _hit(fx, sym, cal[k], stop=0.5)), fx, cfg, cal[k + 1:k + 3])
+    want = _evenings(day2, fx, cfg, cal[k + 3:k + 6])["books"][sid]
+    fac = _demerger_factor(fx, sym, ex)
+    frozen = _evenings(day2, _demerged(fx, sym, ex), cfg, cal[k + 3:k + 5])
+    for doc in (_evenings(day2, fac, cfg, cal[k + 3:k + 6]), adv(frozen, fac, cfg, cal[k + 5])):
+        b = doc["books"][sid]
+        assert b["nav_prev_inr"] == pytest.approx(want["nav_prev_inr"]) and b["closed"] == []
+        assert b["positions"][sym]["stop"] == pytest.approx(0.612 * want["positions"][sym]["stop"])
+        assert "data_check" not in b["positions"][sym]
+        assert [e["factor"] for e in b["events"] if e["event"] == "REBASE"] == [0.612]
+
+
+def test_as39_a_real_fall_on_another_day_still_hits_the_stop(fx):
+    """AS-39: only the ex-date is protected: the same fall after an older demerger is a stop-loss."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    fall = _demerged(fx, sym, cal[k + 3], flags=[f"DEMERGER_UNADJUSTED {cal[k - 5]}"])
+    b = _evenings(adv(None, fall, one(HOLD), cal[k], _hit(fx, sym, cal[k])), fall, one(HOLD), cal[k + 1:k + 5])["books"][sid]
+    assert [t["exit_reason"] for t in b["closed"]] == ["STOPPED"] and b["closed"][0]["net_return_pct"] < -30
+
+
+@pytest.mark.parametrize("flag", ["DEMERGER_UNADJUSTED", "UNEXPLAINED_MOVE"])
+def test_as39_a_frozen_position_is_not_credited_a_dividend_every_evening(fx, flag):
+    """AS-39: a frozen position keeps the date it was frozen on, so a later dividend was credited (and the stop lowered)
+    again on every evening. Nothing is decided or credited until the date is cleared."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    dem = _demerged(fx, sym, cal[k + 3], flags=[f"{flag} {cal[k + 3]}"])
+    x = dem["data"].series[sym]
+    x.entry["corporate_actions"] = {"status": "ok", "dividend_events": [
+        {"exDate": cal[k + 4], "actionType": "DIVIDEND", "purpose": "Dividend - Rs 1 Per Share"}]}
+    day2 = _evenings(adv(None, fx, one(HOLD), cal[k], _hit(fx, sym, cal[k])), fx, one(HOLD), cal[k + 1:k + 3])
+    b = _evenings(day2, dem, one(HOLD), cal[k + 3:k + 8])["books"][sid]
+    assert events({"books": {sid: b}}, sid, "DIVIDEND") == [] and b["dividends_inr"] == 0
+    assert b["positions"][sym]["stop"] == day2["books"][sid]["positions"][sym]["stop"]
