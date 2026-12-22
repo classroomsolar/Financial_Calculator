@@ -767,6 +767,17 @@ function headerValue_(headers, name) {
   return null;
 }
 
+// AS-2: an answer body as JSON, null when it is not JSON (Google sends an HTML page with some errors). Never throws.
+function jsonAnswer_(res) {
+  try { return JSON.parse(res.getContentText() || '{}') || {}; } catch (e) { return null; }
+}
+
+function uploadError_(what, res) {
+  var body = jsonAnswer_(res), msg = body && body.error && body.error.message;
+  return { ok: false, code: res.getResponseCode(),
+           error: (what + ' HTTP ' + res.getResponseCode() + (msg ? ': ' + msg : '')).slice(0, 200) };
+}
+
 function uploadPdf_(cfg, blob, displayName, size) {
   try {
     var start = UrlFetchApp.fetch(GEMINI_BASE + '/upload/v1beta/files', {
@@ -777,14 +788,15 @@ function uploadPdf_(cfg, blob, displayName, size) {
       payload: JSON.stringify({ file: { display_name: displayName } })
     });
     var url = headerValue_(start.getAllHeaders(), 'x-goog-upload-url');
-    if (!url) return { ok: false, code: start.getResponseCode(), error: 'upload start HTTP ' + start.getResponseCode() };
+    if (!url) return uploadError_('upload start', start);
     var res = UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/pdf', muteHttpExceptions: true,
       headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' },
       payload: blob
     });
-    var body = JSON.parse(res.getContentText() || '{}');
-    if (res.getResponseCode() !== 200 || !body.file) return { ok: false, code: res.getResponseCode(), error: 'upload HTTP ' + res.getResponseCode() };
+    if (res.getResponseCode() !== 200) return uploadError_('upload', res);          // AS-2: the code first, then the body
+    var body = jsonAnswer_(res);
+    if (!body || !body.file) return { ok: false, code: 200, error: 'upload HTTP 200: unreadable answer' };
     return { ok: true, name: body.file.name, uri: body.file.uri, state: body.file.state || 'PROCESSING' };
   } catch (e) {
     return { ok: false, code: 0, error: 'upload error ' + String(e).slice(0, 160) };
@@ -797,9 +809,8 @@ function waitActive_(cfg, name, maxMs) {
     try {
       var res = UrlFetchApp.fetch(GEMINI_BASE + '/v1beta/' + name, {
         muteHttpExceptions: true, headers: { 'x-goog-api-key': cfg.key } });
-      var body = JSON.parse(res.getContentText() || '{}');
-      if (res.getResponseCode() === 404) return 'GONE';
-      state = body.state || state;
+      if (res.getResponseCode() === 404) return 'GONE';                             // AS-2: also with an HTML page
+      state = (jsonAnswer_(res) || {}).state || state;
     } catch (e) { state = 'PROCESSING'; }
     if (state === 'ACTIVE' || state === 'FAILED') return state;
     Utilities.sleep(3000);
@@ -969,7 +980,8 @@ function preparePaper_(folder, s, paper, w, cfg) {
     }
     var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (paper.parts.indexOf(part) + 1), size);
     if (!up.ok) {
-      var upKind = transientKind_(up.code, up.error);
+      // AS-2: a 429 on an upload (it costs no request of the budget) also waits, except the day's quota
+      var upKind = transientKind_(up.code, up.error) || (up.code === 429 && !isPerDayQuota_(up.error) ? '429' : null);
       if (upKind) { markBusy_(s, paper, upKind, up.error, false); return { state: 'WAIT' }; }   // G258
       part.upload_failures = (part.upload_failures || 0) + 1;
       paper.error = up.error;

@@ -1,6 +1,7 @@
 """Audit 22 Dec 2026, findings 05-2 .. 05-17, 05-23 and 10-3 in the Gemini reader script: every case runs the real
 script in the node harness (SYNTHETIC papers, no network). The import side of the same findings: test_gemini_import.py."""
 import json
+import re
 
 import pytest
 
@@ -418,6 +419,64 @@ const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
 return {state: s.state, ok: s.papers.every(p => p.status === 'READ'), second: env.generateCalls.filter(c => c.recheck).length};
 """)
     assert r == {"state": "DONE", "ok": True, "second": 2}
+
+
+# ---------------------------------------------------------------- AS-2: the HTTP code is checked before the answer is read as JSON
+FETCH = r"""
+const HTML = '<!DOCTYPE html><title>Error</title>';                   // Google's own error page is HTML, not JSON
+const day2 = async (match, answer, pages) => {                        // answer(n) -> a response for the n-th such call, null = the real one
+  const env = H.makeEnv({totalPages: pages || 11, props: TOKEN, hhmm: '09:40'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+  const real = env.globals.UrlFetchApp.fetch; let n = 0;
+  env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(match) < 0) return real(u, o); return answer(++n) || real(u, o); };
+  const ctx = H.load(GS, env), s = await run(env, ctx, '12:55'), p = s.papers[0];
+  return {status: p.status, code: p.reason_code || null, error: p.error, kinds: (s.transient || {}).by_kind || {}, used: s.requests_used,
+          sent: env.generateCalls.length, uploads: env.uploads, failures: p.parts[0].upload_failures || 0, state: s.state};
+};
+"""
+
+
+@pytest.mark.parametrize("step", ["https://upload.test/", "/upload/v1beta/files"])
+@pytest.mark.parametrize("code", [500, 503, 429])
+def test_as2_a_busy_upload_with_an_html_page_is_tried_again(tmp_path, step, code):
+    r = scenario(tmp_path, FETCH + "return await day2('%s', n => n <= 4 ? H.response(%d, HTML) : null);" % (step, code))
+    assert r["status"] == "READ" and r["kinds"] == {str(code): 4} and r["failures"] == 0, r
+    assert r["used"] == r["sent"] == 1                           # an upload is not a generate request
+
+
+def test_as2_an_upload_that_stays_busy_says_so_and_a_real_refusal_still_fails(tmp_path):
+    r = scenario(tmp_path, FETCH + r"""
+const quota = {error: {message: 'Quota exceeded, limit: RequestsPerDay'}};
+return [await day2('https://upload.test/', () => H.response(503, HTML)), await day2('https://upload.test/', () => H.response(400, HTML)),
+        await day2('https://upload.test/', () => H.response(429, quota))];
+""")
+    assert r[0]["status"] == "FAILED" and r[0]["code"] == "GEMINI_BUSY" and r[0]["used"] == 0
+    for x, why in ((r[1], "HTTP 400"), (r[2], "PerDay")):          # not busy: 3 tries, then said
+        assert x["status"] == "FAILED" and x["code"] is None and x["failures"] == 3 and why in x["error"], x
+
+
+def test_as2_an_unreadable_200_upload_answer_is_tried_again_within_the_three_tries(tmp_path):
+    r = scenario(tmp_path, FETCH + r"""
+return [await day2('https://upload.test/', n => n <= 2 ? H.response(200, HTML) : null), await day2('https://upload.test/', () => H.response(200, HTML))];
+""")
+    assert r[0]["status"] == "READ" and r[0]["failures"] == 2 and r[0]["used"] == 1
+    assert r[1]["status"] == "FAILED" and r[1]["failures"] == 3 and "unreadable answer" in r[1]["error"], r[1]
+
+
+def test_as2_an_upload_gone_with_an_html_404_is_uploaded_again(tmp_path):
+    """The file state question had the same fault: an HTML 404 was not seen as GONE and the paper waited until 12:30 IST."""
+    r = scenario(tmp_path, FETCH + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:40'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const real = env.globals.UrlFetchApp.fetch; let polls = 0, late = 0;
+env.globals.UrlFetchApp.fetch = (u, o) => {
+  if (u.indexOf('https://upload.test/') === 0 && !late++) return H.response(200, {file: {name: 'files/old', uri: 'https://gemini.test/files/old', state: 'PROCESSING'}});
+  if (u.indexOf('/v1beta/files/old') > 0) { polls++; return H.response(polls === 1 ? 503 : 404, HTML); }
+  return real(u, o); };
+const ctx = H.load(GS, env); let t = 0;
+const D = require('vm').runInContext('Date', ctx), now = D.now; D.now = () => now() + 1000 * t; ctx.Utilities.sleep = (ms) => { t += ms / 1000; };
+await tick(env, ctx); env.clock.hhmm = '09:45'; await tick(env, ctx); const s = env.summary();
+return {status: s.papers[0].status, uploads: late, polls: polls, failures: s.papers[0].parts[0].upload_failures};
+""")
+    assert r == {"status": "READ", "uploads": 2, "polls": 2, "failures": 1}
 
 
 # ---------------------------------------------------------------- the script's own files through the engine's import
