@@ -1,0 +1,18 @@
+window 2022-12-16 .. 2026-12-11  (last 12 months from 2025-12-11, in-sample); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+RN-2 families with regime=nifty50_ema200
+studies with regime=off
+RN-2 families with regime=off
+RN-2 walk-forward, grade replay, circuit-hit list
+report /home/claude/audit/findings/rerun/backtest_2026-12-11_4c5cdaa57e_e090e0cb.json
+report_sha256 f4c89b5e743ee0fd43261867c59abe0881ed1559e41e87911165b44c064d8a34  inputs_sha256 4c5cdaa57e41a97bf8fbda6ab0ee7f4fcee418ec4c2b6ebc18f6470a438c820d
+default_50q_50m post-tax CAGR 0.11784717  max DD -0.2481799
+trials 1941 (this report 278, history 1607 from 9 files, Step 4 floor not used)
+VERDICT FAIL failed [1] {}  flags 30  (358s)
+backtest exit 0
