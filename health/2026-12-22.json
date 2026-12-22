@@ -2318,6 +2318,225 @@
    "run_id": "51074747016",
    "alerts": [],
    "alert_mailed": false
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-22T19:24:04+05:30",
+   "trigger": "workflow_run daily-run mode evening trigger workflow_run attempt 1 success run 51074396963",
+   "slot": "daily",
+   "expected_session": "2026-12-22",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2026-12-22",
+     "verified_ok": true,
+     "target_session": "2026-12-22",
+     "detail": "session 2026-12-22 already published and VERIFIED-OK (expected 2026-12-22)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2026-12-22",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "51074396963"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2026-12-22"
+    },
+    "reader": {
+     "state": "OK",
+     "date": "2026-12-22",
+     "last_status": "PARTIAL",
+     "runs": [
+      "PARTIAL"
+     ],
+     "claude_free": false,
+     "last_expected_day": "2027-01-05"
+    },
+    "morning_run": {
+     "state": "OK",
+     "date": "2026-12-22",
+     "ran": true,
+     "succeeded": true,
+     "published_late": false,
+     "list_published": false,
+     "replaced_by_a_later_list": true,
+     "runs": [
+      "50976274895"
+     ]
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2026-12-21",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "OK",
+     "date": "2026-12-22",
+     "failed_feeds": [],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "OK",
+     "route_expected": true,
+     "route": "claude_filings_step"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-22T19:22:40+05:30",
+     "data_asof": "2026-12-22",
+     "list_mode": "evening",
+     "list_status": "PROVISIONAL",
+     "buy": 0,
+     "watch": 20,
+     "list_hash": "sha256:bknicdbpnhjkonmlmpnaaedoenjmnlchhbdabckjfbbakgmdmnpeefbcicgooflf",
+     "live_guard": null,
+     "red_flags": 12
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    },
+    "paper_ledger": {
+     "state": "OK",
+     "out_of_date_fills": 0,
+     "last_date": null
+    },
+    "quality_snapshot": {
+     "state": "OK",
+     "pending_review": null,
+     "unreviewed": false
+    },
+    "strategy_streaks": {
+     "state": "OK",
+     "alarms": []
+    },
+    "timer_slots": {
+     "state": "AMBER",
+     "slots": [
+      {
+       "slot": "market_data_main",
+       "workflow": "market_data.yml",
+       "date": "2026-12-21",
+       "window_ist": "18:45-19:25",
+       "state": "OK",
+       "run_id": 50811736445
+      },
+      {
+       "slot": "market_data_retry",
+       "workflow": "market_data.yml",
+       "date": "2026-12-21",
+       "window_ist": "21:45-22:25",
+       "state": "OK",
+       "run_id": 50846651180
+      },
+      {
+       "slot": "morning_backup",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-22",
+       "window_ist": "10:25-11:05",
+       "state": "OK",
+       "run_id": 50980314263
+      },
+      {
+       "slot": "weekly_saturday",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-19",
+       "window_ist": "08:45-09:25",
+       "state": "OK",
+       "run_id": 50439071257
+      },
+      {
+       "slot": "health_check",
+       "workflow": "health_check.yml",
+       "date": "2026-12-22",
+       "window_ist": "11:25-12:05",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "reader_alert",
+       "workflow": "health_check.yml",
+       "date": "2026-12-22",
+       "window_ist": "10:30-11:00",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "filings_night",
+       "workflow": "filings_fetch.yml",
+       "date": "2026-12-21",
+       "window_ist": "21:10-21:50",
+       "state": "MISSING",
+       "run_id": null
+      },
+      {
+       "slot": "filings_late",
+       "workflow": "filings_fetch.yml",
+       "date": "2026-12-21",
+       "window_ist": "22:55-23:35",
+       "state": "MISSING",
+       "run_id": null
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "notes": [
+    "the NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet; add it from NSE's own circular (08-12, G052)",
+    "GitHub Actions: 5876 minutes this month; public repo - standard runners are free (D87)",
+    "timer slot health_check (2026-12-22 11:25-12:05 IST, health_check.yml): no run titled '... trigger timer slot daily' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot reader_alert (2026-12-22 10:30-11:00 IST, health_check.yml): no run titled '... trigger timer slot reader_1030' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot filings_night (2026-12-21 21:10-21:50 IST, filings_fetch.yml): no run titled '... trigger timer' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "timer slot filings_late (2026-12-21 22:55-23:35 IST, filings_fetch.yml): no run titled '... trigger timer' - an older timer script may be installed; re-paste .github/scripts/outside_timer.gs into the Apps Script project 'MarketMind timer' and check its Executions page (GitHub's cron fallback still runs) (G085, G281)",
+    "4 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: backfill-2026-12-11-ledger_tag (ledger_tag 2026-12-11); backfill-2026-12-11-morning_run (morning_run 2026-12-11); 2026-12-19-01 (market_data 2026-12-18); 2026-12-19-02 (evening_run 2026-12-18) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)",
+    "renew by 31 Dec 2026: ppf_rate (engine/config/costs_tax.json); after that day the numbers they feed are blocked until a new dated entry from the official source is added"
+   ],
+   "operational": 0,
+   "dev_gaps": 0,
+   "ok": true,
+   "actions_minutes": {
+    "month": "2026-12",
+    "minutes": 5876,
+    "cost_usd": 32.376,
+    "budget_usd": 12.0,
+    "percent_of_budget": 269.8,
+    "runs_counted": 1198,
+    "complete": true,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute",
+    "repo_visibility": "public",
+    "budget_applies": false
+   },
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [],
+    "open": 5,
+    "open_over_1_day": [
+     "backfill-2026-12-11-ledger_tag",
+     "backfill-2026-12-11-morning_run",
+     "2026-12-19-01",
+     "2026-12-19-02"
+    ]
+   },
+   "run_id": "51074808891",
+   "alerts": [],
+   "alert_mailed": false
   }
  ]
 }
