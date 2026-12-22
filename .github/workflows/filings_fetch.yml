@@ -1,25 +1,25 @@
 # NSE filings, the evening fetches (plan item RU-2; gaps G013, G119; register D82 #1 (a), R.1b; audit findings 08-2 and
 # 10-1, 22 Dec 2026). NSE's Announcements feed keeps only the current day's items, so filings made after the close (most
 # results and board outcomes) are lost when nothing fetches them before midnight. This light job has its own evening
-# slots, so a failed or late price job cannot stop them; all fetches (these, the evening daily run's and the morning
-# daily run's) are merged by the seen-set and the facts already published (engine/news/filings_build.py).
+# slots, so a failed or late price job cannot stop them; all fetches (these two and the morning daily run's: three a
+# weekday, Jay 22 Dec 2026, D159) are merged by the seen-set and the facts already published (engine/news/filings_build.py).
 # It only fetches the six NSE filings RSS feeds (nsearchives.nseindia.com, engine/config/nse_filings_feeds.json),
 # builds the facts by code and publishes to branch filings-facts - never main, no engine run, no secrets.
 # Proof mode (runner_route.mode "proof", until gate P4 passes): files under runner/ only, a fault is a warning.
-# Triggers: the outside timer (workflow_dispatch trigger=timer, .github/scripts/outside_timer.gs) at about 19:40, 21:30
-# (Mon-Fri) and 23:15 IST (every day); GitHub's crons 20:03, 21:53 and 23:37 IST as the fallback; and, because GitHub
-# delivers crons hours late (the old 23:43 slot came at 03:29-05:35, when the day's filings were gone), six earlier crons
-# whose late arrival falls into the evening: for any delay up to 22 hours one arrives between 19:25 and midnight. A cron
-# run skips outside 19:25-24:00 IST and when a timer run succeeded in the last 100 minutes (step gate).
+# Triggers: the outside timer (workflow_dispatch trigger=timer, .github/scripts/outside_timer.gs) at about 21:30
+# (Mon-Fri) and 23:15 IST (every day); GitHub's crons 21:53 and 23:37 IST as the fallback; and, because GitHub
+# delivers crons hours late (the old 23:43 slot came at 03:29-05:35, when the day's filings were gone), seven more crons
+# three hours apart: whatever the delay, if it is the same for all, one arrives between 21:00 and midnight. A cron
+# run skips outside 21:00-24:00 IST and when a timer run succeeded in the last 100 minutes (step gate). So a day has three
+# fetches; a cron that happens to land just before the timer's slot can add one, which is merged, never doubled.
 # Slot: a fetch that starts 15:30-22:30 IST is "evening", any other "late". Gate P4 counts neither after midnight.
 name: filings-fetch
 run-name: "filings-fetch trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}"
 on:
   schedule:
-    - cron: "33 14 * * *"     # 20:03 IST
     - cron: "23 16 * * *"     # 21:53 IST
     - cron: "7 18 * * *"      # 23:37 IST
-    - cron: "3 0,4,8,10,12,20 * * *"  # 05:33, 09:33, 13:33, 15:33, 17:33, 01:33 IST: they arrive hours late
+    - cron: "3 0,3,6,9,12,15,21 * * *"  # 05:33, 08:33, 11:33, 14:33, 17:33, 20:33, 02:33 IST: they arrive hours late
   workflow_dispatch:
     inputs:
       trigger:
@@ -47,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Outside 19:25-24:00 IST: skip (too early, or NSE has already dropped the evening's filings; the morning
+          # Outside 21:00-24:00 IST: skip (too early, or NSE has already dropped the evening's filings; the morning
           # fetch follows). Inside: skip when a run titled "... trigger timer" of this workflow succeeded in the last 100
           # minutes. Any fault here = fail open (skip=no: the fetch runs; a second one is merged, never doubled).
           python3 - <<'PY'
@@ -57,9 +57,9 @@ jobs:
           if os.environ.get("GATE_NOW"):  # tests only
               now = d.datetime.fromisoformat(os.environ["GATE_NOW"]).astimezone(d.timezone.utc)
           ist = now + d.timedelta(hours=5, minutes=30)
-          if ist.strftime("%H:%M") < "19:25":
+          if ist.strftime("%H:%M") < "21:00":
               ans = "yes"
-              print(f"cron delivered at {ist:%H:%M} IST, outside 19:25-24:00: nothing to fetch")
+              print(f"cron delivered at {ist:%H:%M} IST, outside 21:00-24:00: nothing to fetch")
           try:
               url = ("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
                      + "/actions/workflows/filings_fetch.yml/runs?event=workflow_dispatch&status=success&per_page=20")

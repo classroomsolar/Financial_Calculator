@@ -1,9 +1,8 @@
 """NSE filings on the GitHub runner (plan item RU-2; gaps G013, G119, G133; register D82 #1 (a), R.1b). Stdlib only.
 
-What it does, several times a weekday (G119: NSE's Announcements feed keeps only the current day's items, so filings
+What it does, three times a weekday (Jay, 22 Dec 2026, D159; G119: NSE's Announcements feed keeps only the current day's items, so filings
 made after the close would be lost by a single morning fetch):
-  evening  daily_run mode evening (after the market-data run), before the data-branch checkout
-  evening, late  .github/workflows/filings_fetch.yml at about 19:40, 21:30 and 23:15 IST (outside timer, GitHub crons as
+  evening, late  .github/workflows/filings_fetch.yml at about 21:30 and 23:15 IST (outside timer, GitHub crons as
            the fallback), whatever the price job does (audit findings 08-2, 10-1)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from

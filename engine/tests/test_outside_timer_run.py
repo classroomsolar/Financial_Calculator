@@ -41,6 +41,7 @@ const ctx = { Logger: { log: x => W.log.push(String(x)) }, encodeURIComponent, J
     return { getResponseCode: () => code, getContentText: () => JSON.stringify({ workflow_runs: S.runs || [] }) }; } },
   ScriptApp: { getProjectTriggers: () => W.trig.slice(), deleteTrigger: t => { W.trig = W.trig.filter(x => x !== t); }, newTrigger: builder } };
 vm.createContext(ctx); vm.runInContext(src, ctx);
+for (const h of S.old_triggers || []) builder(h).create();
 for (const st of S.steps) { now = Date.parse(st.at); codes = (st.codes || [204]).slice();
   try { ctx[st.fn](); } catch (e) { W.threw.push(st.fn + ': ' + e.message); } }
 W.props = props; W.trig = W.trig.map(o => Object.assign({}, o, { getHandlerFunction: undefined }));
@@ -131,10 +132,18 @@ def test_the_reader_alarm_time_is_a_script_property(prop, minute):
     assert [(x["h"], x["after"]) for x in w["trig"]] == [("readerAlertFire", (minute - 15) * 60000)]
 
 
+def test_install_removes_the_old_evening_filings_trigger_and_no_foreign_one():
+    """Jay's 10b (22 Dec 2026): a project that already ran the version with filingsEvening must not keep a trigger whose
+    function is gone (it would fail every evening)."""
+    w = world(("install", t("20:00")), old_triggers=["filingsEvening", "filingsLate", "somebodyElse"])
+    names = sorted(x["h"] for x in w["trig"])
+    assert "filingsEvening" not in names and "somebodyElse" in names and len(names) == 10 and names.count("filingsLate") == 1
+
+
 def test_install_twice_leaves_one_set_of_triggers_and_the_right_days():
     w = world(("install", t("08:00")), ("install", t("08:01")))
     names = [x["h"] for x in w["trig"]]
-    assert len(names) == len(set(names)) == 10 and "installed 10 triggers (10 expected)" in w["log"][-1]
+    assert len(names) == len(set(names)) == 9 and "installed 9 triggers (9 expected)" in w["log"][-1]
     fns = names + ["readerAlertFire"]
     sat = world(*[(f, t("10:40", "2026-12-26")) for f in fns])["calls"]
     assert sat == ['daily_run.yml {"ref":"main","inputs":{"mode":"weekly","trigger":"timer"}}',
