@@ -479,6 +479,60 @@ return {status: s.papers[0].status, uploads: late, polls: polls, failures: s.pap
     assert r == {"status": "READ", "uploads": 2, "polls": 2, "failures": 1}
 
 
+# ---------------------------------------------------------------- AS-5: a split first block keeps the page order, no extra request
+SPLIT = r"""
+const split = async (name, pages, total, first) => {                 // the first answer is cut (MAX_TOKENS); total(asked) = total_pages said
+  const env = H.makeEnv({totalPages: pages, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => {
+    const m = /from page (\d+) to page (\d+)/.exec(i.prompt); i.asked = m[1] + '-' + m[2];
+    if (n <= (first || 1)) return e.answer({}, 'MAX_TOKENS');
+    const a = e.defaultAnswer(i.prompt); if (total) a.total_pages = total(Number(m[2]), n); return e.answer(a); }});
+  env.addPdf(name, 1e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+  return {asked: env.generateCalls.map(c => c.asked), status: s.papers[0].status, used: s.requests_used, total: s.papers[0].total_pages,
+          notes: facts(env, name).chunk.page_notes.map(x => x.page), blocks: s.papers[0].blocks.map(b => [b.first, b.last])}; };
+"""
+
+
+@pytest.mark.parametrize("name,pages,total,first,asked", [
+    ("BS 16-12-2026.pdf", 30, "null", 1, ["1-12", "1-6", "7-12", "13-24", "25-30"]),
+    ("BS 16-12-2026.pdf", 30, "null", 2, ["1-12", "1-6", "1-3", "4-6", "7-12", "13-24", "25-30"]),
+    ("BS 16-12-2026.pdf", 20, "() => null", 1, ["1-12", "1-6", "7-12", "13-24"]),       # was 1-6, 7-18, 19-30, 7-12
+    ("BS 16-12-2026.pdf", 6, "null", 1, ["1-12", "1-6", "7-12"]),                       # was 1-6, 7-18, 7-12
+    ("BS 16-12-2026.pdf", 3, "null", 2, ["1-12", "1-6", "1-3", "4-6"]),
+    ("Weekly 16-12-2026.pdf", 6, "null", 1, ["1-12", "1-6"]),
+    ("Weekly 16-12-2026.pdf", 5, "() => null", 1, ["1-12", "1-6"]),
+])
+def test_as5_a_split_first_block_is_read_in_page_order_without_a_wasted_request(tmp_path, name, pages, total, first, asked):
+    r = scenario(tmp_path, SPLIT + "return await split('%s', %d, %s, %d);" % (name, pages, total, first))
+    assert r["asked"] == asked and r["used"] == len(asked), r
+    assert r["notes"] == list(range(1, pages + 1)) and r["total"] == pages, r
+    assert r["status"] == ("PARTIAL" if "null" in total and total != "null" else "READ"), r   # no page count came back: as without a split
+    assert r["blocks"] == sorted(r["blocks"])
+
+
+def test_as5_no_page_is_lost_when_the_half_says_the_file_ends_there(tmp_path):
+    """05-14 stays: Gemini says 6 pages when asked for 1-6, the file has 22. The queued 7-12 is the question that finds it."""
+    r = scenario(tmp_path, SPLIT + "return await split('BS 16-12-2026.pdf', 22, (last, n) => n === 2 ? 6 : 22);")
+    assert r["asked"] == ["1-12", "1-6", "7-12", "13-22"] and r["notes"] == list(range(1, 23)) and r["status"] == "PARTIAL", r
+
+
+def test_as5_a_split_question_for_later_pages_stays_that_question(tmp_path):
+    """The 05-14 question (pages 13-24 of a file said to have 12) times out twice and is split: pages that exist are read,
+    pages that do not exist cost one request, not two."""
+    r = scenario(tmp_path, r"""
+const go = async (pages, said) => { const env = H.makeEnv({totalPages: pages, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => {
+    const m = /from page (\d+) to page (\d+)/.exec(i.prompt); i.asked = m[1] + '-' + m[2];
+    if (i.asked === '13-24') return {code: 504, body: {error: {message: 'x'}}};
+    const a = e.defaultAnswer(i.prompt); a.total_pages = 12; return e.answer(a); }});
+  env.addPdf('BS 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), real = ctx.transientKind_;
+  ctx.transientKind_ = (c, m) => c === 504 ? 'timeout' : real(c, m);
+  const s = await run(env, ctx, '12:35');
+  return {asked: env.generateCalls.map(c => c.asked), status: s.papers[0].status, notes: facts(env, 'BS 16-12-2026.pdf').chunk.page_notes.length}; };
+return [await go(12), await go(24)];
+""")
+    assert r[0] == {"asked": ["1-12", "13-24", "13-24", "13-18"], "status": "READ", "notes": 12}, r[0]
+    assert r[1] == {"asked": ["1-12", "13-24", "13-24", "13-18", "19-24"], "status": "PARTIAL", "notes": 24}, r[1]
+
+
 # ---------------------------------------------------------------- the script's own files through the engine's import
 def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
     """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the

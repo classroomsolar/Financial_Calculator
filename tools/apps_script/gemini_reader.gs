@@ -1164,7 +1164,8 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     var beyond = (Array.isArray(data.page_notes) ? data.page_notes : []).map(function (n) { return n ? parseInt(n.page, 10) : 0; })
       .filter(function (n) { return n >= block.first - part.offset; });
     if (!beyond.length && !(total > part.pages)) {
-      paper.blocks.splice(blockIndex, 1);
+      // AS-5: the later pieces of the same question (after a split) are answered too
+      paper.blocks = paper.blocks.filter(function (b, i) { return i < blockIndex || (i > blockIndex && !(b.proof && b.part === block.part)); });
       finishPaperIfDone_(folder, s, paper);
       return;
     }
@@ -1182,6 +1183,7 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
       .map(function (b) { return b.last; }));
     if (total > part.pages) {
       part.pages = total;
+      paper.blocks.forEach(function (b) { if (b.part === block.part && b.first <= part.offset + total) b.proof = false; });
       for (var from = known + 1; from <= part.offset + total; from += PAGES_PER_BLOCK) {
         paper.blocks.push(block_(block.part, { first: from, last: Math.min(from + PAGES_PER_BLOCK - 1, part.offset + total) }));
       }
@@ -1217,11 +1219,13 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   block.error = isEmpty ? 'EMPTY_PAGES: no fact came back in two answers' : null;
   if (block.probe) {
     block.probe = false;
-    var more;
+    // AS-5: queued = the other pieces of a first question that was split; they are read before any new block
+    var more, queued = paper.blocks.filter(function (b, i) { return i > blockIndex && b.part === block.part; });
+    var lastQueued = queued.length ? queued[queued.length - 1].last : block.last;
     if (part.pages !== null) {
-      more = planBlocks_(part.pages, part.offset).filter(function (b) { return b.first > block.last; });
+      more = planBlocks_(part.pages, part.offset).filter(function (b) { return b.first > lastQueued; });
       // 05-14: a main paper that ends exactly where the first question ended is asked once for the next pages
-      if (paper.rank === 0 && !part.half && part.offset + part.pages === block.last) {
+      if (paper.rank === 0 && !part.half && !queued.length && part.offset + part.pages === block.last) {
         var ask = block_(block.part, { first: block.last + 1, last: block.last + PAGES_PER_BLOCK });
         ask.proof = true;
         paper.blocks.splice(blockIndex + 1, 0, ask);
@@ -1229,10 +1233,22 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     } else {
       // no total_pages in the answer: go on while the block's last page exists
       var seen = norm.chunk.page_notes.some(function (n) { return n.page === block.last; });
-      more = seen ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
+      more = seen && !queued.length ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
+      if (seen && queued.length) queued[0].probe = true;
       if (!seen) part.pages = Math.max(0, Math.max.apply(null, [0].concat(norm.chunk.page_notes.map(function (n) { return n.page; }))) - part.offset);
     }
-    var at = blockIndex + 1;
+    // AS-5: queued pieces after the end of the file: for a main paper they are the 05-14 question (when that is asked, or
+    // when no page count came back), else they are not asked
+    var end = part.pages !== null ? part.offset + part.pages : null;
+    if (end !== null && queued.some(function (b) { return b.first > end; })) {
+      var asProof = paper.rank === 0 && (end === block.last || !(total > 0));
+      paper.blocks = paper.blocks.filter(function (b) {
+        if (queued.indexOf(b) < 0 || b.first <= end) return true;
+        b.proof = asProof;
+        return asProof;
+      });
+    }
+    var at = blockIndex + 1 + queued.length;          // more is empty when a queued piece was taken out
     more.forEach(function (b, i) {
       var nb = block_(block.part, b);
       if (part.pages === null) nb.probe = true;
@@ -1246,11 +1262,12 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   finishPaperIfDone_(folder, s, paper);
 }
 
-// Splits block i of the paper into two halves with fresh attempts (the first half keeps the probe flag).
+// Splits block i of the paper into two halves with fresh attempts (the first half keeps the probe flag, both keep proof).
 function splitBlock_(paper, i) {
   var block = paper.blocks[i], mid = Math.floor((block.first + block.last) / 2);
   var a = { part: block.part, first: block.first, last: mid, status: 'PENDING', attempts: 0, probe: block.probe };
   var b = { part: block.part, first: mid + 1, last: block.last, status: 'PENDING', attempts: 0 };
+  if (block.proof) { a.proof = true; b.proof = true; }
   if (block.transient) { a.transient = block.transient; b.transient = block.transient; }
   paper.blocks.splice(i, 1, a, b);
 }
