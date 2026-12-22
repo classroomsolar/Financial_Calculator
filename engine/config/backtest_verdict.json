@@ -20,8 +20,8 @@
   "after_all_tax_basis": "after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json investor_income_tax_assumption, Jay's setting: 31.2% of the income), paid from the account at each financial-year end, the last part-year at the end of the window; the pass criteria stay on the capital-gains-tax figure they were registered on",
   "benchmark": "NIFTY 50 TRI",
   "benchmark_return_pct_per_year": 10.41,
-  "audit": "PENDING (backtest audit)",
-  "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
+  "audit": "AUDIT_CONFIRMED",
+  "audit_source": "independent audit of 22 Dec 2026 (india-backtest-auditor skill, fresh session, ordered by Jay): exact re-run equal in every result, CAGR / drawdown / Sharpe / costs / FY tax / criteria recomputed, manual checks M1 to M13 with evidence in plan/Audit_report.md 13.5; main 0d43240 gives the same curves",
   "reading": "Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET.",
   "use": "A quality score to read, not a lock on your own decisions (D13).",
   "your_execution": {

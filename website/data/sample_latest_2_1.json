@@ -17681,7 +17681,7 @@
     "failed_criteria": [
      "C1"
     ],
-    "line": "Backtest verdict of the rank model: FAIL on criteria C1 over 3.99 years (2022-12-16 to 2026-12-11): 11.78% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: PENDING (backtest audit). Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
+    "line": "Backtest verdict of the rank model: FAIL on criteria C1 over 3.99 years (2022-12-16 to 2026-12-11): 11.78% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: AUDIT_CONFIRMED. Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
    },
    "algo": {
     "available": true,

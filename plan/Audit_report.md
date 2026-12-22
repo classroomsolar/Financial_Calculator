@@ -532,13 +532,15 @@ Jay ordered this audit himself (exception to D148 (2)). Twelve read-only auditor
 
 ### 13.1 Counts
 
-| Severity | Found | Fixed | Open | Decision for Jay |
-|---|---|---|---|---|
-| critical | 6 | 6 | 0 | 0 |
-| high | 23 | 23 | 0 | 0 |
-| medium | 72 | 68 | 0 | 4 |
-| low | 46 | 44 | 1 | 1 |
-| **Total** | **147** | **141** | **1** | **5** |
+| Severity | Found | Closed (fixed, or decided by Jay) | Open |
+|---|---|---|---|
+| critical | 6 | 6 | 0 |
+| high | 23 | 23 | 0 |
+| medium | 72 | 72 | 0 |
+| low | 46 | 45 | 1 (10-11, the clean-up) |
+| **Total** | **147** | **146** | **1** |
+
+(22 Dec 2026, after Jay's answers and #230-#233. When the table was written: 141 fixed, 1 open, 5 waiting for Jay.)
 
 Seven faults were known before the audit started: F1 misread Gemini call prices (05-1), F2 no filings source after 23 Dec (10-1 fixed the fetch; 13.3 no 1: GitHub from Wed 23 Dec, D160), F3 a failed Friday loses the week's BUY list (07-1, 01-3), F4 false privacy alarm on hashes (`e5059bf`, `22a747d`), F5 the fund review dropped by a false alarm (`e5059bf`), F6 weak ACTIVE BUY strategies (13.3 no 3), F7 false headline flags on PAYTM and GLAND (06-8).
 
@@ -679,7 +681,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 10-8 | medium | The records no longer say truly what is open | fixed: statuses, counts and rows corrected by script (records, this branch) |
 | 10-9 | low | The 10:31 'no newspaper facts' alarm can mail a false red after GR-4 | fixed: `9dde929`, `9519b05`; the alert time stays Jay's (13.3 no 7); the timer part works after Jay's paste |
 | 10-10 | low | The 'Sir' to 'Jay' replacement destroyed the meaning of D107 and similar lines | fixed: three lines reworded (records, this branch) |
-| 10-11 | low | Files and jobs nothing needs any more | **open**: the compare job now stops by itself after the switch (`3b7df67`); the files go in the final clean-up, D148 (7) (G295) |
+| 10-11 | low | Files and jobs nothing needs any more | **open**: the compare job now stops by itself after the switch (`3b7df67`); the files go in the clean-up after the switch of Wed 23 Dec evening (D169, G295) |
 | 11-1 | medium | One index file a day behind makes every later pull request red | fixed: `8e417b8` |
 | 11-2 | medium | Adding the 2027-28 tax rates (needed by 31 Mar 2027) turns the checks red | fixed: `00b5e21` |
 | 11-3 | low | 28 number limits of the data contract are never checked | fixed: `67f1c67` |
@@ -715,9 +717,33 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 
 ### 13.4 Not checked, or proven only by a live day
 
-* The scripts in Jay's Google account: tested in a copy of the Google environment, not run there. Paste first (`plan/Plan.md` section 4).
+* The scripts in Jay's Google account: tested in a copy of the Google environment, not run there. Pasted by Jay on 22 Dec 2026 about 12:55 IST; the first real evening and morning prove them.
 * The new morning slots, weekend price tries, one-mail-a-day rule and the 11:20 check: tested; the first real days prove them (gate P5, G298).
-* The new backtest report (22 Dec 2026, D158) passed the numeric recompute of the backtest auditor (AUDIT_CONFIRMED, own verdict FAIL like the report). Its manual checks M1 to M13 are not done, so the site keeps the audit line on PENDING (G297).
+* The new backtest report (22 Dec 2026, D158) passed the numeric recompute of the backtest auditor (AUDIT_CONFIRMED, own verdict FAIL like the report). Its manual checks M1 to M13 were done the same day: 13.5 (G297 closed).
 * 05-18: only stock-call prices and index, Brent, rupee and gold figures are checked against other sources. IPO sizes are not compared, on purpose: no decision asks for it.
 * Pull request #230 (branch `fix/audit-22dec`; the `main` commit is its merge commit). Fresh copy of `80ab587`: `4742 passed, 2 skipped, 2 warnings in 785.87s (0:13:05)`; website core 540 passed, 0 failed; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH`; secret scan 530 files, 0 findings. Only these records and the list of 22 Dec were added after it.
 * Tax and cost rates were compared with the records and the sources named there; Vercel and Google settings were not opened.
+
+### 13.5 Manual checks M1 to M13 of the backtest report (22 Dec 2026; G297, D158, D169)
+
+Report `backtest_2026-12-11_4c5cdaa57e_e090e0cb.json` (branch `backtest-log`), checked with the india-backtest-auditor skill in a session that had not touched the backtest. Own scripts read the raw price files, the lists and the report; they do not use engine code (only M2, M4 and M11 run the engine, on purpose). **Result: AUDIT_CONFIRMED; own verdict FAIL [C1], as the report says. Real money for the stock model: no.** No critical finding.
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| M1 | Same program | PASS | Code `e090e0c` and all inputs have the hashes named in the report (price store `f987c9b`). `main` has moved since (04-9, 01-9), so the whole backtest was run on `main` `0d43240` too: same verdict and the same curve for all three weightings; in the default run only a rank number printed on 3 sells differs by 1 or 2 |
+| M2 | A re-run gives the same | PASS | Full re-run: every result equal, 11.784717% a year. Only the trial-count note, one spread figure and the file's own hash differ, because an older algo statistics file was used. The 1,000 random portfolios again: file identical, percentile 31.5, t 0.175 |
+| M3 | Members of that day | PASS | Own rebuild of the Nifty 500: 500 or 501 names on 4 dates (146, 128, 102 and 65 of them no longer members today); 0 of 205 buys in a stock that was not a member that day; 12 buys in 11 stocks that left later. NSE's own releases of 28 Feb 2024 (with 19 Mar 2024), 23 Aug 2024 (with 25 Sep 2024) and 23 Feb 2026 equal the file name by name. Known limit: a missed interim swap would not show |
+| M4 | No look into the future | PASS | All 390 fills are on the next session at that day's raw open. Every price after 9 Jun 2023, 18 Oct 2024, 25 Jul 2025 and 13 Mar 2026 was replaced by nonsense: trades and curve up to that day did not change |
+| M5 | Lists known before use | PASS | Quality lists count from their effective date, and not before the index existed (20 Dec 2024 read in NSE's release). Ranks worked out separately on 5 dates (1,928 rank numbers): 0 differences |
+| M6 | Splits and bonuses | PASS | 157 events: no false jump in any stock that was held; only CGCL and EASEMYTRIP (up 20% on the ex-date, not held) and PFC moved more than 12%. By hand: BSE 2:1 on 23 May 2025 (6,996.50 / 3 = 2,332, opened at 2,358) and PFC 1:4 on 21 Sep 2023, both against NSE. PFC has no price rows around its date (known source gap) and was never bought |
+| M7 | Benchmarks with dividends | PASS | The TRI files have the hashes of the manifest; NIFTY 50 with dividends 10.41%, price only 9.17%, gap 1.24 points a year; close of 11 Dec 2026 equal to NSE (25,921.80) |
+| M8 | Costs and tax on | PASS | Slippage x1, dated `costs_tax.json`; every trade cost and every year's tax worked out again by the auditor script |
+| M9 | No cherry-picking | PASS, with a note | Three weightings; all 54 grid cells reported for each fill rule and regime setting. Default 40 / 18% / 20 / weekly set before the first run (8 Dec 2026) and unchanged; it is not the best cell (13 of 54, itself included, reach 11.78% or more; best 13.94%). Note: rules around it changed after results were seen (D125, G174, 01-8); 1,941 trials are counted for that |
+| M10 | Unseen data | **FAIL (major, known, BA-3)** | None: every choice was made in December 2026, after the whole window. The report and the page call it in-sample. No fix is possible in a backtest; the paper clock is the test |
+| M11 | Double slippage | FAIL stays FAIL | 10.93% a year; then C1, C2 and C3 fail (C1 alone today) |
+| M12 | No test data inside | PASS | No synthetic marker in store, config or report |
+| M13 | Sell rules as set | PASS | All 185 sells, not only 10: 100 rank, 69 trailing, 16 entry stop - each right on own closes, none late. Never more than 20 positions or 5 a sector. Stocks kept past rank 40: EXIDEIND (no quality list for 11 weeks) and NESTLEIND (no price that day), both as the live rule. No trim and no red-flag sell happened in this window, so those two rules are not proven here |
+
+Two more checks: demerged stocks are left out from 20 sessions before their ex-date; starting only on the ex-date gives the same 11.78%, so this is no hidden help. The report's note "live ranks different on 4 of 4 dates" comes from later repairs (VEDL, IEX); the top 40 are the same names on 4 and 11 Dec.
+
+What the checks changed: two tests turned every pull request red as soon as an audit result was written, until the next list; they now write that line again as the daily run does. The audit line on the site and in the verdict file.
