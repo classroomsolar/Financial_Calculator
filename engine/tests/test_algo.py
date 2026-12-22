@@ -573,7 +573,11 @@ def test_committed_algo_stats_file_is_labelled_and_complete():
     assert "BENCHMARK" in labels
     for sid, r in s["strategies"].items():
         assert r["status"] in ("ACTIVE", "INFORMATION_ONLY")
-        assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"], research=sid in research)[0], sid
+        # 03-4, 04-3: a data problem of the run can only take a passed strategy down, never up
+        down = {"SECTOR_HISTORY_MISSING", "MEMBERSHIP_STALE"} & set(r["status_reasons"])
+        want = "INFORMATION_ONLY" if down else ab.activation(r["next_open"], s["activation"], r["side"],
+                                                             research=sid in research)[0]
+        assert r["status"] == want, sid
         assert set(("next_open", "vwap")) <= set(r)
 
 

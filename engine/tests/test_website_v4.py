@@ -1242,7 +1242,7 @@ def test_performance_table_renders_years(tmp_path):
     assert "Your execution" in h and "average price" in h and "next open" in h
     assert "Sortino" in h and "Sharpe" in h
     assert "not unseen data" in h and "in-sample" in h
-    assert "Backtest verdict: FAIL [criteria 1, 2]" in h and d["report"] in h and d["step5_audit"] in h   # G252 re-run
+    assert "Backtest verdict: FAIL [criterion 1]" in h and d["report"] in h and d["step5_audit"] in h   # 22 Dec re-run
     assert "after costs and tax" in h and "after costs, before tax" in h
     assert "Newer re-run" not in h                                    # the superseded hand block is gone (G250)
     # G250: the setup-grade split of the history replay (family 8, check (2) sector) - one row per grade
