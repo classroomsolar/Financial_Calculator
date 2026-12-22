@@ -88,7 +88,7 @@ h3{font-size:14px;margin:0 0 8px}
 .dec-buy{background:var(--green2);color:var(--green)}.dec-hold{background:var(--blue2);color:var(--blue)}.dec-avoid{background:var(--red2);color:var(--red)}.dec-insufficient_data{background:var(--amber2);color:var(--amber)}
 .stance-positive,.view-positive{background:var(--green2);color:var(--green)}.stance-negative,.view-negative{background:var(--red2);color:var(--red)}.stance-cautious{background:var(--amber2);color:var(--amber)}.stance-neutral,.view-neutral{background:var(--blue2);color:var(--blue)}
 .flag-confirmed{background:var(--red2);color:var(--red)}.flag-suspected{background:var(--amber2);color:var(--amber)}
-.tri-exit_harvest{background:var(--red2);color:var(--red)}.tri-turnaround_hold{background:var(--blue2);color:var(--blue)}.tri-needs_data,.tri-review_manually{background:var(--amber2);color:var(--amber)}
+.tri-exit_harvest{background:var(--red2);color:var(--red)}.tri-turnaround_hold{background:var(--blue2);color:var(--blue)}.tri-needs_data,.tri-review_manually,.tri-watch{background:var(--amber2);color:var(--amber)}
 .st-ok{background:var(--green2);color:var(--green)}.st-failed{background:var(--red2);color:var(--red)}.st-stale,.st-disabled{background:var(--amber2);color:var(--amber)}
 
 /* banners */

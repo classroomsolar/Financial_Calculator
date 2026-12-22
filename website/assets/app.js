@@ -22,7 +22,7 @@
   // Literal term keys for values that come from data (kept literal so tests can check the glossary).
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
-  var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
+  var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered', WATCH: 'cost_basis_check' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_EXIT_NOT_CHECKED: 'algo_exit_not_checked', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', PRICE_JUMP_CHECK: 'alert_price_jump', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
@@ -1297,7 +1297,7 @@
       pf.items.map(function (it) {
         var t = it.tri;
         return '<tr>' + td('<a class="sym" href="#/stock/' + encodeURIComponent(it.h.id) + '">' + esc(it.h.id) + '</a>', 'triage') + td(pc(t.pnl_pct), 'pnl_pct', 'num ' + sgn(t.pnl_pct)) + td(esc(t.loss_kind || 'n/a'), 'tax_term') +
-          td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision) + '</span>', 'triage') +
+          td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision === 'WATCH' ? 'WATCH - check cost basis' : t.decision) + '</span>', 'triage') +
           td(esc(t.step || '-'), 'triage_step', 'num') +
           td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? esc(t.harvest_math || 'tax constants not available') : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
           td((t.flag_note ? '<b' + tm('red_flag_suspected') + '>' + esc(t.flag_note) + '</b><br>' : '') + esc((t.reasons || []).join(', ')) + (t.tax_note ? '<br><small>' + esc(t.tax_note) + '</small>' : ''), 'triage', 'wrap') + '</tr>';

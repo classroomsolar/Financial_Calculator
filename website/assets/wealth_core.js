@@ -687,14 +687,24 @@
         res.decision = 'EXIT_HARVEST'; res.step = 3; res.reasons.push('FRESH_MONEY_TEST_FAILED_RANK_' + (rank === null ? 'NONE' : rank));
       }
     }
+    // AS-56: the same checks that make Today's list say WATCH. Cost and price are not comparable (or, for a demerger before the
+    // buy date, the trend and rank are not): no exit from this loss. Step 1 (a CONFIRMED red flag) stays EXIT, without a rupee figure.
+    var basis = [demergerAlert(holding, row), cashEventAlert(holding, row), priceJumpAlert(holding, row)].filter(function (a) { return a && !(res.step === 1 && a.rank_only); });
+    if (res.decision === 'EXIT_HARVEST' && basis.length) {
+      basis.forEach(function (a) { res.reasons.push('COST_BASIS_CHECK:' + a.code + (a.dates.length ? '_' + a.dates.join('_') : '')); });
+      res.harvest_value = null;
+      res.harvest_math = 'Not worked out: check the cost basis first (see the note of this stock on Today\'s list).';
+      if (res.step !== 1) { res.decision = 'WATCH'; res.step = null; }
+      return res;
+    }
     if (res.decision === 'EXIT_HARVEST') {
       if (res.loss_kind === 'SHORT_TERM') res.reasons.push('SELL_BEFORE_12_MONTHS_STCL_OFFSETS_STCG_AND_LTCG');
       var cess = num(t.cessPct);
       var ratePct = opts.gainsAvailable === 'STCG' ? num(t.stcgRatePct) : opts.gainsAvailable === 'LTCG_ABOVE_EXEMPTION' ? num(t.ltcgRatePct) : null;
       // WEB-19: the carry-forward period is data (tax_constants loss_carry_forward_years), never typed here.
       var cf = num(t.lossCarryForwardYears), cfTxt = cf !== null ? cf + ' years' : 'the years the law allows (not in the data)';
-      var bk = opts.booked && opts.booked.realised ? opts.booked : null;
-      if (bk && !res.loss_kind) {
+      var bk = opts.booked && opts.booked.realised ? opts.booked : null, noDate = !isDate(holding.buy_date);
+      if (noDate || (bk && !res.loss_kind)) {                   // AS-51: never a figure or a term guessed for a lot without a buy date
         res.harvest_value = null;
         res.harvest_math = 'Not worked out: without a buy date it is not known whether the loss is short-term or long-term.';
       } else if (bk) {
@@ -718,7 +728,9 @@
         res.harvest_value = round2(loss * ratePct / 100 * (1 + cess / 100));
         res.harvest_math = 'At most Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value + ', only if you booked at least that much gain this FY (enter tax.realised_this_fy in your profile for the exact figure).';
       }
-      res.tax_note = (res.loss_kind === 'LONG_TERM'
+      res.tax_note = (noDate ? 'Buy date missing: not known whether the loss is short-term or long-term. Add buy_date to this holdings.csv row.'
+        : !res.loss_kind ? 'Not known whether the loss is short-term or long-term (tax constants not available).'
+        : res.loss_kind === 'LONG_TERM'
         ? 'Long-term capital loss: set off only against long-term gains.'
         : 'Short-term capital loss: set off against short- and long-term gains.') +
         ' No written wash-sale rule in India, but avoid same-day rebuy; consider moving to the core index fund. Confirm with a CA.';
