@@ -982,7 +982,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G116 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G117 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G118 | B6-2 | 8 | open |
-| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103); evening / 19:40, 21:30, 23:15 IST (was ~23:43) / morning fetches built in RU-2 (#113, D108); open - live proof (gate P4) |
+| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103); 21:30, 23:15 IST and morning fetches (three a weekday, D159) built in RU-2 (#113, D108); open - live proof (gate P4) |
 | G120 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G121 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G122 | B6 (closed) | 8 | closed (nothing to build) |

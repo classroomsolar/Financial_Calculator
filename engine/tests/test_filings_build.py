@@ -635,7 +635,7 @@ WF = REPO / ".github" / "workflows"
 
 def test_filings_fetch_workflow_is_the_light_evening_job():
     t = (WF / "filings_fetch.yml").read_text(encoding="utf-8")
-    assert 'cron: "33 14 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
+    assert 'cron: "23 16 * * *"' in t and "workflow_dispatch:" in t        # 08-2: own evening slots, timer first
     assert "runs-on: ubuntu-slim" in t and "timeout-minutes: 5" in t
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
     assert t.count("contents: write") == 1 and "actions: write" not in t
@@ -650,7 +650,8 @@ def test_daily_run_fetches_before_the_data_branch_checkout():
     i = t.index("- name: NSE filings on the runner (RU-2")
     assert i < t.index("- name: Check out data branches into .data/")
     blk = t[i:t.index("- name: Check out data branches into .data/")]
-    assert "if: env.MODE != 'weekly'" in blk and "continue-on-error: true" in blk and "timeout-minutes: 5" in blk
+    assert "if: env.MODE == 'morning'" in blk              # Jay, 22 Dec 2026 (10b): no fetch in the evening run
+    assert "continue-on-error: true" in blk and "timeout-minutes: 5" in blk
     assert 'python engine/news/filings_build.py run --slot "$MODE" --publish' in blk
     assert "set -o pipefail" in blk                          # 06-5: tee must not hide exit 1
 
@@ -852,7 +853,8 @@ def test_the_texts_about_fetch_times_match_the_workflow_and_the_timer():
     assert crons and all(f"'{c}'" in cfg["fetches"] for c in crons) and "before midnight" in cfg["proof_rule"]["pass"]
     slots = re.findall(r"newTrigger\('filings\w+'\)\.timeBased\(\)\.atHour\((\d+)\)\.nearMinute\((\d+)\)", timer)
     rule3 = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("3. Allowed data sources")[1].split("\n4. ")[0]
-    assert len(slots) == 3
+    assert slots == [("21", "30"), ("23", "15")]           # Jay, 22 Dec 2026 (10b): with the morning run three a weekday
+    assert "three fetches a weekday" in cfg["fetches"] and "19:40" not in text + rule3 and "20:03" not in text + wf
     for h, m in slots:
         assert f"{h}:{m}" in cfg["fetches"] and f"{h}:{m}" in rule3, (h, m)
     glossary = json.loads((REPO / "website" / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]["run_status_failed"]

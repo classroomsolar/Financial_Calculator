@@ -311,7 +311,7 @@ def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
 
 
 def test_install_creates_its_triggers_and_never_touches_another_project():
-    """Ten daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
+    """Nine daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
     (readerAlertFire) between about 10:00 and 10:31. install() deletes only this project's triggers whose handler is one
     of the script's own (getProjectTriggers is per project), so the Gemini reader's triggers, in its own Apps Script
     project (D93), are never touched."""
@@ -319,9 +319,11 @@ def test_install_creates_its_triggers_and_never_touches_another_project():
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
     assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "morningWatch", "weeklySaturday", "healthCheck",
-                     "readerAlert", "filingsEvening", "filingsNight", "filingsLate"]
+                     "readerAlert", "filingsNight", "filingsLate"]
+    assert "function filingsEvening" not in js                              # Jay, 22 Dec 2026 (10b): three fetches a weekday
+    assert "var OLD_HANDLERS = ['filingsEvening'];" in js                   # but install() still removes its trigger
     assert ".newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create()" in inst
-    assert "HANDLERS.indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
+    assert "HANDLERS.concat(OLD_HANDLERS).indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
     m = re.search(r"^var HANDLERS = \[([^\]]*)\];", js, flags=re.M)
     assert m and re.findall(r"'(\w+)'", m.group(1)) == names + ["readerAlertFire"]
     assert inst.count(".inTimezone(TZ)") == len(names)
@@ -334,15 +336,15 @@ def test_install_creates_its_triggers_and_never_touches_another_project():
 
 
 def test_filings_dispatches_and_the_workflow_takes_the_trigger():
-    """D108 (3), audit findings 08-2 / 10-1: the outside timer dispatches filings_fetch.yml at about 19:40, 21:30 and
+    """D108 (3), audit findings 08-2 / 10-1, Jay's 10b: the outside timer dispatches filings_fetch.yml at about 21:30 and
     23:15 IST (the last one on Saturday and Sunday too: NSE's feed keeps only the current day), whatever the price job
     does; every window ends before midnight; the workflow shows the trigger in its run title and a cron run skips when a
     timer run has just succeeded."""
     js = apps_script()
-    for name, weekdays_only in (("filingsEvening", True), ("filingsNight", True), ("filingsLate", False)):
+    for name, weekdays_only in (("filingsNight", True), ("filingsLate", False)):
         f = fn(js, name)
         assert "dispatch_('filings_fetch.yml', { trigger: 'timer' })" in f and ("isWeekday_()" in f) is weekdays_only
-    for h, m, name in ((19, 40, "filingsEvening"), (21, 30, "filingsNight"), (23, 15, "filingsLate")):
+    for h, m, name in ((21, 30, "filingsNight"), (23, 15, "filingsLate")):
         assert f"newTrigger('{name}').timeBased().atHour({h}).nearMinute({m})" in js and h * 60 + m + 15 < 24 * 60
     on = FILINGS_WF.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_dispatch:\n    inputs:\n      trigger:" in on and "options: [manual, timer]" in on
@@ -379,15 +381,16 @@ def filings_gate(tmp_path, monkeypatch, now, answer):
     return out.read_text()
 
 
-@pytest.mark.parametrize("h,m,expect", [(0, 5, "yes"), (3, 36, "yes"), (13, 33, "yes"), (19, 24, "yes"),
-                                        (19, 25, "no"), (21, 53, "no"), (23, 59, "no")])
-def test_filings_cron_fetches_only_between_1925_and_midnight(tmp_path, monkeypatch, h, m, expect):
-    """08-2: a cron that comes after midnight finds the evening's filings gone; one before 19:25 is too early."""
+@pytest.mark.parametrize("h,m,expect", [(0, 5, "yes"), (3, 36, "yes"), (13, 33, "yes"), (19, 40, "yes"), (20, 59, "yes"),
+                                        (21, 0, "no"), (21, 53, "no"), (23, 59, "no")])
+def test_filings_cron_fetches_only_between_2100_and_midnight(tmp_path, monkeypatch, h, m, expect):
+    """08-2: a cron that comes after midnight finds the evening's filings gone; one before 21:00 is too early
+    (Jay's 10b: 21:30, 23:15 and the morning, nothing earlier)."""
     for answer in ([], None):
         assert filings_gate(tmp_path, monkeypatch, T("2026-12-17", h, m), answer) == f"skip={expect}\n"
 
 
-@pytest.mark.parametrize("minutes", list(range(0, 24 * 60, 20)) + [5 * 60 + 52, 3 * 60 + 53, 3 * 60 + 46])
+@pytest.mark.parametrize("minutes", list(range(0, 24 * 60, 7)) + [5 * 60 + 52, 3 * 60 + 53, 3 * 60 + 46, 24 * 60 - 1])
 def test_a_filings_cron_lands_before_midnight_whatever_its_delay(minutes):
     """GitHub delivered the 23:43 IST cron 3h46 to 5h52 late (17-19 Dec 2026), always after midnight."""
     landed = []
@@ -397,7 +400,7 @@ def test_a_filings_cron_lands_before_midnight_whatever_its_delay(minutes):
         for h in ho.split(","):
             t = dt.datetime(2026, 12, 15, int(h), int(mi), tzinfo=dt.timezone.utc).astimezone(IST) \
                 + dt.timedelta(minutes=minutes)
-            landed.append(t.strftime("%H:%M") >= "19:25")
+            landed.append(t.strftime("%H:%M") >= "21:00")
     assert any(landed)
 
 
@@ -473,10 +476,10 @@ def test_health_check_slot_windows_match_the_script_install_times():
     from ops import health_report as H
     inst = fn(apps_script(), "install")
     times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
-    assert len(times) == 10 and times["morningWatch"] == (11, 20)       # 08-8: reads GitHub, no slot of its own
+    assert len(times) == 9 and times["morningWatch"] == (11, 20)       # 08-8: reads GitHub, no slot of its own
     names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
-             "filings_evening": "filingsEvening", "filings_night": "filingsNight", "filings_late": "filingsLate"}
+             "filings_night": "filingsNight", "filings_late": "filingsLate"}
     assert {s[0] for s in H.TIMER_SLOTS} == set(names) | {"reader_alert"}
     for slot, wf, _marker, _days, (h1, m1), (h2, m2) in H.TIMER_SLOTS:
         if slot == "reader_alert":                     # daily 10:15 +/-15, then a one-off at 10:31

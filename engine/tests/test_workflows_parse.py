@@ -34,7 +34,7 @@ def test_filings_fetch_workflow_parses_as_the_light_evening_fetch():
     price job (no workflow_run); the job alone may write."""
     doc = yaml.safe_load((WF / "filings_fetch.yml").read_text())
     on = doc.get(True, doc.get("on"))
-    assert [c["cron"] for c in on["schedule"]] == ["33 14 * * *", "23 16 * * *", "7 18 * * *", "3 0,4,8,10,12,20 * * *"]
+    assert [c["cron"] for c in on["schedule"]] == ["23 16 * * *", "7 18 * * *", "3 0,3,6,9,12,15,21 * * *"]
     assert set(on) == {"schedule", "workflow_dispatch"}
     assert doc["permissions"] == {"contents": "read"}
     (job,) = doc["jobs"].values()

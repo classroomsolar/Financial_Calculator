@@ -376,7 +376,6 @@ TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer atte
              trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
              trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),
              trun(6, "filings_fetch.yml", "filings-fetch trigger timer", 10, 23, 24),
-             trun(8, "filings_fetch.yml", "filings-fetch trigger timer", 10, 19, 44),
              trun(9, "filings_fetch.yml", "filings-fetch trigger timer", 10, 21, 28),
              trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 10, 33)]
 
@@ -392,7 +391,7 @@ def test_timer_slots_each_slot_seen_once_in_its_window():
         "market_data_main": ("OK", "2026-12-10", 4), "market_data_retry": ("OK", "2026-12-10", 5),
         "morning_backup": ("OK", "2026-12-11", 1), "weekly_saturday": ("NOT_RECENT", "2026-12-05", None),
         "health_check": ("OK", "2026-12-11", 3), "reader_alert": ("OK", "2026-12-11", 2),
-        "filings_evening": ("OK", "2026-12-10", 8), "filings_night": ("OK", "2026-12-10", 9),
+        "filings_night": ("OK", "2026-12-10", 9),
         "filings_late": ("OK", "2026-12-10", 6)}
 
 
