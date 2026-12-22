@@ -10,6 +10,7 @@ no paid action. Scans every file git tracks (or the paths given) and fails (exit
                       more key characters (quotes optional)
   in data files (.json .jsonl .csv .txt .tsv .xml) outside the test folders:
     PAN               [A-Z]{5}[0-9]{4}[A-Z] (an Indian PAN)
+    PAN_ANY_CASE      the same with a small letter in it; not inside a link or a backtest report name, see NOT_PAN
     AADHAAR_LIKE      12 digits in three groups of 4 split by a space or hyphen (not three year-like groups; not
                       inside a published ledger hash or a complete UUID, see GROUPED_SHA, UUID)
   in website/data (published on the site):
@@ -45,6 +46,7 @@ RULES_ALL = {
 }
 RULES_DATA = {
     "PAN": re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])"),
+    "PAN_ANY_CASE": re.compile(r"(?<![A-Za-z0-9])(?=[A-Z0-9]*[a-z])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),   # AS-81
     "AADHAAR_LIKE": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
                                r"\d{4}[ -]\d{4}[ -]\d{4}(?!\d|\.\d)"),        # 08-5: a full stop ends the number
 }
@@ -54,6 +56,9 @@ RULES_DATA = {
 GROUPED_SHA = re.compile(r"(?<![0-9A-Za-z-])(?:[0-9a-f]{4}-){15}[0-9a-f]{4}(?![0-9A-Za-z-])")
 # The same accident in a news link: a complete UUID (FT article ids) whose three middle groups are all digits.
 UUID = re.compile(r"(?<![0-9A-Za-z-])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![0-9A-Za-z-])")
+# AS-81: taken out for PAN_ANY_CASE only. Links, as in validate_latest_json.py (SEBI's recovery links hold a PAN in small
+# letters, and latest.json has cited them), and the 10-hex-digit part of a backtest report name.
+NOT_PAN = re.compile(r"https?://[^\s\"'<>,]+|backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}")
 RULE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 # (path glob, rule, reason) - reviewed exceptions only
@@ -88,7 +93,8 @@ def scan_text(rel: str, text: str) -> list[dict]:
         if ALLOW_MARK in line and ext not in DATA_EXT:
             continue
         for name, rx in rules.items():
-            text_line = UUID.sub("<uuid>", GROUPED_SHA.sub("<sha256>", line)) if name == "AADHAAR_LIKE" else line
+            text_line = UUID.sub("<uuid>", GROUPED_SHA.sub("<sha256>", line)) if name == "AADHAAR_LIKE" else \
+                NOT_PAN.sub("<link>", line) if name == "PAN_ANY_CASE" else line
             for m in rx.finditer(text_line):
                 if not _allowed(rel, name):
                     found.append({"file": rel, "line": n, "rule": name, "match": _mask(m.group(0))})
