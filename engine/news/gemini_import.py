@@ -49,7 +49,7 @@ if str(ENGINE) not in sys.path:
 REPO = ENGINE.parent
 
 from news import facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
-from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
+from news.resolver import Resolver, SectorMap, from_config as resolver_from_config, norm  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
 from sources import net  # noqa: E402
@@ -352,6 +352,32 @@ def _shift(chunk: dict, offset: int) -> dict:
     return out
 
 
+# G265 (D96): facts name NSE companies. A company that this reviewed list names, or whose name ends in a foreign legal form,
+# is foreign. The list never holds a parent with a listed Indian arm (a test compares it with the Nifty 500).
+FOREIGN_LIST = "engine/news/foreign_companies.csv"
+_FOREIGN_FORM = re.compile(r"\b(?:inc|plc|llc|gmbh|n\.?v|a\.?g|s\.?p\.?a)\.?$", re.I)
+_FORM_TAIL = re.compile(r"\s+(?:inc|corp|plc|nv|ag|se)$")
+
+
+def foreign_names(repo: Path = REPO) -> set[str]:
+    p = Path(repo) / FOREIGN_LIST
+    return {norm(r["name"]) for r in _csv_rows(p) if r.get("name")} if p.exists() else set()
+
+
+def is_foreign(text: str | None, resolution: dict, names: set[str]) -> bool:
+    """True only when the company has no NSE symbol and every company the text names is known to be foreign. A name that
+    merely did not resolve, could be several NSE companies, or says India / Indian is never foreign: it stays unresolved."""
+    text = str(text or "").strip()
+    if resolution.get("nse_symbol") or resolution.get("status") != "UNRESOLVED" or not text \
+            or str(resolution.get("detail") or "").startswith("AMBIGUOUS") or re.search(r"\bindian?\b", text, re.I):
+        return False
+    whole = _FORM_TAIL.sub("", norm(text))
+    if whole in names or _FOREIGN_FORM.search(text):
+        return True
+    parts = [_FORM_TAIL.sub("", norm(x)) for x in re.split(r",|/|&|\band\b|\(|\)", text) if x.strip()]
+    return len(parts) > 1 and all(p in names for p in parts)
+
+
 def _edition_problem(code: str, doc: dict, entry: dict, date: str) -> tuple[str, str | None]:
     """05-3: papers.edition_check for one file (its name, and the issue dates the reader read on its pages)."""
     name = entry.get("file_name") or doc.get("file_name") or ""
@@ -602,6 +628,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["pdfs_deleted"] = True                     # nothing to delete: no PDF ever reached this run
     report["temp_dir_removed"] = True
     counters: dict = {}
+    foreign = foreign_names(repo)
+    report["foreign_dropped"] = {"count": 0, "items": []}
     for b_code in [c for c in bad_blocks if c not in groups]:
         report["errors"].append(f"unread block of {b_code[:12]!r}, a paper not in the manifest, dropped: "
                                 + "; ".join(bad_blocks[b_code])[:120])
@@ -627,6 +655,19 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
         report["items_dropped"].extend(drops[:200])
         built, cclog = build_items(code, date, kept, resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
                                    counters=counters, printed=printed)
+        gone = []
+        for k, what in (("red_flags", "red flag"), ("stock_calls", "call")):
+            for it in [x for x in built[k] if is_foreign(x["fact"]["company_text"], x["derived"]["resolution"], foreign)]:
+                built[k].remove(it)
+                gone.append(it["fact"]["company_text"])
+                report["foreign_dropped"]["items"].append(
+                    f"{code} p.{it['source']['page']} {what}: {it['fact']['company_text']} - foreign company, no NSE symbol: "
+                    "not used (G265)")
+        report["foreign_dropped"]["count"] += len(gone)
+        if gone:
+            line = (f"{len(gone)} red flag(s) / call(s) about foreign companies not used (" +
+                    ", ".join(dict.fromkeys(gone))[:80] + ")")
+            rec["note"] = "; ".join(x for x in (line, rec["note"]) if x)[:300]
         for it in built["stock_calls"]:
             number_checks.apply_call_checks(it, store, date, readings, lambda t: resolver.resolve(t)["nse_symbol"])
         for k in facts.LISTS:
@@ -797,7 +838,7 @@ def summary_line(rep: dict) -> str:
     extra = ", ".join(f"{p['paper']} {p['status']}" for p in rep.get("extra_sources") or [])
     kept = sum((rep.get("items_kept") or {}).values())
     return (f"gemini import {rep.get('date')}: {rep.get('status')} | {papers}" + (f" | extra {extra}" if extra else "")
-            + f" | items {kept} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}"
+            + f" | items {kept} | foreign dropped {(rep.get('foreign_dropped') or {}).get('count', 0)} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}"
             f" | script {rep.get('script_version') or 'older than R1'}")
 
 
@@ -834,7 +875,7 @@ def main(argv=None) -> int:
     nc = rep.get("number_checks") or {}
     print(f"gemini import: number checks - price store {nc.get('price_store')}, calls checked {nc.get('calls_checked')}, "
           f"prices removed on {len(nc.get('calls_rejected') or [])}, figures not shown {len(nc.get('figures_not_shown') or [])}")
-    for e in (nc.get("calls_rejected") or []) + (nc.get("figures_not_shown") or []):
+    for e in (rep.get("foreign_dropped") or {}).get("items", []) + (nc.get("calls_rejected") or []) + (nc.get("figures_not_shown") or []):
         print(f"gemini import: {e}"[:300])
     for e in rep_errs[:10]:
         print(f"gemini import: {e}")
