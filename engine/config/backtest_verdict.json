@@ -1,10 +1,10 @@
 {
  "schema": "backtest-verdict-1.0",
  "about": "Written by engine/research/backtest_evidence.py from the report named below (decision 28; batch B2). Every number is copied from that report or its evidence file.",
- "reviewed_on": "2026-12-19",
+ "reviewed_on": "2026-12-22",
  "rank_model": {
-  "report": "backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json",
-  "report_location": "branch backtest-log, commit e460d22",
+  "report": "backtest_2026-12-11_4c5cdaa57e_e090e0cb.json",
+  "report_location": "branch backtest-log",
   "report_fields": "verdict.result, verdict.failed_criteria, variants.default_50q_50m.metrics.post_tax.cagr, benchmarks['NIFTY 50 TRI'].cagr, config.start / config.end",
   "basis": "post-tax default_50q_50m, point-in-time quality lists, percentile ranks, weekly check, regime gate on",
   "window_from": "2022-12-16",
@@ -12,23 +12,25 @@
   "window_years": 3.99,
   "verdict": "FAIL",
   "failed_criteria": [
-   "C1",
-   "C2"
+   "C1"
   ],
-  "model_return_pct_per_year_after_tax": 10.68,
+  "model_return_pct_per_year_after_tax": 11.78,
+  "model_return_basis": "after costs and capital-gains tax - the figure the pass criteria were registered on",
+  "model_return_pct_per_year_after_all_tax": 11.14,
+  "after_all_tax_basis": "after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json investor_income_tax_assumption, Jay's setting: 31.2% of the income), paid from the account at each financial-year end, the last part-year at the end of the window; the pass criteria stay on the capital-gains-tax figure they were registered on",
   "benchmark": "NIFTY 50 TRI",
   "benchmark_return_pct_per_year": 10.41,
-  "audit": "AUDIT_CONFIRMED",
-  "audit_source": "independent audit of 19 Dec 2026 (india-backtest-auditor skill, fresh clone: exact re-run byte-identical, CAGR / drawdown / Sharpe / criteria / trials / deflated Sharpe / placebo recomputed, both grade splits recomputed from its own replay, sector check look-ahead 0 of 203); the move from 11.55% is G174 (MB-1 a16cc37)",
-  "reading": "Evidence: t-statistic 0.09; 90% range of the yearly excess -8.9% to 10.2%; switch-on test 1 NOT MET.",
+  "audit": "PENDING (backtest audit)",
+  "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
+  "reading": "Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET.",
   "use": "A quality score to read, not a lock on your own decisions (D13).",
   "your_execution": {
    "status": "ok",
    "basis": "t1_vwap",
    "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
-   "return_pct_per_year_after_tax": 9.33,
-   "max_drawdown_pct": -25.01,
-   "next_open_return_pct_per_year_after_tax": 10.68,
+   "return_pct_per_year_after_tax": 10.35,
+   "max_drawdown_pct": -25.52,
+   "next_open_return_pct_per_year_after_tax": 11.78,
    "verdict_information_only": "FAIL",
    "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
    "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"

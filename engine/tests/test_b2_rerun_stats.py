@@ -519,41 +519,42 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_committed_performance_evidence_is_honest():
-    """The committed page file (G252 (b), 19 Dec 2026, register D144): the families evidence re-run of the same window as
-    G250 (engine 84e73b6 = main 1f19b46 + G252 (b), market-data 9850781, --end 2026-12-11) written by
-    backtest_evidence.py - FAIL [criteria 1, 2], AUDIT_CONFIRMED by an independent india-backtest-auditor pass of 19 Dec
-    2026 (the move from the G250 page's 11.55% is G174, MB-1: no buy below one share, 205 -> 203 buys), your_execution,
-    per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
+    """The committed page file (22 Dec 2026, fixes of the audit of that day): the families re-run of the same window as
+    G252 (engine e090e0c, market-data of 21 Dec, --end 2026-12-11) written by backtest_evidence.py - FAIL [criterion 1],
+    audit PENDING until a new one is done (the move from the audited G252 page's 10.68% [1, 2] is 01-8: buys fill in rank
+    order when cash is short, 203 -> 205 buys), your_execution, per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
     with check (2) sector) plus its sector-checked sub-block.
     The old hand block `latest_rerun` (the MB-2 report) is superseded by this file's own numbers and gone. The verdict
     file names the same report with the same numbers and the same audit result."""
     d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
     assert d["schema"] == "performance-evidence-1.0"
-    assert d["report"] == "backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json"
+    assert d["report"] == "backtest_2026-12-11_4c5cdaa57e_e090e0cb.json"
     assert "backtest-log" in d["report_location"] and d["window"]["to"] == "2026-12-11"
-    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1", "C2"]
-    model = next(r for r in d["rows"] if r["name"] == "Model (after costs and tax)")
-    assert model["cagr"] == 0.1068 and model["max_drawdown"] == -0.2417                 # = the audited G252 re-run
-    assert d["model_risk_adjusted"]["sharpe"] == 0.3498 and d["model_risk_adjusted"]["sortino"] == 0.4613
+    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1"]
+    model = next(r for r in d["rows"] if r["name"] == "Model (after costs and capital-gains tax)")
+    assert model["cagr"] == 0.1178 and model["max_drawdown"] == -0.2482
+    assert d["after_all_tax"]["cagr"] == 0.1114 and d["after_all_tax"]["max_drawdown"] == -0.2531       # 03-1
+    assert d["model_risk_adjusted"]["sharpe"] == 0.4133 and d["model_risk_adjusted"]["sortino"] == 0.547
     assert d["your_execution"]["status"] == "ok" and d["your_execution"]["basis"] == "t1_vwap"
-    assert d["n_trials"] == 1369 and d["switch_on_test1"]["status"] == "NOT_MET"
+    assert d["n_trials"] == 1941 and d["switch_on_test1"]["status"] == "NOT_MET"
     yr = d["per_year_returns"]
     assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
     assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
     gs = d["setup_grade_split"]
     assert gs["status"] == "ok" and "(2) sector" in gs["label"] and gs["proposal_ready"] is False
-    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 77, "WATCH": 73}
+    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 46, "B": 84, "WATCH": 55}
     assert "price_only" not in gs and "not yet" in gs["halving_line"]
     _check_sector_checked_sub_block(gs)
     sc = gs["sector_checked"]
-    assert sc["status"] == "ok" and sc["sector_missing_buys"] == 77 and "sector mix" in sc["caveat"]
-    assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 47, "WATCH": 26}
-    assert "AUDIT_CONFIRMED (19 Dec 2026" in d["step5_audit"] and "G174" in d["step5_audit"]
+    assert sc["status"] == "ok" and sc["sector_missing_buys"] == 78 and "sector mix" in sc["caveat"]
+    assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 46, "B": 51, "WATCH": 10}
+    assert d["step5_audit"].endswith("this re-run: PENDING (backtest audit)")       # no audit has seen this report
     assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
-    assert v["failed_criteria"] == ["C1", "C2"] and v["model_return_pct_per_year_after_tax"] == 10.68
-    assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
+    assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.78
+    assert v["model_return_pct_per_year_after_all_tax"] == 11.14
+    assert v["audit"] in d["step5_audit"] and v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
     assert _verdict_drift(v, d) == []                     # G276: every shared field derived from the page file
 

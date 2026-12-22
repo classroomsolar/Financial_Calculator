@@ -17675,14 +17675,13 @@
   "honesty": {
    "rank_model": {
     "available": true,
-    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json (branch backtest-log, commit e460d22)",
+    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-11_4c5cdaa57e_e090e0cb.json (branch backtest-log)",
     "asof": "2026-12-11",
     "verdict": "FAIL",
     "failed_criteria": [
-     "C1",
-     "C2"
+     "C1"
     ],
-    "line": "Backtest verdict of the rank model: FAIL on criteria C1, C2 over 3.99 years (2022-12-16 to 2026-12-11): 10.68% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: AUDIT_CONFIRMED. Evidence: t-statistic 0.09; 90% range of the yearly excess -8.9% to 10.2%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
+    "line": "Backtest verdict of the rank model: FAIL on criteria C1 over 3.99 years (2022-12-16 to 2026-12-11): 11.78% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: PENDING (backtest audit). Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
    },
    "algo": {
     "available": true,

@@ -87,7 +87,8 @@ def test_g266_variant_table(tmp_path):
 def test_g266_risk_controls(tmp_path):
     rc = _evidence()["risk_controls"]
     h = _hook_html("perf", "riskControlsHtml", [rc], tmp_path)
-    assert 'id="perfRiskControls"' in h and h.count(">risk control, not an edge<") == 2
+    assert 'id="perfRiskControls"' in h and all(x["label"].startswith("risk control") for x in rc["controls"].values())
+    assert sum(h.count(f">{t}<") for t in {x["label"] for x in rc["controls"].values()}) == 2
     for k, x in rc["controls"].items():
         assert f"{x['cagr_points_from_the_control']:+.2f} points a year" in h
         assert f"{x['drawdown_points_saved_by_the_control']:+.2f} points" in h
@@ -96,7 +97,7 @@ def test_g266_risk_controls(tmp_path):
     bad = copy.deepcopy(rc)
     bad["controls"]["regime_filter"] = {"control": "regime filter", "status": "MISSING", "reason": "no regime-off run"}
     h = _hook_html("perf", "riskControlsHtml", [bad], tmp_path)
-    assert "no regime-off run" in h and h.count(">risk control, not an edge<") == 1
+    assert "no regime-off run" in h and h.count(f">{rc['controls']['stop_loss']['label']}<") == 1
     _terms_ok(h)
     _missing_cases("riskControlsHtml", "risk_controls", tmp_path, "perfRiskControls")
 

@@ -415,7 +415,7 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
     h = base["todays_list"]["honesty"]
     line = h["rank_model"]["line"]
     assert h["rank_model"]["available"] is True and h["rank_model"]["verdict"] == m["verdict"] == "FAIL"
-    assert "FAIL on criteria C1, C2 over 3.99 years" in line  # G252 (b) re-run (D144; window to 2026-12-11)
+    assert "FAIL on criteria C1 over 3.99 years" in line  # re-run of 22 Dec 2026 (audit 22 Dec, same window to 2026-12-11)
     for x in (m["window_from"], m["window_to"], str(m["model_return_pct_per_year_after_tax"]),
               str(m["benchmark_return_pct_per_year"]), m["audit"], m["reading"]):
         assert x in line
