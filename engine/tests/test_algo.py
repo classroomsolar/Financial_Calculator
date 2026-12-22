@@ -594,6 +594,39 @@ def test_pipeline_publishes_algo_and_a_missing_stats_file_is_not_available_but_p
     assert v.validate(d2, require_version="2.1") == []
 
 
+def test_as41_no_actionable_algo_buy_on_a_stock_that_left_the_index(tmp_path):
+    """AS-41 (G141): while NSE's fresh Nifty 500 list has lost a stock and the reviewed file is not merged, an algo BUY on
+    it is blocked as a rank BUY is; an incomplete removed list blocks every algo BUY. EXIT rows stay (D152 (5))."""
+    e = H.env(tmp_path)
+    stats = tmp_path / "stats_SYNTHETIC.json"
+    stats.write_text(json.dumps({"run_date": "2026-12-09", "labels": ["SYNTHETIC"], "strategies": {
+        s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}} for s in CFG["strategies"]
+        if not s.get("research")}}), encoding="utf-8")
+
+    def algo(universe=None):
+        mp = Path(e["store"]) / "manifest.json"
+        man = json.loads(mp.read_text(encoding="utf-8"))
+        man.pop("universe", None)
+        mp.write_text(json.dumps({**man, **({"universe": universe} if universe else {})}), encoding="utf-8")
+        doc = H.run(e, mode="evening", algo_stats_file=stats)["doc"]
+        assert v.validate(doc, require_version="2.1") == []
+        return doc["algo"]
+
+    base = algo()
+    sym = next(s["symbol"] for s in buys(base) if s["actionable"])
+    gone = {"status": "changed", "removed": [sym], "removed_count": 1, "checked_at_ist": "2026-12-03T19:00:00+05:30"}
+    code = "UNIVERSE_REMOVED_PENDING_REVIEW"
+    a = algo(gone)
+    mine = [s for s in buys(a) if s["symbol"] == sym]
+    assert mine and all(not s["actionable"] and code in s["blocked_by"] for s in mine)
+    assert all(code not in s["blocked_by"] for s in a["signals"] if s["symbol"] != sym)
+    exits = lambda q: [(s["symbol"], s["strategy"], s["actionable"]) for s in q["signals"] if s["side"] == "EXIT"]  # noqa: E731
+    assert exits(a) == exits(base)
+    short = algo({**gone, "removed_count": 2})
+    assert not any(s["actionable"] for s in buys(short)) and all(code in s["blocked_by"] for s in buys(short))
+    assert exits(short) == exits(base)
+
+
 def test_algo_engine_error_never_stops_the_run(tmp_path, monkeypatch):
     from algo import live as L
     monkeypatch.setattr(L, "build", lambda **kw: (_ for _ in ()).throw(RuntimeError("boom")))

@@ -816,7 +816,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     algo_sec, algo_side, status["algo_engine"] = _algo_section(
         ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
-        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate)
+        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed)
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
@@ -1428,10 +1428,11 @@ def _headline_rows(nf_doc) -> list[dict]:
 
 
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
-                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None):
+                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None, removed=None):
     """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
     liquidity screen and price gates (incl. S4) can signal; a DEMERGER_UNADJUSTED_REVIEW flag blocks an algo BUY
-    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues.
+    like a rank BUY (S12), and so does UNIVERSE_REMOVED_PENDING_REVIEW (AS-41, G141; removed = prices.universe_removed;
+    its key None = an incomplete list: every algo BUY). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues.
     04-6: an EXIT is a warning for a stock Jay may hold, so the EXIT strategies also run on the universe stocks outside
     that screen (_outside_signals; data_gate = the stocks whose price data is not clean: named in exit_not_checked)."""
     from algo import live as algo_live
@@ -1463,6 +1464,8 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                      if any(str(f).startswith(c) for f in fl)]
             if codes:
                 extra[sym] = codes
+        for sym in (universe if None in (removed or {}) else removed or ()):
+            extra[sym] = extra.get(sym, []) + ["UNIVERSE_REMOVED_PENDING_REVIEW"]
         bcfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "backtest.json").read_text(encoding="utf-8"))
         out = algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
                               sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
