@@ -613,7 +613,7 @@ def test_verdict_drift_check_catches_a_planted_drift_g276():
         ("v", lambda v, d: v.__setitem__("window_years", v["window_years"] + 0.02), "window_years"),
         ("d", lambda v, d: d.__setitem__("t_stat", d["t_stat"] + 0.1), "t-statistic"),
         ("d", lambda v, d: d["bootstrap_range_yearly_excess"].__setitem__("lo", -0.0987), "range low"),
-        ("v", lambda v, d: v.__setitem__("reading", v["reading"].replace("to 10.2%", "to 11.2%")), "range high"),
+        ("v", lambda v, d: v.__setitem__("reading", v["reading"].replace("to 11.4%", "to 12.4%")), "range high"),
         ("d", lambda v, d: d["switch_on_test1"].__setitem__("status", "MET"), "switch-on"),
         ("v", lambda v, d: v.__setitem__("reading", "Evidence: strong."), "reading not in"),
     ]
