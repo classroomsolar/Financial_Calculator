@@ -2,16 +2,42 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-18",
- "updated_at_ist": "2026-12-21T19:22:44+05:30",
+ "updated_at_ist": "2026-12-22T19:22:40+05:30",
  "counts": {
-  "items": 27,
+  "items": 31,
   "by_source": {
-   "ibbi_public_announcements": 3,
+   "ibbi_public_announcements": 5,
    "rbi_press_releases": 10,
-   "sebi_rss": 14
+   "sebi_rss": 16
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: BLACKMORES INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/06964d754ce1eaae7f873fcdcfb454dc.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: BLACKMORES INDIA PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "BLACKMORES INDIA PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-22T19:22:40+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: J S B CEMENT LLP",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-21-195109-uqry8-e97a34113528bee529770a12bcf3788d.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: J S B CEMENT LLP.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "J S B CEMENT LLP",
+   "first_seen_ist": "2026-12-22T19:22:40+05:30"
+  },
   {
    "source": "ibbi_public_announcements",
    "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
@@ -211,6 +237,19 @@
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
    "source_kind": "official",
+   "title": "Judgment dated 18.12.2026 passed by the Hon’ble SEBI Special Court, Mumbai in SEBI Special Case No. 58 of 2016 - SEBI v. Prakash Ceramics Limited & Anr.",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/judgment-dated-18-12-2026-passed-by-the-hon-ble-sebi-special-court-mumbai-in-sebi-special-case-no-58-of-2016-sebi-v-prakash-ceramics-limited-and-anr-_106390.html",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Judgment dated 18.12.2026 passed by the Hon’ble SEBI Special Court, Mumbai in SEBI Special Case No. 58 of 2016 - SEBI v. Prakash Ceramics Limited & Anr.",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-22T19:22:40+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
    "title": "Settlement order in the matter of Suumaya Industries Limited",
    "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-suumaya-industries-limited_106376.html",
    "published_ist": "2026-12-18T00:00:00+05:30",
@@ -219,6 +258,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-19T09:12:56+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Order against Kaushtubh Credit and Holdings Pvt Ltd in the matter of Alka India Ltd under Recovery Certificate no.9003 of 2026",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-kaushtubh-credit-and-holdings-pvt-ltd-in-the-matter-of-alka-india-ltd-under-recovery-certificate-no-9003-of-2026_106418.html",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Order against Kaushtubh Credit and Holdings Pvt Ltd in the matter of Alka India Ltd under Recovery Certificate no.9003 of 2026",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-22T19:22:40+05:30"
   },
   {
    "source": "sebi_rss",
