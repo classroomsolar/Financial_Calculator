@@ -27,7 +27,7 @@ through the same gate, so two triggers for one slot do the work once (the second
                Jay's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
                publish_latest=false: daily_run.yml then keeps latest.json (never replaces the morning list).
   daily-run    workflow_dispatch  input trigger: manual (Jay, default) and reader (the 09:30 newspaper reader's
-                                mode=morning, D36) never skip; timer = the outside timer (gated like the cron of its
+                                mode=morning, D36; only 09:00-15:30 on a session, 05-12) never skip because of an earlier run; timer = the outside timer (gated like the cron of its
                                 slot); retry = the automatic retry of a failed morning run (O.2, input attempt; gated
                                 like the morning backup, so it never repeats a morning run that already succeeded).
 
@@ -170,7 +170,8 @@ def norm_trigger(trigger: str = "", allowed=TRIGGERS) -> str:
 def skip_check_for(event: str, schedule: str = "", trigger: str = "", mode: str = "") -> str | None:
     """Which "already ran" check a trigger needs. Checked: every morning fallback cron, the Saturday weekly cron, the
     market-data-triggered evening run, and the outside timer's / the retry's dispatches of those slots. Never
-    checked: Jay's manual dispatch and the reader's mode=morning dispatch (D36)."""
+    checked: Jay's manual dispatch and the reader's mode=morning dispatch (D36); the reader's still needs a session morning
+    (daily_gate, 05-12)."""
     if event == "schedule" and schedule in DAILY_CRONS:
         return DAILY_CRONS[schedule]
     if event == "workflow_run":
@@ -360,6 +361,12 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
             extra["publish_latest"] = False
             return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs; " + inside
                     + ": latest.json is NOT replaced (AUD-A-03)", **extra}
+    if mode == "morning" and trig != "manual":
+        # 05-12 / G273: the second lock (gemini_import.morning_dispatch is the first). A morning run writes the paper ledger.
+        lock = morning_slot_out_of_window(now) or (None if _is_session_day(now.astimezone(IST).date(), _holiday_set()) else
+                                                   f"{now.astimezone(IST):%Y-%m-%d} is not an NSE session day")
+        if lock:
+            return {"mode": mode, "run": False, "reason": f"SKIP: {trig} morning run: {lock} (05-12)", **extra}
     if check is None:
         return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs", **extra}
     late = (morning_slot_out_of_window(now, cron=event == "schedule") if check == "morning" else
@@ -460,6 +467,7 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     again with the clock of the commit:
       * morning list: publishes only from 09:00 to 15:30 IST on an NSE session day; at any other time (after the
         close, before the open, a weekend or holiday) the live list is kept (G095, D62).
+      * any list: never on an older close than the live list's (05-12; a run on the last verified store, G272).
       * evening / weekly list: never inside market hours (AUD-B-04); never from the close of the week's last
         session until the next session's 09:00 - Friday's list stays live all weekend (G029, D62; the span covers
         a Friday or Monday holiday too); and never when the list already live is a FINAL list built on the same
@@ -473,6 +481,9 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     hol = _holiday_set(holidays)
     t = now.astimezone(IST)
     inside = market_hours_now(t, hol)
+    if live_close and new_close and str(new_close)[:10] < str(live_close)[:10]:
+        return {"publish": False, "reason": f"{mode} commit: the new list is on an older close ({str(new_close)[:10]}) than the "
+                                            f"live one ({str(live_close)[:10]}): kept (05-12)"}
     if mode == "morning":
         if inside:
             return {"publish": True, "reason": "morning list: publishes in market hours by design"}

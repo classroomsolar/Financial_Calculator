@@ -188,6 +188,42 @@ def test_a_cron_that_skipped_before_1040_never_counts_as_the_mornings_list():
         assert g.daily_gate("workflow_dispatch", "", "morning", 9, [done], "", T("2026-12-10", 10, 46), trigger="timer")["run"] is False
 
 
+# ---------------------------------------------------------------- 2c. 05-12: the morning lock
+@pytest.mark.parametrize("day,h,m,why", [("2026-12-24", 18, 5, "after the close"), ("2026-12-26", 10, 35, "Saturday"),
+                                         ("2026-12-25", 10, 35, "a listed NSE holiday"), ("2026-12-24", 8, 59, "before 09:00")])
+def test_no_automatic_morning_run_outside_a_session_morning(day, h, m, why):
+    """A morning run writes the paper ledger, so a reader's restart at 18:05, at the weekend or on a holiday must start
+    nothing. gemini_import.py asks the same first; this is the second lock. Jay's own dispatch always runs."""
+    now = T(day, h, m)
+    for trig in ("reader", "timer", "retry"):
+        for runs in ([], None):
+            gate = g.daily_gate("workflow_dispatch", "", "morning", 9, runs, "", now, trigger=trig)
+            assert gate["run"] is False and gate["reason"].startswith("SKIP"), (why, trig)
+    assert g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 9, [], "", now)["run"] is False, why
+    assert g.daily_gate("workflow_dispatch", "", "morning", 9, [], "", now, trigger="manual")["run"] is True
+
+
+def test_reader_and_timer_run_in_one_morning():
+    """One group (daily-run), so never at the same time. Reader first: the timer's run skips. Timer first (the papers came
+    late): the reader's run follows, because only it has the day's news."""
+    reader = [run(1, "morning", utc("2026-12-24", 10, 22))]
+    assert g.daily_gate("workflow_dispatch", "", "morning", 9, reader, "", T("2026-12-24", 10, 46), trigger="timer")["run"] is False
+    assert g.daily_gate("workflow_dispatch", "", "morning", 9, reader, "", T("2026-12-24", 10, 55), trigger="reader")["run"] is True
+
+
+@pytest.mark.parametrize("mode,now", [("morning", T("2026-12-24", 11, 30)), ("evening", T("2026-12-23", 19, 40))])
+def test_a_list_on_an_older_close_never_replaces_a_newer_one(mode, now):
+    """A run that fell back to the last verified store (G272) can hold an older close than the live list."""
+    def pub(live, new, status="FINAL"):
+        return g.publish_check(mode, now, holidays=set(), live_status=status, live_close=live, new_close=new)
+    for status in ("FINAL", "PROVISIONAL", None):
+        r = pub("2026-12-23", "2026-12-22", status)
+        assert r["publish"] is False and "older close" in r["reason"]
+    assert pub("2026-12-22", "2026-12-23")["publish"] is True
+    # nothing to compare with: the other rules decide, as before
+    assert pub(None, "2026-12-23", None)["publish"] is True and pub("2026-12-22", None)["publish"] is True
+
+
 def test_fallback_slots_between_1050_and_1230():
     slots = sorted(t.strftime("%H:%M") for c, m in g.DAILY_CRONS.items() if m == "morning"
                    for t in cron_times(c, dt.date(2026, 12, 15)) if t.date() == dt.date(2026, 12, 15))

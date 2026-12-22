@@ -8,6 +8,7 @@
 #                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
 #                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
 #   workflow_dispatch  inputs mode, trigger (manual | reader | timer | retry) and attempt (1 | 2):
+#                      * trigger reader runs only on an NSE session day 09:00-15:30 IST (05-12), like timer and retry.
 #                      * trigger manual (default; Jay) or reader (the 09:30 IST newspaper reader's mode=morning after
 #                        publishing its facts, D36; a reader prompt that sends only mode counts as manual): never skips.
 #                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Jay's Google account,
@@ -77,7 +78,7 @@ on:
         options: [morning, evening, weekly]
         default: evening
       trigger:
-        description: "manual (Jay; never skips) | reader (09:30 reader; never skips) | timer (outside timer; gated) | retry (automatic retry; gated)"
+        description: "manual (Jay; never skips) | reader (the newspaper reader; only on a session morning) | timer (outside timer; gated) | retry (automatic retry; gated)"
         required: false
         type: choice
         options: [manual, reader, timer, retry]
