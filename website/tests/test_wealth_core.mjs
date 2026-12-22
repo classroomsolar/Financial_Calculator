@@ -1922,6 +1922,19 @@ test('AS-68: the total line of a broker export is skipped, not reported as a bad
   assert.deepEqual(W.importBrokerHoldings('Symbol,Quantity,Average price\nTOTAL,10,100\n', {}).rows.map((x) => x.id), ['TOTAL']);   // a bare TOTAL can be a symbol: kept
 });
 
+test('AS-72: the harvest vectors (also run by engine/costs_tax.py) give the same value in triage', () => {
+  for (const v of V.harvest) {
+    const h = { type: 'STOCK', id: 'SYN_H', quantity: 1, avg_cost: 3 * v.loss, buy_date: v.loss_term === 'LT' ? '2025-01-10' : '2026-10-10' };
+    const row = { symbol: 'SYN_H', decision: 'AVOID', asof: '2026-12-04', triage_inputs: { rank: 90, below_200dma: true, return_12m_pct: -30, red_flags: [] } };
+    const r = W.triage(h, { value: 2 * v.loss, source: 'SYNTHETIC', asof: '2026-12-04' }, row, v.on, 10 * v.loss, { gainsAvailable: v.offsets, tax: W.taxFromConstants(V.constants['2026-12-04']) });
+    assert.equal(r.decision, 'EXIT_HARVEST'); assert.ok(close(r.harvest_value, v.expected), `${v.offsets} ${v.loss_term}: ${r.harvest_value}`);
+  }
+});
+test('AS-72: every group of test_vectors.json is run by a test of this file (a new one nobody handles fails)', () => {
+  const src = readFileSync(join(here, 'test_wealth_core.mjs'), 'utf8');
+  assert.deepEqual(Object.keys(V).filter((g) => g !== '_about' && !new RegExp('\\bV\\.' + g + '\\b').test(src)), []);
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

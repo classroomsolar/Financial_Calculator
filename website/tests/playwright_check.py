@@ -40,7 +40,7 @@ Added by the audit of 9 Dec 2026 (batch 2):
   * FRESHNESS (WEB-02): an evening file read the next morning and a Saturday weekly file read on Monday show
     no stale banner; a file two sessions old does.
   * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
-  * the in-page vector run now includes algo_sizing and every batch-2 vector group.
+  * the in-page vector run includes every vector group (AS-72: it runs website/tests/test_wealth_core.mjs itself in the page).
   * the "i" button's tap area is at least 24 x 24 px (WEB-18).
 
 Added by audit batch 5 (W7 Today's list, W9 Claude-free mode):
@@ -56,7 +56,6 @@ Added by audit batch 5 (W7 Today's list, W9 Claude-free mode):
     a GET to the local test server (nothing about the holdings is sent anywhere).
   * CLAUDE-FREE and BLOCKED renderings: news MISSING shows the plain banner and "Claude-free mode"; a blocked day
     shows "No new buys today" with its codes and no BUY row.
-  * the in-page vector run includes the five Today's-list vector groups.
 """
 from __future__ import annotations
 
@@ -189,66 +188,47 @@ def expected_sample_tiles() -> dict:
 TILES_JS = """() => Object.fromEntries(Array.from(document.querySelectorAll('#pfKpis .metric')).map(m =>
   [m.querySelector('.lab').childNodes[0].textContent.trim(), m.querySelector('strong').textContent.trim()]))"""
 
-VECTOR_JS = """async () => {
-  const W = window.WealthCore, V = await (await fetch('data/test_vectors.json')).json();
-  const bad = [], close = (a, b, t = 0.01) => Math.abs(a - b) <= t;
-  for (const v of V.triage) {
-    const a = v.args, r = W.triage(a.holding, a.price, a.row, a.today, a.portfolio_value, a.opts), e = v.expect;
-    if (r.decision !== e.decision) bad.push(v.id + ' decision ' + r.decision);
-    if ('step' in e && r.step !== e.step) bad.push(v.id + ' step ' + r.step);
-    if ('harvest_value' in e && !close(r.harvest_value, e.harvest_value)) bad.push(v.id + ' harvest ' + r.harvest_value);
-    for (const x of e.reasons_include || []) if (!r.reasons.includes(x)) bad.push(v.id + ' reason ' + x);
-    if (e.reasons_include_text && !r.reasons.join(' ').includes(e.reasons_include_text)) bad.push(v.id + ' reason text');
-    if (e.harvest_math_includes && !(r.harvest_math || '').includes(e.harvest_math_includes)) bad.push(v.id + ' harvest math');
-    if ('flag_note' in e && (r.flag_note === undefined ? null : r.flag_note) !== e.flag_note) bad.push(v.id + ' flag_note');
-  }
-  for (const v of V.tax_term) if ((W.taxTerm(v.buy, v.sell, 12).term === 'LONG_TERM') !== v.long_term) bad.push('tax_term ' + v.buy + '>' + v.sell);
-  for (const v of V.trade_cost) { const r = W.tradeCost(v.side, v.value, V.constants[v.on], {includeSlippage: v.include_slippage, bucket: v.bucket}); if (!r.ok || !close(r.total_inr, v.expected_total_inr)) bad.push('trade_cost ' + v.value); }
-  for (const v of V.goal) { const g = W.goalForDays(v.days, v.daily_pct); if (!close(g.simple_pct, v.simple_pct, 1e-6) || !close(g.compound_pct, v.compound_pct, 1e-6)) bad.push('goal ' + v.days); }
-  for (const v of V.stop_distance) { const s = W.stopDistance(v.entry, v.close, v.highest, v.rules); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'boolean' ? s[k] !== x : !close(s[k], x)) bad.push('stop ' + k); }
-  for (const v of V.after_cost) { const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'number' ? !close(r[k], x) : r[k] !== x) bad.push('after_cost ' + k + ' ' + r[k]); }
-  for (const v of V.sell_alerts) {
-    const al = W.sellAlerts(v.holding, v.row, v.close, v.ctx), codes = al.map(a => a.code), by = Object.fromEntries(al.map(a => [a.code, a])), e = v.expect;
-    for (const c of e.codes_include || []) if (!codes.includes(c)) bad.push(v.id + ' missing ' + c);
-    for (const c of e.codes_exclude || []) if (codes.includes(c)) bad.push(v.id + ' unexpected ' + c);
-    if (e.no_sell && al.some(a => a.severity === 'SELL')) bad.push(v.id + ' SELL fired');
-    for (const [c, sev] of Object.entries(e.severity || {})) if (!by[c] || by[c].severity !== sev) bad.push(v.id + ' severity ' + c);
-    for (const [c, t] of Object.entries(e.text_includes || {})) if (!by[c] || !by[c].text.includes(t)) bad.push(v.id + ' text ' + c);
-  }
-  for (const v of V.cost_basis) { const r = W.costBasis(v.holding, v.row); if (r.status !== v.expect.status || (v.expect.entry === null ? r.entry !== null : !close(r.entry, v.expect.entry, 1e-9)) || ('quantity' in v.expect && r.quantity !== v.expect.quantity)) bad.push(v.id + ' ' + r.status); }
-  for (const v of V.algo_sizing) { const q = W.algoQuantity(v.capital, v.risk_pct, v.risk_per_share, v.max_weight_pct, v.price); if (v.expect === null ? q !== null : !q || Object.entries(v.expect).some(([k, x]) => q[k] !== x)) bad.push(v.id + ' sizing'); }
-  for (const v of V.cost_convention) {
-    const e = v.expect, pos = W.position(v.holding, v.row), tri = W.triage(v.holding, {value: v.close, source: 'TEST', asof: v.row.asof}, v.row, v.today, 1000000, v.triage_opts);
-    if (pos.ok !== e.ok || pos.cb.status !== e.status || pos.quantity !== e.quantity || tri.decision !== e.triage) bad.push(v.id + ' position/triage');
-    if (e.ok) { const value = pos.quantity * v.close, st = W.stopDistance(pos.cb.entry, v.close, null, v.rules);
-      if (!close(value, e.value) || !close((value / pos.cost - 1) * 100, e.pnl_pct, 0.005) || !close(tri.pnl_pct, e.pnl_pct, 0.005) || !close(st.entry_stop, e.entry_stop) || st.entry_hit !== e.entry_hit) bad.push(v.id + ' numbers'); }
-  }
-  for (const v of V.freshness) { const f = W.freshnessView(v.latest, v.now); if (f.stale !== v.expect.stale || ('fresh_because' in v.expect && f.fresh_because !== v.expect.fresh_because)) bad.push(v.id + ' freshness'); }
-  for (const v of V.portfolio_totals) { const t = W.portfolioTotals(v.rows); if (!close(t.total, v.expect.total) || !close(t.weight_base, v.expect.weight_base) || v.expect.weights.some((w, i) => w === null ? t.weights[i] !== null : !close(t.weights[i], w, 0.0001))) bad.push(v.id + ' totals'); }
-  for (const v of V.ltcg_exemption) if (JSON.stringify(W.allocateLtcgExemption(v.rows, v.exemption_left)) !== JSON.stringify(v.expect)) bad.push(v.id + ' exemption');
-  for (const v of V.algo_exposure) { const x = W.algoExposure(v.signals, v.max_weight_pct, v.max_positions); if (v.expect === null ? x !== null : !x || Object.entries(v.expect).some(([k, y]) => x[k] !== y)) bad.push(v.id + ' exposure'); }
-  for (const v of V.dates) if (W.isDate(v.s) !== v.valid) bad.push('date ' + v.s);
-  for (const v of V.papers_summary) { const p = W.papersSummary(v.papers); if (p.headline !== v.expect.headline || p.detail !== v.expect.detail) bad.push('papers ' + p.headline); }
-  for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  for (const v of V.checks_passed) if (!same(W.checksPassed(v.inputs), v.expect)) bad.push(v.id + ' checks');
-  // PF-2 / G230: the one CSV tokenizer and the broker-export import, in the page's own WealthCore
-  for (const v of V.csv_tokenize || []) { const r = W.csvRows(v.text); if (!same(r.rows.map(x => x.cells), v.expect.rows) || !same(r.rows.map(x => x.line), v.expect.lines) || !same(r.errors, v.expect.errors)) bad.push(v.id + ' csv tokenizer'); }
-  for (const v of V.broker_import || []) { const r = W.importBrokerHoldings(v.text, { isinMap: v.isin_map }); if (!same(r.errors, v.expect.errors) || !same(r.unmapped, v.expect.unmapped) || !same(r.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]), v.expect.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]))) bad.push(v.id + ' broker import'); }
-  for (const v of V.check_inputs) if (!same(W.checkInputs(v.latest, v.symbol), v.expect)) bad.push(v.id + ' check inputs');
-  for (const v of V.taxable_gain) { const sc = W.tradeCost('sell', v.sell.value, V.constants[v.sell.on], { includeSlippage: v.sell.include_slippage, bucket: v.sell.bucket });
-    const bc = W.tradeCost('buy', v.buy.value, V.constants[v.buy.on], { includeSlippage: v.buy.include_slippage, bucket: v.buy.bucket });
-    if (!close(W.taxableGain(v.sell.value, sc, v.purchase_value, bc, v.share), v.expect.taxable_gain, 0.001)) bad.push(v.id + ' taxable gain'); }
-  for (const v of V.news_signal) if (W.newsSignal(v.row, v.overall) !== v.expect) bad.push(v.id + ' news');
-  for (const v of V.holding_verdict) { const r = W.holdingVerdict(v.alerts, {holdingType: v.holding_type});
-    if (!same({verdict: r.verdict, rules: r.rules, basis: r.basis}, v.expect)) bad.push(v.id + ' verdict ' + r.verdict); }
-  for (const v of V.algo_position_alerts) if (!same(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect)) bad.push(v.id + ' algo alerts');
-  for (const v of V.news_position_alerts) if (!same(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect)) bad.push(v.id + ' news alerts');
-  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length
-    + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length
-    + V.checks_passed.length + V.check_inputs.length + V.taxable_gain.length + V.news_signal.length + V.holding_verdict.length + V.algo_position_alerts.length + V.news_position_alerts.length;
-  return {checked: n, failures: bad};
+# AS-72: the shared vectors run in the browser through the node test file itself (website/tests/test_wealth_core.mjs), so there is
+# ONE map of vector group -> function: its imports are replaced by the small stand-ins below, W = the page's own WealthCore and
+# every file it reads comes from the repo. V records each group a test asks for; a group nobody asks for is a failure.
+VECTOR_RUN_JS = """async (files) => {
+  const W = window.WealthCore, tests = [], used = new Set(), failures = [];
+  const readFileSync = (p) => { if (!(p in files)) throw new Error('file not given to the browser run: ' + p); return files[p]; };
+  const join = (...a) => a.join('/').split('/').reduce((o, x) => (x === '..' ? o.slice(0, -1) : x === '.' || !x ? o : [...o, x]), []).join('/');
+  const here = 'website/tests', test = (name, fn) => { tests.push([name, fn]); };
+  const V = new Proxy(JSON.parse(files['website/data/test_vectors.json']), { get(t, k) { used.add(k); return t[k]; } });
+  const show = (x) => { try { return String(JSON.stringify(x)).slice(0, 160); } catch (e) { return String(x); } };
+  const same = (a, b) => {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
+  };
+  const need = (ok, what, msg) => { if (!ok) throw new Error((msg ? msg + ': ' : '') + what); };
+  const assert = {
+    ok: (x, m) => need(x, 'not true', m), equal: (a, b, m) => need(Object.is(a, b), show(a) + ' is not ' + show(b), m), notEqual: (a, b, m) => need(!Object.is(a, b), show(a) + ' twice', m),
+    deepEqual: (a, b, m) => need(same(a, b), show(a) + ' is not ' + show(b), m), match: (a, r, m) => need(r.test(a), show(a) + ' does not match ' + r, m), doesNotMatch: (a, r, m) => need(!r.test(a), show(a) + ' matches ' + r, m),
+  };
+  /*TESTS*/
+  for (const [name, fn] of tests) { try { await fn(); } catch (e) { failures.push(name + ': ' + e.message); } }
+  const groups = Object.keys(JSON.parse(files['website/data/test_vectors.json'])).filter((k) => k !== '_about');
+  for (const g of groups) if (!used.has(g)) failures.push('vector group "' + g + '" is run by no test in test_wealth_core.mjs');
+  return {tests: tests.length, groups: groups.length, failures};
 }"""
+
+
+def vector_run(vectors: dict | None = None) -> tuple[str, dict]:
+    """The page.evaluate source and its files argument (vectors = another test_vectors document, for the check of this check)."""
+    repo, src = SITE.parent, (SITE / "tests" / "test_wealth_core.mjs").read_text(encoding="utf-8")
+    body, n = re.subn(r"(?m)^(import .*|const (here|require|W|V) = .*)$", "", src)
+    if n != 10 or re.search(r"(?m)^import |\brequire\(", body):
+        raise ValueError(f"the head of test_wealth_core.mjs changed ({n} lines taken out, expected 10): update vector_run()")
+    files = {p.relative_to(repo).as_posix(): p.read_text(encoding="utf-8") for p in
+             [SITE / "assets" / "wealth_core.js", *(SITE / "data").iterdir(), *(SITE / "tests").iterdir(), *(repo / "engine" / "config").iterdir()] if f"'{p.name}'" in src}
+    if vectors is not None:
+        files["website/data/test_vectors.json"] = json.dumps(vectors)
+    return VECTOR_RUN_JS.replace("/*TESTS*/", body), files
+
 
 COVERAGE_JS = """(glossary) => {
   const page = document.querySelector('.page.active');
@@ -880,9 +860,17 @@ def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
     if not plan or not idle or plan[0][3] != idle[0][7] or "6.01%" not in plan[0][3]:
         bad.append(f"AS-59: planner {plan} and idle-cash table {idle} differ")
     ctx.close()
+    # AS-72: the in-page vector run fails on a group nobody handles and on a wrong expected value (so it can fail at all)
+    vecs = json.loads((SITE / "data" / "test_vectors.json").read_text(encoding="utf-8"))
+    vecs["a_new_group"], vecs["price_jump_stops"][0]["expect"]["verdict"] = [{"id": "X1"}], "WRONG"
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    got = page.evaluate(*vector_run(vecs))["failures"]
+    if len(got) != 3 or not any('"a_new_group"' in f for f in got) or not any("WRONG" in f for f in got):
+        bad.append(f"AS-72: a new vector group and a wrong value must both fail (the group twice): {got[:4]}")
+    ctx.close()
     srv.shutdown()
     problems += [f"B8 core: {b}" for b in bad]
-    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58), one arbitrage answer (AS-59): {'OK' if not bad else 'FAIL'}"]
+    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58), one arbitrage answer (AS-59), every vector group runs in the page (AS-72): {'OK' if not bad else 'FAIL'}"]
 
 
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
@@ -1586,7 +1574,7 @@ def main() -> int:
             page.keyboard.press("Escape")
             if not pal:
                 problems.append(f"{w}x{h} Ctrl+K palette did not open")
-            vec = page.evaluate(VECTOR_JS)
+            vec = page.evaluate(*vector_run())
             if vec["failures"]:
                 problems.append(f"{w}x{h} vectors: {vec['failures']}")
             foreign = sorted({u for u in requests if not u.startswith(base)})
@@ -1598,7 +1586,7 @@ def main() -> int:
             print(f"VIEWPORT {w}x{h}: pages checked {sum(1 for r in results if r['viewport'] == f'{w}x{h}')}, "
                   f"max scrollWidth-clientWidth {max(r['scrollWidth'] - r['clientWidth'] for r in results if r['viewport'] == f'{w}x{h}')}, "
                   f"console errors {len(errors)}, foreign requests {len(foreign)}, popover ok {pop_ok}, palette ok {pal}, "
-                  f"JS vectors {vec['checked'] - len(vec['failures'])}/{vec['checked']} pass")
+                  f"JS tests in the page {vec['tests']}, vector groups {vec['groups']}, failures {len(vec['failures'])}")
             print(f"  requests: {local}")
             ctx.close()
         scenario_lines = extra_scenarios(browser, latest_doc, problems)
