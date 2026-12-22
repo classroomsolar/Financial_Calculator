@@ -1107,7 +1107,7 @@ def bad_nav(n, run_day) -> str | None:
     """Audit 02-12: why one mf_navs row can not be right, or None (the publish gate leaves such a row out)."""
     if not _pos(n.get("nav")) or not math.isfinite(n["nav"]):
         return f"nav {n.get('nav')} is not a positive number"
-    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day and "SYNTHETIC" not in str(n.get("source"))):
+    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day):
         return f"nav_date {n.get('nav_date')} is not a date up to the run's day {run_day}"
     return None
 
