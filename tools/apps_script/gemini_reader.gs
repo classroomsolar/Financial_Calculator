@@ -1,7 +1,7 @@
 // MarketMind Gemini newspaper reader (plan items GR-1, GR-2, RU-1; register D9, D93-D96, D99, D100, D106; gaps G168,
 // G169, G172, G258, G005, G113; 16 Dec 2026, RU-1 update 18 Dec 2026).
-// A Google Apps Script that runs in Jay's own Google account. Every weekday from 09:40 IST it sends the day's
-// newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
+// A Google Apps Script that runs in Jay's own Google account. Every day from 09:40 IST (weekends too, D142) it sends
+// the day's newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
 // facts file per PDF (<file name>.gemini.json) plus one day summary (gemini_summary_<date>.json) into the same folder.
 // The Gemini key and the model name live ONLY in this project's Script Properties - never in this code, the repo,
 // GitHub Secrets or a chat. Facts and own-words summaries only: no page text is ever written anywhere.
@@ -32,7 +32,8 @@
 //    shows: key set yes/no (never the key itself), the model, the folder name and today's PDFs. Nothing is sent to
 //    Gemini by checkSetup.
 // 6. Choose installDailyTrigger -> Run, once. The Triggers page (clock icon) then shows TWO daily triggers:
-//    startDailyRead (about 09:40 IST; each weekday it starts a 5-minute timer, readerTick, that stops itself) and
+//    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
+//    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
 // UPDATE OF AN OLDER COPY (R2, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
@@ -43,7 +44,7 @@
 // ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays. Two more, each at
 // most once a day: main papers not read when the reader stops, and facts that did not reach the engine.
 // To stop everything: Triggers page -> delete the startDailyRead and readerTick triggers (or delete the project).
-// What you will see in the Drive folder each weekday: one <file name>.gemini.json per PDF and
+// What you will see in the Drive folder each day the reader runs: one <file name>.gemini.json per PDF and
 // gemini_day_<date>.json (the day manifest sent to the engine, GR-2) and
 // gemini_summary_<date>.json with the state (DONE, BUDGET_USED, HARD_STOP, RUNTIME_CAP, NO_PAPERS, CONFIG_MISSING),
 // the requests used and every block that was NOT read (unread_blocks) - nothing is ever guessed.
@@ -51,8 +52,8 @@
 // =================================================================================================================
 //
 // How it reads (D94, D99):
-// - Starts 09:40 IST on weekdays; a 5-minute timer; at most 2 Gemini requests (blocks) a run, each run under
-//   5.5 minutes (Apps Script stops a run at 6 minutes; trigger runtime is limited per day, so the reader stops
+// - Starts 09:40 IST every day (weekends too unless READ_WEEKENDS = no); a 5-minute timer; at most 2 Gemini requests
+//   (blocks) a run, each run under 5.5 minutes (Apps Script stops a run at 6 minutes; trigger runtime is limited per day, so the reader stops
 //   itself after 70 minutes in a day).
 // - Each PDF is uploaded ONCE, whole, through the Gemini file service (up to 50 MB; the upload is kept 48 hours, so
 //   later runs the same day reuse it) and read in blocks of 12 pages. A PDF over 50 MB (up to 100 MB) is cut in

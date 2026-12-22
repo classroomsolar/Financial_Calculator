@@ -547,6 +547,20 @@ return {budget: got, sent: env.generateCalls.length, state: s.state, unread: s.u
         assert r["state"] == "BUDGET_USED" and r["unread"] == ["BS 16-12-2026.pdf"] and "- BS (no PDF of today)" not in r["mails"]
 
 
+# ---------------------------------------------------------------- AS-74: the comments say what the code does (D142)
+def test_as74_the_comments_do_not_say_weekdays_only_for_the_reading(tmp_path):
+    from test_gemini_reader_script import GS
+    head = GS.split("var SCRIPT_VERSION")[0]
+    assert not re.search(r"Every weekday from 09:40|each weekday it starts a 5-minute|Drive folder each weekday|09:40 IST on weekdays", head)
+    assert "READ_WEEKENDS" in head
+    r = scenario(tmp_path, r"""
+const go = (props) => { const env = H.makeEnv({date: '2026-12-19', dow: '6', hhmm: '09:40', totalPages: 11, props: props}); env.addPdf('BS 19-12-2026.pdf', 1e6);
+  H.load(GS, env).startDailyRead(); return env.generateCalls.length; };
+return [go({}), go({READ_WEEKENDS: 'no'})];
+""")
+    assert r == [1, 0]
+
+
 # ---------------------------------------------------------------- the script's own files through the engine's import
 def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
     """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the
