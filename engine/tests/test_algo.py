@@ -802,6 +802,24 @@ def test_stats_carry_r1_evidence(fx, tmp_path):
             assert e["tests"]["placebo"] is False
 
 
+def test_as43_placebo_cache_key_follows_the_costs(fx, tmp_path, monkeypatch):
+    """AS-43: placebo runs pay costs_tax.json's costs and tax, so a changed figure there (here the slippage assumption,
+    SYNTHETIC) is a new key: old placebo values are not reused against a run at the new costs."""
+    import costs_tax
+    old = costs_tax.load_constants()
+    new = copy.deepcopy(old)
+    new["trading_costs_equity_delivery_nse"]["slippage_rate_assumption"][-1]["value"]["top_100"] *= 2
+    cfg = {**CFG, "strategies": [strat("ma_cross_20_50")]}
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09", cfg=cfg, placebos=2,
+              out_path=tmp_path / "stats.json")
+    pl = lambda: ab.run(fx["store"], **kw)["evidence"]["placebos"]  # noqa: E731
+    first, again = pl(), pl()
+    assert again["reused_from_cache"] is True and again["cache_key"] == first["cache_key"]
+    monkeypatch.setattr(costs_tax, "load_constants", lambda path=None: new)
+    changed = pl()
+    assert changed["reused_from_cache"] is False and changed["cache_key"] != first["cache_key"]
+
+
 def test_r1_placebo_of_a_strategy_identical_to_its_placebo_scores_50(tmp_path):
     """Known answer: when every stock has the SAME prices, a random-entry run is the real run with other names, so
     every placebo statistic ties with the real one and the percentile is exactly 50 (ties count half)."""
