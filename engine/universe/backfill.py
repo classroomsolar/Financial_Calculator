@@ -48,6 +48,7 @@ import json
 import random
 import sys
 import time
+from calendar import monthrange
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -85,7 +86,7 @@ SURVIVORSHIP_LIMIT = (
 
 def months_back(d: dt.date, months: int) -> dt.date:
     y, m = divmod(d.year * 12 + d.month - 1 - months, 12)
-    return dt.date(y, m + 1, min(d.day, 28))
+    return dt.date(y, m + 1, min(d.day, monthrange(y, m + 1)[1]))       # 04-9: the 29th to 31st were read as the 28th
 
 
 def now_ist() -> str:

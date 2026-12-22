@@ -234,7 +234,10 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
             return False
         sec = o.get("sector")
         full = [s for s, p in st["positions"].items() if sec and p.get("sector") == sec]
-        closed = {e["order_id"] for e in done if e["event"] in ("FILL", "CANCEL")}
+        # a SELL cancelled in this same run still counts as leaving: otherwise the BUY would fill at once, dated back to
+        # an open days ago, on top of the full sector
+        closed = {e["order_id"] for e in done if e["event"] == "FILL"} | \
+            {e["order_id"] for e in events if e["event"] == "CANCEL"}
         leaving = {x["symbol"] for i, x in sells.items() if i not in closed and x["execute_date"] <= day}
         return len(full) < max_sector or not leaving & set(full)
     for o in sorted(state["pending"], key=fill_order):

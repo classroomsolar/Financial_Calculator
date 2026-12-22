@@ -381,3 +381,10 @@ def test_idle_cash_flag_counts_every_session_without_a_yield(tmp_path):         
     flag = [f for f in rep["flags"] if f.startswith("CASH_YIELD_NOT_SOURCED_SESSIONS:")]
     n = sum(1 for d in cal if d > cal[330] and rep["config"]["start"] <= d <= rep["config"]["end"])
     assert n > 0 and [int(f.split(":")[1]) for f in flag] == [n]
+
+
+def test_months_back_keeps_day_29_to_31():                                                                  # 04-9
+    from universe.backfill import months_back
+    for d, n, want in (("2026-12-31", 6, "2026-06-30"), ("2026-12-29", 6, "2026-06-29"), ("2026-08-31", 6, "2026-02-28"),
+                       ("2024-08-31", 6, "2024-02-29"), ("2026-12-28", 6, "2026-06-28")):
+        assert months_back(dt.date.fromisoformat(d), n).isoformat() == want

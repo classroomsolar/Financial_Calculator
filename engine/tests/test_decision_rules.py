@@ -1135,3 +1135,14 @@ def test_a_buy_waits_while_the_unfilled_sell_keeps_its_sector_full():
     ser.update({k: [(d, 50.0, 50.0) for d in S[-3:]] for k in ("PWR", "OTH")})
     evs += [_sell("H00", S[-1]), _buy("PWR", 1, sector="Power"), _buy("OTH", 2, sector="IT")]
     assert [x["symbol"] for x in _fills(evs, FakeStore(ser), 1_000_000.0)] == ["OTH"]
+
+
+def test_the_sector_buy_is_cancelled_with_the_sell_that_never_filled():
+    """As above, but the SELL is cancelled after 5 sessions: the Power BUY was then filled the same evening, dated back to
+    the open of 5 sessions earlier, as the sixth Power stock."""
+    sec = lambda s: "Power" if s in ("H00", "H01", "H02", "H03", "H04") else "X" + s     # noqa: E731
+    ser, evs = _full_model(18, last={"H00": S[-6]}, sector=sec)
+    ser["PWR"] = [(d, 50.0, 50.0) for d in S[-6:]]
+    evs += [_sell("H00", S[-5]), _buy("PWR", 1, S[-5], S[-6], sector="Power")]
+    f = _fills(evs, FakeStore(ser), 1_000_000.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("CANCEL", "H00"), ("CANCEL", "PWR")]
