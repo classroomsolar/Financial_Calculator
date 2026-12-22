@@ -1853,6 +1853,20 @@ test('AS-61: a loss typed with a minus sign is read as that loss, booked this ye
   assert.equal(h.base.net_stcg, 40000); assert.ok(h.notes.some((n) => /loss.*minus sign.*read as a loss of that amount/.test(n)), h.notes.join(' | '));
 });
 
+test('AS-63: a BUY ticket that was cut shows the risk and value % of the shares left, never those of the uncut size', () => {
+  const base = { side: 'BUY', symbol: 'SYN_A', prev_close: 100, live: null, tc: rn6Tc(), rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 }, sizing: { capital: 1000000, risk_pct: 1 }, switch_on: SW_MET };
+  const full = W.orderTicket(base), q = full.sizing, lim = full.gtt.buy_limit;
+  assert.ok(q.quantity > 100 && full.text.includes(`(${q.risk_pct_of_capital}% of capital), value ${q.pct_of_capital}% of capital`), full.text);
+  for (const n of [100, 0]) {
+    const t = W.orderTicket({ ...base, budget: { quantity: n, quantity_before: q.quantity, cut: true, reason: 'SUM_OVER_CAPITAL', text: `Cut to ${n} (SYNTHETIC reason).` } }), z = t.sizing;
+    assert.equal(z.quantity, n);
+    assert.ok(close(z.pct_of_capital, n * lim / 1000000 * 100, 0.006), `value % ${z.pct_of_capital}`);
+    assert.ok(close(z.risk_pct_of_capital, n * q.risk_per_share / 1000000 * 100, 0.006), `risk % ${z.risk_pct_of_capital}`);
+    assert.ok(!t.text.includes(`value ${q.pct_of_capital}% of capital`) && !t.text.includes(q.risk_inr.toFixed(2)), t.text);
+    assert.ok(t.text.includes(`now risk Rs ${z.risk_inr.toFixed(2)} (${z.risk_pct_of_capital}% of capital), value ${z.pct_of_capital}% of capital`), t.text);
+  }
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

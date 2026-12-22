@@ -2239,9 +2239,11 @@
         out.sizing = { ok: false, quantity: null, missing: [bu.reason], text: bu.text };
         rq = out.sizing; qty = null;
       } else if (bu && bu.cut && qty !== null && num(bu.quantity) !== null && num(bu.quantity) < qty) {
-        var cq = Math.floor(num(bu.quantity));
-        out.sizing = Object.assign({}, rq, { quantity: cq, quantity_before: qty, binding: bu.reason, ok: cq > 0,
-          value_inr: round2(cq * g.buy_limit), risk_inr: round2(cq * rq.risk_per_share), text: rq.text + '; ' + bu.text });
+        // AS-63: the rupees, the % and the text are those of the shares left; the uncut figures come out of the text
+        var cq = Math.floor(num(bu.quantity)), cap = num(sz.capital), cv = round2(cq * g.buy_limit), cr = round2(cq * rq.risk_per_share);
+        out.sizing = Object.assign({}, rq, { quantity: cq, quantity_before: qty, binding: bu.reason, ok: cq > 0, value_inr: cv, risk_inr: cr,
+          pct_of_capital: round2(cv / cap * 100), risk_pct_of_capital: round2(cr / cap * 100),
+          text: rq.text.replace('; ' + riskValueText(rq.risk_inr, rq.value_inr, cap), '') + '; ' + bu.text + ' So now ' + riskValueText(cr, cv, cap) + '.' });
         rq = out.sizing; qty = cq;
       }
       var sw = switchOnGate(o.switch_on);              // AR-W01 (D39): no BUY quantity until switch-on, fail closed
@@ -2467,6 +2469,7 @@
     }
     return { met: true, text: null, reason: null };
   }
+  function riskValueText(risk, value, capital) { return 'risk Rs ' + risk.toFixed(2) + ' (' + round2(risk / capital * 100) + '% of capital), value ' + round2(value / capital * 100) + '% of capital'; }
   function riskQuantity(o) {
     o = o || {};
     var c = num(o.capital), r = num(o.risk_pct), b = num(o.buy_limit), s = num(o.stop_price), d = num(o.d22d_cap_pct), m = num(o.max_stock_pct), fc = num(o.free_cash);
@@ -2500,7 +2503,7 @@
       risk_per_share: round2(rps), risk_inr: riskInr, value_inr: value, pct_of_capital: round2(value / c * 100), risk_pct_of_capital: round2(riskInr / c * 100),
       text: 'size by risk: ' + q0 + ' shares = floor(' + c + ' x ' + r + '% / (' + b.toFixed(2) + ' - ' + s.toFixed(2) + ')), capped by ' + bindText +
         (gs.effect === 'HALVED' ? '; halved once for setup grade B -> ' + q + ' shares (D85)' : '') +
-        '; risk Rs ' + riskInr.toFixed(2) + ' (' + round2(riskInr / c * 100) + '% of capital), value ' + round2(value / c * 100) + '% of capital' +
+        '; ' + riskValueText(riskInr, value, c) +
         (gs.effect === 'INFO_ONLY' ? '; setup grade ' + o.setup_grade + ' shown as information (halving switch OFF)' : '') };
     if (o.setup_grade !== undefined && o.setup_grade !== null) { out.grade = o.setup_grade; out.grade_effect = gs.effect; if (gs.effect === 'HALVED') out.quantity_before_grade = q0; }
     return out;
