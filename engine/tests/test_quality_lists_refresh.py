@@ -309,6 +309,41 @@ def test_unreviewed_fallback_when_the_reviewed_one_goes_stale(env):
     assert _select(env, "2027-07-20", store=False)["status"] == "QUALITY_LISTS_STALE"
 
 
+def test_a_changed_list_is_used_by_itself_after_seven_days(env):
+    """D163 (Jay's 4a, 22 Dec 2026; findings 03-3, 10-5): after 6 Jan no Claude session accepts a changed NSE list. One
+    that passes every check and was seen again by a later weekly download is used after 7 days, marked UNREVIEWED, although
+    the reviewed one is not stale. Before that it only waits."""
+    assert env["cfg"]["unreviewed_after_days"] == 7
+    _refresh(env, "2026-12-09")
+    _refresh(env, "2027-01-04", CHANGED)
+    assert _select(env, "2027-01-11")["location"] == "config"               # 7 days old, but seen only once
+    assert _refresh(env, "2027-01-10", CHANGED)["status"] == "UNCHANGED"
+    s = _select(env, "2027-01-10")                                          # seen twice, 6 days old
+    assert s["location"] == "config" and s["unreviewed"] is False and "2027-01-11" in s["note"]["text"]
+    s = _select(env, "2027-01-11")
+    assert (s["status"], s["location"], s["unreviewed"]) == ("ok", "store", True)
+    assert "CCC" in s["lists"]["nifty500_quality50"] and s["note"]["code"] == ql.UNREVIEWED_CODE
+    assert "7 days" in s["note"]["text"] and len(s["note"]["text"]) <= 400
+    assert s["pending_review"]["snapshot"] == "store/2027-01-04"
+    # merging the copy PR later is still the review: same lists, no mark
+    shutil.copytree(env["store"] / "2027-01-04", env["config_root"] / "2027-01-04")
+    s = _select(env, "2027-01-12")
+    assert s["location"] == "config" and s["unreviewed"] is False and s["note"] is None
+
+
+def test_the_seven_days_start_again_when_nse_changes_the_list_again(env):
+    """A wrong file that NSE corrects within the week must never be used: only the newest changed list counts."""
+    _refresh(env, "2026-12-09")
+    _refresh(env, "2027-01-04", {**SYN, "nifty500_quality50": ["AAA", "BBB", "EEE"]})
+    _refresh(env, "2027-01-10", CHANGED)
+    assert _select(env, "2027-01-12")["location"] == "config"
+    _refresh(env, "2027-01-17", CHANGED)
+    s = _select(env, "2027-01-17")
+    assert s["location"] == "store" and "CCC" in s["lists"]["nifty500_quality50"]
+    env["cfg"]["unreviewed_after_days"] = None                              # the switch: off = only the reviewed one
+    assert _select(env, "2027-01-17")["location"] == "config"
+
+
 def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
     import decision_helpers as DH
     import validate_latest_json as V

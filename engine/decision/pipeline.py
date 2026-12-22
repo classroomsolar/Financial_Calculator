@@ -430,7 +430,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "snapshot": any_q.get("asof"), "effective_from": any_q.get("effective_from"),
                                    "location": any_q.get("location"), "verified_on": any_q.get("verified_on"),
                                    # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
-                                   # and whether the one in use is unreviewed (the reviewed one went stale)
+                                   # and whether the one in use is unreviewed (7 days passed, D163, or the reviewed one went stale)
                                    "pending_review": any_q.get("pending_review"),
                                    "unreviewed": bool(any_q.get("unreviewed"))}
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
@@ -703,7 +703,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         notes.append("MODEL_INCOME_FAILED: " + income_error)
     if ledger is not None:
         fills = rules.process_fills(ledger.current(), ps, asof, holidays, start_value=start_value,
-                                    liq_rank=liq_rank, costs=costs, income=income, sell_rules=sr)
+                                    liq_rank=liq_rank, costs=costs, income=income, sell_rules=sr, calendar=calendar)
         # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
         # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
         # only red-flag exits the evening run did not have
