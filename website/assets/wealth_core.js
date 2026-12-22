@@ -27,7 +27,8 @@
   //   cost_basis_checked (G134, B2-3): yes when you have checked this lot's cost basis after a demerger that the
   //               engine's price history adjusts (row flag DEMERGER_ADJUSTED <ex-date>) - e.g. the cost split from the
   //               company's letter. Blank (DEFAULT) = not checked: for a lot bought before such a demerger the
-  //               stop-loss and trim stay off (WATCH "check cost basis"). Any other word is an error.
+  //               stop-loss and trim stay off (WATCH "check cost basis"). It also clears an unexplained price jump more than
+  //               400 days old (07-2). Any other word is an error.
   //   account (RN-6, G077): your own label for the demat account the lot is in (e.g. Demat-1, Family main) - never
   //               the demat number. Blank (DEFAULT) = the one default account. FIFO for capital gains is applied per demat
   //               account (CBDT Circular 768 of 24 Jun 1998, para 5(b)), and a sell of one stock in one demat on one day
@@ -776,7 +777,9 @@
   var CA_KINDS = { SPLIT: 1, BONUS: 1 };
   // 07-2 / G034 on Jay's own lots: a jump in the price that no corporate action explains (engine row flag or reason
   // CA_RESIDUAL_REVIEW, store flag UNEXPLAINED_MOVE) after the buy date may be a split or bonus the price data missed. Every
-  // comparison across it is unsafe: null = no such jump for this lot (also when the lot was bought on or after it).
+  // comparison across it is unsafe: null = no such jump for this lot (also when the lot was bought on or after it, and when
+  // its row says cost_basis_checked=yes and the jump is over OLD_JUMP_DAYS old: older than every price the rules look back on).
+  var OLD_JUMP_DAYS = 400;
   function priceJump(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, all = [], bare = false;
@@ -786,7 +789,8 @@
       if (isDate(p[1])) { if (all.indexOf(p[1]) < 0) all.push(p[1]); } else bare = true;
     });
     if (!all.length) return bare ? { dates: [] } : null;
-    var after = all.filter(function (d) { return (!isDate(buy) || d > buy) && (!asof || d <= asof); });
+    var checked = holding.cost_basis_checked === true && asof ? addDays(asof, -OLD_JUMP_DAYS) : null;
+    var after = all.filter(function (d) { return (!isDate(buy) || d > buy) && (!asof || d <= asof) && (!checked || d >= checked); });
     return after.length ? { dates: after.sort() } : null;
   }
   function costBasis(holding, row) {
@@ -1950,7 +1954,7 @@
     if (!j) return null;
     return { code: 'PRICE_JUMP_CHECK', rule: 'DATA', severity: 'WATCH', dates: j.dates,
       text: 'Check by hand: price may include a split or bonus. The price jumped' + (j.dates.length ? ' on ' + j.dates.join(', ') : '') + (isDate(holding.buy_date) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
-        ' and NSE\'s list gives no event that explains it. Until it is checked, both stop-losses, the trim, algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your broker app. The weekly rank exit and a CONFIRMED red flag still apply.' };
+        ' and NSE\'s list gives no event that explains it. Until it is checked, both stop-losses, the trim, algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your broker app. Once checked, write cost_basis_checked=yes in that row of your holdings file: a jump more than 400 days old then no longer switches the rules off. The weekly rank exit and a CONFIRMED red flag still apply.' };
   }
   // Underwater triage (D14) as a review note: EXIT_HARVEST from step 2 or 3 is a question to look at, never a sale
   // by itself (step 1 = a CONFIRMED red flag, which is already the D22c SELL alert).

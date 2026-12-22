@@ -422,7 +422,11 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
             flags.append(f"UNADJUSTED_CASH_EVENT {c['ex_date']} {c['kind']}")
     # G034 (B2-3): a corporate-action residual above 12% inside the lookback (a demerger date is the demerger gate's)
     res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
-    for d in res:
+    # 07-2: older dates too, as a row flag only (the ranking looks at the lookback alone): the browser compares Jay's own
+    # buy price with today's close, and a lot bought before such a jump must not show a false stop-loss SELL. A demerger
+    # the store adjusted has its own flag above
+    done = set(adjusted_demerger_dates(e))
+    for d in [d for d in residual_dates(e) if window and d < window[0] and d not in done] + res:
         flags.append(f"CA_RESIDUAL_REVIEW {d}")
     return dem, res
 

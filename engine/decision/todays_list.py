@@ -1782,6 +1782,9 @@ def cash_event_alert(holding: dict, row: dict | None) -> dict | None:
                     "apply."}
 
 
+OLD_JUMP_DAYS = 400      # as wealth_core.js: with cost_basis_checked=yes an older jump no longer counts
+
+
 def price_jump_alert(holding: dict, row: dict | None) -> dict | None:
     """07-2 / G034 mirror of wealth_core.priceJumpAlert: 'CA_RESIDUAL_REVIEW <date>' (or the store's UNEXPLAINED_MOVE) on
     the row after the buy date, or no buy date, or the reason without a dated flag -> PRICE_JUMP_CHECK (both stops, trim
@@ -1799,7 +1802,9 @@ def price_jump_alert(holding: dict, row: dict | None) -> dict | None:
             dates.append(p[1])
         else:
             bare = True
-    after = sorted({d for d in dates if (not _is_date(buy) or d > buy) and (not asof or d <= asof)})
+    checked = (dt.date.fromisoformat(asof) - dt.timedelta(days=OLD_JUMP_DAYS)).isoformat() \
+        if holding.get("cost_basis_checked") is True and asof else ""
+    after = sorted({d for d in dates if (not _is_date(buy) or d > buy) and (not asof or d <= asof) and d >= checked})
     if not after and (dates or not bare):
         return None
     return {"code": "PRICE_JUMP_CHECK", "rule": "DATA", "severity": "WATCH", "dates": after,
@@ -1808,7 +1813,8 @@ def price_jump_alert(holding: dict, row: dict | None) -> dict | None:
                     + (" after your buy date" if _is_date(buy) else " (no buy date in your file, so it cannot be ruled out)")
                     + " and NSE's list gives no event that explains it. Until it is checked, both stop-losses, the trim, "
                       "algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your "
-                      "broker app. The weekly rank exit and a CONFIRMED red flag still apply."}
+                      "broker app. Once checked, write cost_basis_checked=yes in that row of your holdings file: a "
+                      "jump more than 400 days old then no longer switches the rules off. The weekly rank exit and a CONFIRMED red flag still apply."}
 
 
 def demerger_alert(holding: dict, row: dict | None) -> dict | None:

@@ -170,7 +170,8 @@ def test_unexplained_move_gates_like_a_residual_until_cleared(syn, monkeypatch):
 def test_residual_flag_in_window_blocks_buy(syn):
     """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> flag inside the 253-session lookback -> flag
     'CA_RESIDUAL_REVIEW <date>', INSUFFICIENT_DATA reason CA_RESIDUAL_REVIEW (so never BUY), close still shown;
-    a residual date outside the lookback is ignored. main: nothing reads the flag (ranked, can be BUY)."""
+    a residual date outside the lookback does not touch the ranking, but stays on the row (07-2): the browser needs it for
+    a lot Jay bought before that date."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
     ex = [d for d in calendar if d <= asof][-40]
@@ -182,7 +183,18 @@ def test_residual_flag_in_window_blocks_buy(syn):
     old = [d for d in calendar if d <= asof][-300]
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {old}"))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
-    assert p["ok"] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
+    assert p["ok"] and p["reasons"] == [] and [f for f in p["flags"] if f.startswith("CA_RESIDUAL")] == [f"CA_RESIDUAL_REVIEW {old}"]
+
+
+def test_an_old_jump_clears_only_when_the_lot_is_marked_checked():
+    from decision import todays_list as tl
+    row = {"asof": "2026-12-21", "flags": ["CA_RESIDUAL_REVIEW 2024-01-10"]}
+    lot = {"type": "STOCK", "buy_date": "2023-06-01"}
+    assert tl.price_jump_alert(lot, row)["dates"] == ["2024-01-10"]
+    assert tl.price_jump_alert({**lot, "cost_basis_checked": True}, row) is None
+    assert tl.price_jump_alert({**lot, "buy_date": "2024-06-01"}, row) is None
+    new = {**row, "flags": ["CA_RESIDUAL_REVIEW 2026-03-09"]}            # still inside the look-back of the trailing stop
+    assert tl.price_jump_alert({**lot, "cost_basis_checked": True}, new)["dates"] == ["2026-03-09"]
 
 
 def test_cleared_series_review_row_reopens_the_live_gate(syn, tmp_path, monkeypatch):

@@ -21525,6 +21525,211 @@
     "verdict": "WATCH",
     "position_usable": false
    }
+  },
+  {
+   "id": "PJ7",
+   "note": "An old jump (over 400 days) after the buy date still switches the rules off while the lot is not marked checked",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2024-01-10"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ8",
+   "note": "The same lot with cost_basis_checked=yes: the old jump no longer counts, the entry stop is back",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2024-01-10"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "codes_exclude": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": true
+   }
+  },
+  {
+   "id": "PJ9",
+   "note": "cost_basis_checked=yes never clears a jump inside the look-back of the trailing stop",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
+   }
   }
  ]
 }
