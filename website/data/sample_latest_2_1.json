@@ -21038,7 +21038,7 @@
    "rolling": "Rolling N-year return: for every NAV date with a start N calendar years earlier (the newest NAV on or before it, at most 7 days before), (NAV end / NAV start) ^ (365 / days) - 1. Min, median, max over all such windows (shown with the first window start and last window end); compared with the fund's own index TRI on the same two dates - the index line uses only the fund's own windows; the index's history before the fund's first window is not used. A fund younger than N years shows no number at all.",
    "fall_capture": "Each fall of the Nifty 50 TRI of 10% or more from its high since the fund's first NAV (peak -> lowest close before it closes at the peak again): Nifty's fall, the fund's NAV change over the same dates and capture = fund fall / Nifty fall x 100.",
    "overlap": "Index funds: the niftyindices constituent list of the index (names only, no weights). Any fund: the portfolio file you load in your browser (never sent anywhere). An active fund with no file: no allowed source, no overlap shown.",
-   "guidance": "CORE_HOLD = an index fund on the D66 core (NIFTY200 Momentum 30 / Quality 30); REVIEW = anything else, with its reasons. No reduce / stop rule is decided yet: never shown as an instruction."
+   "guidance": "CORE_HOLD = an index fund on the D66 core (NIFTY200 Momentum 30 / Quality 30); REVIEW = anything else, with its reasons. NO_NEW_MONEY = 0.50 points or more behind the best fund on the same index over a year, or the weaker of two held funds on it (D168). Never an instruction to sell."
   },
   "funds": {
    "999901": {

@@ -2697,9 +2697,13 @@
   }
   var MF_GUIDANCE_TEXT = {
     CORE_HOLD: 'Core (D66): an index fund on NIFTY200 Momentum 30 or Quality 30, the core you decided. Compare its tracking difference with the other funds on the same index; this is not an instruction.',
-    REVIEW: 'Review: not part of the D66 core - see the reasons. No reduce / stop rule is decided yet, so this is not an instruction.',
+    REVIEW: 'Review: not part of the D66 core - see the reasons. Not an instruction to sell.',
     REVIEW_NOT_PUBLISHED: 'Review: today\'s file has no MF review block, so the D66 core check cannot be made here.'
   };
+  // G228 (Jay's rule, 22 Dec 2026, D168): an index fund MF_LAG_LIMIT_PP or more behind the best fund on the same index (1-year
+  // tracking difference, same dates) gets no new money; of two held funds on one index the better one is kept. Never 'sell':
+  // a switch costs tax. A missing tracking difference decides nothing.
+  var MF_LAG_LIMIT_PP = 0.5;
   // rows: Jay's MF holdings (parseHoldingsCsv rows, type MF, id = AMFI scheme code). ctx = {navs: latest.json mf_navs,
   // review: latest.json mf_review, portfolios: {scheme_code: parseFundPortfolioCsv result + label}}.
   function mfReview(holdings, ctx) {
@@ -2740,7 +2744,21 @@
       else if (core.indexOf(tracks) < 0) reasons.push('INDEX_FUND_OUTSIDE_D66_CORE');
       var code2 = n && tracks && core.indexOf(tracks) >= 0 ? 'CORE_HOLD' : 'REVIEW';
       r.guidance = { code: code2, reasons: reasons, text: MF_GUIDANCE_TEXT[reasons[0] === 'MF_REVIEW_NOT_PUBLISHED' ? 'REVIEW_NOT_PUBLISHED' : code2] };
+      if (r.same_index && r.same_index.lag_vs_best_pp >= MF_LAG_LIMIT_PP) {
+        reasons.push('BETTER_FUND_SAME_INDEX'); r.guidance.code = 'NO_NEW_MONEY';
+        r.guidance.text = 'No new money here: over the last year the best fund on ' + tracks + ' (scheme ' + r.same_index.best_code + ') was ' + r.same_index.lag_vs_best_pp.toFixed(2) +
+          ' points better (limit ' + MF_LAG_LIMIT_PP.toFixed(2) + '). Put new money there. What you hold can stay: a switch costs tax.';
+      }
       return r;
+    });
+    rows.forEach(function (x) {
+      if (!x.same_index) return;
+      var better = rows.filter(function (y) { return y.code !== x.code && y.tracks === x.tracks && y.same_index && (y.same_index.lag_vs_best_pp < x.same_index.lag_vs_best_pp || (y.same_index.lag_vs_best_pp === x.same_index.lag_vs_best_pp && rows.indexOf(y) < rows.indexOf(x))); })
+        .sort(function (a, b) { return a.same_index.lag_vs_best_pp - b.same_index.lag_vs_best_pp; })[0];
+      if (!better) return;
+      x.guidance.reasons.push('TWO_FUNDS_SAME_INDEX');
+      if (x.guidance.code !== 'NO_NEW_MONEY') x.guidance.text = 'No new money here: you hold two funds on ' + x.tracks + ' (the same stocks) and scheme ' + better.code + ' followed the index at least as closely over the last year. Put new money there. What you hold can stay: a switch costs tax.';
+      x.guidance.code = 'NO_NEW_MONEY';
     });
     // Overlap only between funds that both have a member list; each fund without one is named once, with its reason.
     var withM = rows.filter(function (x) { return x.members.members.length; }), pairs = [];
@@ -3009,7 +3027,7 @@
         (unchecked.length ? ' ' + unchecked.length + ' fund(s) not (fully) checked - see below' + (hits.length ? '' : '; this is not a \'none\'') + '.' : '') };
   }
 
-  var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
+  var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,

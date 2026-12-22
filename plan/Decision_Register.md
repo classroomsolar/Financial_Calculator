@@ -713,7 +713,8 @@ the decision column says. Tests named are in `engine/tests/` (pytest) or `websit
 | D164 | **An unexplained price jump keeps "check by hand"** (Jay, answer 5a): D153 (3) stays. | As built in D153 (3) | tests of D153 | 22 Dec 2026 | Jay | DONE | D153 | 07-2, G293. After 6 Jan the check is Jay's; the steps are in RB-1. |
 | D165 | **The rank model stays weekly** (Jay, answer 6): NSE's exact momentum score not adopted (R3 no), weekly rebalance kept (R4), circuit hits information only (R8). | No change | Doc read | 22 Dec 2026 | Jay | DONE | R3, R4, R8 | G054. |
 | D166 | **Times stay** (Jay, answer 7): papers in Drive by 09:30, the reader starts 09:40, the "no newspaper facts" alarm at 10:31 IST. **Planned failure** (answer 8): Jay presses it on Thu 24 Dec 2026 at 09:20 IST. | No change; PF-1 press | run ids of Thu 24 Dec | 22 Dec 2026 | Jay | PARTIAL | G243, G091 | DONE after the press and its automatic retry. |
-| D167 | **The four small items, "now, only where it is wise"** (Jay, answer 9). Claude's view: **G228 fund rule** - wise, rule proposed, waits for Jay's yes: compare each index fund with the best fund on the same index by 1-year tracking difference; less than 0.50 points behind = HOLD; 0.50 or more behind = NO NEW MONEY (new money goes to the better fund); two funds on the same index = keep the better one; never "sell", because a switch costs tax. **G247 past sector members** - not now: research only, changes no list, and new numbers would make the report of 22 Dec old before its manual checks; done with the next evidence run. **G242 fund sectors** - not now: no allowed source gives a fund's sector split. **G219 spot-check record** - not needed: from Thu 24 Dec Claude reads no papers, so nobody writes that record; Jay's yes closes it. | Rule built after his yes | - | 22 Dec 2026 | Jay (delegated) | PARTIAL | `plan/Gaps_list.md` G219, G228, G242, G247 | Example with today's numbers (Momentum 30 funds, 18 Dec 2026): best fund 0.51 points a year behind its index, the last one 1.12 behind = 0.61 worse = NO NEW MONEY. |
+| D167 | **The four small items, "now, only where it is wise"** (Jay, answer 9). Claude's view: **G228 fund rule** - built, D168: compare each index fund with the best fund on the same index by 1-year tracking difference; less than 0.50 points behind = HOLD; 0.50 or more behind = NO NEW MONEY (new money goes to the better fund); two funds on the same index = keep the better one; never "sell", because a switch costs tax. **G247 past sector members** - not now: research only, changes no list, and new numbers would make the report of 22 Dec old before its manual checks; done with the next evidence run. **G242 fund sectors** - not now: no allowed source gives a fund's sector split. **G219 spot-check record** - not needed: from Thu 24 Dec Claude reads no papers, so nobody writes that record; **closed with Jay's yes** (22 Dec 2026, 12:14 IST). | D168 | - | 22 Dec 2026 | Jay (delegated) | DONE | `plan/Gaps_list.md` G219, G228, G242, G247 | Example with today's numbers (Momentum 30 funds, 18 Dec 2026): best fund 0.51 points a year behind its index, the last one 1.12 behind = 0.61 worse = NO NEW MONEY. |
+| D168 | **Fund rule** (Jay asked for Claude's suggestion, 22 Dec 2026 12:14 IST; Claude: keep the rule of D167): an index fund 0.50 points or more behind the best fund on the same index (1-year tracking difference, same dates) shows NO_NEW_MONEY; of two held funds on one index the better one is kept for new money; never "sell", a switch costs tax. No number = no verdict. | `wealth_core.js` `mfReview`, Planner MF review card, glossary | node test "G228" | 22 Dec 2026 | Jay (delegated) | DONE | PR #233 | Display only; the list and the ranks do not change. 0.50 is a judgement (`MF_LAG_LIMIT_PP`). Jay may overrule it. |
 
 ## History - old wording of changed decisions (never a live row)
 
@@ -838,14 +839,14 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 407 |
-| PARTIAL | 79 |
+| DONE | 409 |
+| PARTIAL | 78 |
 | NOT DONE | 19 |
 | INVESTIGATE | 1 |
 | CUT | 3 |
-| Total | 509 |
+| Total | 510 |
 
-22 Dec 2026, Jay's ten answers: D159-D167 new; R2, R3, R4, R8 NOT DONE -> DONE; ST7-10, ST8-4 reworded (checked by script).
+22 Dec 2026, Jay's ten answers: D159-D167 new, then D168 (D167 DONE); R2, R3, R4, R8 NOT DONE -> DONE; ST7-10, ST8-4 reworded (checked by script).
 
 Recounted by script 22 Dec 2026 (full audit, section V, finding 10-8; the table before said 488, the real rows were 490): new D149-D158; nineteen rows whose work was long finished moved to DONE or PARTIAL with their evidence; D62 and R.3 DONE. Re-plan check (D105): `plan/Plan.md` section 3, last paragraph. Before: Moved 20 Dec 2026 by Batch H (Check 3 fixes): new D146 (DONE); D140 PARTIAL -> DONE (Jay's 'Pasted', 20 Dec 2026 02:31 IST); D141, D144, D145 notes (old D140 and D141 wording in History). Before: moved 19 Dec 2026 by Batch G (gate reads, Check 3, G266 records): new D145 (DONE). Before: moved 19 Dec 2026 by the delegated choices (G255, G234, G252): new D144 (DONE); D128 (7), D136 (4) reworded (old wording in History), D134 note. Before: moved 18 Dec 2026 by records batch E: new D143 (DONE), REQ-2 NOT DONE -> DONE. Before: recounted 18 Dec 2026 from the live rows after D139-D141 (D139, D141 DONE; D140, D142 PARTIAL; D137 (6) RU-1 built; the table before had not counted D137 and D138).
 

@@ -4866,11 +4866,11 @@
   "mf_guidance": {
    "title": "MF guidance",
    "category": "planner",
-   "plain": "CORE_HOLD for an index fund on your D66 core (NIFTY200 Momentum 30 or Quality 30); REVIEW for everything else, with the reason.",
-   "definition": "D66 (11 Dec 2026): the real-money core is a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund pair. Reasons: NOT_ON_ENGINE_LIST (a fund the engine does not follow), INDEX_FUND_OUTSIDE_D66_CORE (an index fund on another index, e.g. Nifty 50), NAV_NOT_IN_FILE (no NAV for the scheme code in today's file: the engine publishes NAVs only for the funds on its list, so any other fund shows this; a fund on the list is missing for a day only when its name check or fetch failed - check the code), MF_REVIEW_NOT_PUBLISHED (today's file has no MF review block, so the core check cannot be made). No reduce or stop rule has been decided, so REVIEW is never an instruction to sell; you decide.",
-   "formula": "No formula - rule: the core is a NIFTY200 Momentum 30 + Quality 30 index-fund pair (D66); other funds get a reason code",
-   "example": "Illustration: a Nifty 50 index fund -> REVIEW, INDEX_FUND_OUTSIDE_D66_CORE.",
-   "why": "Keeps the plan you decided in front of you without inventing a sell rule you never agreed.",
+   "plain": "CORE_HOLD for an index fund on your D66 core (NIFTY200 Momentum 30 or Quality 30); NO_NEW_MONEY when a better fund on the same index exists; REVIEW for everything else, with the reason.",
+   "definition": "D66 (11 Dec 2026): the real-money core is a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund pair. Reasons: NOT_ON_ENGINE_LIST (a fund the engine does not follow), INDEX_FUND_OUTSIDE_D66_CORE (an index fund on another index, e.g. Nifty 50), NAV_NOT_IN_FILE (no NAV for the scheme code in today's file: the engine publishes NAVs only for the funds on its list, so any other fund shows this; a fund on the list is missing for a day only when its name check or fetch failed - check the code), MF_REVIEW_NOT_PUBLISHED (today's file has no MF review block, so the core check cannot be made). NO_NEW_MONEY (your rule, D168): BETTER_FUND_SAME_INDEX = the fund's 1-year tracking difference is 0.50 points or more behind the best fund on the same index, over the same dates; TWO_FUNDS_SAME_INDEX = you hold two funds on one index and this is the weaker one. New money goes to the better fund; what you hold can stay, because a switch costs tax. No code is an instruction to sell; you decide.",
+   "formula": "NO_NEW_MONEY when (best 1-year tracking difference on the same index) - (this fund) >= 0.50 points; else CORE_HOLD on the D66 core, REVIEW outside it",
+   "example": "Illustration: the best fund is 0.40 points a year behind its index, yours 1.00 -> 0.60 worse -> NO_NEW_MONEY.",
+   "why": "All funds on one index hold the same stocks, so a fund that keeps falling behind only costs you money.",
    "india": null,
    "learn": "learn-planner"
   },

@@ -41,7 +41,7 @@
   // Engine 2.1 reason codes (contract watchlist.reasons x-known-codes) and engine no-new-buy reasons.
   var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate',
     // RN-5 MF review guidance reasons (one help entry explains them all)
-    NAV_NOT_IN_FILE: 'mf_guidance', NOT_ON_ENGINE_LIST: 'mf_guidance', INDEX_FUND_OUTSIDE_D66_CORE: 'mf_guidance', MF_REVIEW_NOT_PUBLISHED: 'mf_guidance', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
+    NAV_NOT_IN_FILE: 'mf_guidance', NOT_ON_ENGINE_LIST: 'mf_guidance', INDEX_FUND_OUTSIDE_D66_CORE: 'mf_guidance', MF_REVIEW_NOT_PUBLISHED: 'mf_guidance', BETTER_FUND_SAME_INDEX: 'mf_guidance', TWO_FUNDS_SAME_INDEX: 'mf_guidance', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
     QUALITY_LISTS_MISSING: 'code_quality_lists_missing', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
     BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
     REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',

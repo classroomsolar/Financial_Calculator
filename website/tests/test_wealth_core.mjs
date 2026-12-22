@@ -992,6 +992,22 @@ test('RN-5 overlap: an empty side is refused with the reason, never 0% overlap',
   assert.equal(r.ok, false); assert.equal(r.reason, 'NO_MEMBERS'); assert.equal(r.common_count, undefined);
   assert.deepEqual(W.parseFundPortfolioCsv('').errors, ['EMPTY_FILE']);
 });
+test('G228 (Jay, 22 Dec 2026): no new money in an index fund 0.50 points or more behind the best one; never a sell', () => {
+  const nav = (code, pct, tracks = 'TEST INDEX', to = '2026-12-18') => ({ scheme_code: code, tracks, tracking_diff_1y: pct === null ? { status: 'MISSING', to } : { status: 'OK', pct, to } });
+  const review = { status: 'OK', core_indices: ['TEST INDEX'], funds: {}, index_lists: {} };
+  const g = (held, navs) => W.mfReview(held.map(id => ({ type: 'MF', id })), { navs, review }).rows.map(x => [x.guidance.code, x.guidance.reasons.join()]);
+  const navs = [nav('1', -0.51), nav('2', -1.12), nav('3', -1.00), nav('4', -1.01), nav('5', null)];
+  assert.deepEqual(g(['1'], navs), [['CORE_HOLD', '']]);
+  assert.deepEqual(g(['2'], navs), [['NO_NEW_MONEY', 'BETTER_FUND_SAME_INDEX']]);
+  assert.deepEqual(g(['3'], navs), [['CORE_HOLD', '']]);                                   // 0.49 behind
+  assert.deepEqual(g(['4'], navs), [['NO_NEW_MONEY', 'BETTER_FUND_SAME_INDEX']]);          // exactly 0.50 behind
+  assert.deepEqual(g(['5'], navs), [['CORE_HOLD', '']]);                                   // no number: no verdict
+  assert.deepEqual(g(['3', '1'], navs), [['NO_NEW_MONEY', 'TWO_FUNDS_SAME_INDEX'], ['CORE_HOLD', '']]);
+  assert.deepEqual(g(['2', '1'], navs)[0], ['NO_NEW_MONEY', 'BETTER_FUND_SAME_INDEX,TWO_FUNDS_SAME_INDEX']);
+  assert.deepEqual(g(['1', '9'], [...navs, nav('9', -3, 'OTHER INDEX')]), [['CORE_HOLD', ''], ['REVIEW', 'INDEX_FUND_OUTSIDE_D66_CORE']]);
+  const t = W.mfReview([{ type: 'MF', id: '2' }], { navs, review }).rows[0].guidance.text;
+  assert.ok(t.includes('0.61 points better') && t.includes('scheme 1') && !/sell/i.test(t), t);
+});
 test('RN-5 the SAMPLE file: two fictional index funds, a fictional active fund, an engine-built mf_review', () => {
   const S = JSON.parse(readFileSync(join(here, '..', 'data', 'sample_latest_2_1.json'), 'utf8'));
   const H = W.parseHoldingsCsv(readFileSync(join(here, '..', 'data', 'sample_holdings_SYNTHETIC.csv'), 'utf8'));
