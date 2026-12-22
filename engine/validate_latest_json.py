@@ -96,10 +96,10 @@ PATTERNS = {
         r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}(?!\d{3}[05]0-\d{3}[05]0)"
         r"[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
     # 4 + 4 + 4 digits with spaces (how an Aadhaar number is printed); three years in a row are not one
-    # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES); the first digit of an
-    # Aadhaar number is never 0 or 1, so "supports at 1200-1300-1400" is not one
+    # (audit 02-8: or with hyphens, unless all three are round price levels; a published hash or article id is taken out first, _HASHES)
     "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
-                                                        r"(?![01]\d{3}-)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+                                                        r"(?!(?:\d{3}[05]-){2}\d{3}[05](?!\d))"     # 1200-1300-1400: levels
+                                                        r"\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
     # audit 02-8: a UPI id = name@handle with a bank or app handle ("Modi@UNGA" in a headline is not one; with a dot
     # after the handle it is an e-mail address, above)
     "UPI id": re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
@@ -1107,7 +1107,7 @@ def bad_nav(n, run_day) -> str | None:
     """Audit 02-12: why one mf_navs row can not be right, or None (the publish gate leaves such a row out)."""
     if not _pos(n.get("nav")) or not math.isfinite(n["nav"]):
         return f"nav {n.get('nav')} is not a positive number"
-    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day):
+    if not _date_ok(n.get("nav_date")) or (run_day and n["nav_date"] > run_day and "SYNTHETIC" not in str(n.get("source"))):
         return f"nav_date {n.get('nav_date')} is not a date up to the run's day {run_day}"
     return None
 

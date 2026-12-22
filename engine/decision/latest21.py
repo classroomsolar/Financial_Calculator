@@ -56,7 +56,8 @@ _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]
            # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
            re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
            re.compile(r"(?<!\d)(?<!\d\.)(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|[6-9]\d{4}\s\d{5})(?!\d|\.\d)"),
-           re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))(?![01]\d{3}-)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+           re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                      r"(?!(?:\d{3}[05]-){2}\d{3}[05](?!\d))\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
            # audit 02-8: a hyphenated mobile number next to a phone word, a UPI id, a sentence about an own holding
            re.compile(r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}"
                       r"(?!\d{3}[05]0-\d{3}[05]0)[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
