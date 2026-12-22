@@ -8,6 +8,7 @@
 #                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
 #                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
 #   workflow_dispatch  inputs mode, trigger (manual | reader | timer | retry) and attempt (1 | 2):
+#                      * trigger reader runs only on an NSE session day 09:00-15:30 IST (05-12), like timer and retry.
 #                      * trigger manual (default; Jay) or reader (the 09:30 IST newspaper reader's mode=morning after
 #                        publishing its facts, D36; a reader prompt that sends only mode counts as manual): never skips.
 #                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Jay's Google account,
@@ -77,7 +78,7 @@ on:
         options: [morning, evening, weekly]
         default: evening
       trigger:
-        description: "manual (Jay; never skips) | reader (09:30 reader; never skips) | timer (outside timer; gated) | retry (automatic retry; gated)"
+        description: "manual (Jay; never skips) | reader (the newspaper reader; only on a session morning) | timer (outside timer; gated) | retry (automatic retry; gated)"
         required: false
         type: choice
         options: [manual, reader, timer, retry]
@@ -265,7 +266,7 @@ jobs:
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
       # RU-2 (G013, G119; register D82 #1 (a), R.1b): the runner fetches the six NSE filings RSS feeds itself
-      # (engine/news/filings_build.py; the ~23:43 IST fetch is filings_fetch.yml) and publishes the facts to branch
+      # (engine/news/filings_build.py; the 19:40, 21:30 and 23:15 IST fetches are filings_fetch.yml) and publishes the facts to branch
       # filings-facts BEFORE the data branches are checked out, so this run's checkout holds them. Proof mode
       # (nse_filings_feeds.json runner_route.mode "proof", until gate P4 passes): runner/ only, the engine still reads
       # the Claude filings step's edition; a fault is a warning (continue-on-error), never a red run.
@@ -299,16 +300,17 @@ jobs:
             git -C ".data/$b" config user.name "daily-run-bot"
             git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
           done
-      # G272 (AR-O30, Check 3, D145): morning and weekly runs use only a VERIFIED store. 'Verified' is read from the
+      # G272 (AR-O30, Check 3, D145): every run uses only a VERIFIED store. 'Verified' is read from the
       # market-data commit subjects as the evening gate does (engine/ops/store_verify.py: 'market data VERIFIED-OK run
       # N', past-members commits carrying the parent's tag). Not verified -> market-data-prev (always the last verified
       # store, market_data.yml) replaces .data/market-data, with a warning naming both heads; prev missing or not
       # verified -> the head is kept and the engine says no new buys (STORE_NOT_VERIFIED). The engine reads
       # .data/store_check.json (--store-check) and puts a STORE_FALLBACK_PREV / STORE_NOT_VERIFIED note in the list.
-      # The evening run is not changed: it starts only after a successful (verified) market-data run.
-      - name: Use only a verified market-data store (G272; morning, weekly)
+      # The evening run too (audit round 2, 22 Dec 2026): it starts after a verified price run, but GitHub can deliver both
+      # late price crons together - the second one then pushes unverified passes ("market data pass N") while the evening
+      # run checks the store out, and a FINAL list built on them would stay live (G029: same close = kept).
+      - name: Use only a verified market-data store (G272)
         id: storecheck
-        if: env.MODE == 'morning' || env.MODE == 'weekly'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -352,7 +354,7 @@ jobs:
       - name: Build latest.json (real sources, schema 2.1)
         id: build
         run: |
-          # G272: the store check of the step above (morning, weekly; absent in the evening)
+          # G272: the store check of the step above
           SC=""; [ -s .data/store_check.json ] && SC="--store-check .data/store_check.json"
           rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json $SC > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc

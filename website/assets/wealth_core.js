@@ -1510,8 +1510,8 @@
    * expected session, when none of the three holds (the file is at least one session behind), or when there
    * is no file. */
   // 09-11: nowIst with a time ('...T16:00'): from MORNING_RUN_LATE on, a file still waiting for the session's morning run
-  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The 10:45 and 11:07 IST backup runs are
-  // over by then (judgement). It is a warning about the news and red flags; the closes themselves are still fresh.
+  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The 10:45 IST backup run is
+  // over by then (judgement); a late GitHub fallback run can still bring the list until 15:30 IST. It is a warning about the news and red flags; the closes themselves are still fresh.
   var MORNING_RUN_LATE = '11:30';
   function isWeekend(d) { var k = new Date(Date.parse(d + 'T00:00:00Z')).getUTCDay(); return k === 0 || k === 6; }
   function prevWeekday(d) { var x = addDays(d, -1); while (isWeekend(x)) x = addDays(x, -1); return x; }

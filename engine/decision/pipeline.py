@@ -311,7 +311,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
     store_check: G272 (AR-O30) - ops/store_verify.engine_view() of the workflow's market-data check (None = not
-    asked: evening, dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
+    asked: dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
     NOT_VERIFIED -> no_new_buys STORE_NOT_VERIFIED and its note; either way sources.market_data_verify.
     algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
     NOT_AVAILABLE, no strategy ACTIVE, the run still passes.

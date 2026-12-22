@@ -303,7 +303,14 @@ def only_text_route(p: dict) -> bool:
 def status_entry(day: str, doc, rep, err) -> dict:
     """ok = every paper READ, or PARTIAL only because of the text route (then `detail` says so); stale = some
     paper READ/PARTIAL for another reason; failed = no facts file or no paper read. The engine's own re-resolve
-    counts (upgrade_doc) are added when it changed anything."""
+    counts (upgrade_doc) are added when it changed anything; when that second look-up could not run, an ok entry becomes
+    stale and the error says so (05-10)."""
+    up_err = ((doc or {}).get("_engine_upgrade") or {}).get("error")
+    if up_err:
+        out = status_entry(day, {**doc, "_engine_upgrade": {}}, rep, err)
+        why = f"names and sectors the reader left open were not looked up again: {up_err}"
+        return {**out, "status": "stale" if out["status"] == "ok" else out["status"],
+                "error": "; ".join(x for x in (out["error"], why) if x)[:400]}
     if doc is not None:
         papers = [p or {} for p in doc.get("papers") or []]
         sts = [p.get("status") for p in papers]

@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install pinned packages
-        run: pip install -q pytest pypdf==7.3.0
+        run: pip install -q pytest==9.1.1 pypdf==7.3.0
       - name: Offline reader tests + SYNTHETIC dry run
         run: |
           D=$(TZ=Asia/Kolkata date +%F)

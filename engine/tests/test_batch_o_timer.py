@@ -80,10 +80,10 @@ def test_dispatch_inputs_trigger_and_attempt():
 
 @pytest.mark.parametrize("trig", ["", "manual", "reader"])
 def test_reader_and_manual_dispatch_are_never_blocked(trig):
-    """D36: the reader's mode=morning dispatch (with or without trigger=reader) always runs - even when a morning
-    run already succeeded and even outside the window."""
+    """D36: the reader's mode=morning dispatch (with or without trigger=reader) runs even when a morning run already
+    succeeded. Outside a session morning only Jay's own (manual) dispatch runs: 05-12, test_schedule_guard 2c."""
     runs = [run(1, "morning", utc("2026-12-10", 10, 31))]
-    for now in (T("2026-12-10", 10, 46), T("2026-12-10", 0, 28), T("2026-12-10", 17, 0)):
+    for now in (T("2026-12-10", 10, 46), T("2026-12-10", 0, 28), T("2026-12-10", 17, 0))[:1 if trig == "reader" else 3]:
         gate = g.daily_gate("workflow_dispatch", "", "morning", 99, runs, "", now, trigger=trig)
         assert gate["run"] is True and gate["trigger"] == (trig or "manual")
     assert g.needs_evidence("daily", "workflow_dispatch", "", trig, "morning") is False
