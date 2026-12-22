@@ -1,0 +1,234 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-22",
+ "generated_at_ist": "2026-12-22T12:32:39+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "READ",
+   "pages_total": 24,
+   "pages_read": 24,
+   "pages_unconfirmed": [],
+   "note": "1 red flag(s) / call(s) about foreign companies not used (Meta)",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "READ",
+   "pages_total": 26,
+   "pages_read": 26,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "PARTIAL",
+   "pages_total": 20,
+   "pages_read": 12,
+   "pages_unconfirmed": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "note": "pages 13-16 not read (GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 7); pages 17-20 not read (GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 7); 8 page(s) not reported read (13-20)",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [
+    "PAGES_NOT_REPORTED"
+   ],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "BS",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "BS Delhi 22-12-2026.pdf: TOO_BIG (split failed: Error: a half is still over 50 MB) - not read; nothing guessed"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 62,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS Delhi 22-12-2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "TOO_BIG"
+  },
+  {
+   "name": "ET Delhi 22-12-2026.pdf",
+   "paper": "ET",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "Delhi_FE_22-12-2026_extracted_12220724.pdf",
+   "paper": "FE",
+   "file_index": 1,
+   "status": "READ"
+  },
+  {
+   "name": "DELHI_Mint_22-12-2026.pdf",
+   "paper": "Mint",
+   "file_index": 1,
+   "status": "PARTIAL"
+  }
+ ],
+ "items_kept": {
+  "market_views": 9,
+  "views": 77,
+  "stock_calls": 0,
+  "company_news": 113,
+  "red_flags": 28,
+  "macro_figures": 104
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 331
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "UNRESOLVED": 79,
+   "NOT_IN_NSE_EQUITY_LIST": 12,
+   "EXACT_SYMBOL": 2,
+   "EXACT_NAME": 40,
+   "ALIAS": 7,
+   "ALL_NSE_SYMBOL": 1
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [
+  "Gemini server busy (busy answers today: 503 x 7, timeout x 3): Mint not fully read - a Google outage, not a reading fault (G258)",
+  "FE #1: the reader's page log counts 0 pages read, the facts file 24",
+  "ET #1: the reader's page log counts 0 pages read, the facts file 26",
+  "Mint #1: the reader's page log counts 0 pages read, the facts file 12"
+ ],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "HARD_STOP",
+ "script_version": null,
+ "gemini_requests": {
+  "used": 17,
+  "budget": 18
+ },
+ "gemini_transient": {
+  "requests": 10,
+  "uploads": 0,
+  "by_kind": {
+   "503": 7,
+   "timeout": 3
+  },
+  "busy_at_stop": true,
+  "papers_unread_busy": [
+   "Mint"
+  ],
+  "outage_only": false
+ },
+ "unread_blocks": [
+  {
+   "code": "BS",
+   "file": "BS Delhi 22-12-2026.pdf",
+   "first": null,
+   "last": null,
+   "reason": "TOO_BIG: split failed: Error: a half is still over 50 MB",
+   "transient": false
+  },
+  {
+   "code": "Mint",
+   "file": "DELHI_Mint_22-12-2026.pdf",
+   "first": 13,
+   "last": 16,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 7, timeout x 3) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "Mint",
+   "file": "DELHI_Mint_22-12-2026.pdf",
+   "first": 17,
+   "last": 20,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 7, timeout x 3) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  }
+ ],
+ "foreign_dropped": {
+  "count": 1,
+  "items": [
+   "FE p.13 red flag: Meta - foreign company, no NSE symbol: not used (G265)"
+  ]
+ },
+ "page_logs": {
+  "FE #1": {
+   "pages_total": 24,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [],
+   "complete": false,
+   "reason": null
+  },
+  "ET #1": {
+   "pages_total": 26,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [],
+   "complete": false,
+   "reason": null
+  },
+  "Mint #1": {
+   "pages_total": 20,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "complete": false,
+   "reason": "Gemini server busy"
+  }
+ },
+ "number_checks": {
+  "price_store": "read",
+  "calls_checked": 0,
+  "calls_second_reading": 0,
+  "calls_rejected": [],
+  "figures_not_shown": []
+ }
+}
