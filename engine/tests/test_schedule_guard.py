@@ -387,7 +387,7 @@ def test_stale_morning_data_shows_the_no_new_buys_banner():
     js = (ENGINE.parent / "website" / "assets" / "app.js").read_text(encoding="utf-8")
     core = (ENGINE.parent / "website" / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     fresh = js.split("function freshness()")[1].split("function noNewBuys()")[0]
-    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the clock, not only the day
     view = core.split("function freshnessView(latest, nowIst, opts)")[1].split("function papersSummary")[0]
     assert "asof < ps.expected_session" in view                               # closes older than expected
     assert "f && f.is_stale" in view                                          # engine says stale
