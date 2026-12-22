@@ -1322,12 +1322,18 @@
     ESTIMATE_NOT_ADVICE: 'Estimates from your own files and the dated constants (Income-tax Act 2025 s.108, s.111, s.198); not tax advice. Check your broker\'s tax P&L and a CA before acting. The site never places an order.',
     LOSS_ABSORBS_FIRST: 'You still have a booked or carried-forward loss. By law (s.108, s.111) it is used up first by any gain you book now, before the yearly exemption. So no "unused exemption" sale is shown: it would use up the loss, not the exemption.',
     NEGATIVE_GAIN_READ_AS_LOSS: 'A booked gain in your profile has a minus sign: it is read as a loss of that amount. Check it, and write a loss in stcl or ltcl.',
+    NEGATIVE_LOSS_READ_AS_LOSS: 'A loss in your profile (stcl or ltcl) has a minus sign: it is read as a loss of that amount. Write losses without the minus sign.',
+    TAX_FIGURE_NOT_READABLE: 'A gain or loss figure in your profile is not a plain number: it is left out (counted as 0). Write digits only, without commas or words.',
     REALISED_NOT_ENTERED: 'Your profile has no gains or losses booked this financial year (tax.realised_this_fy), so none are assumed: the savings below are what the sales alone would change.'
   };
   function amt(x) { var n = num(x); return n === null || n < 0 ? 0 : n; }
   // 09-13: a broker prints a net loss as a negative gain: it is moved to the loss field (and said), never read as 0.
+  // AS-61: a loss written with a minus sign is that loss (and said); a figure that is not a number is said, never a silent 0.
+  function lossAmt(x, o) { var n = num(x); if (n !== null && n < 0) { o.signed = true; return -n; } return amt(x); }
+  function unreadable(p) { return ['stcg', 'stcl', 'ltcg', 'ltcl'].some(function (k) { var x = p && p[k]; return x !== null && x !== undefined && x !== '' && num(x) === null; }); }
   function gainPos(p) {
-    var o = { stcg: amt(p && p.stcg), stcl: amt(p && p.stcl), ltcg: amt(p && p.ltcg), ltcl: amt(p && p.ltcl), moved: false };
+    var o = { stcg: amt(p && p.stcg), ltcg: amt(p && p.ltcg), moved: false, signed: false };
+    o.stcl = lossAmt(p && p.stcl, o); o.ltcl = lossAmt(p && p.ltcl, o);
     [['stcg', 'stcl'], ['ltcg', 'ltcl']].forEach(function (k) { var n = num(p && p[k[0]]); if (n !== null && n < 0) { o[k[1]] -= n; o.moved = true; } });
     return o;
   }
@@ -1344,7 +1350,7 @@
     need.forEach(function (k) { c[k] = num(tcv(tc, k)); if (c[k] === null) missing.push(k); });
     if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
     var p = gainPos(position), cf = carried || {}, steps = [];
-    var st = p.stcg, lt = p.ltcg, stcl = p.stcl, ltcl = p.ltcl, cst = amt(cf.stcl), clt = amt(cf.ltcl), u;
+    var st = p.stcg, lt = p.ltcg, stcl = p.stcl, ltcl = p.ltcl, cst = lossAmt(cf.stcl, p), clt = lossAmt(cf.ltcl, p), u;
     u = Math.min(stcl, st); st -= u; stcl -= u; steps.push('short-term loss ' + round2(u) + ' against short-term gains (s.108(2)(a))');
     u = Math.min(ltcl, lt); lt -= u; ltcl -= u; steps.push('long-term loss ' + round2(u) + ' against long-term gains (s.108(2)(b))');
     u = Math.min(stcl, lt); lt -= u; stcl -= u; steps.push('rest of the short-term loss ' + round2(u) + ' against long-term gains (s.108(2)(a))');
@@ -1356,6 +1362,8 @@
     var exempt = Math.min(c.ltcg_annual_exemption_inr, lt), taxableLt = lt - exempt;
     steps.push('exemption ' + round2(exempt) + ' on the long-term gains left (s.198(2)(a)); taxable ' + round2(taxableLt));
     var sp = num(opts.surchargePct), flags = p.moved ? ['NEGATIVE_GAIN_READ_AS_LOSS'] : [];
+    if (p.signed) flags.push('NEGATIVE_LOSS_READ_AS_LOSS');
+    if (unreadable(position) || unreadable(cf)) flags.push('TAX_FIGURE_NOT_READABLE');
     if (sp === null) { sp = 0; flags.push('SURCHARGE_NOT_SET'); }
     var s = Math.min(Math.max(0, sp) / 100, c.surcharge_cap_on_these_gains), k = (1 + s) * (1 + c.health_education_cess);
     var tax = (st * c.stcg_rate + taxableLt * c.ltcg_rate) * k;

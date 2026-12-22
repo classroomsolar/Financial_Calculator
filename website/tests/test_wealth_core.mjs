@@ -1839,6 +1839,20 @@ test('AS-59: the planner\'s short-term step and the idle-cash table give one ans
   assert.equal(W.postTaxYield('ARBITRAGE', 7, { cessPct: 4, ltcgRatePct: 12.5, longTermMonths: 12 }, { holdingMonths: 13, amount: 200000 }).postTaxPct, 6.09);
 });
 
+test('AS-61: a loss typed with a minus sign is read as that loss, booked this year or carried forward, and said; never as 0', () => {
+  const tc = rn6Tc(), sur = { surchargePct: 0 };
+  const plus = W.gainsSetOff({ stcg: 50000, stcl: 10000, ltcg: 0, ltcl: 3000 }, { stcl: 5000, ltcl: 2000 }, tc, sur);
+  const minus = W.gainsSetOff({ stcg: 50000, stcl: -10000, ltcg: 0, ltcl: '-3000' }, { stcl: '-5000', ltcl: -2000 }, tc, sur);
+  assert.equal(plus.net_stcg, 35000);
+  for (const k of ['net_stcg', 'net_ltcg', 'tax', 'carry_forward']) assert.deepEqual(minus[k], plus[k], k);
+  assert.deepEqual(plus.flags, []); assert.deepEqual(minus.flags, ['NEGATIVE_LOSS_READ_AS_LOSS']);
+  assert.deepEqual(W.gainsSetOff({ stcg: 50000 }, { ltcl: -2000 }, tc, sur).flags, ['NEGATIVE_LOSS_READ_AS_LOSS']);
+  assert.deepEqual(W.gainsSetOff({ stcg: 50000, stcl: '-10,000' }, null, tc, sur).flags, ['TAX_FIGURE_NOT_READABLE']);
+  const lots = W.taxLots([{ type: 'STOCK', id: 'SYN_A', quantity: 10, avg_cost: 200, buy_date: '2026-06-01' }], { SYN_A: 100 }, '2026-12-22', tc);
+  const h = W.harvestPreview(lots, tc, '2026-12-22', { realised: { stcg: 50000, stcl: -10000 }, surchargePct: 0 });
+  assert.equal(h.base.net_stcg, 40000); assert.ok(h.notes.some((n) => /loss.*minus sign.*read as a loss of that amount/.test(n)), h.notes.join(' | '));
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {
