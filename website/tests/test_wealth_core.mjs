@@ -466,7 +466,7 @@ for (const v of V.holding_verdict) {
 // the other alerts of the case -> the verdict. The Python mirror runs the same group (test_audit_b5_todays_list.py).
 for (const v of V.holding_rows || []) {
   test(`Holding row ${v.id}: ${v.note}`, () => {
-    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row), W.priceJumpAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
     assert.deepEqual(alerts.map(a => a.code), v.expect.alert_codes);
     const r = W.holdingVerdict(alerts);
     assert.deepEqual({ verdict: r.verdict, basis: r.basis }, { verdict: v.expect.verdict, basis: v.expect.basis });
@@ -1715,3 +1715,21 @@ test('Algo exits not checked on a stock you hold: a note, WATCH only for a row y
   assert.equal(W.holdingVerdict([n]).verdict, 'HOLD'); assert.equal(W.holdingVerdict([m]).verdict, 'WATCH');
   assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
 });
+
+// Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
+for (const v of V.price_jump_stops) {
+  test(`Price jump ${v.id}: ${v.note}`, () => {
+    const alerts = W.sellAlerts(v.holding, v.row, v.close, v.ctx), codes = alerts.map(a => a.code), pos = W.position(v.holding, v.row);
+    for (const c of v.expect.codes_include) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
+    for (const c of v.expect.codes_exclude) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
+    assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
+    assert.equal(pos.ok, v.expect.position_usable);
+    if (!pos.ok) {
+      assert.match(alerts.find(a => a.code === 'PRICE_JUMP_CHECK').text, /check by hand: price may include a split or bonus/i);
+      assert.match(pos.label, /price may include a split or bonus/);
+      assert.equal(W.afterCostCheck(v.holding, v.close, '2026-12-07', null, { row: v.row }).ok, false);
+      assert.equal(W.profitReview(v.holding, v.close, '2026-12-07', null, 0.033, { row: v.row }).ok, false);
+      assert.notEqual(W.triage(v.holding, { value: v.close, source: 'SYNTHETIC', asof: '2026-12-04' }, v.row, '2026-12-07', 100000, { redFlags: [] }).decision, 'EXIT_HARVEST');
+    }
+  });
+}

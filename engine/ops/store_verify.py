@@ -144,7 +144,7 @@ def load_check(path) -> dict:
 
 
 def engine_view(check: dict | None) -> dict | None:
-    """-> None (no check asked: evening runs, dry runs, tests) or {"state", "no_new_buys" (bool), "note" ({code,
+    """-> None (no check asked: dry runs, tests) or {"state", "no_new_buys" (bool), "note" ({code,
     text} or None), "source" (pipeline_status.sources.market_data_verify)} for engine/decision/pipeline.py."""
     if not check:
         return None

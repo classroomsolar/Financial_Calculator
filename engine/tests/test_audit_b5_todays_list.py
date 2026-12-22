@@ -603,7 +603,8 @@ def test_holding_verdict_vectors(v):
 def test_holding_row_vectors(v):
     """G157 (AR-E16) / G159 (AR-W17): the Python mirror of wealth_core demergerAlert / cashEventAlert on an engine
     row gives the same alerts and the same verdict as the browser (website/tests/test_wealth_core.mjs)."""
-    alerts = [a for a in (tl.demerger_alert(v["holding"], v["row"]), tl.cash_event_alert(v["holding"], v["row"])) if a]
+    alerts = [a for a in (tl.demerger_alert(v["holding"], v["row"]), tl.cash_event_alert(v["holding"], v["row"]),
+                          tl.price_jump_alert(v["holding"], v["row"])) if a]
     alerts += v.get("extra_alerts") or []
     assert [a["code"] for a in alerts] == v["expect"]["alert_codes"]
     r = tl.holding_verdict(alerts)

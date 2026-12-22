@@ -293,5 +293,5 @@ def test_report_lists_demerger_windows_and_gap_handling(tmp_path):
     dr = rep["data_review"]
     assert dr["demerger_windows"]["windows"]["SYN003"][0]["ex_date"] == ex
     assert set(dr["source_gap_handling"]["default_50q_50m_post_tax"]) == {
-        "held_across_gaps", "buys_cancelled_no_bar", "orders_expired_unfilled"}
+        "held_across_gaps", "buys_cancelled_no_bar", "buys_cancelled_no_slot", "orders_expired_unfilled"}
     assert dr["cash_yield"]["source"] == "costs_tax"

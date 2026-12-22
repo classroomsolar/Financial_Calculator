@@ -1,5 +1,5 @@
 {
- "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note. algo_sizing AS1-AS9 (W5 order-ticket quantity = min(floor(capital x risk% / risk_per_share), floor(capital x max weight% / price)), whole shares rounded down) run in JS (wealth_core.algoQuantity) and Python (engine/algo/sizing.py, engine/tests/test_algo.py). Batch 2 (audit 9 Dec 2026): cost_basis CB8-CB11, sell_alerts CA8-CA10 and cost_convention CC1-CC7 cover the two holdings.csv cost conventions (broker_adjusted default, original; WEB-01); RX1-RX4 the weekly rank exit (WEB-07); freshness FV1-FV10 the stale banner (WEB-02); portfolio_totals the weight base (WEB-08); ltcg_exemption the one yearly exemption (WEB-13); algo_exposure (WEB-10); dates (WEB-17); papers_summary and sentence_end (WEB-14). The older CB1-CB7, RF1-RF7 and CA1-CA7 rows are ORIGINAL lots (cost_basis original) checked at the weekly check. engine/tests/test_website_v4.py re-checks every new group with an independent Python calculation. Audit batch 5 (W7): todays_confidence TC1-TC15 (removed in batch 6A.4), news_signal NS1-NS12, holding_verdict HV1-HV34 (SELL only for D22a/b/c or an algo exit on a position marked as algo; TRIM never SELL; fail closed), algo_position_alerts AP1-AP14 and news_position_alerts NP1-NP5 run in BOTH JS (wealth_core.js) and Python (engine/decision/todays_list.py, engine/tests/test_audit_b5_todays_list.py); the expected values were written by hand from the rules, not produced by either implementation. taxable_gain TG1-TG3 (batch 6A.1): the capital gain for tax keeps STT out of the basis and the sale deductions (Income-tax Act 1961 s.48 proviso; new-Act section: to verify); Python costs_tax.taxable_gain and JS taxableGain must agree. Batch 6A.4: todays_confidence removed; checks_passed CP1-CP20 and check_inputs CI1-CI8 (the 'Checks passed' pills) run in Python (engine/tests/test_b6a_review_fixes.py) and JS (test_wealth_core.mjs, Playwright); holding_verdict vectors no longer carry a confidence label. The CP/CI expected values were produced by the Python twin and reviewed row by row against todays_list.CHECKS_RULE; JS must give the same. Audit A (12 Dec 2026): checks_passed CP25-CP27 and check_inputs CI11-CI12 cover the PARTIAL NSE filings day (AUD-A-01: NSE_FILINGS WARN naming the failed feeds; RED_FLAGS never 'clear' when the filings were not checked in full); safe_limit SL4 (changed), SL6-SL7 and order_ticket OT3-OT4 (changed) the SELL / TRIM limit rule AUD-A-04 (live x 0.995; no live price -> no limit, 'check the live price'). Expected values written by hand from the rules. DH-2 (16 Dec 2026): monthly_closes (G146), gtt_numbers (G150; the tick table in them is a TEST input, not NSE's table), risk_sizing (G151 / S15, the model BUY ticket) and chart_stop (G149 / S6 information line) run in JS; algo_sizing AS10-AS11 (the S15 arithmetic of 13.5.4) run in JS and Python. Check 2 fixes (17 Dec 2026): switch_on_gate SW1-SW8 (AR-W01, D39 / D115 (5): a BUY quantity only while latest.json switch_on is MET with tests 1-3 MET; anything else fails closed), order_ticket OT6 (BUY while NOT_MET; OT1/OT2/OT5 now carry a MET block), risk_sizing max_stock_pct 0 / -1 / 'abc' / null / absent (AR-W21) run in JS. DH-2b fix round 2 (17 Dec 2026, lead ruling): tick_for_edges (the NSE/CMTR/67133 bands with upper_inclusive, same answers as engine costs_tax.nse_tick_for), row_tick_table and gtt_row_tick (the BUY helpers round the buy limit and the stop trigger on the stock's own todays_list.buy[].nse_tick, never on a tick from today's price) run in JS; OT1/OT2/OT5 notes reworded. SW-3c (17 Dec 2026): sell_live_tick ST1-ST5 (G245: the SELL / TRIM limit from a live price rounded DOWN on the stock's own DH-2b tick, only in its month; else paise with a note), month_end_view ME1-ME5 (G146 / G216 / G217: dated months, gaps, early months, the 2-item form before SW-3c), filing_match_view FM1-FM4 (G019 display, https links only), case_against_fault_view CF1-CF2 (G221) and cash_income_view CI1-CI4 (G213) run in JS. Expected values written by hand from the rules. SW-3 tail (17 Dec 2026): profit_review PR1-PR9 (G035, the browser half of the engine's WATCH D22e: net after buy + sell charges and STCG / LTCG vs (1 + goal)^days - 1; the goal from latest.json sell_rules.profit_review_goal_daily_pct) run in JS (wealth_core.profitReview) and Python (engine/decision/rules.py profit_review, engine/tests/test_website_v4.py); expected values produced by the engine function. trim_two_lots TL1-TL5 (G072: weight and TRIM per instrument, FIFO lot split, one DP charge per ISIN per demat per day) run in JS; expected values written by hand from the rule. NR-3 (18 Dec 2026): surveillance_position_alerts (G022 rest: a held symbol outside the store on latest.json surveillance_series, series BE / BZ -> WATCH note, never SELL) run in JS; expected values written by hand from the rule. G263 (Batch H, 20 Dec 2026): trade_cost_ipft_dated TI1-TI6 (the exchange charge and the IPFT contribution at the trade date's periods from tax_constants.dated_periods, every other charge at the tax_constants day's rates; no block -> today's rates, flagged) run in JS and Python (engine/tests/test_g263_ipft_dated.py); expected values produced by costs_tax.trade_cost. tickets_budget_charges TC1-TC4 (G277) also run in the node runner since G263.",
+ "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note. algo_sizing AS1-AS9 (W5 order-ticket quantity = min(floor(capital x risk% / risk_per_share), floor(capital x max weight% / price)), whole shares rounded down) run in JS (wealth_core.algoQuantity) and Python (engine/algo/sizing.py, engine/tests/test_algo.py). Batch 2 (audit 9 Dec 2026): cost_basis CB8-CB11, sell_alerts CA8-CA10 and cost_convention CC1-CC7 cover the two holdings.csv cost conventions (broker_adjusted default, original; WEB-01); RX1-RX4 the weekly rank exit (WEB-07); freshness FV1-FV10 the stale banner (WEB-02); portfolio_totals the weight base (WEB-08); ltcg_exemption the one yearly exemption (WEB-13); algo_exposure (WEB-10); dates (WEB-17); papers_summary and sentence_end (WEB-14). The older CB1-CB7, RF1-RF7 and CA1-CA7 rows are ORIGINAL lots (cost_basis original) checked at the weekly check. engine/tests/test_website_v4.py re-checks every new group with an independent Python calculation. Audit batch 5 (W7): todays_confidence TC1-TC15 (removed in batch 6A.4), news_signal NS1-NS12, holding_verdict HV1-HV34 (SELL only for D22a/b/c or an algo exit on a position marked as algo; TRIM never SELL; fail closed), algo_position_alerts AP1-AP14 and news_position_alerts NP1-NP5 run in BOTH JS (wealth_core.js) and Python (engine/decision/todays_list.py, engine/tests/test_audit_b5_todays_list.py); the expected values were written by hand from the rules, not produced by either implementation. taxable_gain TG1-TG3 (batch 6A.1): the capital gain for tax keeps STT out of the basis and the sale deductions (Income-tax Act 1961 s.48 proviso; new-Act section: to verify); Python costs_tax.taxable_gain and JS taxableGain must agree. Batch 6A.4: todays_confidence removed; checks_passed CP1-CP20 and check_inputs CI1-CI8 (the 'Checks passed' pills) run in Python (engine/tests/test_b6a_review_fixes.py) and JS (test_wealth_core.mjs, Playwright); holding_verdict vectors no longer carry a confidence label. The CP/CI expected values were produced by the Python twin and reviewed row by row against todays_list.CHECKS_RULE; JS must give the same. Audit A (12 Dec 2026): checks_passed CP25-CP27 and check_inputs CI11-CI12 cover the PARTIAL NSE filings day (AUD-A-01: NSE_FILINGS WARN naming the failed feeds; RED_FLAGS never 'clear' when the filings were not checked in full); safe_limit SL4 (changed), SL6-SL7 and order_ticket OT3-OT4 (changed) the SELL / TRIM limit rule AUD-A-04 (live x 0.995; no live price -> no limit, 'check the live price'). Expected values written by hand from the rules. DH-2 (16 Dec 2026): monthly_closes (G146), gtt_numbers (G150; the tick table in them is a TEST input, not NSE's table), risk_sizing (G151 / S15, the model BUY ticket) and chart_stop (G149 / S6 information line) run in JS; algo_sizing AS10-AS11 (the S15 arithmetic of 13.5.4) run in JS and Python. Check 2 fixes (17 Dec 2026): switch_on_gate SW1-SW8 (AR-W01, D39 / D115 (5): a BUY quantity only while latest.json switch_on is MET with tests 1-3 MET; anything else fails closed), order_ticket OT6 (BUY while NOT_MET; OT1/OT2/OT5 now carry a MET block), risk_sizing max_stock_pct 0 / -1 / 'abc' / null / absent (AR-W21) run in JS. DH-2b fix round 2 (17 Dec 2026, lead ruling): tick_for_edges (the NSE/CMTR/67133 bands with upper_inclusive, same answers as engine costs_tax.nse_tick_for), row_tick_table and gtt_row_tick (the BUY helpers round the buy limit and the stop trigger on the stock's own todays_list.buy[].nse_tick, never on a tick from today's price) run in JS; OT1/OT2/OT5 notes reworded. SW-3c (17 Dec 2026): sell_live_tick ST1-ST5 (G245: the SELL / TRIM limit from a live price rounded DOWN on the stock's own DH-2b tick, only in its month; else paise with a note), month_end_view ME1-ME5 (G146 / G216 / G217: dated months, gaps, early months, the 2-item form before SW-3c), filing_match_view FM1-FM4 (G019 display, https links only), case_against_fault_view CF1-CF2 (G221) and cash_income_view CI1-CI4 (G213) run in JS. Expected values written by hand from the rules. SW-3 tail (17 Dec 2026): profit_review PR1-PR9 (G035, the browser half of the engine's WATCH D22e: net after buy + sell charges and STCG / LTCG vs (1 + goal)^days - 1; the goal from latest.json sell_rules.profit_review_goal_daily_pct) run in JS (wealth_core.profitReview) and Python (engine/decision/rules.py profit_review, engine/tests/test_website_v4.py); expected values produced by the engine function. trim_two_lots TL1-TL5 (G072: weight and TRIM per instrument, FIFO lot split, one DP charge per ISIN per demat per day) run in JS; expected values written by hand from the rule. NR-3 (18 Dec 2026): surveillance_position_alerts (G022 rest: a held symbol outside the store on latest.json surveillance_series, series BE / BZ -> WATCH note, never SELL) run in JS; expected values written by hand from the rule. G263 (Batch H, 20 Dec 2026): trade_cost_ipft_dated TI1-TI6 (the exchange charge and the IPFT contribution at the trade date's periods from tax_constants.dated_periods, every other charge at the tax_constants day's rates; no block -> today's rates, flagged) run in JS and Python (engine/tests/test_g263_ipft_dated.py); expected values produced by costs_tax.trade_cost. tickets_budget_charges TC1-TC4 (G277) also run in the node runner since G263. Audit 22 Dec 2026 (07-2 on the page): price_jump_stops PJ1-PJ6 run in JS (sellAlerts, holdingVerdict, position); the nine holding_rows price_jump_* run in JS and Python (engine/decision/todays_list.py price_jump_alert, holding_verdict). Prices are SYNTHETIC; expected values written by hand from the rule.",
  "triage": [
   {
    "id": "TV1",
@@ -10999,6 +10999,462 @@
      "STOP_LOSS_ENTRY"
     ]
    }
+  },
+  {
+   "id": "price_jump_after_buy",
+   "note": "A price jump no corporate action explains (row flag CA_RESIDUAL_REVIEW) after the buy date: the price rules are off - WATCH, never SELL or TRIM",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "PRICE_JUMP_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_no_buy_date",
+   "note": "No buy date: the jump cannot be ruled out - WATCH",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": null
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "PRICE_JUMP_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_algo_stop",
+   "note": "The stop of a tracked algo signal is a price rule too: off across the jump, also on a row marked as an algo position",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10",
+    "algo_strategy": "donchian_55"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "ALGO_STOPPED",
+     "rule": "W5",
+     "severity": "SELL",
+     "algo_position": true
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "ALGO_STOPPED"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "PRICE_JUMP_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_before_buy_control",
+   "note": "Bought on or after the jump: entry, high and close are on one price basis, so the stop-loss stays on",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2026-10-07"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_confirmed_flag",
+   "note": "A CONFIRMED red flag still sells across the jump",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "RED_FLAG_CONFIRMED",
+     "rule": "D22c",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "RED_FLAG_CONFIRMED"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "RED_FLAG_CONFIRMED"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_rank_exit",
+   "note": "The weekly rank exit stays as it is",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 55,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "RANK_EXIT"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_reason_without_date",
+   "note": "The reason without a dated flag: the date is not known, so it cannot be ruled out - WATCH",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2026-11-02"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "PRICE_JUMP_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "price_jump_after_data_date_control",
+   "note": "A flag dated after the row's own data date is ignored",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "BUY",
+    "rank": 5,
+    "reasons": [],
+    "flags": [
+     "UNEXPLAINED_MOVE 2026-12-07"
+    ],
+    "missing": [],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [],
+   "expect": {
+    "alert_codes": [],
+    "verdict": "HOLD",
+    "basis": []
+   }
+  },
+  {
+   "id": "price_jump_store_flag_name",
+   "note": "The store's own flag name (UNEXPLAINED_MOVE) counts the same",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 5,
+    "reasons": [],
+    "flags": [
+     "UNEXPLAINED_MOVE 2026-10-07"
+    ],
+    "missing": [],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "PRICE_JUMP_CHECK",
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "PRICE_JUMP_CHECK"
+    ]
+   }
   }
  ],
  "cash_factor_stops": [
@@ -20650,6 +21106,629 @@
     "ipft_inr": 0.1,
     "total_inr": 119.0356,
     "state": "DATED"
+   }
+  }
+ ],
+ "price_jump_stops": [
+  {
+   "id": "PJ1",
+   "note": "a missed 1:1 bonus: entry 200, high 230, close 100 - without the flag this was a SELL on both stops; now a check by hand, and no value, P&L or weight rule",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ2",
+   "note": "control: the same prices without the flag still sell",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 5,
+    "reasons": [],
+    "flags": [],
+    "missing": [],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "codes_exclude": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": true
+   }
+  },
+  {
+   "id": "PJ3",
+   "note": "control: bought after the jump, the stops stay on",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2026-10-20"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "codes_exclude": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": true
+   }
+  },
+  {
+   "id": "PJ4",
+   "note": "a CONFIRMED red flag still gives SELL",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNJUMP",
+      "level": "CONFIRMED",
+      "type": "fraud"
+     }
+    ],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK",
+     "RED_FLAG_CONFIRMED"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ5",
+   "note": "the weekly rank exit still gives SELL",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 60,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK",
+     "RANK_EXIT"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ6",
+   "note": "a row marked cost_basis=original: the same, the published factors do not contain the missed event",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2025-01-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "CA_RESIDUAL_REVIEW"
+    ],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ7",
+   "note": "An old jump (over 400 days) after the buy date still switches the rules off while the lot is not marked checked",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01"
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2024-01-10"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
+   }
+  },
+  {
+   "id": "PJ8",
+   "note": "The same lot with cost_basis_checked=yes: the old jump no longer counts, the entry stop is back",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2024-01-10"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM"
+    ],
+    "codes_exclude": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "verdict": "SELL",
+    "position_usable": true
+   }
+  },
+  {
+   "id": "PJ9",
+   "note": "cost_basis_checked=yes never clears a jump inside the look-back of the trailing stop",
+   "holding": {
+    "id": "SYNJUMP",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 200,
+    "buy_date": "2023-06-01",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNJUMP",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [],
+    "flags": [
+     "CA_RESIDUAL_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "reviewed_corporate_action_row"
+    ],
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 14,
+    "quantity": 100,
+    "highest": {
+     "value": 230
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 10,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "PRICE_JUMP_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "TRIM",
+     "COST_BASIS_CHECK"
+    ],
+    "verdict": "WATCH",
+    "position_usable": false
    }
   }
  ]

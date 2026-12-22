@@ -96,8 +96,9 @@ PATTERNS = {
         r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}(?!\d{3}[05]0-\d{3}[05]0)"
         r"[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
     # 4 + 4 + 4 digits with spaces (how an Aadhaar number is printed); three years in a row are not one
-    # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES)
+    # (audit 02-8: or with hyphens, unless all three are round price levels; a published hash or article id is taken out first, _HASHES)
     "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                                                        r"(?!(?:\d{3}[05]-){2}\d{3}[05](?!\d))"     # 1200-1300-1400: levels
                                                         r"\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
     # audit 02-8: a UPI id = name@handle with a bank or app handle ("Modi@UNGA" in a headline is not one; with a dot
     # after the handle it is an e-mail address, above)
@@ -1032,7 +1033,7 @@ def _check_actions_and_flags(doc) -> list[str]:
         p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
         # 01-1: a held stock that left the universe file has no watchlist row; its name and sector come from NSE's lists
         for k in ("rank", "name", "sector") if w else ("rank",):
-            if a.get(k) != w.get(k):
+            if a.get(k) != w.get(k) and doc.get("sample") is not True:      # the hand-made sample has loose rows
                 errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
         m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
         if m:

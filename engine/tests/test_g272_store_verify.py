@@ -242,7 +242,9 @@ def test_daily_run_store_check_runs_after_checkout_and_before_the_engine():
     i_sm, i_build = _idx(steps, "NSE equity symbol master"), _idx(steps, "Build latest.json")
     assert i_branches < i_check < i_sm < i_build
     s = steps[i_check]
-    assert s["if"] == "env.MODE == 'morning' || env.MODE == 'weekly'"            # evening logic left as it is
+    # every mode: the evening run waits in its own queue (group daily-run) and can check the store out while a second
+    # price run (group market-data) is pushing "market data pass N" (audit round 2, the late price-job crons)
+    assert "if" not in s
     run = s["run"]
     assert "python engine/ops/store_verify.py decide" in run and "market-data-prev" in run
     assert "::warning::" in run and ".data/store_check.json" in run

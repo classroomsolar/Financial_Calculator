@@ -440,6 +440,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += sample_then_own_file_scenario(browser, base_doc, problems)
     out += sell_lots_scenario(browser, base_doc, problems)
     out += sell_and_trim_scenario(browser, base_doc, problems)
+    out += price_jump_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
 
@@ -719,6 +720,55 @@ def sell_and_trim_scenario(browser, base_doc: dict, problems: list[str]) -> list
     srv.shutdown()
     problems += [f"sell and trim: {b}" for b in bad]
     return [f"SELL and TRIM of one stock are netted: {'OK' if not bad else 'FAIL'}"]
+
+
+def price_jump_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """07-2 on Jay's own holding: a split / bonus the price data missed (row flag CA_RESIDUAL_REVIEW after the buy date) is
+    never a SELL or TRIM and shows no loss; a lot bought after it keeps its stop-loss; a CONFIRMED red flag still sells and
+    keeps a ticket, without a worked-out quantity."""
+    bad = []
+    asof = dt.date.fromisoformat(base_doc["data_asof"])
+    jump = (asof - dt.timedelta(days=30)).isoformat()
+    old, new = (asof - dt.timedelta(days=300)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    for case in ("jump", "after", "confirmed"):
+        d = json.loads(json.dumps(base_doc))
+        d["price_history"], d["peak_staircase"], d["red_flags"] = None, None, []
+        w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
+                 and isinstance(x.get("rank"), int) and x["rank"] <= 40)
+        w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []}
+        c, sym = w["components"]["price"]["close"], w["symbol"]
+        for k in ("signals", "open_signals"):
+            d["algo"][k] = [x for x in d["algo"].get(k) or [] if x.get("symbol") != sym]
+        w.update(flags=[f"CA_RESIDUAL_REVIEW {jump}"], reasons=["CA_RESIDUAL_REVIEW"], decision="INSUFFICIENT_DATA", rank=None)
+        w.setdefault("triage_inputs", {})["red_flags"] = []
+        if case == "confirmed":
+            d["red_flags"] = [{"symbol": sym, "level": "CONFIRMED", "type": "fraud", "evidence": [], "effect": "SELL at the next open"}]
+        srv, base = serve(json.dumps(d).encode("utf-8"))
+        csv_text = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{sym},X,100,{2 * c:.2f},{new if case == 'after' else old}\n"
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+        page.wait_for_function("() => window.MM.state().holdings === 1")
+        page.fill("#holdingsAsOf", asof.isoformat())
+        table, tri = page.inner_text("#holdingsTable"), page.inner_text("#triageTable")
+        show(page, "today")
+        row = page.inner_text("tr.holding")
+        verdict = page.inner_text("tr.holding .pill >> nth=0").strip()
+        tickets = page.inner_text("#tlTickets")
+        want = {"jump": "WATCH", "after": "SELL", "confirmed": "SELL"}[case]
+        if not verdict.startswith(want):
+            bad.append(f"{case}: verdict {verdict!r}, wanted {want}: {row[:300]!r}")
+        if case != "after" and ("price may include a split or bonus" not in row or "check by hand" not in table or "-50" in table or "HARVEST candidate" in tri):
+            bad.append(f"{case}: not said, or a loss is shown: {row[:200]!r} | {table[-300:]!r}")
+        if case == "jump" and "No ticket today" not in tickets and sym in tickets:
+            bad.append(f"{case}: a ticket: {tickets[:200]!r}")
+        if case == "confirmed" and ("No quantity worked out" not in tickets or sym not in tickets):
+            bad.append(f"{case}: the SELL lost its ticket: {tickets[:200]!r}")
+        if errors:
+            bad.append(f"{case}: errors {errors[:2]}")
+        ctx.close()
+        srv.shutdown()
+    problems += [f"price jump: {b}" for b in bad]
+    return [f"an unexplained price jump on a holding is WATCH, never a false SELL: {'OK' if not bad else 'FAIL'}"]
 
 
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:

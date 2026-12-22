@@ -71,8 +71,8 @@ def test_split_with_the_sector_filter_keeps_only_a_real_sector_check():
 
 def test_split_parity_on_the_synthetic_engine_fixture(tmp_path):
     """Parity on the synthetic engine fixture of the grade-replay tests: the unfiltered split is byte-identical to the
-    one recorded from main 1f19b46 (sha256 of the sorted JSON) and include=None changes nothing. `grade` was recorded again
-    on 22 Dec 2026: 02-2 (2c6a2aa, average instead of median sector line) moved sector readings; price-only is unchanged."""
+    recorded one (sha256 of the sorted JSON) and include=None changes nothing. "grade" recorded again on 22 Dec 2026:
+    the sector line is a chained average now (audit 02-2), so some sector checks changed; "grade_price_only" did not."""
     eng, info = tb.make_engine(tmp_path, name="g4")
     st = tb.settings()
     eng.set_window(eng.weekly_days[60], info["sessions"][-1])

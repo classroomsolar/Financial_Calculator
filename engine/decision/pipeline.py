@@ -311,7 +311,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
     store_check: G272 (AR-O30) - ops/store_verify.engine_view() of the workflow's market-data check (None = not
-    asked: evening, dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
+    asked: dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
     NOT_VERIFIED -> no_new_buys STORE_NOT_VERIFIED and its note; either way sources.market_data_verify.
     algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
     NOT_AVAILABLE, no strategy ACTIVE, the run still passes.
@@ -1230,7 +1230,7 @@ def _case_stats(ps, watch, asof, status):
 
 def _sector_trends(ps, meta, asof, status, universe_csv=None):
     """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
-    store's index/ folder, or the PROXY median of the industry's member stocks (engine/decision/sector_trend.py).
+    store's index/ folder, or the PROXY average (chained) of the industry's member stocks (engine/decision/sector_trend.py).
     Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
     (case-against check 7 skipped with its reason). DH-3b (G181): banks follow the map's bank_sub_map by the NSE basic
     industry in the run's own universe file; a fault reading the sub-classes or a bank index leaves the banks on the

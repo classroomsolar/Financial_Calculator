@@ -86,10 +86,13 @@ def test_after_a_recovery_the_evening_run_goes_and_fridays_list_stays_live():
         from decision.calendar import load_holidays
 
         class Ledger:
+            events = []
+
             @staticmethod
             def has_order(_):
                 return False
-        out = pipeline.orders_to_record("evening", [{"order_id": "x", "rule": "BUY", "execute_date": "2026-12-21"}],
+        out = pipeline.orders_to_record("evening", [{"order_id": "x", "rule": "BUY", "signal_date": "2026-12-18",
+                                                    "execute_date": "2026-12-21"}],
                                         Ledger, now, load_holidays())
         assert out[0]["execute_date"] == "2026-12-21" and out[0]["recorded_ist"] == now.isoformat(timespec="seconds")
     done = {"id": 1, "conclusion": "success", "display_title": "daily-run mode evening trigger workflow_run",
