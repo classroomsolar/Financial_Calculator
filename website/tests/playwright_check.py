@@ -868,9 +868,21 @@ def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
         if (got is None) != (want is None) or (want and want not in got):
             bad.append(f"AS-58 {name}: reminder {got!r}, wanted {want!r}")
         ctx.close()
+    # AS-59: 13 months, an exit load of 1%: the planner's short-term step shows the same % as the idle-cash table below it
+    prof = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+    prof["allocation"]["short_term_need"]["months"], prof["rates"]["ARBITRAGE"]["exit_load_pct"] = 13, 1
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/planner")
+    page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+    page.wait_for_selector("#planOut table")
+    cells = "(sel, word) => Array.from(document.querySelectorAll(sel + ' tbody tr')).filter(r => r.innerText.includes(word)).map(r => Array.from(r.cells).map(c => c.innerText.trim()))"
+    plan = page.evaluate(f"([a, b]) => ({cells})(a, b)", ["#planOut", "Short-term need"])
+    idle = page.evaluate(f"([a, b]) => ({cells})(a, b)", ["#idleCashOut", "Arbitrage fund"])
+    if not plan or not idle or plan[0][3] != idle[0][7] or "6.01%" not in plan[0][3]:
+        bad.append(f"AS-59: planner {plan} and idle-cash table {idle} differ")
+    ctx.close()
     srv.shutdown()
     problems += [f"B8 core: {b}" for b in bad]
-    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58): {'OK' if not bad else 'FAIL'}"]
+    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58), one arbitrage answer (AS-59): {'OK' if not bad else 'FAIL'}"]
 
 
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:

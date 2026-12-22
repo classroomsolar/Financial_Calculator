@@ -1815,6 +1815,30 @@ test('AS-58: only a real tag counts - a plain holdings.csv row (the parser\'s de
   assert.deepEqual(W.backupDoc(null, tagged, null).lot_tags.map((t) => t.id), ['SYN_A', '120716', 'SYN_B', 'SYN_C', 'SYN_D']);
 });
 
+test('AS-59: the planner\'s short-term step and the idle-cash table give one answer for FD and arbitrage (exit load, STT, surcharge, exemption)', () => {
+  const tc = rn6Tc(), today = '2026-12-07', src = { source: 'SYNTHETIC', asof: '2026-12-01' };
+  const both = (months, arb, tax, amount = 200000) => {
+    const rates = { FD: { value: 7, ...src }, ARBITRAGE: { value: 7, ...src, ...arb } };
+    const inp = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ...src, tc, ...tax };
+    const a = W.allocate({ investable_cash: 1000000, monthly_expenses: 0, emergency_months: 0, short_term_need: { amount, months } }, rates, inp, { today });
+    const i = W.idleCashCompare(amount, W.needDays(today, months), rates, tc, { today, slabRatePct: 30, surchargePct: inp.surchargePct, ltcgExemptionRemaining: inp.ltcgExemptionRemaining });
+    const row = Object.fromEntries(i.rows.map((r) => [r.product, r])), b = a.buckets[0], arbWins = row.ARBITRAGE.net_gain > row.FD.net_gain;
+    assert.equal(b.bucket, arbWins ? 'SHORT_TERM_ARBITRAGE' : 'SHORT_TERM_FD');
+    assert.equal(b.postTaxPct, row[arbWins ? 'ARBITRAGE' : 'FD'].post_tax_pct);
+    assert.ok(b.why.includes(`FD ${row.FD.post_tax_pct}% vs arbitrage ${row.ARBITRAGE.post_tax_pct}% post-tax`), b.why);
+    return [b.bucket, row.ARBITRAGE.post_tax_pct];
+  };
+  // 13 months, 7% a year, Rs 2,00,000: gain 15,220. Exemption left 1,25,000 -> no tax -> 7.00; none entered -> 12.5% x 1.04 on all of it -> 6.09
+  assert.deepEqual(both(13, {}, { ltcgExemptionRemaining: 125000 }), ['SHORT_TERM_ARBITRAGE', 7]);
+  assert.deepEqual(both(13, {}, {}), ['SHORT_TERM_ARBITRAGE', 6.09]);
+  assert.equal(both(12, {}, { ltcgExemptionRemaining: 125000 })[1], 5.54);                    // exactly 12 months is still 20% x 1.04
+  assert.equal(both(13, { exit_load_pct: 1 }, { ltcgExemptionRemaining: 125000 })[1], 6.01);   // before: the planner said 7, the table 6.01
+  assert.equal(both(6, { exit_load_pct: 1, exit_load_within_days: 365 }, {})[0], 'SHORT_TERM_FD');   // before: the planner chose arbitrage
+  both(13, {}, { surchargePct: 15 }); both(9, { exit_load_pct: 0.25, exit_load_within_days: 30 }, { surchargePct: 37 }); both(1.5, {}, {}); both(18, {}, { ltcgExemptionRemaining: 5000 }, 900000);
+  // the two functions share the arithmetic, so the short form (no charges known) agrees too
+  assert.equal(W.postTaxYield('ARBITRAGE', 7, { cessPct: 4, ltcgRatePct: 12.5, longTermMonths: 12 }, { holdingMonths: 13, amount: 200000 }).postTaxPct, 6.09);
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

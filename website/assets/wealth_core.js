@@ -444,6 +444,16 @@
   }
 
   /* ---------- post-tax yields (planner) ---------- */
+  // AS-59: the one arithmetic for an arbitrage (equity-oriented) fund, used by postTaxYield and idleCashCompare. a = rupees,
+  // pre = % a year, t = years, x = fractions { load (0 = none applies), stt, rate (STCG or LTCG), surcharge (already capped),
+  // cess } and x.exempt = rupees of the yearly exemption that may be used (0 for a short-term sale).
+  function arbitrageNet(a, pre, t, x) {
+    var growth = a * (Math.pow(1 + pre / 100, t) - 1), load = (a + growth) * x.load, red = a + growth - load, stt = red * x.stt, gain = red - a;
+    var ex = Math.min(Math.max(0, gain), Math.max(0, x.exempt)), tax = Math.max(0, gain - ex) * x.rate * (1 + x.surcharge) * (1 + x.cess), net = gain - stt - tax;
+    return { growth: growth, load: load, stt: stt, gain: gain, exempt: ex, tax: tax, net: net, pct: round2((Math.pow(1 + net / a, 1 / t) - 1) * 100) };
+  }
+  // A need in `months` as days from today (whole months by the calendar, as the tax rule counts them).
+  function needDays(today, months) { return Math.floor(months) === months ? daysBetween(today, addMonths(today, months)) : Math.round(months * 365 / 12); }
   // tax = { slabRatePct, cessPct, ltcgRatePct, stcgRatePct, ltcgExemptionRemaining, source, asof }
   function postTaxYield(product, preTaxPct, tax, opts) {
     opts = opts || {}; tax = tax || {};
@@ -464,19 +474,15 @@
       if (amount === null || amount <= 0) return { ok: false, reason: 'AMOUNT_MISSING' };
       if (ltm === null) ltm = num(tax.longTermMonths);
       if (ltm === null) return { ok: false, reason: 'LONG_TERM_MONTHS_MISSING' };
-      var gain = amount * (Math.pow(1 + r / 100, months / 12) - 1);
       var longTerm = months > ltm;
       var rate = num(longTerm ? tax.ltcgRatePct : tax.stcgRatePct);
       if (rate === null) return { ok: false, reason: longTerm ? 'LTCG_RATE_MISSING' : 'STCG_RATE_MISSING' };
       var exempt = longTerm ? Math.max(0, num(tax.ltcgExemptionRemaining) || 0) : 0;
-      var taxable = Math.max(0, gain - exempt);
-      var taxAmt = taxable * rate / 100 * k;
-      var net = gain - taxAmt;
-      var annual = (Math.pow(1 + net / amount, 12 / months) - 1) * 100;
-      return { ok: true, postTaxPct: round2(annual), longTerm: longTerm,
-        math: 'gain ' + round2(gain) + ' - tax ' + round2(taxAmt) + ' (' + (longTerm ? 'LTCG ' : 'STCG ') +
-          rate + '% x ' + k + ' on ' + round2(taxable) + ' after exemption ' + round2(exempt) + ') = ' +
-          round2(net) + ' -> ' + round2(annual) + '% a year', note: 'Surcharge ignored; arbitrage returns are expected, from factsheet, never guaranteed.' };
+      var n = arbitrageNet(amount, r, months / 12, { load: 0, stt: 0, rate: rate / 100, surcharge: 0, cess: cess / 100, exempt: exempt });
+      return { ok: true, postTaxPct: n.pct, longTerm: longTerm,
+        math: 'gain ' + round2(n.gain) + ' - tax ' + round2(n.tax) + ' (' + (longTerm ? 'LTCG ' : 'STCG ') +
+          rate + '% x ' + k + ' on ' + round2(Math.max(0, n.gain - exempt)) + ' after exemption ' + round2(exempt) + ') = ' +
+          round2(n.net) + ' -> ' + n.pct + '% a year', note: 'Exit load, STT and surcharge ignored; arbitrage returns are expected, from factsheet, never guaranteed.' };
     }
     return { ok: false, reason: 'UNKNOWN_PRODUCT' };
   }
@@ -546,16 +552,26 @@
       else if (gap > 0) take('EMERGENCY_' + pick[0], gap, me + ' x ' + months + ' months - existing ' + (num(p.emergency_fund_existing) || 0), { postTaxPct: pick[1].postTaxPct, math: pick[1].math });
     }
 
-    // 2. Known short-term need: arbitrage vs FD on a post-tax basis for that horizon
+    // 2. Known short-term need: arbitrage vs FD on a post-tax basis for that horizon. AS-59: with the dated constants (tax.tc)
+    // both come from idleCashCompare, the table on the same page: exit load, STT, surcharge, exemption - one answer.
     var st = p.short_term_need || {};
     if (num(st.amount) > 0) {
       var hasMonths = num(st.months) !== null && num(st.months) > 0;      // 09-17 (g): no horizon -> FD only, and said
       if (!hasMonths) out.warnings.push('SHORT_TERM_MONTHS_MISSING');
-      var fd2 = postTaxYield('FD', rateOf(rates.FD), tax);
-      var ar = postTaxYield('ARBITRAGE', rateOf(rates.ARBITRAGE), tax, { holdingMonths: st.months, amount: Math.min(left, st.amount) });
+      var sAmt = left > 0 ? Math.min(left, num(st.amount)) : num(st.amount), fd2 = null, ar = null;
+      var ic = hasMonths && tax && tax.tc && isDate(opts.today) ? idleCashCompare(sAmt, needDays(opts.today, num(st.months)), rates, tax.tc,
+        { today: opts.today, slabRatePct: tax.slabRatePct, surchargePct: tax.surchargePct, ltcgExemptionRemaining: tax.ltcgExemptionRemaining }) : null;
+      if (ic && ic.ok) ic.rows.forEach(function (r) {
+        var x = { ok: r.ok, postTaxPct: r.post_tax_pct, math: r.math, net: r.net_gain };
+        if (r.product === 'FD') fd2 = x; else if (r.product === 'ARBITRAGE') ar = x;
+      });
+      else {
+        fd2 = postTaxYield('FD', rateOf(rates.FD), tax);
+        ar = postTaxYield('ARBITRAGE', rateOf(rates.ARBITRAGE), tax, { holdingMonths: st.months, amount: sAmt });
+      }
       if (!fd2.ok && !ar.ok) out.warnings.push('SHORT_TERM_RATES_MISSING');
       else {
-        var useAr = ar.ok && (!fd2.ok || ar.postTaxPct > fd2.postTaxPct);
+        var useAr = ar.ok && (!fd2.ok || (ic && ic.ok ? ar.net > fd2.net : ar.postTaxPct > fd2.postTaxPct));
         var chosen = useAr ? ar : fd2;
         take(useAr ? 'SHORT_TERM_ARBITRAGE' : 'SHORT_TERM_FD', num(st.amount),
           (hasMonths ? 'need in ' + st.months + ' months' : 'number of months not given, so FD only') + '; FD ' + (fd2.ok ? fd2.postTaxPct + '%' : 'n/a') + ' vs arbitrage ' + (ar.ok ? ar.postTaxPct + '%' : 'n/a') + ' post-tax',
@@ -1520,11 +1536,10 @@
         var tt = taxTerm(opts.today, addDays(opts.today, d), ltm); term = tt.term;
         var rate = num(tcv(tc, term === 'LONG_TERM' ? 'ltcg_rate' : 'stcg_rate'));
         if (rate === null) { rows.push(Object.assign(row, { ok: false, reason: term === 'LONG_TERM' ? 'LTCG_RATE_MISSING' : 'STCG_RATE_MISSING' })); return; }
-        var red = a + growth - load; stt = red * sttRate; gain = red - a;
-        var ex = 0;
-        if (term === 'LONG_TERM') { var exl = num(opts.ltcgExemptionRemaining); if (exl === null) flags.push('LTCG_EXEMPTION_NOT_SET'); ex = Math.min(Math.max(0, gain), Math.max(0, exl || 0)); }
-        var s = Math.min(sp / 100, cap);
-        tax = Math.max(0, gain - ex) * rate * (1 + s) * (1 + cess);
+        var exl = term === 'LONG_TERM' ? num(opts.ltcgExemptionRemaining) : 0;
+        if (exl === null) flags.push('LTCG_EXEMPTION_NOT_SET');
+        var s = Math.min(sp / 100, cap), n = arbitrageNet(a, pre, t, { load: load / (a + growth), stt: sttRate, rate: rate, surcharge: s, cess: cess, exempt: exl || 0 }), ex = n.exempt;
+        stt = n.stt; gain = n.gain; tax = n.tax;
         math = 'gain ' + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; STT on redemption ' + round2(stt) + ' (not deductible); ' + (term === 'LONG_TERM' ? 'long-term' : 'short-term') +
           ' (equity-oriented fund) ' + round4(rate * 100) + '% x ' + round4(1 + s) + ' x ' + round4(1 + cess) + ' on ' + round2(Math.max(0, gain - ex)) + (ex ? ' after exemption ' + round2(ex) : '') + ' = ' + round2(tax);
       }
@@ -3070,7 +3085,7 @@
         (unchecked.length ? ' ' + unchecked.length + ' fund(s) not (fully) checked - see below' + (hits.length ? '' : '; this is not a \'none\'') + '.' : '') };
   }
 
-  var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
+  var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, needDays: needDays, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,

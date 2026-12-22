@@ -1428,7 +1428,7 @@
     box.innerHTML = safeCall(function () {
       var st = (p.allocation && p.allocation.short_term_need) || {}, a = Number(el('idleAmount').value), d = Number(el('idleDays').value);
       if (!(el('idleAmount').value.trim() && a > 0) && isNum(st.amount)) a = st.amount;
-      if (!(el('idleDays').value.trim() && d > 0) && isNum(st.months)) d = W.daysBetween(today, W.addMonths(today, st.months));
+      if (!(el('idleDays').value.trim() && d > 0) && isNum(st.months)) d = W.needDays(today, st.months);
       var pt = p.tax || {};
       return '<p class="hint pad">For ' + inr(a) + ' over ' + esc(d) + ' days' + (el('idleAmount').value.trim() || el('idleDays').value.trim() ? '' : ' (your profile\'s short-term need; type other numbers above)') + '.</p>' +
         idleCashHtml(W.idleCashCompare(a, d, p.rates || {}, T.tc, { today: today, slabRatePct: pt.slabRatePct, surchargePct: isNum(pt.surchargePct) ? pt.surchargePct : null, ltcgExemptionRemaining: pt.ltcgExemptionRemaining }));
@@ -1593,7 +1593,7 @@
   function plannerTax(T, p) {
     var pt = p.tax || {}, t = T.tax || {};
     return { slabRatePct: pt.slabRatePct, cessPct: t.cessPct, stcgRatePct: t.stcgRatePct, ltcgRatePct: t.ltcgRatePct, longTermMonths: t.longTermMonths,
-      ltcgExemptionRemaining: pt.ltcgExemptionRemaining, ppfAnnualCap: pt.ppfAnnualCap,
+      ltcgExemptionRemaining: pt.ltcgExemptionRemaining, ppfAnnualCap: pt.ppfAnnualCap, tc: T.tc || null, surchargePct: isNum(pt.surchargePct) ? pt.surchargePct : null,   // AS-59
       source: T.tc && pt.source ? T.tc.source_file + ' + your profile' : null, asof: T.tc && pt.asof ? T.tc.reviewed_on : null };
   }
   function taxInputsHtml(T, p) {
@@ -1606,7 +1606,7 @@
       '<tr>' + td('<span' + tm('ltcg') + '>LTCG rate</span>', 'ltcg') + td(isNum(t.ltcgRatePct) ? pc(t.ltcgRatePct) : 'not available', 'ltcg', 'num') + td('engine constants ' + badge(T.o), 'rate_source') + '</tr>',
       '<tr>' + td('<span' + tm('ltcg_exemption') + '>LTCG exemption left this FY</span>', 'ltcg_exemption') + td(isNum(pt.ltcgExemptionRemaining) ? inr(pt.ltcgExemptionRemaining) : 'not set (none assumed)', 'ltcg_exemption', 'num') + td('your profile', 'rate_source') + '</tr>',
       '<tr>' + td('<span' + tm('ppf') + '>PPF yearly cap</span>', 'ppf') + td(isNum(pt.ppfAnnualCap) ? inr(pt.ppfAnnualCap) : 'not set', 'ppf', 'num') + td('your profile', 'rate_source') + '</tr>'
-    ]) + (warn.length ? '<p class="bad">' + esc(warn.join(' ')) + '</p>' : '') + '<p class="tiny">The buckets leave out surcharge; the idle-cash comparison uses tax.surchargePct. Not tax advice; confirm with a CA.</p>';
+    ]) + (warn.length ? '<p class="bad">' + esc(warn.join(' ')) + '</p>' : '') + '<p class="tiny">The emergency-fund bucket leaves out surcharge; the short-term need and the idle-cash comparison use tax.surchargePct. Not tax advice; confirm with a CA.</p>';
   }
 
   /* ---------- RANKINGS ---------- */

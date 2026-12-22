@@ -580,7 +580,7 @@ t("cess", "Health and education cess", "portfolio", "learn-tax",
   formula="total tax = tax x (1 + cess)")
 t("surcharge", "Surcharge", "portfolio", "learn-tax",
   "An extra tax for high incomes; on these gains it is capped.",
-  "Capped at {tax:surcharge_cap_on_these_gains} for STCG/LTCG on listed equity; it depends on your income. Enter yours in your profile (tax.surchargePct): the harvest preview, the harvest value from your booked figures and the idle-cash comparison use it. The other figures (tax if sold, planner buckets, profit review) leave it out.",
+  "Capped at {tax:surcharge_cap_on_these_gains} for STCG/LTCG on listed equity; it depends on your income. Enter yours in your profile (tax.surchargePct): the harvest preview, the harvest value from your booked figures, the idle-cash comparison and the planner's short-term need use it. The other figures (tax if sold, the emergency-fund bucket, profit review) leave it out.",
   "Illustration: only relevant if total income is above Rs 50 lakh.",
   "If it applies to you, the figures without it show too little tax.")
 t("days_to_ltcg", "Days to long-term", "portfolio", "learn-tax",
@@ -3043,7 +3043,7 @@ FORMULA_FILL = {
     'stock_detail': 'No formula - rule: every published fact about one symbol on one page: rank, parts, inputs, chart, actions, views and red flags',
     'stock_news': 'No formula - rule: calls, company news (classed by a fixed table) and NSE filing facts are evidence only; they change no rank',
     'stt': 'STT = trade value x {tax:stt_buy_rate} (buy) or {tax:stt_sell_rate} (sell)',
-    'surcharge': 'No formula - rule: surcharge depends on your income and is capped at {tax:surcharge_cap_on_these_gains}; used where your profile gives tax.surchargePct (harvest preview, harvest value, idle cash)',
+    'surcharge': 'No formula - rule: surcharge depends on your income and is capped at {tax:surcharge_cap_on_these_gains}; used where your profile gives tax.surchargePct (harvest preview, harvest value, idle cash, short-term need of the planner)',
     'sweep_fd': 'post-tax yield = rate x (1 - your slab rate x (1 + {tax:health_education_cess}))',
     'switch_on': 'No formula - rule: MET only when all three D39 tests are MET; anything else = NOT_MET and BUY tickets show no quantity',
     'switch_on_rule': 'No formula - rule: all three of D39 must hold: the backtest beats the benchmarks after costs and tax, the paper clock test, and the audit',
