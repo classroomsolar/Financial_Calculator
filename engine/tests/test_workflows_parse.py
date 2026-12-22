@@ -1,7 +1,10 @@
 """Every GitHub workflow file must be valid YAML with at least one trigger (lesson of 9 Dec 2026: a
 hand edit left an orphan `paths:` block and GitHub failed the run). Needs PyYAML: CI installs a pinned pyyaml
 (G117 / G101), so when the environment variable CI is "true" a missing PyYAML FAILS this file; elsewhere it skips."""
+import csv
+import io
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -90,3 +93,32 @@ def test_ci_live_check_validates_with_strict_size_and_the_daily_run_does_not():
     lines = [ln for ln in ci.splitlines() if "validate_latest_json.py" in ln and "--require 2.1" in ln and "python " in ln]
     assert any("--strict-size" in ln for ln in lines), lines
     assert "--strict-size" not in (WF / "daily_run.yml").read_text()
+
+
+def test_as8_every_daily_run_step_that_can_fail_is_named_by_the_recorder():
+    """AS-8: a red store check gave "unknown step" in run_status.json. Every step before the recorder that can turn the
+    job red has an id, its outcome is in the recorder's env, and the shell loop reads the same names in step order."""
+    steps = yaml.safe_load((WF / "daily_run.yml").read_text())["jobs"]["run"]["steps"]
+    at = next(i for i, s in enumerate(steps) if s.get("id") == "failed")
+    can_fail = [s for s in steps[:at] if not s.get("continue-on-error")]
+    assert [s.get("name") or s.get("uses") for s in can_fail if not s.get("id")] == []
+    env, script = steps[at]["env"], steps[at]["run"]
+    assert list(env.values()) == ["${{ steps.%s.outcome }}" % s["id"] for s in can_fail]
+    pairs = re.findall(r'"(O_[A-Z_]+):([^"]+)"', script)
+    assert [p[0] for p in pairs] == list(env)
+    assert dict(pairs)[next(k for k, v in env.items() if "steps.storecheck." in v)] == "Use only a verified market-data store"
+
+
+def test_as79_comments_and_the_requirements_register_say_what_is_true():
+    """AS-79: dependabot.yml sent the reader to ci.yml for a check that G279 moved, and the register's evidence column
+    still said NSE blocks GitHub, newspapers need Claude after 6 Jan and built features are not built."""
+    dep = (WF.parent / "dependabot.yml").read_text()
+    named = re.search(r"direct-push check \((\S+?)[,)]", dep.replace("\n# ", " ")).group(1)
+    assert "direct_push_check.py" in (WF / named).read_text()
+    raw = (WF.parents[1] / "requirements" / "COMPLETE_REQUIREMENTS_REGISTER.csv").read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbfID,") and b"\r" not in raw
+    rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+    assert len(rows) == 141 and {len(r) for r in rows} == {9}
+    false_now = ("NSE blocks them", "is Jay's decision R.4", "dormant after 6 Jan", "newspapers MISSING", "GitHub's free minutes",
+                 "sub-ledgers cut", "still to come", "status in PROJECT_MASTER", "+ PROJECT_MASTER.md", "is not built", "225 tests")
+    assert [(r[0], t) for r in rows for t in false_now if t in r[7]] == []

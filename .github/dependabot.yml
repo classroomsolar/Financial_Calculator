@@ -1,6 +1,6 @@
 # OH-1 (G097): every `uses:` is pinned to a full commit SHA; Dependabot opens one grouped PR a month to move the SHAs.
 # Monthly only (G116: each Dependabot PR costs CI minutes). Dependabot PRs reach main only through a merged PR, so the
-# direct-push check (ci.yml, G102) needs no allowlist for it.
+# direct-push check (direct_push_check.yml, G102, G279) needs no allowlist for it.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
