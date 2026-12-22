@@ -605,7 +605,7 @@
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash, setup_grade: c.setup_grade, halve_b_on_tickets: c.halve_b_on_tickets });
       if (q.grade_effect === 'WATCH_NO_QUANTITY') return '<small class="warntxt"' + tm('setup_grade') + '>' + esc(q.text) + '</small>';
       var bu = c.budget && typeof c.budget === 'object' ? c.budget : null;     // DH-5 (G205 / G180): the same plan row the ticket uses
-      if (bu && bu.quantity === null && (bu.reason === 'FREE_CASH_INVALID' || bu.reason === 'PLAN_FAILED')) return '<small class="warntxt"' + tm(bu.reason === 'PLAN_FAILED' ? 'tickets_sum' : 'free_cash') + '>' + esc(bu.text) + '</small>';
+      if (bu && bu.quantity === null && (bu.reason === 'FREE_CASH_INVALID' || bu.reason === 'PLAN_FAILED' || bu.reason === 'HELD_NOT_VALUED')) return '<small class="warntxt"' + tm(bu.reason === 'FREE_CASH_INVALID' ? 'free_cash' : 'tickets_sum') + '>' + esc(bu.text) + '</small>';
       if (bu && bu.cut && q.quantity !== null && isNum(bu.quantity) && bu.quantity < q.quantity) {
         var cq = bu.quantity, cv = cq * g.buy_limit;
         return '<b>' + esc(cq) + '</b> share' + (cq === 1 ? '' : 's') + '<br><small class="warntxt"' + tm('tickets_sum') + '>' + esc(bu.text) + '</small><br><small>value ' + pc(Math.round(cv / sz.capital * 10000) / 100) + ' of capital; risk ' +
