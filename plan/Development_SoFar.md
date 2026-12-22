@@ -61,7 +61,7 @@ rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 an
 | B6 | Operations, CI and hygiene | 17 (G066, G122 closed; G092 code moved to B2) + G127, G129; Step 12: - G117, G101 (to B2-1), + G135 | M-L | 5 | ~155 | - |
 | A3 | Independent audit of B1-B6 | - | - | 0-1 | ~25 | - |
 | B7 | PDF splitter, OCR and the one-time reader change | 12 | L | 3 | ~85 | #1 (G013, G119 runner route) |
-| B8 | Proof (Z.1 rehearsal) and records | 12 + G110; Step 12: + G136, G137, G005 5-weekday proof | M | 3 | ~85 | #8, #9, #17; Jay's Groww header |
+| B8 | Proof (Z.1 rehearsal) and records | 12 + G110; Step 12: + G136, G137, G005 5-weekday proof | M | 3 | ~85 | #8, #9, #17; Jay's broker header |
 | A4 | Independent audit of everything (closes step 13) | - | - | 0-1 | ~25 | - |
 | **Total** | | **106 + 5 split + G127-G129 + G134-G138, G140-G142 (step 12)** | | **~28** | **~1,060** | |
 
@@ -755,7 +755,7 @@ morning); the ASM / GSM list probe; the 6 project skills updated; and LAST the f
 ### B8 - proof and records
 
 **Goal:** prove B1-B7 on two consecutive real sessions with no hand-started run (Z.1, D46 "operational"); the A2-A5 audits;
-the live-price guard and the failure banner seen live; 40 facts spot-checked against the PDFs; the Groww import; the 19
+the live-price guard and the failure banner seen live; 40 facts spot-checked against the PDFs; the broker import; the 19
 lender rows confirmed; the old-record texts, the requirements CSV and Jay's REQ answers recorded; the coverage table
 re-run (G110).
 
@@ -766,7 +766,7 @@ re-run (G110).
 | G103 (B8-1) | `engine/config/universe/classification_overrides.csv` (reviewed_by / reviewed_on of 19 rows). | `test_universe_lists.py::test_no_verify_rows_left` (no "VERIFY" in reviewed_by; fails on main: 19). | S | PLAN-C3-11 -> DONE. |
 | G084 (B8 (Z.1)) | no engine code; a rehearsal record file `rehearsal/Z1_<date>.json` on branch `daily-log` (run ids, list time, news state, spot-check results, verdict); plan/Development_SoFar.md gets the Z.1 checklist as its last ops batch. | the record - 2 consecutive `health/<date>.json` with `ok: true`, morning run `trigger reader`/`timer` (not manual), `todays_list.published_ist` <= 10:40, news READ/PARTIAL. | M | PLAN-Z1 -> DONE with run ids; D68, D46, G1 evidence lines updated. |
 | G090 (B8 (Z.1)) | none in code; Audit_report.md section per audit; PM section 8 table status moves into plan/. | the audit record (pass lines per audit); A5 also asserted by the existing playwright network check. | M | DL-01..22 (D-19 A2-A5 part), PLAN-Z1. |
-| G080 (B8-2) | `website/assets/wealth_core.js:168-200` (`HOLDINGS_ALIASES`, ISIN lookup), latest.json `isin_map` (~12 kB), `website/data/sample_holdings_GROWW_SYNTHETIC.csv` (synthetic rows only), Learn page "Import from Groww" steps. | `test_wealth_core.mjs` vector `groww_header_import` - the synthetic Groww-header file parses to the same holdings as `sample_holdings_SYNTHETIC.csv`; unknown header -> clear error naming the missing column. | S | PLAN-O001 PARTIAL -> DONE once the real header passes; D6 note. |
+| G080 (B8-2) | `website/assets/wealth_core.js:168-200` (`HOLDINGS_ALIASES`, ISIN lookup), latest.json `isin_map` (~12 kB), `website/data/sample_holdings_GROWW_SYNTHETIC.csv` (synthetic rows only), Learn page "Import from broker" steps. | `test_wealth_core.mjs` vector `groww_header_import` - the synthetic broker-header file parses to the same holdings as `sample_holdings_SYNTHETIC.csv`; unknown header -> clear error naming the missing column. | S | PLAN-O001 PARTIAL -> DONE once the real header passes; D6 note. |
 | G107 (B8-3) | `PROJECT_MASTER.md:35-38, 47-48, 51, 1000, 2254` (or their new plan/ home) | doc grep in the PR (`"first real run 9 Dec"` absent). | S | P7 evidence. |
 | G109 (B8-3) | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4, reason, date). | `test_requirements_csv.py (new file)::test_no_false_nse_blocks_text` (fails on main: rows 7, 15). | S | REQ-4 -> DONE. |
 | G111 (B8-3) | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`. | CSV test: the 13 rows start with "Superseded" and Full_wording unchanged vs git (fails on main). | S | D10 -> DONE. |
@@ -775,7 +775,7 @@ re-run (G110).
 | G106 (B8-3) | `plan/Audit_report.md` (AR-G01 closed with that text). | record (grep finds the note). | S | none (P7 note). |
 
 * **Order:** B8-1 first (the rehearsal tools); then Z.1 on two consecutive sessions with G090, G011 and G091 on those days;
-  B8-2 when Jay has loaded a Groww export in his own browser (task #11; the file never leaves his device); B8-3 last, after
+  B8-2 when Jay has loaded a broker export in his own browser (task #11; the file never leaves his device); B8-3 last, after
   Jay's #8 and #9 answers and the step-12 register.
 * **Acceptance:** section 4; plus the Z.1 record on `daily-log` (`rehearsal/Z1_<date>.json`: run ids, list time <= 10:40,
   news READ / PARTIAL, health ok, trigger timer / reader, spot-check >= 40 facts with the error rate); A2-A5 pass lines in
@@ -868,7 +868,7 @@ G139 (official government feeds, AR-N35) goes to steps 9-10 (F1-1).
 | B6-1 | Tick Settings -> Actions -> General -> "require actions to be pinned to a full-length commit SHA" after the pins merge (G097) | G097 |
 | B8 | If choice #17 (b): press "Run workflow" once at about 09:20 on a Z.1 day (daily-run, `simulate_failure`) | G091 |
 | B7 | Approve the splitter script once (task #7); paste the final reader prompt once and set the five connectors (task #8) | G004, G021, G025, G026 |
-| B8 | Confirm the 19 lender rows in the RBI NBFC XLSX (task #6); load a Groww export in his browser (task #11) | G103, G080 |
+| B8 | Confirm the 19 lender rows in the RBI NBFC XLSX (task #6); load a broker export in his browser (task #11) | G103, G080 |
 | Every weekday | Upload FE, ET, Mint, BS by about 09:10 (task #9) | G005 |
 
 ## 11. Coverage table (G110) - every step-8 gap row and where it is built
@@ -982,7 +982,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G116 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G117 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G118 | B6-2 | 8 | open |
-| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103); evening / ~23:43 / morning fetches built in RU-2 (#113, D108); open - live proof (gate P4) |
+| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103); evening / 19:40, 21:30, 23:15 IST (was ~23:43) / morning fetches built in RU-2 (#113, D108); open - live proof (gate P4) |
 | G120 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G121 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G122 | B6 (closed) | 8 | closed (nothing to build) |
