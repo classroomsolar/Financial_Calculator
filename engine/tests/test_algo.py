@@ -403,6 +403,7 @@ def test_open_signal_walks_forward_to_a_stop(fx):
     cal = d.calendar
     x = d.series["SYN004"]
     i0 = x.pos[cal[-10]]
+    x.o[i0 + 1] = x.c[i0] * 11                                  # AS-46: entered above the stop, else it is no trade
     o = {"symbol": "SYN004", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
          "since": cal[-10], "entry_ref": None, "entry_date": None, "stop_loss": x.c[i0] * 10, "target": None,
          "last_close": x.c[i0], "last_date": cal[-10], "high_close": None, "sessions": 0}
@@ -439,6 +440,31 @@ def test_open_signal_across_unadjusted_demerger_not_stopped(fx, tmp_path):
     c = closed[0]
     assert c["state"] not in ("STOPPED", "EXITED") and c["since"] == ex                        # main: a price exit
     assert c["state"] == "DEMERGER_UNADJUSTED" and c["state_reason"].startswith(f"DEMERGER_UNADJUSTED {ex}")
+
+
+def test_as46_an_open_at_or_below_the_stop_is_never_a_tracked_trade(fx):
+    """AS-46: the next open is already at or below the signal's own stop -> CANCELLED / AT_OR_BELOW_STOP, as the paper
+    sub-ledger and the backtest (at_or_below_stop); before, it was entered there and 'STOPPED' the same evening."""
+    d = data_for(fx["store"], fx)
+    eng, cal, x = SignalEngine(d, CFG), d.calendar, d.series["SYN004"]
+    strats = {s["id"]: s for s in CFG["strategies"]}
+    i = x.pos[cal[-9]]
+    o = {"symbol": "SYN004", "strategy": "breakout_52w", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
+         "since": cal[-10], "entry_ref": None, "entry_date": None, "target": None, "last_close": x.c[i - 1],
+         "last_date": cal[-10], "high_close": None, "sessions": 0}
+    x.o[i] = round(x.o[i], 2)                                               # SYNTHETIC: an open on the paisa
+    keep, closed = live.update_open([{**o, "stop_loss": x.o[i]}], eng, strats, cal[-1])
+    c = closed[0]
+    assert keep == [] and (c["state"], c["since"], c["entry_ref"], c["entry_date"], c["sessions"]) == \
+        ("CANCELLED", cal[-9], None, None, 0) and c["state_reason"].startswith("AT_OR_BELOW_STOP: ")
+    keep, closed = live.update_open([{**o, "stop_loss": round(x.o[i] - 0.01, 2)}], eng, strats, cal[-9])     # one paisa lower
+    assert (keep + closed)[0]["entry_ref"] == round(x.o[i], 4) and (keep + closed)[0]["sessions"] == 1
+    # recorded in the evening file with its reason; no row of the published list (it was never a trade)
+    sec, side, _ = live_build(fx, mode="evening", persist=True, open_doc={
+        "asof": cal[-2], "open": [{**o, "signal_at": cal[-2], "since": cal[-2], "last_date": cal[-2],
+                                   "last_close": x.c[x.pos[cal[-2]]], "stop_loss": 10 * x.c[x.pos[cal[-2]]]}], "closed": []})
+    assert [q["state"] for q in side[live.OPEN_FILE]["closed"]] == ["CANCELLED"]
+    assert not any(q["signal_at"] == cal[-2] for q in sec["open_signals"])
 
 
 def _flagged_store(tmp_path, fx, flags):

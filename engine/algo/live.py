@@ -10,6 +10,8 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
                  sizing rule, reasons and the stats reference
   open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
                  stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
+                 a next open at or below the signal's own stop is no entry: state CANCELLED, reason
+                 AT_OR_BELOW_STOP, in the side file only (AS-46);
                  an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125);
                  a split / bonus moves the stored levels with the store's own factor, and a factor that is not
                  known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1); a dividend
@@ -314,6 +316,12 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
                 break
             for c in RB.cash_between(x, o["last_date"], day):
                 _scale(o, c["factor"], f"{c['kind'].lower()} ex-date {c['ex_date']}: levels x {c['factor']:g}")
+            if o.get("entry_ref") is None and x.o[i] <= o["stop_loss"]:
+                # AS-46: no entry at or below its own stop, as the sub-ledger and the backtest: never a tracked trade
+                o["state"], o["since"] = "CANCELLED", day
+                o["state_reason"] = (f"AT_OR_BELOW_STOP: the open of {day} ({_f2(x.o[i])}) was at or below the stop "
+                                     f"{_f2(o['stop_loss'])}; not entered, not a trade")
+                break
             if o.get("entry_ref") is None:
                 o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
             o["sessions"] = int(o.get("sessions") or 0) + 1
@@ -490,6 +498,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     still.sort(key=lambda o: (o["strategy"], o["symbol"]))
     open_rows = []
     for o in still + closed_u:
+        if o.get("state") == "CANCELLED":        # AS-46: never a trade - kept with its reason in algo/open_signals.json only
+            continue
         blocked = blocks_for(o["symbol"], regime_state="RISK_ON", no_new_buys=False, paused=paused, flags=red_flags,
                              extra={})
         open_rows.append(open_row(o, blocked))
