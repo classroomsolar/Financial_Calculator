@@ -25,7 +25,7 @@
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_EXIT_NOT_CHECKED: 'algo_exit_not_checked', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
-    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
+    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', PRICE_JUMP_CHECK: 'alert_price_jump', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
   var CHECK_TERM = { RANK: 'check_rank', REGIME: 'check_regime', RED_FLAGS: 'check_red_flags', DATA: 'check_data', LIQUIDITY_SERIES: 'check_liquidity_series',
@@ -835,6 +835,12 @@
       sells[key].push({ account: acct, quantity: qty, ticket: tkt });
       out.push(tkt);
     });
+    // 07-2: a red-flag or rank SELL of a lot whose price holds an unexplained jump keeps its ticket, without a worked-out quantity
+    hv.forEach(function (x) {
+      if (x.v.verdict !== 'SELL' || x.it.h.type !== 'STOCK' || x.it.cb.status !== 'PRICE_JUMP_REVIEW') return;
+      var note = 'No quantity worked out: the price may include a split or bonus. Take the quantity your broker app shows for this lot.';
+      out.push({ side: 'SELL', symbol: x.it.h.id, ok: true, quantity: null, limit: null, reason: 'check the price by hand', notes: [note], text: 'SELL ' + x.it.h.id + ': ' + note });
+    });
     // The TRIM of each stock (G072: once per stock, on the summed weight, oldest lot first). Shares already in today's SELL
     // tickets count towards it; only the rest is a TRIM ticket. The row that carries the TRIM may itself say SELL.
     hv.forEach(function (x) {
@@ -1251,16 +1257,16 @@
       (tot.unpriced_count ? '<p class="warntxt">' + tot.unpriced_count + ' holding(s) have no usable price or cost basis and are counted at cost: ' + esc(pf.items.filter(function (it) { return it.unpriced; }).map(function (it) { return it.h.id; }).join(', ')) + '. Their P&L is not known.</p>' : '');
     var rows = pf.items.map(function (it) {
       var h = it.h, st = it.stop || {}, pnlv = it.value !== null ? it.value - it.cost : null, cb = it.cb;
-      var orig = cb.convention === 'original';
+      var orig = cb.convention === 'original', jumped = cb.status === 'PRICE_JUMP_REVIEW', checkTerm = jumped ? 'alert_price_jump' : 'cost_basis_check', checkWord = jumped ? 'check by hand' : 'check cost basis';
       // the row says which convention produced its numbers (WEB-01)
-      var convTxt = h.type !== 'STOCK' ? '' : '<br><small' + (cb.usable ? '' : tm('cost_basis_check')) + '>' + esc(it.pos.label) + '</small>';
+      var convTxt = h.type !== 'STOCK' ? '' : '<br><small' + (cb.usable ? '' : tm(checkTerm)) + '>' + esc(it.pos.label) + '</small>';
       var qtyTxt = it.pos.ok ? nf(it.pos.quantity, h.type === 'MF' ? 3 : (it.pos.quantity % 1 ? 3 : 0)) + (orig && cb.status === 'ADJUSTED' ? '<br><small>file: ' + nf(h.quantity, 0) + '</small>' : '') : nf(h.quantity, h.type === 'MF' ? 3 : 0) + '<br><small>as in your file</small>';
       var costTxt = it.pos.ok ? nf(it.pos.avg_cost) + (orig && cb.status === 'ADJUSTED' ? '<br><small>file: ' + nf(h.avg_cost) + '</small>' : '') : nf(h.avg_cost) + '<br><small>as in your file</small>';
       var entryTxt = h.type !== 'STOCK' ? 'n/a' : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + '</small>'
-        : !cb.usable ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : '<small>not available</small>';
+        : !cb.usable ? '<small' + tm(checkTerm) + '>' + checkWord + '</small>' : '<small>not available</small>';
       // WEB-09: the published history is about 260 sessions; an older holding's trailing stop is only partly checked
       var partial = it.high && it.high.partial ? '<br><span class="pill amberpill"' + tm('trail_partial') + '>trailing stop only partly checked (history from ' + esc(it.high.from) + ')</span>' : '';
-      var hiTxt = h.type !== 'STOCK' ? 'n/a' : !cb.trail_ok ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small' + tm('price_history_file') + '>not available' + (it.histReason ? ': ' + esc(it.histReason) : '') + '</small>';
+      var hiTxt = h.type !== 'STOCK' ? 'n/a' : !cb.trail_ok ? '<small' + tm(checkTerm) + '>' + checkWord + '</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small' + tm('price_history_file') + '>not available' + (it.histReason ? ': ' + esc(it.histReason) : '') + '</small>';
       var termTxt = it.slabFund ? '<small' + tm('mf_kind') + '>slab rate (' + esc(h.mf_kind) + ' fund), not equity STCG/LTCG</small>' : it.term.term ? (it.term.term === 'LONG_TERM' ? 'LTCG' : 'STCG') : '<small>' + esc(it.term.reason) + '</small>';
       var closeTxt = isNum(it.close) ? nf(it.close) + '<br><small>' + esc(it.asof) + ' ' + badge(it.o) + '</small>' : '<span' + tm('needs_data') + '>NEEDS_DATA</span>';
       return '<tr>' +

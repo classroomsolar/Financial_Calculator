@@ -1607,7 +1607,8 @@ ALGO_SELL_CODES = ("ALGO_EXIT", "ALGO_STOPPED", "ALGO_TARGET_HIT", "ALGO_EXITED"
 PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM", "TRIM_BELOW_ONE_SHARE")        # not evaluated across a demerger (CODE-03)
 # not applied while an unadjusted demerger is in the lookback, bought before or after it (G001 / G125, B1-1)
 LOOKBACK_RULE_CODES = ("RANK_EXIT",) + ALGO_SELL_CODES
-DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK")
+DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK",
+              "PRICE_JUMP_CHECK")
 ALGO_CLOSED = ("STOPPED", "TARGET_HIT", "EXITED", "EXPIRED")
 
 
@@ -1682,8 +1683,10 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     alerts = [a for a in (alerts or []) if isinstance(a, dict)]
     codes = [a.get("code") for a in alerts]
     # G140 / G158: CASH_EVENT_CHECK (an unread dividend / rights amount after the buy date) is always price-only
-    dem = [{"price_only": True} if a.get("code") == "CASH_EVENT_CHECK" else a for a in alerts
-           if a.get("code") in ("DEMERGER_CHECK", "CASH_EVENT_CHECK")]
+    # 07-2: PRICE_JUMP_CHECK (an unexplained price jump after the buy date) too, and it switches the algo exits off
+    dem = [a if a.get("code") == "DEMERGER_CHECK" else {"price_only": True} for a in alerts
+           if a.get("code") in ("DEMERGER_CHECK", "CASH_EVENT_CHECK", "PRICE_JUMP_CHECK")]
+    jump = "PRICE_JUMP_CHECK" in codes
     demerger = bool(dem)
     # G001 / G125 (B1-1): the rank exit and the algo exits read the false fall in the lookback whether the stock was
     # bought before or after the ex-date; the price rules only when the ex-date is after the buy date (an alert
@@ -1693,7 +1696,8 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     price_blocked = any(a.get("rank_only") is not True for a in dem)
     demerger = any(a.get("price_only") is not True for a in dem)
     live = [a for a in alerts if not ((price_blocked and a.get("code") in PRICE_RULE_CODES)
-                                      or (demerger and a.get("code") in LOOKBACK_RULE_CODES))]
+                                      or (demerger and a.get("code") in LOOKBACK_RULE_CODES)
+                                      or (jump and a.get("code") in ALGO_SELL_CODES))]
     sell = [a for a in live if a.get("severity") == "SELL"
             and (a.get("code") in SELL_RULE_CODES or (a.get("code") in ALGO_SELL_CODES and a.get("algo_position") is True))]
     trim = [a for a in live if a.get("code") == "TRIM" and a.get("severity") == "TRIM"]
@@ -1776,6 +1780,35 @@ def cash_event_alert(holding: dict, row: dict | None) -> dict | None:
                     "date may not be a loss (you got the money). The stop-loss and trim are not applied across it for "
                     "a few weeks (the engine then compares again). The weekly rank exit and a CONFIRMED red flag still "
                     "apply."}
+
+
+def price_jump_alert(holding: dict, row: dict | None) -> dict | None:
+    """07-2 / G034 mirror of wealth_core.priceJumpAlert: 'CA_RESIDUAL_REVIEW <date>' (or the store's UNEXPLAINED_MOVE) on
+    the row after the buy date, or no buy date, or the reason without a dated flag -> PRICE_JUMP_CHECK (both stops, trim
+    and algo exits off; the rank exit and a CONFIRMED red flag stay on)."""
+    if not holding or holding.get("type") != "STOCK" or not row:
+        return None
+    buy, asof = holding.get("buy_date"), (row.get("asof") if _is_date(row.get("asof")) else None)
+    dates: list[str] = []
+    bare = False
+    for f in list(row.get("flags") or []) + list(row.get("reasons") or []):
+        p = str(f).split()
+        if not p or p[0] not in ("CA_RESIDUAL_REVIEW", "UNEXPLAINED_MOVE"):
+            continue
+        if len(p) > 1 and _is_date(p[1]):
+            dates.append(p[1])
+        else:
+            bare = True
+    after = sorted({d for d in dates if (not _is_date(buy) or d > buy) and (not asof or d <= asof)})
+    if not after and (dates or not bare):
+        return None
+    return {"code": "PRICE_JUMP_CHECK", "rule": "DATA", "severity": "WATCH", "dates": after,
+            "text": "Check by hand: price may include a split or bonus. The price jumped"
+                    + (f" on {', '.join(after)}" if after else "")
+                    + (" after your buy date" if _is_date(buy) else " (no buy date in your file, so it cannot be ruled out)")
+                    + " and NSE's list gives no event that explains it. Until it is checked, both stop-losses, the trim, "
+                      "algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your "
+                      "broker app. The weekly rank exit and a CONFIRMED red flag still apply."}
 
 
 def demerger_alert(holding: dict, row: dict | None) -> dict | None:
