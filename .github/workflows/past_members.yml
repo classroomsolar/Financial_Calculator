@@ -70,7 +70,7 @@ jobs:
       - name: Offline tests of the module
         if: steps.when.outputs.run == 'true'
         run: |
-          pip install -q pytest
+          pip install -q pytest==9.1.1      # same pin as ci.yml (08-11)
           python -m pytest -q engine/tests/test_past_members.py
       - name: Check out market-data (depth 1) and keep the rollback copy
         if: steps.when.outputs.run == 'true'

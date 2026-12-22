@@ -387,12 +387,19 @@ def test_pypdf_is_pinned_to_one_version_everywhere():
     assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
 
 
-def test_pytest_is_pinned_where_the_list_and_ci_depend_on_it():
+def test_every_pip_install_names_an_exact_version():
     """Audit finding 08-11: the daily list first installs pytest; an unpinned new major version could stop the morning
-    list, its retry and the evening list alike."""
-    for name in ("daily_run.yml", "ci.yml", "algo_stats.yml"):
-        pins = re.findall(r"^\s*pip install[^\n]*?\bpytest(\S*)", TEXT[name], flags=re.M)
-        assert pins == ["==9.1.1"], (name, pins)
+    list, its retry and the evening list alike. Every workflow: each package has an exact version, pytest one everywhere."""
+    pytest_pins = {}
+    for name, text in TEXT.items():
+        for ln in code_lines(text):
+            if "pip install" not in ln:
+                continue
+            pkgs = [x for x in ln.split("pip install", 1)[1].split("#")[0].split() if not x.startswith("-")]
+            assert pkgs and all(re.fullmatch(r"[A-Za-z0-9_.-]+==\d+(\.\d+)+", x) for x in pkgs), (name, ln.strip())
+            pytest_pins.update({name: x for x in pkgs if x.startswith("pytest==")})
+    assert set(pytest_pins.values()) == {"pytest==9.1.1"}
+    assert {"daily_run.yml", "ci.yml", "algo_stats.yml", "past_members.yml", "news_reader.yml"} <= set(pytest_pins)
 
 
 def test_every_workflow_that_runs_the_whole_suite_can_and_shows_a_failure():
