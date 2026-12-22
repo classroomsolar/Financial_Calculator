@@ -741,3 +741,21 @@ def test_contract_glossary_and_page_script_know_the_new_fields():
     js = (REPO / "website" / "assets" / "app.js").read_text()
     assert "function pageLabel(" in js and "unresolvedFlagsHtml()" in js and "verify: not recorded" in js
     assert "' p.' + esc(v.page)" not in js                               # every citation goes through the label
+
+
+def test_a_failed_second_lookup_shows_in_the_news_status(monkeypatch):
+    """05-10: the engine's own look-up of names the reader left open failed silently; the reader's entry said ok."""
+    def broken():
+        raise ValueError("news_reader.json: mode must be claude_session")
+    monkeypatch.setattr(newsfeed, "_upgraders", broken)
+
+    def entry(*statuses):
+        doc = {"status": "x", "papers": [{"paper": p, "status": s} for p, s in zip(("FE", "ET"), statuses)], "items": {}}
+        assert "error" in newsfeed.upgrade_doc(doc)
+        return newsfeed.status_entry(DATE, doc, None, None)
+    ok = entry("READ", "READ")
+    assert ok["status"] == "stale" and "not looked up again" in ok["error"] and "mode must be claude_session" in ok["error"]
+    part = entry("READ", "PARTIAL")
+    assert part["status"] == "stale" and "reader status" in part["error"] and "not looked up again" in part["error"]
+    none = entry("FAILED", "FAILED")
+    assert none["status"] == "failed" and "no paper read" in none["error"]
