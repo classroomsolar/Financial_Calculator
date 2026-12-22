@@ -73,7 +73,7 @@ SHORT_REQUIRED = ("market_text", "subject_text", "company_text", "action_text", 
 NO_TEXT_NOTE = "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
 # AR-N43 (Check 2, D100 (3)): limits for the day manifest. GS_MAX_PAGES = `var MAX_PAGES` in
 # tools/apps_script/gemini_reader.gs (a test reads the script and keeps the two equal); a file's total_pages above
-# twice that (an over-50 MB PDF split in two halves of at most MAX_PAGES each) is not believed.
+# twice that (an over-50 MB PDF cut in parts) is not believed.
 GS_MAX_PAGES = 1000
 MAX_TOTAL_PAGES = 2 * GS_MAX_PAGES
 MAX_FILE_INDEX = 99

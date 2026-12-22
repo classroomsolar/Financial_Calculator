@@ -552,7 +552,7 @@ MF_REVIEW = obj({
     "history call as tracking_diff_1y and the committed niftyindices TRI files (engine/research/fund_check.py has the "
     "exact definitions), plus the niftyindices constituent lists the repo holds for overlap (a) (names only, no "
     "weights; a list not committed is MISSING with the reason). NOT_COMPUTED (no fund numbers) until the weekly file "
-    "has a fund check. No reduce / stop rule is decided: guidance is CORE_HOLD or REVIEW only. Absent when the run has "
+    "has a fund check. Guidance (worked out in the browser): CORE_HOLD, NO_NEW_MONEY (D168) or REVIEW. Absent when the run has "
     "no tracked NAV row or the block failed (pipeline_status.sources.mf_review). Validator cap 60,000 bytes compact "
     "(mf_tracking.REVIEW_MAX_BYTES). Website: Planner, MF review card.")
 

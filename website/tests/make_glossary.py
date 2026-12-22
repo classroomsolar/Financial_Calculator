@@ -2290,10 +2290,10 @@ t("fund_overlap", "Fund overlap", "planner", MF,
   "Two funds that hold the same stocks give less spread than their names suggest.",
   formula="weight overlap = sum over common stocks of min(weight in A, weight in B)")
 t("mf_guidance", "MF guidance", "planner", MF,
-  "CORE_HOLD for an index fund on your D66 core (NIFTY200 Momentum 30 or Quality 30); REVIEW for everything else, with the reason.",
-  "D66 (11 Dec 2026): the real-money core is a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund pair. Reasons: NOT_ON_ENGINE_LIST (a fund the engine does not follow), INDEX_FUND_OUTSIDE_D66_CORE (an index fund on another index, e.g. Nifty 50), NAV_NOT_IN_FILE (no NAV for the scheme code in today's file: the engine publishes NAVs only for the funds on its list, so any other fund shows this; a fund on the list is missing for a day only when its name check or fetch failed - check the code), MF_REVIEW_NOT_PUBLISHED (today's file has no MF review block, so the core check cannot be made). No reduce or stop rule has been decided, so REVIEW is never an instruction to sell; you decide.",
-  "Illustration: a Nifty 50 index fund -> REVIEW, INDEX_FUND_OUTSIDE_D66_CORE.",
-  "Keeps the plan you decided in front of you without inventing a sell rule you never agreed.")
+  "CORE_HOLD for an index fund on your D66 core (NIFTY200 Momentum 30 or Quality 30); NO_NEW_MONEY when a better fund on the same index exists; REVIEW for everything else, with the reason.",
+  "D66 (11 Dec 2026): the real-money core is a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund pair. Reasons: NOT_ON_ENGINE_LIST (a fund the engine does not follow), INDEX_FUND_OUTSIDE_D66_CORE (an index fund on another index, e.g. Nifty 50), NAV_NOT_IN_FILE (no NAV for the scheme code in today's file: the engine publishes NAVs only for the funds on its list, so any other fund shows this; a fund on the list is missing for a day only when its name check or fetch failed - check the code), MF_REVIEW_NOT_PUBLISHED (today's file has no MF review block, so the core check cannot be made). NO_NEW_MONEY (your rule, D168): BETTER_FUND_SAME_INDEX = the fund's 1-year tracking difference is 0.50 points or more behind the best fund on the same index, over the same dates; TWO_FUNDS_SAME_INDEX = you hold two funds on one index and this is the weaker one. New money goes to the better fund; what you hold can stay, because a switch costs tax. No code is an instruction to sell; you decide.",
+  "Illustration: the best fund is 0.40 points a year behind its index, yours 1.00 -> 0.60 worse -> NO_NEW_MONEY.",
+  "All funds on one index hold the same stocks, so a fund that keeps falling behind only costs you money.")
 t("same_index_rank", "Rank among same-index funds", "planner", MF,
   "Where this fund stands, by 1-year tracking difference, among the funds on the engine's list that track the same index.",
   "Only funds with a computed tracking difference count; rank 1 has the difference closest to zero (or above it). The gap to the best is in percentage points. The expense ratio itself is not shown: there is no allowed source for it yet.",
@@ -2913,7 +2913,7 @@ FORMULA_FILL = {
     'macro_item': 'No formula - rule: economy-wide news is context only; it moves no rank',
     'market_outlook': "No formula - rule: a stance and a summary of 40 words or fewer from the papers' market views; context only, never a buy (D19)",
     'mf_category': "No formula - rule: an index fund on the engine's list shows its index; any other fund 'category not known'",
-    'mf_guidance': 'No formula - rule: the core is a NIFTY200 Momentum 30 + Quality 30 index-fund pair (D66); other funds get a reason code',
+    'mf_guidance': 'NO_NEW_MONEY when (best 1-year tracking difference on the same index) - (this fund) >= 0.50 points; else CORE_HOLD on the D66 core, REVIEW outside it',
     'mf_kind': 'No formula - rule: equity (default) gets equity short- / long-term treatment; debt or liquid is taxed at your slab rate (not modelled)',
     'mf_portfolio_file': 'No formula - rule: an ISIN or symbol column, optional name and weight; lines with no valid ISIN or symbol are skipped and counted',
     'mf_review': "No formula - rule: your MF rows are matched by AMFI scheme code to the engine's NAV list and weekly fund check",

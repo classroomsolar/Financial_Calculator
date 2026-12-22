@@ -1,5 +1,5 @@
 // Node stand-ins for the Apps Script services used by tools/apps_script/gemini_reader.gs (Check 2: AR-N37, AR-N41,
-// AR-N42). Used by engine/tests/test_gemini_reader_script.py to run readerTick / readBlock_ / splitInTwo_ /
+// AR-N42). Used by engine/tests/test_gemini_reader_script.py to run readerTick / readBlock_ / splitPdf_ /
 // stopTimer_ in a node vm: an in-memory Drive, a fake Gemini, GitHub and CDN behind UrlFetchApp, Script Properties,
 // triggers and a fixed IST clock. SYNTHETIC only: no network, no key, no newspaper text.
 'use strict';

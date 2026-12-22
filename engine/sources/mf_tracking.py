@@ -56,7 +56,8 @@ REVIEW_RULES = {
                "the portfolio file you load in your browser (never sent anywhere). An active fund with no file: "
                "no allowed source, no overlap shown.",
     "guidance": "CORE_HOLD = an index fund on the D66 core (NIFTY200 Momentum 30 / Quality 30); REVIEW = anything "
-                "else, with its reasons. No reduce / stop rule is decided yet: never shown as an instruction.",
+                "else, with its reasons. NO_NEW_MONEY = 0.50 points or more behind the best fund on "
+                "the same index over a year, or the weaker of two held funds on it (D168). Never an instruction to sell.",
 }
 SOURCE = "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)"
 
