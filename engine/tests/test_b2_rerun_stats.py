@@ -905,3 +905,12 @@ def test_shadow_is_worked_out_from_the_reports_curves_not_its_stored_copy(tmp_pa
     row = next(r for r in site["rows"] if r["name"] == name)
     assert row["status"] == "ok" and row["cagr"] == round(want[be.N50]["cagr_after_tax"], 4)
     assert site["after_all_tax"]["status"] == "ok" and [r["name"] for r in site["rows"]][2].endswith("interest)")
+
+
+def test_an_old_audit_line_never_covers_statistics_worked_out_after_it():
+    """03-10: the audit line of the same report is kept, but says so once the statistics are not the audited ones."""
+    old = "this re-run: AUDIT_CONFIRMED (19 Dec 2026)"
+    assert be._audit_line(old, 0.092, 0.092, "2026-12-21") == old
+    new = be._audit_line(old, 0.092, 0.041, "2026-12-21")
+    assert new.startswith(old) and "worked out again on 2026-12-21" in new and "not part of that audit" in new
+    assert be._audit_line(new, 0.041, 0.05, "2026-12-22") == new

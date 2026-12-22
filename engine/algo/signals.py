@@ -66,7 +66,7 @@ class SignalEngine:
                 fac[i] = f
             for name in ("o", "h", "l", "c"):
                 setattr(y, name, [v * q for v, q in zip(getattr(x, name), fac)])
-            got = self._cash_ind[sym] = (x, y, S.build_indicators(y))
+            got = self._cash_ind[sym] = (x, y, S.build_exit_indicators(y))
         return got[1], got[2]
 
     def eligible(self, day) -> dict:

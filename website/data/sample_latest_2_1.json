@@ -3122,7 +3122,7 @@
     "streak_level": "OK",
     "events": 40,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "ma_cross_50_200",
@@ -3151,7 +3151,7 @@
     "streak_level": "OK",
     "events": 41,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "ema200_rising",
@@ -3180,7 +3180,7 @@
     "streak_level": "OK",
     "events": 42,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rs_momentum",
@@ -3209,7 +3209,7 @@
     "streak_level": "OK",
     "events": 43,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "breakout_52w",
@@ -3238,7 +3238,7 @@
     "streak_level": "OK",
     "events": 44,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "donchian_55",
@@ -3267,7 +3267,7 @@
     "streak_level": "OK",
     "events": 45,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rsi2_pullback",
@@ -3296,7 +3296,7 @@
     "streak_level": "AMBER",
     "events": 46,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rsi14_oversold",
@@ -3325,7 +3325,7 @@
     "streak_level": "OK",
     "events": 47,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "bollinger_reentry",
@@ -3354,7 +3354,7 @@
     "streak_level": "OK",
     "events": 48,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "pullback_ema50",
@@ -3383,7 +3383,7 @@
     "streak_level": "OK",
     "events": 49,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "squeeze_breakout",
@@ -3412,7 +3412,7 @@
     "streak_level": "OK",
     "events": 50,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "volume_surge",
@@ -3441,7 +3441,7 @@
     "streak_level": "OK",
     "events": 51,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "gap_up_hold",
@@ -3470,7 +3470,7 @@
     "streak_level": "OK",
     "events": 52,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "sector_rotation",
@@ -3499,7 +3499,7 @@
     "streak_level": "OK",
     "events": 53,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "turtle_50_20",
@@ -3509,7 +3509,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "turtle_50_20_stop",
@@ -3519,7 +3519,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "donchian_55_half_1r",
@@ -3529,7 +3529,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    }
   ],
   "subledgers_source": "branch paper-ledger algo/subledgers.json (written by the evening run; paper, model only)",

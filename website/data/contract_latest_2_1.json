@@ -1210,7 +1210,7 @@
        }
       }
      },
-     "description": "RN-3 (G068 PLAN-5 / O035; G153 Jay S10): one PAPER sub-ledger per BUY strategy (every status, research rows included) on a Rs 10 lakh notional (model.json paper_ledger.start_value_inr), branch paper-ledger algo/subledgers.json, written by the evening run only (engine/algo/subledger.py): each unblocked entry signal at the close becomes a paper order filled at the next open with the algo sizing, costs from costs_tax.trade_cost, exits by the strategy's own rules, an entry without free cash recorded SKIPPED_NO_CASH (never leveraged), events hash-chained like the model ledger. Model only, never Jay's holdings; pre-tax; no quantity in this file."
+     "description": "RN-3 (G068 PLAN-5 / O035; G153 Jay S10): one PAPER sub-ledger per BUY strategy (every status, research rows included) on a Rs 10 lakh notional (model.json paper_ledger.start_value_inr), branch paper-ledger algo/subledgers.json, written by the evening run only (engine/algo/subledger.py): each unblocked entry signal at the close becomes a paper order filled at the next open with the algo sizing, costs from costs_tax.trade_cost, dividends credited on their ex-date, exits by the strategy's own rules, an entry without free cash recorded SKIPPED_NO_CASH (never leveraged), events hash-chained like the model ledger. Model only, never Jay's holdings; pre-tax; no quantity in this file."
     },
     "subledgers_source": {
      "type": "string"
