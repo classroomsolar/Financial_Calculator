@@ -23,6 +23,7 @@ store (no prices at all) stops the run (StoreError -> exit 3, previous latest.js
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
 import tempfile
@@ -32,7 +33,7 @@ import fundamentals as fund_mod
 import loaders
 import quality_lists
 from decision import calendar as cal
-from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
+from decision import latest21, ledger as led, newsfeed, order_size, prices, redfeed, rules, scorecard
 from decision import todays_list as tl
 from ops import expiry
 from news import feeds as news_feeds
@@ -139,8 +140,34 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
             "signal_close": signal_close, "note": note}
 
 
+def _within_slots(new: list[dict], ledger, fills, sell_rules: dict | None, skipped: list | None) -> list[dict]:
+    """01-2: a repeat run on a close that already has orders decides again with that close's own orders taken out of the
+    state, so with changed ranks, prices or flags its BUYs could come on top of the BUYs still waiting (22 positions, 6
+    in one sector). Here each new BUY must find a free slot of the 20 (and of its sector's 5) counted WITH every
+    waiting order; the others are not recorded (added to `skipped`). Exits are never held back."""
+    signal = {o["signal_date"] for o in new}
+    if not any(e["event"] == "ORDER" and e.get("signal_date") in signal for e in ledger.events):
+        return new                                  # the first run on this close: decide() counted everything
+    max_pos, max_sector = order_size.position_limits(sell_rules)
+    st = led.replay((ledger.current() if hasattr(ledger, "current") else ledger.events) + list(fills), 0.0)
+    leaving = {o["symbol"] for o in st["pending"] + new if o["side"] == "SELL"}
+    taken = [p.get("sector") for s, p in st["positions"].items() if s not in leaving]
+    taken += [o.get("sector") for o in st["pending"] if o["side"] == "BUY"]
+    out = []
+    for o in new:
+        if o["side"] == "BUY":
+            if len(taken) >= max_pos or taken.count(o.get("sector")) >= max_sector:
+                if skipped is not None:
+                    skipped.append(o)
+                continue
+            taken.append(o.get("sector"))
+        out.append(o)
+    return out
+
+
 def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
-                     catch_up: str | None = None) -> list[dict]:
+                     catch_up: str | None = None, *, fills=(), sell_rules: dict | None = None,
+                     skipped: list | None = None) -> list[dict]:
     """Paper-ledger ORDER events this run records (Jay, 9 Dec 2026; S9; D24).
 
     evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
@@ -149,7 +176,9 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
     Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
     execute_date = max(planned next open after the signal close, next_open_after(finished)). recorded_ist and
-    recorded_by make that checkable in the ledger."""
+    recorded_by make that checkable in the ledger.
+    A repeat run on the same close never records a BUY beyond the free slots and the sector cap (_within_slots, 01-2;
+    `fills` = this run's fills, `skipped` collects the BUYs left out)."""
     rules_ok = LEDGER_ORDER_RULES.get(mode, ())
     if rules_ok == ():
         return []
@@ -167,7 +196,7 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
         out.append({**o, "execute_date": max(o["execute_date"], fill_at),
                     "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode,
                     **({"catch_up": catch_up} if late else {})})
-    return out
+    return _within_slots(out, ledger, fills, sell_rules, skipped)
 
 
 def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None:
@@ -176,12 +205,17 @@ def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None
     Only on the weekly check (the close is the week's last session), and only when nothing shows that an evening
     run recorded on this close: no ORDER in the ledger carries signal_date == asof AND the anchor's run list (written
     by every persisted run) has no evening run for it. A Friday evening run that ran and found nothing to order
-    leaves its line in the run list, so the Monday morning run does not second-guess it."""
+    leaves its line in the run list, so the Monday morning run does not second-guess it.
+    01-3: a red-flag exit an earlier MORNING run recorded on this close is no sign of an evening run; nor is an evening
+    run that did not know its close ended the week (run list weekly_check false: a holiday announced late)."""
     if mode != "morning" or not weekly or ledger is None:
         return None
-    if any(e["event"] == "ORDER" and e.get("signal_date") == asof for e in ledger.events):
+    did_check = led.evening_recorded(ledger.anchor, asof)
+    if did_check:
         return None
-    if led.evening_recorded(ledger.anchor, asof):
+    mine = [e for e in ledger.events if e["event"] == "ORDER" and e.get("signal_date") == asof]
+    if any(e.get("catch_up") for e in mine) or (did_check is None and
+                                                any(e.get("recorded_by") != "morning" for e in mine)):
         return None
     return f"no evening run recorded on the {asof} close (weekly check)"
 
@@ -207,6 +241,45 @@ def data_gap_weeks(ledger_dir, asof: str) -> dict:
         for sym in alive:
             out[sym] = out.get(sym, 0) + 1
     return out
+
+
+UNIVERSE_LISTS = Path(__file__).resolve().parents[1] / "config" / "universe"
+
+
+def _held_outside(ledger_dir, syms: list[str], synthetic: bool) -> dict:
+    """01-1: {symbol: {"name", "sector", "industry"}} of every stock the model holds or has ordered that is not in the
+    universe file. Name and NSE industry come from the committed niftyindices lists (newest first: Nifty 500, then Total
+    Market); not found -> None, never typed. A broken ledger gives {} (its status is reported where it is loaded)."""
+    if ledger_dir is None:
+        return {}
+    try:
+        held = [s for s in led.open_symbols(ledger_dir, syms, allow_synthetic=synthetic) if s not in set(syms)]
+    except led.LedgerError:
+        return {}
+    out = {s: {"name": None, "sector": None, "industry": None} for s in held}
+    if out:
+        for name in ("ind_nifty500list.csv", "ind_niftytotalmarket_list.csv"):
+            for p in sorted(UNIVERSE_LISTS.glob(f"lists_*/{name}"), reverse=True):
+                with p.open(encoding="utf-8-sig", newline="") as fh:
+                    for r in csv.DictReader(fh):
+                        s = (r.get("Symbol") or "").strip().upper()
+                        if s in out and out[s]["name"] is None and (r.get("Company Name") or "").strip():
+                            out[s].update(name=r["Company Name"].strip(), sector=(r.get("Industry") or "").strip() or None)
+    return out
+
+
+def _with_outside(universe_csv, outside: dict, folder):
+    """The company list the red-flag engine matches against: the universe file, plus the held stocks outside it (01-1).
+    A stock without a known name is matched by its NSE symbol only (its placeholder name can never appear in a text)."""
+    if not outside:
+        return universe_csv
+    p = Path(folder) / "universe_and_held.csv"
+    with open(universe_csv, encoding="utf-8-sig", newline="") as fh:
+        rows = [(r.get("symbol"), r.get("company_name")) for r in csv.DictReader(fh)]
+    rows += [(s, m["name"] or f"{s} NSE symbol only, name not known") for s, m in sorted(outside.items())]
+    with p.open("w", encoding="utf-8", newline="") as fh:
+        csv.writer(fh).writerows([("symbol", "company_name")] + rows)
+    return p
 
 
 def _prev_ranks(ledger_dir, asof: str) -> dict:
@@ -238,7 +311,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
     store_check: G272 (AR-O30) - ops/store_verify.engine_view() of the workflow's market-data check (None = not
-    asked: evening, dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
+    asked: dry run). FALLBACK_PREV -> freshness note STORE_FALLBACK_PREV (the last verified store is used);
     NOT_VERIFIED -> no_new_buys STORE_NOT_VERIFIED and its note; either way sources.market_data_verify.
     algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
     NOT_AVAILABLE, no strategy ACTIVE, the run still passes.
@@ -365,6 +438,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
 
+    # 01-1: stocks the model holds that are no longer in the universe file keep their red-flag exit (and their name)
+    outside = _held_outside(ledger_dir, syms, synthetic)
+
     # ---------- 3. newspapers + red flags ----------
     edition = cal.edition_date(now.date(), newsfeed.available_days(news_dir), holidays).isoformat()
     fdoc, frep, ferr = newsfeed.load_day(news_dir, edition)
@@ -387,12 +463,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         rf_summary = {"official_enabled": ["file"], "official_ok": ["file"], "newspaper_files": len(window_docs),
                       "bad_facts_files": [], "counts": rf_doc.get("counts") or {}}
     else:
-        rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now, universe_csv=universe_csv,
-                                           facts_docs=[d for _, d in window_docs], http=redflag_http,
-                                           headline_items=head_flags,
-                                           **({} if redflag_archive_dir == "default" else
-                                              {"archive_root": redflag_archive_dir}),
-                                           **({} if filings_dir == "default" else {"filings_root": filings_dir}))
+        with tempfile.TemporaryDirectory(prefix="fc_uni_") as td:
+            rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now,
+                                               universe_csv=_with_outside(universe_csv, outside, td),
+                                               facts_docs=[d for _, d in window_docs], http=redflag_http,
+                                               headline_items=head_flags,
+                                               **({} if redflag_archive_dir == "default" else
+                                                  {"archive_root": redflag_archive_dir}),
+                                               **({} if filings_dir == "default" else {"filings_root": filings_dir}))
     # One cleaning step for every later use (audit 9 Dec 2026, CODE-04 / CODE-05): text redacted, links https only,
     # times in IST. A row with a bad field stays a red flag; it is never dropped.
     rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
@@ -441,11 +519,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                "error": None if idx_ok else (reg.get("reason") or f"NIFTY 50 last bar {reg.get('asof')}"),
                                "asof": reg.get("asof")}
     scored, excluded, closes_by, price_flags, history_syms = [], [], {}, {}, set()
+    data_gate = {}               # 04-6: {symbol: why its price data is not clean}, [] = clean (whatever the liquidity screen)
     for u in universe:
         sym, m = u["symbol"], meta[u["symbol"]]
         lr = liq["by_symbol"].get(sym) or {}
         p = prices.symbol_prices(ps, sym, asof, calendar, model)
         price_flags[sym] = p["flags"]
+        data_gate[sym] = [] if p["ok"] else [str(x) for x in p["reasons"]] or ["PRICE_DATA_NOT_CLEAN"]
         if p["closes"]:
             closes_by[sym] = p["closes"]
         lc = p.get("last_close")
@@ -486,9 +566,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # (the file's generated_at_ist); the VWAP takes the raw volume (ps.raw) and the adjusted bar's adj_factor
     published = {d: doc.get("generated_at_ist") for d, doc in all_days}
     sc_calls = [{**c, "published_ist": published.get(c["edition_date"])} for c in newsfeed.calls_from(all_days)]
+    sc_calls, sc_held = newsfeed.scorable_calls(sc_calls)       # D96: Gemini calls wait for the pass mark
     sc = scorecard.build(sc_calls, bars_adj=ps.adj, bars_raw=ps.raw,
                          index_bars=ps.index(prices.BENCHMARK_INDEX_FILE), calendar=calendar, asof=asof,
                          cfg=model["scorecard"])
+    sc["rules"]["calls_held_back_unverified"] = sc_held
     tilts = scorecard.rank_tilts(sc, {r["symbol"]: r["rank"] for r in ranked}, model["scorecard"])
     if tilts:
         _relabel(ranked, tilts, cfg, reg["state"])
@@ -512,6 +594,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
     try:
         ledger = led.Ledger(ledger_dir, allow_synthetic=synthetic) if ledger_dir is not None else None
+        if ledger:
+            ledger.renames = led.rename_map(syms)               # 01-1: a renamed holding under its current symbol
         status["paper_ledger"] = {"status": "ok" if ledger else "disabled",
                                   "error": None if ledger else "no paper-ledger checkout", "events": len(ledger.events) if ledger else 0}
     except led.LedgerError as e:
@@ -602,6 +686,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist, catch_up = [], [], [], [], None
+    no_slot = []                                    # 01-2: BUYs of a repeat run left out, the slots are taken
     data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
@@ -617,12 +702,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         income_error = f"model income source failed ({type(e).__name__}: {str(e)[:160]}); NAV without income"
         notes.append("MODEL_INCOME_FAILED: " + income_error)
     if ledger is not None:
-        fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
-                                    liq_rank=liq_rank, costs=costs, income=income)
+        fills = rules.process_fills(ledger.current(), ps, asof, holidays, start_value=start_value,
+                                    liq_rank=liq_rank, costs=costs, income=income, sell_rules=sr)
         # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
         # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
         # only red-flag exits the evening run did not have
-        state = led.replay([e for e in ledger.events + fills
+        state = led.replay([e for e in ledger.current() + fills
                             if not (e["event"] == "ORDER" and e.get("signal_date") == asof)], start_value,
                            income=income)
         inc = state.get("income") or {}
@@ -655,7 +740,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    lambda day: sum(1 for d in calendar if day < d <= asof))
         actions, orders = rules.decide({
             "asof": asof, "execute_at": execute_at, "weekly": weekly, "paused": paused,
-            "no_new_buys": bool(nnb), "rows": rows_by,
+            "no_new_buys": bool(nnb), "rows": rows_by, "outside": outside,
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
             "costs": costs, "label": label, "sector_views": sv, "calls": calls,
             "notes": notes,               # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
@@ -669,8 +754,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             # CODE-07 catch-up changes S9 in one case; ON by Jay's decision 19 of 10 Dec 2026 (model.json
             # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 10.8)
             catch_up = (missed_evening_run(mode, weekly, ledger, asof)
-                        if model.get("ledger_catch_up_after_missed_evening") is True else None)
-            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
+                        if model.get("ledger_catch_up_after_missed_evening") is True
+                        # 01-3: never on an unverified store - the week's orders then wait for the verified one
+                        and not (store_check or {}).get("no_new_buys") else None)
+            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up,
+                                                  fills=fills, sell_rules=sr, skipped=no_slot)
+            if no_slot:
+                notes.append("RERUN_BUY_NOT_RECORDED: " + ", ".join(o["symbol"] for o in no_slot) + f" - an earlier run "
+                             f"already recorded orders on the close of {asof} and they fill the model's free slots (01-2)")
     else:
         views_today = newsfeed.views_for_day(fdoc, holidays)
         sv = []
@@ -685,7 +776,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
             "paper-ledger; S9 never back-dated)."
             + (" Catch-up: no evening run recorded on this close." if any(e.get("catch_up") for e in new_orders)
-               else ""))
+               else "")
+            + (f" {len(no_slot)} BUY(s) not recorded: no free slot." if no_slot else ""))
     else:
         valid["paper_orders_session"] = None
         why = ("not persisted" if not persist else
@@ -697,7 +789,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         # G038: orders were decided but every one is already in the ledger (a re-run, or the other run recorded it)
         if (persist and ledger is not None and mode in ("evening", "morning") and orders
                 and all(ledger.has_order(o["order_id"]) for o in orders)):
-            first = next(e for e in ledger.events if e["event"] == "ORDER" and e["order_id"] == orders[0]["order_id"])
+            first = next((e for e in ledger.events if e["event"] == "ORDER" and e["order_id"] == orders[0]["order_id"]),
+                         {})
             when = str(first.get("recorded_ist") or "")[:16].replace("T", " ")
             by = first.get("recorded_by")
             already = (f"the {len(orders)} order(s) for this close were already recorded"
@@ -706,6 +799,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                 valid["paper_orders_note"] += " Also: " + already[0].upper() + already[1:]
             else:                      # evening: "no rule fired" would be untrue, so the fact replaces it
                 valid["paper_orders_note"] = f"No new paper orders from this {mode} run: {already}"
+        elif no_slot:
+            valid["paper_orders_note"] = (f"No new paper orders from this {mode} run: {len(no_slot)} BUY(s) of this later "
+                                          "list not recorded, the orders an earlier run recorded for this close already "
+                                          "fill the model's free slots.")
     if valid["reason"] == "MARKET_HOURS":
         for a in actions:
             a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"
@@ -719,7 +816,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     algo_sec, algo_side, status["algo_engine"] = _algo_section(
         ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
-        persist=persist, label=label, stats_file=algo_stats_file)
+        persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate)
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
@@ -746,10 +843,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
+                         **({} if weekly else {"weekly_check": False}),          # 01-3: read by missed_evening_run
                          **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).
-            nav_now, _ = rules.nav(led.replay(ledger.events + to_persist, start_value, income=income), ps, asof)
+            nav_now, _ = rules.nav(led.replay(ledger.current() + to_persist, start_value, income=income), ps, asof)
             side[led.ANCHOR] = {"schema": 1, **after, "written_ist": finished.isoformat(timespec="seconds"),
                                 "written_by": mode, "data_asof": asof,
                                 "nav_inr": round(nav_now, 2) if nav_now is not None else None,
@@ -759,7 +857,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
     if mode == "weekly" and persist:
-        state_now = led.replay((ledger.events if ledger else []) + fills, start_value, income=income)
+        state_now = led.replay((ledger.current() if ledger else []) + fills, start_value, income=income)
         total, _ = rules.nav(state_now, ps, asof)
         side[f"weekly/{asof}.json"] = {
             "signal_session": asof, "execute_at": execute_at,
@@ -782,7 +880,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         try:
             from decision import paper_clock
             pc = paper_clock.build(ledger_dir=ledger_dir, calendar=calendar, asof=asof, persist=persist, costs=costs,
-                                   bench_dir=benchmarks_dir, events=ledger.events + to_persist, ps=ps,
+                                   bench_dir=benchmarks_dir, events=ledger.current() + to_persist, ps=ps,
                                    start_value=start_value, now=finished)
             if pc["side"] is not None:
                 side[paper_clock.FILE] = pc["side"]
@@ -923,7 +1021,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
                  case_sessions=_case_sessions(asof, holidays),
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
-                 order_data=_order_data(ps, doc, asof, holidays, costs, status))
+                 order_data=_order_data(ps, doc, asof, holidays, costs, status),
+                 weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None)    # 10-6: a missed weekly check
     _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
     _market_context(doc, status, market_context_call if market_context_call != "default" else
                     (None if synthetic or redflag_http is not None else "live"), now)    # MG-2 (G114): display only
@@ -1131,7 +1230,7 @@ def _case_stats(ps, watch, asof, status):
 
 def _sector_trends(ps, meta, asof, status, universe_csv=None):
     """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
-    store's index/ folder, or the PROXY median of the industry's member stocks (engine/decision/sector_trend.py).
+    store's index/ folder, or the PROXY average (chained) of the industry's member stocks (engine/decision/sector_trend.py).
     Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
     (case-against check 7 skipped with its reason). DH-3b (G181): banks follow the map's bank_sub_map by the NSE basic
     industry in the run's own universe file; a fault reading the sub-classes or a bank index leaves the banks on the
@@ -1243,7 +1342,7 @@ def _filing_items_for_link(rf_summary: dict, now, lookback) -> tuple[list[dict] 
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
                  filings_root, lookback, status, verdict, case_stats=None, link_items=None, link_latest=None,
                  linker_failed=False, case_events=(None, None), case_sessions=None, sector_trends=None,
-                 order_data=None) -> None:
+                 order_data=None, weekly_runs=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -1302,7 +1401,7 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
                                            stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
                                            case_stats=case_stats, case_events=case_events[0],
                                            case_events_note=case_events[1], case_sessions=case_sessions,
-                                           sector_trends=sector_trends, order_data=order_data))
+                                           sector_trends=sector_trends, order_data=order_data, weekly_runs=weekly_runs))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],
@@ -1329,10 +1428,12 @@ def _headline_rows(nf_doc) -> list[dict]:
 
 
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
-                  ledger_dir, mode, persist, label, stats_file=None):
+                  ledger_dir, mode, persist, label, stats_file=None, data_gate=None):
     """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
     liquidity screen and price gates (incl. S4) can signal; a DEMERGER_UNADJUSTED_REVIEW flag blocks an algo BUY
-    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues."""
+    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues.
+    04-6: an EXIT is a warning for a stock Jay may hold, so the EXIT strategies also run on the universe stocks outside
+    that screen (_outside_signals; data_gate = the stocks whose price data is not clean: named in exit_not_checked)."""
     from algo import live as algo_live
     try:
         stats, stats_err = None, None
@@ -1363,10 +1464,59 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
             if codes:
                 extra[sym] = codes
         bcfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "backtest.json").read_text(encoding="utf-8"))
-        return algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
-                               sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
-                               bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
-                               red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
-                               label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
+        out = algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
+                              sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
+                              bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
+                              red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
+                              label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
+        if data_gate is not None and out[0].get("strategies"):
+            _add_outside_exits(out[0], out[2], ps=ps, asof=asof, inside={r["symbol"] for r in scored},
+                               universe=universe, data_gate=data_gate, model=model, bcfg=bcfg, paused=paused, label=label)
+        return out
     except Exception as e:  # noqa: BLE001 - fail closed, never stop the daily run
         return algo_live.not_available(asof, f"algo engine error: {type(e).__name__}: {e}")
+
+
+def _outside_signals(*, ps, asof, symbols, strategies, model, bcfg, paused, label, stats_date) -> tuple[list[dict], list[str]]:
+    """04-6: today's EXIT signal rows (outside_screen true) of `symbols`, worked out by the same engine and rules as the
+    screened stocks, and the symbols it could not check (no bar on the close, or inside a demerger window). The three EXIT
+    rules read the stock's own bars only, so nothing here depends on the liquidity screen."""
+    from algo import live as algo_live
+    from algo.data import AlgoData
+    from algo.signals import SignalEngine
+    cfg = algo_live.load_json(algo_live.CONFIG)
+    exits = {st["id"]: st for st in cfg["strategies"] if st["side"] == "EXIT"}
+    data = AlgoData.from_pricestore(ps, symbols, model=model, bcfg=bcfg)
+    use = {s: data.series[s].pos[asof] for s in symbols
+           if s in data.series and asof in data.series[s].pos and not data.in_demerger_window(s, asof)}
+    data._elig_cache[asof] = use                    # these stocks failed the liquidity screen: it is not applied again
+    status = {st["id"]: st["status"] for st in strategies}
+    rows = [algo_live._signal_row(h, exits[h["strategy"]], status[h["strategy"]], asof=asof,
+                                  blocked=["PAUSED"] if paused else [], label=label, stats_date=stats_date)
+            | {"outside_screen": True}
+            for h in SignalEngine(data, cfg).signals_on(asof, list(exits))] if use else []
+    return rows, [s for s in symbols if s not in use]
+
+
+def _add_outside_exits(section, pstat, *, ps, asof, inside, universe, data_gate, model, bcfg, paused, label) -> None:
+    """04-6: put the outside-screen EXIT rows into latest.json algo.signals and name every universe stock whose exits were
+    not checked (algo.exit_not_checked [{symbol, reasons}]). A fault names them all and never stops the section."""
+    outside = [s for s in universe if s not in inside]
+    clean = sorted(s for s in outside if not data_gate.get(s))
+    skipped = {s: list(data_gate[s]) for s in outside if data_gate.get(s)}
+    try:
+        rows, unchecked = _outside_signals(ps=ps, asof=asof, symbols=clean, strategies=section["strategies"], model=model,
+                                           bcfg=bcfg, paused=paused, label=label,
+                                           stats_date=section.get("stats_run_date"))
+        skipped.update({s: ["NO_BAR_OR_DEMERGER_WINDOW"] for s in unchecked})
+    except Exception as e:  # noqa: BLE001 - a warning layer never stops the algo section
+        rows = []
+        pstat["outside_screen_error"] = f"{type(e).__name__}: {e}"[:200]
+        skipped.update({s: ["OUTSIDE_SCREEN_CHECK_FAILED"] for s in clean})
+    if rows:
+        section["signals"] = sorted(section["signals"] + rows, key=lambda r: (
+            not r["actionable"], r["status"] != "ACTIVE", r["side"] != "BUY", r["strategy"], r["symbol"]))
+    n = section["counts"]
+    n["signals"], n["exit"] = n["signals"] + len(rows), n["exit"] + len(rows)
+    section["exit_not_checked"] = [{"symbol": s, "reasons": skipped[s]} for s in sorted(skipped)]
+    pstat.update(signals=n["signals"], exit_outside_screen=len(rows), exit_not_checked=len(skipped))

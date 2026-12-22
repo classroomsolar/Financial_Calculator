@@ -161,3 +161,110 @@ def test_workflow_commits_the_review_file_in_the_same_daily_log_commit():
     assert before.strip() == "mkdir -p /tmp/dl/actions_minutes /tmp/dl/review"   # a missing path would stage nothing
     assert wf.count("HEAD:refs/heads/daily-log") == 1                     # the one existing push, with its retries
     assert '--run-id "$GITHUB_RUN_ID"' in wf.split("- name: Health report")[1]
+
+
+# ---------------------------------------------------------------- audit finding 08-7: one alert per problem per day
+def finish(root, day, h, m, problems, *, slot="daily", states=None, run_id=None, actor="classroomsolar", monkeypatch=None):
+    """One health run's last step (record, review, exit code) with the given problems."""
+    monkeypatch.setenv("GITHUB_ACTOR", actor)
+    monkeypatch.setenv("GITHUB_TRIGGERING_ACTOR", actor)
+    now = at(day, h, m)
+    ops = [x for x in problems if x["class"] == "OPERATIONAL"]
+    r = {**rec(now, problems), "slot": slot, "operational": len(ops), "dev_gaps": 0, "ok": not ops}
+    r["checks"].update({k: {"state": v} for k, v in (states or {}).items()})
+    a = type("A", (), {"append_to": str(root), "run_id": run_id or f"{day}{h:02d}{m:02d}"})()
+    return H._finish(a, now, r)
+
+
+def test_the_same_open_problem_is_red_once_a_day(tmp_path, monkeypatch, capsys):
+    """Fri 18 - Mon 21 Dec 2026: one failure gave six red mails, and every health run stays red while anything is open."""
+    import functools
+    run = functools.partial(finish, tmp_path, monkeypatch=monkeypatch)
+    md = p("market_data", "the price job for 2026-12-10 failed (a later slot may still repair it): verify failed run 111")
+    assert run(11, 19, 2, [md]) == 1
+    again = p("market_data", "the price job for 2026-12-10 failed (a later slot may still repair it): verify failed run 222")
+    assert run(11, 22, 1, [again]) == 0                                     # only a run number differs: the same problem
+    assert "HEALTH RED" in capsys.readouterr().out                          # the record itself never says OK
+    # a NEW fault beside it is red at once; then both are known
+    assert run(11, 22, 30, [again, p("evening_run", "no successful evening run (it did not run)")]) == 1
+    assert run(11, 22, 40, [again, p("evening_run", "no successful evening run (it did not run)")]) == 0
+    # the same check with another cause is a change, so it is red again
+    assert run(11, 23, 0, [again, p("evening_run", "no successful evening run (1 failed run(s))")]) == 1
+    # repaired and broken again on the same day: red again
+    assert run(11, 23, 10, [], states={"market_data": "OK", "evening_run": "OK"}) == 0
+    assert run(11, 23, 20, [again]) == 1
+    # still open on the next day: one red run that day
+    assert run(12, 0, 30, [again]) == 1 and run(12, 9, 14, [again]) == 0
+
+
+def test_an_alert_nobody_got_is_not_counted_as_told(tmp_path, monkeypatch):
+    """GitHub mails the person whose run went red; after GR-4 its bot starts runs too (08-8)."""
+    m = [p("morning_run", "morning list of 2026-12-11 not published (1 failed run(s))")]
+    assert finish(tmp_path, 11, 11, 21, m, actor="github-actions[bot]", monkeypatch=monkeypatch) == 1
+    assert finish(tmp_path, 11, 11, 46, m, monkeypatch=monkeypatch) == 1       # Jay's own (timer) run: the mail he gets
+    assert finish(tmp_path, 11, 12, 30, m, monkeypatch=monkeypatch) == 0
+    # a record pushed twice by the same run (a push that failed late) does not silence that run
+    q = [p("ledger_tag", "tag ledger-2026-12-10 missing")]
+    assert finish(tmp_path, 11, 13, 0, q, run_id="77", monkeypatch=monkeypatch) == 1
+    assert finish(tmp_path, 11, 13, 1, q, run_id="77", monkeypatch=monkeypatch) == 1
+
+
+def test_the_1031_slot_and_the_1145_reader_check_are_one_alert(tmp_path, monkeypatch):
+    s = [p("reader_1030", "no news facts by 10:30 (D64): news-facts runs.log has no line for 2026-12-11; if papers ...")]
+    d = [p("reader", "newspaper reader 2026-12-11: no run recorded in news-facts runs.log")]
+    assert finish(tmp_path, 11, 10, 31, s, slot="reader_1030", monkeypatch=monkeypatch) == 1
+    assert finish(tmp_path, 11, 10, 40, [], states={"reader": "PENDING"}, monkeypatch=monkeypatch) == 0
+    assert finish(tmp_path, 11, 11, 46, d, states={"reader": "PROBLEM"}, monkeypatch=monkeypatch) == 0
+    failed = [p("reader", "newspaper reader 2026-12-11: last status FAILED")]
+    assert finish(tmp_path, 11, 12, 30, failed, monkeypatch=monkeypatch) == 1        # changed: it ran and failed
+
+
+# ---------------------------------------------------------------- audit finding 08-12: a constant's end is said 14 days before
+def _row(key, end, family="tax_rates"):
+    return {"family": family, "key": key, "end": end, "kind": "valid_until", "expired": False,
+            "source_file": "engine/config/costs_tax.json"}
+
+
+ROWS = [_row("ltcg_rate", "2027-03-31"), _row("stcg_rate", "2027-03-31"), _row("tick_size", "2027-06-17"),
+        {**_row("nse_holidays_2027", "2027-12-31", "holiday_list")}]
+
+
+def _ending(day, rows=ROWS):
+    now = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(11, 45), IST)
+    return now, H.constants_ending(rows, now.date())
+
+
+def test_a_constant_that_ends_in_14_days_is_one_problem_naming_all_keys():
+    assert _ending("2027-03-16") [1] == ([], [])                                      # 15 days before: nothing yet
+    probs, notes = _ending("2027-03-17")[1]
+    assert len(probs) == 1 and probs[0]["class"] == "OPERATIONAL" and probs[0]["check"] == "constants_ending"
+    assert "renew by 31 Mar 2027" in probs[0]["text"] and "ltcg_rate, stcg_rate" in probs[0]["text"] and notes == []
+    assert "engine/config/costs_tax.json" in probs[0]["text"]
+    assert _ending("2027-03-31")[1][0] and _ending("2027-04-01", [{**ROWS[0], "expired": True}])[1] == ([], [])
+    # the NSE holiday list is never OPERATIONAL (B4-7): a note, and only while the next year's list is missing
+    probs, notes = _ending("2027-12-20")[1]
+    assert probs == [] and len(notes) == 1 and "2028" in notes[0] and "holiday" in notes[0]
+    assert _ending("2027-12-20", ROWS + [_row("nse_holidays_2028", "2028-12-31", "holiday_list")])[1] == ([], [])
+
+
+def test_the_end_of_a_constant_mails_at_14_days_and_at_3_days_only(tmp_path, monkeypatch):
+    red = []
+    for k in range(20):
+        day = (dt.date(2027, 3, 13) + dt.timedelta(days=k)).isoformat()
+        now, (probs, notes) = _ending(day)
+        monkeypatch.setenv("GITHUB_ACTOR", "classroomsolar")
+        monkeypatch.setenv("GITHUB_TRIGGERING_ACTOR", "classroomsolar")
+        r = {**rec(now, probs), "slot": "daily", "operational": len(probs), "dev_gaps": 0, "ok": not probs}
+        a = type("A", (), {"append_to": str(tmp_path), "run_id": str(k)})()
+        if H._finish(a, now, r):
+            red.append(day)
+        elif "2027-03-17" < day <= "2027-03-31":
+            assert r["ok"] and any("renew by 31 Mar 2027" in n for n in r["notes"]), day      # told: a note, not red
+    assert red == ["2027-03-17", "2027-03-28"]
+
+
+def test_the_health_check_reads_the_config_dates_not_latest_json(tmp_path, monkeypatch, capsys):
+    from ops import expiry
+    monkeypatch.setattr(expiry, "report", lambda day, *a, **k: [_row("ppf_rate", "2026-12-31", "other_rates")])
+    H.main(["--now", "2026-12-22T11:45:00+05:30", "--append-to", str(tmp_path)])
+    assert "OPERATIONAL constants_ending: renew by 31 Dec 2026: ppf_rate" in capsys.readouterr().out

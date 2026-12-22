@@ -80,10 +80,10 @@ def test_dispatch_inputs_trigger_and_attempt():
 
 @pytest.mark.parametrize("trig", ["", "manual", "reader"])
 def test_reader_and_manual_dispatch_are_never_blocked(trig):
-    """D36: the reader's mode=morning dispatch (with or without trigger=reader) always runs - even when a morning
-    run already succeeded and even outside the window."""
+    """D36: the reader's mode=morning dispatch (with or without trigger=reader) runs even when a morning run already
+    succeeded. Outside a session morning only Jay's own (manual) dispatch runs: 05-12, test_schedule_guard 2c."""
     runs = [run(1, "morning", utc("2026-12-10", 10, 31))]
-    for now in (T("2026-12-10", 10, 46), T("2026-12-10", 0, 28), T("2026-12-10", 17, 0)):
+    for now in (T("2026-12-10", 10, 46), T("2026-12-10", 0, 28), T("2026-12-10", 17, 0))[:1 if trig == "reader" else 3]:
         gate = g.daily_gate("workflow_dispatch", "", "morning", 99, runs, "", now, trigger=trig)
         assert gate["run"] is True and gate["trigger"] == (trig or "manual")
     assert g.needs_evidence("daily", "workflow_dispatch", "", trig, "morning") is False
@@ -184,6 +184,9 @@ def test_cli_needs_evidence_and_trigger(capsys):
 # ---------------------------------------------------------------- (a) concurrency: the second waits, never doubles
 def test_concurrency_groups_queue_the_second_trigger_instead_of_running_twice():
     assert "concurrency:\n  group: daily-run\n  cancel-in-progress: false" in DAILY
+    # audit finding 08-14: with GitHub's default queue a third run replaces the one that waits (the timer's 10:45 run, or
+    # an evening run behind a late cron); queue: max keeps every waiting run
+    assert "concurrency:\n  group: daily-run\n  cancel-in-progress: false\n  queue: max" in DAILY
     md = MD.split("\nconcurrency:\n")[1].split("\njobs:")[0]
     assert "'market-data'" in md and "cancel-in-progress: ${{ !(github.event_name != 'pull_request'" in md
     # the gate job runs first and the work job only when it says run=true (a skip is a green run)
@@ -230,7 +233,7 @@ def test_apps_script_file_matches_rules():
                        ("health_check.yml", "{ trigger: 'timer', slot: 'reader_1030' }"),
                        ("filings_fetch.yml", "{ trigger: 'timer' }")):
         assert f"dispatch_('{wf}', {inputs})" in js, (wf, inputs)
-    for h, m in ((19, 5), (22, 5), (10, 45), (9, 5), (11, 45), (23, 20)):
+    for h, m in ((19, 5), (22, 5), (10, 45), (9, 5), (11, 45), (23, 15)):
         assert f".atHour({h}).nearMinute({m})" in js
     assert "day >= 1 && day <= 5" in js and "day === 6" in js
 
@@ -263,10 +266,11 @@ def test_non_2xx_dispatch_emails_sir_once_a_day():
     js = apps_script()
     disp = fn(js, "dispatch_")
     assert "mailOnce_(" in disp
-    mail = fn(js, "mailOnce_")
+    mail = fn(js, "mailOnce_") + fn(js, "mailOnceA_")            # 08-10: the sending part, one flag per kind of mail
     assert "MailApp.sendEmail(" in mail and "Session.getEffectiveUser().getEmail()" in mail
     assert "'TIMER_MAIL_DAY'" in mail and "today_()" in mail
-    assert "getProperty('TIMER_MAIL_DAY') === day" in mail and "setProperty('TIMER_MAIL_DAY', day)" in mail
+    assert "getProperty(flag) === day" in mail
+    assert mail.index("MailApp.sendEmail(") < mail.index("setProperty(flag, day)")       # marked only after it was sent
     assert "workflow" in mail and "code" in mail and "401" in mail
     assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", js)                       # no e-mail address in the code
     # a missing token is also mailed (the timer would otherwise do nothing, silently)
@@ -289,10 +293,11 @@ def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
     ra = fn(js, "readerAlert")
     assert "if (!isWeekday_()) return;" in ra
     assert "if (alertDone_()) return;" in ra
-    assert "minutesIst_() >= 10 * 60 + 31" in ra and "fireReaderAlert_();" in ra
+    assert "minutesIst_() >= at" in ra and "var at = alertMinute_();" in ra and "fireReaderAlert_();" in ra
+    assert "10 * 60 + 31" in fn(js, "alertMinute_")                       # 10-9: Jay's time is the default
     assert "deleteReaderAlertFire_();" in ra                              # never two one-offs pending
     assert "ScriptApp.newTrigger('readerAlertFire').timeBased().after(ms).create();" in ra
-    assert "(10 * 60 + 31 - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
+    assert "(at - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
     rf = fn(js, "readerAlertFire")
     assert rf.index("deleteReaderAlertFire_();") < rf.index("fireReaderAlert_();")   # cleans up its own trigger first
     assert "if (!isWeekday_()) return;" in rf
@@ -305,35 +310,40 @@ def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
     assert "getHandlerFunction() === 'readerAlertFire'" in cleanup and "ScriptApp.deleteTrigger(t)" in cleanup
 
 
-def test_install_creates_seven_triggers_and_never_touches_another_project():
-    """Seven daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
+def test_install_creates_its_triggers_and_never_touches_another_project():
+    """Ten daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
     (readerAlertFire) between about 10:00 and 10:31. install() deletes only this project's triggers whose handler is one
     of the script's own (getProjectTriggers is per project), so the Gemini reader's triggers, in its own Apps Script
     project (D93), are never touched."""
     js = apps_script()
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
-    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "weeklySaturday", "healthCheck",
-                     "readerAlert", "filingsLate"]
+    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "morningWatch", "weeklySaturday", "healthCheck",
+                     "readerAlert", "filingsEvening", "filingsNight", "filingsLate"]
     assert ".newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create()" in inst
     assert "HANDLERS.indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
     m = re.search(r"^var HANDLERS = \[([^\]]*)\];", js, flags=re.M)
     assert m and re.findall(r"'(\w+)'", m.group(1)) == names + ["readerAlertFire"]
-    assert inst.count(".inTimezone(TZ)") == 7
+    assert inst.count(".inTimezone(TZ)") == len(names)
     header = js.split("\nvar API")[0]
-    assert "7 triggers" in header and "readerAlertFire" in header
+    assert f"{len(names)} triggers" in header and "readerAlertFire" in header and f"({len(names)} expected)" in inst
+    assert "7 triggers" not in header
     for name in names + ["readerAlertFire"]:
         assert re.search(r"^function " + name + r"\(\)", js, flags=re.M), name
     assert "probeNse" not in inst                                          # the probes are never on a trigger
 
 
-def test_filings_late_dispatch_and_the_workflow_takes_the_trigger():
-    """D108 (3): the outside timer's filingsLate dispatches filings_fetch.yml at about 23:20 IST Mon-Fri (window
-    23:05-23:35), before GitHub's 23:43 cron; the workflow shows the trigger in its run title and its cron run skips
-    when a timer run already succeeded (one late fetch a night, so the P4 proof rule is not doubled)."""
+def test_filings_dispatches_and_the_workflow_takes_the_trigger():
+    """D108 (3), audit findings 08-2 / 10-1: the outside timer dispatches filings_fetch.yml at about 19:40, 21:30 and
+    23:15 IST (the last one on Saturday and Sunday too: NSE's feed keeps only the current day), whatever the price job
+    does; every window ends before midnight; the workflow shows the trigger in its run title and a cron run skips when a
+    timer run has just succeeded."""
     js = apps_script()
-    fl = fn(js, "filingsLate")
-    assert "isWeekday_()" in fl and "dispatch_('filings_fetch.yml', { trigger: 'timer' })" in fl
+    for name, weekdays_only in (("filingsEvening", True), ("filingsNight", True), ("filingsLate", False)):
+        f = fn(js, name)
+        assert "dispatch_('filings_fetch.yml', { trigger: 'timer' })" in f and ("isWeekday_()" in f) is weekdays_only
+    for h, m, name in ((19, 40, "filingsEvening"), (21, 30, "filingsNight"), (23, 15, "filingsLate")):
+        assert f"newTrigger('{name}').timeBased().atHour({h}).nearMinute({m})" in js and h * 60 + m + 15 < 24 * 60
     on = FILINGS_WF.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_dispatch:\n    inputs:\n      trigger:" in on and "options: [manual, timer]" in on
     assert "default: manual" in on
@@ -348,37 +358,66 @@ def test_filings_late_dispatch_and_the_workflow_takes_the_trigger():
         assert "if: steps.gate.outputs.skip != 'yes'" in blk, step
 
 
+def filings_gate(tmp_path, monkeypatch, now, answer):
+    """Runs the gate step's own Python at `now` with a stubbed API answer (a list of runs, or None = no network)."""
+    import io
+    import json as _json
+    import urllib.request
+    gate = FILINGS_WF.split("- name: Skip the cron when the timer's late fetch already ran")[1].split("\n      - ")[0]
+    py = "\n".join(ln[10:] for ln in gate.split("<<'PY'\n")[1].split("\n          PY")[0].splitlines())
+
+    def fake(req, timeout=0):
+        if answer is None:
+            raise OSError("no network")
+        return io.BytesIO(_json.dumps({"workflow_runs": answer}).encode())
+    out = tmp_path / "out"
+    out.write_text("")
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    for k, v in (("GITHUB_REPOSITORY", "o/r"), ("GH_TOKEN", "x"), ("GITHUB_OUTPUT", str(out)), ("GATE_NOW", now.isoformat())):
+        monkeypatch.setenv(k, v)
+    exec(compile(py, "filings_fetch gate", "exec"), {})
+    return out.read_text()
+
+
+@pytest.mark.parametrize("h,m,expect", [(0, 5, "yes"), (3, 36, "yes"), (13, 33, "yes"), (19, 24, "yes"),
+                                        (19, 25, "no"), (21, 53, "no"), (23, 59, "no")])
+def test_filings_cron_fetches_only_between_1925_and_midnight(tmp_path, monkeypatch, h, m, expect):
+    """08-2: a cron that comes after midnight finds the evening's filings gone; one before 19:25 is too early."""
+    for answer in ([], None):
+        assert filings_gate(tmp_path, monkeypatch, T("2026-12-17", h, m), answer) == f"skip={expect}\n"
+
+
+@pytest.mark.parametrize("minutes", list(range(0, 24 * 60, 20)) + [5 * 60 + 52, 3 * 60 + 53, 3 * 60 + 46])
+def test_a_filings_cron_lands_before_midnight_whatever_its_delay(minutes):
+    """GitHub delivered the 23:43 IST cron 3h46 to 5h52 late (17-19 Dec 2026), always after midnight."""
+    landed = []
+    for cron in crons(FILINGS_WF):
+        mi, ho = cron.split()[:2]
+        assert cron.split()[2:] == ["*", "*", "*"]
+        for h in ho.split(","):
+            t = dt.datetime(2026, 12, 15, int(h), int(mi), tzinfo=dt.timezone.utc).astimezone(IST) \
+                + dt.timedelta(minutes=minutes)
+            landed.append(t.strftime("%H:%M") >= "19:25")
+    assert any(landed)
+
+
 @pytest.mark.parametrize("title,ago_h,conclusion,expect", [
     ("filings-fetch slot late trigger timer", 1, "success", "yes"),
-    ("filings-fetch slot late trigger timer", 4, "success", "no"),       # older than 3 hours: last night's
+    ("filings-fetch slot late trigger timer", 2, "success", "no"),       # 08-2: that was the slot before
+    ("filings-fetch slot late trigger timer", 4, "success", "no"),
     ("filings-fetch slot late trigger manual", 1, "success", "no"),      # a manual run does not stand in
     ("filings-fetch slot late trigger timer", 1, "failure", "no"),
     (None, 0, None, "no"),                                               # API fault: fail open
 ])
 def test_filings_cron_gate_skips_only_after_a_recent_timer_success(tmp_path, monkeypatch, title, ago_h, conclusion,
                                                                      expect):
-    """The gate step's own Python (run here with a stubbed API answer): skip=yes only for a successful timer run of the
-    last 3 hours; anything else, including any fault, gives skip=no (the fetch runs)."""
-    import io
-    import json as _json
-    import urllib.request
-    gate = FILINGS_WF.split("- name: Skip the cron when the timer's late fetch already ran")[1].split("\n      - ")[0]
-    py = "\n".join(ln[10:] for ln in gate.split("<<'PY'\n")[1].split("\n          PY")[0].splitlines())
-    now = dt.datetime.now(dt.timezone.utc)
-
-    def fake(req, timeout=0):
-        if title is None:
-            raise OSError("no network")
-        run_ = {"id": 7, "display_title": title, "conclusion": conclusion,
-                "created_at": (now - dt.timedelta(hours=ago_h)).strftime("%Y-%m-%dT%H:%M:%SZ")}
-        return io.BytesIO(_json.dumps({"workflow_runs": [run_]}).encode())
-    out = tmp_path / "out"
-    monkeypatch.setattr(urllib.request, "urlopen", fake)
-    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
-    monkeypatch.setenv("GH_TOKEN", "x")
-    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
-    exec(compile(py, "filings_fetch gate", "exec"), {})
-    assert out.read_text() == f"skip={expect}\n"
+    """The gate step's own Python (run here with a stubbed API answer): inside the evening window skip=yes only for a
+    successful timer run of the last 100 minutes (each timer slot has its own cron, 08-2); anything else, including any
+    fault, gives skip=no (the fetch runs)."""
+    now = T("2026-12-17", 23, 40)
+    run_ = {"id": 7, "display_title": title, "conclusion": conclusion,
+            "created_at": (now - dt.timedelta(hours=ago_h)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    assert filings_gate(tmp_path, monkeypatch, now, None if title is None else [run_]) == f"skip={expect}\n"
 
 
 def test_market_data_run_name_shows_trigger():
@@ -434,10 +473,11 @@ def test_health_check_slot_windows_match_the_script_install_times():
     from ops import health_report as H
     inst = fn(apps_script(), "install")
     times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
-    assert len(times) == 7
+    assert len(times) == 10 and times["morningWatch"] == (11, 20)       # 08-8: reads GitHub, no slot of its own
     names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
-             "filings_late": "filingsLate"}
+             "filings_evening": "filingsEvening", "filings_night": "filingsNight", "filings_late": "filingsLate"}
+    assert {s[0] for s in H.TIMER_SLOTS} == set(names) | {"reader_alert"}
     for slot, wf, _marker, _days, (h1, m1), (h2, m2) in H.TIMER_SLOTS:
         if slot == "reader_alert":                     # daily 10:15 +/-15, then a one-off at 10:31
             assert times["readerAlert"] == (10, 15) and (h1, m1) == (10, 30) and wf == "health_check.yml"
@@ -452,9 +492,9 @@ def test_health_check_slot_windows_match_the_script_install_times():
 
 
 def test_dispatch_catches_a_fetch_exception_and_mails_once():
-    """Q1b audit M6: UrlFetchApp.fetch can throw (DNS, timeout, quota): dispatch_ must mail and return false."""
+    """Q1b audit M6: UrlFetchApp.fetch can throw (DNS, timeout, quota): dispatch_ must mail and return false. The
+    request sits in fetchRetry_ since 08-10; test_outside_timer_run.py runs both."""
+    pre, post = fn(apps_script(), "fetchRetry_").split("UrlFetchApp.fetch", 1)
+    assert "try {" in pre and "catch (e)" in post and "code: 'exception'" in post.split("catch (e)", 1)[1]
     body = fn(apps_script(), "dispatch_")
-    pre, post = body.split("UrlFetchApp.fetch", 1)
-    assert "try {" in pre.split("var res")[-1] or "try {" in pre.rsplit("var token", 1)[-1]
-    assert "catch (e)" in post and "mailOnce_(workflow, 'exception'" in post
-    assert "return false" in post.split("catch (e)", 1)[1].split("var code")[0]
+    assert "fetchRetry_(" in body and body.rstrip().endswith("return false;") and "mailOnce_(workflow, code," in body

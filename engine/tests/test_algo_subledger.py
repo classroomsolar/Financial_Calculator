@@ -367,3 +367,164 @@ def test_validator_streak_level_matches_g274_rule(fx):
         doc = {"schema_version": "2.1", "data_asof": asof, "regime": {"state": "RISK_ON"}, "algo": sec,
                "freshness": {"no_new_buys": False}, "paused": False, "red_flags": []}
         assert v._check_algo(doc, set(), False, False, "RISK_ON") == [], n
+
+
+# ============================================================================ 04-1: a split / bonus re-bases the store
+def _rebased(fx, sym, f, ex, *, recorded=True):
+    """A copy of the module data after a split of `sym` on `ex`: the whole adjusted series x f, event recorded."""
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    for k in ("o", "h", "l", "c"):
+        setattr(x, k, [q * f for q in getattr(x, k)])
+    x.entry = {**x.entry, "corporate_actions": {
+        "status": "ok", "applied": [{"exDate": ex, "actionType": "BONUS", "factor": f}] if recorded else []}}
+    return {**fx, "data": d}
+
+
+HOLD = {**strat("breakout_52w"), "trailing": None, "time_exit_sessions": None, "target": None}
+
+
+def test_position_across_bonus_keeps_its_value(fx):
+    """04-1 (critical): before, a 1:1 bonus booked a false -50% trade in the paper account."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    x, cfg, sid = fx["data"].series[sym], one(HOLD), HOLD["id"]
+    hit = {sid: [{"symbol": sym, "stop": 0.5 * x.c[x.pos[cal[k]]], "target": 9 * x.c[x.pos[cal[k]]], "reasons": ["t"]}]}
+    day2 = adv(adv(None, fx, cfg, cal[k], hit), fx, cfg, cal[k + 2])
+    want = adv(day2, fx, cfg, cal[k + 4])["books"][sid]
+    fx2 = _rebased(fx, sym, 0.5, cal[k + 3])
+    got = adv(day2, fx2, cfg, cal[k + 4])["books"][sid]
+    assert got["nav_prev_inr"] == pytest.approx(want["nav_prev_inr"]) and got["closed"] == []
+    p, q = got["positions"][sym], want["positions"][sym]
+    for f in ("entry_price", "stop", "stop0", "target", "high_close", "last_close"):
+        assert p[f] == pytest.approx(0.5 * q[f]), f
+    ev = [e for e in got["events"] if e["event"] == "REBASE"]
+    assert len(ev) == 1 and ev[0]["factor"] == 0.5 and SL.chain_ok(got["events"]) is None
+
+
+def test_pending_buy_across_bonus_is_filled_not_cancelled(fx):
+    """04-1: the pending order's stop follows the bonus (before: AT_OR_BELOW_STOP); also for an order stored before the
+    reference close was kept."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    x, cfg, sid = fx["data"].series[sym], one(HOLD), HOLD["id"]
+    stop = 0.9 * x.c[x.pos[cal[k]]]
+    doc = adv(None, fx, cfg, cal[k], {sid: [{"symbol": sym, "stop": stop, "target": None, "reasons": ["t"]}]})
+    old = copy.deepcopy(doc)
+    old["books"][sid]["pending"][0].pop("ref_close")
+    for d0 in (doc, old):
+        b = adv(d0, _rebased(fx, sym, 0.5, cal[k + 1]), cfg, cal[k + 1])["books"][sid]
+        assert b["positions"][sym]["stop0"] == pytest.approx(0.5 * stop)
+
+
+def test_position_with_an_unknown_factor_is_frozen_never_sold(fx):
+    """04-1 (lead's rule): an unexplained jump is DATA: value kept at the last known close, no exit, no fill; a pending
+    BUY is cancelled with the reason."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    x, cfg, sid = fx["data"].series[sym], one(HOLD), HOLD["id"]
+    hit = {sid: [{"symbol": sym, "stop": 0.8 * x.c[x.pos[cal[k]]], "target": None, "reasons": ["t"]}]}
+    day0 = adv(None, fx, cfg, cal[k], hit)
+    day2 = adv(day0, fx, cfg, cal[k + 2])
+    bad = _rebased(fx, sym, 0.5, cal[k + 3], recorded=False)
+    b = adv(day2, bad, cfg, cal[k + 4])["books"][sid]
+    assert b["nav_prev_inr"] == pytest.approx(day2["books"][sid]["nav_prev_inr"])
+    assert b["pending"] == [] and b["closed"] == [] and "no recorded split" in b["positions"][sym]["data_check"]
+    b = adv(day0, bad, cfg, cal[k + 1])["books"][sid]
+    assert [e["reason"] for e in b["events"] if e["event"] == "CANCEL"] == ["DATA_CHECK"] and b["positions"] == {}
+
+
+# ============================================================================ 04-2: a dividend ex-date is no stop
+def test_dividend_is_credited_and_never_a_stop(fx):
+    """04-2: before, the paper account booked a payout as a stop-loss and never got the dividend."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    i, raw = x.pos[cal[k + 3]], {b["date"]: b["close"] for b in x.raw_pc}
+    for f in ("o", "h", "l", "c"):
+        v = getattr(x, f)
+        setattr(x, f, v[:i] + [q * 0.8 for q in v[i:]])
+    x.entry = {**x.entry, "corporate_actions": {"status": "ok", "dividend_events": [
+        {"exDate": cal[k + 3], "actionType": "DIVIDEND",
+         "purpose": f"Special Dividend - Rs {0.2 * raw[cal[k + 2]]:.4f} Per Share"}]}}
+    cfg, sid = one(HOLD), HOLD["id"]
+    hit = {sid: [{"symbol": sym, "stop": 0.85 * x.c[x.pos[cal[k]]], "target": None, "reasons": ["t"]}]}
+    want = adv(adv(None, fx, cfg, cal[k], hit), fx, cfg, cal[k + 3])["books"][sid]
+    b = adv(adv(None, {**fx, "data": d}, cfg, cal[k], hit), {**fx, "data": d}, cfg, cal[k + 3])["books"][sid]
+    assert b["pending"] == [] and b["closed"] == [] and sym in b["positions"]
+    ev = events({"books": {sid: b}}, sid, "DIVIDEND")
+    assert len(ev) == 1 and ev[0]["credited_inr"] == round(b["dividends_inr"], 2) > 0
+    # value = the same account without a payout, less 20% of the ex-day move (the cash part no longer moves)
+    assert b["nav_prev_inr"] == pytest.approx(want["nav_prev_inr"], rel=2e-3) and SL.chain_ok(b["events"]) is None
+
+
+# ============================================================================ 04-4: an evening that did not run
+def _evening(fx, asof, prev=None, **kw):
+    """One persisted evening run of the whole algo section at `asof` (all strategies ACTIVE)."""
+    st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+          "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}}
+                         for s in CFG["strategies"] if s["side"] == "BUY"}}
+    a = dict(data=fx["data"], asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,
+             regime_state="RISK_ON", no_new_buys=False, paused=False, red_flags={}, mode="evening", persist=True,
+             open_doc=(prev or {}).get(live.OPEN_FILE), subledger_doc=(prev or {}).get(live.SUBLEDGER_FILE),
+             label="SYNTHETIC_TEST_ONLY", stats=st)
+    sec, side, _ = live.build(**(a | kw))
+    return sec, side
+
+
+def test_missed_evening_signals_are_caught_up_or_recorded(fx, monkeypatch):
+    """04-4: the evening of T+1 did not run. Before, its signals were lost from the tracker and every sub-ledger without
+    a word. Now the run of T+2 works them out from the stored closes, marked late, never as an entry."""
+    monkeypatch.setattr(live, "regime_on", lambda data, day, span=200: "RISK_ON")
+    cal = fx["data"].calendar
+    k = next(k for k in range(340, 400) if any(h["strategy"] == "breakout_52w" for h in
+                                               SignalEngine(fx["data"], CFG).signals_on(cal[k])))
+    _, e0 = _evening(fx, cal[k - 1])
+    _, e1 = _evening(fx, cal[k], e0)
+    _, want = _evening(fx, cal[k + 1], e1)                            # every evening ran
+    sec, got = _evening(fx, cal[k + 1], e0)                           # the evening of cal[k] did not
+    key = lambda o: (o["strategy"], o["symbol"], o["signal_at"], o["state"])  # noqa: E731
+    f = live.OPEN_FILE
+    assert [key(o) for o in got[f]["open"]] == [key(o) for o in want[f]["open"]]
+    assert {key(o) for o in got[f]["closed"]} == {key(o) for o in want[f]["closed"]}
+    late = [o for o in got[f]["open"] if o.get("late")]
+    assert late and all(o["signal_at"] == cal[k] for o in late)
+    rows = [r for r in sec["open_signals"] if r["signal_at"] == cal[k] and r["state"] == "VALID"]
+    assert rows and all("LATE_SIGNAL" in r["blocked_by"] and r["state_reason"].startswith("LATE: ") for r in rows)
+    assert not any(s["signal_at"] == cal[k] for s in sec["signals"])                      # never an actionable row
+    a, b = got[live.SUBLEDGER_FILE]["books"], want[live.SUBLEDGER_FILE]["books"]
+    assert {s: x["nav_prev_inr"] for s, x in a.items()} == {s: x["nav_prev_inr"] for s, x in b.items()}
+    marked = [e for x in a.values() for e in x["events"] if e.get("late")]
+    assert marked and all(e["event"] == "ORDER" and e["signal_date"] == cal[k] for e in marked)
+    # a missed evening with the index below its 200-EMA (or unknown) gives no late entry
+    monkeypatch.setattr(live, "regime_on", lambda data, day, span=200: "UNKNOWN")
+    _, got = _evening(fx, cal[k + 1], e0)
+    assert not any(o.get("late") for o in got[f]["open"])
+
+
+def test_regime_of_a_past_session_is_read_from_the_stored_index(fx):
+    """04-4: NIFTY 50 close vs its 200-EMA on that session; no index bar that day = UNKNOWN (no entry)."""
+    d = copy.copy(fx["data"])
+    days = d.calendar[:260]
+    for last, want in ((90.0, "RISK_OFF"), (110.0, "RISK_ON")):
+        d.index = {"Nifty 50": {"dates": days, "close": [100.0] * 258 + [last, 100.0]}}
+        assert live.regime_on(d, days[258]) == want
+    assert live.regime_on(d, d.calendar[261]) == "UNKNOWN"
+
+
+def test_unexplained_jump_freezes_the_position_and_says_so(fx):
+    """07-2: no exit and no loss is read off a jump no listed event explains."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    cfg, sid = one(HOLD), HOLD["id"]
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    i = x.pos[cal[k + 3]]
+    for f in ("o", "h", "l", "c"):
+        v = getattr(x, f)
+        setattr(x, f, v[:i] + [q * 0.5 for q in v[i:]])
+    x.entry = {**x.entry, "flags": [f"UNEXPLAINED_MOVE {cal[k + 3]}"]}
+    hit = {sid: [{"symbol": sym, "stop": 0.8 * x.c[x.pos[cal[k]]], "target": None, "reasons": ["t"]}]}
+    day2 = adv(adv(None, {**fx, "data": d}, cfg, cal[k], hit), {**fx, "data": d}, cfg, cal[k + 2])
+    b = adv(day2, {**fx, "data": d}, cfg, cal[k + 5])["books"][sid]
+    assert b["closed"] == [] and b["pending"] == [] and f"jump on {cal[k + 3]}" in b["positions"][sym]["data_check"]
+    assert b["nav_prev_inr"] == pytest.approx(day2["books"][sid]["nav_prev_inr"])

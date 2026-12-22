@@ -92,7 +92,6 @@ STILL_NO_FLAG = [
     "Cipla shuts plant for planned maintenance",
     "Vedanta rejects reports of pledge of promoter shares",
     "IndusInd Bank: forensic audit finds no fraud, board says",
-    "Lupin gets USFDA warning letter for Pithampur unit",
     # two more the audit listed as flagged; both are not a flag about the named company
     "NCLT rejects insolvency petition against SpiceJet lender claim on Wipro",
     "Asian Paints faces CCI probe; Sebi fines broker in scrip of Asian Paints",
@@ -102,6 +101,23 @@ STILL_NO_FLAG = [
 @pytest.mark.parametrize("title", STILL_NO_FLAG)
 def test_ops04_cases_that_were_right_stay_right(mapper, title):
     assert flag(mapper, title)[2] is None
+
+
+def test_usfda_warning_letter_is_a_suspected_flag(mapper):
+    # audit of 21 Dec 2026 (06-6): this row was in STILL_NO_FLAG only because the table had no word for the event
+    assert flag(mapper, "Lupin gets USFDA warning letter for Pithampur unit")[2] == "SUSPECTED"
+
+
+@pytest.mark.parametrize("title", [
+    "USFDA classifies Cohance Lifesciences' Andhra Pradesh facility as Official Action Indicated",
+    "Lupin's Goa unit classified OAI by USFDA"])
+def test_usfda_official_action_indicated_is_flagged(title):
+    """05-21: the serious FDA class; the milder ones (VAI, NAI, an EIR) are not a red flag."""
+    from redflags import rules
+    assert "sebi_or_regulator_order" in rules.classify(title)
+    for mild in ("Voluntary Action Indicated", "No Action Indicated"):
+        t = title.replace("Official Action Indicated", mild).replace("OAI", mild)
+        assert "sebi_or_regulator_order" not in rules.classify(t)
 
 
 # true headlines must still map and flag (recall), SUSPECTED only

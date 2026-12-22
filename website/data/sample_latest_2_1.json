@@ -3039,6 +3039,34 @@
     "red_flag_block": false,
     "blocked_by": [],
     "actionable": true
+   },
+   {
+    "symbol": "SMPL_PSI",
+    "strategy": "low52_breakdown",
+    "strategy_name": "52-week-low breakdown (exit / avoid)",
+    "side": "EXIT",
+    "status": "INFORMATION_ONLY",
+    "signal_at": "2026-12-04",
+    "reference_close": 41.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "close 41.00 below the 52-week low 42.10 (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.low52_breakdown.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": null,
+    "target": null,
+    "trailing_rule": null,
+    "risk_per_share": null,
+    "risk_pct_of_close": null,
+    "sizing_rule": null,
+    "regime_ok": null,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": false,
+    "outside_screen": true
    }
   ],
   "open_signals": [
@@ -3083,13 +3111,21 @@
   ],
   "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
   "counts": {
-   "signals": 5,
+   "signals": 6,
    "buy": 4,
-   "exit": 1,
+   "exit": 2,
    "actionable_buy": 2,
    "active_strategies": 4,
    "open_valid": 1
   },
+  "exit_not_checked": [
+   {
+    "symbol": "SMPL_OMEGA",
+    "reasons": [
+     "PRICE_GAPS_IN_LOOKBACK"
+    ]
+   }
+  ],
   "status_labels": {
    "ACTIVE": "Passed screen (not proven)",
    "INFORMATION_ONLY": "Information only"
@@ -3122,7 +3158,7 @@
     "streak_level": "OK",
     "events": 40,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "ma_cross_50_200",
@@ -3151,7 +3187,7 @@
     "streak_level": "OK",
     "events": 41,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "ema200_rising",
@@ -3180,7 +3216,7 @@
     "streak_level": "OK",
     "events": 42,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rs_momentum",
@@ -3209,7 +3245,7 @@
     "streak_level": "OK",
     "events": 43,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "breakout_52w",
@@ -3238,7 +3274,7 @@
     "streak_level": "OK",
     "events": 44,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "donchian_55",
@@ -3267,7 +3303,7 @@
     "streak_level": "OK",
     "events": 45,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rsi2_pullback",
@@ -3296,7 +3332,7 @@
     "streak_level": "AMBER",
     "events": 46,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "rsi14_oversold",
@@ -3325,7 +3361,7 @@
     "streak_level": "OK",
     "events": 47,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "bollinger_reentry",
@@ -3354,7 +3390,7 @@
     "streak_level": "OK",
     "events": 48,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "pullback_ema50",
@@ -3383,7 +3419,7 @@
     "streak_level": "OK",
     "events": 49,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "squeeze_breakout",
@@ -3412,7 +3448,7 @@
     "streak_level": "OK",
     "events": 50,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "volume_surge",
@@ -3441,7 +3477,7 @@
     "streak_level": "OK",
     "events": 51,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "gap_up_hold",
@@ -3470,7 +3506,7 @@
     "streak_level": "OK",
     "events": 52,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "sector_rotation",
@@ -3499,7 +3535,7 @@
     "streak_level": "OK",
     "events": 53,
     "head_sha": "samp-le00-0000",
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "turtle_50_20",
@@ -3509,7 +3545,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "turtle_50_20_stop",
@@ -3519,7 +3555,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    },
    {
     "strategy": "donchian_55_half_1r",
@@ -3529,7 +3565,7 @@
     "backtest_p95_losing_streak": null,
     "backtest_max_losing_streak": null,
     "streak_level": null,
-    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost), pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
+    "basis": "paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, pre-tax; fills at the next open after the signal close; algo.json sizing on the notional"
    }
   ],
   "subledgers_source": "branch paper-ledger algo/subledgers.json (written by the evening run; paper, model only)",
@@ -4074,6 +4110,92 @@
      "reason": null
     }
    ],
+   "lines_common": {
+    "session": "2026-12-04",
+    "lines": [
+     {
+      "key": "MODEL PAPER LEDGER",
+      "label": "Model paper ledger (pre-tax, after costs)",
+      "glossary": "paper_clock",
+      "return_since_start_pct": 2.95,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "NIFTY 50 TRI",
+      "label": "NIFTY 50 TRI",
+      "glossary": "nifty50_tri",
+      "return_since_start_pct": 2.36,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "NIFTY200 MOMENTUM 30 TRI",
+      "label": "NIFTY200 Momentum 30 TRI",
+      "glossary": "momentum30_tri",
+      "return_since_start_pct": 3.54,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "NIFTY200 QUALITY 30 TRI",
+      "label": "NIFTY200 Quality 30 TRI",
+      "glossary": "quality30_tri",
+      "return_since_start_pct": 1.77,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI",
+      "label": "50/50 blend Momentum 30 + Quality 30 TRI",
+      "glossary": "blend_50_50_tri",
+      "return_since_start_pct": 2.65,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "SHADOW NIFTY 50 TRI",
+      "label": "Index-fund tax shadow of NIFTY 50 TRI (after fund costs and investor tax on redeeming)",
+      "glossary": "index_fund_shadow",
+      "return_since_start_pct": 1.8295,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "SHADOW NIFTY200 MOMENTUM 30 TRI",
+      "label": "Index-fund tax shadow of NIFTY200 Momentum 30 TRI (after fund costs and investor tax on redeeming)",
+      "glossary": "index_fund_shadow",
+      "return_since_start_pct": 2.6993,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "SHADOW NIFTY200 QUALITY 30 TRI",
+      "label": "Index-fund tax shadow of NIFTY200 Quality 30 TRI (after fund costs and investor tax on redeeming)",
+      "glossary": "index_fund_shadow",
+      "return_since_start_pct": 1.3412,
+      "status": "ok",
+      "reason": null
+     },
+     {
+      "key": "MODEL PAPER LEDGER AFTER TAX",
+      "glossary": "paper_clock",
+      "label": "Model paper ledger after investor tax (if redeemed at this close)",
+      "return_since_start_pct": null,
+      "status": "MISSING",
+      "reason": "a position could not be valued on this close",
+      "flags": []
+     },
+     {
+      "key": "SHADOW 50/50 MOMENTUM 30 + QUALITY 30 TRI",
+      "glossary": "index_fund_shadow",
+      "label": "Index-fund tax shadow, 50/50 Momentum 30 + Quality 30 funds (D39 test 2 comparator)",
+      "return_since_start_pct": 2.0202,
+      "status": "ok",
+      "reason": null
+     }
+    ]
+   },
    "marks": [
     {
      "months": 12,
@@ -4089,7 +4211,7 @@
     }
    ],
    "reason": null,
-   "note": "SAMPLE (fictional levels and model value, not real) - Returns since the start session. The model line is pre-tax after costs, with NSE dividends and idle-cash T-bill interest; the after-tax line redeems everything at the close; index lines are total-return levels from niftyindices.com files committed in the repo; a missing level is MISSING, never filled in. No index level or rupee value is published here."
+   "note": "SAMPLE (fictional levels and model value, not real) - Returns since the start session. The model line is pre-tax after costs, with NSE dividends and idle-cash T-bill interest; the after-tax line redeems everything at the close; index lines are total-return levels from niftyindices.com files committed in the repo; a missing level is MISSING, never filled in - its line then names the last session with every level (lines_common), the model's return of that same day beside it. No index level or rupee value is published here."
   }
  },
  "sell_rules": {
@@ -14887,7 +15009,7 @@
     },
     {
      "source": "NSE_FILINGS",
-     "name": "NSE filings (reader task's filings step, branch filings-facts)",
+     "name": "NSE filings (branch filings-facts)",
      "kind": "filings",
      "status": "MISSING",
      "reader_status": "MISSING",
@@ -14908,6 +15030,7 @@
    "filings_published": false,
    "filings_state": "MISSING",
    "filings_failed_feeds": [],
+   "official_failed_feeds": [],
    "claude_free": false,
    "note": "News is PARTIAL for the 2026-12-07 edition: some papers or pages were not read (BS MISSING); news evidence is incomplete. NSE filing facts are MISSING today."
   },
@@ -17185,7 +17308,7 @@
    "buy_sources": [
     "QUANT: the watchlist row is decision BUY with a rank inside the buy band (top 20); every rank-model gate passed (AD11, D21)."
    ],
-   "weekly_check": "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the week's last session - the evening list of that close, the Saturday weekly list and the Monday morning list for the Monday open. On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday candidate): the model's paper ledger buys only at the weekly check, and so does the list.",
+   "weekly_check": "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the week's last session. Only one of them is published: the first morning list after the week's last close, normally Monday's, because the site keeps its list over the weekend (D62). On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday candidate): the model's paper ledger buys only at the weekly check, and so does the list.",
    "algo": "Algo signals are research only and are not part of this list (review C1 #4, D38): they are on the Algo Lab page with their evidence; 'Passed screen (not proven)' is not proof of an edge. An algo EXIT signal of a strategy that passed its screen still keeps a stock out of BUY (decision 25), and a holding you tagged with algo_strategy still gets its algo exit in your browser (decision 26).",
    "hard_rules": [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
@@ -17202,8 +17325,8 @@
    ],
    "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
    "order": "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.",
-   "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only when the NSE filings were checked in full today), WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or it failed: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, WARN partly checked (the failed feeds are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
-   "live_price": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
+   "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only when the NSE filings were checked in full today), WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete or SEBI, RBI or IBBI was not read (named). DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or it failed: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, WARN partly checked (the failed feeds are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
+   "live_price": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
    "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
    "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides.",
    "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount). Nothing about you is in this file.",
@@ -17211,8 +17334,8 @@
    "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read.",
    "order_helpers": "DH-2b (G149, G150; D119, D116 (6)): display data for the website's order helpers, BUY rows only (a row the live-price guard moved to WATCH keeps it); it never changes a label, a block or the order. lows_10 = the last 10 split/bonus-adjusted daily lows up to store_date (= the signal close), oldest first; atr14 = ATR(14) of the same adjusted bars, Wilder smoothing (engine/algo/indicators.atr, the input of backtest family 3 swing_atr): suggested stop = min(min(lows_10) - atr14, entry - atr14), research only beside the D22b stop. nse_tick = the NSE tick for the order month (for_month = the month of the next NSE session): NSE sets it from the stock's RAW close on the last trading day of the previous month (basis_close, basis_date), with the bands of tax_constants.values.nse_tick_size (NSE/CMTR/67133; a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes the lower band's tick, 250 the upper's). A field that could not be worked out is absent and order_helper_skipped says why - never guessed.",
    "expert_called": "G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[].",
-   "case_against": "Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. Display only: the lines never block, size or change a BUY.",
-   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services view, and the basis line says why); an industry without an index uses the median daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first.",
+   "case_against": "Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. Display only: the lines never block, size or change a BUY.",
+   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first.",
    "setup_grade": "Setup grade (G167, Jay's addition S17, D85): five fixed checks per BUY, each PASS / WEAK / MISSING - (1) trend clean: the monthly trend is not a long downtrend and the close is above its 200-day average; (2) sector aligned: the sector trend is UP or FLAT (FALLING = weak; short history or no data = missing); (3) not stretched (case-against check 3); (4) no results or board meeting within 5 sessions (check 2); (5) volatility not in the universe's top fifth (check 4). A+ = all pass; B = exactly one weak or missing; two or more = WATCH. A check missing because its source is down for the whole list gives INCOMPLETE on every pick, never WATCH. Information only: the grade never removes, reorders or resizes a BUY and never changes the paper ledger. Halving a B quantity on a ticket (and no quantity for WATCH) waits for 60+ closed trades per grade and Jay's yes (switch setup_grade.halve_b_on_tickets, OFF)."
   },
   "hard_rules_evidence": {
@@ -17471,14 +17594,14 @@
     "themes": [],
     "real_trading_authorized": false,
     "news": {
-     "status": "NEUTRAL",
+     "status": "NEGATIVE",
      "mentions": 1,
-     "score": 0,
+     "score": -1,
      "items": [
       {
        "kind": "EXPERT_CALL",
-       "polarity": "NEUTRAL",
-       "counted": false,
+       "polarity": "NEGATIVE",
+       "counted": true,
        "rule": "D18",
        "text": "AVOID call by Sample Analyst B (fictional) (Sample Broking (fictional))",
        "paper": "ET",
@@ -17523,7 +17646,7 @@
       {
        "id": "NEWSPAPERS",
        "state": "WARN",
-       "text": "Newspapers: partly read today"
+       "text": "Newspapers: partly read today - negative news on this stock"
       },
       {
        "id": "NSE_FILINGS",
@@ -17552,14 +17675,13 @@
   "honesty": {
    "rank_model": {
     "available": true,
-    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json (branch backtest-log, commit e460d22)",
+    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-11_4c5cdaa57e_e090e0cb.json (branch backtest-log)",
     "asof": "2026-12-11",
     "verdict": "FAIL",
     "failed_criteria": [
-     "C1",
-     "C2"
+     "C1"
     ],
-    "line": "Backtest verdict of the rank model: FAIL on criteria C1, C2 over 3.99 years (2022-12-16 to 2026-12-11): 10.68% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: AUDIT_CONFIRMED. Evidence: t-statistic 0.09; 90% range of the yearly excess -8.9% to 10.2%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
+    "line": "Backtest verdict of the rank model: FAIL on criteria C1 over 3.99 years (2022-12-16 to 2026-12-11): 11.78% a year after tax against NIFTY 50 TRI 10.41%. Independent audit: PENDING (backtest audit). Evidence: t-statistic 0.18; 90% range of the yearly excess -9.1% to 11.4%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
    },
    "algo": {
     "available": true,
@@ -17600,7 +17722,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:hlkfjgadcalmnjkefppagobfjndelglkajpdekmojjldlgfhfekmajpfdajgnblb",
+  "list_hash": "sha256:bnikegjmhghiglghkpdooimjgpdkdnokhafeokjgckpdcbjppjpnmlkmnbmimlhb",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {
@@ -17608,7 +17730,7 @@
    "reason": "published outside market hours (None): no live price",
    "source": "NSE cm-market MCP https://mcp.nseindia.in/cmmkt/mcp (the morning live_prices snapshot, cm_get_equity_stocks; else cm_get_stock_quote)",
    "checked_ist": "2026-12-07T07:42:00+05:30",
-   "rule": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
+   "rule": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
    "config": {
     "basis": "judgement",
     "as_of": "2026-12-11",

@@ -130,6 +130,16 @@ class TaxTests(unittest.TestCase):
                     {"buy_date": "2024-03-01", "sell_date": "2024-07-23", "gain_inr": 10000}])
         self.assertEqual(r["tax_inr"], round((1500 + 2000) * 1.04, 2))
 
+    def test_this_years_loss_is_used_before_the_carried_one(self):
+        """06-9: LTCG 1,00,000, this year's LTCL 1,00,000, STCL 1,00,000 brought forward -> the carried STCL is kept."""
+        def lt(gain, sell):
+            return {"buy_date": "2025-01-06", "sell_date": sell, "gain_inr": gain}
+        r = fy_tax([lt(100000, "2026-06-10"), lt(-100000, "2026-06-11")], carried_stcl=100000)
+        self.assertEqual((r["carry_forward_stcl"], r["carry_forward_ltcl"], r["tax_inr"]), (100000.0, 0.0, 0.0))
+        # brought-forward losses: the long-term one first; what is over goes on
+        r = fy_tax([lt(100000, "2026-06-10")], carried_stcl=80000, carried_ltcl=70000)
+        self.assertEqual((r["carry_forward_stcl"], r["carry_forward_ltcl"]), (50000.0, 0.0))
+
     def test_carried_loss_used(self):
         r = fy_tax([{"buy_date": "2025-06-01", "sell_date": "2025-12-01", "gain_inr": 100000}],
                    carried_stcl=40000)
@@ -239,10 +249,12 @@ class NseTickSizeTests(unittest.TestCase):
         self.ct = costs_tax
         self.live = load_constants()
         self.entries = self.live["trading_costs_equity_delivery_nse"]["nse_tick_size"]
-        self.value = self.entries[-1]["value"]
+        # the circular these tests check, by its date: a later table comes after it (audit 11-2)
+        self.entry = next(e for e in self.entries if e["effective_from"] == "2025-04-15")
+        self.value = self.entry["value"]
 
     def test_entry_is_dated_and_sourced_from_nse(self):
-        e = self.entries[-1]
+        e = self.entry
         self.assertEqual(e["effective_from"], "2025-04-15")
         self.assertTrue(e["source"].startswith("https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf"))
         self.assertIn("NSE/CMTR/67133", e["source_title"])

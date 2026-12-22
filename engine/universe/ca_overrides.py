@@ -60,6 +60,22 @@ def _date(v) -> dt.date | None:
         return None
 
 
+SERIES_REVIEW_FILE = ENGINE / "config" / "series_review.json"
+UNEXPLAINED_MOVE = "UNEXPLAINED_MOVE"          # 07-2: store flag "UNEXPLAINED_MOVE <date>" (store.unexplained_moves)
+
+
+def cleared_moves(path: Path = SERIES_REVIEW_FILE) -> set:
+    """07-2: {(symbol, date)} of UNEXPLAINED_MOVE flags a reviewer CLEARED in series_review.json (a real fall or rise, no
+    missing split or bonus). Only complete rows count; a missing or unreadable file clears nothing (fail closed)."""
+    try:
+        rows = json.loads(Path(path).read_text(encoding="utf-8")).get("rows") or []
+    except (OSError, ValueError, AttributeError):
+        return set()
+    return {(r["symbol"], r["date"]) for r in rows if isinstance(r, dict) and r.get("flag") == UNEXPLAINED_MOVE
+            and r.get("decision") == "CLEARED"
+            and all(r.get(k) for k in ("symbol", "date", "reviewed_by", "reviewed_on", "evidence"))}
+
+
 def check_row(row: dict, today: dt.date | None = None) -> str | None:
     """None when the row is complete and well-formed, else the reason it is ignored."""
     if not isinstance(row, dict):

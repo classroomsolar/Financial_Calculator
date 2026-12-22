@@ -296,3 +296,31 @@ def test_g251_views_for_day_rejects_the_old_next_open_argument():
     import pytest
     with pytest.raises(TypeError):
         newsfeed.views_for_day(_call_doc(None), "2026-12-07")
+
+
+def test_one_of_three_official_feeds_is_partial_not_read():
+    """Audit 02-5: SEBI and RBI down, IBBI read. Rule S7 still lets the run buy, but the list must not say 'READ' or
+    'Red flags: clear' for a check that was not done."""
+    from decision import todays_list as tl
+    doc = {"sources": {k: {"status": s, "items": 0} for k, s in (("sebi_rss", "failed"), ("rbi_press_releases", "failed"),
+                                                                 ("ibbi_public_announcements", "ok"))}, "counts": {}}
+    summary = {"official_enabled": list(doc["sources"]), "official_ok": ["ibbi_public_announcements"], "newspaper_files": 1,
+               "filings": {"state": "OK", "latest": "2026-12-21"}, "archive": {"state": "OK"}}
+    e = redfeed.pipeline_entries(doc, summary)
+    assert e["red_flags_official"]["status"] == "ok" and e["red_flags_official"]["failed_feeds"] == ["SEBI", "RBI"]
+    ns = tl.news_status({"date": "2026-12-21", "papers": []}, None, e["red_flags_nse_filings_facts"], e["red_flags_official"])
+    assert next(x for x in ns["sources"] if x["source"] == "OFFICIAL_RED_FLAGS")["status"] == "PARTIAL"
+    assert ns["official_failed_feeds"] == ["SEBI", "RBI"] and "not read today: SEBI, RBI." in ns["note"]
+    inp = tl.check_inputs({"watchlist": [{"symbol": "X", "rank": 1}], "pipeline_status": {"sources": e}}, "X", ns)
+    pill = next(p for p in tl.checks_passed(inp)["pills"] if p["id"] == "RED_FLAGS")
+    assert pill == {"id": "RED_FLAGS", "state": "NOT_CHECKED",
+                    "text": "Red flags: none found, but not checked today at SEBI, RBI"}
+    # a flag that WAS found keeps its own pill; every feed read = as before
+    assert next(p for p in tl.checks_passed({**inp, "red_flag": "SUSPECTED"})["pills"] if p["id"] == "RED_FLAGS")["state"] == "WARN"
+    summary["official_ok"] = summary["official_enabled"]
+    e = redfeed.pipeline_entries(doc, summary)
+    ns = tl.news_status({"date": "2026-12-21", "papers": []}, None, e["red_flags_nse_filings_facts"], e["red_flags_official"])
+    assert ns["official_failed_feeds"] == [] and "official_failed" not in tl.check_inputs({"watchlist": []}, "X", ns)
+    # no source answered at all (papers were read, so S7 does not block): not checked, all three named
+    ns = tl.news_status({"date": "2026-12-21", "papers": []}, None, {"state": "OK"}, {"status": "failed"})
+    assert ns["official_failed_feeds"] == ["SEBI", "RBI", "IBBI"]

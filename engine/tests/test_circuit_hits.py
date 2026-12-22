@@ -55,3 +55,11 @@ def test_relative_tolerance_without_a_tick():
     assert r["hits"] == 1 and r["tolerance"]["kind"] == "relative"
     r = ch.circuit_hit_share([_bar("2026-01-01", 1000.0, 1052.0, 1052.0, 1000.0)], None)
     assert r["hits"] == 0
+
+
+def test_exact_mode_counts_only_days_with_a_band():
+    """03-11: 2 hits on the only 2 days with a known band is 100%, not 2 of 10."""
+    bars = [_bar(f"2026-01-{i:02d}", 100.0, 105.0, 105.0, 100.0) for i in range(1, 11)]
+    r = ch.circuit_hit_share(bars, {"2026-01-01": 5, "2026-01-02": 5}, tick=0.05)
+    assert (r["mode"], r["sessions"], r["not_judged"], r["hits"], r["share"]) == ("EXACT", 2, 8, 2, 1.0)
+    assert ch.circuit_hit_share(bars, {"2025-01-01": 5}, tick=0.05)["status"] == "MISSING"

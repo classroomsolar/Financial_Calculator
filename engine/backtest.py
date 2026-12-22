@@ -76,7 +76,8 @@ MODEL = ENGINE / "config" / "model.json"
 UNIVERSE_CSV = ENGINE / "config" / "universe" / "nifty500.csv"
 COSTS = ENGINE / "config" / "costs_tax.json"
 SERIES_REVIEW = ENGINE / "config" / "series_review.json"
-REVIEW_FLAGS = ("CA_RESIDUAL_ABOVE_12PCT",)       # G046: flags that need their own reviewed row (or are excluded)
+# G046: flags that need their own reviewed row (or are excluded); 07-2: UNEXPLAINED_MOVE, a jump no listed event explains
+REVIEW_FLAGS = ("CA_RESIDUAL_ABOVE_12PCT", "UNEXPLAINED_MOVE")
 NIFTY_HIST_URL = "https://www.niftyindices.com/reports/historical-data"
 BENCH_KEYS = ("NIFTY 50 TRI", "NIFTY200 MOMENTUM 30 TRI", "NIFTY200 QUALITY 30 TRI")
 QUALITY_KEYS = ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50", "smallcap250_quality50")
@@ -123,6 +124,48 @@ DIVIDEND_LABEL = dividends.DIVIDEND_LABEL
 _DIV_AMOUNT = dividends.DIV_AMOUNT_RE
 dividend_amount = dividends.dividend_amount
 dividend_events = dividends.dividend_events
+
+
+def slab_tax_rate(day: str, costs: dict) -> float:
+    """04-2 / 03-1: the rate dividends and idle-cash interest are taxed at on `day` = slab x (1 + surcharge) x (1 + cess)
+    from costs_tax.json investor_income_tax_assumption (Jay's own setting, ASSUMPTION; the paper clock's rule, G047). A
+    missing slab entry raises: never a silent zero."""
+    inv = costs["investor_income_tax_assumption"]
+    slab, _ = costs_tax.rate_on(inv["slab_rate"], day)
+    surcharge, _ = costs_tax.rate_on(inv["surcharge_rate"], day)
+    cess, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
+    return float(slab) * (1 + float(surcharge)) * (1 + float(cess))
+
+
+AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json "
+                       "investor_income_tax_assumption, Jay's setting: {rate:.1%} of the income), paid from the account "
+                       "at each financial-year end, the last part-year at the end of the window; the pass criteria stay on "
+                       "the capital-gains-tax figure they were registered on")
+
+
+def after_all_tax(curve: list, income: list, costs: dict) -> dict:
+    """03-1: the post-tax curve with the slab tax of its dividends and idle-cash interest taken out too. income =
+    [(day, rupees)]. At each FY end the account gives up the share t / value of itself, so later growth on the tax money
+    is lost as well."""
+    if len(curve) < 2:
+        return {"status": "MISSING", "reason": "no equity curve"}
+    last = {costs_tax.financial_year(d): (d, v) for d, v in curve}
+    keep, total, by_fy, out, due = 1.0, 0.0, {}, [], {}
+    for d, g in income:
+        fy = costs_tax.financial_year(d)
+        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs)
+    for d, v in curve:
+        fy = costs_tax.financial_year(d)
+        if d == last[fy][0] and due.get(fy):
+            tax = due[fy] * keep
+            keep *= 1 - due[fy] / v
+            total += tax
+            by_fy[fy] = round(tax, 2)
+        out.append([d, v * keep])
+    m = curve_metrics(out, 0.0)
+    return {"status": "ok", "cagr": m["cagr"], "max_drawdown": m["max_drawdown"], "end_value_inr": round(out[-1][1], 2),
+            "income_inr": round(sum(g for _, g in income), 2), "slab_tax_inr": round(total, 2), "slab_tax_by_fy": by_fy,
+            "basis": AFTER_ALL_TAX_BASIS.format(rate=slab_tax_rate(curve[-1][0], costs))}
 
 
 def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float = 4.0) -> dict:
@@ -952,8 +995,11 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         out.append({"kind": kind, "symbol": sym, "signal": day, "reason": reason, "waited": 0,
                     "bucket": _bucket((liq.get(sym) or {}).get("rank")), "rank": rank.get(sym), **kw})
 
+    leaving = {o["symbol"] for o in pending if o["kind"] == "sell"}
     for s in sorted(view):
         if s in pend_sym:
+            if s in leaving:          # 01-5, as rules.decide: an exit waiting for its fill counts its slot as free (01-9:
+                selling.add(s)        # the BUY then waits for that fill)
             continue
         p = view[s]
         if not p["fresh"]:
@@ -1126,7 +1172,8 @@ class Engine:
         EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date T (the adjusted series still jumps by more than 12% at a corporate
         action) without a CLEARED row is excluded FROM T ON, never before (AR-D30, D122: the jump is known only at
         T's close): unranked from T's close while T is inside the lookback (SERIES_REVIEW_PENDING), a stock held at
-        T's close sold at the open of T+1 (series_review_window_exit), no buy from T+1 to T+demerger_window
+        T's close sold at the open of T+1 (series_review_window_exit, never by a stop read off the jump; the same for an
+        UNEXPLAINED_MOVE date, 07-2), no buy from T+1 to T+demerger_window
         sessions_after (SERIES_REVIEW_WINDOW_EXCLUDED). A date that is also an unadjusted
         demerger is already excluded by that rule. Other flags are cleared by their own existing rule (listed)."""
         doc = self.overrides.get("series_review")
@@ -1511,12 +1558,15 @@ class Engine:
                 self._sector_replay = grade_replay.SectorReplay.from_data(d_)
             against_of = self._sector_replay.against
         interest = overdraft_interest = 0.0
+        income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
         dividends_inr, div_credits = 0.0, []
         div_missing: dict[str, dict] = {}       # symbol -> {"sessions", "from", "to", "reason"} held without dividend data
         div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
-        held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
+        held_gaps, buys_cancelled, expired, dem_exits, no_slot = [], [], [], [], []
+        n_pos = int(st["positions"])                # 01-9: the live limits, 20 positions and 5 per sector (D21)
+        cap_n = int(math.floor(st["sector_cap"] * n_pos + 1e-9))
         buys_below_min = []              # G174 (MB-1): buys not placed, smaller than one share / the minimum order
 
         def mark(s, day):
@@ -1552,6 +1602,7 @@ class Engine:
                 cash += gain
                 if gain > 0:
                     interest += gain
+                    income.append((day, gain))
                 else:
                     overdraft_interest += gain
             # 0b. cash dividends (batch 6C, 6.5): a stock held at the previous close earns every NSE MCP DIVIDEND row
@@ -1581,16 +1632,36 @@ class Engine:
                             cr = raw_shares * amt
                             cash += cr
                             dividends_inr += cr
+                            income.append((day, cr))
                             if record_trades:
                                 div_credits.append({"symbol": s, "ex_date": ex, "credited_on": day,
                                                     "inr_per_share": amt, "raw_shares": round(raw_shares, 6),
                                                     "amount_inr": round(cr, 2), "purpose": purpose})
             # 1. fills at the open (sells first, then trims, then buys)
+            # 01-8 / 01-9 (rules.process_fills): BUYs fill oldest close first, then in the order their list was written -
+            # rank order - so short cash cuts the worst rank; a BUY whose slot is still held waits for that fill
             keep = []
-            for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
+            wait_max = int(self.bcfg.get("max_fill_wait_sessions", 5))
+            place = {id(o): k for k, o in enumerate(pending)}
+            for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]],
+                                                    (o["signal"], place[id(o)], "") if o["kind"] == "buy" else
+                                                    ("", 0, o["symbol"]))):
                 s = o["symbol"]
                 bar = d_.adj_by_date[s].get(day)
                 px = fill_price(d_, s, day, execution)
+                if o["kind"] == "buy" and s not in pos and (o["waited"] or px is not None):
+                    # 01-9: one of the N positions free, and not a full sector that a waiting SELL is to leave
+                    full = [q for q in pos if o["sector"] and pos[q]["sector"] == o["sector"]]
+                    out_ = {q["symbol"] for q in keep if q["kind"] == "sell"} | \
+                        {q["symbol"] for q in expired if q["kind"] == "sell" and q["last_try"] == day}
+                    slot = len(pos) < n_pos and (len(full) < cap_n or not out_ & set(full))
+                    if not slot or px is None:                # once waiting, it takes the first open with a free slot
+                        o["waited"] += 1
+                        if o["waited"] < wait_max:
+                            keep.append(o)
+                        else:
+                            no_slot.append({"symbol": s, "signal_date": o["signal"], "last_try": day})
+                        continue
                 if bar is None or px is None:
                     if o["kind"] == "buy":
                         # W3.1d: no entry into a window without an EQ bar - the buy is cancelled, never
@@ -1598,7 +1669,7 @@ class Engine:
                         buys_cancelled.append({"symbol": s, "signal_date": o["signal"], "fill_date": day})
                         continue
                     o["waited"] += 1
-                    if o["waited"] < int(self.bcfg.get("max_fill_wait_sessions", 5)):
+                    if o["waited"] < wait_max:
                         keep.append(o)
                     else:
                         expired.append({"symbol": s, "kind": o["kind"], "reason": o["reason"],
@@ -1747,9 +1818,10 @@ class Engine:
                 "rate_flags": sorted(rate_flags),
                 "held_across_gaps": held_gaps,
                 "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
+                **({"after_all_tax": after_all_tax(curve, income, costs)} if pay_tax and record_trades else {}),
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
-                "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
+                "buys_cancelled_no_bar": buys_cancelled, "buys_cancelled_no_slot": no_slot, "orders_expired_unfilled": expired,
                 "buys_below_min_order": buys_below_min,
                 "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
@@ -1868,6 +1940,7 @@ def variant_block(res, oos_start, rf) -> dict:
                         "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
                         "member_share_of_holdings": m["member_share_of_holdings"]},
             "last_12_months_in_sample": split_metrics(res, oos_start, rf),
+            "after_all_tax": res["post"].get("after_all_tax"),
             "tax_shortfalls": res["post"]["tax_shortfalls"],
             "overdraft_interest_inr": res["post"].get("overdraft_interest_inr", 0.0),
             "rate_flags": res["post"].get("rate_flags", [])}
@@ -2034,6 +2107,57 @@ def gap_summary(data: Data, start: str, end: str) -> dict:
     return {"symbols_with_gaps": len(res), "total_missing_bars": sum(res.values()), "top25": top}
 
 
+def live_rank_agreement(eng: "Engine", st: "Settings", ranks_dir: Path | None, end: str) -> dict:
+    """03-6: the backtest's own ranks against the ranks the live evening job RECORDED on the same day (branch paper-ledger
+    ranks/<date>.json {asof, ranks: {symbol: rank}}). formula_agreement feeds both sides the same stocks and prices, so
+    it proves the arithmetic only; this one shows a stock that only one side ranks. Information only."""
+    if ranks_dir is None:
+        return {"status": "NOT_COMPARED", "reason": "no recorded live ranks given (--live-ranks <paper-ledger>/ranks)"}
+    rows = []
+    for p in sorted(Path(ranks_dir).glob("????-??-??.json")):
+        live = {s: r for s, r in (json.loads(p.read_text(encoding="utf-8")).get("ranks") or {}).items() if r}
+        if not live or p.stem > end or p.stem not in eng.cal:
+            continue
+        mine = eng.rows(p.stem, st)
+        order = sorted(live, key=lambda s: (live[s], s))
+        both = set(live) & set(mine["rank"])
+        rows.append({"date": p.stem, "live_ranked": len(live), "backtest_ranked": len(mine["rank"]),
+                     "only_live": sorted(set(live) - both), "only_backtest": sorted(set(mine["rank"]) - both),
+                     "same_top20_names": set(order[:20]) == set(mine["order"][:20]),
+                     "same_top20_order": order[:20] == mine["order"][:20],
+                     "largest_rank_gap": max((abs(live[s] - mine["rank"][s]) for s in both), default=None)})
+    if not rows:
+        return {"status": "NOT_COMPARED", "reason": f"no recorded live ranks up to {end} in {Path(ranks_dir).name}/"}
+    same = [r for r in rows if not r["only_live"] and not r["only_backtest"] and not r["largest_rank_gap"]]
+    return {"status": "IDENTICAL" if len(same) == len(rows) else "DIFFERENT", "dates": len(rows),
+            "dates_identical": len(same), "rows": rows,
+            "note": "the store can have been repaired since a live run, so an older date may differ for that reason too"}
+
+
+MANY_UNRANKED_SHARE = 0.10     # 03-8: a check with more members than this without a launched quality list is flagged
+
+
+def ranked_universe(eng: "Engine", st: "Settings", check_days: list[str]) -> dict:
+    """03-8: how much of the Nifty 500 each weekly check could rank, per year, and the checks where many members had no
+    quality list yet (an index not launched on that day is never used earlier - no look-ahead - but it must be said)."""
+    years: dict[str, list] = {}
+    short = []
+    for day in check_days:
+        r = eng.rows(day, st)
+        no_list = sum(1 for w in r["insuff"].values() if w == "QUALITY_LISTS_MISSING")
+        n = len(eng.members(day))
+        years.setdefault(day[:4], []).append((r["n_ranked"], n, no_list))
+        if n and no_list > MANY_UNRANKED_SHARE * n:
+            short.append([day, r["n_ranked"], n, no_list])
+    mean = lambda rows, i: round(statistics.fmean(x[i] for x in rows), 1)  # noqa: E731
+    return {"by_year": {y: {"checks": len(v), "mean_ranked": mean(v, 0), "mean_members": mean(v, 1),
+                            "mean_without_a_launched_list": mean(v, 2)} for y, v in sorted(years.items())},
+            "checks_partly_unranked": {"rule": f"more than {100 * MANY_UNRANKED_SHARE:g}% of the members had no quality "
+                                               "list launched on that day", "checks": len(short),
+                                       "from": short[0][0] if short else None, "to": short[-1][0] if short else None,
+                                       "columns": ["date", "ranked", "members", "without_a_launched_list"], "rows": short}}
+
+
 # =====================================================================================  main run
 def build_engine(store_dir, bench_dir, *, membership=None, symbols=None, force_universe=None,
                  history_path=None):
@@ -2043,7 +2167,8 @@ def build_engine(store_dir, bench_dir, *, membership=None, symbols=None, force_u
     data = Data(store_dir, symbols=symbols)
     cur, asof = index_history.current_sets()
     if membership is None and force_universe is None:
-        membership = index_history.Membership(index_history.load_history(history_path), cur, asof)
+        membership = index_history.Membership(index_history.load_history(history_path), cur, asof,
+                                              index_history.list_dates())
     bench = load_benchmarks(Path(bench_dir) if bench_dir else None)
     eng = Engine(data, membership, model, bcfg, costs, bench,
                  start_value=float(model["paper_ledger"]["start_value_inr"]), today_sets=cur,
@@ -2609,7 +2734,8 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
 
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
-        families: bool = False, trial_history: Path | None = None, algo_stats: Path | None = None) -> tuple[dict, Path]:
+        families: bool = False, trial_history: Path | None = None, algo_stats: Path | None = None,
+        live_ranks: Path | None = None) -> tuple[dict, Path]:
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
     families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
     6.12 circuit-hit list (report key research_rn2)."""
@@ -2808,7 +2934,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         return o
     sections = _strip(sections)
 
-    # ---------- agreement with the live engine (scoring.rank_universe) on sample dates ----------
+    # ---------- the ranking formula against scoring.rank_universe on sample dates (same inputs), then the backtest's
+    # ranks against the ranks the live job really recorded (03-6) ----------
     agree = []
     cds = eng.check_days(base)
     for day in [cds[0], cds[len(cds) // 2], cds[-1]]:
@@ -2823,13 +2950,23 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if not all(a["identical_order"] for a in agree):
         flags.append("LIVE_ENGINE_RANK_DISAGREEMENT")
 
+    live_agree = live_rank_agreement(eng, base, live_ranks, end)
+    if live_agree["status"] != "IDENTICAL":
+        flags.append(f"LIVE_RANKS_{live_agree['status']}" + (f":{live_agree['dates'] - live_agree['dates_identical']}_OF_"
+                                                              f"{live_agree['dates']}" if live_agree.get("dates") else ""))
+    ranked = ranked_universe(eng, base, cds)
+    if ranked["checks_partly_unranked"]["checks"]:
+        flags.append(f"UNIVERSE_PARTLY_UNRANKED:{ranked['checks_partly_unranked']['from']}.."
+                     f"{ranked['checks_partly_unranked']['to']}")
+
     # ---------- survivorship / membership (W4: past members' prices loaded from market-data past_members/) ----------
     m = eng.m
     win_days = [x for x in eng.cal if start <= x <= end]
     if eng.force_universe is None:
         cov = index_history.price_coverage(m, "nifty500", win_days,
                                            {s: (ds[0], ds[-1]) for s, ds in eng.d.adj_dates.items() if ds},
-                                           past=set(eng.d.past_member_status), listed=eng.listed)
+                                           past=set(eng.d.past_member_status), listed=eng.listed,
+                                           bars=eng.d.adj_by_date)
         ever = m.ever_members("nifty500", start, end)
         pre_listing = membership_check.pre_listing(lambda d_: m.members("nifty500", d_), win_days, eng.listed)
     else:
@@ -2858,6 +2995,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                 "member_days": cov.get("pre_listing_member_days", 0)},
         "member_days": member_days, "member_days_without_prices": missing_days,
         "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
+        "share_without_prices_basis": "days outside a member's first-to-last bar only; the holes inside it are in "
+                                      "member_days_without_a_bar (03-7)",
+        "member_days_without_a_bar": cov.get("without_a_bar"),
         "member_days_with_prices_from_past_members": cov["member_days_with_prices_from_past_members"],
         "member_days_without_prices_split": {
             "past_members": sum(past_wop.values()), "live_store_symbols": sum(live_late.values()),
@@ -2901,6 +3041,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                 "counted as a member that cannot be ranked or bought.",
     }
     flags += ["UNIVERSE_APPROXIMATION"]
+    stale = index_history.stale_flag(getattr(m, "asof", None), end) if m is not None else None
+    if stale:                                     # 03-4: new months judged on lists from before their review
+        flags.append(stale)
     if missing_days:
         flags.append("SURVIVORSHIP_PARTIAL")
     if eng.d.past_member_status:
@@ -2933,7 +3076,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "rule": "W3.1d: a session with no EQ bar is not tradable - a buy whose fill session has no bar is cancelled "
                 "(never carried across the gap); a held stock with no bar is valued at its last close and listed here; "
                 "a sell/trim waits up to max_fill_wait_sessions and is listed as expired if still unfilled.",
-        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar",
+        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar", "buys_cancelled_no_slot",
                                                              "orders_expired_unfilled")}}
     review["demerger_windows"] = {
         "rule": f"W3.4: no official demerger ratio / cost split from the NSE MCP get_corporate_actions (actionType OTHER, "
@@ -3090,7 +3233,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "verdict": ver,
         "studies": sections,
         "execution_variants": execution_variants,
-        "live_engine_agreement": agree,
+        "formula_agreement": agree,
+        "live_engine_agreement": live_agree,
+        "ranked_universe": ranked,
         "survivorship": survivorship,
         "membership_history": {"file": "engine/config/index_membership_history.json",
                                 "anomalies": m.anomalies, "inferred_events": inferred,
@@ -3144,11 +3289,13 @@ def main(argv=None) -> int:
                                             "distinct runs count in the report's trial_inventory (D44 'every trial')")
     ap.add_argument("--algo-stats", help="G067 (OH-5): an algo_stats.json written since OH-5 (engine/config/algo_stats.json); "
                                          "its every run replaces the flat 17-strategy row of trial_inventory")
+    ap.add_argument("--live-ranks", help="03-6: folder of the ranks the live job recorded (branch paper-ledger ranks/)")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
     rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
                     families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None,
-                    algo_stats=Path(a.algo_stats) if a.algo_stats else None)
+                    algo_stats=Path(a.algo_stats) if a.algo_stats else None,
+                    live_ranks=Path(a.live_ranks) if a.live_ranks else None)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")

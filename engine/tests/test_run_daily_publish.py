@@ -165,7 +165,12 @@ def test_optional_display_fields_constant_cites_the_audit():
     assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
                                                       "nse_tick_size", "order_helpers", "month_end_closes", "mf_review",
                                                       "setup_grade",      # DH-4 (G167)
-                                                      "market_context"}   # MG-2 (G114)
+                                                      "market_context",   # MG-2 (G114)
+                                                      # audit 02-9 / 02-12: facts next to the list (each one is
+                                                      # exercised in test_validator_mutations.py)
+                                                      "scorecard", "call_levels", "mf_navs", "paper_clock",
+                                                      "peak_staircase", "headline_link", "news_basis", "filings_basis",
+                                                      "tax_constants", "honesty", "hard_rules", "unknown_section", "one_value"}
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")
     assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]
@@ -197,6 +202,60 @@ def test_malformed_order_helper_data_and_month_end_block_are_dropped_and_the_lis
     st = doc["pipeline_status"]["sources"]
     assert st["order_helpers"]["status"] == "failed" and st["month_end_closes"]["status"] == "failed"
     assert V.validate(doc, "2.1") == []
+
+
+def test_public_files_are_never_written_with_nan(tmp_path):
+    """Audit 02-3: Python writes NaN, a browser refuses the file. A public (compact) file raises before the old file is
+    replaced; the private ledger side files keep their format."""
+    p = tmp_path / "latest.json"
+    p.write_text("old", encoding="utf-8")
+    with pytest.raises(ValueError):
+        run_daily._write_json(p, {"close": float("nan")}, compact=True)
+    assert p.read_text(encoding="utf-8") == "old"
+    run_daily._write_json(p, {"close": 1.5}, compact=True)
+    assert json.loads(p.read_text(encoding="utf-8")) == {"close": 1.5}
+
+
+def test_a_misread_price_and_an_own_holding_sentence_never_stop_the_list(tmp_path):
+    """Lead, 22 Dec 2026: a stock call read as 'target 25,00,00,000' and a summary or headline that says 'I have 5,000
+    shares' come from the papers, so they go through the real run: the sentence is redacted before the validator, the
+    one price is left out with a WARNING, a macro flow figure stays text, and the list is published."""
+    from decision import pipeline
+    e = H.env(tmp_path, now=NOW)
+    f = next(p for p in (e["news"]).rglob("facts_2026-12-07.json"))
+    d = json.loads(f.read_text(encoding="utf-8"))
+    d["items"]["stock_calls"][0]["derived"]["target"] = {"parse": "SINGLE", "value": 250000000}
+    d["items"]["stock_calls"][0]["fact"]["summary"] = "He says I have 5,000 shares of X and the target is far away."
+    d["items"]["company_news"][0]["fact"]["summary"] = "The owner said we hold 7,500 shares and call 98765-43210 for more."
+    d["items"]["macro_figures"][0]["fact"].update(name="FII net flow", value_text="250000000 rupees")
+    f.write_text(json.dumps(d), encoding="utf-8")
+    doc = H.run(e, now=NOW, mode="morning", clock=lambda: NOW)["doc"]
+    call = next(v for v in doc["newspaper_views"] if v["kind"] == "STOCK_CALL" and v["target"] is not None)
+    assert call["target"] == 250000000                                     # it really reached the file
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [], errors[:3]
+    assert call["target"] is None and any("one_value dropped" in ln for ln in lines)
+    text = json.dumps(doc)
+    assert "5,000 shares" not in text and "7,500 shares" not in text and "43210" not in text and "[removed]" in text
+    assert "250000000" not in text and doc["todays_list"]["buy"]
+    # the headline route: redacted, the row stays
+    rows = [{"title": "I have 5,000 shares of X, says investor", "link": "https://x.example/a", "source": "ET",
+             "published_ist": "2026-12-07T09:00:00+05:30"}]
+    mp = pytest.MonkeyPatch()
+    mp.setattr(pipeline.news_feeds, "news_rows", lambda _doc: rows)
+    try:
+        got = pipeline._headline_rows({"date": "2026-12-07"})
+    finally:
+        mp.undo()
+    assert [r["title"] for r in got] == ["[removed] of X, says investor"]
+
+
+def test_one_bad_fund_nav_leaves_the_others(res):
+    doc = copy.deepcopy(res["doc"])
+    good = {**doc["mf_navs"][0], "scheme_code": "100002"}
+    doc["mf_navs"] = [{**doc["mf_navs"][0], "nav": -1.0}, good]
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [] and doc["mf_navs"] == [good] and any("mf_navs dropped" in ln for ln in lines)
 
 
 # ---------------------------------------------------------------- AR-W18

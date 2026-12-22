@@ -37,7 +37,7 @@ PAST_MEMBERS_RE = re.compile(r"^past_members(?: dividends)? pass \d+ run \S+; li
 STATES = ("VERIFIED", "FALLBACK_PREV", "NOT_VERIFIED")
 
 
-LONG_DIGITS = re.compile(r"(?<![\d.])\d{9,}(?![\d.])")
+LONG_DIGITS = re.compile(r"(?<!\d)(?<!\d\.)\d{9,}(?!\d|\.\d)")       # a decimal stays; a full stop after it does not hide it (08-5)
 
 
 def public_subject(s) -> str:
@@ -144,7 +144,7 @@ def load_check(path) -> dict:
 
 
 def engine_view(check: dict | None) -> dict | None:
-    """-> None (no check asked: evening runs, dry runs, tests) or {"state", "no_new_buys" (bool), "note" ({code,
+    """-> None (no check asked: dry runs, tests) or {"state", "no_new_buys" (bool), "note" ({code,
     text} or None), "source" (pipeline_status.sources.market_data_verify)} for engine/decision/pipeline.py."""
     if not check:
         return None

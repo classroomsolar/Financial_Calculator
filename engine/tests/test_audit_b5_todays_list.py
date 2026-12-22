@@ -365,6 +365,24 @@ def test_an_expert_buy_call_counts_only_with_scorecard_weight_and_a_sell_call_al
     assert view["items"][0]["counted"] is False and view["items"][0]["rule"] == "D18"
 
 
+def test_an_avoid_call_is_negative_news():
+    """Audit 02-11: AVOID counts -1 in the scorecard, so it is negative on the list too (it has call null)."""
+    from decision import newsfeed
+    assert newsfeed.DIRECTION["AVOID"] == -1 and newsfeed.CALL_MAP["AVOID"] is None
+    row = {"expert_calls": [{"call": None, "action": "AVOID", "expert": "A", "paper": "FE", "page_label": "p.1",
+                             "date": EDITION}], "news_balance": {}}
+    assert tl.news_score(row)["expert_sell"] == 1 and tl.news_signal(row, "READ") == "NEGATIVE"
+    item = tl._news_view(row, [], "NEGATIVE", EDITION)["items"][0]
+    assert item["polarity"] == "NEGATIVE" and item["counted"] is True and item["text"].startswith("AVOID call by A")
+    alerts = tl.news_position_alerts("X", {"symbols": {"X": row}})
+    assert alerts[0]["severity"] == "WATCH" and tl.holding_verdict(alerts)["verdict"] == "WATCH"     # never a sale
+    from decision import case_against as ca
+    out, skipped = [], []
+    ca._check1("X", {"stock_news": {"X": row}, "red_flags": {}, "asof": EDITION}, out, skipped)
+    assert [x["code"] for x in out] == ["EXPERT_SELL"] and out[0]["text"].startswith("Expert AVOID call by A")
+    assert tl.news_signal({"expert_calls": [{"call": None, "action": "OTHER"}], "news_balance": {}}, "READ") == "NEUTRAL"
+
+
 def test_text_route_items_are_cited_as_sections_and_marked_pages_as_pages():
     from news import stock_layer
     doc = synthetic.facts_doc(EDITION)
@@ -397,7 +415,7 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
     h = base["todays_list"]["honesty"]
     line = h["rank_model"]["line"]
     assert h["rank_model"]["available"] is True and h["rank_model"]["verdict"] == m["verdict"] == "FAIL"
-    assert "FAIL on criteria C1, C2 over 3.99 years" in line  # G252 (b) re-run (D144; window to 2026-12-11)
+    assert "FAIL on criteria C1 over 3.99 years" in line  # re-run of 22 Dec 2026 (audit 22 Dec, same window to 2026-12-11)
     for x in (m["window_from"], m["window_to"], str(m["model_return_pct_per_year_after_tax"]),
               str(m["benchmark_return_pct_per_year"]), m["audit"], m["reading"]):
         assert x in line
@@ -585,7 +603,8 @@ def test_holding_verdict_vectors(v):
 def test_holding_row_vectors(v):
     """G157 (AR-E16) / G159 (AR-W17): the Python mirror of wealth_core demergerAlert / cashEventAlert on an engine
     row gives the same alerts and the same verdict as the browser (website/tests/test_wealth_core.mjs)."""
-    alerts = [a for a in (tl.demerger_alert(v["holding"], v["row"]), tl.cash_event_alert(v["holding"], v["row"])) if a]
+    alerts = [a for a in (tl.demerger_alert(v["holding"], v["row"]), tl.cash_event_alert(v["holding"], v["row"]),
+                          tl.price_jump_alert(v["holding"], v["row"])) if a]
     alerts += v.get("extra_alerts") or []
     assert [a["code"] for a in alerts] == v["expect"]["alert_codes"]
     r = tl.holding_verdict(alerts)
@@ -1270,7 +1289,7 @@ def test_a_tick_table_that_starts_on_the_order_day_is_used_by_rows_and_tax_const
     published table are the NEW one, and the validator accepts the doc; a row left on the old table is refused."""
     import costs_tax
     c = _tick_costs()
-    old = c["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]
+    old = next(e for e in c["trading_costs_equity_delivery_nse"]["nse_tick_size"] if e["effective_from"] == "2025-04-15")
     new = copy.deepcopy(old)
     new.update(effective_from="2026-12-07", status="VERIFY", source="https://example.invalid/TEST_ONLY_tick_table")
     new["value"]["bands"] = [{"up_to": 250, "upper_inclusive": False, "tick": 0.02},
@@ -1521,3 +1540,17 @@ def test_trim_below_one_share_is_a_price_rule_not_applied_across_a_demerger():
     assert (r["verdict"], r["rules"], r["basis"]) == ("WATCH", ["DATA"], ["DEMERGER_CHECK"])
     plain = tl.holding_verdict([alerts[1]])
     assert plain["verdict"] == "WATCH" and plain["rules"] == ["D22d"]
+
+
+def test_every_no_new_buys_reason_has_plain_words():
+    """Audit 02-13: every reason pipeline.run can add to no_new_buys_reasons is in BLOCK_TEXT (the banner showed the bare
+    code STORE_NOT_VERIFIED) and in the contract's list."""
+    import re
+    src = (H.ENGINE / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'nnb\.append\("([A-Z_]+)"\)', src)) | {"REGIME_RISK_OFF", "REGIME_UNKNOWN",
+                                                                     "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING"}
+    assert {"STORE_NOT_VERIFIED", "SESSION_MISMATCH", "PAUSED"} <= codes
+    assert codes <= set(tl.BLOCK_TEXT), codes - set(tl.BLOCK_TEXT)
+    c = json.loads((H.ENGINE.parent / "website" / "data" / "contract_latest_2_1.json").read_text(encoding="utf-8"))
+    text = c["properties"]["freshness"]["properties"]["no_new_buys_reasons"]["description"]
+    assert all(x in text for x in codes)

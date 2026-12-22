@@ -437,6 +437,76 @@ def _flagged_store(tmp_path, fx, flags):
     return dst
 
 
+# ============================================================================ 04-1: a split / bonus re-bases the store
+def _split_fx(fx, *, f=0.5, ex=None, recorded=True, flags=()):
+    """The module data after a split of SYN000 on `ex`: the store re-bases the WHOLE adjusted series by f and records
+    the event (recorded=False: a jump nobody explains)."""
+    d = data_for(fx["store"], fx)
+    x = d.series["SYN000"]
+    for k in ("o", "h", "l", "c"):
+        setattr(x, k, [q * f for q in getattr(x, k)])
+    x.entry = {**x.entry, "flags": list(flags),
+               "corporate_actions": {"status": "ok", "applied": [{"exDate": ex, "actionType": "BONUS", "factor": f}]
+                                     if recorded else []}}
+    return d
+
+
+def _tracked(fx, x, day, *, stop=0.9, **kw):
+    i = x.pos[day]
+    return {"symbol": "SYN000", "strategy": "breakout_52w", "side": "BUY", "state": "VALID", "signal_at": day,
+            "since": day, "entry_ref": None, "entry_date": None, "stop_loss": round(x.c[i] * stop, 2),
+            "effective_stop": round(x.c[i] * stop, 2), "target": round(x.c[i] * 3, 2), "last_close": round(x.c[i], 4),
+            "last_date": day, "high_close": None, "sessions": 0, "state_reason": "signal at the close"} | kw
+
+
+STRATS = {s["id"]: s for s in CFG["strategies"]}
+
+
+def test_open_signal_across_split_is_rebased_not_stopped(fx):
+    """04-1 (critical): stop, target, entry and highest close follow the store's re-base on a 1:1 bonus. Before: the
+    old stop met the halved price -> STOPPED -> a false SELL on a marked holding."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    st = {**STRATS, "breakout_52w": {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None}}
+    before = data_for(fx["store"], fx)
+    o = _tracked(fx, before.series["SYN000"], cal[-6], stop=0.5)
+    keep, closed = live.update_open([o], SignalEngine(before, CFG), st, cal[-3])
+    assert len(keep) == 1 and closed == []
+    want, _ = live.update_open(keep, SignalEngine(before, CFG), st, cal[-1])           # control: no split at all
+    after = _split_fx(fx, ex=ex)
+    got, closed = live.update_open(keep, SignalEngine(after, CFG), st, cal[-1])
+    assert closed == [] and got[0]["state"] == "VALID" and "data_check" not in got[0]
+    for k in ("stop_loss", "effective_stop", "target", "entry_ref", "high_close", "last_close"):
+        assert got[0][k] == pytest.approx(want[0][k] * 0.5, abs=0.011), k
+    assert f"split / bonus ex-date {ex}" in got[0]["state_reason"]
+    again, _ = live.update_open(got, SignalEngine(after, CFG), st, cal[-1])            # a re-run changes nothing
+    assert again == got
+
+
+@pytest.mark.parametrize("case", ["unexplained", "residual", "no_series"])
+def test_open_signal_with_an_unknown_factor_is_data_never_stopped(fx, case):
+    """04-1 (lead's rule): a factor nobody recorded, a residual the factor does not explain, or a withheld adjusted
+    series (NSE factor contradicted by the prices) -> DATA, no stop or exit decided; walked again next evening."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-3])
+    if case == "unexplained":
+        d = _split_fx(fx, recorded=False)
+    elif case == "residual":
+        d = _split_fx(fx, f=1.0, ex=ex, recorded=False, flags=[f"CA_RESIDUAL_ABOVE_12PCT {ex}"])
+        x = d.series["SYN000"]
+        for i in range(x.pos[ex], len(x.c)):
+            x.c[i] *= 0.4
+    else:
+        d = data_for(fx["store"], fx)
+        del d.series["SYN000"]
+    keep, closed = live.update_open([o], SignalEngine(d, CFG), STRATS, cal[-1])
+    assert closed == [] and keep[0]["state"] == "VALID" and keep[0]["data_check"]
+    assert keep[0]["stop_loss"] == o["stop_loss"] and keep[0]["last_date"] < ex
+    row = live.open_row(keep[0], [])
+    assert row["blocked_by"] == ["DATA_CHECK"] and row["state_reason"].startswith("DATA: ")
+    keep, _ = live.update_open(keep, SignalEngine(data_for(fx["store"], fx), CFG), STRATS, cal[-3])   # explained again
+    assert "data_check" not in keep[0]
+
+
 # ============================================================================ validator + pipeline
 def doc_with(sec, *, regime="RISK_ON", nnb=False, paused=False, red=()):
     return {"schema_version": "2.1", "data_asof": sec["asof"], "regime": {"state": regime},
@@ -503,7 +573,11 @@ def test_committed_algo_stats_file_is_labelled_and_complete():
     assert "BENCHMARK" in labels
     for sid, r in s["strategies"].items():
         assert r["status"] in ("ACTIVE", "INFORMATION_ONLY")
-        assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"], research=sid in research)[0], sid
+        # 03-4, 04-3: a data problem of the run can only take a passed strategy down, never up
+        down = {"SECTOR_HISTORY_MISSING", "MEMBERSHIP_STALE"} & set(r["status_reasons"])
+        want = "INFORMATION_ONLY" if down else ab.activation(r["next_open"], s["activation"], r["side"],
+                                                             research=sid in research)[0]
+        assert r["status"] == want, sid
         assert set(("next_open", "vwap")) <= set(r)
 
 
@@ -903,3 +977,295 @@ def test_no_algo_backtest_run_call_without_run_date(tmp_path):
     f = tmp_path / "t.py"
     f.write_text("ab.run(s,\n  warmup=1)\nab.run(s, run_date='2026-12-09')\nab.run(s, **kw)\n")
     assert _unpinned_algo(f) == ["t.py:1"]
+
+
+# ============================================================================ 04-2: a dividend ex-date is no stop
+def _payout_fx(fx, *, ex, share=0.2, text=None, sym="SYN000"):
+    """The module data with a dividend of `share` x the T-1 close on `ex`: every price from the ex-date falls by it."""
+    d = data_for(fx["store"], fx)
+    x = d.series[sym]
+    i = x.pos[ex]
+    amt = round(share * x.raw_pc[[b["date"] for b in x.raw_pc].index(ex) - 1]["close"], 2)
+    for k in ("o", "h", "l", "c"):
+        v = getattr(x, k)
+        setattr(x, k, v[:i] + [q * (1 - share) for q in v[i:]])
+    x.entry = {**x.entry, "ca_checked_through": fx["cal"][-1], "corporate_actions": {
+        "status": "ok", "applied": [], "dividend_lookup": {"status": "ok"},
+        "dividend_events": [{"exDate": ex, "actionType": "DIVIDEND",
+                             "purpose": text or f"Special Dividend - Rs {amt} Per Share"}]}}
+    return d
+
+
+@pytest.mark.parametrize("sid", ["breakout_52w", "donchian_55"])
+def test_special_dividend_ex_date_is_not_a_stop(fx, sid):
+    """04-2: the levels fall by the payout (G158), and a channel exit that is only the payout is no exit. Before:
+    STOPPED / EXITED -> a false SELL on a marked holding."""
+    cal, ex = fx["cal"], fx["cal"][-2]
+    st = {**STRATS, sid: {**STRATS[sid], "time_exit_sessions": None}}
+    plain = data_for(fx["store"], fx)
+    o = _tracked(fx, plain.series["SYN000"], cal[-4], stop=0.9, strategy=sid)
+    if live.update_open([o], SignalEngine(plain, CFG), st, cal[-1])[1]:
+        pytest.skip("the SYNTHETIC control itself exits")
+    keep, closed = live.update_open([o], SignalEngine(_payout_fx(fx, ex=ex), CFG), st, cal[-1])
+    assert closed == [] and keep[0]["stop_loss"] == pytest.approx(0.8 * o["stop_loss"], abs=0.02)
+    assert f"dividend ex-date {ex}" in keep[0]["state_reason"] and live.open_row(keep[0], [])["blocked_by"] == []
+    d = _payout_fx(fx, ex=ex)                       # control: a real fall on top of the payout is still a stop
+    d.series["SYN000"].c[-1] *= 0.7
+    _, closed = live.update_open([o], SignalEngine(d, CFG), st, cal[-1])
+    assert closed[0]["state"] in ("STOPPED", "EXITED") and closed[0]["since"] == cal[-1]
+
+
+def test_a_payout_without_an_amount_pauses_the_exits_only_for_the_watch_sessions(fx):
+    """04-2 (ST13-B2-6): an unread amount -> DATA for model.json cash_event_unread_watch_sessions sessions, then the
+    rules compare again."""
+    cal, n = fx["cal"], int(MODEL["cash_event_unread_watch_sessions"])
+    ex = cal[-n - 3]
+    eng = SignalEngine(_payout_fx(fx, ex=ex, text="Distribution Per Unit"), CFG)
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-n - 5], stop=0.9)
+    keep, closed = live.update_open([o], eng, STRATS, cal[-6])
+    assert closed == [] and keep[0]["last_date"] == cal[-6] and "no amount" in keep[0]["data_check"]
+    again, _ = live.update_open(keep, eng, STRATS, cal[-6])
+    assert again == keep                                                  # the morning run says the same
+    _, closed = live.update_open(keep, eng, STRATS, cal[-1])
+    assert closed and closed[0]["since"] > cal[-6]
+
+
+def test_payout_alone_is_no_exit_signal(fx):
+    """04-2: a 52-week low that exists only because of the payout is no EXIT ('avoid') signal."""
+    ex = fx["cal"][-2]
+    d0 = data_for(fx["store"], fx)
+    sym = min(SignalEngine(d0, CFG).eligible(ex))
+    x0 = d0.series[sym]
+    share = 1 - 0.97 * min(x0.c) / x0.c[x0.pos[ex]]            # deep enough for a 52-week low on the raw prices
+    st = STRATS["low52_breakdown"]
+    eng = SignalEngine(_payout_fx(fx, ex=ex, share=share, sym=sym), {**CFG, "strategies": [st]})
+    x, i = eng.d.series[sym], eng.d.series[sym].pos[ex]
+    assert sym in eng.eligible(ex) and S.entry_signal(st, x, eng.ind(sym), i, {})
+    assert sym not in {h["symbol"] for h in eng.signals_on(ex)}
+    x.entry = {**x.entry, "corporate_actions": {"status": "ok", "dividend_events": []}}       # control: a real fall
+    assert sym in {h["symbol"] for h in SignalEngine(eng.d, {**CFG, "strategies": [st]}).signals_on(ex)}
+
+
+def test_simulate_credits_dividends(fx):
+    """04-2 (rule 6C-M1): the holder of the previous close gets the dividend on the ex-date, the stop falls by it, and
+    the post-tax account pays the slab tax on it."""
+    cal = fx["cal"]
+    days, ex = cal[-12:], cal[-6]
+    d = _payout_fx(fx, ex=ex, share=0.2)
+    x = d.series["SYN000"]
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    sig = {days[0]: [{"symbol": "SYN000", "stop": 0.85 * x.c[x.pos[days[0]]], "target": None}]}
+    import costs_tax
+    costs = costs_tax.load_constants()
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs, max_wait=5, regime=None)
+    pre = ab.simulate(SignalEngine(d, CFG), st, days, sig, pay_tax=False, **kw)
+    post = ab.simulate(SignalEngine(d, CFG), st, days, sig, pay_tax=True, **kw)
+    assert pre["trades"] == [] and pre["open_at_end"] == 1                         # before: STOPPED on the ex-date
+    buy = x.o[x.pos[days[1]]]
+    value = min(1e6 * 0.01 / (buy - sig[days[0]][0]["stop"]) * buy, 1e5)
+    want = value / buy * x.c[x.pos[ex] - 1] * 0.2
+    assert pre["dividends_inr"] == pytest.approx(want, rel=1e-3)
+    import backtest as bt
+    paid = pre["curve"][-1][1] - post["curve"][-1][1]
+    assert paid == pytest.approx(want * bt.slab_tax_rate(ex, costs), rel=1e-3) and sum(post["tax_by_fy"].values()) > 0
+
+
+# ============================================================================ 04-3: sectors of past members
+def test_sector_rotation_not_active_when_eligible_members_have_no_sector(fx, monkeypatch):
+    """04-3: before, the ACTIVE verdict of sector_rotation was read off today's survivors and no label said so."""
+    monkeypatch.setattr(ab, "activation", lambda *a, **k: ("ACTIVE", []))
+    kw = dict(fixed_universe=fx["syms"], run_date="2026-01-01", warmup=300,
+              cfg={**CFG, "strategies": [STRATS["sector_rotation"]]})
+    few = {s: v for s, v in fx["sectors"].items() if s not in fx["syms"][:3]}
+    doc = ab.run(fx["store"], sectors=few, **kw)
+    r = doc["strategies"]["sector_rotation"]
+    assert r["status"] == "INFORMATION_ONLY" and r["status_reasons"] == ["SECTOR_HISTORY_MISSING"]
+    assert r["sector_coverage"]["without_sector_pct"] > 2 and any("SECTOR_SURVIVORSHIP_BIASED" in q for q in doc["labels"])
+    doc = ab.run(fx["store"], sectors=fx["sectors"], **kw)
+    assert doc["strategies"]["sector_rotation"]["status"] == "ACTIVE"
+    assert not any("SECTOR_SURVIVORSHIP" in q for q in doc["labels"])
+
+
+def test_past_members_get_their_sector_from_the_total_market_list():
+    """04-3: a dated NSE Indices list already in the repo names the industry of the past members still listed there."""
+    got, today = ab.load_sectors(), ab.load_sectors(past_path=None)
+    assert {k: got[k] for k in today} == today and len(today) == 500
+    past = json.loads((ENGINE / "config" / "universe" / "past_members_2026-12-04.json").read_text(encoding="utf-8"))
+    named = [q for q in past["symbols"] if q in got]
+    assert len(named) == 93 and not set(named) & set(today)
+    assert "Oil Gas & Consumable Fuels" not in got.values()              # one spelling per sector
+
+
+# ============================================================================ 04-5: BUY and ACTIVE EXIT on one stock
+def _exit_too(monkeypatch, sym):
+    """An extra trend_break EXIT signal on `sym` at every close where it has a BUY signal."""
+    real = SignalEngine.signals_on
+
+    def both(self, day, ids=None):
+        out = real(self, day, ids)
+        if any(h["symbol"] == sym and self.strats[h["strategy"]]["side"] == "BUY" for h in out):
+            x = self.d.series[sym]
+            out = [h for h in out if (h["strategy"], h["symbol"]) != ("trend_break", sym)] + [
+                {"strategy": "trend_break", "symbol": sym, "i": x.pos[day], "close": x.c[x.pos[day]],
+                 "strength": 0.0, "reasons": ["SYNTHETIC exit"]}]
+        return out
+    monkeypatch.setattr(SignalEngine, "signals_on", both)
+
+
+def test_active_exit_blocks_buy_on_the_same_stock(fx, monkeypatch):
+    """04-5 (Dec25): before, one stock could be an actionable BUY and an ACTIVE EXIT on the same close."""
+    sym = next(s["symbol"] for s in buys(live_build(fx)[0]) if s["actionable"])
+    _exit_too(monkeypatch, sym)
+    sec, side, _ = live_build(fx, mode="evening", persist=True)
+    rows = [s for s in buys(sec) if s["symbol"] == sym]
+    assert rows and all(not s["actionable"] and "ALGO_EXIT_ACTIVE" in s["blocked_by"] for s in rows)
+    assert all("exit signal of trend_break" in s["reasons"][-1] for s in rows)
+    assert any(s["actionable"] for s in buys(sec) if s["symbol"] != sym)
+    assert sym not in {o["symbol"] for o in side[live.OPEN_FILE]["open"]}
+    books = side[live.SUBLEDGER_FILE]["books"].values()
+    assert sym not in {o["symbol"] for b in books for o in b["pending"]}
+
+
+def test_backtest_uses_the_same_active_exit_rule(fx, monkeypatch):
+    """04-5: the statistics describe the rule used - blocked only while the EXIT strategy is ACTIVE."""
+    cfg = {**CFG, "strategies": [STRATS["breakout_52w"], STRATS["trend_break"]]}
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], run_date="2026-01-01", warmup=300, cfg=cfg)
+    sym = next(h["symbol"] for day in fx["cal"][300:] for h in SignalEngine(data_for(fx["store"], fx), cfg).signals_on(day)
+               if h["strategy"] == "breakout_52w")
+    _exit_too(monkeypatch, sym)
+    for status in ("ACTIVE", "INFORMATION_ONLY"):
+        monkeypatch.setattr(ab, "activation", lambda *a, _s=status, **k: (_s, []))
+        r = ab.run(fx["store"], **kw)["strategies"]
+        assert list(r) == ["breakout_52w", "trend_break"]
+        assert (r["breakout_52w"]["signals_blocked_by_active_exit"] > 0) == (status == "ACTIVE")
+
+
+# ============================================================================ 04-8: tax larger than the free cash
+def test_fy_tax_overdraft_pays_interest_and_is_published(fx, monkeypatch):
+    """04-8 (G055 / ST7-6, the model backtest's rule): a tax bill larger than the cash is no free loan."""
+    import costs_tax
+    cal = fx["cal"]
+    k = next(i for i in range(300, len(cal) - 5)
+             if costs_tax.financial_year(cal[i]) != costs_tax.financial_year(cal[i + 1]))
+    days, d = cal[k - 3:k + 4], data_for(fx["store"], fx)
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    x = d.series["SYN000"]
+    sig = {days[0]: [{"symbol": "SYN000", "stop": 0.5 * x.c[x.pos[days[0]]], "target": None}]}
+    monkeypatch.setattr(costs_tax, "fy_tax", lambda rows, **k_: {"tax_inr": 2e6, "flags": [], "carry_forward_stcl": 0.0,
+                                                                  "carry_forward_ltcl": 0.0})
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs_tax.load_constants(), max_wait=5,
+              regime=None, pay_tax=True, cash_rate=lambda day: 0.10)
+    monkeypatch.setattr(ab.costs_tax, "financial_year", lambda q: "A" if str(q) <= days[3] else "B")
+    exit_day = days[2]
+    monkeypatch.setattr(SignalEngine, "exit_on", lambda self, sid, s, day, pos, strat=None:
+                        ("STOPPED", "t") if day == days[1] else None)
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig, **kw)
+    assert len(r["trades"]) == 1 and r["trades"][0]["exit_date"] == exit_day
+    gap = (dt.date.fromisoformat(days[4]) - dt.date.fromisoformat(days[3])).days
+    assert r["min_cash_inr"] < -900_000 and r["overdraft_interest_inr"] < 0
+    lost = r["curve"][3][1] - r["curve"][4][1]                       # one step of the overdraft at 10% a year
+    assert lost == pytest.approx(-r["curve"][3][1] * 0.10 * gap / 365, abs=0.02)
+
+
+# ============================================================================ 04-10: --end hides later bars
+def test_end_date_hides_later_bars_from_the_exit_study(fx, tmp_path):
+    """04-10: a replay as of a past date counted exit events whose 20-session outcome lies after that date."""
+    cal = fx["cal"]
+    end = cal[-15]
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], run_date="2026-01-01", warmup=300, end=end, placebos=3,
+              cfg={**CFG, "strategies": [s for s in CFG["strategies"] if s["side"] != "BUY"]})
+    cut = tmp_path / "cut"
+    import shutil
+    shutil.copytree(fx["store"], cut)                                      # the store as it was on `end`
+    for p in list(cut.rglob("*.csv.gz")):
+        bars = [b for b in store.read_bars(p) if b["date"] <= end]
+        store.write_gz(p, store.to_csv_bytes(bars, list(bars[0])))
+    late, asof = ab.run(fx["store"], **kw)["strategies"], ab.run(cut, **kw)["strategies"]
+    assert any(r["next_open"]["events"] for r in asof.values())
+    for sid in asof:
+        assert late[sid]["next_open"] == asof[sid]["next_open"], sid
+        assert late[sid]["evidence"]["placebo_values"] == asof[sid]["evidence"]["placebo_values"], sid
+
+
+def test_stale_membership_makes_buy_strategies_information_only(fx, monkeypatch):
+    """03-4: the weekly statistics say so when new sessions are judged on lists from before their review; an EXIT warning
+    keeps its status (fewer warnings would be the less safe side)."""
+    class M:
+        asof = "2024-01-01"
+
+        def members(self, idx, day):
+            return frozenset(fx["syms"])
+    monkeypatch.setattr(ab, "activation", lambda *a, **k: ("ACTIVE", []))
+    doc = ab.run(fx["store"], membership=M(), sectors=fx["sectors"], run_date="2026-01-01", warmup=300,
+                 cfg={**CFG, "strategies": [STRATS["breakout_52w"], STRATS["trend_break"]]})
+    s = doc["strategies"]
+    assert s["breakout_52w"]["status"] == "INFORMATION_ONLY" and s["breakout_52w"]["status_reasons"] == ["MEMBERSHIP_STALE"]
+    assert s["trend_break"]["status"] == "ACTIVE" and any(q.startswith("MEMBERSHIP_STALE:2024-01-01") for q in doc["labels"])
+
+
+# ============================================================================ 07-2: an unexplained jump (UNEXPLAINED_MOVE)
+def _jump_fx(fx, day, *, sym="SYN000", f=0.5, flag=True):
+    """The module data with a fall of `sym` on `day` that no listed corporate action explains (store flag 07-2)."""
+    d = data_for(fx["store"], fx)
+    x = d.series[sym]
+    i = x.pos[day]
+    for k in ("o", "h", "l", "c"):
+        v = getattr(x, k)
+        setattr(x, k, v[:i] + [q * f for q in v[i:]])
+    series = {**d.series}
+    x.entry = {**x.entry, "flags": [f"UNEXPLAINED_MOVE {day}"] if flag else []}
+    return AlgoData(series, d.manifest, sectors=fx["sectors"], fixed_universe=fx["syms"], model=MODEL, bcfg=BCFG)
+
+
+def test_unexplained_jump_is_a_data_gap_not_a_stop_in_the_tracker(fx):
+    """07-2: the tracker decides no stop, target or exit across it and says it is no corporate-action date."""
+    cal, day = fx["cal"], fx["cal"][-2]
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-4])
+    keep, closed = live.update_open([o], SignalEngine(_jump_fx(fx, day), CFG), STRATS, cal[-1])
+    assert closed == [] and keep[0]["state"] == "VALID" and keep[0]["last_date"] == cal[-3]
+    row = live.open_row(keep[0], [])
+    assert row["blocked_by"] == ["DATA_CHECK"] and f"jump on {day}" in row["state_reason"]
+    _, closed = live.update_open([o], SignalEngine(_jump_fx(fx, day, flag=False), CFG), STRATS, cal[-1])
+    assert closed[0]["state"] == "STOPPED"                                              # control: without the flag
+
+
+def test_no_new_entry_while_an_unexplained_jump_is_in_the_lookback(fx):
+    """07-2: averages, channels and returns read the false fall, so the stock is out of the screen, as on the live list
+    (reason CA_RESIDUAL_REVIEW) - from the jump's own close, not before (no look-ahead)."""
+    cal = fx["cal"]
+    d0 = data_for(fx["store"], fx)
+    sym = min(set(d0.eligible(cal[-1])) & set(d0.eligible(cal[-8])))
+    d = _jump_fx(fx, cal[-7], sym=sym)
+    assert sym in d.eligible(cal[-8]) and sym not in d.eligible(cal[-7]) and sym not in d.eligible(cal[-1])
+    assert sym in _jump_fx(fx, cal[-7], sym=sym, flag=False).eligible(cal[-1])
+
+
+def test_a_reviewed_jump_is_a_real_move(fx, tmp_path, monkeypatch):
+    """07-2 / 03-5: a CLEARED row of series_review.json takes the flag away in the weekly statistics too."""
+    from universe import ca_overrides
+    cal = fx["cal"]
+    root = _flagged_store(tmp_path, fx, {"SYN001": [f"UNEXPLAINED_MOVE {cal[-7]}"]})
+    d = data_for(root, fx)
+    assert d.jump_dates["SYN001"] == [cal[-7]] and "SYN001" not in d.eligible(cal[-1])
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("SYN001", cal[-7])})
+    assert data_for(root, fx).jump_dates["SYN001"] == []
+
+
+def test_simulate_closes_a_position_at_the_last_close_before_an_unexplained_jump(fx):
+    """07-2: no stop is read off the jump and no false 50% loss is booked: closed at the close before it, estimated; an
+    order whose fill day is the jump is cancelled."""
+    import costs_tax
+    cal = fx["cal"]
+    days, day = cal[-12:], cal[-6]
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    d = _jump_fx(fx, day)
+    x = d.series["SYN000"]
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs_tax.load_constants(), max_wait=5,
+              regime=None, pay_tax=False)
+    sig = lambda q: {q: [{"symbol": "SYN000", "stop": 0.8 * x.c[x.pos[q]], "target": None}]}  # noqa: E731
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig(days[0]), **kw)
+    t = r["trades"][0]
+    assert (t["exit_reason"], t["exit_date"]) == ("PRICE_JUMP_UNEXPLAINED", day) and r["open_at_end"] == 0
+    assert t["net_return"] == pytest.approx(x.c[x.pos[day] - 1] / x.o[x.pos[days[1]]] - 1, abs=0.01)
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig(cal[-7]), **kw)
+    assert r["trades"] == [] and r["open_at_end"] == 0 and r["cancelled"]["data_check"] == 1

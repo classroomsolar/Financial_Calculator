@@ -91,6 +91,13 @@ def test_in_force_constant_is_the_latest_auction_with_its_tenor_end():
     assert max(x["effective_from"] for x in HIST["entries"] if x["effective_from"] <= "2026-12-11") < e["effective_from"]
 
 
+def test_live_file_holds_the_16_dec_auction():
+    # audit 21 Dec 2026 (06-10): the committed file was one weekly auction behind
+    v, info = costs_tax.cash_yield_on("2026-12-16")
+    assert v == pytest.approx(0.061342) and info["source"].endswith("prid=64205")
+    assert costs_tax.cash_yield_on("2026-12-15")[0] == pytest.approx(0.061449)
+
+
 def test_history_entry_is_not_used_beyond_its_tenor(tmp_path, monkeypatch):
     doc = {"tenor_days": 91, "sources": {"S": {"url": "https://example.invalid/SYNTHETIC"}},
            "entries": [{"effective_from": "2024-01-03", "value": 0.07, "source": "S"}]}
@@ -359,7 +366,8 @@ def test_sebi_fee_and_stamp_duty_cite_primary_sources():
             assert e["status"] == "VERIFIED" and "zerodha" not in e["source"], (key, e["effective_from"])
             assert e["source"].endswith((".pdf", ".PDF")) and e["source_title"] and e["as_printed"]
     assert all("sebi.gov.in" in e["source"] for e in t["sebi_fee_rate"])
-    assert t["stamp_duty_buy_rate"][-1]["source"].startswith("https://gstcouncil.gov.in/")
+    duty = next(e for e in t["stamp_duty_buy_rate"] if e["effective_from"] == "2020-07-01")     # by date (audit 11-2)
+    assert duty["source"].startswith("https://gstcouncil.gov.in/")
 
 
 def test_sells_either_side_of_each_sebi_fee_change_date():

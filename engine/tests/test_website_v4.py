@@ -231,6 +231,16 @@ def _check(schema, value, path, errors, root):
     if types and not any(is_type(value, ty) for ty in types):
         errors.append(f"{path}: type {type(value).__name__} not in {types}")
         return
+    for k in schema:                                    # audit 11-3: a limit nobody checks is an error, not a note
+        if k not in ("$ref", "$schema", "$id", "title", "description", "type", "required", "properties", "items", "enum",
+                     "additionalProperties", "const", "pattern", "maxLength", "minItems", "maxItems",
+                     "minimum", "maximum", "anyOf") and not k.startswith("x-"):
+            errors.append(f"{path}: unknown contract keyword {k}")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{path}: {value} is below the minimum {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{path}: {value} is above the maximum {schema['maximum']}")
     if "const" in schema and value != schema["const"]:
         errors.append(f"{path}: must be {schema['const']}")
     if "enum" in schema and value not in schema["enum"]:
@@ -286,6 +296,41 @@ def test_contract_is_json_schema_shaped_and_keeps_2_0():
     names = {n.lower() for n in _property_names(c, set())}
     assert not names & vlj.FORBIDDEN_KEYS, f"contract uses private keys {names & vlj.FORBIDDEN_KEYS}"
     assert set(c["x-privacy"]["forbidden_keys_any_depth"]) == vlj.FORBIDDEN_KEYS
+
+
+def test_number_limits_of_the_contract_are_checked_in_both_checkers():
+    """Audit 11-3: 28 minimum / maximum limits were in the contract and in no checker. A negative count is one error, and
+    a keyword neither checker knows is an error too (never a limit skipped in silence)."""
+    import jsonschema_lite
+    c, s = _load("contract_latest_2_1.json"), _load("sample_latest_2_1.json")
+
+    def both(contract, doc):
+        mine = []
+        _check(contract, doc, "$", mine, contract)
+        return jsonschema_lite.check(doc, contract), mine
+    assert both(c, s) == ([], [])                                   # every keyword of the contract is known
+    s["newspapers"]["papers"][0]["pages_unreadable"] = -3
+    for errs in both(c, s):
+        assert len(errs) == 1 and "pages_unreadable: -3 is below the minimum 0" in errs[0]
+    top = {"type": "object", "properties": {"n": {"type": "integer", "maximum": 9}}}
+    for errs in both(top, {"n": 10}):
+        assert errs == ["$.n: 10 is above the maximum 9"]
+    for errs in both({"type": "integer", "multipleOf": 2}, 3):
+        assert len(errs) == 1 and "multipleOf" in errs[0]
+    ph = c["x-price-history-file"]                                  # the second file's schema uses known words too
+    assert jsonschema_lite.check({"schema": "x"}, ph) and not any("keyword" in e for e in jsonschema_lite.check({"schema": "x"}, ph))
+
+
+def test_help_texts_match_what_the_site_does():
+    """Audit 11-4: the tick example rounds a BUY limit DOWN (as the code does), and two entries no longer say that the
+    daily lows, the ATR and the 5-year closes are not published."""
+    tick, limit = 0.05, 101.53
+    down = f"{int(limit / tick + 1e-9) * tick:.2f}"
+    assert down == "101.50" and f"a limit of 101.53 becomes {down} for a buy" in GLOSSARY["nse_tick"]["example"]
+    assert "101.55" not in json.dumps(GLOSSARY["nse_tick"])
+    cs, mv = GLOSSARY["chart_stop_info"]["definition"], GLOSSARY["monthly_view"]["definition"]
+    assert "no daily lows" not in cs and "lows_10" in cs and "atr14" in cs
+    assert "until the engine publishes" not in mv and "month_end_closes" in mv
 
 
 def test_sample_file_conforms_to_contract_and_passes_the_validator():
@@ -951,7 +996,7 @@ def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
     by = {v["id"]: v["expect"] for v in V["freshness"]}
     assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
     fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
-    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the IST day AND time
     assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
     assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
 
@@ -1197,7 +1242,7 @@ def test_performance_table_renders_years(tmp_path):
     assert "Your execution" in h and "average price" in h and "next open" in h
     assert "Sortino" in h and "Sharpe" in h
     assert "not unseen data" in h and "in-sample" in h
-    assert "Backtest verdict: FAIL [criteria 1, 2]" in h and d["report"] in h and d["step5_audit"] in h   # G252 re-run
+    assert "Backtest verdict: FAIL [criterion 1]" in h and d["report"] in h and d["step5_audit"] in h   # 22 Dec re-run
     assert "after costs and tax" in h and "after costs, before tax" in h
     assert "Newer re-run" not in h                                    # the superseded hand block is gone (G250)
     # G250: the setup-grade split of the history replay (family 8, check (2) sector) - one row per grade
@@ -1485,7 +1530,8 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
         table = {"bands": v["table"]["bands"], "basis": "previous month's last trading day close"}
         for price, tick in v["cases"]:
             assert costs_tax.nse_tick_for(price, table) == tick, price
-    live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
+    live = next(e for e in costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"]
+                if e["effective_from"] == "2025-04-15")["value"]["bands"]        # the circular the vectors copy (11-2)
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     # 4 call sites since DH-5: the BUY row helpers, the size cell, the ticket and the DH-5 buy plan (same row tick)
@@ -1874,7 +1920,7 @@ def test_trim_two_lots_vector_is_per_instrument():
             continue
         total = sum(l["quantity"] for l in v["lots"])
         w, to = e["group_weight"][0], v["rules"]["trim_to_weight_pct"]
-        q = math.floor(total * (w - to) / w + 1e-9)
+        q = math.floor(total * (w - to) / (w * (1 - to / 100)) + 1e-9)     # 09-7: back to the target of what remains (no cash in the base)
         assert q == e["quantity"] and sum(l["quantity"] for l in e["lines"]) == q, v["id"]
         dates = [l["buy_date"] for l in e["lines"]]
         assert dates == sorted(dates), v["id"]
@@ -1997,7 +2043,7 @@ def test_g230_csv_tokenizer_vectors_match_python_csv_module():
 
 def test_g230_one_tokenizer_for_every_csv_the_browser_reads():
     assert "function splitCsvLine" not in CORE and ".split(/\\r?\\n/)" not in CORE
-    for fn in ("function parseHoldingsCsv(text) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
+    for fn in ("function parseHoldingsCsv(text, today) {\n    var t = csvRows(text)", "function parseFundPortfolioCsv(text) {\n    var t = csvRows(text)",
                "function importBrokerHoldings(text, opts) {"):
         assert fn in CORE, fn
     tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
@@ -2318,3 +2364,13 @@ def test_mg1_morning_guide_on_learn():
         assert b.replace("&amp;", "&") in APP + CORE, b
     _no_order_words(seg)
     assert not list(ROOT.glob("website/**/*.md"))
+
+
+def test_live_price_terms_say_the_band_test_is_off():
+    """12-3 (audit 22 Dec 2026): the help text said the check fails 'within 1% of the upper band', but NSE's quote gives
+    no band, so live_guard.json upper_band_fields is empty (B3-5) and that test has never run."""
+    guard = json.loads((ROOT / "engine" / "config" / "live_guard.json").read_text(encoding="utf-8"))
+    if not guard["upper_band_fields"]:
+        for k in ("check_live_price", "code_price_moved_too_far"):
+            for part in ("formula", "definition"):
+                assert "band test is off" in GLOSSARY[k][part], (k, part)

@@ -104,6 +104,8 @@ test('Planner waterfall: emergency -> short-term -> PPF room -> NPS -> equity sp
   const r = W.allocate(profile, RATES, TAX, { today: '2026-12-07' });
   const by = Object.fromEntries(r.buckets.map(b => [b.bucket, b.amount]));
   assert.equal(by.EMERGENCY_SWEEP_FD, 200000); assert.equal(by.PPF, 100000); assert.equal(by.NPS_TIER1, 50000);
+  // audit 21 Dec 2026 (06-11): since Dec 2025 a normal exit is also allowed after 15 years
+  assert.match(r.buckets.find(b => b.bucket === 'NPS_TIER1').why, /exit at 60 or after 15 years/);
   assert.equal(by.EQUITY_INDEX_SIP, 315000); assert.equal(by.EQUITY_FLEXI_SIP, 135000); assert.equal(r.remaining, 0);
   const later = W.allocate(profile, RATES, TAX, { today: '2027-01-02' });
   assert.ok(later.warnings.some(w => w.startsWith('PPF_RATE_EXPIRED')), 'PPF rate must expire after its quarter');
@@ -133,7 +135,7 @@ test('TR-1 trim back to 10%: text from sell_rules, 12.4% sells down, 10.04% of 7
   const big = al(12.4, 100).find(a => a.rule === 'D22d');
   assert.equal(big.code, 'TRIM');
   assert.ok(big.text.includes('trim back to 10%') && !/to 5%/.test(big.text), big.text);
-  assert.equal(W.trimQuantity(100, 12.4, rules.trim_to_weight_pct), 19);
+  assert.equal(W.trimQuantity(100, 12.4, rules.trim_to_weight_pct), 21);
   // no quantity given (older callers): unchanged, TRIM
   assert.equal(al(10.04, undefined).find(a => a.rule === 'D22d').code, 'TRIM');
   // 7 shares at 10.04%: 0 whole shares to sell -> WATCH note, never a TRIM verdict or a ticket
@@ -464,7 +466,7 @@ for (const v of V.holding_verdict) {
 // the other alerts of the case -> the verdict. The Python mirror runs the same group (test_audit_b5_todays_list.py).
 for (const v of V.holding_rows || []) {
   test(`Holding row ${v.id}: ${v.note}`, () => {
-    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row), W.priceJumpAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
     assert.deepEqual(alerts.map(a => a.code), v.expect.alert_codes);
     const r = W.holdingVerdict(alerts);
     assert.deepEqual({ verdict: r.verdict, basis: r.basis }, { verdict: v.expect.verdict, basis: v.expect.basis });
@@ -1542,3 +1544,192 @@ test('G263: the profit review prices the buy at its buy date\'s periods, the sel
   const r2 = W.profitReview(h, 1500, '2026-12-04', old, 0.033);
   assert.ok(r2.buy_cost < r.buy_cost); assert.ok(r2.notes.some((n) => /dated exchange-charge and IPFT periods/.test(n)), 'the fallback is said');
 });
+
+// ---------------- audit of 21 Dec 2026 (09-1 to 09-17) ----------------
+test('09-2: a no-new-buys reason moves every BUY row to WATCH with the code and says why; no reason = the list unchanged', () => {
+  const t = { buy_status: 'OPEN', buy_blocked_reasons: [], buy: [{ symbol: 'A', position: 1, blocked_by: [], reason: 'BUY: rank 1' }], watch: [{ symbol: 'B', blocked_by: ['NEXT_WEEKLY_CHECK'] }] };
+  const copy = JSON.stringify(t), r = W.blockBuyRows(t, ['STALE_DATA', 'LEDGER_INVALID'], 'closes 2026-12-04 are old');
+  assert.deepEqual(r.buy, []);
+  assert.deepEqual(r.watch.map(x => [x.symbol, x.blocked_by]), [['A', ['STALE_DATA', 'LEDGER_INVALID']], ['B', ['NEXT_WEEKLY_CHECK', 'STALE_DATA', 'LEDGER_INVALID']]]);
+  assert.equal(r.buy_status, 'BLOCKED');
+  assert.match(r.buy_blocked_text, /this list is old \(closes 2026-12-04 are old\).*LEDGER_INVALID/);
+  assert.match(r.watch[0].reason, /^No new buys: this list is old/);
+  assert.equal(JSON.stringify(t), copy, 'the file is not changed');
+  const ch = { passed: 2, total: 2, pills: [{ id: 'RANK', state: 'PASS', text: 'Rank #1' }, { id: 'DATA', state: 'PASS', text: 'Data: fresh' }] };
+  const o = W.blockBuyRows({ buy: [{ symbol: 'A', checks: ch }], watch: [] }, ['STALE_DATA']).watch[0].checks;
+  assert.equal(o.passed, 1); assert.deepEqual(o.pills[1], { id: 'DATA', state: 'FAIL', text: 'Data: old list' });
+  assert.equal(W.blockBuyRows({ buy: [{ symbol: 'A', checks: ch }], watch: [] }, ['PAUSED']).watch[0].checks, ch);
+  assert.equal(W.blockBuyRows(t, []), t); assert.equal(W.blockBuyRows(undefined, ['PAUSED']), undefined);
+});
+
+test('09-3: a split after the holdings file date (or no file date) turns the price rules off: WATCH check cost basis, never SELL', () => {
+  const rules = { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, hold_rank: 40 };
+  const row = { symbol: 'S', rank: 5, decision: 'BUY', asof: '2026-12-21', corporate_actions: { checked_from: '2021-01-01', checked_to: '2026-12-21', events: [{ ex_date: '2026-12-18', kind: 'SPLIT', factor: 0.2 }] } };
+  const lot = { type: 'STOCK', id: 'S', quantity: 100, avg_cost: 1000, buy_date: '2026-06-01', cost_basis: 'broker_adjusted' };
+  const run = h => { const al = W.sellAlerts(h, row, 200, { today: '2026-12-22', weightPct: 30, quantity: 100, highest: { value: 260 }, rules }); return { al, v: W.holdingVerdict(al).verdict, pos: W.position(h, row) }; };
+  for (const file_asof of ['2026-12-16', null]) {
+    const r = run({ ...lot, file_asof });
+    assert.equal(r.v, 'WATCH', String(file_asof));
+    assert.ok(!r.al.some(a => a.severity === 'SELL' || a.severity === 'TRIM'), JSON.stringify(r.al));
+    const c = r.al.find(a => a.code === 'COST_BASIS_CHECK');
+    assert.equal(c.severity, 'WATCH'); assert.match(c.text, /2026-12-18/);
+    assert.equal(r.pos.ok, false, 'no value and no ticket from this row');
+    assert.match(W.afterCostCheck({ ...lot, file_asof }, 200, '2026-12-22', null, { row }).reason, /^COST_BASIS_CHECK/);
+    assert.match(W.profitReview({ ...lot, file_asof }, 200, '2026-12-22', null, 0.033, { row }).reason, /^COST_BASIS_CHECK/);
+  }
+  assert.match(run({ ...lot, file_asof: null }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /Set the date/);
+  // a file from the ex-date on, a lot bought after the split, or a lot written as bought: worked out as before
+  assert.equal(run({ ...lot, file_asof: '2026-12-18' }).pos.ok, true);
+  assert.equal(run({ ...lot, buy_date: '2026-12-19', file_asof: null }).pos.ok, true);
+  assert.equal(run({ ...lot, cost_basis: 'original', file_asof: '2026-12-16' }).pos.quantity, 500);
+  assert.equal(run({ ...lot, buy_date: null, file_asof: null }).v, 'WATCH', 'no buy date and no file date: cannot tell');
+  // a CONFIRMED red flag still says SELL
+  assert.equal(W.holdingVerdict(W.sellAlerts({ ...lot, file_asof: null }, row, 200, { rules, redFlags: [{ symbol: 'S', type: 'x', level: 'CONFIRMED' }] })).verdict, 'SELL');
+});
+
+test('09-4: the BUY live quote is used only on its own IST day, and its time is in the note', () => {
+  const t = { live_guard: { quotes: { A: { state: 'PASS', ltp: 101, prev_close: 100, quote_ts: '22-Dec-2026 10:35:12' }, B: { state: 'NOT_CHECKED', ltp: 5, quote_ts: '22-Dec-2026 10:35:12' }, C: { state: 'PASS', ltp: 101, prev_close: 100 } } } };
+  const q = W.buyQuote(t, 'A', '2026-12-22');
+  assert.equal(q.ltp, 101); assert.match(q.time_text, /Live price 101\.00 taken at 22-Dec-2026 10:35:12 IST/);
+  assert.equal(W.buyQuote(t, 'A', '2026-12-23'), null, 'a later day: not live');
+  assert.equal(W.buyQuote(t, 'B', '2026-12-22'), null); assert.equal(W.buyQuote(t, 'C', '2026-12-22'), null, 'no quote time'); assert.equal(W.buyQuote({}, 'A', '2026-12-22'), null);
+  const tk = W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: 101, live_text: q.time_text, rules: { stop_loss_from_entry_pct: 18 } });
+  assert.ok(tk.notes.includes(q.time_text));
+  assert.match(W.orderTicket({ side: 'BUY', symbol: 'A', prev_close: 100, live: null, rules: { stop_loss_from_entry_pct: 18 } }).limit.text, /live price not known/);
+});
+
+test('09-7: after the trim the holding is at 10% of what remains, at most one share above (it does not repeat for days)', () => {
+  for (const w of [10.5, 12, 20, 30, 50, 90]) for (const q of [37, 1000, 9999]) {
+    const n = W.trimQuantity(q, w, 10), other = q * (100 - w) / w, after = (q - n) / (q - n + other) * 100, oneMore = (q - n - 1) / (q - n - 1 + other) * 100;
+    assert.ok(after >= 10 - 1e-9 && oneMore < 10 + 1e-9, `${w}% of ${q}: ${n} -> ${after}`);
+  }
+  const al = W.sellAlerts({ type: 'STOCK', id: 'S', quantity: 100, avg_cost: 1 }, null, 1, { weightPct: 100, quantity: 100, rules: { trim_above_weight_pct: 10, trim_to_weight_pct: 10 } });
+  assert.equal(W.holdingVerdict(al).verdict, 'WATCH', 'the only holding: never a ticket to sell all of it');
+  assert.match(al.find(a => a.rule === 'D22d').text, /only stock or equity fund in your file/);
+});
+
+test('09-8: a loss still to be used absorbs a booked gain first, so no "use the exemption" row is shown', () => {
+  const tc = rn6Tc(), t = '2027-02-15', lots = W.taxLots([{ type: 'STOCK', id: 'A', quantity: 1000, avg_cost: 100, buy_date: '2024-01-05', account: null }], { A: 200 }, t, tc);
+  const run = o => W.harvestPreview(lots, tc, t, { surchargePct: 0, includeCosts: false, ...o });
+  for (const o of [{ carried: { stcl: 100000, ltcl: 0 } }, { carried: { stcl: 0, ltcl: 5000 } }, { realised: { stcg: 0, ltcg: 0, stcl: 80000, ltcl: 0 } }]) {
+    const h = run(o);
+    assert.deepEqual(h.fill, []); assert.ok(h.flags.includes('LOSS_ABSORBS_FIRST')); assert.ok(h.notes.some(n => /used up first/.test(n)));
+  }
+  assert.equal(run({}).fill.length, 1); assert.ok(!run({}).flags.includes('LOSS_ABSORBS_FIRST'));
+  // the carried loss is covered by what was booked: the exemption can be used again
+  assert.equal(run({ carried: { stcl: 20000, ltcl: 0 }, realised: { stcg: 20000, ltcg: 0, stcl: 0, ltcl: 0 } }).fill.length, 1);
+});
+
+test('09-9: the tax line of a SELL / TRIM ticket names the lots the demat gives up first (FIFO), not the row that fired', () => {
+  const base = { side: 'SELL', symbol: 'S', prev_close: 100, today: '2026-12-22', long_term_months: 12, rules: {}, buy_date: '2026-12-10' };
+  const one = W.orderTicket({ ...base, quantity: 50, lots: [{ buy_date: '2025-12-08', quantity: 50 }] }).tax;
+  assert.equal(one.term, 'LONG_TERM'); assert.match(one.text, /long term \(LTCG\).*2025-12-08/);
+  const two = W.orderTicket({ ...base, quantity: 70, lots: [{ buy_date: '2025-12-08', quantity: 50 }, { buy_date: '2026-12-10', quantity: 20 }] }).tax;
+  assert.equal(two.term, 'MIXED'); assert.match(two.text, /50 long term \(LTCG\), lot of 2025-12-08; 20 short term \(STCG\), lot of 2026-12-10, long term from 2027-12-11/);
+  assert.equal(W.orderTicket({ ...base, quantity: 50, lots: null }).tax.term, null, 'the lots cannot be ordered: not known, never the row\'s own date');
+  assert.equal(W.orderTicket({ ...base, quantity: 50 }).tax.term, 'SHORT_TERM', 'one lot, no FIFO question: as before');
+});
+
+test('09-10: the triage harvest value uses what you really booked; without booked figures it says "at most"', () => {
+  const tc = rn6Tc(), tax = W.taxFromConstants(tc), row = { symbol: 'X', asof: '2026-12-21', decision: 'AVOID', triage_inputs: { rank: 200, below_200dma: true, return_12m_pct: -30, red_flags: [] } };
+  const h = { type: 'STOCK', id: 'X', quantity: 1000, avg_cost: 1000, buy_date: '2026-06-01' }, px = { value: 600, source: 's', asof: '2026-12-21' };
+  const run = (booked, hold = h) => W.triage(hold, px, row, '2026-12-22', 1e7, { gainsAvailable: 'STCG', tax, holdRank: 40, booked });
+  const r = run({ realised: { stcg: 1000, ltcg: 0, stcl: 0, ltcl: 0 }, carried: null, tc, surchargePct: 0 });
+  assert.equal(r.harvest_value, 208); assert.match(r.harvest_math, /399000 of the loss is carried forward/);
+  const old = run({ realised: null, carried: null, tc, surchargePct: null });
+  assert.equal(old.harvest_value, 83200); assert.match(old.harvest_math, /At most.*only if you booked at least that much/);
+  assert.match(run(undefined).harvest_math, /At most/);
+  // no buy date: short or long term is not known, so no number is guessed
+  const nd = run({ realised: { stcg: 1000 }, carried: null, tc, surchargePct: 0 }, { ...h, buy_date: null });
+  assert.equal(nd.harvest_value, null); assert.match(nd.harvest_math, /buy date/);
+});
+test('09-13: a net loss written as a negative booked gain is read as a loss, and said', () => {
+  const tc = rn6Tc(), a = W.gainsSetOff({ stcg: -50000, ltcg: 300000 }, null, tc, { surchargePct: 0 }), b = W.gainsSetOff({ stcl: 50000, ltcg: 300000 }, null, tc, { surchargePct: 0 });
+  assert.equal(a.tax, b.tax); assert.deepEqual(a.carry_forward, b.carry_forward);
+  assert.ok(a.flags.includes('NEGATIVE_GAIN_READ_AS_LOSS')); assert.ok(!b.flags.includes('NEGATIVE_GAIN_READ_AS_LOSS'));
+  assert.equal(W.gainsSetOff({ ltcg: -10, ltcl: 5 }, null, tc, {}).carry_forward.ltcl, 15);
+  const lots = W.taxLots([{ type: 'STOCK', id: 'L', quantity: 100, avg_cost: 500, buy_date: '2026-09-01' }], { L: 400 }, '2027-02-15', tc);
+  const p = o => W.harvestPreview(lots, tc, '2027-02-15', { realised: o, surchargePct: 0, includeCosts: false });
+  assert.deepEqual(p({ stcg: 30000, ltcg: -4000 }).losses, p({ stcg: 30000, ltcl: 4000 }).losses);
+  assert.ok(p({ stcg: 30000, ltcg: -4000 }).notes.some(n => /minus sign/.test(n)));
+});
+
+test('09-11: after 11:30 IST a morning run that never came is said out loud, not "not published yet"', () => {
+  const f = { generated_at_ist: '2026-12-21T19:22:44+05:30', data_asof: '2026-12-21', freshness: { is_stale: false }, pipeline_status: { expected_session: '2026-12-21' }, actions_valid_from: { session_date: '2026-12-22' } };
+  const at = t => W.freshnessView(f, t);
+  for (const t of ['2026-12-22', '2026-12-22T09:00', '2026-12-22T11:29']) { const v = at(t); assert.equal(v.awaiting_morning_run, true, t); assert.equal(v.morning_run_missing, false, t); }
+  for (const t of ['2026-12-22T11:30', '2026-12-22T16:00']) {
+    const v = at(t);
+    assert.equal(v.awaiting_morning_run, false); assert.equal(v.morning_run_missing, true); assert.equal(v.stale, false);
+    assert.match(v.note, /morning run did not publish/); assert.match(v.text, /without today's newspapers and red flags/);
+  }
+  assert.equal(at('2026-12-21T20:00').morning_run_missing, false, 'the evening before');
+  assert.equal(W.freshnessView({ ...f, generated_at_ist: '2026-12-22T10:36:00+05:30' }, '2026-12-22T16:00').morning_run_missing, false);
+});
+
+test('09-12: a buy date after today is a row error, and never an STCG row with blank days', () => {
+  const csv = d => `type,id,name,quantity,avg_cost,buy_date\nSTOCK,S,x,10,100,${d}\n`;
+  assert.deepEqual(W.parseHoldingsCsv(csv('2027-05-01'), '2026-12-22'), { rows: [], errors: ['LINE_2_INVALID:buy_date_after_today'] });
+  assert.equal(W.parseHoldingsCsv(csv('2026-12-22'), '2026-12-22').rows.length, 1);
+  assert.equal(W.parseHoldingsCsv(csv('2027-05-01')).rows.length, 1, 'without a day the file is only read');
+  const r = W.afterCostCheck({ type: 'STOCK', id: 'S', quantity: 1, avg_cost: 100, buy_date: '2027-05-01' }, 120, '2026-12-22', rn6Tc(), {});
+  assert.equal(r.ok, false); assert.equal(r.reason, 'DATE_INVALID');
+});
+
+test('09-17 (c): an ISIN-only fund file is matched through the site\'s ISIN list; an ISIN outside the list stays "not checked"', () => {
+  const rows = [{ code: '1', name: 'F', members: { source: 'YOUR_FILE', label: 'F', weighted: true, members: [{ symbol: null, isin: 'INE000SYNA01', weight_pct: 5 }, { symbol: null, isin: 'INE000SYNZ01', weight_pct: 1 }] } }];
+  const r = W.pickFundOverlap(['SYN_A'], rows, { INE000SYNA01: 'SYN_A' });
+  assert.deepEqual(r.hits.map(h => [h.symbol, h.funds[0].weight_pct]), [['SYN_A', 5]]);
+  assert.match(r.unchecked[0].text, /1 of 2 rows without an NSE symbol/);
+  const full = W.pickFundOverlap(['SYN_B'], rows, { INE000SYNA01: 'SYN_A', INE000SYNZ01: 'SYN_Z' });
+  assert.deepEqual(full.unchecked, []); assert.match(full.text, /None of today/);
+  assert.match(W.pickFundOverlap(['SYN_A'], rows, null).unchecked[0].text, /ISIN list is not loaded/);
+});
+test('09-17 (g): a short-term need without months stays safe in the FD and says what is missing', () => {
+  const src = { source: 'T', asof: '2026-12-01' }, tax = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ...src };
+  const p = { investable_cash: 100000, monthly_expenses: 0, emergency_months: 0, short_term_need: { amount: 50000 }, equity_split: { index_pct: 100, flexi_pct: 0 } };
+  for (const need of [{ amount: 50000 }, { amount: 50000, months: 0 }]) {
+    const a = W.allocate({ ...p, short_term_need: need }, { FD: { value: 7, ...src }, ARBITRAGE: { value: 7, ...src } }, tax, { today: '2026-12-22' });
+    const b = a.buckets.find(x => x.bucket === 'SHORT_TERM_FD');
+    assert.equal(b.amount, 50000); assert.ok(!/undefined|null/.test(b.why), b.why); assert.ok(a.warnings.includes('SHORT_TERM_MONTHS_MISSING'));
+  }
+});
+
+test('SELL + TRIM of one stock on one day: the shares already in the SELL ticket count towards the trim', () => {
+  const lots = [{ index: 0, quantity: 60, buy_date: '2025-01-10', account: 'A' }, { index: 1, quantity: 30, buy_date: '2026-11-01', account: 'A' }, { index: 2, quantity: 30, buy_date: '2025-06-01', account: 'B' }];
+  // 120 shares at 30%: back to 10% of what remains = floor(120 x 20 / (30 x 0.9)) = 88
+  assert.equal(W.trimLots(lots, 30, 10).quantity, 88);
+  const r = W.trimLots(lots, 30, 10, [{ account: 'A', quantity: 30 }]);
+  assert.equal(r.needed, 88); assert.equal(r.sold, 30); assert.equal(r.quantity, 58);
+  // the SELL took the oldest 30 of demat A, so 30 of that lot are left, then demat B's lot
+  assert.deepEqual(r.lines, [{ index: 0, buy_date: '2025-01-10', quantity: 30, account: 'A' }, { index: 2, buy_date: '2025-06-01', quantity: 28, account: 'B' }]);
+  assert.match(r.text, /needs 88 of 120 shares; 30 are already in your SELL ticket, so 58 more/);
+  const none = W.trimLots(lots, 11, 10, [{ account: 'A', quantity: 30 }]);
+  assert.equal(none.quantity, 0); assert.equal(none.needed, 12); assert.deepEqual(none.lines, []); assert.match(none.text, /no extra TRIM/);
+});
+
+test('Algo exits not checked on a stock you hold: a note, WATCH only for a row you marked as an algo position', () => {
+  const algo = { status: 'OK', exit_not_checked: [{ symbol: 'S', reasons: ['PRICE_GAPS_IN_LOOKBACK'] }] };
+  const n = W.algoNotCheckedAlerts({ id: 'S' }, algo)[0], m = W.algoNotCheckedAlerts({ id: 'S', algo_strategy: 'donchian_55' }, algo)[0];
+  assert.equal(n.severity, 'INFO'); assert.equal(m.severity, 'WATCH'); assert.match(n.text, /PRICE_GAPS_IN_LOOKBACK/);
+  assert.equal(W.holdingVerdict([n]).verdict, 'HOLD'); assert.equal(W.holdingVerdict([m]).verdict, 'WATCH');
+  assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
+});
+
+// Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
+for (const v of V.price_jump_stops) {
+  test(`Price jump ${v.id}: ${v.note}`, () => {
+    const alerts = W.sellAlerts(v.holding, v.row, v.close, v.ctx), codes = alerts.map(a => a.code), pos = W.position(v.holding, v.row);
+    for (const c of v.expect.codes_include) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
+    for (const c of v.expect.codes_exclude) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
+    assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
+    assert.equal(pos.ok, v.expect.position_usable);
+    if (!pos.ok) {
+      assert.match(alerts.find(a => a.code === 'PRICE_JUMP_CHECK').text, /check by hand: price may include a split or bonus/i);
+      assert.match(pos.label, /price may include a split or bonus/);
+      assert.equal(W.afterCostCheck(v.holding, v.close, '2026-12-07', null, { row: v.row }).ok, false);
+      assert.equal(W.profitReview(v.holding, v.close, '2026-12-07', null, 0.033, { row: v.row }).ok, false);
+      assert.notEqual(W.triage(v.holding, { value: v.close, source: 'SYNTHETIC', asof: '2026-12-04' }, v.row, '2026-12-07', 100000, { redFlags: [] }).decision, 'EXIT_HARVEST');
+    }
+  });
+}

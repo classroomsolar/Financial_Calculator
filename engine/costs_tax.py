@@ -275,8 +275,11 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     Rules applied (in this order):
       1. Split each gain into short-term or long-term and by rate period
          (before / on-or-after 23 Jul 2024).
-      2. Short-term losses reduce short-term gains first, then long-term gains.
-      3. Long-term losses reduce only long-term gains.
+      2. Short-term losses reduce short-term gains first; what is left reduces long-term gains after step 3.
+      3. Long-term losses reduce only long-term gains, before the rest of the short-term losses (09-14): the tax of
+         the year is the same, and the short-term loss kept for later can still reduce either kind.
+         This year's own losses are used first (Income-tax Act 2025 s.108), then the losses brought forward (s.111):
+         long-term first, because a short-term loss kept for later can still reduce either kind (06-9).
       4. The yearly LTCG exemption comes off what is left of long-term gains.
       5. Tax = gains x rate; + surcharge (capped at 15%); + 4% cess.
     Unused losses are returned as carry-forward (usable for 8 years if the ITR is filed on time).
@@ -309,7 +312,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
 
     # buckets keyed by (term, rate)
     gains: dict[tuple[str, float], float] = {}
-    st_loss, lt_loss = float(carried_stcl), float(carried_ltcl)
+    st_loss = lt_loss = 0.0                       # this year's own losses; the carried ones are used after them
     last_sell = None
     detail = []
     for r in realised:
@@ -342,8 +345,11 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
                     return 0.0
         return loss
 
-    st_loss = absorb(["ST", "LT"], st_loss)
-    lt_loss = absorb(["LT"], lt_loss)
+    st_loss = absorb(["ST"], st_loss)
+    lt_loss = absorb(["LT"], lt_loss)             # 09-14: before the rest of the short-term loss (as the browser does)
+    st_loss = absorb(["LT"], st_loss)
+    lt_loss += absorb(["LT"], float(carried_ltcl))
+    st_loss += absorb(["ST", "LT"], float(carried_stcl))
 
     exemption = rate("ltcg_annual_exemption_inr", last_sell or dt.date.today())
     remaining = float(exemption)

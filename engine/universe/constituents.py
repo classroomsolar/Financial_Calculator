@@ -40,6 +40,21 @@ EXPECTED_HEADER = ["Company Name", "Industry", "Symbol", "Series", "ISIN Code"]
 ISIN_INE = re.compile(r"^INE[A-Z0-9]{9}$")        # Indian company equity ISIN
 ISIN_ANY = re.compile(r"^IN[A-Z0-9]{10}$")        # any Indian ISIN (reported, not rejected)
 SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9&_.\-]{0,19}$")
+NAMES_LIST = "nifty_total_market"                 # sources.json key of the list that names companies outside the Nifty 500
+
+
+class Rows(list):
+    """parse()'s rows; `placeholders` = the rows it left out (07-4), which validate() turns into notes."""
+
+    def __init__(self, rows=(), placeholders=()):
+        super().__init__(rows)
+        self.placeholders = list(placeholders)
+
+
+def is_placeholder(symbol: str, isin: str) -> bool:
+    """07-4: during a demerger NSE Indices lists the not yet traded company as a dummy, e.g. (16 Dec 2026) 'Dummy Inox
+    Green Ltd.,Construction,DUMMYINXGN,EQ,DUM510W01014'. Both marks are needed; it has no price and cannot be bought."""
+    return symbol.startswith("DUMMY") and isin.startswith("DUM")
 
 
 class ConstituentError(Exception):
@@ -58,7 +73,8 @@ def parse(data: bytes | str) -> list[dict]:
     """Parse a constituent CSV -> list of {company_name, nifty_industry, symbol, series, isin}.
 
     Raises ConstituentError when the header is not exactly the expected one (a changed format
-    must be looked at by a person, not silently remapped)."""
+    must be looked at by a person, not silently remapped). A demerger placeholder row (is_placeholder) is left out and
+    kept in the result's `placeholders`: one such row used to make the whole list unusable (07-4, 07-5)."""
     try:
         text = data.decode("utf-8-sig") if isinstance(data, bytes) else data.lstrip("\ufeff")
     except UnicodeDecodeError as e:
@@ -73,21 +89,24 @@ def parse(data: bytes | str) -> list[dict]:
     header = [c.strip() for c in rows[0]]
     if header != EXPECTED_HEADER:
         raise ConstituentError(f"unexpected header {header} (expected {EXPECTED_HEADER})")
-    out = []
+    out, dummies = [], []
     for i, r in enumerate(rows[1:], start=2):
         if len(r) != len(EXPECTED_HEADER):
             raise ConstituentError(f"line {i}: {len(r)} cells, expected {len(EXPECTED_HEADER)}")
         name, ind, sym, ser, isin = (c.strip() for c in r)
-        out.append({"company_name": name, "nifty_industry": ind, "symbol": sym.upper(),
-                    "series": ser.upper(), "isin": isin.upper(), "line": i})
-    return out
+        row = {"company_name": name, "nifty_industry": ind, "symbol": sym.upper(),
+               "series": ser.upper(), "isin": isin.upper(), "line": i}
+        (dummies if is_placeholder(row["symbol"], row["isin"]) else out).append(row)
+    return Rows(out, dummies)
 
 
 def validate(rows: list[dict], min_rows: int = 1, max_rows: int = 100000) -> dict:
     """-> {"ok": bool, "problems": [...], "notes": [...], "rows": n, "series": {..}, "industries": {..}}
 
     problems = reasons to refuse the file; notes = facts worth recording (e.g. a non-INE ISIN)."""
-    problems, notes = [], []
+    problems = []
+    notes = [f"line {r['line']}: placeholder {r['symbol']} ({r['company_name']}, ISIN {r['isin']}) left out (07-4)"
+             for r in getattr(rows, "placeholders", [])]
     n = len(rows)
     if not (min_rows <= n <= max_rows):
         problems.append(f"{n} rows, expected {min_rows}..{max_rows}")
@@ -166,7 +185,7 @@ def fetch_all(out_dir: Path, sources: dict | None = None, request=get_bytes, now
             entry.update(http=status, bytes=len(data), sha256=sha256(data))
             rows = parse(data)
             v = validate(rows)
-            entry.update(rows=len(rows), problems=v["problems"][:20])
+            entry.update(rows=len(rows), problems=v["problems"][:20], notes=v["notes"][:20])
             (out_dir / name).write_bytes(data)
             entry["status"] = "ok" if v["ok"] else "failed"
         except (net.HttpError, ConstituentError) as e:
@@ -286,7 +305,9 @@ def main(argv=None) -> int:
         log = fetch_all(Path(a.out))
         for k, e in log["lists"].items():
             probs = "; ".join(e.get("problems") or [])[:300] if e["status"] != "ok" else ""
-            print(f"{k}: {e['status']} {e.get('rows', '')} rows {e.get('error', '')}" + (f" | {probs}" if probs else ""))
+            left_out = "; ".join(n for n in e.get("notes") or [] if "placeholder" in n)
+            print(f"{k}: {e['status']} {e.get('rows', '')} rows {e.get('error', '')}" + (f" | {probs}" if probs else "")
+                  + (f" | {left_out}" if left_out else ""))
         return 0 if log["lists"].get("nifty500", {}).get("status") == "ok" else 1
     data = Path(a.file).read_bytes()
     rows = parse(data)

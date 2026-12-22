@@ -49,12 +49,22 @@ TRI_INDEX = "NIFTY 50"
 TRI_MAX_SESSIONS_BEHIND = 7          # DATA-11: older than this many sessions = say so (benchmarks-weekly is late)
 
 _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
-           re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"), re.compile(r"\bIN\d{14}\b"),
+           # audit 08-5: closed by "not a digit and not a decimal part", so a full stop ends the number, it does not
+           # hide it (the validator's PATTERNS use the same ends)
+           re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"), re.compile(r"\bIN\d{14}\b"),
            # audit 9 Dec 2026: the validator's added value patterns (PAN in any letter case, a spaced mobile
            # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
            re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
-           re.compile(r"(?<![\d.])(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|[6-9]\d{4}\s\d{5})(?![\d.])"),
-           re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d\s?){3}(?![\d.]))\d{4}\s\d{4}\s\d{4}(?![\d.])")]
+           re.compile(r"(?<!\d)(?<!\d\.)(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|[6-9]\d{4}\s\d{5})(?!\d|\.\d)"),
+           re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
+                      r"(?!(?:\d{3}[05]-){2}\d{3}[05](?!\d))\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+           # audit 02-8: a hyphenated mobile number next to a phone word, a UPI id, a sentence about an own holding
+           re.compile(r"(?i)\b(?:call|phone|mobile|mob|tel|whatsapp|contact|sms)\b[^\d]{0,20}"
+                      r"(?!\d{3}[05]0-\d{3}[05]0)[6-9]\d{4}-\d{5}(?!\d|\.\d)"),
+           re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
+                      r"kotak|fam|waaxis|wahdfcbank|waicici|wasbi|[a-z]*bank)\b(?!\.\w)"),
+           re.compile(r"(?i)\b(?:you|i|we|jay)\s+(?:hold|held|own|owned|bought|have)\s+[\d,]+\s+(?:shares?|units?)\b"
+                      r"|\bportfolio value\s*(?:is|of|:)?\s*(?:rs\b|inr\b|\u20b9)")]
 
 
 def tax_constants_for(day: str, costs: dict, order_day: str | None = None) -> dict:

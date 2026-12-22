@@ -40,7 +40,7 @@ def run(e, now=NOW, mode="morning", model=None, persist=False, fail=(), news=Tru
     return pipeline.run(now=now, mode=mode, model={**MODEL, **(model or {})}, holidays=HOLIDAYS,
                         universe_csv=e["universe"], store_dir=e["store"], news_dir=e["news"] if news else None,
                         ledger_dir=e["ledger"] if ledger else None, fundamentals_files=e["fundamentals"],
-                        costs=COSTS, mf_codes=["100001"], nav_get=synthetic_nav_get(ASOF), redflag_cfg=RF_CFG,
+                        costs=COSTS, mf_codes=["100001"], nav_get=synthetic_nav_get(min(ASOF, now.date() - dt.timedelta(days=1))), redflag_cfg=RF_CFG,
                         persist=persist, synthetic=True, **kw)
 
 

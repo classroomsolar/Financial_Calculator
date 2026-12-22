@@ -101,6 +101,9 @@ NEWS_STATUS = obj({
     "filings_failed_feeds": arr(STR, description="Additive (AUD-A-01): the NSE filing feeds that failed today when "
                                                  "filings_state is PARTIAL (e.g. Financial Results, Reason For "
                                                  "Encumbrance); empty otherwise."),
+    "official_failed_feeds": arr(STR, description="Additive (audit 02-5, 22 Dec 2026): the official red-flag feeds "
+                                                  "(SEBI, RBI, IBBI) not read in this run. Not empty = every row's "
+                                                  "RED_FLAGS pill is NOT_CHECKED and names them, never 'clear'."),
     "claude_free": dict(BOOL, description="true when neither the newspaper facts nor the NSE filing facts of the "
                                           "edition were published (W9: the list is built from the quant rank alone)."),
     "note": dict(STR, description="The plain banner line shown on Today.")},
@@ -173,7 +176,7 @@ SECTOR_TREND = obj({
     "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history; a bank "
     "by its NSE basic industry: Nifty PSU Bank / Nifty Private Bank / Nifty Bank, else the Financial Services index "
     "with the reason in basis - DH-3b, G181); PROXY "
-    "= the chained median daily return of the industry's member stocks (no index for it; index null, members = how "
+    "= the chained average daily return of the industry's member stocks (no index for it; index null, members = how "
     "many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = "
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "
     "the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the "
@@ -276,6 +279,9 @@ WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR
 
 LIVE_QUOTE = obj({
     "ltp": NUM_N, "prev_close": NUM_N, "prev_close_source": STR, "upper_band": NUM_N, "quote_ts": STR_N,
+    "signal_close": dict(NUM_N, description="Additive (audit 02-4, 22 Dec 2026): the close the list is built on. A "
+                                            "previous close more than 1% away from it (split, bonus) makes the row "
+                                            "WATCH with PRICE_MOVED_TOO_FAR and says so."),
     "error": STR_N, "state": {"type": "string", "enum": ["PASS", "FAIL", "NOT_CHECKED"]}, "why": STR,
     "move_pct": NUM_N,
     "tool": {"type": "string", "enum": ["cm_get_equity_stocks", "cm_get_stock_quote"],
@@ -555,7 +561,16 @@ REASON_KEY = dict(STR_N, description="Why the section is absent from this file (
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
+ALGO_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL")
+ALGO_OUTSIDE_SCREEN = {"const": True, "description":
+    "Optional (audit 04-6): present only on an EXIT of a universe stock that is outside today's liquidity / data screen. "
+    "Such a stock never gets a BUY; its exit is shown because Jay may hold it."}
+ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol", "reasons"]),
+    "Optional (audit 04-6): every universe stock whose EXIT rules were NOT checked at this close, with the reason codes: "
+    "the data-gate codes of the stock, NO_BAR_OR_DEMERGER_WINDOW (no bar on the close, or inside a demerger window) or "
+    "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
+                   "algo.exit_not_checked",
                    "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
                    "regime", "freshness"],
          "Stock detail": ["stock_news", "stock_news_reason"],
@@ -585,6 +600,13 @@ def apply(contract: dict) -> dict:
         o["properties"]["page_label"]["pattern"] = PAGE_LABEL_PATTERN
     props["newspaper_views"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
     props["red_flags"]["items"]["properties"]["evidence"]["items"]["properties"]["printed_page"] = PRINTED_PAGE
+    # Audit 04-1 / 04-4 / 04-5 / 04-6: the additive facts of the hand-kept algo section
+    algo = props["algo"]["properties"]
+    for part in ("signals", "open_signals"):
+        codes = algo[part]["items"]["properties"]["blocked_by"]["items"]["x-known-codes"]
+        codes += [c for c in ALGO_BLOCK_CODES if c not in codes]
+    algo["signals"]["items"]["properties"]["outside_screen"] = ALGO_OUTSIDE_SCREEN
+    algo["exit_not_checked"] = ALGO_EXIT_NOT_CHECKED
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

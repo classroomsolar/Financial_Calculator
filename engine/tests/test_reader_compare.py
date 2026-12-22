@@ -611,3 +611,24 @@ def test_identical_short_names_pair():
     c = dict(base, names=[rc.name_core("GMR")])
     assert a["names"] and rc.same_company(a, b) == "name"
     assert rc.same_company(a, c) is None
+
+
+def test_after_the_switch_the_automatic_compare_runs_push_nothing(tmp_path):
+    """GR-4 (05-10): no second reader any more. The mode step decides; every later step and the push job follow it."""
+    import subprocess
+    import yaml
+    wf = yaml.safe_load(WF_PATH.read_text(encoding="utf-8"))
+    steps = wf["jobs"]["compare"]["steps"]
+    script = next(s["run"] for s in steps if s.get("id") == "mode")
+    later = steps[[s.get("id") for s in steps].index("mode") + 1:]
+    assert later and all(s["if"] == "steps.mode.outputs.go == 'yes'" for s in later)
+    assert wf["jobs"]["push"]["if"].startswith("needs.compare.outputs.json_b64 != '' && (")
+    (tmp_path / "engine" / "config").mkdir(parents=True)
+    for mode, event, want in (("claude_session", "schedule", "yes"), ("gemini_script", "schedule", "no"),
+                              ("gemini_script", "workflow_run", "no"), ("gemini_script", "workflow_dispatch", "yes")):
+        (tmp_path / "engine" / "config" / "news_reader.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
+        out = tmp_path / "out"
+        out.write_text("")
+        subprocess.run(["bash", "-e", "-c", script], cwd=tmp_path, check=True, capture_output=True,
+                       env={"PATH": __import__("os").environ["PATH"], "EVENT": event, "GITHUB_OUTPUT": str(out)})
+        assert out.read_text().strip() == f"go={want}", (mode, event)

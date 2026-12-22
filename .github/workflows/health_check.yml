@@ -6,7 +6,8 @@
 # READ-ONLY copies of: branch market-data (head subject + manifest.json, blob-less), daily-log (run logs),
 # news-facts and filings-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
-# website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem exists, so GitHub e-mails
+# website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem is new or changed since the last
+# mail of the day (08-7: one alert per problem per day; the record itself stays RED while it is open), so GitHub e-mails
 # Jay. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
 # engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
@@ -66,18 +67,26 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p /tmp/h
-          if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
+          # 08-13: every read is tried 3 times; a copy that still fails leaves NO file, and the report then says NOT_CHECKED
+          # (a note) instead of a false red. A file that is there but lacks the tag or the line is a real problem.
+          try3() { for i in 1 2 3; do "$@" && return 0; sleep 5; done; return 1; }
+          news() { rm -rf /tmp/nf; git clone -q --depth 1 --branch news-facts "$URL" /tmp/nf; }
+          filings() { rm -rf /tmp/ff; git clone -q --depth 1 --branch filings-facts "$URL" /tmp/ff; }
+          store() { rm -rf /tmp/md; git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; }
+          manifest() { git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json; }
+          tags() { git ls-remote --tags "$URL" 'ledger-*' > /tmp/h/tags.txt; }
+          if try3 store; then
             git -C /tmp/md log -1 --format=%s > /tmp/h/md_subject.txt
-            git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json || rm -f /tmp/h/md_manifest.json
+            try3 manifest || rm -f /tmp/h/md_manifest.json
             # G096 / G088: the dates of the NIFTY 50 index bars in the store (the one index file; fetches one blob).
             # Unreadable = no file: the health report then treats the dates as not known (never as "no bars").
             git -C /tmp/md show 'HEAD:index/Nifty%2050.csv.gz' 2>/dev/null | gunzip -c 2>/dev/null \
               | cut -d, -f1 | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' > /tmp/h/md_index_dates.txt || rm -f /tmp/h/md_index_dates.txt
             [ -s /tmp/h/md_index_dates.txt ] || rm -f /tmp/h/md_index_dates.txt
           fi
-          git clone -q --depth 1 --branch news-facts "$URL" /tmp/nf && cp /tmp/nf/runs.log /tmp/h/runs.log || true
-          git clone -q --depth 1 --branch filings-facts "$URL" /tmp/ff && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
-          git ls-remote --tags "$URL" 'ledger-*' > /tmp/h/tags.txt || true
+          try3 news && cp /tmp/nf/runs.log /tmp/h/runs.log || true
+          try3 filings && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
+          try3 tags || rm -f /tmp/h/tags.txt
           ls -l /tmp/h
       - name: Health report, appended to daily-log health/<IST date>.json (retried like push_log.sh)
         id: report
@@ -112,9 +121,10 @@ jobs:
           { echo "### health check (exit $rc, record pushed: $pushed)"; echo '```'; cat /tmp/h/report.txt 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ "$pushed" = yes ] || echo "::warning::health record not pushed to daily-log after 5 tries"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-      - name: Red when an OPERATIONAL problem exists (GitHub then e-mails Jay)
+      - name: Red when an OPERATIONAL problem is new today or changed (GitHub then e-mails Jay)
         run: |
           if [ "${{ steps.report.outputs.rc }}" != 0 ]; then
             grep -E "^  OPERATIONAL|^HEALTH" /tmp/h/report.txt | sed 's/^/::error::/' || true
             exit 1
           fi
+          grep -E "^  OPERATIONAL" /tmp/h/report.txt | sed 's/^/::warning::still open, already mailed today:/' || true

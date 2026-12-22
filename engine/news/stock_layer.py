@@ -135,7 +135,7 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
         slot(e["symbol"])["expert_calls"].append({**{k: e[k] for k in (
             "id", "action", "call", "expert", "firm", "source_id", "call_type", "entry", "target", "stop_loss",
             "entry_text", "target_text", "stop_loss_text", "horizon", "paper", "paper_name", "page", "page_label")},
-            **_pp(e.get("printed_page")), **{k: e[k] for k in ("date", "summary", "scorecard")}})
+            **_pp(e.get("printed_page")), **{k: e[k] for k in ("date", "summary", "price_status", "scorecard") if k in e}})
     for doc in docs:
         pnames = themes.source_names(doc)
         lab = themes.page_labels(doc)

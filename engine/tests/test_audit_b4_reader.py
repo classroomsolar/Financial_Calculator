@@ -499,7 +499,8 @@ def test_an_existing_resolution_is_never_changed_by_the_new_routes(resolver):
     assert resolver.resolve("Tata Motors")["detail"].startswith("AMBIGUOUS")
     assert resolver.resolve("SBI")["status"] == "ALIAS" and resolver.resolve("Infosys Ltd")["status"] == "EXACT_NAME"
     assert resolver.resolve("Bajaj Finance")["nse_symbol"] == "BAJFINANCE"
-    assert resolver.resolve("zzz", "TITAN")["status"] == "EXACT_SYMBOL"
+    assert resolver.resolve("Titan Watches", "TITAN")["status"] == "EXACT_SYMBOL"      # 05-9: the name must agree
+    assert resolver.resolve("zzz", "TITAN")["status"] == "UNRESOLVED"
 
 
 def test_alias_and_ambiguity_files_name_only_universe_symbols_added_in_batch_4(universe):
@@ -740,3 +741,21 @@ def test_contract_glossary_and_page_script_know_the_new_fields():
     js = (REPO / "website" / "assets" / "app.js").read_text()
     assert "function pageLabel(" in js and "unresolvedFlagsHtml()" in js and "verify: not recorded" in js
     assert "' p.' + esc(v.page)" not in js                               # every citation goes through the label
+
+
+def test_a_failed_second_lookup_shows_in_the_news_status(monkeypatch):
+    """05-10: the engine's own look-up of names the reader left open failed silently; the reader's entry said ok."""
+    def broken():
+        raise ValueError("news_reader.json: mode must be claude_session")
+    monkeypatch.setattr(newsfeed, "_upgraders", broken)
+
+    def entry(*statuses):
+        doc = {"status": "x", "papers": [{"paper": p, "status": s} for p, s in zip(("FE", "ET"), statuses)], "items": {}}
+        assert "error" in newsfeed.upgrade_doc(doc)
+        return newsfeed.status_entry(DATE, doc, None, None)
+    ok = entry("READ", "READ")
+    assert ok["status"] == "stale" and "not looked up again" in ok["error"] and "mode must be claude_session" in ok["error"]
+    part = entry("READ", "PARTIAL")
+    assert part["status"] == "stale" and "reader status" in part["error"] and "not looked up again" in part["error"]
+    none = entry("FAILED", "FAILED")
+    assert none["status"] == "failed" and "no paper read" in none["error"]

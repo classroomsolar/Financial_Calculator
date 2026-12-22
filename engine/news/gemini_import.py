@@ -38,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -47,9 +48,11 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
-from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
+from news import facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
+from news.resolver import Resolver, SectorMap, from_config as resolver_from_config, norm  # noqa: E402
+from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from sources import net  # noqa: E402
 
 IST = paperlib.IST
 PAPERS = paperlib.PAPERS
@@ -60,6 +63,10 @@ ALLOWED_HOSTS = {"drive.google.com", "drive.usercontent.google.com"}
 FILE_ID = re.compile(r"[A-Za-z0-9_-]{20,120}")
 MAX_BYTES = 8_000_000
 TIMEOUT_S = 60
+# 05-4: a network error, HTTP 429 / 5xx or the 'not shared yet' web page is tried again after these waits; all the
+# downloads of a day together stop retrying after DOWNLOAD_BUDGET_S (the job is stopped at 15 minutes).
+RETRY_WAITS_S = (5, 15, 30)
+DOWNLOAD_BUDGET_S = 420
 PRE_SWITCH_DIR = "gemini"
 QUOTE_RE = re.compile(r"\"([^\"]+)\"|“([^”]+)”|‘([^’]+)’|«([^»]+)»")
 SHORT_REQUIRED = ("market_text", "subject_text", "company_text", "action_text", "name", "value_text")
@@ -92,9 +99,33 @@ def http_get(url: str) -> tuple[str, bytes]:
         return r.geturl(), r.read(MAX_BYTES + 1)
 
 
-def fetch_json(file_id: str, *, http=None) -> dict:
+class _NotShared(GeminiImportError):
+    """Drive answered with a web page: not shared by link, or the sharing has not taken effect yet."""
+
+
+def fetch_json(file_id: str, *, http=None, sleep=None, deadline: float | None = None) -> dict:
+    """One shared file as JSON. A fault that can pass by itself is tried again (05-4); every failure that is left
+    is a GeminiImportError, so one bad file costs one paper and never the whole import."""
     url = download_url(file_id)
-    final, body = (http or http_get)(url)
+    for wait in (*RETRY_WAITS_S, None):
+        try:
+            return _fetch_once(file_id, url, http or http_get)
+        except urllib.error.HTTPError as e:
+            err: Exception = GeminiImportError(f"file {file_id[:8]}... HTTP {e.code} from Drive")
+            if e.code != 429 and e.code < 500:
+                raise err from e
+        except _NotShared as e:
+            err = e
+        except net.TRANSIENT as e:
+            err = GeminiImportError(f"file {file_id[:8]}... {type(e).__name__}: {str(e)[:120]}")
+        if wait is None or (deadline is not None and time.monotonic() + wait > deadline):
+            raise err
+        (sleep or time.sleep)(wait)
+    raise AssertionError("not reached")
+
+
+def _fetch_once(file_id: str, url: str, http) -> dict:
+    final, body = http(url)
     host = (urllib.parse.urlsplit(final).hostname or "").lower()
     if urllib.parse.urlsplit(final).scheme != "https" or host not in ALLOWED_HOSTS:
         raise GeminiImportError(f"the share link went to {host or '?'}, which is not a Google Drive download host")
@@ -102,7 +133,7 @@ def fetch_json(file_id: str, *, http=None) -> dict:
         raise GeminiImportError(f"file {file_id[:8]}... is larger than {MAX_BYTES // 1_000_000} MB")
     text = body.decode("utf-8", errors="replace").lstrip("﻿")
     if text.lstrip()[:1] == "<":
-        raise GeminiImportError(f"file {file_id[:8]}... is not shared by link (Drive answered with a web page)")
+        raise _NotShared(f"file {file_id[:8]}... is not shared by link (Drive answered with a web page)")
     try:
         doc = json.loads(text)
     except ValueError:
@@ -115,7 +146,8 @@ def fetch_json(file_id: str, *, http=None) -> dict:
 def download_day(manifest_id: str, date: str, out_dir, *, http=None) -> tuple[dict, dict, list[str]]:
     """-> (manifest, {facts file id: doc}, errors). A manifest that cannot be read raises GeminiImportError;
     a facts file that cannot be read is an error line (its paper is then FAILED, never guessed)."""
-    man = fetch_json(manifest_id, http=http)
+    deadline = time.monotonic() + DOWNLOAD_BUDGET_S
+    man = fetch_json(manifest_id, http=http, deadline=deadline)
     if man.get("kind") != "gemini_day_manifest" or man.get("date") != date:
         raise GeminiImportError(f"the manifest is not the Gemini day manifest of {date} "
                                 f"(kind {man.get('kind')!r}, date {man.get('date')!r})")
@@ -130,7 +162,7 @@ def download_day(manifest_id: str, date: str, out_dir, *, http=None) -> tuple[di
         if not fid:
             continue
         try:
-            docs[fid] = fetch_json(fid, http=http)
+            docs[fid] = fetch_json(fid, http=http, deadline=deadline)
         except GeminiImportError as e:
             errors.append(f"{p.get('code')} #{p.get('file_index')}: {e}")
     return man, docs, errors
@@ -150,11 +182,23 @@ def quoted_run(text: str | None, max_run: int) -> int:
     return best
 
 
+JSON_DEBRIS = re.compile(r'\s*(?:"?\s*\}\s*[{,\]]|\{\s*"|"\s*,\s*"[a-z_]+"\s*:).*$', re.S)      # 05-23
+
+
+def cut_debris(text: str) -> str:
+    """'CPI (YoY)}{"unused":null}' -> 'CPI (YoY)': broken answer syntax is not printed text (same rule in the script)."""
+    return JSON_DEBRIS.sub("", text)
+
+
 def copy_check(fact: dict, cfg: dict) -> dict:
     """Apply the copy rules that are possible without page text to one fact IN PLACE; -> its copy_check record."""
     max_words = int(cfg.get("max_summary_words", 40))
     max_run = int(cfg.get("max_run_words", 12))
     notes = []
+    for k, v in list(fact.items()):
+        if isinstance(v, str) and (c := cut_debris(v)) != v:
+            fact[k] = c or ("?" if k in SHORT_REQUIRED else None)
+            notes.append(f"{k}: broken JSON text cut")
     for k, v in list(fact.items()):
         if k == "summary" or not isinstance(v, str):
             continue
@@ -308,16 +352,82 @@ def _shift(chunk: dict, offset: int) -> dict:
     return out
 
 
+# G265 (D96): facts name NSE companies. A company that this reviewed list names, or whose name ends in a foreign legal form,
+# is foreign. The list never holds a parent with a listed Indian arm (a test compares it with the Nifty 500).
+FOREIGN_LIST = "engine/news/foreign_companies.csv"
+_FOREIGN_FORM = re.compile(r"\b(?:inc|plc|llc|gmbh|n\.?v|a\.?g|s\.?p\.?a)\.?$", re.I)
+_FORM_TAIL = re.compile(r"\s+(?:inc|corp|plc|nv|ag|se)$")
+
+
+def foreign_names(repo: Path = REPO) -> set[str]:
+    p = Path(repo) / FOREIGN_LIST
+    return {norm(r["name"]) for r in _csv_rows(p) if r.get("name")} if p.exists() else set()
+
+
+def is_foreign(text: str | None, resolution: dict, names: set[str]) -> bool:
+    """True only when the company has no NSE symbol and every company the text names is known to be foreign. A name that
+    merely did not resolve, could be several NSE companies, or says India / Indian is never foreign: it stays unresolved."""
+    text = str(text or "").strip()
+    if resolution.get("nse_symbol") or resolution.get("status") != "UNRESOLVED" or not text \
+            or str(resolution.get("detail") or "").startswith("AMBIGUOUS") or re.search(r"\bindian?\b", text, re.I):
+        return False
+    whole = _FORM_TAIL.sub("", norm(text))
+    if whole in names or _FOREIGN_FORM.search(text):
+        return True
+    parts = [_FORM_TAIL.sub("", norm(x)) for x in re.split(r",|/|&|\band\b|\(|\)", text) if x.strip()]
+    return len(parts) > 1 and all(p in names for p in parts)
+
+
+def _edition_problem(code: str, doc: dict, entry: dict, date: str) -> tuple[str, str | None]:
+    """05-3: papers.edition_check for one file (its name, and the issue dates the reader read on its pages)."""
+    name = entry.get("file_name") or doc.get("file_name") or ""
+    printed = doc.get("edition_dates") if isinstance(doc.get("edition_dates"), list) else []
+    return paperlib.edition_check(name, printed, date,
+                                  extra=paperlib.is_extra_code(code) or bool(paperlib.SUPPLEMENT_RE.search(name)))
+
+
+def _empty_blocks(doc: dict, kept: dict, pages, offset: int) -> tuple[set, list]:
+    """05-2: a block whose pages were noted READ but gave no item at all is not read. -> (those pages, the page ranges
+    of 8 or more pages that the reader says hold nothing for the lists - accepted, but named in the note)."""
+    have = {it["page"] for k in facts.LISTS for it in kept[k]}
+    empty, nothing = set(), []
+    for b in doc.get("blocks") or []:
+        f, last = (b.get("first"), b.get("last")) if isinstance(b, dict) else (None, None)
+        if not (_is_int(f) and _is_int(last)) or b.get("status") != "READ" or not 1 <= f <= last <= MAX_TOTAL_PAGES:
+            continue
+        rng = {p for p in pages.reported if f + offset <= p <= last + offset}
+        if not rng or rng & have:
+            continue
+        said_read = {p for p in rng if pages.status.get(p) == "READ"}
+        empty |= said_read
+        if not said_read and len(rng) >= 8:
+            nothing.append(_ranges(rng))
+    return empty, nothing
+
+
+def _second_readings(doc: dict, offset: int) -> list[dict]:
+    """The script's second look at pages with stock calls (doc.call_rechecks), in paper pages; bad rows are left out."""
+    out = []
+    for r in doc.get("call_rechecks") or [] if isinstance(doc.get("call_rechecks"), list) else []:
+        if isinstance(r, dict) and _is_int(r.get("first")) and _is_int(r.get("last")) and isinstance(r.get("calls"), list):
+            out.append({"first": r["first"] + offset, "last": r["last"] + offset,
+                        "calls": [{**c, "page": c["page"] + offset} for c in r["calls"]
+                                  if isinstance(c, dict) and _is_int(c.get("page"))]})
+    return out
+
+
 def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
-                      fail_share: float) -> tuple[dict, dict, list[str], dict]:
+                      fail_share: float, readings: list) -> tuple[dict, dict, list[str], dict]:
     """One paper (or extra source) from its files in file_index order.
     -> (paper_rec, kept items, drop lines, {paper page: printed page number or None} (G113))."""
     kept_all = {k: [] for k in facts.LISTS}
     printed: dict = {}
     drops: list[str] = []
     offset, read, unreadable, total, total_known = 0, set(), set(), 0, True
+    empty_pages: set = set()
+    seen_files: dict = {}
     reasons, notes, ranges = [], [], []
-    too_big = attempted = 0
+    too_big = attempted = old = 0
     name = None
     for e in files:
         name = name or e.get("file_name")
@@ -329,6 +439,17 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             notes.append(f"{e.get('file_name')}: TOO_BIG ({(doc or e).get('error') or 'over the size limit'}) - not "
                          "read; nothing guessed")
             reasons.append("FILE_NOT_READ")
+            continue
+        if doc is not None and _is_int(doc.get("size_bytes")) and _is_int(doc.get("total_pages")):
+            key = (doc["size_bytes"], doc["total_pages"])             # 05-13: the same PDF uploaded twice counts once
+            if key in seen_files:
+                notes.append(f"{e.get('file_name')}: the same PDF as {seen_files[key]} (size and pages) - not counted again")
+                continue
+            seen_files[key] = e.get("file_name")
+        edition = _edition_problem(code, doc, e, date) if doc is not None else ("OK", None)
+        if edition[0] == "OLD":
+            old += 1
+            notes.append(f"{e.get('file_name')}: not today's edition ({edition[1]}) - its facts are not used")
             continue
         attempted += 1
         if doc is None:
@@ -348,9 +469,32 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         n = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else None
         kept, dr, pages = facts.check_chunk(_shift(doc["chunk"], offset), offset + 1, offset + (n or MAX_TOTAL_PAGES))
         drops += [f"{code} {d}" for d in dr]
+        for k in facts.LISTS:                          # the same item twice on one page is one item
+            uniq = list({json.dumps(it, sort_keys=True): it for it in kept[k]}.values())
+            if len(uniq) < len(kept[k]):
+                drops.append(f"{code} {k}: {len(kept[k]) - len(uniq)} exact repeat(s) dropped")
+            kept[k] = uniq
+        if edition[0] == "DOUBT":
+            reasons.append("EDITION_NOT_PROVEN")
+            notes.insert(0, f"{e.get('file_name')}: not proven to be today's edition ({edition[1]})")
+        if (doc.get("reason_code") or e.get("reason_code")) == "PAGES_UNPROVEN":
+            reasons.append("PAGES_UNPROVEN")
+            notes.append(f"{e.get('file_name')}: {doc.get('error') or 'the page count is not proven'}")
+        none_back, nothing = _empty_blocks(doc, kept, pages, offset)
+        empty_pages |= none_back
+        notes += [f"pages {r}: reported as holding nothing for the lists" for r in nothing]
+        log = doc.get("page_log")
+        if isinstance(log, dict):                      # 05-17: the reader's own page count beside the import's
+            report.setdefault("page_logs", {})[f"{code} #{e.get('file_index')}"] = log
+            mine = len(pages)
+            theirs = [log.get(k) for k in ("pages_read", "pages_no_content")]
+            if all(_is_int(x) for x in theirs) and sum(theirs) != mine:
+                report["errors"].append(f"{code} #{e.get('file_index')}: the reader's page log counts {sum(theirs)} "
+                                        f"pages read, the facts file {mine}")
         for k in facts.LISTS:
             kept_all[k] += kept[k]
-        read |= set(pages)
+        read |= set(pages) - none_back
+        readings += _second_readings(doc, offset)
         unreadable |= set(pages.unreadable)
         printed.update(_printed(doc, offset, n or MAX_TOTAL_PAGES))
         if doc.get("status") == "FAILED" and not pages:
@@ -369,17 +513,25 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         offset += n_here
     for b in unread_blocks:
         if b.get("code") == code and b.get("first") is not None:
-            notes.append(f"pages {b['first']}-{b['last']} not read ({str(b.get('reason') or '')[:60]})")
-    if too_big and not attempted:
+            why = str(b.get("reason") or "")
+            if why.startswith("EMPTY_PAGES"):          # 05-2: asked twice, no fact came back
+                empty_pages |= set(range(b["first"], b["last"] + 1))
+                continue
+            notes.append(f"pages {b['first']}-{b['last']} not read ({why[:60]})")
+    if (too_big or old) and not attempted:
         return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops, printed
     unconfirmed = [p for p in range(1, total + 1) if p not in read and p not in unreadable] if total_known else []
-    if unconfirmed or not total_known:
+    if empty_pages:
+        reasons.append("EMPTY_PAGES")
+        notes.insert(0, f"pages {_ranges(empty_pages)}: no fact came back - not counted as read")
+    if set(unconfirmed) - empty_pages or not total_known:
         reasons.append("PAGES_NOT_REPORTED")
     if unreadable:
         reasons.append("PAGES_UNREADABLE")
         notes.insert(0, f"{len(unreadable)} page(s) UNREADABLE ({_ranges(unreadable)})")
-    if unconfirmed:
-        notes.append(f"{len(unconfirmed)} page(s) not reported read ({_ranges(unconfirmed)})")
+    if set(unconfirmed) - empty_pages:
+        silent = set(unconfirmed) - empty_pages
+        notes.append(f"{len(silent)} page(s) not reported read ({_ranges(silent)})")
     notes = ranges + notes
     pages_total = total if total_known else None
     denom = total if total_known else max([*read, *unreadable, 0])
@@ -414,7 +566,7 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
             fact = dict(fact)
             page = fact["page"]
             cc = copy_check(fact, copy_cfg)
-            if cc["status"] not in ("NO_PAPER_TEXT",):
+            if cc["status"] not in ("NO_PAPER_TEXT",) or "broken JSON" in (cc["detail"] or ""):
                 log.append({"paper": code, "page": page, "kind": kind, "status": cc["status"], "detail": cc["detail"]})
             key = (code, page, kind)
             counters[key] = counters.get(key, 0) + 1
@@ -428,12 +580,16 @@ def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg
 
 
 def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, sectors=None, now: dt.datetime | None = None,
-            repo: Path = REPO) -> tuple[int, dict, dict | None]:
-    """-> (exit code, run report, facts doc or None). Same status rules as the Claude reader's finalize."""
+            repo: Path = REPO, store=None) -> tuple[int, dict, dict | None]:
+    """-> (exit code, run report, facts doc or None). Same status rules as the Claude reader's finalize.
+    store = a checkout of branch market-data for the number checks (05-1, 05-18), or None (then only the checks that
+    need no price are made)."""
     now = now or dt.datetime.now(IST)
     report = output.new_report(date, MODE, now)
     report["reader"] = READER
     report["gemini_state"] = man.get("state")
+    v = man.get("script_version")                    # which paste of the script read the papers (None = before R1)
+    report["script_version"] = v[:40] if isinstance(v, str) else None
     report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
     report["gemini_transient"] = _transient(man, report)
     # AR-N43: every unread block is checked; a bad one makes its paper FAILED (below), one with no paper code is
@@ -472,6 +628,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["pdfs_deleted"] = True                     # nothing to delete: no PDF ever reached this run
     report["temp_dir_removed"] = True
     counters: dict = {}
+    foreign = foreign_names(repo)
+    report["foreign_dropped"] = {"count": 0, "items": []}
     for b_code in [c for c in bad_blocks if c not in groups]:
         report["errors"].append(f"unread block of {b_code[:12]!r}, a paper not in the manifest, dropped: "
                                 + "; ".join(bad_blocks[b_code])[:120])
@@ -488,19 +646,41 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
                 papers[code]["name"] = _extra_name(name, code)
             continue
         files = sorted(groups[code], key=lambda e: e["file_index"])
+        readings: list = []
         rec, kept, drops, printed = _paper_from_files(code, files, docs, date, report["unread_blocks"], report,
-                                                      fail_share)
+                                                      fail_share, readings)
         if paperlib.is_extra_code(code):
             rec["name"] = _extra_name(files[0].get("file_name"), code)
         papers[code] = rec
         report["items_dropped"].extend(drops[:200])
         built, cclog = build_items(code, date, kept, resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
                                    counters=counters, printed=printed)
+        gone = []
+        for k, what in (("red_flags", "red flag"), ("stock_calls", "call")):
+            for it in [x for x in built[k] if is_foreign(x["fact"]["company_text"], x["derived"]["resolution"], foreign)]:
+                built[k].remove(it)
+                gone.append(it["fact"]["company_text"])
+                report["foreign_dropped"]["items"].append(
+                    f"{code} p.{it['source']['page']} {what}: {it['fact']['company_text']} - foreign company, no NSE symbol: "
+                    "not used (G265)")
+        report["foreign_dropped"]["count"] += len(gone)
+        if gone:
+            line = (f"{len(gone)} red flag(s) / call(s) about foreign companies not used (" +
+                    ", ".join(dict.fromkeys(gone))[:80] + ")")
+            rec["note"] = "; ".join(x for x in (line, rec["note"]) if x)[:300]
+        for it in built["stock_calls"]:
+            number_checks.apply_call_checks(it, store, date, readings, lambda t: resolver.resolve(t)["nse_symbol"])
         for k in facts.LISTS:
             items[k].extend(built[k])
         report["copy_check"]["log"].extend(cclog)
         report["pages_read"] += rec["pages_read"]
         report["pages_unreadable"] += rec.get("pages_unreadable") or 0
+    checks = [it["derived"]["price_check"] | {"id": it["id"]} for it in items["stock_calls"] if "price_check" in it["derived"]]
+    report["number_checks"] = {
+        "price_store": "read" if number_checks.last_bar(store, "Nifty 50", date, "index") else "not available",
+        "calls_checked": len(checks), "calls_second_reading": sum(c["second_reading"] is not None for c in checks),
+        "calls_rejected": [f"{c['id']}: " + "; ".join(c["reasons"]) for c in checks if c["status"] == "REJECTED"],
+        "figures_not_shown": number_checks.check_macro(items["macro_figures"], store, date)}
     res_counts: dict = {}
     for k in ("stock_calls", "company_news", "red_flags"):
         for it in items[k]:
@@ -525,8 +705,8 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
 
 
 def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, now=None, resolver=None,
-                      repo: Path = REPO) -> tuple[int, dict, dict | None]:
-    code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo)
+                      repo: Path = REPO, store=None) -> tuple[int, dict, dict | None]:
+    code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo, store=store)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     if doc is not None:
@@ -536,10 +716,31 @@ def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, n
 
 
 # ---------------------------------------------------------------- publish and the morning run
-def morning_dispatch(cfg: dict) -> bool:
-    """True only after the switch (GR-4 sets news_reader.json mode to gemini_script); until then the Claude reader
-    publishes the edition and dispatches the morning run itself (D100)."""
+MORNING_FROM, MORNING_UNTIL = dt.time(9, 0), dt.time(13, 30)      # IST; the script sends its last facts by 13:00
+
+
+def switched(cfg: dict) -> bool:
+    """True after the switch (GR-4 sets news_reader.json mode to gemini_script): the Gemini facts are the edition.
+    Until then the Claude reader publishes it and dispatches the morning run itself (D100)."""
     return cfg.get("mode") == MODE
+
+
+def morning_dispatch(cfg: dict, now: dt.datetime | None = None, date: str | None = None,
+                     holidays: dict | None = None) -> tuple[bool, str]:
+    """-> (start the morning run?, why). G273 / 05-12: only after the switch, only for today's edition, only on an NSE
+    session day and only in the morning - a weekend, holiday or evening import publishes facts and starts nothing
+    (a morning run with trigger reader has no skip check of its own and writes the paper ledger)."""
+    if not switched(cfg):
+        return False, "until the switch (GR-4) the Claude reader dispatches it"
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    if date is not None and date != now.date().isoformat():
+        return False, f"the facts are for {date}, not today ({now:%Y-%m-%d})"
+    hol = holidays if holidays is not None else cal.load_holidays()
+    if not cal.is_session(now.date(), hol):
+        return False, f"{now:%Y-%m-%d} is not an NSE session day"
+    if not MORNING_FROM <= now.time() < MORNING_UNTIL:
+        return False, f"{now:%H:%M} IST is outside {MORNING_FROM:%H:%M}-{MORNING_UNTIL:%H:%M} IST"
+    return True, "session day, morning"
 
 
 def _git(args, cwd, runner=subprocess.run):
@@ -550,7 +751,7 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
             sleep=time.sleep) -> int:
     scfg = cfg["session"]
     branch = scfg.get("publish_branch", "news-facts")
-    prefix = "" if morning_dispatch(cfg) else PRE_SWITCH_DIR + "/"
+    prefix = "" if switched(cfg) else PRE_SWITCH_DIR + "/"
     out = Path(out_dir).resolve()
     rep_f, facts_f = out / f"run_report_{date}.json", out / f"facts_{date}.json"
     if not rep_f.exists():
@@ -637,7 +838,8 @@ def summary_line(rep: dict) -> str:
     extra = ", ".join(f"{p['paper']} {p['status']}" for p in rep.get("extra_sources") or [])
     kept = sum((rep.get("items_kept") or {}).values())
     return (f"gemini import {rep.get('date')}: {rep.get('status')} | {papers}" + (f" | extra {extra}" if extra else "")
-            + f" | items {kept} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}")
+            + f" | items {kept} | foreign dropped {(rep.get('foreign_dropped') or {}).get('count', 0)} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}"
+            f" | script {rep.get('script_version') or 'older than R1'}")
 
 
 # ---------------------------------------------------------------- CLI
@@ -652,11 +854,13 @@ def main(argv=None) -> int:
     r.add_argument("--repo", default=str(REPO))
     r.add_argument("--remote", default="origin")
     r.add_argument("--github-output")
+    r.add_argument("--store", help="checkout of branch market-data for the number checks (missing = those checks are skipped)")
+    r.add_argument("--config", default=str(REPO / "engine" / "config" / "news_reader.json"))
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
         print("gemini import: --date must be YYYY-MM-DD")
         return 2
-    cfg = json.loads((REPO / "engine" / "config" / "news_reader.json").read_text(encoding="utf-8"))
+    cfg = output.load_config(Path(a.config))
     out = Path(a.out)
     try:
         man, docs, errors = download_day(a.manifest_id, a.date, out / "in", http=http_get)
@@ -665,17 +869,23 @@ def main(argv=None) -> int:
         return 1
     for e in errors:
         print(f"gemini import: {e}")
-    code, rep, _ = convert_and_write(man, docs, a.date, cfg, out / "out")
+    code, rep, _ = convert_and_write(man, docs, a.date, cfg, out / "out", store=a.store)
     rep_errs = rep.get("errors") or []
     print(summary_line(rep))
+    nc = rep.get("number_checks") or {}
+    print(f"gemini import: number checks - price store {nc.get('price_store')}, calls checked {nc.get('calls_checked')}, "
+          f"prices removed on {len(nc.get('calls_rejected') or [])}, figures not shown {len(nc.get('figures_not_shown') or [])}")
+    for e in (rep.get("foreign_dropped") or {}).get("items", []) + (nc.get("calls_rejected") or []) + (nc.get("figures_not_shown") or []):
+        print(f"gemini import: {e}"[:300])
     for e in rep_errs[:10]:
         print(f"gemini import: {e}")
     rc = 0 if code == 0 else 1
     if a.publish:
         rc = publish(out / "out", a.date, cfg, repo=Path(a.repo), remote=a.remote) or rc
-    send = "yes" if (rc == 0 and code == 0 and morning_dispatch(cfg)) else "no"
-    if not morning_dispatch(cfg):
-        print("gemini import: morning run NOT dispatched - until the switch (GR-4) the Claude reader dispatches it")
+    go, why = morning_dispatch(cfg, date=a.date)
+    send = "yes" if (rc == 0 and code == 0 and go) else "no"
+    if send == "no":
+        print("gemini import: morning run NOT dispatched - " + (why if not go else "the import failed (see above)"))
     if a.github_output:
         with open(a.github_output, "a", encoding="utf-8") as fh:
             fh.write(f"morning_dispatch={send}\nstatus={rep.get('status')}\n")

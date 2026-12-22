@@ -278,7 +278,9 @@ def _report(model_m, bench_m, months=60):
             "verdict": {"result": "FAIL", "failed_criteria": [1]},
             "variants": {"default_50q_50m": {"equity_curve_post_tax": m, "metrics": {
                 "post_tax": {"cagr": be.cagr(m), "max_drawdown": be.max_drawdown(m), "sharpe": 0.5},
-                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}}}},
+                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}},
+                "after_all_tax": {"status": "ok", "cagr": be.cagr(m) - 0.005, "max_drawdown": be.max_drawdown(m),
+                                  "basis": "SYNTHETIC"}}},
             "studies": {"verdict_config": {"robustness": [{"post_tax": {"cagr": 0.08 + i / 1000, "sharpe": 0.3 + i / 50}}
                                                           for i in range(10)]}},
             "benchmarks": {be.N50: mk(n), be.MOM: mk(n), be.QUAL: mk(n), be.BLEND: mk(blend)}}
@@ -453,7 +455,9 @@ def test_site_json_labels_pre_and_after_tax_the_verdict_and_the_in_sample_window
         "pre_tax": {"in_sample": {"cagr": 0.14}, "out_of_sample": {"cagr": 0.05}}}
     site = be.site_json(be.build(rep, None, report_name="SYN.json"), "loc")
     names = [r["name"] for r in site["rows"]]
-    assert names[:2] == ["Model (after costs and tax)", "Model (after costs, before tax)"]
+    assert names[:3] == ["Model (after costs and capital-gains tax)",            # 03-1: it never had the slab tax
+                         "Model (after costs, before tax)",
+                         "Model (after costs and all tax: capital gains, dividends, interest)"]
     assert site["rows"][1]["cagr"] == 0.1 and site["rows"][1]["max_drawdown"] == -0.2
     assert site["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"], "basis": "next_open",
                                "basis_note": "the published verdict fills at the next open (B8, D24)"}
@@ -515,41 +519,42 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_committed_performance_evidence_is_honest():
-    """The committed page file (G252 (b), 19 Dec 2026, register D144): the families evidence re-run of the same window as
-    G250 (engine 84e73b6 = main 1f19b46 + G252 (b), market-data 9850781, --end 2026-12-11) written by
-    backtest_evidence.py - FAIL [criteria 1, 2], AUDIT_CONFIRMED by an independent india-backtest-auditor pass of 19 Dec
-    2026 (the move from the G250 page's 11.55% is G174, MB-1: no buy below one share, 205 -> 203 buys), your_execution,
-    per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
+    """The committed page file (22 Dec 2026, fixes of the audit of that day): the families re-run of the same window as
+    G252 (engine e090e0c, market-data of 21 Dec, --end 2026-12-11) written by backtest_evidence.py - FAIL [criterion 1],
+    audit PENDING until a new one is done (the move from the audited G252 page's 10.68% [1, 2] is 01-8: buys fill in rank
+    order when cash is short, 203 -> 205 buys), your_execution, per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
     with check (2) sector) plus its sector-checked sub-block.
     The old hand block `latest_rerun` (the MB-2 report) is superseded by this file's own numbers and gone. The verdict
     file names the same report with the same numbers and the same audit result."""
     d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
     assert d["schema"] == "performance-evidence-1.0"
-    assert d["report"] == "backtest_2026-12-11_a26dca5bfc_84e73b67_g252.json"
+    assert d["report"] == "backtest_2026-12-11_4c5cdaa57e_e090e0cb.json"
     assert "backtest-log" in d["report_location"] and d["window"]["to"] == "2026-12-11"
-    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1", "C2"]
-    model = next(r for r in d["rows"] if r["name"] == "Model (after costs and tax)")
-    assert model["cagr"] == 0.1068 and model["max_drawdown"] == -0.2417                 # = the audited G252 re-run
-    assert d["model_risk_adjusted"]["sharpe"] == 0.3498 and d["model_risk_adjusted"]["sortino"] == 0.4613
+    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1"]
+    model = next(r for r in d["rows"] if r["name"] == "Model (after costs and capital-gains tax)")
+    assert model["cagr"] == 0.1178 and model["max_drawdown"] == -0.2482
+    assert d["after_all_tax"]["cagr"] == 0.1114 and d["after_all_tax"]["max_drawdown"] == -0.2531       # 03-1
+    assert d["model_risk_adjusted"]["sharpe"] == 0.4133 and d["model_risk_adjusted"]["sortino"] == 0.547
     assert d["your_execution"]["status"] == "ok" and d["your_execution"]["basis"] == "t1_vwap"
-    assert d["n_trials"] == 1369 and d["switch_on_test1"]["status"] == "NOT_MET"
+    assert d["n_trials"] == 1941 and d["switch_on_test1"]["status"] == "NOT_MET"
     yr = d["per_year_returns"]
     assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
     assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
     gs = d["setup_grade_split"]
     assert gs["status"] == "ok" and "(2) sector" in gs["label"] and gs["proposal_ready"] is False
-    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 77, "WATCH": 73}
+    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 46, "B": 84, "WATCH": 55}
     assert "price_only" not in gs and "not yet" in gs["halving_line"]
     _check_sector_checked_sub_block(gs)
     sc = gs["sector_checked"]
-    assert sc["status"] == "ok" and sc["sector_missing_buys"] == 77 and "sector mix" in sc["caveat"]
-    assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 47, "WATCH": 26}
-    assert "AUDIT_CONFIRMED (19 Dec 2026" in d["step5_audit"] and "G174" in d["step5_audit"]
+    assert sc["status"] == "ok" and sc["sector_missing_buys"] == 78 and "sector mix" in sc["caveat"]
+    assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 46, "B": 51, "WATCH": 10}
+    assert d["step5_audit"].endswith("this re-run: PENDING (backtest audit)")       # no audit has seen this report
     assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
-    assert v["failed_criteria"] == ["C1", "C2"] and v["model_return_pct_per_year_after_tax"] == 10.68
-    assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
+    assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.78
+    assert v["model_return_pct_per_year_after_all_tax"] == 11.14
+    assert v["audit"] in d["step5_audit"] and v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
     assert _verdict_drift(v, d) == []                     # G276: every shared field derived from the page file
 
@@ -608,7 +613,7 @@ def test_verdict_drift_check_catches_a_planted_drift_g276():
         ("v", lambda v, d: v.__setitem__("window_years", v["window_years"] + 0.02), "window_years"),
         ("d", lambda v, d: d.__setitem__("t_stat", d["t_stat"] + 0.1), "t-statistic"),
         ("d", lambda v, d: d["bootstrap_range_yearly_excess"].__setitem__("lo", -0.0987), "range low"),
-        ("v", lambda v, d: v.__setitem__("reading", v["reading"].replace("to 10.2%", "to 11.2%")), "range high"),
+        ("v", lambda v, d: v.__setitem__("reading", v["reading"].replace("to 11.4%", "to 12.4%")), "range high"),
         ("d", lambda v, d: d["switch_on_test1"].__setitem__("status", "MET"), "switch-on"),
         ("v", lambda v, d: v.__setitem__("reading", "Evidence: strong."), "reading not in"),
     ]
@@ -793,3 +798,120 @@ def test_trials_count_every_algo_run_of_the_stats_file_g067():
     assert doc["trials"]["n_trials"] == t["n_trials"]
     assert be.site_json(doc, "branch backtest-log")["n_trials_algo"] == 6
     assert be.load_algo_stats(Path("/nonexistent/algo_stats.json")) is None
+
+
+# ---------------------------------------------------------------- 03-9: an unfinished last month is no month end
+def test_rolling_gap_ignores_an_unfinished_last_month():
+    """03-9: a curve that ends on 11 Dec 2026 has 12 complete 3-year windows, not 13 (the 13th was 2.95 years long). A
+    curve that ends on the last NSE session of its month keeps it (30 Oct 2026 is the last weekday of October)."""
+    import datetime as dt
+
+    def curve(end, g):
+        out, d, v = [], dt.date(2022, 12, 16), 100.0
+        while d.isoformat() <= end:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    part = be.worst_rolling_gap(curve("2026-12-11", 0.001), curve("2026-12-11", 0.0005), years=3)
+    full = be.worst_rolling_gap(curve("2026-11-30", 0.001), curve("2026-11-30", 0.0005), years=3)
+    assert part["windows"] == full["windows"] == 12 and part["median_gap_pp_a_year"] == full["median_gap_pp_a_year"]
+    assert part["worst_window"]["to"] <= "2026-11-30"
+    assert be.month_finished("2026-11-30") and be.month_finished("2026-10-30") and not be.month_finished("2026-12-11")
+    assert be.month_finished("2026-12-31") and not be.month_finished("2026-12-30")
+
+
+# ---------------------------------------------------------------- 03-10: stub months are not months
+def test_excess_series_excludes_partial_first_and_last_month():
+    """03-10: a window from 16 Dec 2025 to 11 Dec 2026 has 11 full months (Jan to Nov 2026), not 13; one that starts on
+    a month's first session (1 Jan 2026) and ends on a month's last one keeps both."""
+    import datetime as dt
+
+    def curve(a, z, g):
+        out, d, v = [], dt.date.fromisoformat(a), 100.0
+        while d.isoformat() <= z:
+            if d.weekday() < 5:
+                out.append([d.isoformat(), v])
+                v *= 1 + g
+            d += dt.timedelta(days=1)
+        return out
+    ex = be.excess_series(curve("2025-12-16", "2026-12-11", 0.001), curve("2025-12-16", "2026-12-11", 0.0))
+    assert [m for m, _ in ex] == [f"2026-{m:02d}" for m in range(1, 12)]
+    ex = be.excess_series(curve("2026-01-01", "2026-04-30", 0.001), curve("2026-01-01", "2026-04-30", 0.0))
+    assert [m for m, _ in ex] == ["2026-01", "2026-02", "2026-03", "2026-04"]
+
+
+# ---------------------------------------------------------------- 03-1: slab tax on dividends and idle-cash interest
+def test_after_all_tax_known_answer():
+    """03-1: Rs 10,000 of income in FY 2023-24 at 31.2% = Rs 3,120, paid on the FY's last session; the later growth on it
+    is lost too; the last part-year pays at the end of the window."""
+    import costs_tax
+    costs = costs_tax.load_constants()
+    curve = [["2024-03-01", 100_000.0], ["2024-03-28", 110_000.0], ["2024-04-01", 110_000.0], ["2025-02-28", 121_000.0]]
+    assert backtest.slab_tax_rate("2024-03-01", costs) == pytest.approx(0.312)
+    r = backtest.after_all_tax(curve, [("2024-03-10", 6_000.0), ("2024-03-20", 4_000.0), ("2024-06-03", 1_000.0)], costs)
+    k1 = 1 - 3_120 / 110_000
+    want = 121_000 * k1 * (1 - 312 / 121_000)
+    assert r["end_value_inr"] == pytest.approx(want, abs=0.01) and r["slab_tax_inr"] == pytest.approx(3_120 + 312 * k1, abs=0.01)
+    assert list(r["slab_tax_by_fy"]) == ["FY2023-24", "FY2024-25"] and "31.2%" in r["basis"]
+    assert backtest.after_all_tax(curve, [], costs)["end_value_inr"] == 121_000.0
+
+
+def test_switch_on_uses_model_after_slab_tax():
+    """03-1: a 0.3-point lead over the NIFTY 50 TRI that is only untaxed income is 'not met', never 'met'."""
+    rep = _report(lambda i: 0.0082 + 0.001 * (i % 3), lambda i: 0.008 + 0.001 * (i % 3))
+    v = rep["variants"]["default_50q_50m"]
+    lead = v["metrics"]["post_tax"]["cagr"] - rep["benchmarks"][be.N50]["cagr"]
+    assert 0 < lead < 0.004
+    sw = be.build(rep, None)["switch_on_test1"]
+    assert sw["parts"]["beats_nifty50_tri"]["met"] is False and sw["status"] == "NOT_MET"
+    assert "all tax" in sw["model_basis"]
+    v.pop("after_all_tax")                          # an older report: a lead before the slab tax is not evaluated
+    doc = be.build(rep, None)
+    assert doc["switch_on_test1"]["parts"]["beats_nifty50_tri"]["met"] is None
+    row = next(r for r in be.site_json(doc, "loc")["rows"] if "all tax" in r["name"])
+    assert row["status"] == "MISSING" and row["cagr"] is None and "03-1" in row["reason"]
+
+
+# ---------------------------------------------------------------- 03-2: the index-fund rows follow costs_tax.json
+def test_committed_page_shadow_matches_costs_file():
+    """03-2: the exit loads were filled on 20 Dec 2026 (G267), the page still said NOT_COMPUTED because of them."""
+    d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
+    funds = json.loads((ROOT / "engine" / "config" / "costs_tax.json").read_text(encoding="utf-8"))[
+        "index_fund_tax_shadow"]["funds"]
+    rows = {r["name"]: r for r in d["rows"]}
+    for k in (be.N50, be.MOM, be.QUAL):
+        ready = all(funds[k][f].get("status") == "VERIFIED" for f in backtest.SHADOW_FIELDS)
+        r = rows[f"index fund shadow ({k})"]
+        assert (r["status"] == "ok" and r["cagr"] is not None) if ready else r["status"] == "NOT_COMPUTED", k
+
+
+def test_shadow_is_worked_out_from_the_reports_curves_not_its_stored_copy(tmp_path):
+    """03-2: a report written while an input was missing gets the rows of today's costs file, also with
+    --reuse-evidence."""
+    rep = _report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    rep["benchmarks"][be.N50]["index_fund_shadow"] = {"status": "NOT_COMPUTED", "reason": "exit_load_pct missing"}
+    want = be.fund_shadows(rep)
+    assert want[be.N50]["status"] == "ok" and "equity_curve" not in want[be.N50]
+    doc = be.build(rep, None)
+    name = f"index fund shadow ({be.N50})"
+    assert doc["comparison"][name]["cagr"] == want[be.N50]["cagr_after_tax"]
+    stored = {**doc, "comparison": {**doc["comparison"], name: {"status": "NOT_COMPUTED", "cagr": None}}}
+    (tmp_path / "r.json").write_text(json.dumps(rep))
+    (tmp_path / "e.json").write_text(json.dumps(be._clean(stored)))
+    assert be.main(["--report", str(tmp_path / "r.json"), "--out", str(tmp_path / "o"), "--reuse-evidence",
+                    str(tmp_path / "e.json"), "--site-json", str(tmp_path / "s.json")]) == 0
+    site = json.loads((tmp_path / "s.json").read_text())
+    row = next(r for r in site["rows"] if r["name"] == name)
+    assert row["status"] == "ok" and row["cagr"] == round(want[be.N50]["cagr_after_tax"], 4)
+    assert site["after_all_tax"]["status"] == "ok" and [r["name"] for r in site["rows"]][2].endswith("interest)")
+
+
+def test_an_old_audit_line_never_covers_statistics_worked_out_after_it():
+    """03-10: the audit line of the same report is kept, but says so once the statistics are not the audited ones."""
+    old = "this re-run: AUDIT_CONFIRMED (19 Dec 2026)"
+    assert be._audit_line(old, 0.092, 0.092, "2026-12-21") == old
+    new = be._audit_line(old, 0.092, 0.041, "2026-12-21")
+    assert new.startswith(old) and "worked out again on 2026-12-21" in new and "not part of that audit" in new
+    assert be._audit_line(new, 0.041, 0.05, "2026-12-22") == new

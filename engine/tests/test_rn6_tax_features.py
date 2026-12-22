@@ -34,17 +34,27 @@ def _rate(key, day, section="capital_gains_listed_equity_and_equity_mf"):
     return costs_tax.rate_on(COSTS[section][key], _on(day))[0]
 
 
+def _fy27(section, key):
+    """The entry of FY 2026-27, picked by its date: next year's entry comes after it (audit 11-2, AUD-B-01)."""
+    return next(x for x in COSTS[section][key] if x["effective_from"] == "2026-04-01")
+
+
+def _until_fy27(section, key):
+    return [x for x in COSTS[section][key] if x["effective_from"] <= "2026-04-01"]
+
+
 def test_new_entries_are_verified_from_the_income_tax_department_pages():
     for (section, key), page in NEW.items():
-        e = sorted(COSTS[section][key], key=lambda x: x["effective_from"])[-1]
+        e = _fy27(section, key)
         assert e["status"] == "VERIFIED" and e["source"] == f"https://www.incometaxindia.gov.in/w/{page}", key
         assert e["effective_from"] == "2026-04-01" and e["valid_until"] == "2027-03-31" and e["read_on"] == "2026-12-18", key
         assert e.get("law"), key
     # values the older SECONDARY entries already had: only the source got better, the number is the same
-    assert [x["value"] for x in CG["ltcg_annual_exemption_inr"]][-2:] == [125000, 125000]
-    assert [x["value"] for x in CG["loss_carry_forward_years"]] == [8, 8]
-    assert COSTS["other_instruments"]["stt_equity_fund_redemption_rate"][-1]["value"] == 1e-05
-    assert CG["ltcg_grandfathering_acquired_before"][-1]["value"] == "2018-02-01"
+    cg = "capital_gains_listed_equity_and_equity_mf"
+    assert [x["value"] for x in _until_fy27(cg, "ltcg_annual_exemption_inr")][-2:] == [125000, 125000]
+    assert [x["value"] for x in _until_fy27(cg, "loss_carry_forward_years")] == [8, 8]
+    assert _fy27("other_instruments", "stt_equity_fund_redemption_rate")["value"] == 1e-05
+    assert _fy27(cg, "ltcg_grandfathering_acquired_before")["value"] == "2018-02-01"
 
 
 def test_vector_extra_constants_are_the_costs_file_entries():
@@ -98,7 +108,7 @@ def test_setoff_vectors_recomputed_from_the_costs_file():
         assert abs(got["exemption_unused"] - e["exemption_unused"]) < 0.011, v["id"]
         assert (round(got["cf"][0], 2), round(got["cf"][1], 2)) == (e["carry_forward"]["stcl"], e["carry_forward"]["ltcl"]), v["id"]
         n += 1
-    assert n == 3
+    assert n == 4
 
 
 def test_idle_cash_vectors_recomputed_from_the_costs_file():

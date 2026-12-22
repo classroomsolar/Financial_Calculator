@@ -8,6 +8,8 @@ itself only if they were published before its 09:15 open, otherwise the next ses
          prices but not the volume, G044); volume 0 or no traded value -> the typical price (high + low + close) / 3,
          with a note
   index leg: the Nifty 500 has no VWAP, so its entry level is the same session's typical price (high + low + close) / 3
+A call whose stated target or stop-loss is already passed at that entry price is NOT_SCORED, with the reason (audit
+02-6): it would finish on day one and measure noise.
 It resolves at the first close at or beyond its stated target or stop-loss, else at the close of the
 `expiry_trading_days`-th session (default 30). Benchmark: the Nifty 500 index from the same store (a PRICE index:
 dividends ignored, VERIFY).
@@ -94,7 +96,7 @@ def entry_vwap(adj_bar: dict, raw_bar: dict | None) -> tuple[float | None, str, 
 
 def price_call(call: dict, bars_adj: list[dict], index_bars: list[dict], calendar: list[str], asof: str,
                expiry: int, bars_raw: list[dict] | None = None) -> dict:
-    """-> {"state": OPEN|RESOLVED|UNPRICED, entry/exit dates, entry_price, entry_basis, excess_pct (RESOLVED), reason}.
+    """-> {"state": OPEN|RESOLVED|UNPRICED|NOT_SCORED, entry/exit dates, entry_price, entry_basis, excess_pct (RESOLVED), reason}.
     bars_raw: the RAW bars of the same stock (traded value and raw volume for the VWAP); None = bars_adj."""
     by = {b["date"]: b for b in bars_adj if b["date"] <= asof}
     rb = {b["date"]: b for b in bars_raw if b["date"] <= asof} if bars_raw is not None else None
@@ -121,6 +123,11 @@ def price_call(call: dict, bars_adj: list[dict], index_bars: list[dict], calenda
     f0 = by[entry_day].get("adj_factor") or 1.0
     tgt = call["target"] * f0 if call.get("target") else None
     stp = call["stop_loss"] * f0 if call.get("stop_loss") else None
+    for name, lvl, passed in (("target", tgt, tgt and (e >= tgt if sign > 0 else e <= tgt)),
+                              ("stop-loss", stp, stp and (e <= stp if sign > 0 else e >= stp))):
+        if passed:
+            return {"state": "NOT_SCORED", "entry_date": entry_day, "entry_price": round(e, 6), "entry_basis": basis,
+                    "reason": f"{name} {lvl:g} was already passed at the entry price {e:.2f} on {entry_day}"}
     exit_day = None
     for i, d in enumerate(after, start=1):
         c = (by.get(d) or {}).get("close")
@@ -212,6 +219,7 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
         s = per.setdefault(c["source_id"], {"source_id": c["source_id"], "expert": c.get("expert"),
                                             "firm": c.get("firm"), "calls_total": 0, "excess": [], "hits": 0,
                                             "first": c["edition_date"], "unscored": 0, "typical": 0,
+                                            "not_scored": [],
                                             "hz": {lab: [] for lab, _ in HORIZONS}})
         s["calls_total"] += 1
         if not c.get("symbol") or not c.get("direction"):
@@ -236,6 +244,8 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
             ex = res["raw_excess_pct"] - cost
             s["excess"].append(ex)
             s["hits"] += 1 if ex > 0 else 0
+        elif res["state"] == "NOT_SCORED":
+            s["not_scored"].append(f"{c['symbol']}: {res['reason']}")
         elif res["state"] == "OPEN":
             active.append({**c, "entry_date": res.get("entry_date")})
     rows, shrunk_of = [], {}
@@ -273,6 +283,10 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
         row["tri_relative"] = hz
         if s["typical"]:
             row["typical_price_entries"] = s["typical"]
+        if s["not_scored"]:                              # audit 02-6: counted in calls_total, never in a hit rate
+            row["calls_not_scored"] = len(s["not_scored"])
+            row["not_scored_reason"] = "; ".join(s["not_scored"][:3])
+            row["reason"] += f"; {len(s['not_scored'])} call(s) not scored ({s['not_scored'][0]})"
         rows.append(row)
     rows.sort(key=lambda r: (not r["eligible_for_weight"], -r["calls_resolved"], r["source_id"]))
     rules = {"min_resolved_calls": need, "min_calls_to_show": show, "cost_pct": cost,

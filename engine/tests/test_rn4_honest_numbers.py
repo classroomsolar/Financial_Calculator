@@ -132,7 +132,7 @@ def test_every_published_return_is_net_of_costs():
     for row in site["rows"]:
         assert row.get("costs") in be.COSTS_KINDS, row
     by = {r["name"]: r for r in site["rows"]}
-    assert by["Model (after costs and tax)"]["costs"] == "net"
+    assert by["Model (after costs and capital-gains tax)"]["costs"] == "net"
     assert by["Model (after costs, before tax)"]["costs"] == "net"
     assert by[be.N50]["costs"] == "index"
     for k, v in doc["comparison"].items():                      # the evidence doc itself too
@@ -198,7 +198,7 @@ def test_per_regime_known_answer():
     model, tri, regime, v, t = [], [], [], 100.0, 100.0
     labels = ["RISK_ON", "RISK_ON", "RISK_OFF", "RISK_ON", "RISK_OFF", "RISK_OFF", "RISK_ON"]
     for i, lab in enumerate(labels):                  # month i ends with regime lab; month i+1 is governed by it
-        d = f"2024-{i + 1:02d}-28"
+        d = f"2024-{i + 1:02d}-{(31, 29, 31, 30, 31, 30, 31)[i]}"        # real month ends (03-9)
         model.append([d, v])
         tri.append([d, t])
         regime.append([d, lab])

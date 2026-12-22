@@ -1,0 +1,216 @@
+"""Who is a red-flag text about? (audit of 21 Dec 2026, findings 06-1, 06-2, 06-6, 06-8 and F7.) Stdlib only, pure.
+
+The keyword table (rules.KEYWORDS) finds the EVENT; this module says whether the event happened to the listed company
+itself. mark() replaces the company's own names ("Paytm", "One 97 Communications Limited", "the Company") by one
+token, so the cues below can tell "NCLT rejects Paytm's insolvency plea against WinZO" (Paytm is the claimant) from
+"NCLT admits insolvency plea against Paytm" (Paytm is the target). Used only to say "not about this company" or "this
+negation cue does not count"; a text without any name of the company keeps the keyword rules' answer.
+"""
+from __future__ import annotations
+
+import csv
+import re
+from functools import lru_cache
+from pathlib import Path
+
+ALIASES = Path(__file__).resolve().parents[1] / "news" / "aliases.csv"
+UNIVERSE = Path(__file__).resolve().parents[1] / "config" / "universe" / "nifty500.csv"
+C = "@C@"                                   # the listed company, after mark()
+_I = re.IGNORECASE
+_SELF = r"\b(?:the|our) (?:company|corporation|issuer)\b"
+_SELF_BANK = r"\b(?:the|our) (?:bank|lender)\b"       # only when the listed company is itself a bank or lender
+_CORP = re.compile(r"[\s,]+(?:limited|ltd\.?|india|\(india\)|corporation|company|co\.?|industries|enterprises)$", _I)
+# a first word that is a group, a place or a common word: never used alone as the company's name
+_NOT_ALONE = {"adani", "aditya", "bajaj", "bank", "bharat", "birla", "central", "general", "godrej", "great", "hdfc",
+              "hindustan", "icici", "india", "indian", "jindal", "life", "mahindra", "national", "new", "north", "oil",
+              "power", "state", "south", "tata", "union", "united", "shipping", "steel", "housing", "one", "yes"}
+_LENDER = re.compile(r"\b(?:bank|financ\w*|housing|capital|insurance|credit|lic|lici|sbi|nbfc|loans?)\b", _I)
+
+
+@lru_cache(maxsize=4)
+def _known(path: Path, col: str) -> dict:
+    """{SYMBOL: [names]} of one CSV (aliases.csv, nifty500.csv); {} when unreadable (the text's own name is used)."""
+    out: dict[str, list[str]] = {}
+    try:
+        with path.open(newline="", encoding="utf-8-sig") as fh:
+            for r in csv.DictReader(fh):
+                if r.get("symbol") and r.get(col):
+                    out.setdefault(r["symbol"].strip().upper(), []).append(r[col].strip())
+    except OSError:
+        pass
+    return out
+
+
+def names_of(symbol: str | None, *names) -> tuple[str, ...]:
+    """The ways a text may write this company: the given names and the listed name of the symbol, the same without
+    Limited / India / Industries, the first word when it is distinctive, the short names of engine/news/aliases.csv,
+    and the NSE symbol."""
+    out = []
+    sym = (symbol or "").strip().upper()
+    for n in list(names) + _known(UNIVERSE, "company_name").get(sym, []):
+        n = " ".join(str(n or "").split())
+        while n:
+            out.append(n)
+            short = _CORP.sub("", n)
+            if short == n or len(short) < 3:
+                break
+            n = short
+        first = n.split()[0] if n else ""
+        if len(first) >= 4 and first.isalpha() and first.lower() not in _NOT_ALONE:
+            out.append(first)
+    if sym:
+        out += _known(ALIASES, "alias").get(sym, []) + [sym]
+    return tuple(dict.fromkeys(x for x in out if x))
+
+
+@lru_cache(maxsize=4096)
+def _names_re(names: tuple[str, ...]):
+    many = sorted({n for n in names if " " in n}, key=len, reverse=True)
+    one = sorted({n for n in names if " " not in n}, key=len, reverse=True)
+    tail = r"(?:\s+(?:limited|ltd\b\.?))?"
+    pats = []
+    if many:
+        pats.append(re.compile(r"(?<![\w&])(?:M/s\.? )?(?:" + "|".join(re.escape(n) for n in many) + r")(?![\w&])" + tail, _I))
+    if one:                                 # one word: only as written (a name), never "wipro" inside other words
+        pats.append(re.compile(r"(?<![\w&])(?:" + "|".join(re.escape(n) for n in one) + r")(?![\w&])(?:\s+(?:Limited|Ltd\b\.?))?"))
+    return pats
+
+
+def mark(text: str, names=()) -> str:
+    """The text with every mention of the company ("the company" included) replaced by @C@."""
+    t = (text or "").replace("’", "'")
+    for p in _names_re(tuple(names)):
+        t = p.sub(C, t)
+    t = re.sub(_SELF, C, t, flags=_I)
+    return re.sub(_SELF_BANK, C, t, flags=_I) if is_lender(names) else t
+
+
+def is_lender(names) -> bool:
+    return any(_LENDER.search(n) for n in names)
+
+
+# ---------------------------------------------------------------- a negation cue that cancels nothing (06-6)
+# "refuses to set aside the fraud classification", "plea to quash", "not stayed": the relief was not given.
+_RELIEF = re.compile(r"\b(?:set\w* aside|quash\w*|stay\w*|withdr\w+|revo[ck]\w*|dismiss\w*|exonerat\w*|acquitt\w*|"
+                     r"disposed of|lift\w*|drop\w*)\b", _I)
+_REFUSED_BEFORE = re.compile(r"\b(?:refus\w*|declin\w*|fail(?:s|ed|ure)?|unable)\b(?:\s+\S+){0,6}\s*$", _I)
+_ASKED_BEFORE = re.compile(r"\b(?:pleas?|petitions?|appeals?|applications?|bid|request|seek\w*|sought|mov(?:es|ed)|asks?|asked)\b"
+                           r"(?:\s+\S+){0,6}?\s+(?:to\s+(?:(?:get|have)\s+(?:\S+\s+){0,3})?|seeking\s+(?:to\s+)?|"
+                           r"for\s+(?:an?\s+|the\s+)?)$", _I)
+_NOT_BEFORE = re.compile(r"\b(?:not|never|no|without|yet to)\s+(?:(?:been|be|yet|get|a|any)\s+){0,2}$", _I)
+# the thing turned down is the company's own plea, or a plea against the adverse action
+_OWN = r"(?:@C@|\bcompany|\bfirm|\bairline|\bpromoters?)"
+_PLEA = r"(?:pleas?|petitions?|applications?|appeals?|claims?|requests?|review|challenge)"
+_ADVERSE_OBJECT = (r"(?:insolvency|cirp|liquidation|bankruptcy|default|fraud|classification|penalt\w*|orders?|ban|curbs|"
+                   r"attachment|admission|sebi|rbi|nclt|nclat|proceedings|show[- ]cause|notice|downgrade|debarment|"
+                   r"suspension|demand|tag)")
+_OWN_PLEA = re.compile(rf"{_OWN}(?:'s|s')\s+(?:\S+\s+){{0,3}}?{_PLEA}\b|{_OWN}\s+{_PLEA}\b|"
+                       rf"\b{_PLEA}\s+(?:\S+\s+){{0,2}}?(?:by|of)\s+(?:the )?{_OWN}|"
+                       rf"\b{_PLEA}\s+against\s+(?:(?!@C@)\S+\s+){{0,3}}?{_ADVERSE_OBJECT}\b", _I)
+_TURNED_DOWN = re.compile(r"\b(?:dismiss\w*|reject\w*)\b", _I)
+_UPHELD = re.compile(r"\b(?:uphold\w*|upheld)\b", _I)
+# "sets aside the resolution plan", "vacates the stay", "revokes the banking licence": bad news, not relief
+_GOOD_THING = re.compile(r"^(?:\S+\s+){1,2}?(?:the |its |a |an )?(?:\S+\s+){0,2}?(?:resolution plan|stay|relief|settlement|"
+                         r"clean chit|acquittal|licen[cs]e|registration|approval|authorisation|authorization|"
+                         r"orders? (?:rejecting|dismissing|refusing|quashing|staying))\b", _I)
+
+
+def cue_is_void(clause: str, start: int, end: int, names=()) -> bool:
+    """True when a relief cue found at [start:end] of the clause cancels nothing: the relief was refused or only
+    asked for, what was turned down is the company's own plea (or a plea against the adverse action), or what was
+    set aside / revoked was itself good for the company."""
+    cue = clause[start:end]
+    if not (_RELIEF.search(cue) or _TURNED_DOWN.search(cue)):
+        return False
+    before = clause[:start]
+    if _REFUSED_BEFORE.search(before) or _ASKED_BEFORE.search(before) or _NOT_BEFORE.search(before):
+        return True
+    if not re.search(r"\bstay\b", cue, _I) and _GOOD_THING.match(clause[start:]):
+        return True
+    if _TURNED_DOWN.search(cue):
+        marked = mark(clause, names)
+        return bool(_OWN_PLEA.search(marked) or _UPHELD.search(marked))
+    return False
+
+
+# ---------------------------------------------------------------- the event is not the company's own (06-8, F7)
+_AGAINST_US = (r"(?!(?:the |its |a |an )?(?:@C@|company|firm|airline|promoters?|directors?|it\b|insolvency|cirp|liquidation|"
+               r"bankruptcy|fraud|classification|admission|proceedings|sebi|rbi|nclt|nclat|ed\b|bse|nse|cci|dgca|exchanges?|"
+               r"government|regulator|tax|gst|customs|income[- ]tax)"
+               r"|(?:\S+\s+){0,4}?(?:orders?|ruling|verdict|judg\w*|penalt\w*|ban|notice|demand|classification|tag|suspension|"
+               r"delisting|action|direction|directions|decision|ruling|restrictions?|curbs|downgrade|attachment)\b)")
+_CLAIM = r"(?:pleas?|petitions?|applications?|suits?|complaints?)"      # an appeal is a defence, never a claim
+_SUES = (r"(?:mov(?:es|ed)|fil(?:es|ed|ing)|drag(?:s|ged)|approach(?:es|ed)|sues?|sued|takes|took|seeks|sought|initiat(?:es|ed)|"
+         r"lodg(?:es|ed)|petition(?:s|ed)|has moved|has filed)")
+_THIRD = (r"(?:an?|one|some|certain|two|three|several|its)\s+(?:[\w-]+\s+){0,3}?(?:borrowers?|debtors?|customers?|clients?|"
+          r"vendors?|suppliers?|dealers?|distributors?|developers?|builders?|competitors?|brokers?|third part(?:y|ies)|"
+          r"(?:former|ex-?) ?employees?|(?:steel|power|realty|infra\w*|textile|sugar|pharma|private|real estate) "
+          r"(?:firm|company|companies|firms))")
+_LEGAL = {"insolvency_or_nclt", "debt_default_or_downgrade", "fraud_or_forensic", "sebi_or_regulator_order"}
+_INSOLVENCY_WORD = r"insolven|\bcirp\b|bankrupt|liquidat|\bibc\b"
+
+# (event types, pattern on the marked clause, pattern that switches it off or None)
+_CLAUSE_CUES = [
+    # the company is the claimant: "SBI moves NCLT against ...", "Paytm's insolvency plea against WinZO"
+    (_LEGAL, rf"@C@(?:'s)?\s+(?:has |have |had |also )?{_SUES}\b[^.;:]{{0,80}}?\bagainst\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"@C@'s\s+(?:[^\s;:]+\s+){{0,6}}?{_CLAIM}\s+(?:filed )?against\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"\b{_CLAIM}\s+(?:moved |filed |initiated |brought |lodged )?by\s+@C@\s+against\s+{_AGAINST_US}", None),
+    (_LEGAL, rf"\b(?:filing|filed|moved|initiat\w+|lodged)\b[^.;:]{{0,60}}\bagainst\s+(?:the )?{_THIRD}\b", r"against @C@"),
+    (_LEGAL, r"@C@ is (?:the |a )?(?:complainant|petitioner|informant|not a party)\b", None),
+    (_LEGAL, r"\bon a complaint (?:filed |lodged |made )?by @C@", None),
+    # the company won, or the order is a purchase order
+    ({"sebi_or_regulator_order"}, r"@C@\s+(?:\w+\s+){0,2}?(?:wins?|won|bags?|bagged|secures?|secured|receives?|received|gets)\b"
+                                  r"[^.;]{0,60}\border\b(?=[^.;]{0,30}\b(?:from|against|worth|for|of rs)\b)",
+     r"\b(?:sebi|rbi|show[- ]cause|penalty|demand|gst|tax|debar\w*|restrain\w*)\b"),
+    ({"sebi_or_regulator_order"}, r"\border (?:of|worth) (?:rs\.?|inr|usd|\u20b9|\$)|\border from (?:ntpc|nhai|railways?|"
+                                  r"(?:an?|the) (?:\w+ ){0,3}?(?:client|customer|utility|company))\b",
+     r"\b(?:penalty|demand|gst|tax|sebi|rbi|show[- ]cause|settlement)\b"),
+    ({"sebi_or_regulator_order"}, r"\bin favou?r of @C@|\b(?:a )?third part(?:y|ies)\b|\bgranted to (?:a |its )?(?:competitor|rival)", None),
+    ({"sebi_or_regulator_order"}, r"\bprosecution (?:lodged |launched |filed )?against (?:a |the )?(?:former|ex-?) ?employee", None),
+    # the company is the victim, or the lender in somebody else's case
+    ({"fraud_or_forensic"}, r"\b(?:defraud\w*|cheat(?:ed|ing)|dup(?:ed|ing)|swindl\w*)\s+(?:\w+\s+)?@C@", None),
+    ({"fraud_or_forensic"}, r"@C@(?:'s)?\s+(?:\w+\s+)?(?:customers?|account holders?|depositors?|policyholders?|users?)\s+"
+                            r"(?:loses?|lost|duped|cheated|defrauded|swindled|falls?)\b", None),
+    ({"fraud_or_forensic", "debt_default_or_downgrade"},
+     r"@C@\s+(?:declares?|declared|classif\w+|tags?|tagged|reports?|reported)\s+(?!(?:its|a|an|the|rs)\b)(?:[^\s.;]+\s+){1,5}?"
+     r"(?:accounts?|loans?)\s+(?:as\s+)?(?:an?\s+)?(?:fraud|default\w*|wilful)", None),
+    # the company buys somebody out of insolvency
+    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,3}?(?:emerged|declared|selected|named|chosen|is|as)\b[^.;]{0,30}\bresolution applicant", None),
+    ({"insolvency_or_nclt"}, r"\bresolution plan (?:submitted |filed |proposed |given )?by @C@|@C@'s (?:\w+ ){0,2}?resolution plan (?:for|to)\b", None),
+    ({"insolvency_or_nclt"}, r"@C@\s+(?:\w+\s+){0,4}?(?:nod|approval|clearance)?\s*(?:to acquire|acquires?|acquired|to buy|takes over)\b", None),
+    # an NCLT step of a merger: the tribunal, not an insolvency
+    ({"insolvency_or_nclt"}, r"\b(?:merger|amalgamation|demerger|scheme of arrangement|composite scheme|de-?merg\w*)\b", _INSOLVENCY_WORD),
+    ({"insolvency_or_nclt"}, r"\bliquidation of (?:an? |the |its )?(?:\w+ ){0,2}?(?:dormant|inactive|non-?operat\w+|defunct)\b", None),
+    # somebody else's plant
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:suppliers?|vendors?|rivals?|competitors?)'?s?\s+(?:\w+\s+)?"
+                                           r"(?:facility|plant|premises|unit|factory)\b",
+     r"@C@(?:'s)?\s+(?:has |have )?(?:halt|shut|suspend|stop|clos)\w*"),
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:shut ?downs?|closures?|outages?)\b[^.;]{0,40}\bto (?:lift|boost|benefit|help|aid)\b", None),
+    ({"plant_shutdown_or_major_accident"}, r"\b(?:clos\w+|completes?)\s+(?:\w+\s+){0,3}?(?:inspections?|audits?|observations?)\b",
+     r"\b(?:shut\w*|halt\w*|suspend\w*|fire|blast|explosion|clos\w+ (?:its |the )?(?:\w+ ){0,2}?(?:plant|unit|facility|factory))\b"),
+]
+_CLAUSE_CUES = [(t, re.compile(p, _I), re.compile(off, _I) if off else None) for t, p, off in _CLAUSE_CUES]
+# "the LIC Housing Finance loan fraud probe", "in LIC loan case": the company lent the money
+_LENT = re.compile(r"@C@(?:'s)?\s+(?:home |housing )?loans?\s+(?:fraud|case|scam|default|probe)", _I)
+_IS_TARGET = re.compile(r"\b(?:raid\w*|search(?:es|ed)|book(?:s|ed)|arrest\w*|summon\w*|charg\w*|prob(?:es|ed|ing)|fin(?:es|ed)|"
+                        r"penali[sz]\w*|bar(?:s|red)|against|notice to|penalty on)\s+(?:\w+\s+){0,2}@C@(?!(?:'s)?\s+(?:\w+\s+)?loan)", _I)
+# "Infosys maintains guidance; Wipro cuts guidance": another company's cut
+_OTHERS_CUT = re.compile(r"^(?!@C@)[A-Z][\w&.'-]+(?: [A-Z][\w&.'-]+){0,2} (?:cuts?|lowers?|slashes|trims?|reduces?)\b")
+
+
+def not_about(typ: str, clause: str, full: str, names=()) -> str | None:
+    """The words that show the event of this clause is not the company's own (it is the claimant, the victim, the
+    lender, the buyer, or the thing is somebody else's), or None. The text without marks decides nothing here."""
+    marked = mark(clause, names)
+    for types, pat, off in _CLAUSE_CUES:
+        if typ in types:
+            m = pat.search(marked)
+            if m and not (off and off.search(marked)):
+                return "not the company's own event: " + m.group(0).replace(C, "the company")[:80]
+    if names:
+        whole = mark(full, names)
+        if is_lender(names) and _LENT.search(whole) and not _IS_TARGET.search(whole):
+            return "not the company's own event: it is the lender in this case"
+        if typ == "guidance_cut" and C in whole and C not in marked and _OTHERS_CUT.search(clause):
+            return "not the company's own event: another company's guidance"
+    return None

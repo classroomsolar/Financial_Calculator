@@ -105,7 +105,7 @@ jobs:
         run: python engine/ops/secret_scan.py
       - name: pytest + run_daily.py --dry-run
         run: |
-          pip install -q pytest pypdf==7.3.0 pyyaml==6.0.3      # pin as in news_reader.yml (OPS-20); pyyaml = G117, the workflow-file tests
+          pip install -q pytest==9.1.1 pypdf==7.3.0 pyyaml==6.0.3      # pin as in news_reader.yml (OPS-20); pyyaml = G117, the workflow-file tests
           rc=0; python -m pytest -q -rs > pytest.txt 2>&1 || rc=$?; echo "pytest exit=$rc" >> pytest.txt
           rc=0; python engine/run_daily.py --dry-run > dry.txt 2>&1 || rc=$?; echo "dry-run exit=$rc" >> dry.txt
           tail -25 pytest.txt; cat dry.txt

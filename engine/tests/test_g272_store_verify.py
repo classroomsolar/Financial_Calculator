@@ -242,7 +242,9 @@ def test_daily_run_store_check_runs_after_checkout_and_before_the_engine():
     i_sm, i_build = _idx(steps, "NSE equity symbol master"), _idx(steps, "Build latest.json")
     assert i_branches < i_check < i_sm < i_build
     s = steps[i_check]
-    assert s["if"] == "env.MODE == 'morning' || env.MODE == 'weekly'"            # evening logic left as it is
+    # every mode: the evening run waits in its own queue (group daily-run) and can check the store out while a second
+    # price run (group market-data) is pushing "market data pass N" (audit round 2, the late price-job crons)
+    assert "if" not in s
     run = s["run"]
     assert "python engine/ops/store_verify.py decide" in run and "market-data-prev" in run
     assert "::warning::" in run and ".data/store_check.json" in run
@@ -309,3 +311,10 @@ def test_store_step_without_prev_keeps_the_head_and_marks_not_verified(tmp_path)
     assert p.returncode == 0, p.stdout + p.stderr
     assert head == FAILED and chk["state"] == "NOT_VERIFIED"
     assert "::warning::" in p.stdout and "STORE_NOT_VERIFIED" in p.stdout
+
+
+def test_public_subject_masks_a_long_number_before_a_full_stop():
+    """Audit finding 08-5: '(?![\\\\d.])' was meant for decimals, but a number that ends a sentence passed too."""
+    for tail in (".", ",", ")", "", ". Next"):
+        assert sv.public_subject("run 48656626142" + tail) == "run ...6142" + tail
+    assert sv.public_subject("1234567890.55 and 0.123456789") == "1234567890.55 and 0.123456789"      # decimals stay

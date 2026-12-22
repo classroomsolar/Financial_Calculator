@@ -50,6 +50,18 @@ def test_parse_number_keeps_printed_value(text, parse, value, low, high):
     assert facts.parse_number(None) is None
 
 
+# 05-22 (audit 22 Dec 2026): a minus before the currency sign, brackets, and two figures with a slash
+@pytest.mark.parametrize("text,price,value,low,high", [
+    ("-$5.8 billion", False, -5.8, None, None), ("-₹12", False, -12.0, None, None), ("- Rs 5", False, -5.0, None, None),
+    ("(5.2)%", False, -5.2, None, None), ("₹(1,240) crore", False, -1240.0, None, None), ("5.2%", False, 5.2, None, None),
+    ("growth - 5.2%", False, 5.2, None, None), ("Rs 7,500 (million)", False, 7500.0, None, None),
+    ("13.11 / 4.24", False, None, None, None), ("2,540/2,600", True, None, 2540.0, 2600.0),
+    ("2,540/980", True, None, None, None), ("(Rs 770)", True, 770.0, None, None), ("- Rs 770", True, 770.0, None, None)])
+def test_parse_number_signs_and_slashes(text, price, value, low, high):
+    got = facts.parse_number(text, price=price)
+    assert (got["value"], got["low"], got["high"]) == (value, low, high)
+
+
 @pytest.mark.parametrize("flag,hard", [
     ({"type": "auditor_resignation"}, True), ({"type": "insolvency_or_nclt"}, True),
     ({"type": "sebi_or_regulator_order"}, False),      # audit 9 Dec 2026 (OPS-02): not hard by its type alone

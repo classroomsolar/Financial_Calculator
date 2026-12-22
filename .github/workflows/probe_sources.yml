@@ -23,10 +23,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
-      - name: Engine tests run in the cloud
-        run: |
-          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
-          python -m pytest -q -rf 2>&1 | grep -E "^FAILED|passed|failed" | head -8 | tr "\n" " " > pytest_line.txt || true
       - name: Probe public sources
         run: |
           UA="Financial_Calculator-research/1.0 (private personal research; GitHub Actions)"
@@ -40,7 +36,6 @@ jobs:
             sleep 2
           }
           echo "probe run $(date -u) on GitHub Actions" > probe_report.txt
-          echo "pytest: $(cat pytest_line.txt)" >> probe_report.txt
           export CURL_EXTRA=""
           probe NSE_UDIFF_20261204 "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261204_F_0000.csv.zip"
           probe NSE_SEC_BHAVDATA_FULL_04122026 "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_04122026.csv"

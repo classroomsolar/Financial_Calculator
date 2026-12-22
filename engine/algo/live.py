@@ -10,9 +10,15 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
                  sizing rule, reasons and the stats reference
   open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
                  stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
-                 an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125)
+                 an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125);
+                 a split / bonus moves the stored levels with the store's own factor, and a factor that is not
+                 known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1); a dividend
+                 or rights ex-date lowers the levels by the payout as the model's stop-loss does (G158, 04-2)
+An evening run that did not happen is caught up from the stored closes on the next run (04-4): its signals are
+tracked with late = true (blocked_by LATE_SIGNAL - never an entry) and booked in the sub-ledgers marked late.
 Hard rules (validator-checked): a BUY is actionable only for an ACTIVE strategy with regime RISK_ON, no
-freshness.no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; otherwise its status stays
+freshness.no_new_buys, not paused, no red flag (SUSPECTED or CONFIRMED) on the stock and no EXIT signal of an ACTIVE
+strategy on it at the same close (ALGO_EXIT_ACTIVE, Dec25, 04-5); otherwise its status stays
 and blocked_by says why. Persistence: the evening run (--persist) writes paper-ledger algo/open_signals.json; the
 morning run reads it, never writes it, and adds the morning's red-flag blocks. A failure here never stops the run:
 the section becomes status NOT_AVAILABLE with the reason (fail closed: nothing actionable).
@@ -22,7 +28,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import strategies as S
+from . import rebase as RB
 from . import subledger as SL
 from .data import AlgoData
 from .signals import SignalEngine
@@ -245,6 +251,18 @@ def _signal_row(h: dict, st: dict, status: str, *, asof, blocked, label, stats_d
     return row
 
 
+LEVELS_2, LEVELS_4 = ("stop_loss", "effective_stop", "raised_stop", "target"), ("entry_ref", "last_close", "high_close")
+
+
+def _scale(o: dict, k: float, note: str) -> None:
+    """04-1: every stored rupee level of a tracked signal x k; the note tells Jay why his numbers moved."""
+    for names, n in ((LEVELS_2, 2), (LEVELS_4, 4)):
+        for f in names:
+            if o.get(f) is not None:
+                o[f] = _r(o[f] * k, n)
+    o["state_reason"] = "; ".join(t for t in (o.get("state_reason"), note) if t)
+
+
 def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) -> tuple[list[dict], list[dict]]:
     """Walk each VALID tracked signal forward through every store session after its last_date up to asof.
     -> (still open, newly closed). Idempotent: a signal already at asof is not touched again."""
@@ -257,9 +275,17 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
         if o.get("state") != "VALID":
             closed.append(o)
             continue
-        if st is None or x is None:          # strategy removed or no prices loaded: unchanged, still shown
+        if st is None:                       # strategy removed: unchanged, still shown
             keep.append(o)
             continue
+        o.pop("data_check", None)            # judged again on every run
+        k, note = RB.factor(x, o["last_date"], o.get("last_close"))
+        if k is None:                        # 04-1: the stored levels cannot be compared with today's prices
+            o["data_check"] = note
+            keep.append(o)
+            continue
+        if k != 1.0:
+            _scale(o, k, note)
         dem = sorted(f.split()[1] for f in (x.entry.get("flags") or [])
                      if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1)
         for day in [d for d in cal if o["last_date"] < d <= asof]:
@@ -276,6 +302,12 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
                                      "demerger, so the fall on that date is not a loss; tracking stopped, no stop "
                                      "or exit decided across it")
                 break
+            res_ex = RB.residual_between(x, o["last_date"], day)
+            if res_ex:
+                o["data_check"] = RB.residual_text(x, res_ex)
+                break
+            for c in RB.cash_between(x, o["last_date"], day):
+                _scale(o, c["factor"], f"{c['kind'].lower()} ex-date {c['ex_date']}: levels x {c['factor']:g}")
             if o.get("entry_ref") is None:
                 o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
             o["sessions"] = int(o.get("sessions") or 0) + 1
@@ -283,8 +315,9 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
             pos = {"stop": o.get("raised_stop") or o["stop_loss"], "stop0": o["stop_loss"], "target": o.get("target"),
                    "high_close": o["high_close"], "sessions": o["sessions"], "entry_price": o.get("entry_ref"),
                    "scaled": bool(o.get("scaled_at"))}
-            res = S.exit_check(st, x, eng.ind(o["symbol"]), i, eng.context(day), pos)
-            o["effective_stop"] = _r(pos.get("effective_stop"), 2)
+            unread = RB.unread_cash(eng, x, o["signal_at"], day)
+            res = None if unread else eng.exit_on(st["id"], o["symbol"], day, pos, strat=st)
+            o["effective_stop"] = _r(pos.get("effective_stop") or o.get("effective_stop"), 2)
             o["last_close"], o["last_date"] = _r(x.c[i], 4), day
             if o.get("scaled_at"):
                 o["raised_stop"] = pos["stop"]
@@ -301,8 +334,41 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
             if res:
                 o["state"], o["state_reason"], o["since"] = res[0], res[1], day
                 break
+        unread = RB.unread_cash(eng, x, o["signal_at"], o["last_date"]) if o["state"] == "VALID" else None
+        if unread:
+            o.setdefault("data_check", f"NSE's text gives no amount for the payout with ex-date {unread}; the levels "
+                                       "cannot be adjusted for it yet")
         (keep if o["state"] == "VALID" else closed).append(o)
     return keep, closed
+
+
+def regime_on(data: AlgoData, day: str, span: int = 200) -> str:
+    """NIFTY 50 close vs its 200-EMA on a stored past session; UNKNOWN (no entry) when the index has no bar that day."""
+    from scoring import regime_state
+    ix = data.index.get("Nifty 50") or {}
+    c = [v for d, v in zip(ix.get("dates") or [], ix.get("close") or []) if d <= day]
+    if not c or day not in ix["dates"]:
+        return "UNKNOWN"
+    return regime_state(c, span)["state"]
+
+
+def open_row(o: dict, blocked: list[str]) -> dict:
+    """One latest.json algo.open_signals row. A signal whose levels cannot be checked (data_check) stays VALID in the
+    contract's enum - no exit was decided - and says so: blocked_by DATA_CHECK, reason 'DATA: ...'."""
+    row = {k: o.get(k) for k in ("symbol", "strategy", "side", "state", "since", "signal_at", "entry_ref",
+                                 "entry_date", "stop_loss", "effective_stop", "target", "last_close",
+                                 "last_date", "sessions", "state_reason")}
+    if o.get("scale_out_note"):
+        row["scale_out_note"] = o["scale_out_note"]
+    if o.get("data_check") and o.get("state") == "VALID":
+        blocked = sorted(set(blocked) | {"DATA_CHECK"})
+        row["state_reason"] = (f"DATA: {o['data_check']}. No stop, target or exit is decided on this signal until this "
+                               "is cleared; check the stock yourself")
+    if o.get("late") and o.get("state") == "VALID":
+        blocked = sorted(set(blocked) | {"LATE_SIGNAL"})
+        row["state_reason"] = (f"LATE: the evening run of {o.get('signal_at')} did not happen; this signal was worked out "
+                               f"afterwards from the stored closes and is not an entry; {row['state_reason']}")
+    return row | {"red_flag_block": any(b.startswith("RED_FLAG_") for b in blocked), "blocked_by": blocked}
 
 
 def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: set | None, universe: list | None = None,
@@ -353,32 +419,59 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
             row["scale_out_compare"] = rec["scale_out_compare"]
         strat_rows.append(row)
     status_of = {r["id"]: r["status"] for r in strat_rows}
-    sigs = []
-    paper_hits: dict = {}                 # RN-3: unblocked BUY entry signals per strategy, strongest first
-    if asof in data.cal_pos:
-        for h in eng.signals_on(asof):
+
+    def signals_of(day: str, state: str, nnb: bool) -> tuple[list[dict], dict]:
+        """(signal rows, RN-3 paper hits = unblocked BUY entry signals per strategy, strongest first) at one close."""
+        rows, hits = [], {}
+        found = eng.signals_on(day) if day in data.cal_pos else []
+        exits: dict = {}                  # 04-5: symbols with an EXIT signal of an ACTIVE strategy at this close
+        for h in found:
+            if strats[h["strategy"]]["side"] != "BUY" and status_of[h["strategy"]] == "ACTIVE":
+                exits.setdefault(h["symbol"], []).append(h["strategy"])
+        for h in found:
             st = strats[h["strategy"]]
-            blocked = blocks_for(h["symbol"], regime_state=regime_state, no_new_buys=no_new_buys, paused=paused,
+            ex = exits.get(h["symbol"]) if st["side"] == "BUY" else None
+            if ex:                        # Dec25: the same stock says 'avoid' today - no entry, and the row says why
+                h = {**h, "reasons": list(h.get("reasons") or []) + [
+                    f"no entry today: exit signal of {', '.join(ex)} ({STATUS_LABELS['ACTIVE']}) on the same close"]}
+            blocked = blocks_for(h["symbol"], regime_state=state, no_new_buys=nnb, paused=paused,
                                  flags=red_flags, extra=extra_blocks)
-            sigs.append(_signal_row(h, st, status_of[st["id"]], asof=asof, blocked=blocked, label=label,
+            if ex:
+                blocked = sorted({*blocked, "ALGO_EXIT_ACTIVE"})
+            rows.append(_signal_row(h, st, status_of[st["id"]], asof=day, blocked=blocked, label=label,
                                     stats_date=stats_date))
             if st["side"] == "BUY" and not blocked:
-                paper_hits.setdefault(st["id"], []).append({"symbol": h["symbol"], "stop": h["stop"],
-                                                             "target": h.get("target"), "reasons": h.get("reasons")})
+                hits.setdefault(st["id"], []).append({"symbol": h["symbol"], "stop": h["stop"],
+                                                      "target": h.get("target"), "reasons": h.get("reasons")})
+        return rows, hits
+
+    sigs, paper_hits = signals_of(asof, regime_state, no_new_buys)
+    # 04-4: store sessions after the last evening run (either file) whose own run never happened: that session's close
+    # and regime, today's red flags and pause (the flags of that evening were not recorded)
+    stored = [d for d in ((open_doc or {}).get("asof"), (subledger_doc or {}).get("last_asof")) if d]
+    missed = [d for d in data.calendar if min(stored) < d < asof] if stored else []
+    late_rows, late_hits = {}, {}
+    for day in missed:
+        late_rows[day], late_hits[day] = signals_of(day, regime_on(data, day), False)
     sigs.sort(key=lambda r: (not r["actionable"], r["status"] != "ACTIVE", r["side"] != "BUY", r["strategy"], r["symbol"]))
     # ---- open-signal tracking
     prev = list((open_doc or {}).get("open") or [])
     prev_closed = list((open_doc or {}).get("closed") or [])
-    still, newly_closed = update_open(prev, eng, strats, asof)
-    have = {(o["strategy"], o["symbol"]) for o in still}
-    for s in sigs:
-        if s["side"] == "BUY" and s["actionable"] and (s["strategy"], s["symbol"]) not in have:
-            still.append({"symbol": s["symbol"], "strategy": s["strategy"], "side": "BUY", "state": "VALID",
-                          "signal_at": asof, "since": asof, "entry_ref": None, "entry_date": None,
-                          "stop_loss": s["stop_loss"], "effective_stop": s["stop_loss"], "target": s["target"],
-                          "last_close": s["reference_close"], "last_date": asof, "high_close": None, "sessions": 0,
-                          "state_reason": "signal at the close; reference entry = next open"})
-            have.add((s["strategy"], s["symbol"]))
+    still, newly_closed = prev, []
+    seen_to = (open_doc or {}).get("asof")
+    for day in [x for x in missed if seen_to and x > seen_to] + [asof]:      # each missed evening in its own order
+        still, done = update_open(still, eng, strats, day)
+        newly_closed += done
+        have = {(o["strategy"], o["symbol"]) for o in still}
+        for s in (sigs if day == asof else late_rows[day]):
+            if s["side"] == "BUY" and s["actionable"] and (s["strategy"], s["symbol"]) not in have:
+                still.append({"symbol": s["symbol"], "strategy": s["strategy"], "side": "BUY", "state": "VALID",
+                              "signal_at": day, "since": day, "entry_ref": None, "entry_date": None,
+                              "stop_loss": s["stop_loss"], "effective_stop": s["stop_loss"], "target": s["target"],
+                              "last_close": s["reference_close"], "last_date": day, "high_close": None, "sessions": 0,
+                              "state_reason": "signal at the close; reference entry = next open"}
+                             | ({"late": True} if day != asof else {}))
+                have.add((s["strategy"], s["symbol"]))
     cal = data.calendar
     cut = cal[max(0, len([d for d in cal if d <= asof]) - CLOSED_KEEP_SESSIONS)] if cal else asof
     closed = [c for c in prev_closed + newly_closed if (c.get("since") or "") >= cut]
@@ -393,12 +486,7 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     for o in still + closed_u:
         blocked = blocks_for(o["symbol"], regime_state="RISK_ON", no_new_buys=False, paused=paused, flags=red_flags,
                              extra={})
-        row_o = {k: o.get(k) for k in ("symbol", "strategy", "side", "state", "since", "signal_at", "entry_ref",
-                                       "entry_date", "stop_loss", "effective_stop", "target", "last_close",
-                                       "last_date", "sessions", "state_reason")}
-        if o.get("scale_out_note"):
-            row_o["scale_out_note"] = o["scale_out_note"]
-        open_rows.append(row_o | {"red_flag_block": any(b.startswith("RED_FLAG_") for b in blocked), "blocked_by": blocked})
+        open_rows.append(open_row(o, blocked))
     side = {}
     # ---- RN-3 (G068, G153): per-strategy paper sub-ledgers; the evening run advances them, the morning run shows them
     sub_status = {"status": "ok", "error": None}
@@ -407,7 +495,7 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
         if mode == "evening":
             import costs_tax
             cst = costs or costs_tax.load_constants()
-            sub_doc = SL.advance(subledger_doc, eng=eng, cfg=cfg, asof=asof, hits=paper_hits, costs=cst,
+            sub_doc = SL.advance(subledger_doc, eng=eng, cfg=cfg, asof=asof, hits=paper_hits, late_hits=late_hits, costs=cst,
                                  notional=float(model["paper_ledger"]["start_value_inr"]),
                                  cash_rate=lambda d: costs_tax.cash_yield_on(d, cst)[0], mode=mode)
             if persist:
@@ -440,7 +528,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
         "counts": {"signals": len(sigs), "buy": n_buy, "exit": len(sigs) - n_buy,
                    "actionable_buy": sum(1 for s in sigs if s["side"] == "BUY" and s["actionable"]),
                    "active_strategies": sum(1 for r in strat_rows if r["status"] == "ACTIVE"),
-                   "open_valid": sum(1 for o in open_rows if o["state"] == "VALID")},
+                   "open_valid": sum(1 for o in open_rows if o["state"] == "VALID"
+                                      and "DATA_CHECK" not in o["blocked_by"])},
         "status_labels": dict(STATUS_LABELS),
         "subledgers": sub_rows,
         "subledgers_source": f"branch paper-ledger {SUBLEDGER_FILE} (written by the evening run; paper, model only)",

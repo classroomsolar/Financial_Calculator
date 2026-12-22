@@ -1,5 +1,5 @@
-"""Batch O, step O.8: a daily annotated git tag on the paper ledger - the free substitute for branch protection on a
-private free-plan repo.
+"""Batch O, step O.8: a daily annotated git tag on the paper ledger - the free substitute for branch protection
+(chosen when the repo was private).
 
 After the evening run has pushed branch paper-ledger (ledger first, CODE-07), this tool creates the annotated tag
 `ledger-<data_asof>` on that paper-ledger commit and pushes it. Its message holds the ledger's chain head hash, the

@@ -178,7 +178,8 @@ Traps:
    starts in Jan 2024. A 3-5-year backtest from archive files needs the legacy or
    `sec_bhavdata_full` parser.
 3. GitHub disables schedules after 60 days without activity in PUBLIC repos only
-   [Verified: GitHub Docs]. The repo is private, so this does not apply.
+   [Verified: GitHub Docs]. The repo is public since 14 Dec 2026 (D87), so this DOES apply. The daily
+   commits keep it active; after 60 days without any, enable the workflows again on the Actions page.
 4. Most fund NAVs reach AMFI by 11 PM. The morning run (~10:30 IST since 9 Dec 2026) uses the
    previous session's closes, so always print the as-of date.
 

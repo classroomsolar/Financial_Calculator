@@ -253,12 +253,12 @@ def test_filings_route_file_unreadable_fails_safe(tmp_path):
 
 def test_repo_route_block_matches_the_plan():
     """The repo's block: the Claude filings step from 17 Dec 2026 (first reader run on the NF-1 feed states) to
-    5 Jan 2027 (same last day as news_reader.json reader_expected); the runner route has no start date until RU-2."""
+    5 Jan 2027 (the last day of the Claude reader, D37); the runner route has no start date until RU-2."""
     sw = H.load_filings_route()
     assert sw["ok"] and sw["note"] is None
     by = {r["name"]: r for r in sw["routes"]}
     assert by["claude_filings_step"]["first_day"] == dt.date(2026, 12, 17)
-    assert by["claude_filings_step"]["last_expected_day"] == H.load_reader_switch()["last_expected_day"]
+    assert by["claude_filings_step"]["last_expected_day"] == dt.date(2027, 1, 5)
     assert by["github_runner"]["first_day"] is None
 
 
@@ -375,14 +375,16 @@ TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer atte
              trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 11, 52),
              trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
              trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),
-             trun(6, "filings_fetch.yml", "filings-fetch slot late trigger timer", 10, 23, 24),
+             trun(6, "filings_fetch.yml", "filings-fetch trigger timer", 10, 23, 24),
+             trun(8, "filings_fetch.yml", "filings-fetch trigger timer", 10, 19, 44),
+             trun(9, "filings_fetch.yml", "filings-fetch trigger timer", 10, 21, 28),
              trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 10, 33)]
 
 
 def test_timer_slots_each_slot_seen_once_in_its_window():
     """G085: for each slot, its latest occurrence (on its own days) whose window has closed needs a run titled
     '... trigger timer' of its workflow inside the window. 12:30 on Fri 11 Dec: the morning, reader and health slots
-    are today's; the 19:05 / 22:05 / 23:20 slots are Thursday's; last Saturday is older than 3 days: not checked."""
+    are today's; the evening slots are Thursday's; last Saturday is older than 3 days: not checked."""
     chk, notes = H.timer_slots_check(at(11, 12, 30), TIMER_DAY)
     s = {x["slot"]: x for x in chk["slots"]}
     assert chk["state"] == "OK" and notes == []
@@ -390,6 +392,7 @@ def test_timer_slots_each_slot_seen_once_in_its_window():
         "market_data_main": ("OK", "2026-12-10", 4), "market_data_retry": ("OK", "2026-12-10", 5),
         "morning_backup": ("OK", "2026-12-11", 1), "weekly_saturday": ("NOT_RECENT", "2026-12-05", None),
         "health_check": ("OK", "2026-12-11", 3), "reader_alert": ("OK", "2026-12-11", 2),
+        "filings_evening": ("OK", "2026-12-10", 8), "filings_night": ("OK", "2026-12-10", 9),
         "filings_late": ("OK", "2026-12-10", 6)}
 
 
@@ -481,3 +484,137 @@ def test_workflow_passes_slot_trigger_and_timer_slots():
     assert '--slot "$SLOT"' in step and "--timer-slots" in step
     assert "SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}" in step
     assert "inputs.trigger" in step.split("TRIGGER:")[1].splitlines()[0]
+
+
+# ============================================================================ audit finding 08-1: a late list says so
+def test_a_morning_list_published_late_is_named_late():
+    rec = build(at(11, 13, 0), latest=latest(published="2026-12-11T12:41:00+05:30"))
+    m = rec["checks"]["morning_run"]
+    assert m["state"] == "OK" and m["published_late"] is True and rec["ok"]
+    assert any("LATE" in n and "12:41" in n and "11:20" in n for n in rec["notes"])
+    on_time = build(at(11, 13, 0))
+    assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])
+
+
+# ============================================================================ audit finding 08-6: the store proves today was a session
+def test_unlisted_year_a_missing_list_is_red_once_the_store_shows_the_day_was_a_session():
+    """Fri 1 Jan 2027, 20:29 IST, no 2027 holiday list: the verified store holds that day's close, so 'maybe an unlisted
+    holiday' is disproved the same evening."""
+    day, now = dt.date(2027, 1, 1), dt.datetime(2027, 1, 1, 20, 29, tzinfo=IST)
+    man = dict(MAN, target_session="2027-01-01")
+    kw = dict(expected=day, logs=[], runs=[], filings=[], filings_route=ROUTE, list_years={2026})
+    rec = build(now, manifest=man, **kw)
+    assert ("OPERATIONAL", "morning_run") in classes(rec) and not rec["ok"]
+    assert ("OPERATIONAL", "reader") in classes(rec) and ("OPERATIONAL", "nse_filings") in classes(rec)
+    # a NIFTY 50 index bar of the day proves it too
+    old = dict(MAN, target_session="2026-12-31")
+    assert ("OPERATIONAL", "morning_run") in classes(build(now, manifest=old, index_dates={"2027-01-01"}, **kw))
+    # no proof (store of the day before, or not verified): still only a note
+    for k in (dict(manifest=old), dict(manifest=man, md_subject="market data VERIFY-FAILED exit 4 run 1")):
+        rec = build(now, **{**kw, **k})
+        assert rec["checks"]["morning_run"]["state"] == "UNCONFIRMED_SESSION"
+        assert not {c for _, c in classes(rec)} & {"morning_run", "reader"}
+
+
+# ============================================================================ audit finding 08-9: a failing price job is said at once
+PENDING_STORE = dict(expected=dt.date(2026, 12, 11), logs=GOOD_LOGS, tags={"ledger-2026-12-10"})
+
+
+@pytest.mark.parametrize("change,red", [
+    (dict(trigger="workflow_run market-data failure run 50238617698"), True),
+    (dict(trigger="workflow_run market-data timed_out run 50238617698"), True),
+    (dict(manifest=dict(MAN, target_session="2026-12-11"), md_subject="market data VERIFY-FAILED exit 4 run 1"), True),
+    (dict(md_subject="market data VERIFY-FAILED exit 4 run 1"), False),        # the failed head is of an older session
+    (dict(trigger="workflow_run market-data success run 1"), False),
+    (dict(trigger="workflow_run daily-run failure run 1"), False),
+    (dict(trigger="workflow_dispatch timer"), False),
+])
+def test_a_failed_price_job_is_operational_the_same_evening(change, red):
+    """Fri 18 Dec 2026: the price job failed at 19:01, 22:00, 00:00 and 02:26 IST and eight health records after it said
+    OK, because the check waited until 09:00 the next day."""
+    rec = build(at(11, 22, 2), **{**PENDING_STORE, **change})
+    assert (("OPERATIONAL", "market_data") in classes(rec)) is red
+    assert rec["checks"]["market_data"]["state"] == ("PROBLEM" if red else "PENDING")
+    # a run that failed after the session was already published is no problem of the data
+    done = build(at(11, 11, 30), trigger="workflow_run market-data failure run 2")
+    assert done["checks"]["market_data"]["state"] == "OK"
+
+
+# ============================================================================ audit finding 08-13: a copy GitHub did not give
+def test_an_unread_copy_is_not_checked_never_a_problem():
+    day = dt.datetime(2026, 12, 18, 11, 30, tzinfo=IST)
+    good = dict(expected=dt.date(2026, 12, 17), manifest=dict(MAN, target_session="2026-12-17"), filings_route=ROUTE,
+                logs=[log("2026-12-18", "success", "evening", "2026-12-17"), log("2026-12-18", "success", "morning", "2026-12-17")],
+                latest=latest(published="2026-12-18T10:38:00+05:30"), tags={"ledger-2026-12-17"},
+                runs=[dict(GOOD_RUNS[0], date="2026-12-18")], filings=[{"date": "2026-12-18", "status": "OK", "failed": []}])
+    assert classes(build(day, **good)) == []
+    for what, check, lost in (("tags", "ledger_tag", dict(tags=set())), ("news-facts", "reader", dict(runs=[])),
+                              ("filings-facts", "nse_filings", dict(filings=None)),
+                              ("market-data", "market_data", dict(manifest=None, md_subject=None))):
+        rec = build(day, **{**good, **lost}, unread={what})
+        assert rec["ok"] and rec["checks"][check]["state"] == "NOT_CHECKED", what
+        assert any(what in n and "not checked" in n for n in rec["notes"]), what
+        # the copy was read and the thing is really missing: still red
+        assert ("OPERATIONAL", check) in classes(build(day, **{**good, **lost})), what
+
+
+def test_a_failed_price_job_is_red_even_when_the_store_could_not_be_read():
+    rec = build(at(11, 22, 2), **{**PENDING_STORE, "manifest": None, "md_subject": None}, unread={"market-data"},
+                trigger="workflow_run market-data failure run 7")
+    assert ("OPERATIONAL", "market_data") in classes(rec)
+
+
+def test_cli_a_missing_copy_is_not_checked_and_an_empty_one_is_a_problem(tmp_path, capsys):
+    from ops import health_report as hr
+    (tmp_path / "dl" / "logs").mkdir(parents=True)
+    x = GOOD_LOGS[0]
+    (tmp_path / "dl" / "logs" / x["file"]).write_text(f"daily-run success | mode evening | event e\ndata_asof {x['data_asof']} (x)\n")
+    args = ["--daily-log", str(tmp_path / "dl"), "--tags", str(tmp_path / "tags.txt"), "--now", "2026-12-11T11:30:00+05:30",
+            "--append-to", str(tmp_path / "out")]
+    hr.main(args)
+    out = capsys.readouterr().out
+    assert "ledger_tag: state=NOT_CHECKED" in out and "OPERATIONAL ledger_tag" not in out
+    (tmp_path / "tags.txt").write_text("")
+    hr.main(args)
+    assert "OPERATIONAL ledger_tag" in capsys.readouterr().out
+    # the 10:31 slot: an unread runs.log is no "no newspaper facts" alarm
+    assert hr.main(["--slot", "reader_1030", "--news-facts-runs", str(tmp_path / "none.log"), "--now",
+                    "2026-12-11T10:33:00+05:30", "--append-to", str(tmp_path / "o2")]) == 0
+    assert "NOT_CHECKED" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("fails,read", [(0, True), (2, True), (3, False)])
+def test_the_workflow_reads_each_copy_three_times(tmp_path, fails, read):
+    """Runs the workflow's own step with a git that fails the first `fails` calls for each branch."""
+    import os
+    import shutil
+    import subprocess
+    import textwrap
+    if shutil.which("bash") is None:
+        pytest.skip("bash not available")
+    wf = (REPO / ".github" / "workflows" / "health_check.yml").read_text(encoding="utf-8")
+    body = wf.split("- name: Read-only copies of the branches and tags")[1].split("        run: |\n")[1].split("\n      - name:")[0]
+    script = textwrap.dedent(body).replace("/tmp/", f"{tmp_path}/t/")
+    (tmp_path / "t").mkdir()
+    (tmp_path / "bin").mkdir()
+    git = tmp_path / "bin" / "git"
+    git.write_text(f"""#!/bin/bash
+key=$(printf '%s' "$*" | grep -oE 'branch [a-z-]+|ls-remote' | tr ' ' '_'); f={tmp_path}/n_$key
+if [ -n "$key" ]; then n=$(cat "$f" 2>/dev/null || echo 0); echo $((n+1)) > "$f"; [ "$n" -ge {fails} ] || exit 128; fi
+case "$*" in
+  *ls-remote*) echo "abc refs/tags/ledger-2026-12-10";;
+  *clone*) d="${{@: -1}}"; mkdir -p "$d"; echo "2026-12-11 READ" > "$d/runs.log";;
+  *manifest.json*) echo '{{}}';;
+  *"log -1"*) echo "market data VERIFIED-OK run 1";;
+  *) exit 1;;
+esac
+""")
+    (tmp_path / "bin" / "sleep").write_text("#!/bin/bash\n")
+    for f in (tmp_path / "bin").iterdir():
+        f.chmod(0o755)
+    r = subprocess.run(["bash", "-e", "-c", script], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "TOKEN": "x", "GITHUB_REPOSITORY": "o/r"})
+    assert r.returncode == 0, r.stderr
+    got = {p.name for p in (tmp_path / "t" / "h").iterdir()}
+    want = {"tags.txt", "runs.log", "filings_runs.log", "md_subject.txt", "md_manifest.json"}
+    assert (want <= got) if read else not (want & got), got

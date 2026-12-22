@@ -302,3 +302,82 @@ def test_every_reader_path_uses_one_resolver(tmp_path):
 def test_spicejet_alias_row_is_sourced():
     row = next(r for r in aliases() if r["alias"] == "SpiceJet")
     assert row["symbol"] == "SPICEJET" and "2023-04-28" in row["source"] and "16 Dec 2026" in row["source"]
+
+
+# ---------------------------------------------------------------- 05-9 (audit 22 Dec 2026): ticker against name
+TICKER_MASTER = MASTER + [
+    {"symbol": "HAL", "company_name": "Hindustan Aeronautics Ltd."}, {"symbol": "CUB", "company_name": "City Union Bank Ltd."},
+    {"symbol": "ADANIENT", "company_name": "Adani Enterprises Ltd."},
+    {"symbol": "ADANIPORTS", "company_name": "Adani Ports and Special Economic Zone Ltd."}]
+TICKER_EQUITY = [{"symbol": "RBA", "name": "", "series": "EQ"}, {"symbol": "HITECHCORP", "name": "", "series": "EQ"}]
+
+
+@pytest.mark.parametrize("text,ticker", [("Halliburton", "HAL"), ("Cubic Corp", "CUB"), ("RB Global", "RBA"),
+                                         ("Adani Enterprises", "ADANIPORTS"), ("Tata Sons", "TCS")])
+def test_a_ticker_that_contradicts_the_name_is_unresolved(text, ticker):
+    rr = Resolver(TICKER_MASTER, aliases(), equity_rows=TICKER_EQUITY)
+    res = rr.resolve(text, ticker)
+    assert res["status"] == "UNRESOLVED" and res["nse_symbol"] is None
+    assert ticker in res["detail"] and "disagree" in res["detail"]
+
+
+@pytest.mark.parametrize("text,ticker", [("Hindustan Aeronautics", "HAL"), ("HAL", "HAL"), ("Hindustan Aero", "NSE:HAL"),
+                                         ("City Union", "CUB"), ("Hitech Corporation Limited", "HITECHCORP")])
+def test_a_ticker_that_agrees_with_the_name_is_used(text, ticker):
+    rr = Resolver(TICKER_MASTER, aliases(), equity_rows=TICKER_EQUITY)
+    assert rr.resolve(text, ticker)["nse_symbol"] == ticker.removeprefix("NSE:")
+
+
+# ---------------------------------------------------------------- 05-8: a wholly owned unit is its listed parent
+COAL_MASTER = MASTER + [{"symbol": "COALINDIA", "company_name": "Coal India Ltd."}]
+
+
+@pytest.mark.parametrize("text", ["Eastern Coalfields", "Eastern Coalfields Limited", "Eastern Coalfields Ltd (ECL)",
+                                  "Central Coalfields Ltd", "Western Coalfields", "South Eastern Coalfields Ltd (SECL)",
+                                  "Northern Coalfields Limited", "Coal India (Eastern Coalfields Ltd)"])
+def test_coal_india_units_resolve_to_the_listed_parent(text):
+    assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] == "COALINDIA"
+
+
+@pytest.mark.parametrize("text", ["Mahanadi Coalfields", "Bharat Coking Coal", "Central Mine Planning & Design Institute",
+                                  "Singareni Collieries", "ECL", "CCL", "NCL"])
+def test_a_unit_that_is_listed_itself_or_an_abbreviation_is_not_the_parent(text):
+    assert Resolver(COAL_MASTER, aliases()).resolve(text)["nse_symbol"] is None
+
+
+def test_a_company_and_its_unit_joined_by_a_slash():
+    """G265: two red flags of 17 Dec 2026 named "Coal India / Eastern Coalfields" and reached no stock."""
+    rr = Resolver(COAL_MASTER, aliases())
+    assert rr.resolve("Coal India / Eastern Coalfields")["nse_symbol"] == "COALINDIA"
+    for text in ("Coal India / Singareni Collieries", "Eastern Coalfields / Mahanadi Coalfields", "Coal India / Infosys"):
+        assert rr.resolve(text)["nse_symbol"] is None, text       # two companies, or one that is not known: not guessed
+
+
+# ---------------------------------------------------------------- 05-24: two sectors, and words that mean something else
+@pytest.fixture(scope="module")
+def routed():
+    from news import themes
+    return themes.attach_router(SectorMap.from_file(NEWS / "sector_map.json"))
+
+
+@pytest.mark.parametrize("text", ["Power transmission and healthcare sectors",
+                                  "India manufacturing, infrastructure, defence and energy transition",
+                                  "Financials and consumption", "Bank of Japan interest rates and yen",
+                                  "Global central banks", "Last line of defence", "Auto-debit rules"])
+def test_two_sectors_or_another_subject_stay_unmapped(routed, text):
+    assert routed.map(text)["status"] == "UNMAPPED", text
+
+
+@pytest.mark.parametrize("text,name", [("Indian steel exports to Canada", "Iron & Steel"), ("Gold-loan NBFCs",
+                                       "Non Banking Financial Company (NBFC)"), ("Indian banks", "Banks"),
+                                       ("Auto components exports", "Automobile and Auto Components"),
+                                       ("Pharma and healthcare", "Healthcare"), ("Defence stocks", "Aerospace & Defense")])
+def test_one_sector_is_still_mapped(routed, text, name):
+    assert routed.map(text)["name"] == name
+
+
+def test_two_companies_with_one_bracket_stay_unresolved():
+    rr = Resolver(MASTER + [{"symbol": "ONGC", "company_name": "Oil & Natural Gas Corporation Ltd."}], aliases())
+    assert rr.resolve("GAIL and Oil and Natural Gas Corporation (ONGC)")["nse_symbol"] is None
+    assert rr.resolve("Oil and Natural Gas Corporation (ONGC)")["nse_symbol"] == "ONGC"
+    assert rr.resolve("Mahindra and Mahindra (M&M)")["nse_symbol"] == "M&M"

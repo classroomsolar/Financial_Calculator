@@ -35,9 +35,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA_BRANCHES = ("market-data", "market-data-prev", "market-data-log", "news-facts", "news-feeds", "filings-facts",
-                 "paper-ledger", "backtest-log", "daily-log", "ci-log", "probe-results", "redflag-probe-log",
-                 "fundamentals-probe-log", "redflag-archive")
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+from ops.nodeploy import NO_DEPLOY_BRANCHES  # noqa: E402
+
+DATA_BRANCHES = NO_DEPLOY_BRANCHES       # 08-15: one list, so a new data branch cannot be missing here
 POLICY = {b: 90 for b in ("daily-log", "ci-log", "news-feeds", "news-facts", "filings-facts", "probe-results",
                           "redflag-probe-log", "fundamentals-probe-log", "market-data-log")}
 POLICY["redflag-archive"] = 30

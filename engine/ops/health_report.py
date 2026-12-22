@@ -39,7 +39,8 @@ CLI:
       [--filings-config FILE] [--slot daily|reader_1030] [--timer-slots] [--run-id ID] --append-to FOLDER
   python engine/ops/health_report.py close-issue --root DAILY_LOG_CLONE --id ID --investigate TEXT --fix "PR #N"|SHA
       --verify "run <run id> ..." [--now ISO]
-  exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
+  exit 1 = an OPERATIONAL problem that Jay has not been told about today, 0 = none, or only ones he has (08-7: the record
+  and its HEALTH line stay RED while a problem is open), 2 = bad arguments. The record is written either way.
 """
 from __future__ import annotations
 
@@ -63,7 +64,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "health 1"
 # Due times (IST, judgement; B3-8). The store and the evening run of session S are due by 09:00 on the next calendar
 # day (runs have finished as late as 03:27 IST after GitHub cron delays); the reader by 10:45 and the morning run by
-# 11:20 of a session day (after the 10:45 timer backup and the 11:07 fallback).
+# 11:20 of a session day (after the 10:45 timer backup). GitHub's own fallback crons can arrive until 15:30 IST (08-1):
+# a list they build after 11:20 is good, and the record says that it was late.
 STORE_DUE = dt.time(9, 0)
 READER_DUE = dt.time(10, 45)
 MORNING_DUE = dt.time(11, 20)
@@ -220,6 +222,10 @@ def _prob(cls: str, check: str, text: str) -> dict:
     return {"class": cls, "check": check, "text": text}
 
 
+def unread_note(what: str) -> str:
+    return f"{what} could not be read from GitHub in 3 tries: not checked this time; the next health run checks it (08-13)"
+
+
 def is_session(day: dt.date, holidays: set) -> bool:
     return day.weekday() < 5 and day not in holidays
 
@@ -229,7 +235,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
-          timer_reason: str | None = None) -> dict:
+          timer_reason: str | None = None, constants: list[dict] | None = None, unread=()) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -237,13 +243,15 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     filings_route = load_filings_route(...) (NF-1 G012); None reads the repo's nse_filings_feeds.json.
     list_years = the years the VERIFIED holiday list covers (None: not known, every year treated as covered). AUD-B-05:
     on a weekday of a year it does not cover, today may be an unlisted holiday, so a missing reader or morning run is
-    UNCONFIRMED_SESSION (a note), never OPERATIONAL; the market-data, evening and tag checks use the expected session
+    UNCONFIRMED_SESSION (a note), never OPERATIONAL, until the verified store itself holds today's session (08-6); the market-data, evening and tag checks use the expected session
     the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note).
     G088: in such a year the PREVIOUS weekday is checked too (checks.previous_session): when the store shows it was a
     session (manifest target_session, or a NIFTY 50 index bar in index_dates) and its morning run is missing, the next
     record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected).
     timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
-    timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check)."""
+    timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
+    of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for. unread = the copies GitHub did not give after 3 tries
+    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -255,13 +263,22 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 1. market data for the expected session
     pub, why = market_data_published(manifest, md_subject or "", expected)
-    st = "OK" if pub else ("PENDING" if now < store_due else "PROBLEM")
+    # 08-9: a price job that has just failed, or a failed store head of this very session, is said at once (a later slot
+    # may still repair it); "not due yet" holds only while nothing has failed
+    md_target = str((manifest or {}).get("target_session") or "")[:10] if isinstance(manifest, dict) else ""
+    md_failed = bool(re.search(r"\bmarket-data (failure|timed_out|startup_failure)\b", trigger or "")) or (
+        "VERIFY-FAILED" in (md_subject or "") and md_target >= S)
+    st = "OK" if pub else ("PENDING" if now < store_due and not md_failed else "PROBLEM")
+    if "market-data" in unread and st != "OK" and not md_failed:
+        st = "NOT_CHECKED"
+        notes.append(unread_note("market-data"))
     checks["market_data"] = {"state": st, "session": S, "verified_ok": "VERIFIED-OK" in (md_subject or ""),
                              "target_session": (manifest or {}).get("target_session") if isinstance(manifest, dict) else None,
                              "detail": why}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "market_data", f"market data for {S} not published by "
-                                                             f"{store_due:%Y-%m-%d %H:%M} IST: {why}"))
+                                                             f"{store_due:%Y-%m-%d %H:%M} IST: {why}" if now >= store_due
+                              else f"the price job for {S} failed (a later slot may still repair it): {why}"))
 
     # 2. the evening run on that close
     ev = [x for x in logs if x["mode"] == "evening" and x["data_asof"] == S]
@@ -277,6 +294,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     # 3. the ledger tag of that session (O-11)
     tag = f"ledger-{S}"
     st = "OK" if tag in tags else ("PENDING" if (now < store_due or not ev_ok) else "PROBLEM")
+    if "tags" in unread and st == "PROBLEM":
+        st = "NOT_CHECKED"
+        notes.append(unread_note("tags"))
     checks["ledger_tag"] = {"state": st, "tag": tag}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "ledger_tag", f"tag {tag} missing after a successful evening run"))
@@ -285,7 +305,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 4. this morning: reader, filings, morning run, the published list
     session_today = is_session(today, holidays)
-    unconfirmed = session_today and list_years is not None and today.year not in {int(y) for y in list_years}
+    unconfirmed = (session_today and list_years is not None and today.year not in {int(y) for y in list_years}
+                   and not store_confirms_session(today, manifest, md_subject, index_dates))        # 08-6
     unconfirmed_text = (f"{today} is a weekday of {today.year}, which the VERIFIED NSE holiday list does not cover: it "
                         f"may be an unlisted holiday, so this is not counted as a failure (AUD-B-05)")
     t = (latest or {}).get("todays_list") if isinstance(latest, dict) else None
@@ -314,6 +335,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             notes.append(f"reader {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < reader_due:
             st = "PENDING"
+        elif last is None and "news-facts" in unread:
+            st = "NOT_CHECKED"
+            notes.append(unread_note("news-facts"))
         elif unconfirmed:
             st = "UNCONFIRMED_SESSION"
             notes.append(f"reader {today}: " + (f"last status {last}" if last else "no run recorded") + "; "
@@ -338,7 +362,13 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         if st == "PROBLEM" and unconfirmed:
             st = "UNCONFIRMED_SESSION"
             notes.append(f"morning list of {today} not published; " + unconfirmed_text)
+        pub_at = _ts(t.get("published_ist")) if published else None
+        late = pub_at is not None and pub_at > morning_due
+        if late:
+            notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
+                         f"{MORNING_DUE:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
         checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
+                                 "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,
                                  "runs": [x["run_id"] for x in mo][-3:]}
         if st == "PROBLEM":
@@ -379,7 +409,10 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                              "source": "filings-facts runs.log" if filings is not None else
                              "filings-facts runs.log not readable", "list_filings_state": list_fstate,
                              "route_expected": route_on, "route": route_name}
-    if fstate == "MISSING" and unconfirmed:          # AUD-B-05: maybe an unlisted holiday - a note, as for the reader
+    if fstate == "MISSING" and "filings-facts" in unread:
+        checks["nse_filings"]["state"] = "NOT_CHECKED"
+        notes.append(unread_note("filings-facts"))
+    elif fstate == "MISSING" and unconfirmed:          # AUD-B-05: maybe an unlisted holiday - a note, as for the reader
         checks["nse_filings"]["state"] = "UNCONFIRMED_SESSION"
         notes.append(f"NSE filings facts of {today} not published; " + unconfirmed_text)
     elif fstate in ("PARTIAL", "FAILED", "MISSING"):
@@ -431,6 +464,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     if hol_missing:
         notes.append(f"{hol_missing}: the NSE holiday list for this year is not in engine/config/nse_holidays.json; "
                      "sessions are confirmed from the NSE MCP data alone. Add it from NSE's own circular.")
+    e_probs, e_notes = constants_ending(constants, today)
+    problems.extend(e_probs)
+    notes.extend(e_notes)
     for k in holiday:
         notes.append(f"NSE holiday list {k} is past its date; sessions are confirmed from the NSE MCP data alone.")
 
@@ -583,7 +619,46 @@ def demerger_flags(latest, holidays: set) -> dict:
     return {"state": "AMBER" if amber else "OK", "held": out}
 
 
+# ---------------------------------------------------------------- 08-12: a hand-kept constant that is about to end
+CONSTANT_WARN_DAYS = (14, 3)                 # Jay is mailed once at each of these many days before the end date
+
+
+def constants_ending(rows, today: dt.date) -> tuple[list[dict], list[str]]:
+    """(problems, notes) for the constants of engine/ops/expiry.py report() whose last day is at most 14 days away: one
+    problem per end date, naming its keys. The NSE holiday list is only a note (B4-7), while next year's is missing."""
+    ends: dict[str, list] = {}
+    keys, notes = {str(x.get("key")) for x in rows or []}, []
+    for x in rows or []:
+        if not x.get("end") or x.get("expired") or x.get("history"):
+            continue
+        if not 0 <= (dt.date.fromisoformat(x["end"]) - today).days <= max(CONSTANT_WARN_DAYS):
+            continue
+        if x.get("family") != "holiday_list":
+            ends.setdefault(x["end"], []).append(x)
+        elif f"nse_holidays_{int(x['end'][:4]) + 1}" not in keys:
+            notes.append(f"the NSE holiday list for {int(x['end'][:4]) + 1} is not in engine/config/nse_holidays.json yet; "
+                         "add it from NSE's own circular (08-12, G052)")
+    probs = []
+    for end, xs in sorted(ends.items()):
+        files = ", ".join(sorted({str(x.get("source_file")) for x in xs}))
+        probs.append({**_prob("OPERATIONAL", "constants_ending", f"renew by {dt.date.fromisoformat(end):%-d %b %Y}: "
+                              f"{', '.join(sorted(str(x['key']) for x in xs))} ({files}); after that day the numbers they "
+                              "feed are blocked until a new dated entry from the official source is added"),
+                      "end": end, "level": min(d for d in CONSTANT_WARN_DAYS
+                                               if (dt.date.fromisoformat(end) - today).days <= d)})
+    return probs, notes
+
+
 # ---------------------------------------------------------------- G088: the previous weekday in a year the list does not cover
+def store_confirms_session(day: dt.date, manifest, md_subject, index_dates=None) -> bool:
+    """The VERIFIED-OK price store proves that `day` was an NSE session: its target_session is that day, or it holds a
+    NIFTY 50 index bar dated that day (G088; the same day too since audit finding 08-6)."""
+    if "VERIFIED-OK" not in (md_subject or ""):
+        return False
+    tgt = str(manifest.get("target_session") or "")[:10] if isinstance(manifest, dict) else ""
+    return tgt == day.isoformat() or (index_dates is not None and day.isoformat() in {str(x)[:10] for x in index_dates})
+
+
 def previous_session_check(today: dt.date, *, holidays: set, list_years, logs: list[dict], runs: list[dict], manifest,
                            md_subject, index_dates=None, reader_switch=None) -> dict:
     """-> {"state", "date", "detail", "note"} for the weekday before `today` (listed holidays skipped).
@@ -603,16 +678,7 @@ def previous_session_check(today: dt.date, *, holidays: set, list_years, logs: l
     out = {"state": "NOT_APPLICABLE", "date": prev.isoformat(), "detail": "", "note": None}
     if list_years is None or prev.year in {int(y) for y in list_years}:
         return out
-    verified = "VERIFIED-OK" in (md_subject or "")
-    tgt = None
-    if isinstance(manifest, dict):
-        try:
-            tgt = dt.date.fromisoformat(str(manifest.get("target_session") or "")[:10])
-        except ValueError:
-            tgt = None
-    bars = {str(x)[:10] for x in index_dates} if index_dates is not None else None
-    confirmed = verified and ((tgt == prev) or (bars is not None and prev.isoformat() in bars))
-    if confirmed:
+    if store_confirms_session(prev, manifest, md_subject, index_dates):
         mo_ok = [x for x in logs if x["mode"] == "morning" and x["status"] == "success" and x["date"] == prev.isoformat()]
         out["state"] = "OK" if mo_ok else "PROBLEM"
         out["detail"] = (f"morning list of {prev} " + ("published" if mo_ok else
@@ -876,7 +942,7 @@ def reader_name(kind) -> str | None:
 
 
 def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trigger: str | None = None,
-                      reader_switch: dict | None = None, list_years: set | None = None) -> dict:
+                      reader_switch: dict | None = None, list_years: set | None = None, unread=()) -> dict:
     """G008 (D64 item 7): the record of slot reader_1030 - ONLY today's line in news-facts runs.log (the edition's
     file, whichever reader wrote it). After 10:30 IST on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
     FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before 10:30 = PENDING. Claude-free mode (B4-8) and a
@@ -909,6 +975,9 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
             notes.append(f"reader slot 10:30 {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < dt.datetime.combine(today, READER_ALERT_DUE, IST):
             chk["state"] = "PENDING"
+        elif last is None and "news-facts" in unread:
+            chk["state"] = "NOT_CHECKED"
+            notes.append(unread_note("news-facts"))
         elif unconfirmed:
             chk["state"] = "UNCONFIRMED_SESSION"
             notes.append(f"reader slot 10:30 {today}: no news facts; {today} is a weekday of {today.year}, which the "
@@ -938,7 +1007,9 @@ TIMER_SLOTS = (
     ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
     ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", (11, 25), (12, 5)),
     ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", (10, 30), (11, 0)),
-    ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (23, 0), (23, 40)),
+    ("filings_evening", "filings_fetch.yml", "trigger timer", "weekday", (19, 20), (20, 0)),       # 08-2 / 10-1
+    ("filings_night", "filings_fetch.yml", "trigger timer", "weekday", (21, 10), (21, 50)),
+    ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 35)),
 )
 TIMER_LOOKBACK_DAYS = 3          # Monday morning still sees Friday's late slots; older occurrences are NOT_RECENT
 TIMER_PROJECT = "MarketMind timer"
@@ -1038,6 +1109,8 @@ def issue_key(prob: dict, rec: dict) -> tuple[str, str]:
     if c == "previous_session":
         subj = str(((rec.get("checks") or {}).get("previous_session") or {}).get("date") or day)
         return f"{c} {subj}", subj
+    if c == "constants_ending":
+        return f"{c} {prob.get('end')}", str(prob.get("end"))
     if c == "constants":
         return f"{c} {str(prob.get('text') or '').split(':')[0]}", day
     return f"{c} {day}", day
@@ -1142,6 +1215,47 @@ def close_issue(root, iid: str, *, investigate: str, fix: str, verify: str, now:
     return x
 
 
+def alert_key(prob: dict, rec: dict) -> str:
+    """08-7: '<check> <day or session>|<what is wrong>' - the same text for the same problem in every record of a day. A
+    number in the text (a run id, a count) is no change; another cause is."""
+    key, _ = issue_key(prob, rec)
+    text = str(prob.get("text") or "")
+    if prob.get("check") == "constants_ending":     # mailed once at 14 and once at 3 days before the end, not every day
+        return f"{key}|{prob.get('level')} days"
+    if key.startswith("reader "):                    # the 10:31 slot and the 11:45 check word one fault differently
+        m = re.search(r"last status (\w+)", text)
+        return f"{key}|{m.group(1) if m else 'no line'}"
+    return key + "|" + re.sub(r"\d+", "#", text)
+
+
+def alerts_told(root, now: dt.datetime, run_id=None) -> set:
+    """The alert keys Jay was mailed today and that have stayed open since (from today's records on daily-log). A record of
+    a run GitHub's bot started reached nobody (08-8); one of this same run (a push retried) is not a mail either; a
+    check that was OK in between can alert again. A constant's end counts as told for its whole 14 days (08-12)."""
+    told: set = set()
+    for back in range(1, max(CONSTANT_WARN_DAYS) + 2):
+        old = read_json(Path(root) / "health" / f"{(now.date() - dt.timedelta(days=back)).isoformat()}.json")
+        for x in (old.get("records") or []) if isinstance(old, dict) else []:
+            if isinstance(x, dict) and x.get("alert_mailed") is True:
+                told |= {t for t in x.get("alerts") or [] if str(t).startswith("constants_ending ")}
+    doc = read_json(Path(root) / "health" / f"{now.date().isoformat()}.json")
+    for x in (doc or {}).get("records") or [] if isinstance(doc, dict) else []:
+        if not isinstance(x, dict) or (run_id and str(x.get("run_id")) == str(run_id)):
+            continue
+        ok = {KEY_ALIAS.get(k, k) for k, v in (x.get("checks") or {}).items()
+              if isinstance(v, dict) and v.get("state") == "OK"}
+        told = {t for t in told if t.split(" ", 1)[0] not in ok}
+        if x.get("alert_mailed") is True:
+            told |= set(x.get("alerts") or [])
+    return told
+
+
+def mail_reaches_jay(env=None) -> bool:
+    """GitHub mails a red run to the account that started it; a run started by a bot mails nobody (08-8)."""
+    env = os.environ if env is None else env
+    return not any(str(env.get(k) or "").endswith("[bot]") for k in ("GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR"))
+
+
 def append(path: Path, record: dict) -> dict:
     """health/<IST date>.json = {"schema", "date", "records": [...]}: one record per trigger, appended."""
     path = Path(path)
@@ -1243,6 +1357,7 @@ def main(argv=None) -> int:
                                                        "<folder>/review/issues.jsonl")
     a = ap.parse_args(argv)
     from decision.calendar import load_holidays
+    from ops import expiry
     from ops.schedule_guard import expected_session_info
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     hdoc = load_holidays()
@@ -1250,9 +1365,12 @@ def main(argv=None) -> int:
     # G087: no readable VERIFIED list -> list_years None (every year treated as covered, a missing run is RED), not
     # an empty set (which read as "no year covered" and turned every missing run into a note)
     years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else None
+    unread = {what for what, path in (("news-facts", a.news_facts_runs), ("filings-facts", a.filings_runs), ("tags", a.tags),
+                                      ("market-data", a.md_manifest), ("market-data", a.md_subject))
+              if path and not Path(path).exists()}
     if a.slot == "reader_1030":
         rec = build_reader_slot(now, runs=reader_runs(read_text(a.news_facts_runs)), holidays=hol, trigger=a.trigger,
-                                reader_switch=load_reader_switch(a.reader_config), list_years=years)
+                                reader_switch=load_reader_switch(a.reader_config), list_years=years, unread=unread)
         return _finish(a, now, rec)
     idx_text = read_text(a.md_index_dates)
     index_dates = {ln.strip()[:10] for ln in idx_text.splitlines() if ln.strip()} if idx_text is not None else None
@@ -1275,18 +1393,32 @@ def main(argv=None) -> int:
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
-                timer_runs=timer_runs, timer_reason=timer_reason)
+                timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
+                unread=unread)
     return _finish(a, now, rec)
 
 
 def _finish(a, now: dt.datetime, rec: dict) -> int:
-    """Review issues (G089), then the record appended to health/<IST date>.json, the summary and the exit code."""
+    """Review issues (G089), then the record appended to health/<IST date>.json, the summary and the exit code (08-7: 1
+    only for a problem Jay was not told about today)."""
     review_update(a.append_to, rec, now, run_id=a.run_id)
+    told = alerts_told(a.append_to, now, a.run_id)
+    for prob in [x for x in rec["problems"] if x["check"] == "constants_ending" and alert_key(x, rec) in told]:
+        rec["problems"].remove(prob)                # told: from now on a note, so the record is not red for two weeks
+        rec["notes"].append(prob["text"])
+        rec["operational"] -= 1
+    rec["ok"] = rec["operational"] == 0
+    rec["run_id"] = a.run_id
+    rec["alerts"] = [k for k in dict.fromkeys(alert_key(p, rec) for p in rec["problems"] if p["class"] == "OPERATIONAL")
+                     if k not in told]
+    rec["alert_mailed"] = bool(rec["alerts"]) and mail_reaches_jay()
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))
     print(f"health record {len(doc['records'])} appended to {out}")
-    return 0 if rec["ok"] else 1
+    if not rec["ok"] and not rec["alerts"]:
+        print("every open problem was already mailed today: this run stays green (08-7)")
+    return 1 if rec["alerts"] else 0
 
 
 if __name__ == "__main__":

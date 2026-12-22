@@ -25,7 +25,8 @@ function iterator(list) {
 }
 
 // opts: date, hhmm, props, totalPages (default answer: every file has this many pages), gemini(n, info) -> null
-// (use the default answer) or {code, body}, pdfLib(url) -> response, drive(url, options) -> response.
+// (use the default answer) or {code, body}, pdfLib(url) -> response, drive(url, options) -> response,
+// github(env, options) -> response (default 204), holidays(url) -> response (default 404: the built-in list is used).
 function makeEnv(opts) {
   opts = opts || {};
   const env = {
@@ -80,9 +81,11 @@ function makeEnv(opts) {
   function defaultAnswer(prompt) {
     const m = /from page (\d+) to page (\d+)/.exec(prompt);
     const first = Number(m[1]), last = Math.min(Number(m[2]), env.totalPages);
-    const ans = { total_pages: env.totalPages, page_notes: [], market_views: [], views: [], stock_calls: [],
+    const ans = { total_pages: env.totalPages, edition_date: env.clock.date, page_notes: [], market_views: [], views: [], stock_calls: [],
                   company_news: [], red_flags: [], macro_figures: [] };
     for (let p = first; p <= last; p++) ans.page_notes.push({ page: p, status: 'READ' });
+    // a block that was read carries at least one fact (05-2)
+    if (first <= last) ans.macro_figures.push({ page: first, name: 'SYNTHETIC', value_text: '1', unit_text: null, period_text: null, summary: null });
     return ans;
   }
   env.defaultAnswer = defaultAnswer;
@@ -106,13 +109,14 @@ function makeEnv(opts) {
         const payload = JSON.parse(o.payload);
         const prompt = payload.contents[0].parts[1].text;
         const saved = env.summary();
-        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null };
+        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt) };
         env.generateCalls.push(info);
-        const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(defaultAnswer(prompt));
+        const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(info.recheck ? { calls: [] } : defaultAnswer(prompt));
         return response(r.code, r.body);
       }
       if (url.indexOf(GEMINI + '/v1beta/files/') === 0) return response(200, { state: 'ACTIVE' });
-      if (url.indexOf('https://api.github.com/') === 0) return response(204, '');
+      if (url.indexOf('https://api.github.com/') === 0) return opts.github ? opts.github(env, o) : response(204, '');
+      if (url.indexOf('https://raw.githubusercontent.com/') === 0) return opts.holidays ? opts.holidays(url) : response(404, 'Not Found');
       if (url.indexOf('https://cdn.jsdelivr.net/') === 0) return opts.pdfLib ? opts.pdfLib(url) : response(404, 'Not Found');
       if (url.indexOf('https://www.googleapis.com/drive/') === 0) return opts.drive ? opts.drive(url, o) : response(403, 'Forbidden');
       throw new Error('harness: unexpected fetch ' + url);

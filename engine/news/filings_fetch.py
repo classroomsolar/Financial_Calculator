@@ -34,7 +34,7 @@ known, and its items still inside the window are merged back (NSE's Announcement
 items, 12 Dec 2026: all 179 from 00:03), so a filing made after the close is not lost. Each item is listed once.
 NSE-only (AD10). Config: engine/config/nse_filings_feeds.json. A GitHub runner got HTTP 200 on all six feeds on
 11 and 12 Dec 2026; since plan item RU-2 (Jay's choice #1 (a), D82) the runner runs this tool too, through
-engine/news/filings_build.py (evening, ~23:43 IST and morning fetches; facts built by code).
+engine/news/filings_build.py (evening, about 19:40, 21:30 and 23:15 IST, and morning fetches; facts built by code).
 """
 from __future__ import annotations
 
@@ -89,6 +89,7 @@ def flag_words(text: str) -> list[str]:
 
 STALE_SOURCE_DAYS = 7          # G121: newest item older than this on a weekday = stale_source (frozen feed)
 SEEN_CAP = 5000                # ids kept per feed in the seen-set (newest fetch first)
+DESC_MAX = 4000                # characters of a description kept for the builder (/tmp only; was 300, which cut "denies")
 NOTE_CAP = 300                 # = redflags.filings.MAX_NOTE_CHARS (the published feed_notes limit)
 # NSE hosts that serve the filing files themselves (G120); a link elsewhere on an NSE host is a listing page.
 ARCHIVE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in", "archives.nseindia.com"}
@@ -175,7 +176,7 @@ def parse_feed(name: str, body: bytes, since: dt.datetime, max_items: int, *, da
             continue
         else:
             pub, dkind = d, "published"
-        desc = " ".join(r["description"].split())[:300]
+        desc = " ".join(r["description"].split())[:DESC_MAX]
         lk = link_kind(r["link"])
         u = urlparse(r["link"])
         on_nse = u.scheme == "https" and (u.hostname or "").lower() in NSE_HOSTS

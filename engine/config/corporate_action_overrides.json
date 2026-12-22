@@ -15,6 +15,19 @@
       "reviewer_note": "The 4:1 bonus of 2025-08-25 was of NCRPS (non-convertible redeemable preference shares), not equity shares. The company's own letter to the exchanges of 11 Aug 2026 (source_url) describes these instruments as 6% cumulative non-convertible redeemable preference shares of face value Rs 10 each (190,03,48,456 listed with effect from 10 Mar 2026; record date 21-08-2026 for their redemption on 01-09-2026). The equity share count did not change, so the equity price factor is 1.0 and NSE's BONUS factor 0.2 is dropped. The letter does not restate the 4:1 ratio; the ratio is NSE's own record and is not used here (factor 1.0 needs no ratio). Reviewed by Claude (build session 11 Dec 2026, batch 6C) for Jay; Jay may re-check the source link."
     },
     {
+      "symbol": "INFIBEAM",
+      "event": "EQUITY_FACTOR",
+      "action_type": "BONUS",
+      "ex_date": "2022-03-14",
+      "factor": 0.5,
+      "source_url": "https://avenuesai.com/wp-content/uploads/2022/03/Allotment-of-Bonus-Shares-16.03.2022.pdf",
+      "record_date_source_url": "https://avenuesai.com/wp-content/uploads/2022/03/Intimation-Record-Date-Bonus.pdf",
+      "nse_record": "NSE official MCP (nse-bhavcopy) get_corporate_actions INFIBEAM 2022-01-01..2022-12-31, read 2026-12-21: count 0 (the bonus is missing from NSE's list)",
+      "price_record": "NSE official MCP get_stock_history INFIBEAM, read 2026-12-21: 2022-03-11 close 44.75; 2022-03-14 open 21.5, close 21.5 (prevClose 44.75); 21.5 / 44.75 = 0.480",
+      "checked_on": "2026-12-21",
+      "reviewer_note": "1:1 bonus of Infibeam Avenues Ltd. Company's own letters, read on the company's own website: 2 Mar 2022 fixes Tuesday 15 March 2022 as the record date; 16 Mar 2022 allots 1 new Re 1 share for each Re 1 share held on it, 133,81,55,231 bonus shares, paid-up shares 133,81,55,231 before and 267,63,10,462 after, so the factor is exactly 0.5; Note 3 of its audited results of 9 May 2022 (avenuesai.com, Financial-Results-Q4.pdf) says the same (1 for 1, record date 15 March 2022, allotted 16 March 2022). The ex-date 2022-03-14 is the session before the record date (T+2 settlement in 2022) and is the date the NSE price halves; no letter states it. Past Nifty 500 member: used by the backtest store past_members only (07-7, audit 22 Dec 2026). Reviewed by Claude for Jay."
+    },
+    {
       "symbol": "VEDL",
       "event": "DEMERGER_PRICE_FACTOR",
       "ex_date": "2026-04-30",

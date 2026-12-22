@@ -144,6 +144,7 @@ def attach_router(sector_map, theme_map: dict | None = None):
     except (OSError, ValueError, KeyError):
         return sector_map
     sector_map.theme_router = lambda text: targets_for(text, tm)
+    sector_map.theme_groups = lambda text: [targets_for(text, {"themes": [t]}) for t in tm["themes"]]
     return sector_map
 
 
@@ -301,6 +302,8 @@ def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
     """Every stock call in the facts files, with source and scorecard record. Sorted newest first, then paper, page."""
     sc = {r.get("source_id"): r for r in scorecard or [] if isinstance(r, dict) and r.get("source_id")}
     out = []
+    from decision import newsfeed
+    trust = newsfeed.gemini_verified_from()
     for doc in _docs(facts_docs):
         names = source_names(doc)
         lab, folio = page_labels(doc), printed_pages(doc)
@@ -320,6 +323,8 @@ def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
                         "paper": s.get("paper"), "paper_name": names.get(s.get("paper"), s.get("paper")),
                         "page": s.get("page"), "page_label": lab(s), **folio(s),
                         "date": s.get("date") or doc.get("date"), "summary": f.get("summary"),
+                        **({"price_status": "UNVERIFIED"} if newsfeed.call_price_status(
+                            s, doc.get("date"), trust) != "OK" else {}),
                         "scorecard": ({k: rec.get(k) for k in ("calls_total", "calls_resolved", "hits",
                                                                "hit_rate_shrunk_pct", "avg_excess_return_pct",
                                                                "eligible_for_weight", "reason", "window")

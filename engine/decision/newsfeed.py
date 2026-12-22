@@ -303,7 +303,14 @@ def only_text_route(p: dict) -> bool:
 def status_entry(day: str, doc, rep, err) -> dict:
     """ok = every paper READ, or PARTIAL only because of the text route (then `detail` says so); stale = some
     paper READ/PARTIAL for another reason; failed = no facts file or no paper read. The engine's own re-resolve
-    counts (upgrade_doc) are added when it changed anything."""
+    counts (upgrade_doc) are added when it changed anything; when that second look-up could not run, an ok entry becomes
+    stale and the error says so (05-10)."""
+    up_err = ((doc or {}).get("_engine_upgrade") or {}).get("error")
+    if up_err:
+        out = status_entry(day, {**doc, "_engine_upgrade": {}}, rep, err)
+        why = f"names and sectors the reader left open were not looked up again: {up_err}"
+        return {**out, "status": "stale" if out["status"] == "ok" else out["status"],
+                "error": "; ".join(x for x in (out["error"], why) if x)[:400]}
     if doc is not None:
         papers = [p or {} for p in doc.get("papers") or []]
         sts = [p.get("status") for p in papers]
@@ -338,6 +345,27 @@ def _num(parsed) -> float | None:
     if isinstance(parsed, dict) and parsed.get("parse") == "SINGLE" and isinstance(parsed.get("value"), (int, float)):
         return float(parsed["value"])
     return None
+
+
+GEMINI_TRUST_FILE = Path(__file__).resolve().parents[1] / "config" / "news_reader.json"
+
+
+def gemini_verified_from(path=None) -> str | None:
+    """news_reader.json gemini_trust.call_prices_verified_from (an ISO date) or None. Unreadable, missing or not a
+    date = None: Gemini call prices stay UNVERIFIED (fail closed)."""
+    try:
+        v = json.loads(Path(path or GEMINI_TRUST_FILE).read_text(encoding="utf-8"))["gemini_trust"][
+            "call_prices_verified_from"]
+        return dt.date.fromisoformat(v).isoformat()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def call_price_status(source: dict | None, edition_date: str | None, verified_from: str | None) -> str:
+    """OK, or UNVERIFIED for a stock call read by the Gemini reader before its pass mark is met (D96, D106 (3))."""
+    if (source or {}).get("reader") != "gemini":
+        return "OK"
+    return "OK" if verified_from and edition_date and edition_date >= verified_from else "UNVERIFIED"
 
 
 def _slug(s: str | None) -> str:
@@ -385,6 +413,7 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
     if not doc:
         return []
     session = entry_session(doc, holidays)
+    trust = gemini_verified_from()
     items = {k: [it for it in (v or []) if _c1(it)] for k, v in doc["items"].items()}
     tr = text_route_papers(doc)
 
@@ -407,6 +436,8 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
                                 if sym and DIRECTION.get(f.get("action")) and session else None)}
         if call != f.get("action"):
             row["call_text"] = f.get("action")
+        if call_price_status(s, doc.get("date"), trust) != "OK":
+            row["price_status"], row["tracked_from"] = "UNVERIFIED", None
         out.append(row)
     for kind, key, subj in (("MARKET_VIEW", "market_views", "market_text"), ("SECTOR_VIEW", "views", "subject_text")):
         for it in items.get(key) or []:
@@ -503,18 +534,27 @@ def sector_views(days: list[tuple[str, dict]], expiry_sessions: int, sessions_si
 
 
 def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
-    """Every resolved, directional stock call across facts files (scorecard input)."""
+    """Every resolved, directional stock call across facts files (scorecard input). price_status UNVERIFIED = read by
+    Gemini before its pass mark: shown, never scored (scorable_calls)."""
     out = []
+    trust = gemini_verified_from()
     for day, doc in sorted(days, key=lambda x: x[0]):
         for it in (doc.get("items") or {}).get("stock_calls") or []:
             f, d, s = it["fact"], it.get("derived") or {}, it["source"]
             out.append({"id": it["id"], "edition_date": day, "paper": s["paper"], "page": s.get("page"),
                         "symbol": ((d.get("resolution") or {}).get("nse_symbol")) or None,
                         "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0),
+                        "price_status": call_price_status(s, day, trust),
                         "expert": f.get("expert_name"), "firm": f.get("firm"),
                         "source_id": source_id(f.get("expert_name"), f.get("firm"), s["paper"]),
                         "target": _num(d.get("target")), "stop_loss": _num(d.get("stop_loss"))})
     return out
+
+
+def scorable_calls(calls: list[dict]) -> tuple[list[dict], int]:
+    """-> (calls the scorecard may price, number held back because their prices are UNVERIFIED)."""
+    ok = [c for c in calls if c.get("price_status", "OK") == "OK"]
+    return ok, len(calls) - len(ok)
 
 
 def load_window(root, upto: str, days_back: int) -> list[tuple[str, dict]]:

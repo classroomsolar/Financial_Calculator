@@ -66,7 +66,7 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines 
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
         "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
-        "negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, "
+        "negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, "
         "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check "
         "uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
         "concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with "
@@ -119,11 +119,11 @@ def _check1(sym, c, out, skipped):
     if sn is None:
         skipped.append(_skip("EXPERT_SELL", "the per-stock news layer is not available in this run"))
         return
-    calls = [x for x in ((sn.get(sym) or {}).get("expert_calls") or []) if x.get("call") in SELL_CALLS and _cited(x)]
+    calls = [x for x in ((sn.get(sym) or {}).get("expert_calls") or []) if (x.get("call") in SELL_CALLS or x.get("action") == "AVOID") and _cited(x)]     # audit 02-11: AVOID too
     if calls:
         x = sorted(calls, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
         who = (f" by {x['expert']}" if x.get("expert") else "") + (f" ({x['firm']})" if x.get("firm") else "")
-        out.append(_line("EXPERT_SELL", f"Expert {x.get('call')} call{who} on the stock ({len(calls)} SELL / REDUCE "
+        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
                                         "call(s) in the news window); a call is information only (D18).",
                          len(calls), "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":
@@ -301,7 +301,7 @@ def _check_sector_against(row, c, out, skipped):
         skipped.append(_skip("SECTOR_AGAINST", f"{v.get('index') or sec}: {v.get('reason') or v['state']}"))
         return
     if v["tag"] == st.TAG:
-        name = v.get("index") or f"{sec} (PROXY: median of {v.get('members')} member stocks)"
+        name = v.get("index") or f"{sec} (PROXY: average of {v.get('members')} member stocks)"
         gap = st.gap_pct(v.get("close"), v.get("average"))
         out.append(_line("SECTOR_AGAINST", f"Sector against: {name} below a falling 50-day average - close "
                                            f"{v['close']:,.2f} vs average {v['average']:,.2f}, which was "

@@ -344,7 +344,7 @@ def test_bad_demerger_price_factor_row_is_rejected(tmp_path, change, why):
 def test_demerger_cost_split_row_stays_unreviewed_and_never_reaches_the_store():
     """G044: the TATAMOTORS / TMPV tax cost split is a separate DEMERGER_COST_SPLIT row, NOT VERIFIED (no ratio
     typed until the company's own letter is read); the store never applies it."""
-    doc = ca_overrides.load(today=dt.date(2026, 12, 13))
+    doc = ca_overrides.load(today=dt.date(2026, 12, 21))
     assert doc["rejected"] == []
     (split,) = doc["cost_splits"]["TMPV"]
     assert split["status"] == "NOT_VERIFIED" and split.get("parent_cost_share") is None

@@ -20,6 +20,7 @@ raises and never blocks the list.
 """
 from __future__ import annotations
 
+import math
 import sys
 import time
 from pathlib import Path
@@ -52,7 +53,7 @@ def load_cfg(path=CFG_FILE) -> dict:
 
 
 def _num(x):
-    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
 def parse_quote(reply: dict, band_fields: list[str] | None = None) -> dict:

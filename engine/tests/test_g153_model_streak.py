@@ -81,7 +81,7 @@ def test_site_json_carries_or_marks_missing():
     import json
     root = ENGINE.parent
     d = json.loads((root / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
-    assert "model_losing_streak" not in d                    # today: absent -> consumers show MISSING
+    assert d["model_losing_streak"]["status"] == "ok" and d["model_losing_streak"]["max_losing_streak"] == 19    # 03-2
     assert be.site_block_or_missing({}, "model_losing_streak")["status"] == "MISSING"
     got = be.site_block_or_missing({"model_losing_streak": be.model_losing_streak(TRADES)}, "model_losing_streak")
     assert got["status"] == "ok" and got["max_losing_streak"] == 3

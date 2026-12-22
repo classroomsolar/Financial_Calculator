@@ -396,6 +396,24 @@ def test_target_and_stop_resolve_early_and_sell_calls_invert():
     assert scorecard.price_call(call(), [], IDX, S, ASOF, 30)["state"] == "UNPRICED"
 
 
+def test_a_level_already_passed_at_entry_does_not_resolve_the_call():
+    """Audit 02-6: JM Financial's ADD on PHOENIXLTD (target 2,065) was priced at 2,270.54 - 'target hit' on day one with
+    a loss. A target or stop already passed at the entry price is NOT_SCORED with the reason, BUY and SELL alike."""
+    b = bars(lambda i: 100.0 + i)
+    e = 100 + S[-60:].index(S[-40]) + 1
+    for kw in ({"target": e - 5}, {"stop": e + 5}, {"target": e}, {"direction": -1, "target": e + 5},
+               {"direction": -1, "stop": e - 5}):
+        r = scorecard.price_call(call(**kw), b, IDX, S, ASOF, 30)
+        assert r["state"] == "NOT_SCORED" and "already passed at the entry price" in r["reason"], (kw, r)
+    assert scorecard.price_call(call(target=e + 5, stop=e - 5), b, IDX, S, ASOF, 30)["state"] == "RESOLVED"
+    cfg = MODEL["scorecard"]
+    calls = [call(sym="A", target=e - 5), call(sym="B")]
+    sc = scorecard.build(calls, bars_adj=lambda s: b, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    r = sc["rows"][0]
+    assert (r["calls_total"], r["calls_resolved"], r["calls_not_scored"]) == (2, 1, 1) and r["hits"] <= 1
+    assert "1 call(s) not scored (A: target" in r["reason"] and sc["active"] == []
+
+
 def _t(day, hhmm):
     return f"{day}T{hhmm}:00+05:30"
 
@@ -786,6 +804,29 @@ def test_residual_flag_after_entry_switches_the_stop_off():
     assert "residual" in mine[0]["reason"].lower()
 
 
+def test_unexplained_halving_is_watch_data_never_a_stop_loss_sell():
+    """07-2: a held stock halves and the store flags UNEXPLAINED_MOVE (a split or bonus NSE's list leaves out) -> WATCH
+    DATA that says what to check. Without the flag (cleared as a real fall) the stop-loss sells again."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 50.0, 100.0 if d < ex else 50.0) for d in S[-60:]]
+    for flags, want in (([f"UNEXPLAINED_MOVE {ex}"], ("WATCH", "DATA")), ([], ("SELL", "D22b"))):
+        for weekly in (False, True):
+            acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, flags={"AAA": flags}), rows={"AAA": row("AAA", 5)},
+                                            weekly=weekly, state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+            mine = [a for a in acts if a["symbol"] == "AAA"]
+            assert [(a["action"], a["rule"]) for a in mine] == [want], (flags, weekly)
+            assert bool(orders) is (want[0] == "SELL")
+            if flags:
+                assert "split or bonus" in mine[0]["reason"] and ex in mine[0]["reason"] and "is not a loss" not in mine[0]["reason"]
+                assert len(mine[0]["reason"]) <= 240
+    # as the pipeline sees it at the weekly check: the row has no rank (CA_RESIDUAL_REVIEW)
+    gated = dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=["CA_RESIDUAL_REVIEW"], missing=["reviewed_corporate_action_row"])
+    acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, flags={"AAA": [f"UNEXPLAINED_MOVE {ex}"]}), rows={"AAA": gated},
+                                    weekly=True, state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    assert [(a["action"], a["rule"]) for a in acts] == [("WATCH", "DATA")] and orders == []
+    assert "check for a split or bonus" in acts[0]["reason"]
+
+
 # ---------------- G141 (B2-3): a stock NSE removed from the fresh Nifty 500 list ----------------
 def test_stock_removed_from_fresh_nifty500_gets_no_buy():
     """G141: while universe_status is 'changed', a stock in its removed list gets no new BUY - WATCH 'left the Nifty
@@ -895,7 +936,9 @@ def _d22e_action():
 def test_validator_accepts_a_d22e_watch_row_at_the_weekly_check():
     import validate_latest_json as V
     doc = _sample()
-    doc["actions"].append(_d22e_action())
+    row = next(w for w in doc["watchlist"] if w["symbol"] == "SMPL_ARC")       # rank and name are its watchlist row's
+    doc["actions"].append({**_d22e_action(), "symbol": row["symbol"], "name": row["name"], "sector": row["sector"],
+                           "rank": row["rank"]})
     assert V.validate(doc, "2.1") == []
 
 
@@ -936,3 +979,170 @@ def test_validator_rechecks_the_fund_name_against_tracks():
     assert V.validate(doc, "2.1") == []
     doc["mf_navs"][0]["scheme_name"] = "UTI Nifty 50 Index Fund - Direct Plan - Growth"
     assert any("NAME_MISMATCH" in e for e in V.validate(doc, "2.1"))
+
+
+# ---------------- 01-5 (audit 22 Dec 2026): an exit already ordered is shown, and its slot is refilled ----------------
+def test_pending_sell_is_shown_once_and_frees_its_slot_at_the_weekly_check():
+    """A red-flag SELL the morning run recorded: the evening list (and the next morning's) said nothing about the stock,
+    and the weekly check kept its slot closed for another week. Now one WATCH row, no second order, and the slot is
+    free - the same result as when the flag is first seen this evening."""
+    held = {f"H{i:02d}": pos(30) for i in range(20)}
+    rows = {**{k: row(k, 25, sector="X" + k) for k in held}, "NEW": row("NEW", 1, sector="N")}
+    fl = {"H00": [{"type": "fraud_or_forensic", "level": "CONFIRMED", "evidence": []}]}
+    sell = {"event": "ORDER", "order_id": S[-2] + ":SELL:H00", "symbol": "H00", "side": "SELL", "rule": "D22c",
+            "reason": "Confirmed red flag (fraud_or_forensic): sell at the next open, whatever the rank.",
+            "signal_date": S[-2], "execute_date": EX}
+    ps = FakeStore({k: flat(30, lambda i, n: 100.0) for k in held})
+    acts, orders = rules.decide(ctx(rows=rows, flags=fl, ps=ps, state={"cash": 0.0, "positions": held,
+                                                                       "pending": [sell]}))
+    mine = [a for a in acts if a["symbol"] == "H00"]
+    assert [(a["action"], a["rule"], a["blocked_by"]) for a in mine] == [("WATCH", "D22c", [])]
+    assert "already ordered" in mine[0]["reason"] and S[-2] in mine[0]["reason"] and EX in mine[0]["reason"]
+    assert mine[0]["evidence"] and len(mine[0]["reason"]) <= 240
+    assert [(o["side"], o["symbol"]) for o in orders] == [("BUY", "NEW")]
+    # not the weekly check: the row is still there, and nothing is ordered
+    acts, orders = rules.decide(ctx(rows=rows, flags=fl, ps=ps, weekly=False,
+                                    state={"cash": 0.0, "positions": held, "pending": [sell]}))
+    assert [a["symbol"] for a in acts] == ["H00"] and orders == []
+
+
+# ---------------- 01-6 (audit 22 Dec 2026): a SUSPECTED flag is never hidden; the gap counter counts a missing close ----
+SUSP = [{"type": "fraud_or_forensic", "level": "SUSPECTED", "evidence": [
+    {"source_kind": "newspaper", "source": "Economic Times", "source_ref": "ET 2026-12-04 p.2",
+     "published_ist": "2026-12-04T00:00:00+05:30"}]}]
+
+
+def _flag_text(a):
+    return [e["text"] for e in a["evidence"] if "fraud_or_forensic (SUSPECTED)" in e["text"]]
+
+
+def test_suspected_flag_shown_when_the_held_stock_has_no_close():
+    gaps = []
+    a, orders = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), flags={"AAA": SUSP},
+                           data_gaps=gaps, data_gap_weeks={"AAA": 1})
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "DATA", ["SUSPECTED_RED_FLAG"]) and orders == []
+    assert _flag_text(a) and "rank exit" in a["reason"]
+    # G033: a stock without a close at the weekly check is a data gap too (it was never counted)
+    assert gaps == [{"symbol": "AAA", "weekly_checks": 2, "reasons": ["STALE_PRICES"]}] and "Weekly check 2" in a["reason"]
+    gaps = []
+    a, _ = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), weekly=False, data_gaps=gaps)
+    assert gaps == [] and a["blocked_by"] == [] and "rank exit" not in a["reason"]
+
+
+def test_missing_close_asks_for_a_review_by_hand_after_four_weekly_checks():
+    a, _ = decide_one("AAA", flat(30, lambda i, n: 100.0)[:-1], pos(30), row("AAA", 5), data_gaps=[],
+                      data_gap_weeks={"AAA": 4})
+    assert "Weekly check 5 with this gap - review by hand." in a["reason"] and len(a["reason"]) <= 240
+
+
+def test_suspected_flag_shown_beside_a_trim():
+    big = flat(50, lambda i, n: 100.0 if i < n - 1 else 300.0)
+    acts, orders = rules.decide(ctx(rows={"AAA": row("AAA", 5)}, weekly=False, flags={"AAA": SUSP},
+                                    ps=FakeStore({"AAA": big}),
+                                    state={"cash": 850_000.0, "positions": {"AAA": pos(50)}, "pending": []}))
+    by = {(a["action"], a["rule"]): a for a in acts}
+    assert set(by) == {("TRIM", "D22d"), ("WATCH", "D20")} and [o["side"] for o in orders] == ["TRIM"]
+    assert _flag_text(by[("TRIM", "D22d")]) and by[("TRIM", "D22d")]["blocked_by"] == []      # the trim itself is not blocked
+    assert by[("WATCH", "D20")]["blocked_by"] == ["SUSPECTED_RED_FLAG"]
+
+
+def test_suspected_flag_shown_while_the_rank_exit_waits_for_ltcg():
+    entry = next(i for i in range(len(S)) if S[i] >= "2025-12-15")
+    n = len(S) - entry
+    a, orders = decide_one("AAA", flat(n, lambda i, k: 100.0), pos(n), row("AAA", 45), flags={"AAA": SUSP})
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D22f", ["SUSPECTED_RED_FLAG"]) and orders == []
+    assert _flag_text(a)
+
+
+# ---------------- 01-8 (audit 22 Dec 2026): short cash cuts the worst rank, never the last letter ----------------
+def _buy(sym, rank=None, execute=S[-1], signal=S[-2], sector=None, value=50_000.0):
+    return {"event": "ORDER", "order_id": f"{signal}:BUY:{sym}", "side": "BUY", "symbol": sym, "signal_date": signal,
+            "execute_date": execute, "value_inr": value, "fraction": 1.0, "sector": sector,
+            **({"rank": rank} if rank is not None else {})}
+
+
+def _fills(evs, ps, start, asof=ASOF):
+    return rules.process_fills(evs, ps, asof, HOLIDAYS, start_value=start, liq_rank={}, costs=COSTS)
+
+
+@pytest.mark.parametrize("ranks", [(1, 2, 3), (None, None, None)])
+def test_when_cash_is_short_the_worst_rank_is_cut(ranks):
+    """Three BUYs and cash for two: ZZZ (rank 1) and MMM (rank 2) fill, AAA (rank 3) is cut. Orders written before the
+    rank was stored are taken in the order they were recorded (the rank order of their list)."""
+    ps = FakeStore({k: [(S[-2], 50.0, 50.0), (S[-1], 50.0, 50.0)] for k in ("AAA", "MMM", "ZZZ")})
+    f = _fills([_buy(s, r) for s, r in zip(("ZZZ", "MMM", "AAA"), ranks)], ps, 100_500.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("FILL", "ZZZ"), ("FILL", "MMM"), ("CANCEL", "AAA")]
+    if ranks[0]:                                              # with the rank stored, the ledger's order does not matter
+        f = _fills([_buy(s, r) for s, r in (("AAA", 3), ("ZZZ", 1), ("MMM", 2))], ps, 100_500.0)
+        assert [(x["event"], x["symbol"]) for x in f] == [("FILL", "ZZZ"), ("FILL", "MMM"), ("CANCEL", "AAA")]
+
+
+def test_a_buy_order_carries_its_rank():
+    _, orders = rules.decide(ctx(rows={"B1": row("B1", 7)}))
+    assert [(o["symbol"], o["rank"]) for o in orders] == [("B1", 7)]
+
+
+# ---------------- 01-9 (audit 22 Dec 2026): a BUY waits when the SELL that frees its slot has not filled ----------------
+def _full_model(n=20, last=None, sector=lambda s: "X" + s):
+    """n positions bought on S[-9]; `last` {symbol: last date with a bar} = suspended from the next session on."""
+    held = [f"H{i:02d}" for i in range(n)]
+    ser = {s: [(d, 100.0, 100.0) for d in S[-9:] if d <= (last or {}).get(s, ASOF)] for s in held}
+    evs = [{"event": "FILL", "order_id": s, "symbol": s, "side": "BUY", "date": S[-9], "raw_open": 100.0,
+            "adj_open": 100.0, "value_inr": 40_000.0, "cost_inr": 0.0, "fraction": 1.0, "sector": sector(s)}
+           for s in held]
+    return ser, evs
+
+
+def _sell(sym, execute):
+    return {"event": "ORDER", "order_id": f"x:SELL:{sym}", "side": "SELL", "symbol": sym, "signal_date": S[-6],
+            "execute_date": execute, "fraction": 1.0}
+
+
+def test_a_buy_waits_for_the_sell_that_frees_its_slot():
+    """H00 is suspended on the fill day (S[-5]) and trades again on S[-3]. The best-ranked BUY takes the slot of the SELL
+    that filled; the other waits and fills on S[-3], never at the earlier open it had to skip. Never 21 positions."""
+    ser, evs = _full_model()
+    ser["H00"] = [b for b in ser["H00"] if b[0] not in (S[-5], S[-4])]
+    ser.update({"NEW1": [(d, 50.0 + i, 50.0) for i, d in enumerate(S[-6:])],
+                "NEW2": [(d, 60.0 + i, 60.0) for i, d in enumerate(S[-6:])]})
+    evs += [_sell("H00", S[-5]), _sell("H01", S[-5]), _buy("NEW2", 2, S[-5], S[-6]), _buy("NEW1", 1, S[-5], S[-6])]
+    ps = FakeStore(ser)
+    done = []
+    for day, want, n in ((S[-5], ["H01", "NEW1"], 20), (S[-4], [], 20), (S[-3], ["H00", "NEW2"], 20)):
+        f = _fills(evs + done, ps, 1_000_000.0, asof=day)
+        assert [x["symbol"] for x in f] == want and all(x["event"] == "FILL" and x["date"] == day for x in f)
+        done += f
+        assert len(led.replay(evs + done, 1_000_000.0)["positions"]) == n
+    assert done[-1]["adj_open"] == 63.0
+    # one later run that sees all the days at once books the same fills
+    assert [(x["symbol"], x["date"]) for x in _fills(evs, ps, 1_000_000.0, asof=S[-3])] == \
+        [("H00", S[-3]), ("H01", S[-5]), ("NEW1", S[-5]), ("NEW2", S[-3])]
+
+
+def test_a_waiting_buy_is_cancelled_when_the_sell_never_fills():
+    ser, evs = _full_model(last={"H00": S[-6]})
+    ser["NEW"] = [(d, 50.0, 50.0) for d in S[-6:]]
+    evs += [_sell("H00", S[-5]), _buy("NEW", 1, S[-5], S[-6])]
+    f = _fills(evs, FakeStore(ser), 1_000_000.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("CANCEL", "H00"), ("CANCEL", "NEW")]
+    assert "slot" in f[1]["reason"] and "5 sessions" in f[1]["reason"]
+
+
+def test_a_buy_waits_while_the_unfilled_sell_keeps_its_sector_full():
+    """18 positions, 5 in Power; H00 (Power) is ordered out but suspended: the Power BUY would make six."""
+    sec = lambda s: "Power" if s in ("H00", "H01", "H02", "H03", "H04") else "X" + s     # noqa: E731
+    ser, evs = _full_model(18, last={"H00": S[-2]}, sector=sec)
+    ser.update({k: [(d, 50.0, 50.0) for d in S[-3:]] for k in ("PWR", "OTH")})
+    evs += [_sell("H00", S[-1]), _buy("PWR", 1, sector="Power"), _buy("OTH", 2, sector="IT")]
+    assert [x["symbol"] for x in _fills(evs, FakeStore(ser), 1_000_000.0)] == ["OTH"]
+
+
+def test_the_sector_buy_is_cancelled_with_the_sell_that_never_filled():
+    """As above, but the SELL is cancelled after 5 sessions: the Power BUY was then filled the same evening, dated back to
+    the open of 5 sessions earlier, as the sixth Power stock."""
+    sec = lambda s: "Power" if s in ("H00", "H01", "H02", "H03", "H04") else "X" + s     # noqa: E731
+    ser, evs = _full_model(18, last={"H00": S[-6]}, sector=sec)
+    ser["PWR"] = [(d, 50.0, 50.0) for d in S[-6:]]
+    evs += [_sell("H00", S[-5]), _buy("PWR", 1, S[-5], S[-6], sector="Power")]
+    f = _fills(evs, FakeStore(ser), 1_000_000.0)
+    assert [(x["event"], x["symbol"]) for x in f] == [("CANCEL", "H00"), ("CANCEL", "PWR")]

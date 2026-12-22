@@ -12,11 +12,16 @@ from ops import health_report as H
 
 IST = H.IST
 CFG = Path(__file__).resolve().parents[1] / "config" / "news_reader.json"
-ON_TIME = H.load_reader_switch(CFG)                         # the repo's own switch
 
 
 def switch(last="2027-01-05", claude_free=False):
     return {"ok": True, "last_expected_day": dt.date.fromisoformat(last), "claude_free": claude_free, "note": None}
+
+
+ON_TIME = switch()                                          # the dated switch of the Claude reader (D37)
+# news_reader.json mode -> the last day its reader is expected: the Claude reader ends with the paid plan, the Gemini
+# reader (from GR-4, D93) has no end (G226: the last date there is)
+LAST_DAY = {"claude_session": "2027-01-05", "gemini_script": "9999-12-31"}
 
 
 def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30, filings=None):
@@ -50,10 +55,24 @@ D_FEB1, D_JAN29 = dt.date(2027, 2, 1), dt.date(2027, 1, 29)         # Mon, its e
 
 
 def test_repo_switch_is_dated_sourced_and_off_by_default():
-    blk = json.loads(CFG.read_text(encoding="utf-8"))["reader_expected"]
-    assert blk["last_expected_day"] == "2027-01-05" and blk["claude_free"] is False
+    cfg = json.loads(CFG.read_text(encoding="utf-8"))
+    blk = cfg["reader_expected"]
+    assert blk["last_expected_day"] == LAST_DAY[cfg["mode"]] and blk["claude_free"] is False      # mode and end move together
     assert "D37" in blk["source"] and "B4-8" in blk["source"] and blk["why"]
-    assert ON_TIME == switch()
+    assert H.load_reader_switch(CFG) == switch(last=LAST_DAY[cfg["mode"]])
+
+
+@pytest.mark.parametrize("day,prev", [(D_JAN6, D_JAN5), (D_FEB1, D_JAN29), (dt.date(2030, 6, 4), dt.date(2030, 6, 3))])
+def test_g226_the_gemini_reader_is_expected_with_no_end_date(day, prev):
+    """After GR-4 a weekday without a news-facts line stays RED for ever: at the 10:45 check and at the 10:31 alert."""
+    sw = switch(last=LAST_DAY["gemini_script"])
+    rec = rec_for(day, prev, [], sw)
+    assert not rec["ok"] and [p["class"] for p in reader_ops(rec)] == ["OPERATIONAL"]
+    slot = H.build_reader_slot(dt.datetime.combine(day, dt.time(10, 31), IST), runs=[], holidays=set(), reader_switch=sw,
+                               list_years={day.year})
+    assert slot["operational"] == 1
+    gemini = [{"date": day.isoformat(), "status": "PARTIAL", "kind": "gemini_script", "at": f"{day}T10:21:00+05:30"}]
+    assert rec_for(day, prev, gemini, sw)["ok"]
 
 
 @pytest.mark.parametrize("day,prev", [(dt.date(2026, 12, 11), dt.date(2026, 12, 10)), (D_LAST, D_PREV_LAST)])
