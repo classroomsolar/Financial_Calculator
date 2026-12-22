@@ -22,7 +22,7 @@
 //                                started. Without it everything is still read and saved in Drive, but nothing is
 //                                sent to GitHub.
 //    Optional, only if you want to change the defaults:
-//      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18)
+//      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18; 0 = no request at all)
 //      MAX_OUTPUT_TOKENS     = default 65536
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
 //      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; for gemini-helium read AI Studio's thinking table)
@@ -645,7 +645,7 @@ function config_() {
   var cfg = {
     key: props.getProperty('GEMINI_API_KEY'),
     model: model,
-    budget: parseInt(props.getProperty('DAILY_REQUEST_BUDGET'), 10) || DEFAULT_DAILY_REQUEST_BUDGET,
+    budget: budget_(props.getProperty('DAILY_REQUEST_BUDGET')),
     maxTokens: parseInt(props.getProperty('MAX_OUTPUT_TOKENS'), 10) || DEFAULT_MAX_OUTPUT_TOKENS,
     folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID,
     // Jay's plan A (18 Dec 2026): optional THINKING_LEVEL (LOW, MEDIUM, HIGH, XHIGH); unset = the model's own default
@@ -654,6 +654,12 @@ function config_() {
   };
   cfg.ok = !!cfg.key && !!cfg.model;
   return cfg;
+}
+
+// AS-7: 0 is a budget (no request at all); only a missing, empty or unreadable value is the default.
+function budget_(value) {
+  var n = parseInt(value, 10);
+  return isNaN(n) ? DEFAULT_DAILY_REQUEST_BUDGET : Math.max(0, n);
 }
 
 // -> 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH' | null (unset or not one of the four: the model's default is used).
@@ -1667,9 +1673,9 @@ function readerTick() {
     if (!cfg.ok) { note_(s, 'GEMINI_API_KEY or GEMINI_MODEL is missing in Script Properties: nothing sent'); stopTimer_('CONFIG_MISSING', folder, s); return; }
     s.model = cfg.model; s.budget = cfg.budget;
     if ((s.runtime_s || 0) >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
-    if (s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }
     var added = mergeNewFiles_(s, listTodaysPdfs_(folder, date));
     if (added) note_(s, added + ' new PDF(s) in the queue');
+    if (s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }    // AS-7: after the listing, so the PDFs are named as not read
     if (!s.papers.length) {
       if (hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF)) { stopTimer_('NO_PAPERS', folder, s); return; }
       finishRun_(s); saveSummary_(folder, s); return;

@@ -533,6 +533,20 @@ return [await go(12), await go(24)];
     assert r[1] == {"asked": ["1-12", "13-24", "13-24", "13-18", "19-24"], "status": "PARTIAL", "notes": 24}, r[1]
 
 
+# ---------------------------------------------------------------- AS-7: a budget of 0 is 0
+@pytest.mark.parametrize("value,budget", [("'0'", 0), ("' 0 '", 0), ("''", 18), ("undefined", 18), ("'abc'", 18), ("'7'", 7)])
+def test_as7_a_budget_of_0_is_no_request_and_only_a_missing_one_is_the_default(tmp_path, value, budget):
+    r = scenario(tmp_path, r"""
+const v = %s, env = H.makeEnv({totalPages: 60, props: v === undefined ? {} : {DAILY_REQUEST_BUDGET: v}, hhmm: '09:45'});
+env.addPdf('BS 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), got = ctx.config_().budget; await tick(env, ctx);
+const s = env.summary();
+return {budget: got, sent: env.generateCalls.length, state: s.state, unread: s.unread_blocks.map(b => b.file), mails: env.mails.map(m => m.body).join()};
+""" % value)
+    assert r["budget"] == budget and r["sent"] == min(budget, 2)
+    if budget == 0:                                               # the PDF is there and is named as not read
+        assert r["state"] == "BUDGET_USED" and r["unread"] == ["BS 16-12-2026.pdf"] and "- BS (no PDF of today)" not in r["mails"]
+
+
 # ---------------------------------------------------------------- the script's own files through the engine's import
 def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
     """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the
