@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-21",
- "updated_at_ist": "2026-12-21T19:22:44+05:30",
+ "updated_at_ist": "2026-12-22T10:26:45+05:30",
  "counts": {
-  "items": 13,
+  "items": 14,
   "by_source": {
-   "rbi_press_releases": 7,
+   "rbi_press_releases": 8,
    "sebi_rss": 6
   }
  },
@@ -179,6 +179,19 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "34 th Meeting of the FSDC Sub-Committee",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64233",
+   "published_ist": "2026-12-21T19:50:00+05:30",
+   "date_only": false,
+   "raw_text": "A meeting of the Sub-Committee of the Financial Stability and Development Council (FSDC-SC) was held today at the Reserve Bank of India, Mumbai. Shri Sanjay Malhotra, Governor, Reserve Bank of India, chaired the meeting. The Sub-Committee reviewed major global and domestic macroeconomic trends, f...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-22T10:26:45+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
