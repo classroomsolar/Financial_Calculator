@@ -210,6 +210,7 @@ details>summary+.ibtn-sum{display:grid;margin:4px 0 6px 0}
 .popbody .example{background:var(--violet2);border-radius:8px;padding:6px 8px}
 .popbody code{white-space:normal;overflow-wrap:anywhere}
 .popbody .taxval{color:var(--blue)}
+.popbody .taxval.bad{color:var(--red)}
 .popbody hr{border:0;border-top:1px solid var(--line)}
 .popbody h4{margin:6px 0 0;font-size:13px}
 

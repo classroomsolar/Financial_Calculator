@@ -832,6 +832,35 @@ def same_answer_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
     return [f"alert cards and Today's list give one answer per lot (AS-50, AS-56): {'OK' if not bad else 'FAIL'}"]
 
 
+def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch B8 part 1 (audit 22 Dec 2026), SYNTHETIC inputs only. AS-54: the "i" popup never shows a rate as valid after its end date."""
+    bad: list[str] = []
+    values = (base_doc.get("tax_constants") or {}).get("values") or {}
+    terms = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
+    shown = sorted({(t, k) for t, e in terms.items() for k in re.findall(r"\{tax:([a-z0-9_]+)\}", json.dumps(e))})
+    end = {k: min(d for d in (e.get("valid_until"), e.get("review_by")) if d) for k, e in values.items() if e.get("valid_until") or e.get("review_by")}
+    srv, base = serve(json.dumps(base_doc).encode("utf-8"))
+    for day in ("2026-12-31", "2027-01-01", "2027-04-01", "2027-12-07"):     # the last good day and the day after each end date of costs_tax.json
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/planner")
+        for term, key in shown:
+            vals = page.evaluate("t => { const d = document.createElement('div'); d.innerHTML = window.MMHelp.entryHtml(t, false); return Array.from(d.querySelectorAll('.taxval')).map(e => e.textContent); }", term)
+            late = key in end and day > end[key]
+            if late and not any(v.startswith("EXPIRED") and end[key] in v for v in vals):
+                bad.append(f"AS-54 {day}: popup '{term}' shows {key} without EXPIRED {end[key]}: {vals}")
+            if not any(k in end and day > end[k] for t, k in shown if t == term) and any("EXPIRED" in v for v in vals):
+                bad.append(f"AS-54 {day}: popup '{term}' says EXPIRED too early: {vals}")
+        page.evaluate("window.MMHelp.open('ppf_rate_expiry', document.body)")
+        pop = page.inner_text("#helpPop")
+        if ("EXPIRED: 7.1% was valid until 2026-12-31" in pop) != (day > "2026-12-31"):
+            bad.append(f"AS-54 {day}: PPF popup {pop[:400]!r}")
+        if errors:
+            bad.append(f"AS-54 {day}: errors {errors[:2]}")
+        ctx.close()
+    srv.shutdown()
+    problems += [f"B8 core: {b}" for b in bad]
+    return [f"popup rates expire by date (AS-54): {'OK' if not bad else 'FAIL'}"]
+
+
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """04-6 on the page: an EXIT outside the liquidity screen carries its tag, the stocks whose exits were not checked are
     listed (a held one is named), and a holding on that list says so in Today's list: a note, or WATCH when Jay marked the
@@ -1549,6 +1578,7 @@ def main() -> int:
             print(f"  requests: {local}")
             ctx.close()
         scenario_lines = extra_scenarios(browser, latest_doc, problems)
+        scenario_lines += check_b8_core(browser, latest_doc, problems)
         scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")
         scenario_lines += price_history_scenarios(browser, latest_doc, ph_doc, problems)
         browser.close()

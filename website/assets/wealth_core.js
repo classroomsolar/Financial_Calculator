@@ -95,6 +95,14 @@
     });
     return out;
   }
+  // AS-54: is a dated constant still in force on `today` (IST day)? The engine's own mark (expired, worked out for the data
+  // date) counts, and so does the end date itself, so an older file read after it shows the value as EXPIRED too.
+  function constantStatus(e, today) {
+    if (!e || e.value === null || e.value === undefined) return { status: 'MISSING', until: null, by: null };
+    var by = ['valid_until', 'review_by'].filter(function (k) { return isDate(e[k]); }).sort(function (a, b) { return e[a] < e[b] ? -1 : 1; })[0] || null;
+    var over = e.expired === true || (by !== null && isDate(today) && today > e[by]);
+    return { status: over ? 'EXPIRED' : 'CURRENT', until: by ? e[by] : null, by: by };
+  }
   // Short tax object used by triage/planner: percentages, plus source/asof for display.
   function taxFromConstants(tc) {
     if (!tc || !tc.values) return null;
@@ -3061,7 +3069,7 @@
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
-    ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
+    ppfRateStatus: ppfRateStatus, constantStatus: constantStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,

@@ -1791,6 +1791,18 @@ test('Algo exits not checked on a stock you hold: a note, WATCH only for a row y
   assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
 });
 
+// ---------- batch B8 part 1 (audit 22 Dec 2026) ----------
+test('AS-54: a dated constant is EXPIRED from the day after its end date, whatever the file said when it was built', () => {
+  const ppf = { value: 0.071, effective_from: '2026-10-01', status: 'SECONDARY', valid_until: '2026-12-31', expired: false };
+  assert.deepEqual(W.constantStatus(ppf, '2026-12-31'), { status: 'CURRENT', until: '2026-12-31', by: 'valid_until' });
+  assert.deepEqual(W.constantStatus(ppf, '2027-01-01'), { status: 'EXPIRED', until: '2026-12-31', by: 'valid_until' });
+  assert.equal(W.constantStatus({ ...ppf, expired: true }, '2026-12-01').status, 'EXPIRED');            // the engine's own mark always counts
+  assert.equal(W.constantStatus({ value: 0, review_by: '2027-12-06' }, '2027-12-07').by, 'review_by');
+  assert.equal(W.constantStatus({ value: 0 }, '2030-01-01').status, 'CURRENT');                         // no end date in the file
+  assert.equal(W.constantStatus({ value: null, valid_until: '2027-03-31' }, '2026-12-22').status, 'MISSING');
+  assert.equal(W.constantStatus(null, '2026-12-22').status, 'MISSING');
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

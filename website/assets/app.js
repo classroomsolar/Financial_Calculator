@@ -2863,7 +2863,7 @@
   function afterLoad() {
     S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
     var T = sec('tax_constants'), R = sec('sell_rules');
-    HELP.setContext(T.v || null, R.v || null, T.o);
+    HELP.setContext(T.v || null, R.v || null, T.o, todayIst);
     S.shown = screenKey();
   }
   // Audit 21 Dec 2026, 09-1: a tab left open must not keep an old list as "today". When the tab is shown again, and once

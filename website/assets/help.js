@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var H = { terms: {}, ready: false, ctx: { tax: null, rules: null, taxOrigin: null }, lastTrigger: null };
+  var H = { terms: {}, ready: false, ctx: { tax: null, rules: null, taxOrigin: null, today: null }, lastTrigger: null };
   var AFTER = { INPUT: 1, SELECT: 1, TEXTAREA: 1, BUTTON: 1, IMG: 1 };
   var pop, popBody, popTitle, popClose;
 
@@ -27,10 +27,13 @@
     } else if (typeof v === 'object') {
       txt = Object.keys(v).map(function (k) { var x = v[k]; return k + ' ' + (x < 1 ? (Math.round(x * 100 * 1e6) / 1e6) + '%' : 'Rs ' + x.toLocaleString('en-IN')); }).join(', ');
     } else txt = String(v);
+    // AS-54: a rate past its end date says so (IST day, read when the popup opens), never the old value as if still valid
+    var st = window.WealthCore.constantStatus(e, H.ctx.today ? H.ctx.today() : null);
+    if (st.status === 'EXPIRED') txt = 'EXPIRED: ' + txt + (st.by === 'review_by' ? ' was due for a new check by ' : ' was valid until ') + (st.until || 'an earlier date') + ', the new value is not in the data yet';
     return txt + ' [' + (e.status || 'status ?') + ', from ' + (e.effective_from || '?') + (H.ctx.taxOrigin === 'SAMPLE' ? ', via the SAMPLE file' : '') + ']';
   }
   function fill(s) {
-    return esc(s).replace(/\{tax:([a-z0-9_]+)\}/g, function (_, k) { return '<b class="taxval">' + esc(fmtTax(k)) + '</b>'; })
+    return esc(s).replace(/\{tax:([a-z0-9_]+)\}/g, function (_, k) { var x = fmtTax(k); return '<b class="taxval' + (x.indexOf('EXPIRED') === 0 ? ' bad' : '') + '">' + esc(x) + '</b>'; })
       .replace(/\{rule:([a-z0-9_]+)\}/g, function (_, k) {
         var r = H.ctx.rules; return '<b>' + esc(r && r[k] !== undefined && r[k] !== null ? r[k] : 'not available') + '</b>';
       });
@@ -152,7 +155,7 @@
 
   window.MMHelp = {
     init: init, open: open, close: close, decorate: decorate, entryHtml: entryHtml,
-    setContext: function (tax, rules, taxOrigin) { H.ctx.tax = tax; H.ctx.rules = rules; H.ctx.taxOrigin = taxOrigin; },
+    setContext: function (tax, rules, taxOrigin, today) { H.ctx.tax = tax; H.ctx.rules = rules; H.ctx.taxOrigin = taxOrigin; H.ctx.today = today; },
     terms: function () { return H.terms; }, isOpen: function () { return !pop.hidden; }
   };
 })();
