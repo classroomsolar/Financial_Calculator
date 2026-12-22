@@ -880,6 +880,13 @@ def test_gr3_prompt_red_flags_cover_asset_quality_stress_and_stay_listed_beside_
     assert "CONFIRMED" not in GS
 
 
+def test_g265_prompt_names_nse_companies_and_keeps_ipos_and_unsure_names(helpers_ru1):
+    p = helpers_ru1["prompt"]
+    assert "Only companies listed on NSE" in p and "Nvidia" in p and "GLOBAL" in p
+    assert "about to be listed" in p and "IPO" in p                   # a company before its listing is kept
+    assert "not sure" in p and "keep it" in p                         # never dropped on a guess
+
+
 def test_gr3_prompt_company_name_only(helpers_ru1):
     assert "the company's name only" in helpers_ru1["prompt"]
 

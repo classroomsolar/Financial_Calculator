@@ -12,6 +12,7 @@ import copy
 
 import pytest
 
+import costs_tax
 import frozen_config as frozen
 from costs_tax import fy_tax, is_long_term, is_long_term_info
 from decision import ledger as led
@@ -159,6 +160,8 @@ def test_backtest_carries_expired_tax_flag(tmp_path):
     from tests.test_backtest import make_engine, settings
     c = ended(CG, "stcg_rate", "2026-03-31", "2026-06-01")
     eng, info = make_engine(tmp_path, n_syms=12, start="2025-01-01", n_sessions=420)
+    # 03-1: the slab-tax row needs Jay's income-tax setting, which is newer than the frozen constants
+    c["investor_income_tax_assumption"] = costs_tax.load_constants()["investor_income_tax_assumption"]
     eng.costs = fx.costs_without_tbill_history(c)
     eng.set_window(eng.weekly_days[55], info["sessions"][-1])
     res = eng.simulate(settings(regime="off"), pay_tax=True)

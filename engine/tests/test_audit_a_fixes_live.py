@@ -98,7 +98,8 @@ def test_a01_validator_rules_on_news_status():
     def with_partial(names_ns, names_src, status="failed"):
         d = copy.deepcopy(s)
         d["pipeline_status"]["sources"]["red_flags_nse_filings_facts"] = {
-            "status": status, "state": "PARTIAL", "failed_feeds": names_src, "error": "x", "asof": DATE}
+            "status": status, "state": "PARTIAL", "failed_feeds": names_src, "error": "x",
+            "asof": s["generated_at_ist"][:10]}
         t = d["todays_list"]
         t["news_status"].update(filings_state="PARTIAL", filings_failed_feeds=names_ns)
         for r in t["buy"] + t["watch"]:

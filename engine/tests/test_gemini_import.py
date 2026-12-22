@@ -875,3 +875,52 @@ def test_the_workflow_gives_the_import_the_price_store():
     text = WF.read_text(encoding="utf-8")
     assert "origin market-data" in text and '--store "$RUNNER_TEMP/md"' in text
     assert text.index("origin market-data") < text.index("gemini_import.py run") and "continue-on-error: true" in text
+
+
+# ---------------------------------------------------------------- G265 (D96): a foreign company's red flag or call
+FOREIGN = REPO / "engine" / "news" / "foreign_companies.csv"
+
+
+def test_g265_foreign_red_flags_and_calls_are_dropped_with_a_reason_and_a_count():
+    ch = chunk(page_notes=notes(1, 12), red_flags=[flag(2, "Nvidia", "other"), flag(3, "Icahn Enterprises"), flag(4, "Synthco Inc."),
+                                                   flag(5, "State Bank")],
+               stock_calls=[call(6, "Apple and Micron Technology"), call(7, "SBI")],
+               company_news=[{"page": 8, "company_text": "Nvidia", "ticker_text": None, "category": "OTHER", "sentiment": "NEUTRAL",
+                              "summary": "Synthetic."}])
+    code, report, facts = one_paper(paper_doc("BS", ch=ch))
+    assert code == 0 and validate.validate_def(facts, "facts_file") == []
+    assert [x["fact"]["company_text"] for x in item_list(facts, "red_flags")] == ["State Bank"]
+    assert [x["fact"]["company_text"] for x in item_list(facts, "stock_calls")] == ["SBI"]
+    assert len(item_list(facts, "company_news")) == 1                        # only calls and red flags are dropped
+    f = report["foreign_dropped"]
+    assert f["count"] == 4 and len(f["items"]) == 4 and all("no NSE symbol" in x for x in f["items"])
+    assert "BS p.2 red flag: Nvidia" in f["items"][0]
+    b = _status(facts, "BS")
+    assert b["status"] == "READ" and "4 red flag(s) / call(s) about foreign companies not used" in b["note"] and "Nvidia" in b["note"]
+    assert "foreign dropped 4" in gi.summary_line(report)
+
+
+@pytest.mark.parametrize("name", [
+    "Carlsberg India Limited", "Air India", "Bharti", "TVS", "GMR", "Max Health", "BSE", "Tata Motors", "Videocon Industries",
+    "Jet Airways (India) Limited", "Svatantra Microfin (IPO)", "Eastern Coalfields", "Zyxwv Quantum Widgets", "Nvidia India Ltd",
+    "Indian Medicines Pharmaceutical Corp", "SpiceJet", "Nvidia and Zyxwv Widgets"])
+def test_g265_an_indian_or_unknown_name_is_never_dropped(name):
+    ch = chunk(page_notes=notes(1, 12), red_flags=[flag(2, name)], stock_calls=[call(3, name)])
+    _, report, facts = one_paper(paper_doc("BS", ch=ch))
+    assert report["foreign_dropped"] == {"count": 0, "items": []}
+    assert [x["fact"]["company_text"] for k in ("red_flags", "stock_calls") for x in item_list(facts, k)] == [name] * 2
+
+
+def test_g265_no_listed_foreign_name_can_mean_an_nse_company():
+    """A parent with a listed Indian arm (Oracle, Nestle, Siemens ...) must not be in the file: the paper may mean the arm."""
+    import csv
+    from news.resolver import norm
+    rows = list(csv.DictReader(FOREIGN.open(encoding="utf-8", newline="")))
+    names = [norm(r["name"]) for r in rows]
+    assert rows and len(names) == len(set(names)) and all(r["home"] and r["note"] for r in rows)
+    listed = [norm(r["company_name"]) for r in csv.DictReader((REPO / CFG["resolver"]["symbol_master"]).open(encoding="utf-8-sig"))]
+    listed += [norm(r["alias"]) for r in csv.DictReader((REPO / CFG["resolver"]["aliases"]).open(encoding="utf-8"))]
+    clash = [(n, x) for n in names for x in listed if x == n or x.startswith(n + " ")]
+    assert clash == []
+    res = gi.make_resolver(CFG)
+    assert [r["name"] for r in rows if res.resolve(r["name"])["nse_symbol"]] == []
