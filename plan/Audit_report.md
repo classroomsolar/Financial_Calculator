@@ -841,7 +841,7 @@ Critical: 0.
 | AS-68 | low | 14 calculator edge cases, e.g. two quantity columns (list: A68 of the report) (`website/assets/wealth_core.js`, `website/assets/tools.js`) | new, to fix: batch B8, G340 |
 | AS-69 | low | RSI, XIRR and date edges (`tools.js:41`, `:78`) | new, closed without a fix (D170); G345 |
 | AS-70 | low | 18 small page points, e.g. P&L "Rs 0" when there is no price (list: A70 of the report) (`website/assets/app.js`) | new, to fix: batch B8, G341 |
-| AS-71 | low | `.dot` and `.dot.partial` have no CSS (`website/assets/styles.css`) | new, to fix: batch B8, G342 |
+| AS-71 | low | `.dot` and `.dot.partial` have no CSS (`website/assets/app.css`) | new, to fix: batch B8, G342 |
 | AS-72 | low | The browser test skips 43 of 70 vector groups (`website/tests/`) | new, to fix: batch B8, G343 |
 | AS-73 | - | The PDF parts stay 30 days in the Drive Bin | Jay's decision: O046; Jay, 22 Dec 2026: leave it (D170) |
 | AS-74 | low | "weekdays" in comments; the reader runs at weekends too (D142) (`tools/apps_script/gemini_reader.gs:3`, `:35`, `:46`, `:54`) | new, to fix: batch B5, G316 |
