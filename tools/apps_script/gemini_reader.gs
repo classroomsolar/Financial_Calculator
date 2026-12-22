@@ -716,16 +716,21 @@ function saveSummary_(folder, s) {
 function note_(s, text) { if (s) s.notes.push(stamp_() + ' ' + text); Logger.log(text); }
 
 // Today's PDFs directly in the folder (created or last updated today, IST). The work subfolder is not listed. 05-3: a PDF
-// named for an earlier day is not today's edition: it is left out and named in out.old.
+// named for an earlier day is not today's edition: it is left out and named in out.old. AS-76: a PDF with today's date in
+// its name also counts when it was uploaded the day before after SEND_UNTIL (13:00 IST; the reader of that day had
+// stopped, so it was never read then).
 function listTodaysPdfs_(folder, date) {
   var out = [], old = [], it = folder.getFilesByType(MimeType.PDF);
+  var dayBefore = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10);      // calendar arithmetic only
   while (it.hasNext()) {
     var f = it.next(), name = f.getName();
     if (/\.gemini\.json$/i.test(name)) continue;
     var created = Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd');
     var updated = Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd');
-    if (created !== date && updated !== date) continue;
     var dates = editionDates_(name, date);
+    var eve = created === dayBefore && dates.indexOf(date) >= 0 &&
+              hhmmAtLeast_(Utilities.formatDate(f.getDateCreated(), TZ, 'HH:mm'), SEND_UNTIL);
+    if (created !== date && updated !== date && !eve) continue;
     if (dates.length && dates[dates.length - 1] < date) { old.push({ id: f.getId(), name: name, dated: dates[dates.length - 1] }); continue; }
     out.push({ id: f.getId(), name: name, size: f.getSize() });
   }

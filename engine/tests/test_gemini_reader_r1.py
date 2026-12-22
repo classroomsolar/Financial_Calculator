@@ -561,6 +561,33 @@ return [go({}), go({READ_WEEKENDS: 'no'})];
     assert r == [1, 0]
 
 
+# ---------------------------------------------------------------- AS-76: a paper of tomorrow uploaded the evening before
+def test_as76_a_paper_uploaded_the_evening_before_is_read_on_its_day_once(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '2026-12-16', dow: '3', totalPages: 11, props: TOKEN, hhmm: '09:15'}), eve = {date: '2026-12-15', hhmm: '23:40'};
+env.addPdf('BS 16-12-2026.pdf', 1e6, eve); env.addPdf('FE 15-12-2026.pdf', 1e6, eve); env.addPdf('Mint.pdf', 1e6, eve);
+env.addPdf('ET 16-12-2026.pdf', 1e6, {date: '2026-12-16', hhmm: '00:10'});
+env.addPdf('Weekly 15-12-2026 to 16-12-2026.pdf', 2e6, {date: '2026-12-15', hhmm: '10:00'});      // was read on the 15th
+const ctx = H.load(GS, env); ctx.missingPaperMail(); env.clock.hhmm = '09:40'; start(env);
+const s = await run(env, ctx, '12:55'), out = {mail: env.mails[0].subject, day1: s.papers.map(p => [p.file_name, p.status]), used: s.requests_used};
+env.clock = {date: '2026-12-17', hhmm: '09:40', dow: '4'}; start(env);
+out.day2 = (await run(env, ctx, '10:30')).papers.length;
+return out;
+""")
+    assert r["day1"] == [["BS 16-12-2026.pdf", "READ"], ["ET 16-12-2026.pdf", "READ"]] and r["used"] == 2 and r["day2"] == 0
+    assert "FE, Mint not in Drive" in r["mail"]                    # an old paper and one without a date: today's rule
+
+
+def test_as76_the_day_before_is_right_over_a_month_and_a_year_end(tmp_path):
+    r = scenario(tmp_path, r"""
+const list = (date, up, at, name) => { const env = H.makeEnv({date: date, hhmm: '09:40'}); env.addPdf(name, 1e6, {date: up, hhmm: at});
+  const ctx = H.load(GS, env); return ctx.listTodaysPdfs_(ctx.DriveApp.getFolderById(H.FOLDER_ID), date).length; };
+return [list('2027-01-01', '2026-12-31', '23:59', 'BS 01-01-2027.pdf'), list('2027-03-01', '2027-02-28', '13:00', 'BS 01-03-2027.pdf'),
+        list('2027-03-01', '2027-02-27', '23:40', 'BS 01-03-2027.pdf'), list('2027-03-01', '2027-02-28', '12:59', 'BS 01-03-2027.pdf')];
+""")
+    assert r == [1, 1, 0, 0]          # before 13:00 IST the reader of the day before could still take it: never twice
+
+
 # ---------------------------------------------------------------- the script's own files through the engine's import
 def test_a_whole_day_of_the_script_goes_through_the_import(tmp_path):
     """A full Monday with an empty block, a second look and a paper of yesterday: what the script writes is what the

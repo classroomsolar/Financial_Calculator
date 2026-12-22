@@ -38,10 +38,12 @@ function makeEnv(opts) {
   };
   const newId = (p) => p + '_' + (env.nextId++);
 
+  // AS-76: a file added with its upload time {date, hhmm} keeps it; any other file counts as uploaded now
+  const driveDate = (rec) => Object.assign(new Date(), { ist: rec.uploaded || null });
   function fileObj(rec) {
     return {
       getId: () => rec.id, getName: () => rec.name, getSize: () => rec.size,
-      getDateCreated: () => new Date(), getLastUpdated: () => new Date(),
+      getDateCreated: () => driveDate(rec), getLastUpdated: () => driveDate(rec),
       getBlob: () => ({ getDataAsString: () => rec.content, getBytes: () => [] }),
       setContent: (c) => { rec.content = String(c); rec.size = rec.content.length; return fileObj(rec); },
       setTrashed: (t) => { rec.trashed = !!t; }, isTrashed: () => !!rec.trashed,
@@ -68,9 +70,9 @@ function makeEnv(opts) {
   }
   env.folders[FOLDER_ID] = { id: FOLDER_ID, name: 'SYNTHETIC folder', parent: null };
 
-  env.addPdf = function (name, size) {
+  env.addPdf = function (name, size, uploaded) {
     const r = { id: newId('PDF'), name: name, content: '%PDF-synthetic', mime: 'application/pdf', parent: FOLDER_ID,
-                size: size || 1000000 };
+                size: size || 1000000, uploaded: uploaded };
     env.files[r.id] = r;
     return r.id;
   };
@@ -157,8 +159,9 @@ function makeEnv(opts) {
     Utilities: {
       DigestAlgorithm: { SHA_256: 'SHA_256' },
       formatDate: (d, tz, pat) => {
-        if (pat === 'HH:mm') return env.clock.hhmm;
-        if (pat === 'yyyy-MM-dd') return env.clock.date;
+        const c = (d && d.ist) || env.clock;
+        if (pat === 'HH:mm') return c.hhmm;
+        if (pat === 'yyyy-MM-dd') return c.date;
         if (pat === 'u') return env.clock.dow;
         return env.clock.date + ' ' + env.clock.hhmm + ':00';
       },
