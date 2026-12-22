@@ -1087,12 +1087,20 @@
   // Newspaper red flags about a company with no NSE symbol in the engine's list (OPS-12). Shown only; the engine
   // acts on none of them. A loaded holding whose name or id matches the printed company name is pointed out.
   function normName(x) { return String(x || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+(ltd|limited)$/, '').trim(); }
+  // AS-65: only the named company matches - the same name, or the same name without its company-form words; a group, place
+  // or common word is never enough alone (the list of engine/redflags/subject.py _NOT_ALONE; a test keeps the two equal).
+  var NOT_ALONE = ' adani aditya bajaj bank bharat birla central general godrej great hdfc hindustan icici india indian jindal life mahindra national new north oil power state south tata union united shipping steel housing one yes ';
+  function bareName(n) {
+    for (var was = ''; n !== was;) { was = n; n = n.replace(/ (?:limited|ltd|india|corporation|company|co|industries|enterprises|of)$/, ''); }
+    return n;
+  }
   function heldByName(company) {
-    var c = normName(company);
-    if (c.length < 4) return null;
+    var c = normName(company), alone = function (n) { return NOT_ALONE.indexOf(' ' + n + ' ') >= 0; };
+    if (c.length < 4 || alone(c)) return null;
+    var b = bareName(c);
     for (var i = 0; i < S.holdings.length; i++) {
       var h = S.holdings[i], n = normName(h.name), id = normName(h.id);
-      if ((n && (n === c || n.indexOf(c + ' ') === 0 || c.indexOf(n + ' ') === 0)) || (id && id === c.replace(/ /g, ''))) return h;
+      if ((n && (n === c || (bareName(n) === b && !alone(b)))) || (id && id === c.replace(/ /g, ''))) return h;
     }
     return null;
   }
