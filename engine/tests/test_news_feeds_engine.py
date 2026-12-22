@@ -75,6 +75,99 @@ def test_headline_red_flag_blocks_the_buy_as_suspected_only(baseline, tmp_path):
     assert validate_latest_json.validate(doc, require_version="2.1") == []
 
 
+# ---------------------------------------------------------------- AS-45: private-looking text in one news link
+PRIVATE = {"email": "jane.roe@example.org", "pan": "ABCDE1234F", "upi": "shop.one@paytm"}        # made up
+
+
+@pytest.mark.parametrize("kind", sorted(PRIVATE))
+def test_as45_a_bad_news_link_drops_the_item_never_the_list_or_the_red_flag(baseline, tmp_path, kind):
+    buy = next(w["symbol"] for w in baseline["watchlist"] if w["decision"] == "BUY")
+    nf = _feeds_doc(buy, f"SYNTHETIC: {buy} auditor resigns citing missing information",
+                    link=f"https://example.invalid/story/{PRIVATE[kind]}/a")
+    nf["items"].append({**nf["items"][0], "title": "SYNTHETIC: another headline", "symbol": None, "redflag_type": None,
+                        "link": "https://example.invalid/good"})
+    d = tmp_path / "nf"
+    feeds.write(nf, d)
+    doc = _run(tmp_path, "bad_link", d)                            # was: exit 1, no list that day
+    assert validate_latest_json.validate(doc, require_version="2.1") == []
+    assert PRIVATE[kind] not in json.dumps(doc)
+    t = doc["todays_list"]
+    assert t["buy"] or t["watch"]
+    assert [n["link"] for n in doc["news"] if n.get("kind") == "headline"] == ["https://example.invalid/good"]
+    assert not any(n["symbol"] == buy for n in doc["news"])
+    # counted, with the reason, in the source's own status entry
+    st = doc["pipeline_status"]["sources"]
+    assert st["news_feeds"]["status"] == "ok" and st["news_feeds"]["rows_left_out"] == 1
+    assert "1 headline(s) left out" in st["news_feeds"]["error"]
+    assert st["red_flags_loader"]["cleaned"]["links_removed"] == 2           # the flag's own link and its evidence link
+    # the flag itself stays and still blocks the buy; only its link is gone
+    row = next(r for r in doc["red_flags"] if r["symbol"] == buy and r["type"] == "auditor_resignation")
+    assert row["level"] == "SUSPECTED" and row["link"] is None and row["evidence"][0].get("link") is None
+    assert row["title"].startswith("SYNTHETIC:") and row["evidence"][0]["source"] == "ET"
+    w = next(x for x in doc["watchlist"] if x["symbol"] == buy)
+    assert w["decision"] != "BUY" and "auditor_resignation" in w["triage_inputs"]["red_flags"]
+    assert any(a["symbol"] == buy and a["action"] == "WATCH" for a in doc["actions"])
+
+
+def test_as45_a_title_that_starts_with_a_link_is_redacted(baseline, tmp_path):
+    """sanitize() left every text that starts with https:// alone, so such a title still stopped the list."""
+    buy = next(w["symbol"] for w in baseline["watchlist"] if w["decision"] == "BUY")
+    d = tmp_path / "nf"
+    feeds.write(_feeds_doc(buy, f"https://example.invalid/a {PRIVATE['email']} auditor resigns"), d)
+    doc = _run(tmp_path, "bad_title", d)
+    assert PRIVATE["email"] not in json.dumps(doc)
+    head = next(n for n in doc["news"] if n.get("kind") == "headline" and n["symbol"] == buy)
+    assert head["title"] == "https://example.invalid/a [removed] auditor resigns"
+    assert "rows_left_out" not in doc["pipeline_status"]["sources"]["news_feeds"]
+
+
+def test_as45_a_bad_filing_link_goes_and_the_confirmed_flag_stays(baseline, tmp_path):
+    """The NSE filing's own link enters red_flags, stock_news.filings and filing_ref: the link goes, no row does."""
+    import datetime as dt
+    from redflags import filings as rf_filings
+    buy = next(w["symbol"] for w in baseline["watchlist"] if w["decision"] == "BUY")
+    link = f"https://nsearchives.nseindia.com/corporate/{PRIVATE['pan']}.pdf"
+    item = {"symbol": buy, "company": f"{buy} Limited", "type": "auditor_resignation", "link": link,
+            "title": f"{buy} - resignation of statutory auditor", "published_ist": "2026-12-09T09:10:00+05:30",
+            "summary": "The statutory auditor resigned (SYNTHETIC).", "source": "NSE-RSS Announcements"}
+    ff = tmp_path / "ff" / "2026-12-09"
+    ff.mkdir(parents=True)
+    (ff / "filings_2026-12-09.json").write_text(json.dumps(rf_filings.build_doc(
+        "2026-12-09", [item], {"Announcements": "ok"}, dt.datetime.fromisoformat(NOW))), encoding="utf-8")
+    d = tmp_path / "nf"
+    feeds.write(_feeds_doc(buy, f"SYNTHETIC: {buy} auditor resigns citing missing information"), d)
+    out = tmp_path / "filing.json"
+    assert run_daily.main(["--dry-run", "--out", str(out), "--now", NOW, "--news-feeds", str(d),
+                           "--filings-facts", str(tmp_path / "ff")]) == 0
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert validate_latest_json.validate(doc, require_version="2.1") == [] and PRIVATE["pan"] not in json.dumps(doc)
+    row = next(r for r in doc["red_flags"] if r["symbol"] == buy and r["type"] == "auditor_resignation")
+    assert row["level"] == "CONFIRMED" and row["link"] is None
+    assert [e.get("link") for e in row["evidence"] if e["source_kind"] == "headline"] == \
+        ["https://example.invalid/synthetic-flag"]                             # a good link beside it is kept
+    assert row["filing_match"] == "NONE" and row["filing_match_reason"] == "LINKER_FAILED"
+    filings = doc["stock_news"]["symbols"][buy]["filings"]
+    assert len(filings) == 1 and filings[0]["link"] is None and filings[0]["title"].startswith(buy)
+    assert doc["pipeline_status"]["sources"]["filings_link"]["status"] == "ok"
+
+
+@pytest.mark.parametrize("kind", sorted(PRIVATE))
+def test_as45_the_privacy_check_itself_is_not_looser(baseline, kind):
+    """Private-looking text that is already in the document still fails the validator and the publish gate."""
+    import copy
+    bad = PRIVATE[kind]
+    places = {"disclaimer": lambda d: d.update(disclaimer=f"Ask {bad} for more"),
+              "watchlist": lambda d: d["watchlist"][0].update(name=f"Name {bad}"),
+              "red flag link": lambda d: d["red_flags"][0].update(link=f"https://example.invalid/{bad}"),
+              "news link": lambda d: d["news"][0].update(link=f"https://example.invalid/{bad}"),
+              "view": lambda d: d["newspaper_views"][0].update(summary=f"Said {bad}")}
+    for place, put in places.items():
+        doc = copy.deepcopy(baseline)
+        put(doc)
+        assert any("value at" in e for e in validate_latest_json.validate(doc, require_version="2.1")), place
+        assert run_daily.publish_gate(doc)[0], place
+
+
 def test_missing_feeds_are_shown_missing_and_the_run_passes(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()

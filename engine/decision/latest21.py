@@ -271,15 +271,28 @@ def _clean(s: str) -> str:
     return "".join(parts)
 
 
+def refused_text(s) -> bool:
+    """AS-45: would the privacy check of the validator refuse this text? (its own walk, so the two never differ)"""
+    import validate_latest_json
+    errors: list[str] = []
+    validate_latest_json._walk(s, "", errors)
+    return bool(errors)
+
+
 def sanitize(node, max_len: dict | None = None, key: str | None = None):
-    """Redact private-looking tokens in every string; clip strings to max_len[key] characters."""
+    """Redact private-looking tokens in every string; clip strings to max_len[key] characters. An https link stays as
+    it is; one the privacy check refuses (AS-45: an e-mail address, a PAN) becomes null under the key `link` - never a
+    changed address - and is redacted like any text elsewhere (a title that starts with a link)."""
     if isinstance(node, dict):
         return {k: sanitize(v, max_len, k) for k, v in node.items()}
     if isinstance(node, list):
         return [sanitize(v, max_len, key) for v in node]
     if isinstance(node, str):
         if node.startswith("https://"):
-            return node
+            if not refused_text(node):
+                return node
+            if key == "link":
+                return None
         s = _clean(node)
         lim = (max_len or {}).get(key)
         if lim and len(s) > lim:
