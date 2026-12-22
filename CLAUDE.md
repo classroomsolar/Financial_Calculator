@@ -8,18 +8,18 @@ batch, reports to Jay in a short table and waits for his "go"; the next batch st
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them; GR-4 is fixed on Wed 23 Dec 2026, the last day Claude reads the papers (D142). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
-files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes), `Gaps_list.md`
+files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026 and Jay's open decisions), `Gaps_list.md`
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
 once (a changed decision replaces its row; old wording to the history section).
 
 **No scheduled task except the 09:30 newspaper reader** (Claude creates no check-ins or other scheduled tasks). No
-build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 switches the papers to Gemini (planned with Jay's fast track, D135; after the gate P3 read of 18 Dec 2026, D137 (6), GR-4 is fixed on Wed 23 Dec 2026 (D142), so that is the last window); after that, build at any hour.
+build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 switches the papers to Gemini (planned with Jay's fast track, D135; after the gate P3 read of 18 Dec 2026, D137 (6), GR-4 is fixed on Wed 23 Dec 2026 (D142), so that is the last window; Jay lifted it for the audit work of 22 Dec 2026, D150); after that, build at any hour.
 
 `PROJECT_MASTER.md` (section 6 = the reader steps; section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md`
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
 content moves into `plan/` and they are then removed so nothing is duplicated.
 
-Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107; register rows before 16 Dec 2026 say "Jay" - same person). Plain,
+Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107, D147; older texts that said "Sir" mean the same person). Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
@@ -42,7 +42,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
    `engine/news/gemini_import.py` - no Drive API; and, since RU-2 (D82 #1 (a), R.1b), the runner's own fetch of the
    six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by
-   `engine/news/filings_build.py` - evening, ~23:43 IST and morning, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
+   `engine/news/filings_build.py` - evenings 19:40, 21:30 and 23:15 IST (D156) and morning, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
@@ -55,7 +55,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. From GR-4 (D93; fixed on Wed 23 Dec 2026, D142) the papers are read only by the
    Gemini Apps Script reader (weekends too); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
-   The 09:30 task is deleted after its Wed 23 Dec run; the filings come from the GitHub runner (RU-2 route, RU-3).
+   The 09:30 task is deleted after its Wed 23 Dec run; the filings then come from the GitHub runner (RU-2 route, RU-3) - gate P4 has not passed yet, so what reads them until it does is Jay's open choice (`plan/Audit_report.md` 13.3 no 1).
 8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
@@ -65,7 +65,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
    installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
    fix what it finds (D46). Since D148 (20 Dec 2026) every audit is 3 independent Google AI Studio chats run
-   by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself. Before deleting anything: check nothing depends on it and it can be
+   by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself (one exception, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
     six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -

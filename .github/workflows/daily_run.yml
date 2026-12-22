@@ -51,7 +51,7 @@
 # "Stale data - no new buys" when latest.json is not from today or its closes are older than the expected session.
 # run_daily exit 3 = no price store (market-data branch missing): nothing committed, old file kept, run red.
 # Tests: the full suite runs in ci.yml on every pull request and push to main; this job runs a fast smoke subset
-# plus the offline dry run (GitHub Actions minutes, private repo: W2 estimate in PROJECT_MASTER section 6).
+# plus the offline dry run (GitHub Actions minutes; the repo is public since 14 Dec 2026, D87: W2 estimate in PROJECT_MASTER section 6).
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
@@ -409,7 +409,7 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
-      # O.8 (batch O): the free substitute for branch protection on this private free-plan repo. After the evening
+      # O.8 (batch O): the free substitute for branch protection (chosen when the repo was private). After the evening
       # run pushed paper-ledger, the annotated tag ledger-<close date> marks that commit; its message holds the chain
       # head hash, the date, the event count and the MODEL NAV (ledger_anchor.json). Never moved: same content ->
       # skip; other content -> this step goes red (the list above is already published). AUD-A-02: a second evening

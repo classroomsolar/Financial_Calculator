@@ -2057,6 +2057,24 @@ does not).
   * **#203 `f5dcd6c`** (18 Dec 2026 20:43 IST) - clean-up under D57: removed `engine/samples/SYNTHETIC_ONLY_fundamentals.csv` and `engine/samples/SYNTHETIC_ONLY_fundamentals_financials.csv` (2 files, 14 lines); nothing in code, tests, workflows, website or docs read them; restorable from history.
   * **#204 `013cc4b`** (18 Dec 2026 20:47 IST) - weekend reading (Jay, D142 (1)): `tools/apps_script/gemini_reader.gs` reads Saturday and Sunday papers too, Script Property READ_WEEKENDS = no turns it off; the missing-paper e-mail stays weekdays only; test in `engine/tests/test_gemini_reader_script.py` (+18 lines). It takes effect with Jay's paste of the reader script (Plan section 4).
 
+### 3A.44 Full audit and its fixes (21-22 Dec 2026, branch `fix/audit-22dec`; register D149-D157)
+
+* What it is: Jay ordered one audit of everything himself. Twelve read-only auditors, each in its own clone of `main` `079a0e4`, read code, workflows, data branches, website, scripts and all records; 147 findings, listed with their status in `plan/Audit_report.md` section 13.
+* How it was fixed: `#229` (`4e0ae9d`) and `a093d73` first (two false privacy alarms; red flags that could force a wrong SELL; Gemini prices unverified). Then one sub-agent per area on its own branch, test first, reviewed by the lead and merged into `fix/audit-22dec`:
+
+| Area | What works differently now |
+|---|---|
+| Red flags | only the exact event on the company itself confirms; two papers only for serious types, pledges within 7 days; COALINDIA is no longer a forced SELL |
+| Paper portfolio | never over 20 positions or 5 a sector; BUYs in rank order; held stocks outside the index file keep their sell rules; a missed weekly check is caught up |
+| Price store | one bad symbol no longer stops the evening; weekend tries; a jump without a listed event is checked before a SELL |
+| Algo and backtest | splits and payouts move the levels; return after ALL tax; old index lists are flagged |
+| Gemini reader and import (script R1 2026-12-23) | second look at prices, edition check, late papers, repeated sending, start only on a session morning |
+| Operations | 11 morning slots, filings slots before midnight, one mail per problem, 11:20 check, mails before a number ends |
+| Today's list and website | the last check works out every hard rule again; stale data blocks tickets; an open tab refreshes; old holdings files after a split give no false SELL |
+| Records | statuses, counts, plan dates and three broken lines corrected; new gaps G288-G299; plan item LE-1 |
+
+* Not done here: Jay's two pastes, the evidence runs with the new code (G297), the first real days (G298), the decisions of 13.3. Test counts and the dry run belong to the merge and are written there by the lead.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
