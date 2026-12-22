@@ -2533,7 +2533,7 @@
     var by = {}, mine = l.filter(function (x) { return (held || []).indexOf(x.symbol) >= 0; }).map(function (x) { return x.symbol; });
     l.forEach(function (x) { var k = (x.reasons || []).join(' + ') || 'no reason given'; (by[k] = by[k] || []).push(x.symbol); });
     return '<details class="algounchecked"><summary>' + head + l.length + ' stock(s)' + (mine.length ? ' - <b class="warntxt">you hold ' + esc(mine.join(', ')) + '</b>' : '') + '</summary><ul class="evidence">' +
-      Object.keys(by).sort().map(function (k) { return '<li>' + (ALGO_UNCHECKED_TEXT[k] ? esc(ALGO_UNCHECKED_TEXT[k]) + ' ' : '') + '<small>(' + esc(k) + ')</small>: ' + esc(by[k].join(', ')) + '</li>'; }).join('') +
+      Object.keys(by).sort().map(function (k) { return '<li>' + (ALGO_UNCHECKED_TEXT[k] ? esc(ALGO_UNCHECKED_TEXT[k]) + ' <small>(' + esc(k) + ')</small>' : codeChips(k.split(' + '))) + ': ' + esc(by[k].join(', ')) + '</li>'; }).join('') +
       '</ul><p class="hint">No exit signal on these stocks does not mean all clear.</p></details>';
   }
   // WEB-10: every BUY ticket is sized on the FULL capital, so the tickets shown can add up to several times the
