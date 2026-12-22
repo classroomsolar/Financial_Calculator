@@ -2071,10 +2071,11 @@ does not).
 | Gemini reader and import (script R2 2026-12-23) | second look at prices, edition check, late papers, repeated sending, start only on a session morning |
 | Operations | 11 morning slots, filings slots before midnight, one mail per problem, 11:20 check, mails before a number ends |
 | Today's list and website | the last check works out every hard rule again; stale data blocks tickets; an open tab refreshes; old holdings files after a split give no false SELL |
-| Records | statuses, counts, plan dates and three broken lines corrected; new gaps G288-G299; plan item LE-1 |
+| Records | statuses, counts, plan dates and three broken lines corrected; new gaps G288-G300; plan item LE-1 |
 
 * Also: 34 engine rules and 7 website rules got a test that fails when the rule breaks (11-5 to 11-9). Foreign companies no longer enter the facts (G265).
-* Not done here: Jay's two pastes, the evidence runs with the new code (G297), the first real days (G298), the decisions of 13.3. Test counts and the dry run belong to the merge and are written there by the lead.
+* Evidence made again on 22 Dec 2026 (`e3450ed`, register D158): FAIL [C1], 11.78% a year after capital-gains tax, 11.14% after all tax, NIFTY 50 TRI 10.41%, t 0.18. sector_rotation is Information only now. Tests on the combined code that morning: 4,739 passed, 2 skipped, 1 failed (the page file, written again since).
+* Not done here: Jay's two pastes, the manual audit of the new report (G297), the first real days (G298), the decisions of 13.3. Test counts and the dry run belong to the merge and are written there by the lead.
 
 ### 3B.0 The news engine in one picture (plain words)
 

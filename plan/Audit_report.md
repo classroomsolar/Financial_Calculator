@@ -43,10 +43,10 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | critical | 0 |
 | high | 6 |
 | medium | 27 |
-| low | 16 |
-| **Total open** | **49** |
+| low | 15 |
+| **Total open** | **48** |
 
-**Full audit of 21-22 Dec 2026 (register D149): section 13** - 147 findings, 140 fixed, 2 open, 5 waiting for Jay (13.3). The table above counts only the older rows of sections 2-8: 22 of them were closed long ago or by this work and moved to section 9 (71 - 22 = 49); AR-N26 stays open with G136.
+**Full audit of 21-22 Dec 2026 (register D149): section 13** - 147 findings, 141 fixed, 1 open (10-11, the final clean-up), 5 waiting for Jay (13.3). The table above counts only the older rows of sections 2-8: 23 of them were closed long ago or by this work and moved to section 9 (71 - 23 = 48); AR-N26 stays open with G136.
 
 **Check 3 (19 Dec 2026, register D145):** four independent read-only auditors (website, engine, operations / news, research / records), each in its own fresh clone of main `1c77e0f`, plus the lead's gate reads: 20 new rows - high AR-D39, AR-O30; medium AR-O31, AR-N45, AR-A09; low AR-N46, AR-E21, AR-D40, AR-D41, AR-A10, AR-W23, AR-W24, AR-W25, AR-O32, AR-O33, AR-O34, AR-O35, AR-G13, AR-G14, AR-G15. No critical issue. AR-G13 named about 20 rows that were really closed; Batch H recounted (below).
 
@@ -101,7 +101,6 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D04 | Demerger ratio row type missing (TATAMOTORS -> TMPV unresolved, the letter not found in a primary copy) and two renames not joined (SAMMAANCAP; TMPV). | GAP | medium | `engine/universe/ca_overrides.py:22, 35` (no ratio type); `engine/config/corporate_action_overrides.json` (1 row); register AB6-1 note | Find the company / NSE letter; add the reviewed ratio row type with its first row; join the renames once read in a primary source | Dec16, AB6-1 | HO-C23, 9D DATA-02b, SPEC-16-c |
 | AR-D06 | The store labels its series "daily-use adjusted, not backtest-approved", yet the backtest reads it (D15: backtest history is human-reviewed). | WRONG_BUILD | medium | `engine/universe/store.py:33`; `engine/backtest.py:1991` | A review step that marks series backtest-approved, or change D15's wording with Jay | D15 | OBS-13b |
 | AR-D07 | Switch-on tests 2 and 3, the sunset rule and the 12-month warning not built; the model's after-tax value (realised lots by FY, tax on redeeming open positions, investor dividend slab tax - BA-1) is missing, so test 2 is NOT_COMPUTED. At the 30% slab the backtest lead over NIFTY 50 TRI falls from 0.52 to about 0.1 point. | GAP | medium | `engine/decision/paper_clock.py:235-238` (test2 NOT_COMPUTED); `engine/backtest.py:1759` (flag only); `website/data/performance_evidence.json:90` | Build the model after-tax value (slab as a dated assumption), tests 2-3, sunset and the 12-month warning before the 12-month mark | D39, B4-6, BA-1 | HO-C25, BA-1 |
-| AR-D11 | Docs promise an index-fund comparison that the report does not give (Sortino and the rolling 3-year view are given: Sortino since MB-2 #115 / MB-4 #122; the rolling 3-year gap since #210 `245be75` regenerated `performance_evidence.json` - Batch H records, D146; AR-D11 cut to this index-fund part). | DOC | low | `RESEARCH_UPGRADE_SPEC.md:305`; `performance_evidence.json` `rolling_3y_gap` ok (13 windows, worst -6.14 points a year), rendered on the Performance page; the index-fund comparison waits for G050's shadow (it computes since #221, G267; the evidence carries it after the next hand re-run of `backtest_evidence.py`) | Add the index-fund comparison (next evidence re-run) or remove the promise | PLAN-4 | 9D BT-10, HO-C30b |
 | AR-D13 | Index-fund tax shadow not computed: TER and exit load null and no fund chosen yet (AMC web pages read 11 Dec; factsheet PDFs never tried), so the "Nifty 50 index fund after costs and tax" comparison is NOT_COMPUTED. Batch H note (20 Dec 2026, #221 `8f6485b`, G267, D146 (13)): exit loads for 11 of 14 funds read from each scheme's SID, and `index_fund_shadow()` now computes for all three indices; the published evidence shows it only after the next hand re-run of `backtest_evidence.py`, so the row stays open until then. | GAP | medium | `engine/config/costs_tax.json:293-313` (TO_FILL, null); `PROJECT_MASTER.md:2075` | Dated TER / exit load from AMC factsheet PDFs (primary pages) | D38-8, 6A-8, B4-10, D25 | HO-C24, SPEC-16-a |
 | AR-D15 | 2027 NSE holiday list and the Jan-Mar 2027 PPF rate not added (due 31 Dec): every 2027 weekday counts as a session (stale data after each holiday from 26 Jan); the PPF rate expires on the first run whose data date is after 2026-12-31 (2027-01-01 if that is a session) and the health check goes red (`engine/ops/expiry.py:54`; `engine/ops/health_report.py:332-334`). | OPS | medium | `engine/config/nse_holidays.json` (2026 only); `engine/decision/calendar.py:67-73`; `engine/config/costs_tax.json:316-322` (valid_until 2026-12-31); live note HOLIDAY_LIST_MISSING_2027 | Add both from official sources (NSE circular; Finance Ministry notification) as dated, sourced entries before 31 Dec | PLAN-REN, AUD-B-11 | 9D CODE-11b, 9D DATA-15, AB AUD-B-11, HO-C40a, SPEC-15 |
 | AR-D16 | Statutory rates sourced to a broker or news page (STT, GST: zerodha.com; LTCG exemption: freefincal; 87A: taxguru; PPF: Business Standard, SECONDARY); stamp-duty notification S.O. number not read. | DOC | low | `engine/config/costs_tax.json:24, 35, 139, 231, 264, 322`; spec 15 stamp duty | Re-source each to the Act / CBDT / gazette / Finance Ministry notification | P5, AUD-B-11 | 9D DATA-16, HO-C40b, SPEC-15-c |
@@ -154,6 +153,7 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 
 | Source ID | Issue (short) | Evidence it is fixed |
 |---|---|---|
+| AR-D11 | Docs promise an index-fund comparison that the report does not give (Sortino and the rolling 3-year view are given: Sortino since MB-2 #115 / MB-4 #122; the rolling 3-year gap since #210 `245be75` regenerated `performance_evidence.json` - Batch H records, D146 | G057 closed: the index-fund lines are in the evidence and on the page (`115bf20`, `e3450ed`; 22 Dec 2026) |
 | AR-N15 | Not every expert-called stock is analysed: calls are shown only beside rank rows, list rows come from the rank band only; 12 Dec only 3 calls (all Blue Star), 0 from ET / FE / Mint; no recall check against the PDFs. | G016 closed: NF-3 (D103) and SW-3c #169 show and analyse every called stock (moved here 22 Dec 2026, finding 10-8) |
 | AR-N16 | Theme expansion not built (decision 23; cut by D43 without Jay's own yes), and 357 of 500 universe rows have no industry, so theme and sector routing miss companies. | G017 closed: #143, industry 195 of 500 (moved here 22 Dec 2026, finding 10-8) |
 | AR-N19 | ASM / GSM / ESM surveillance lists never probed (no URL configured). | G022 closed: NR-3 #192, D137 (4) (moved here 22 Dec 2026, finding 10-8) |
@@ -537,8 +537,8 @@ Jay ordered this audit himself (exception to D148 (2)). Twelve read-only auditor
 | critical | 6 | 6 | 0 | 0 |
 | high | 23 | 23 | 0 | 0 |
 | medium | 72 | 68 | 0 | 4 |
-| low | 46 | 43 | 2 | 1 |
-| **Total** | **147** | **140** | **2** | **5** |
+| low | 46 | 44 | 1 | 1 |
+| **Total** | **147** | **141** | **1** | **5** |
 
 Seven faults were known before the audit started: F1 misread Gemini call prices (05-1), F2 no filings source after 23 Dec (10-1 fixed the fetch; 13.3 no 1 is open), F3 a failed Friday loses the week's BUY list (07-1, 01-3), F4 false privacy alarm on hashes (`e5059bf`, `22a747d`), F5 the fund review dropped by a false alarm (`e5059bf`), F6 weak ACTIVE BUY strategies (13.3 no 3), F7 false headline flags on PAYTM and GLAND (06-8).
 
@@ -547,14 +547,14 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | ID | Severity | What was wrong | Status |
 |---|---|---|---|
 | 01-1 | high | A held model stock that leaves nifty500.csv (index change or symbol rename) loses every sell rule except the red flag | fixed: `bef17f9`, `12deb71`, `46bbfb5` |
-| 01-2 | medium | A second evening run on the same close with changed ranks records extra BUYs: over 20 positions and over the sector cap | fixed: `7f4a24c`, `643748e` **[MERGE PENDING: `643748e`]** |
+| 01-2 | medium | A second evening run on the same close with changed ranks records extra BUYs: over 20 positions and over the sector cap | fixed: `7f4a24c`, `643748e` |
 | 01-3 | medium | New facts on F3: a missed weekly check also drops the rank exits, and the catch-up cannot fire when the morning falls back to the older store | fixed: `eb978a6` |
 | 01-4 | medium | Dividend text with two amounts and one 'Per Share' is read as the smaller part | fixed: `0007623` |
 | 01-5 | medium | A red-flag SELL recorded by the morning run disappears from the next lists, and its slot is not refilled that week | fixed: `1a26d30` |
 | 01-6 | low | A SUSPECTED red flag on a held stock is hidden when the stock has no close today, is trimmed, or waits for LTCG; the weekly gap counter also skips stale stocks | fixed: `55a15b8` |
 | 01-7 | low | Paper BUY with no bar on its fill day is carried up to 5 sessions; the backtest cancels it | **decision for Jay** (13.3 no 2; G292) |
 | 01-8 | low | When cash is short, the alphabet decides which BUY is cut, not the rank | fixed: `1eec956`, `f920d7c` |
-| 01-9 | low | 21 positions when a SELL cannot fill but the BUY for its slot does | fixed: `1eec956`, `bfc2026` |
+| 01-9 | low | 21 positions when a SELL cannot fill but the BUY for its slot does | fixed: `1eec956`, `bfc2026`, `80ab587` |
 | 02-1 | high | The last safety check lets BUY rows through that break Jay's hard rules | fixed: `c5ac070` |
 | 02-2 | medium | 'Sector against' is wrong for six sectors: the home-made sector line sinks 25-33% a year by construction | fixed: `2c6a2aa`, `f44f08d` |
 | 02-3 | medium | Wrong prices, ranks and even NaN pass the validator; a NaN blanks the website | fixed: `eb23d25` |
@@ -562,32 +562,32 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 02-5 | medium | SEBI and RBI can both be down and the list still says official feeds 'READ' and 'Red flags: clear' | fixed: `82d9653`, `48412e2`, `2063155` |
 | 02-6 | medium | An expert call whose target or stop was already passed before the entry is scored as finished on day one | fixed: `ec96b66` |
 | 02-7 | medium | The comparison with index funds is MISSING on almost every published list | fixed: `db3dad5`, `04b52db`, `2063155` |
-| 02-8 | medium | Several forms of private data pass the privacy check | fixed: `72e09f8`, `04b52db`, `67f1c67`, `26fe148` **[MERGE PENDING: `26fe148`]** |
+| 02-8 | medium | Several forms of private data pass the privacy check | fixed: `72e09f8`, `04b52db`, `67f1c67`, `26fe148`, `a20f86c` |
 | 02-9 | medium | Rules, tax rates and the backtest verdict in the file are never compared with their source files | fixed: `0683f42`, `5c32f2a`, `f25f4cd` |
 | 02-10 | low | Quarter 1 of switch-on test 2 gives the model a 0.28-point head start | fixed: `40a617e` |
 | 02-11 | low | An expert's 'AVOID' counts as negative in the scorecard but as neutral on the list | fixed: `6ddd155`, `31ba210` |
-| 02-12 | low | Further wrong values the validator accepts | fixed: `0683f42`, `c0f651d`, `04b52db`, `46bbfb5`, `26fe148` **[MERGE PENDING: `26fe148`]** |
+| 02-12 | low | Further wrong values the validator accepts | fixed: `0683f42`, `c0f651d`, `04b52db`, `46bbfb5`, `26fe148` |
 | 02-13 | low | Two reasons for 'no new buys' have no plain words | fixed: `09795cb`, `920fd9b` |
-| 03-1 | medium | "After costs and tax" return leaves out slab tax on dividends and idle-cash interest; "beats NIFTY 50" is shown as met only because of that | fixed: `e9bf58a`; the page shows it after the evidence is made again (G297) |
-| 03-2 | medium | Index-fund comparison on the Performance page is out of date and gives a reason that is no longer true | fixed: `115bf20`; the page shows it after the evidence is made again (G297) |
+| 03-1 | medium | "After costs and tax" return leaves out slab tax on dividends and idle-cash interest; "beats NIFTY 50" is shown as met only because of that | fixed: `e9bf58a`; on the page since the re-run of 22 Dec (`e3450ed`) |
+| 03-2 | medium | Index-fund comparison on the Performance page is out of date and gives a reason that is no longer true | fixed: `115bf20`; on the page since the re-run of 22 Dec (`e3450ed`) |
 | 03-3 | medium | After the 31 Dec quality-list review the ranking can stay on old lists until late July 2027 if no Claude session opens the copy PR | **decision for Jay** (13.3 no 4; G290) |
-| 03-4 | medium | Backtest and weekly algo statistics silently use the 7-8 Dec 2026 index lists for every later date | fixed: `297340c`; numbers after the next run (G297) |
+| 03-4 | medium | Backtest and weekly algo statistics silently use the 7-8 Dec 2026 index lists for every later date | fixed: `297340c`; used in the re-run of 22 Dec (`e3450ed`) |
 | 03-5 | medium | A stock the review has CLEARED (CUPID) is still blocked in the live list, with no way to clear it | fixed: `3e2f180` |
-| 03-6 | medium | The report's "live engine agreement: identical" check cannot see a real difference between live and backtest | fixed: `f686858`; in the next report (G297) |
-| 03-7 | low | The report understates how many member-days have no price | fixed: `791f107`; in the next report (G297) |
-| 03-8 | low | For the first 13 weekly checks only about 225 of 500 stocks could be ranked, and the report does not say so | fixed: `df60dd3`; in the next report (G297) |
-| 03-9 | low | The 3-year gap table counts an unfinished month as a full 3-year window | fixed: `db9982e`; in the next report (G297) |
-| 03-10 | low | Two part-months are counted as full months in the yearly excess and t-statistic | fixed: `5c8a15b`, `a81afc1`; in the next report (G297) |
-| 03-11 | low | Circuit-hit share is too low when a price band is known for only some days | fixed: `0f38554`; in the next report (G297) |
+| 03-6 | medium | The report's "live engine agreement: identical" check cannot see a real difference between live and backtest | fixed: `f686858`; in the report of 22 Dec (`e3450ed`) |
+| 03-7 | low | The report understates how many member-days have no price | fixed: `791f107`; in the report of 22 Dec (`e3450ed`) |
+| 03-8 | low | For the first 13 weekly checks only about 225 of 500 stocks could be ranked, and the report does not say so | fixed: `df60dd3`; in the report of 22 Dec (`e3450ed`) |
+| 03-9 | low | The 3-year gap table counts an unfinished month as a full 3-year window | fixed: `db9982e`; in the report of 22 Dec (`e3450ed`) |
+| 03-10 | low | Two part-months are counted as full months in the yearly excess and t-statistic | fixed: `5c8a15b`, `a81afc1`; in the report of 22 Dec (`e3450ed`) |
+| 03-11 | low | Circuit-hit share is too low when a price band is known for only some days | fixed: `0f38554`; in the report of 22 Dec (`e3450ed`) |
 | 04-1 | critical | Tracked algo signals and paper sub-ledgers are not rescaled on a split or bonus: false STOPPED, false SELL, false 50% loss | fixed: `7a35450` |
 | 04-2 | high | A special dividend (or rights) ex-date is read as a stop-loss by the algo tracker, sub-ledger and backtest | fixed: `812c3a6`, `a81afc1`, `82f76cc` |
-| 04-3 | medium | sector_rotation passed its screen on survivors only: no past Nifty 500 member has a sector | fixed: `07a71c8`; status after the next weekly run (G297) |
+| 04-3 | medium | sector_rotation passed its screen on survivors only: no past Nifty 500 member has a sector | fixed: `07a71c8`; Information only since the re-run of 22 Dec (4.23% of stock-days still have no sector) |
 | 04-4 | medium | Signals of an evening that did not run are lost for good from the tracker and all 17 sub-ledgers, with no note | fixed: `d382834` |
 | 04-5 | medium | A stock can be an actionable BUY and an ACTIVE EXIT / avoid on the same day | fixed: `1167ede` |
 | 04-6 | medium | EXIT signals are silently not computed for stocks outside the liquidity / gap screen | fixed: `20f1447` |
 | 04-7 | medium | An EXIT strategy becomes ACTIVE on any negative average: low52_breakdown passes with -0.08% over 20 sessions (t 0.67) | **decision for Jay** (13.3 no 3; G291) |
 | 04-8 | low | Post-tax backtest pays tax with money it does not have (cash below zero, no interest) | fixed: `467bf37` |
-| 04-9 | low | The 6-month liquidity window starts on the 28th for month days 29-31 | **open** (G288) |
+| 04-9 | low | The 6-month liquidity window starts on the 28th for month days 29-31 | fixed: `80ab587` |
 | 04-10 | low | --end does not stop the EXIT event study from reading prices after the end date | fixed: `a826e46` |
 | 05-1 | critical | Nothing marks Gemini stock-call prices as unverified, and nothing keeps them out of the expert scorecard | fixed: `ed5c25a`, `63554bd`, `25e26b6`; the script part works after Jay's paste |
 | 05-2 | high | A 12-page block can come back with no facts at all and the paper is still READ in full | fixed: `603e7f2`, `3c87e65`; the script part works after Jay's paste |
@@ -598,9 +598,9 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 05-7 | high | One PDF that Drive cannot open blocks every other paper until 12:30 IST | fixed: `7994695`; the script part works after Jay's paste |
 | 05-8 | high | Gemini red flags on Eastern Coalfields never reach Coal India | fixed: `4367c17` |
 | 05-9 | high | A printed ticker overrides the company name | fixed: `7410282` |
-| 05-10 | medium | The switch cannot be made by changing the mode: load_config refuses gemini_script | fixed: `9c5d215`, `3b7df67`, `baeb600` **[MERGE PENDING: `baeb600`]** |
+| 05-10 | medium | The switch cannot be made by changing the mode: load_config refuses gemini_script | fixed: `9c5d215`, `3b7df67`, `baeb600` |
 | 05-11 | medium | On a busy day ET Wealth is read and a main paper is not; the budget of 18 leaves only 5 or 6 spare requests on a full Monday | fixed: `c717ea3`; the script part works after Jay's paste |
-| 05-12 | medium | New facts on G273: the evening too, not only weekends | fixed: `9d4344e`, `747582e` **[MERGE PENDING: `747582e`]** |
+| 05-12 | medium | New facts on G273: the evening too, not only weekends | fixed: `9d4344e`, `747582e` |
 | 05-13 | medium | The same paper uploaded twice is read twice and its news counts twice | fixed: `603e7f2`, `a92fb0e`; the script part works after Jay's paste |
 | 05-14 | medium | The page count is taken from Gemini's first answer and never checked | fixed: `603e7f2`, `3c87e65`; the script part works after Jay's paste |
 | 05-15 | medium | A block whose facts could not be saved is marked READ and never read again | fixed: `946e013`; the script part works after Jay's paste |
@@ -625,7 +625,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 06-10 | low | 91-day T-bill yield is one auction behind (6.1449% of 9 Dec; 16 Dec was 6.1342%) and nothing refreshes it | fixed: `96e32d8` |
 | 06-11 | low | NPS text says 'locked until 60'; since Dec 2025 a normal exit is also allowed after 15 years | fixed: `913ad27`, `12cccf5` |
 | 07-1 | high | One bad symbol out of 500, or one old-price mismatch, stops the whole evening; every slot repeats the same draw (F3 root cause and fix design) | fixed: `79688bc`, `611d67f` |
-| 07-2 | high | A split or bonus that NSE's list leaves out passes as a real crash: false stop-loss SELL, no gate | fixed: `9a77d41`, `7069da3`, `8d3751d`; Jay is asked whether he wants it (13.3 no 5) **[MERGE PENDING: `8d3751d`, `7069da3`]** |
+| 07-2 | high | A split or bonus that NSE's list leaves out passes as a real crash: false stop-loss SELL, no gate | fixed: `9a77d41`, `7069da3`, `8d3751d`, `d5b154e`; Jay is asked whether he wants it (13.3 no 5) |
 | 07-3 | medium | After Jay's one-time PC price backfill (G042) the evening will fail about 1 night in 6 | fixed: `ba5d1c4` |
 | 07-4 | medium | A placeholder row in the Nifty 500 list turns the price job red every night, although the output is only a log | fixed: `2ba2c4e` |
 | 07-5 | medium | Live now: 230 company names missing from the NSE name list because of one placeholder row | fixed: `2ba2c4e` |
@@ -635,8 +635,8 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 07-9 | low | If NSE's snapshot answers an older session, newer stored bars are cut off | fixed: `1ea8a4a` |
 | 07-10 | low | A small real bonus is refused when the stock rises on the ex-date | fixed: `fc3452b` |
 | 07-11 | low | The Monday 'engine tests run in the cloud' line has been empty in every run | fixed: `e186b28` |
-| 08-1 | high | The 11:07 IST GitHub fallback for the morning list has never arrived in time (0 of 7); one GitHub token is the only thing that starts the morning list | fixed: `9c248f4`, `64402af`, `d90f3bd` **[MERGE PENDING: `d90f3bd`, `64402af`]** |
-| 08-2 | high | The late NSE filings fetch runs after midnight every time, so filings made between about 19:21 and 24:00 are never read, and gate P4 counts it as a pass | fixed: `d66279a`, `d90f3bd`; the timer part works after Jay's paste **[MERGE PENDING: `d90f3bd`]** |
+| 08-1 | high | The 11:07 IST GitHub fallback for the morning list has never arrived in time (0 of 7); one GitHub token is the only thing that starts the morning list | fixed: `9c248f4`, `64402af`, `d90f3bd` |
+| 08-2 | high | The late NSE filings fetch runs after midnight every time, so filings made between about 19:21 and 24:00 are never read, and gate P4 counts it as a pass | fixed: `d66279a`, `d90f3bd`; the timer part works after Jay's paste |
 | 08-3 | medium | The first real failed morning run (or the PF-1 rehearsal) turns CI red for every later pull request | fixed: `999c469` |
 | 08-4 | medium | F4, new facts and exact fix: 54% of evenings will fail the scan; FT article links (UUIDs) are a second source | fixed: `22a747d` |
 | 08-5 | medium | A private number at the end of a sentence passes the redaction, the validator and the secret scan | fixed: `cf95501`, `72e09f8` |
@@ -645,13 +645,13 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 08-8 | medium | After GR-4 the morning run is started by GitHub's bot, so its failure mail does not go to Jay | fixed: `9dde929`; the timer part works after Jay's paste |
 | 08-9 | medium | The health check says OK while the price job is failing | fixed: `c4d7e87` |
 | 08-10 | medium | Timer: one short GitHub error loses the slot, and a failed mail silences the whole day | fixed: `9dde929`; the timer part works after Jay's paste |
-| 08-11 | medium | The daily list depends on an unpinned pytest download | fixed: `17fc976`, `e7f185d` **[MERGE PENDING: `e7f185d`]** |
+| 08-11 | medium | The daily list depends on an unpinned pytest download | fixed: `17fc976`, `e7f185d` |
 | 08-12 | medium | No warning before a hand-kept constant runs out; after 6 Jan nobody is told in advance | fixed: `2ae583e` |
 | 08-13 | low | A short GitHub read error makes a false red and a permanent review issue | fixed: `3128f6d`, `5e573e8` |
 | 08-14 | low | The retry can cancel the timer's waiting run, and then a second failure ends the day | fixed: `b2f10be` |
 | 08-15 | low | Repository growth about 230 MB a year; two branches are missing from the size and rotation lists | fixed: `198fd92` |
 | 08-16 | low | Small personal facts in the public repository | fixed: `bcb9c1b` |
-| 08-17 | low | The Gemini reader accepts only HTTP 204 from GitHub, the timer accepts 200 and 204 | fixed: `d57fea0`; the script part works after Jay's paste **[MERGE PENDING: `d57fea0`]** |
+| 08-17 | low | The Gemini reader accepts only HTTP 204 from GitHub, the timer accepts 200 and 204 | fixed: `d57fea0`; the script part works after Jay's paste |
 | 09-1 | high | A tab left open keeps showing an old list as "Fresh ... (today)" | fixed: `87787a9`, `6af9e12` |
 | 09-2 | high | Stale data does not block the BUY rows, GTT numbers or order tickets of Today's list | fixed: `af495ac` |
 | 09-3 | high | A holdings file older than a split gives a false SELL and a SELL ticket | fixed: `ce71db7` |
@@ -684,11 +684,11 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 11-2 | medium | Adding the 2027-28 tax rates (needed by 31 Mar 2027) turns the checks red | fixed: `00b5e21` |
 | 11-3 | low | 28 number limits of the data contract are never checked | fixed: `67f1c67` |
 | 11-4 | low | Help text: wrong tick example, and two entries say data is missing that is published | fixed: `562a8f8` |
-| 11-5 | medium | Seven rules that protect the list or the backtest can be broken without any test noticing | fixed: `cf49d3c` **[MERGE PENDING: `cf49d3c`]** |
-| 11-6 | medium | Money rules on the website that no test protects | fixed: `2055404` **[MERGE PENDING: `2055404`]** |
-| 11-7 | medium | Mutual-fund price and index-file guards have no test | fixed: `cf49d3c` **[MERGE PENDING: `cf49d3c`]** |
-| 11-8 | low | Three tests promise more than they check | fixed: `cf49d3c` **[MERGE PENDING: `cf49d3c`]** |
-| 11-9 | low | Smaller guards with no test | fixed: `cf49d3c` **[MERGE PENDING: `cf49d3c`]** |
+| 11-5 | medium | Seven rules that protect the list or the backtest can be broken without any test noticing | fixed: `cf49d3c` |
+| 11-6 | medium | Money rules on the website that no test protects | fixed: `2055404` |
+| 11-7 | medium | Mutual-fund price and index-file guards have no test | fixed: `cf49d3c` |
+| 11-8 | low | Three tests promise more than they check | fixed: `cf49d3c` |
+| 11-9 | low | Smaller guards with no test | fixed: `cf49d3c` |
 | 12-1 | critical | LIVE NOW: Jay's answers of 10 Dec 2026 on 'two papers' (Dec3, Dec13, Dec15) are not in the code; any two papers make a flag CONFIRMED = forced SELL. COALINDIA is on the site that way today | fixed: `c9a15b3` |
 | 12-2 | low | One magazine can count as 'two papers', and two magazines as one, because the count uses the day's code (MAG1, MAG2) and not the name | fixed: `bd01e77` |
 | 12-3 | low | Help text says the live price check fails 'within 1% of the upper band'; that check has never run | fixed: `dbfd6d4` |
@@ -702,20 +702,20 @@ Nothing here is decided. "Suggested" is the auditor's or the lead's view.
 |---|---|---|---|---|
 | 1 | **What reads the NSE filings after the 09:30 task is deleted on Wed 23 Dec?** Gate P4 (three sessions of proof for the GitHub route) stands at 0 of 3: the late fetch always came after midnight. With the new evening slots the first possible sessions are Wed 23, Thu 24 and Mon 28 Dec (25 Dec is a holiday), so P4 passes on Mon 28 Dec at the earliest. | (a) keep the 09:30 task for its filings step only (no papers) until P4 passes; (b) switch GitHub to source on Wed 23 Dec evening without the proof (patch ready); (c) neither: no NSE filings on the lists of 24 and 28 Dec, shown as not checked | Before Wed 23 Dec evening. With (a) or (c) the switch comes on Mon 28 Dec, so gate P5 becomes 29, 30, 31 Dec; with (b) it stays 28, 29, 30 Dec | 10-2, G294, D142 |
 | 2 | **Paper BUY whose stock has no price on its fill day:** the live ledger waits up to 5 sessions, the backtest cancels it. | (a) cancel it, as the backtest does (auditor's suggestion: the signal is old by then); (b) keep waiting, and make the backtest do the same | Any time | 01-7, G292, W3a-1 |
-| 3 | **How strong must an algo strategy be to count?** (EXIT) low52_breakdown is ACTIVE with an edge of -0.08% in 20 sessions (t 0.67), which is noise, yet it blocks BUYs and can say SELL on a marked row. (BUY) the five ACTIVE BUY strategies have t of 0.18 or less against the NIFTY 50 TRI (F6). R2 (demote about 12, drop gap-up and squeeze) waits for the same answer; its numbers exist since 19 Dec. | (a) EXIT needs at least the cost of selling (about 0.25-0.3%) and t of 2 or more (auditor's suggestion); (b) as today. For R2: (a) demote and drop as written, using the published numbers; (b) keep all as they are | Any time; one word each | 04-7, F6, G291, G069, R2 |
-| 4 | **NSE quality lists after 6 Jan** (half of every rank). NSE usually changes them on the last session of December. A changed list waits for a Claude session to accept it; after 6 Jan there is none, and the old list would stay until July 2027. | (a) a changed list that passes every check is used by itself after about 14 days, marked UNREVIEWED; (b) you accept it on your phone: the job prepares the change and sends the link; (c) as today | Before Mon 4 Jan | 03-3, 10-5, G290, S3, ST7-10 |
-| 5 | **A jump of about 30% or more with no split, bonus or demerger in NSE's list** now switches the stop-loss off for that stock and says "check for a split or bonus" until someone reviews it. This stops a false SELL when NSE forgets an event. The cost: after a real crash of that size the stop-loss is silent until the review, and after 6 Jan the review is yours. | (a) keep it (built); (b) give the SELL and the warning together; (c) switch it off after N sessions | Before Mon 4 Jan | 07-2, G293, D22b |
-| 6 | **R3, R4, R8** waited for the audit of the comparison; it was confirmed. Newest audited report (19 Dec, one 4-year path, after capital-gains tax): the model 10.68% a year; R3 NSE's exact momentum score 11.85%; R4 rebalance monthly 12.30% or quarterly 12.87%, both with a 15 / 45 buffer. The order of these has changed between reports (on 16 Dec the exact score was BELOW the model), so the edge is weak. R8: 80 of 500 stocks hit a circuit in 126 sessions. | R3: adopt / no. R4: change / keep weekly. R8: exclude such stocks / keep as information. Suggested by the records writer: answer R3 and R4 only after the evidence is made again with the fixed code (G297) | After G297 | 10-7, G054, `backtest-log` e460d22 |
+| 3 | **How strong must an algo strategy be to count as "Passed screen"?** Today a BUY strategy passes with a small profit per trade even when it lost against simply holding the NIFTY 50, and an EXIT strategy passes on any negative average. Run of 21 Dec 2026: four BUY strategies pass (donchian_55 t 0.47, ema200_rising 0.08, gap_up_hold -0.20, ma_cross_20_50 -0.44) and three EXIT ones (trend_break t 3.76, gap_down_hold 2.38, low52_breakdown 0.89). R2 (demote about 12, drop gap-up and squeeze) waits for the same answer. | (a) stricter (recommended by the lead): BUY only if it beats the NIFTY 50 TRI after all costs and tax with t of 2 or more; EXIT only if the 20 sessions after the signal are at least 0.30 points worse than the market with t of 2 or more. Then no BUY strategy passes and low52_breakdown stops keeping stocks out of BUY; the rank model, its list and your holdings rules do not change. (b) as today, the page keeps saying "not proven" | Any time; one letter | 04-7, F6, G291, G069, R2 |
+| 4 | **NSE quality lists after 6 Jan** (half of every rank). NSE changes them on the last session of December. A changed list waits for a Claude session to accept it; after 6 Jan there is none, and the old list would stay until late July 2027. | (a) a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED, health amber (recommended by the lead); (b) somebody accepts it by hand in the first days of January and July | Before Mon 4 Jan | 03-3, 10-5, G290, S3, ST7-10, ST8-4 |
+| 5 | **A jump of about 30% or more with no split, bonus or demerger in NSE's list** switches both stop-losses, trim, algo exits, gain and loss off for that lot and says "check by hand" (built: paper portfolio, page, algo, backtest). This stops a false SELL when NSE forgets an event. The cost: after a real crash of that size the stop-loss is silent until somebody checks. On the site you can end it yourself for a jump more than 400 days old (cost_basis_checked=yes in that holdings row); a newer one needs a reviewed row, and after 6 Jan that is yours. | (a) keep it; (b) show the SELL and the warning together; (c) end the silence by itself after N sessions | Before Mon 4 Jan | 07-2, G293, D22b |
+| 6 | **R3, R4, R8.** Newest report (22 Dec, one 4-year path, after capital-gains tax; manual audit still pending): the model 11.78% a year. R3: NSE's exact momentum score 10.34%, below the model (in the audited report of 19 Dec it was above: 11.85% against 10.68%). R4 with a 15 / 45 buffer: monthly 12.66%, quarterly 12.94%, half-yearly 8.75%; largest fall 19.7% monthly and 16.5% quarterly against 24.8% for the model. The order moves from report to report, so none of these gaps is proof. R8: 80 of 500 stocks hit a circuit in 126 sessions. | R3: adopt / no (your rule: only if it beats the model; in the newest report it does not). R4: change / keep weekly. R8: exclude such stocks / keep as information | After the manual audit of the report | 10-7, G054, G297 |
 | 7 | **Time of the "no newspaper facts" alarm.** It checks at 10:31 IST; on two of three weekdays the facts were ready only 8 and 22 seconds before. | (a) 10:50 (suggested): add the Script Property READER_ALERT_AT = 10:50 in "MarketMind timer"; (b) leave 10:31 | With the paste of the timer script | 10-9, G243 |
 | 8 | **The planned-failure rehearsal PF-1** (you press Run once at about 09:20). It must come before gate P5. | (a) Thu 24 Dec 09:20 (also Gemini's first day alone); (b) drop it: 08-3 and the retry have tests; (c) after P5 | Before Thu 24 Dec | 10-4, G091 |
 | 9 | **Small "do or cut" items:** hold / reduce rule for funds (G228); fund sectors inside the sector cap - no source yet (G242); research replay with past sector members (G247); where the spot-check record is kept (G219). | do / cut, one word each | Before the final clean-up | 10-7, G228, G242, G247, G219 |
+| 10 | **NSE filings are now fetched five times a weekday instead of three** (and at the weekend), so that filings made at night are not lost. Same six feeds, same plain request. NSE's feed page gives no number of fetches; but the choice you accepted on 13 Dec (D82 no 1) and our own note of 16 Dec say three, and NSE's general website terms forbid systematic collection (known risk, already recorded). | (a) five fetches are fine; (b) back to three: evening 21:30, night 23:15, morning | Before gate P4 passes | 08-2, AD10, G133 |
 
 ### 13.4 Not checked, or proven only by a live day
 
 * The scripts in Jay's Google account: tested in a copy of the Google environment, not run there. Paste first (`plan/Plan.md` section 4).
 * The new morning slots, weekend price tries, one-mail-a-day rule and the 11:20 check: tested; the first real days prove them (gate P5, G298).
-* The published backtest and algo numbers are still from the old code until they are made again (G297).
+* The new backtest report (22 Dec 2026, D158) passed the numeric recompute of the backtest auditor (AUDIT_CONFIRMED, own verdict FAIL like the report). Its manual checks M1 to M13 are not done, so the site keeps the audit line on PENDING (G297).
 * 05-18: only stock-call prices and index, Brent, rupee and gold figures are checked against other sources. IPO sizes are not compared, on purpose: no decision asks for it.
-* The higher number of filings fetches (five a weekday instead of three, some at the weekend) uses the same feeds and the same plain request; whether it still fits the terms note of 16 Dec 2026 (G133) is for the lead to confirm. **[TO CONFIRM]**
-* **[TO FILL AT THE MERGE]** pull request number and `main` commit; last lines of the fresh-clone tests and of the dry run; result of the evidence runs (G297).
+* Tests on the combined code, morning of 22 Dec 2026: 4,739 passed, 2 skipped, 1 failed (the page file, written again since). Pull request, `main` commit and the last lines of the final fresh clone: **[TO FILL AT THE MERGE]**
 * Tax and cost rates were compared with the records and the sources named there; Vercel and Google settings were not opened.
