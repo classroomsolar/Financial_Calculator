@@ -7,6 +7,8 @@ MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from t
 batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them; GR-4 is fixed on Wed 23 Dec 2026, the last day Claude reads the papers (D142). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
+**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Jay merges every pull request himself; Claude says it is ready only when the fresh-clone tests and the GitHub checks are green.
+
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
@@ -52,7 +54,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    the MODEL portfolio only.
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
 7. One Claude scheduled task only: "India 09:30 newspaper reader + filings scan" (D17, D30;
-   steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
+   steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task (Jay allowed two one-time checks, 22 Dec 23:40 and 23 Dec 10:50 IST, D169). Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. From GR-4 (D93; fixed on Wed 23 Dec 2026, D142) the papers are read only by the
    Gemini Apps Script reader (weekends too); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
    The 09:30 task is deleted after its Wed 23 Dec run; from that evening the filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
@@ -65,7 +67,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
    installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
    fix what it finds (D46). Since D148 (20 Dec 2026) every audit is 3 independent Google AI Studio chats run
-   by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself (one exception, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149). Before deleting anything: check nothing depends on it and it can be
+   by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself (two exceptions, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149, and the manual checks of its backtest report, D169). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
     six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -

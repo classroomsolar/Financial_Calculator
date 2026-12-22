@@ -182,7 +182,7 @@
    "provisional_tier": false
   }
  },
- "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (22 Dec 2026, india-backtest-auditor in a fresh session: the same code and data give the same report again, every number recomputed, manual checks M1 to M13 done). So the numbers are right, and what they say stays FAIL [C1]. Two limits: there is no unseen data in this window (M10) - the paper clock is the real test; and with double slippage the return is 10.93% a year and three criteria fail (M11)",
  "after_all_tax": {
   "basis": "after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json investor_income_tax_assumption, Jay's setting: 31.2% of the income), paid from the account at each financial-year end, the last part-year at the end of the window; the pass criteria stay on the capital-gains-tax figure they were registered on",
   "cagr": 0.1114,

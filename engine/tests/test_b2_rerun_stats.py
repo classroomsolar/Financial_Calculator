@@ -521,7 +521,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_committed_performance_evidence_is_honest():
     """The committed page file (22 Dec 2026, fixes of the audit of that day): the families re-run of the same window as
     G252 (engine e090e0c, market-data of 21 Dec, --end 2026-12-11) written by backtest_evidence.py - FAIL [criterion 1],
-    audit PENDING until a new one is done (the move from the audited G252 page's 10.68% [1, 2] is 01-8: buys fill in rank
+    AUDIT_CONFIRMED 22 Dec 2026 with its manual checks M1 to M13 (G297, D158; the move from the audited G252 page's 10.68% [1, 2] is 01-8: buys fill in rank
     order when cash is short, 203 -> 205 buys), your_execution, per-year rows, pre/after-tax labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay
     with check (2) sector) plus its sector-checked sub-block.
     The old hand block `latest_rerun` (the MB-2 report) is superseded by this file's own numbers and gone. The verdict
@@ -548,13 +548,15 @@ def test_committed_performance_evidence_is_honest():
     sc = gs["sector_checked"]
     assert sc["status"] == "ok" and sc["sector_missing_buys"] == 78 and "sector mix" in sc["caveat"]
     assert {g: sc["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 46, "B": 51, "WATCH": 10}
-    assert d["step5_audit"].endswith("this re-run: PENDING (backtest audit)")       # no audit has seen this report
+    # G297: the audit line names the audit of THIS report and says its two limits (M10, M11) next to the result
+    assert "this re-run: AUDIT_CONFIRMED (22 Dec 2026" in d["step5_audit"] and "PENDING" not in d["step5_audit"]
+    assert "M1 to M13" in d["step5_audit"] and "no unseen data" in d["step5_audit"] and "10.93%" in d["step5_audit"]
     assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
     assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.78
     assert v["model_return_pct_per_year_after_all_tax"] == 11.14
-    assert v["audit"] in d["step5_audit"] and v["audit"].startswith("PENDING")
+    assert v["audit"] == "AUDIT_CONFIRMED" and "M1 to M13" in v["audit_source"] and "22 Dec 2026" in v["audit_source"]
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
     assert _verdict_drift(v, d) == []                     # G276: every shared field derived from the page file
 

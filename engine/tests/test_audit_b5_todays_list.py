@@ -552,6 +552,10 @@ def test_the_real_file_on_main_still_validates():
     t = doc.get("todays_list")
     if isinstance(t, dict) and not ("weekly_check" in t and all("checks" in r for r in t.get("buy", []) + t.get("watch", []))):
         doc.pop("todays_list")
+    elif isinstance(t, dict):
+        # G297: a reviewed change of backtest_verdict.json (an audit result) comes before the next run writes its line; the
+        # publish gate does the same on every run (run_daily: "honesty line is written again from its own config file")
+        t["honesty"] = tl.honesty_block(tl.load_verdict())
     V.scrub_absolute_paths(doc)       # OH-4 A: written before the path rule; the first run after the merge rewrites it
     assert V.validate(doc, "2.1") == []
 
