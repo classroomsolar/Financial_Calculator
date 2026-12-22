@@ -11,7 +11,7 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
   open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
                  stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
                  a next open at or below the signal's own stop is no entry: state CANCELLED, reason
-                 AT_OR_BELOW_STOP, in the side file only (AS-46);
+                 AT_OR_BELOW_STOP (AS-46; shown on the page as STOPPED with that reason);
                  an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125);
                  a split / bonus moves the stored levels with the store's own factor, and a factor that is not
                  known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1); a dividend
@@ -498,8 +498,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     still.sort(key=lambda o: (o["strategy"], o["symbol"]))
     open_rows = []
     for o in still + closed_u:
-        if o.get("state") == "CANCELLED":        # AS-46: never a trade - kept with its reason in algo/open_signals.json only
-            continue
+        if o.get("state") == "CANCELLED":        # AS-46: no paper trade, but whoever bought that day must still see the stop:
+            o = {**o, "state": "STOPPED"}        # shown as STOPPED with its reason; the tracker's own file says CANCELLED
         blocked = blocks_for(o["symbol"], regime_state="RISK_ON", no_new_buys=False, paused=paused, flags=red_flags,
                              extra={})
         open_rows.append(open_row(o, blocked))

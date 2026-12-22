@@ -561,7 +561,7 @@ REASON_KEY = dict(STR_N, description="Why the section is absent from this file (
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
-ALGO_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL")
+ALGO_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL", "UNIVERSE_REMOVED_PENDING_REVIEW")
 ALGO_OUTSIDE_SCREEN = {"const": True, "description":
     "Optional (audit 04-6): present only on an EXIT of a universe stock that is outside today's liquidity / data screen. "
     "Such a stock never gets a BUY; its exit is shown because Jay may hold it."}

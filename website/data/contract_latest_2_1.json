@@ -842,7 +842,8 @@
           "DEMERGER_UNADJUSTED_REVIEW",
           "ALGO_EXIT_ACTIVE",
           "DATA_CHECK",
-          "LATE_SIGNAL"
+          "LATE_SIGNAL",
+          "UNIVERSE_REMOVED_PENDING_REVIEW"
          ]
         }
        },
@@ -1058,7 +1059,8 @@
           "DEMERGER_UNADJUSTED_REVIEW",
           "ALGO_EXIT_ACTIVE",
           "DATA_CHECK",
-          "LATE_SIGNAL"
+          "LATE_SIGNAL",
+          "UNIVERSE_REMOVED_PENDING_REVIEW"
          ]
         }
        },

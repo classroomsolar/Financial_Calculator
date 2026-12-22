@@ -459,12 +459,14 @@ def test_as46_an_open_at_or_below_the_stop_is_never_a_tracked_trade(fx):
         ("CANCELLED", cal[-9], None, None, 0) and c["state_reason"].startswith("AT_OR_BELOW_STOP: ")
     keep, closed = live.update_open([{**o, "stop_loss": round(x.o[i] - 0.01, 2)}], eng, strats, cal[-9])     # one paisa lower
     assert (keep + closed)[0]["entry_ref"] == round(x.o[i], 4) and (keep + closed)[0]["sessions"] == 1
-    # recorded in the evening file with its reason; no row of the published list (it was never a trade)
+    # recorded in the evening file as CANCELLED; the published row says STOPPED with the reason, so that a holding bought
+    # on that day and marked with the strategy still gets its SELL alert (todays_list ALGO_STOPPED)
     sec, side, _ = live_build(fx, mode="evening", persist=True, open_doc={
         "asof": cal[-2], "open": [{**o, "signal_at": cal[-2], "since": cal[-2], "last_date": cal[-2],
                                    "last_close": x.c[x.pos[cal[-2]]], "stop_loss": 10 * x.c[x.pos[cal[-2]]]}], "closed": []})
     assert [q["state"] for q in side[live.OPEN_FILE]["closed"]] == ["CANCELLED"]
-    assert not any(q["signal_at"] == cal[-2] for q in sec["open_signals"])
+    row = [q for q in sec["open_signals"] if q["signal_at"] == cal[-2]]
+    assert [q["state"] for q in row] == ["STOPPED"] and row[0]["state_reason"].startswith("AT_OR_BELOW_STOP: ")
 
 
 def _flagged_store(tmp_path, fx, flags):
