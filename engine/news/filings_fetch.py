@@ -34,7 +34,7 @@ known, and its items still inside the window are merged back (NSE's Announcement
 items, 12 Dec 2026: all 179 from 00:03), so a filing made after the close is not lost. Each item is listed once.
 NSE-only (AD10). Config: engine/config/nse_filings_feeds.json. A GitHub runner got HTTP 200 on all six feeds on
 11 and 12 Dec 2026; since plan item RU-2 (Jay's choice #1 (a), D82) the runner runs this tool too, through
-engine/news/filings_build.py (evening, ~23:43 IST and morning fetches; facts built by code).
+engine/news/filings_build.py (evening, about 19:40, 21:30 and 23:15 IST, and morning fetches; facts built by code).
 """
 from __future__ import annotations
 

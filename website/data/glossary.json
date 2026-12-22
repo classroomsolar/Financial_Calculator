@@ -3558,7 +3558,7 @@
    "title": "Today's morning run failed",
    "category": "data",
    "plain": "The morning run that builds Today's list went red. The list on this page is the last one that was published.",
-   "definition": "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, inside 09:00-15:30 IST only. A retry that fails is not retried again; the 10:45 IST timer slot and the 11:07 IST GitHub fallback still run if no morning run succeeded. The banner goes away as soon as a newer list is published. GitHub also e-mails the failure to the account that owns the workflow.",
+   "definition": "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, inside 09:00-15:30 IST only. A retry that fails is not retried again; the 10:45 IST timer slot and GitHub's own fallback runs (several a day, often hours late, until 15:30 IST) still try if no morning run succeeded. The banner goes away as soon as a newer list is published. At about 11:20 IST the outside timer checks: when no morning run succeeded it e-mails Jay and starts the run once more.",
    "formula": "No formula - rule: a failed morning run writes data/run_status.json (step, time, attempt, retry time) and starts one automatic retry",
    "example": "Illustration: 'Failed step: Build latest.json. Failed at 10:36 IST (attempt 1 of 2). Automatic retry at 10:41 IST.'",
    "why": "You should know when the list you are reading is not today's, and when the next try comes.",

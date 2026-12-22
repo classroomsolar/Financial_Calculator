@@ -1,5 +1,5 @@
 """engine/news/filings_build.py - plan item RU-2 (gaps G013, G119, G133; register D82 #1 a, R.1b): the GitHub runner
-fetches the six NSE filings RSS feeds itself (evening daily run, ~23:43 IST light workflow, morning daily run),
+fetches the six NSE filings RSS feeds itself (evening daily run, light evening workflow, morning daily run),
 builds the filings facts by code and publishes them to branch filings-facts. SYNTHETIC feeds only; no network.
 Until gate P4 passes the runner publishes in PROOF mode under runner/ and the engine keeps reading the Claude
 edition (one config switch, runner_route.mode, turns the runner into the source in RU-3)."""
@@ -840,3 +840,22 @@ def test_proof_check_on_a_sample_log_is_locked_in(tmp_path, capsys):
         assert {k: v[k] for k in PROOF_SAMPLE_VERDICT} == PROOF_SAMPLE_VERDICT
         assert v["days"][0] == {"date": "2026-12-17", "ok": False, "why": "morning: Announcements failed"}
         assert out.rstrip().endswith("proof-check: PASS (3 of 3 days in a row; 1 restart(s))")
+
+
+def test_the_texts_about_fetch_times_match_the_workflow_and_the_timer():
+    """08-1 / 08-2 (rest): the config, CLAUDE.md rule 3 and the glossary named crons that no longer exist (23:43, 11:07)."""
+    wf = (WF / "filings_fetch.yml").read_text(encoding="utf-8")
+    timer = (REPO / ".github" / "scripts" / "outside_timer.gs").read_text(encoding="utf-8")
+    text = (REPO / "engine" / "config" / "nse_filings_feeds.json").read_text(encoding="utf-8")
+    cfg = json.loads(text)["runner_route"]
+    crons = re.findall(r'- cron: "([^"]+)"', wf)
+    assert crons and all(f"'{c}'" in cfg["fetches"] for c in crons) and "before midnight" in cfg["proof_rule"]["pass"]
+    slots = re.findall(r"newTrigger\('filings\w+'\)\.timeBased\(\)\.atHour\((\d+)\)\.nearMinute\((\d+)\)", timer)
+    rule3 = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("3. Allowed data sources")[1].split("\n4. ")[0]
+    assert len(slots) == 3
+    for h, m in slots:
+        assert f"{h}:{m}" in cfg["fetches"] and f"{h}:{m}" in rule3, (h, m)
+    glossary = json.loads((REPO / "website" / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]["run_status_failed"]
+    assert "until 15:30 IST" in glossary["definition"] and "11:20 IST" in glossary["definition"]
+    for t in (text, rule3, glossary["definition"], (REPO / "engine" / "news" / "filings_fetch.py").read_text(encoding="utf-8")):
+        assert "23:43" not in t and "13 18 * * 1-5" not in t and "11:07" not in t

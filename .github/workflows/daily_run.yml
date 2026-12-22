@@ -265,7 +265,7 @@ jobs:
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
       # RU-2 (G013, G119; register D82 #1 (a), R.1b): the runner fetches the six NSE filings RSS feeds itself
-      # (engine/news/filings_build.py; the ~23:43 IST fetch is filings_fetch.yml) and publishes the facts to branch
+      # (engine/news/filings_build.py; the 19:40, 21:30 and 23:15 IST fetches are filings_fetch.yml) and publishes the facts to branch
       # filings-facts BEFORE the data branches are checked out, so this run's checkout holds them. Proof mode
       # (nse_filings_feeds.json runner_route.mode "proof", until gate P4 passes): runner/ only, the engine still reads
       # the Claude filings step's edition; a fault is a warning (continue-on-error), never a red run.
