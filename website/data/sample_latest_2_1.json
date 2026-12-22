@@ -3039,6 +3039,34 @@
     "red_flag_block": false,
     "blocked_by": [],
     "actionable": true
+   },
+   {
+    "symbol": "SMPL_PSI",
+    "strategy": "low52_breakdown",
+    "strategy_name": "52-week-low breakdown (exit / avoid)",
+    "side": "EXIT",
+    "status": "INFORMATION_ONLY",
+    "signal_at": "2026-12-04",
+    "reference_close": 41.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "close 41.00 below the 52-week low 42.10 (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.low52_breakdown.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": null,
+    "target": null,
+    "trailing_rule": null,
+    "risk_per_share": null,
+    "risk_pct_of_close": null,
+    "sizing_rule": null,
+    "regime_ok": null,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": false,
+    "outside_screen": true
    }
   ],
   "open_signals": [
@@ -3083,13 +3111,21 @@
   ],
   "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
   "counts": {
-   "signals": 5,
+   "signals": 6,
    "buy": 4,
-   "exit": 1,
+   "exit": 2,
    "actionable_buy": 2,
    "active_strategies": 4,
    "open_valid": 1
   },
+  "exit_not_checked": [
+   {
+    "symbol": "SMPL_OMEGA",
+    "reasons": [
+     "PRICE_GAPS_IN_LOOKBACK"
+    ]
+   }
+  ],
   "status_labels": {
    "ACTIVE": "Passed screen (not proven)",
    "INFORMATION_ONLY": "Information only"
@@ -14973,7 +15009,7 @@
     },
     {
      "source": "NSE_FILINGS",
-     "name": "NSE filings (reader task's filings step, branch filings-facts)",
+     "name": "NSE filings (branch filings-facts)",
      "kind": "filings",
      "status": "MISSING",
      "reader_status": "MISSING",

@@ -801,6 +801,8 @@ def algo_sample() -> dict:
         buy("SMPL_BETA", "rsi2_pullback", 610.0, 571.0, "INFORMATION_ONLY", [], ["RSI(2) 6.1 below 10 (sample)"],
             trailing="time exit after 10 sessions; exit: close above the 5-day SMA, or 10 sessions, or the stop"),
         exit_("SMPL_DELTA", "trend_break", 328.0, "ACTIVE", ["close 328.00 fell below a falling 200-EMA 341.20 (sample)"]),
+        exit_("SMPL_PSI", "low52_breakdown", 41.0, "INFORMATION_ONLY", ["close 41.00 below the 52-week low 42.10 (sample)"])
+        | {"outside_screen": True},
     ]
     open_signals = [{"symbol": "SMPL_RHO", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "since": "2026-11-27",
                      "signal_at": "2026-11-27", "entry_ref": 860.0, "entry_date": "2026-11-30", "stop_loss": 820.0,
@@ -818,8 +820,9 @@ def algo_sample() -> dict:
             "activation_rule": cfg["activation"]["rule"], "fill_variants": cfg["execution"]["fill_variants"],
             "strategies": strategies, "signals": signals, "open_signals": open_signals,
             "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
-            "counts": {"signals": len(signals), "buy": 4, "exit": 1, "actionable_buy": 2,
+            "counts": {"signals": len(signals), "buy": 4, "exit": 2, "actionable_buy": 2,
                        "active_strategies": len(active), "open_valid": 1},
+            "exit_not_checked": [{"symbol": "SMPL_OMEGA", "reasons": ["PRICE_GAPS_IN_LOOKBACK"]}],
             "status_labels": dict(L.STATUS_LABELS),
             "subledgers": subledgers_sample(cfg),
             "subledgers_source": "branch paper-ledger algo/subledgers.json (written by the evening run; paper, model only)",

@@ -108,7 +108,7 @@ def test_setoff_vectors_recomputed_from_the_costs_file():
         assert abs(got["exemption_unused"] - e["exemption_unused"]) < 0.011, v["id"]
         assert (round(got["cf"][0], 2), round(got["cf"][1], 2)) == (e["carry_forward"]["stcl"], e["carry_forward"]["ltcl"]), v["id"]
         n += 1
-    assert n == 3
+    assert n == 4
 
 
 def test_idle_cash_vectors_recomputed_from_the_costs_file():

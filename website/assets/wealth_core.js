@@ -1190,28 +1190,36 @@
   // A lot with no valid quantity or buy date -> fail closed (no ticket quantity). Lots without an account (the optional
   // holdings.csv column, RN-6) are taken as held in one demat: one sell of one ISIN in one demat on one day = ONE DP
   // charge; lots in two demats = two sells = two DP charges.
-  function trimLots(lots, weightPct, trimToPct) {
+  // soldToday (optional): [{account, quantity}] = the shares of this stock already in today's SELL tickets, per demat. They
+  // count towards the trim (needed): quantity is only the rest, taken from the lots that are left after that sale.
+  function trimLots(lots, weightPct, trimToPct, soldToday) {
     lots = Array.isArray(lots) ? lots : [];
     if (!lots.length) return { ok: false, reason: 'NO_LOTS', quantity: null, lines: [] };
     var bad = lots.filter(function (l) { return !l || num(l.quantity) === null || num(l.quantity) <= 0 || !isDate(l.buy_date); });
     if (bad.length) return { ok: false, reason: 'LOT_INVALID', quantity: null, lines: [] };
     var total = lots.reduce(function (a, l) { return a + num(l.quantity); }, 0);
-    var qty = trimQuantity(total, weightPct, trimToPct);
-    var order = lots.map(function (l, k) { return { l: l, k: k }; }).sort(function (x, y) {
+    var needed = trimQuantity(total, weightPct, trimToPct), sold = 0;
+    var order = lots.map(function (l, k) { return { l: l, k: k, q: num(l.quantity) }; }).sort(function (x, y) {
       return x.l.buy_date < y.l.buy_date ? -1 : x.l.buy_date > y.l.buy_date ? 1 : x.k - y.k; });
-    var left = qty, lines = [], accts = [];
+    (soldToday || []).forEach(function (s) {           // the SELL ticket takes the oldest shares of its own demat
+      var g = num(s.quantity) || 0; sold += g;
+      order.forEach(function (x) { if (g > 0 && (x.l.account || null) === (s.account || null)) { var u = Math.min(g, x.q); x.q -= u; g -= u; } });
+    });
+    var qty = Math.max(0, Math.floor(needed - sold + 1e-9)), left = qty, lines = [], accts = [];
     order.forEach(function (x) {
-      if (left <= 0) return;
-      var take = Math.min(left, num(x.l.quantity)); left -= take;
+      if (left <= 0 || x.q <= 0) return;
+      var take = Math.min(left, x.q); left -= take;
       var line = { index: x.l.index, buy_date: x.l.buy_date, quantity: take };
       // RN-6 (G077): with the optional holdings.csv account column a lot names its demat; one sell per demat = one DP charge
       if (x.l.account !== undefined) { line.account = x.l.account === '' ? null : x.l.account; if (accts.indexOf(line.account) < 0) accts.push(line.account); }
       lines.push(line);
     });
     var dps = qty > 0 ? Math.max(1, accts.length) : 0;
-    return { ok: true, quantity: qty, total_quantity: total, lots: lots.length, lines: lines, dp_charges: dps,
-      text: qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date + (l.account ? ' (' + l.account + ')' : ''); }).join('; ') +
-        (dps > 1 ? '. ' + dps + ' sell orders, one in each demat (FIFO is applied per demat): one DP charge each.' : '. One sell order of one stock in one demat on one day: one DP charge.') : 'The trim is less than one share: no order.' };
+    return { ok: true, quantity: qty, needed: needed, sold: sold, total_quantity: total, lots: lots.length, lines: lines, dp_charges: dps,
+      text: sold > 0 && qty <= 0 ? 'Your SELL ticket also covers the trim back to ' + num(trimToPct) + '% (' + needed + ' of ' + total + ' shares needed): no extra TRIM ticket.' :
+        (sold > 0 ? 'The trim back to ' + num(trimToPct) + '% needs ' + needed + ' of ' + total + ' shares; ' + round4(sold) + ' are already in your SELL ticket, so ' + qty + ' more. ' : '') + (qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date + (l.account ? ' (' + l.account + ')' : ''); }).join('; ') +
+        (dps > 1 ? '. ' + dps + ' sell orders, one in each demat (FIFO is applied per demat): one DP charge each.' : '. One sell order of one stock in one demat on one day: one DP charge.') +
+          (sold > 0 && accts.every(function (a) { return soldToday.some(function (s) { return (s.account || null) === a; }); }) ? ' Placed on the same day as the SELL it is the same demat, so the DP charge is paid only once.' : '') : 'The trim is less than one share: no order.') };
   }
 
   /* ---------- one yearly LTCG exemption, shared out once (audit WEB-13) ----------
@@ -1811,6 +1819,16 @@
           text: 'Algo ' + o.strategy + ' signal of ' + o.signal_at + ' is ' + o.state + ' since the close of ' + o.since + (mine ? ': you marked this row as bought on that strategy, so its exit rule applies.' : '. Not matched to a position you marked as bought on it: a watch note.') });
       });
     return out;
+  }
+  // 04-6: a held stock whose algo EXIT rules could not be checked at the last close (latest.json algo.exit_not_checked).
+  // "No exit signal" would then be silence, not an all-clear: WATCH for a row marked as an algo position, else a note.
+  function algoNotCheckedAlerts(position, algo) {
+    var p = position || {}, l = algo && algo.exit_not_checked;
+    var r = Array.isArray(l) ? l.filter(function (x) { return x && x.symbol === p.id; })[0] : null;
+    if (!r) return [];
+    return [{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
+      text: 'The algo exit signals were NOT checked for this stock at the last close (' + ((r.reasons || []).join(', ') || 'no reason given') + '): no exit signal here does not mean all clear.' +
+        (p.algo_strategy ? ' This row is marked as an algo position: check its exit rule yourself.' : '') }];
   }
   // NR-3 (G022 rest): a held symbol OUTSIDE the store whose NSE series is BE / BZ (trade-for-trade, surveillance)
   // in latest.json surveillance_series (from the NF-3 symbol master): a WATCH note, never a sale. A stock inside the
@@ -2964,7 +2982,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,

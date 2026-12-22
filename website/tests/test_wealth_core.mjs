@@ -1694,3 +1694,24 @@ test('09-17 (g): a short-term need without months stays safe in the FD and says 
     assert.equal(b.amount, 50000); assert.ok(!/undefined|null/.test(b.why), b.why); assert.ok(a.warnings.includes('SHORT_TERM_MONTHS_MISSING'));
   }
 });
+
+test('SELL + TRIM of one stock on one day: the shares already in the SELL ticket count towards the trim', () => {
+  const lots = [{ index: 0, quantity: 60, buy_date: '2025-01-10', account: 'A' }, { index: 1, quantity: 30, buy_date: '2026-11-01', account: 'A' }, { index: 2, quantity: 30, buy_date: '2025-06-01', account: 'B' }];
+  // 120 shares at 30%: back to 10% of what remains = floor(120 x 20 / (30 x 0.9)) = 88
+  assert.equal(W.trimLots(lots, 30, 10).quantity, 88);
+  const r = W.trimLots(lots, 30, 10, [{ account: 'A', quantity: 30 }]);
+  assert.equal(r.needed, 88); assert.equal(r.sold, 30); assert.equal(r.quantity, 58);
+  // the SELL took the oldest 30 of demat A, so 30 of that lot are left, then demat B's lot
+  assert.deepEqual(r.lines, [{ index: 0, buy_date: '2025-01-10', quantity: 30, account: 'A' }, { index: 2, buy_date: '2025-06-01', quantity: 28, account: 'B' }]);
+  assert.match(r.text, /needs 88 of 120 shares; 30 are already in your SELL ticket, so 58 more/);
+  const none = W.trimLots(lots, 11, 10, [{ account: 'A', quantity: 30 }]);
+  assert.equal(none.quantity, 0); assert.equal(none.needed, 12); assert.deepEqual(none.lines, []); assert.match(none.text, /no extra TRIM/);
+});
+
+test('Algo exits not checked on a stock you hold: a note, WATCH only for a row you marked as an algo position', () => {
+  const algo = { status: 'OK', exit_not_checked: [{ symbol: 'S', reasons: ['PRICE_GAPS_IN_LOOKBACK'] }] };
+  const n = W.algoNotCheckedAlerts({ id: 'S' }, algo)[0], m = W.algoNotCheckedAlerts({ id: 'S', algo_strategy: 'donchian_55' }, algo)[0];
+  assert.equal(n.severity, 'INFO'); assert.equal(m.severity, 'WATCH'); assert.match(n.text, /PRICE_GAPS_IN_LOOKBACK/);
+  assert.equal(W.holdingVerdict([n]).verdict, 'HOLD'); assert.equal(W.holdingVerdict([m]).verdict, 'WATCH');
+  assert.deepEqual(W.algoNotCheckedAlerts({ id: 'T' }, algo), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, null), []); assert.deepEqual(W.algoNotCheckedAlerts({ id: 'S' }, { exit_not_checked: 'x' }), []);
+});

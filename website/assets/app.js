@@ -24,7 +24,7 @@
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
-    ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
+    ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_EXIT_NOT_CHECKED: 'algo_exit_not_checked', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
@@ -68,7 +68,8 @@
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule', DEMERGER_UNADJUSTED: 'algo_state' };
   var ALGO_BLOCK_TERM = { REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', PAUSED: 'kill_switch', NO_NEW_BUYS: 'algo_no_new_buys',
-    RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review' };
+    RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
+    ALGO_EXIT_ACTIVE: 'code_algo_exit_active', DATA_CHECK: 'code_data_check', LATE_SIGNAL: 'code_late_signal' };
   var ALGO_STRAT_TERM = { ma_cross_20_50: 'algo_s_ma_cross_20_50', ma_cross_50_200: 'algo_s_ma_cross_50_200', ema200_rising: 'algo_s_ema200_rising',
     rs_momentum: 'algo_s_rs_momentum', breakout_52w: 'algo_s_breakout_52w', donchian_55: 'algo_s_donchian_55', rsi2_pullback: 'algo_s_rsi2_pullback',
     rsi14_oversold: 'algo_s_rsi14_oversold', bollinger_reentry: 'algo_s_bollinger_reentry', pullback_ema50: 'algo_s_pullback_ema50',
@@ -83,7 +84,7 @@
     fundamentals_file: 'Fundamentals file (not used by the ranks)', fundamentals_financials_file: 'Bank and NBFC fundamentals file (not used by the ranks)',
     newspaper_reader: 'Newspaper reader (09:30 task)', news_feeds: 'Headline feeds', red_flags_sebi_rss: 'Red flags: SEBI', red_flags_rbi_press_releases: 'Red flags: RBI press releases',
     red_flags_ibbi_public_announcements: 'Red flags: IBBI public announcements', red_flags_nse_rss_announcements: 'Red flags: NSE announcements RSS (direct)',
-    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings scan (reader task)',
+    red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings facts',
     red_flags_loader: 'Red-flag check for today', nse_mcp_index: 'NIFTY 50 index history (market light)', paper_ledger: 'Paper ledger (model portfolio)', algo_engine: 'Algo engine',
     amfi_nav: 'Fund NAVs (AMFI)', mfapi: 'Fund NAVs (MFapi.in backup)', nse_holiday_calendar: 'NSE holiday calendar', rss_business_standard: 'Business Standard RSS (direct)',
     nse_filings_rss: 'NSE filings RSS (direct)', engine_mode: 'Engine run',
@@ -770,7 +771,7 @@
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });
-        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.newsPositionAlerts(h.id, sn),
+        alerts = alerts.concat(W.algoPositionAlerts(h, algo, asof), W.algoNotCheckedAlerts(h, algo), W.newsPositionAlerts(h.id, sn),
           W.surveillancePositionAlerts(h.id, sec('surveillance_series').v));   // NR-3 (G022)
       }
       var v = W.holdingVerdict(alerts, { holdingType: h.type });
@@ -810,31 +811,51 @@
     if (!S.holdings.length) return out;
     // 09-9: your lots per demat, oldest first (the same table as My Portfolio): a sale takes the oldest shares, whichever row fired
     var inp = taxLotsInputs(pf), fifo = W.taxLots(inp.rows, inp.prices, today, T.tc), sells = {}, hv = holdingVerdicts(pf);
-    hv.forEach(function (x) {
-      var v = x.v.verdict, it = x.it, tkt, extra = null;
-      if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
-      var base = Object.assign({}, common, { side: v, symbol: it.h.id, prev_close: it.close, live: null, buy_date: it.h.buy_date,
+    var baseOf = function (it, side) {
+      return Object.assign({}, common, { side: side, symbol: it.h.id, prev_close: it.close, live: null, buy_date: it.h.buy_date,
         live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) });   // G074: the live price of latest.json live_prices (same IST day only); none -> no limit printed, with the reason
-      if (v === 'SELL') {
-        var acct = it.h.account || null, key = String(acct) + '|' + it.h.id;
-        if (sells[key]) return;                         // one ticket for all SELL lots of one stock in one demat (one DP charge)
-        sells[key] = true;
-        var same = pf.items.filter(function (o) { return o.h.type === 'STOCK' && o.h.id === it.h.id && (o.h.account || null) === acct; });
-        var qty = hv.filter(function (y) { return y.v.verdict === 'SELL' && same.indexOf(y.it) >= 0 && y.it.pos && y.it.pos.ok; }).reduce(function (a, y) { return a + y.it.pos.quantity; }, 0);
-        base.quantity = qty;
-        if (same.length > 1) {
-          var g = fifo.groups.filter(function (q) { return q.type === 'STOCK' && q.id === it.h.id && q.account === acct; })[0], sale = W.fifoSale(g, qty);
-          base.lots = sale.ok ? sale.lines : null;
-          extra = sale.ok ? sale.text : null;
-        }
-      } else {
-        // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
-        var lots = it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
-          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
-        base.quantity = lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
-        if (lots) { base.lots = lots.ok ? lots.lines : null; extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.'; }
+    };
+    var usable = function (x) { return x.it.h.type === 'STOCK' && x.it.pos && x.it.pos.ok; };
+    hv.forEach(function (x) {
+      var it = x.it, acct = it.h.account || null, key = it.h.id;
+      if (x.v.verdict !== 'SELL' || !usable(x)) return;
+      sells[key] = sells[key] || [];
+      if (sells[key].some(function (s) { return s.account === acct; })) return;      // one ticket for all SELL lots of one stock in one demat (one DP charge)
+      var same = hv.filter(function (y) { return y.it.h.type === 'STOCK' && y.it.h.id === key && (y.it.h.account || null) === acct; });
+      var qty = same.filter(function (y) { return y.v.verdict === 'SELL' && usable(y); }).reduce(function (a, y) { return a + y.it.pos.quantity; }, 0);
+      var base = baseOf(it, 'SELL'), extra = null;
+      base.quantity = qty;
+      if (same.length > 1) {
+        var g = fifo.groups.filter(function (q) { return q.type === 'STOCK' && q.id === key && q.account === acct; })[0], sale = W.fifoSale(g, qty);
+        base.lots = sale.ok ? sale.lines : null;
+        extra = sale.ok ? sale.text : null;
       }
-      tkt = W.orderTicket(base);
+      var tkt = W.orderTicket(base);
+      if (extra && tkt.notes) tkt.notes.unshift(extra);
+      sells[key].push({ account: acct, quantity: qty, ticket: tkt });
+      out.push(tkt);
+    });
+    // The TRIM of each stock (G072: once per stock, on the summed weight, oldest lot first). Shares already in today's SELL
+    // tickets count towards it; only the rest is a TRIM ticket. The row that carries the TRIM may itself say SELL.
+    hv.forEach(function (x) {
+      var it = x.it, sold = sells[it.h.id] || [];
+      var due = usable(x) && W.holdingVerdict(x.alerts.filter(function (a) { return a && a.severity !== 'SELL'; }), { holdingType: it.h.type }).verdict === 'TRIM';
+      if (!due) return;
+      var multi = it.groupRows && it.groupRows.length > 1;
+      if (sold.length && !multi) return;                // its only lot is already sold in full
+      var base = baseOf(it, 'TRIM'), extra = null;
+      if (multi) {
+        var lots = W.trimLots(it.groupRows.map(function (j) {
+          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct, sold);
+        if (lots.ok && lots.sold > 0 && lots.quantity <= 0) {
+          if (lots.sold < lots.total_quantity) sold[0].ticket.notes.unshift(lots.text);
+          return;
+        }
+        base.quantity = lots.ok ? lots.quantity : null;
+        base.lots = lots.ok ? lots.lines : null;
+        extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.';
+      } else base.quantity = W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+      var tkt = W.orderTicket(base);
       if (extra && tkt.notes) tkt.notes.unshift(extra);
       out.push(tkt);
     });
@@ -1095,6 +1116,7 @@
         var asof = esc(String(s.asof || '').replace('T', ' ').slice(0, 16)) + (s.verified_on ? '<br><small>verified ' + esc(s.verified_on) + (s.location ? ' (' + esc(s.location) + ')' : '') + '</small>' : '');
         // plain name first, the engine's own id small underneath (WEB-14)
         var name = SOURCE_WORDS[k] ? esc(SOURCE_WORDS[k]) + '<br><small>' + esc(k) + '</small>' : esc(k);
+        if (k === 'red_flags_nse_filings_facts' && s.source) name += '<br><small>' + esc(s.source) + '</small>';     // who read them
         return '<tr>' + td(name, 'source_status') + td('<span class="pill st-' + esc(s.status) + '">' + esc(s.status) + '</span>', 'source_status') + td(asof, 'data_asof') + td(esc(s.error || ''), 'source_status', 'wrap') + '</tr>';
       });
     }
@@ -2312,7 +2334,7 @@
       var exitTxt = [isNum(sg.target) ? 'target ' + nf(sg.target) : '', sg.trailing_rule || ''].filter(Boolean).join('; ');
       var why = (sg.blocked_by || []).map(function (b) { return algoChip(ALGO_BLOCK_TERM, b, 'algo_blocked_by'); }).join(' ');
       return '<tr' + cls + '>' +
-        td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>', 'algo_page') +
+        td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>' + (sg.outside_screen === true ? '<br><small' + tm('algo_outside_screen') + '>outside the liquidity screen</small>' : ''), 'algo_page') +
         td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>' + algoResearchTag(st), 'algo_strategy', 'wrap') +
         td('<span' + tm(algoTerm(ALGO_SIDE_TERM, sg.side, 'algo_side_exit')) + '>' + esc(sg.side) + '</span>', 'algo_side_exit') +
         td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (sg.actionable ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
@@ -2485,6 +2507,7 @@
     el('algoSignals').innerHTML = shown.length ? table(ALGO_SIGNAL_HEAD, [algoSignalRows(shown, strat, sz.cap, A.o)]) +
       '<p class="hint">Source: ' + esc((shown[0] || {}).source || '') + '. Stats: ' + esc(a.stats_source || '') + (a.stats_window ? ', window ' + esc(a.stats_window.from) + ' to ' + esc(a.stats_window.to) : '') + '. The tool never places an order.</p>'
       : empty(f === 'actionable' ? 'No actionable algo BUY today (see "Everything" for blocked and information-only signals).' : 'No signal matches.');
+    el('algoSignals').innerHTML += safeHtml(function (x) { return algoNotCheckedHtml(x, S.holdings.map(function (h) { return h.id; })); }, 'The exits-not-checked list')(a);
     var op = a.open_signals || [];
     el('algoOpen').innerHTML = op.length ? table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
       ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) +
@@ -2499,6 +2522,19 @@
       ['Evidence (R1)', 'algo_evidence']], [algoStrategyRows(a.strategies || [])]) +
       '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') +
       ' <span' + tm('algo_evidence') + '>Evidence (R1): information only - it never changes a status.</span></p>';
+  }
+  // 04-6: the stocks whose EXIT rules could not be checked at this close, grouped by reason; the ones held are named first.
+  var ALGO_UNCHECKED_TEXT = { NO_BAR_OR_DEMERGER_WINDOW: 'no close on this day, or inside a demerger window', OUTSIDE_SCREEN_CHECK_FAILED: 'the check itself failed in this run' };
+  function algoNotCheckedHtml(a, held) {
+    if (a.status && a.status !== 'OK') return '';
+    var l = a.exit_not_checked, head = '<span' + tm('algo_exit_not_checked') + '>Exit signals not checked</span>: ';
+    if (!Array.isArray(l)) return '<p class="hint">' + head + 'not in this file (written by an older engine).</p>';
+    if (!l.length) return '';
+    var by = {}, mine = l.filter(function (x) { return (held || []).indexOf(x.symbol) >= 0; }).map(function (x) { return x.symbol; });
+    l.forEach(function (x) { var k = (x.reasons || []).join(' + ') || 'no reason given'; (by[k] = by[k] || []).push(x.symbol); });
+    return '<details class="algounchecked"><summary>' + head + l.length + ' stock(s)' + (mine.length ? ' - <b class="warntxt">you hold ' + esc(mine.join(', ')) + '</b>' : '') + '</summary><ul class="evidence">' +
+      Object.keys(by).sort().map(function (k) { return '<li>' + (ALGO_UNCHECKED_TEXT[k] ? esc(ALGO_UNCHECKED_TEXT[k]) + ' <small>(' + esc(k) + ')</small>' : codeChips(k.split(' + '))) + ': ' + esc(by[k].join(', ')) + '</li>'; }).join('') +
+      '</ul><p class="hint">No exit signal on these stocks does not mean all clear.</p></details>';
   }
   // WEB-10: every BUY ticket is sized on the FULL capital, so the tickets shown can add up to several times the
   // capital. Say so, with the arithmetic, and how many can be taken (optionally Jay's own limit; in this tab only).
@@ -2852,7 +2888,7 @@
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
       riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
     experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },
-    algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows },
+    algo: { subledgersHtml: algoSubledgersHtml, alarmsHtml: algoAlarmsHtml, scaleOutHtml: algoScaleOutHtml, strategyRows: algoStrategyRows, openRows: algoOpenRows, notCheckedHtml: algoNotCheckedHtml },
     market: { contextHtml: marketContextHtml },
     planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml, idleCashHtml: idleCashHtml, rollingHtml: rollingHtml, listsSnapshotHtml: listsSnapshotHtml }, tax: { taxLotsHtml: taxLotsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,

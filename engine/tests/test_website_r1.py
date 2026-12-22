@@ -77,3 +77,74 @@ def test_10_6_a_missed_weekly_check_is_said():
     assert "2026-12-24 was missed" in tl.weekly_check_text("2026-12-23", "2026-12-28")             # Fri 25 Dec is a holiday
     # a blocked day shows it too (a stale Monday is always blocked)
     assert "t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text)" in APP
+
+
+def test_09_14_set_off_vectors_give_the_same_carry_forward_in_the_engine():
+    """Browser gainsSetOff and engine fy_tax use the losses in the same order: the shared vectors through fy_tax."""
+    import costs_tax
+    vectors = [v for v in json.loads((DATA / "test_vectors.json").read_text(encoding="utf-8"))["capital_gains_setoff"] if v["expect"]["ok"]]
+    assert "CS5" in {v["id"] for v in vectors}
+    for v in vectors:
+        p, c, sell = v["position"], v["carried"] or {}, "2026-12-10"
+        real = [{"buy_date": b, "sell_date": sell, "gain_inr": s * p.get(k, 0)}
+                for k, b, s in (("stcg", "2026-09-01", 1), ("stcl", "2026-09-01", -1), ("ltcg", "2024-01-05", 1), ("ltcl", "2024-01-05", -1)) if p.get(k)]
+        r = costs_tax.fy_tax(real, carried_stcl=c.get("stcl", 0), carried_ltcl=c.get("ltcl", 0), surcharge_rate=v["surcharge_pct"] / 100)
+        e = v["expect"]
+        assert abs(r["tax_inr"] - e["tax"]) < 0.011, v["id"]
+        assert (round(r["carry_forward_stcl"], 2), round(r["carry_forward_ltcl"], 2)) == (e["carry_forward"]["stcl"], e["carry_forward"]["ltcl"]), v["id"]
+
+
+def test_10_6_a_missed_weekly_check_is_named_on_every_later_list_of_the_week():
+    """The paper-ledger anchor's run list (one row per persisted run) shows whether a morning run ever used the week-end
+    close. The rows are those of the real branch paper-ledger on 21 Dec 2026: Friday 18 Dec has only the weekly run."""
+    from decision import todays_list as tl
+    row = lambda day, mode: {"data_asof": day, "mode": mode, "recorded_ist": day + "T19:00:00+05:30", "orders": 0, "fills": 0}   # noqa: E731
+    runs = [row("2026-12-17", "evening"), row("2026-12-17", "morning"), row("2026-12-18", "weekly"), row("2026-12-21", "evening")]
+    for asof, session in (("2026-12-21", "2026-12-22"), ("2026-12-23", "2026-12-24")):
+        t = tl.weekly_check_text(asof, session, runs)
+        assert "The weekly check of 2026-12-18 was missed" in t and "no BUY list this week" in t, asof
+    assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [row("2026-12-18", "morning")])     # Monday's list was made
+    # not known -> nothing is claimed: no run list, a list that starts after that close, junk rows
+    for unknown in (None, [], [row("2026-12-21", "evening")], ["x", {"mode": "morning"}]):
+        assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", unknown), unknown
+
+
+def test_10_6_the_run_hands_the_anchor_runs_to_the_list():
+    src = (SITE.parent / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    assert 'weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None' in src
+    assert "weekly_runs=weekly_runs" in src
+
+
+def test_filings_row_names_who_read_them():
+    from decision import todays_list as tl
+    papers = {"date": "2026-12-22", "papers": []}
+    def name(src):
+        return next(r["name"] for r in tl.news_status(papers, None, {"state": "OK", **src}, None)["sources"] if r["kind"] == "filings")
+    assert name({"source": "branch filings-facts (GitHub runner)"}) == "NSE filings (branch filings-facts, GitHub runner)"
+    assert "09:30 reader task" in name({"source": "branch filings-facts (09:30 reader task, filings step)"})
+    assert name({}) == "NSE filings (branch filings-facts)"                      # not known: nobody is named
+    assert "reader task" not in APP.split("red_flags_nse_filings_facts: ")[1].split("',")[0]
+    assert "reader task" not in GLOSSARY["check_nse_filings"]["definition"]
+
+
+# ---------------- the algo facts of the audit's core branch (04-1, 04-4, 04-5, 04-6) on the page ----------------
+_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL")
+
+
+def test_algo_outside_screen_and_not_checked_are_in_the_contract_and_on_the_page(tmp_path):
+    from test_website_v4 import CONTRACT, _hook_html
+    a = CONTRACT["properties"]["algo"]["properties"]
+    assert a["signals"]["items"]["properties"]["outside_screen"]["const"] is True
+    assert a["exit_not_checked"]["items"]["required"] == ["symbol", "reasons"]
+    for part in ("signals", "open_signals"):
+        assert set(_BLOCK_CODES) <= set(a[part]["items"]["properties"]["blocked_by"]["items"]["x-known-codes"]), part
+    term = dict(re.findall(r"(\w+): '(\w+)'", APP.split("var ALGO_BLOCK_TERM = {")[1].split("};")[0]))
+    for c in _BLOCK_CODES:
+        assert term[c] in GLOSSARY, c
+    h = _hook_html("algo", "notCheckedHtml", [{"exit_not_checked": [
+        {"symbol": "AAA", "reasons": ["PRICE_GAPS_IN_LOOKBACK"]}, {"symbol": "BBB", "reasons": ["NO_BAR_OR_DEMERGER_WINDOW"]},
+        {"symbol": "C<b>", "reasons": ["PRICE_GAPS_IN_LOOKBACK"]}]}, ["BBB"]], tmp_path)
+    assert "3 stock(s)" in h and 'data-term="algo_exit_not_checked"' in h and "C&lt;b&gt;" in h and "PRICE_GAPS_IN_LOOKBACK" in h
+    assert "you hold BBB" in h and "no close on this day, or inside a demerger" in h
+    assert _hook_html("algo", "notCheckedHtml", [{"exit_not_checked": []}, []], tmp_path) == ""
+    assert "not in this file" in _hook_html("algo", "notCheckedHtml", [{}, []], tmp_path)              # an older file: said, not hidden
