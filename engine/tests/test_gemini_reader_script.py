@@ -117,7 +117,7 @@ def test_runtime_guards():
 def test_fifty_mb_limit_and_too_big_path():
     assert re.fullmatch(r"50\s*\*\s*1000\s*\*\s*1000", const("MAX_PDF_BYTES"))
     assert "'TOO_BIG'" in GS
-    assert "split_attempted" in func_body("splitInTwo_") or "split_attempted" in GS
+    assert "split_attempted" in func_body("splitPdf_")
 
 
 def test_pdf_lib_is_pinned_and_integrity_checked():
@@ -539,6 +539,51 @@ def test_ar_n42_drive_download_error_records_the_real_cause(tmp_path):
     assert r["rejected"] is None
     assert len(r["calls"]) == 1 and "Drive download HTTP 403" in r["calls"][0]
     assert r["status"] == "TOO_BIG"
+
+
+# G301 (22 Dec 2026): BS of 82.6 MB was not read at all - cut in the middle, one half was still over 50 MB. SYNTHETIC
+# pages with a weight each; the limits are scaled down (50 MB -> 5000 bytes) so that nothing big is built here.
+BIG_PDF = r"""
+const env = H.makeEnv({totalPages: WEIGHTS.length}); const w = WEIGHTS, size = w.reduce((a, b) => a + b, 0);
+env.addPdf('BS Delhi 16-12-2026.pdf', size);
+const ctx = H.load(GS, env); ctx.MAX_PDF_BYTES = 5000; ctx.MAX_PART_BYTES = 4000;
+ctx.downloadDriveBytes_ = () => new Uint8Array(1);
+const made = [];
+ctx.loadPdfLib_ = () => ({PDFDocument: {
+  load: async () => ({getPageCount: () => w.length}),
+  create: async () => { const d = {pages: [], copyPages: async (src, idx) => idx, addPage: p => d.pages.push(p),
+    save: async () => { made.push(d.pages.length); if (FAIL_AT && made.length === FAIL_AT) throw new Error('memory');
+                        return new Uint8Array(d.pages.reduce((a, p) => a + w[p], 0)); }}; return d; }}});
+await tick(env, ctx);
+const s = env.summary(), p = s.papers[0];
+const parts = Object.values(env.files).filter(f => /[.]part/.test(f.name));
+return {status: p.status, error: p.error, total: p.total_pages, notes: s.notes,
+        parts: p.parts.map(x => [x.offset, x.pages, !!x.half]), blocks: p.blocks.map(b => [b.part, b.first, b.last]),
+        left: parts.filter(f => !f.trashed).length, names: parts.map(f => f.name)};
+"""
+
+
+def big_pdf(tmp_path, weights, fail_at=0):
+    return run_scenario(tmp_path, BIG_PDF.replace("WEIGHTS", json.dumps(weights)).replace("FAIL_AT", str(fail_at)))
+
+
+def test_g301_a_big_pdf_is_cut_in_parts_of_one_question_each(tmp_path):
+    """30 pages, the heavy ones in front, as BS on 22 Dec: 12 + 12 + 6 pages = 3 questions; the first part is too heavy
+    and is cut once more. Every page is in exactly one part and one block."""
+    r = big_pdf(tmp_path, [400] * 12 + [150] * 18)                                 # 7,500 "bytes"; first part 4,800
+    assert r["status"] == "PENDING" and r["error"] is None and r["total"] == 30
+    assert r["parts"] == [[0, 6, True], [6, 6, True], [12, 12, True], [24, 6, True]]
+    assert r["blocks"] == [[0, 1, 6], [1, 7, 12], [2, 13, 24], [3, 25, 30]]
+    assert r["left"] == 4 and len(set(r["names"])) == 4 and any("4 parts" in n for n in r["notes"])
+    even = big_pdf(tmp_path, [220] * 26)                                           # ET on 22 Dec: 26 pages, was 4 questions
+    assert even["blocks"] == [[0, 1, 12], [1, 13, 24], [2, 25, 26]]
+
+
+def test_g301_one_page_too_heavy_or_a_fault_leaves_no_parts_behind(tmp_path):
+    r = big_pdf(tmp_path, [200] * 12 + [5200] + [100] * 5)
+    assert r["status"] == "TOO_BIG" and "page 13 alone" in r["error"] and r["left"] == 0
+    r = big_pdf(tmp_path, [220] * 26, fail_at=2)
+    assert r["status"] == "TOO_BIG" and "memory" in r["error"] and r["left"] == 0
 
 
 STOP_SPLIT = r"""

@@ -55,8 +55,8 @@
 //   5.5 minutes (Apps Script stops a run at 6 minutes; trigger runtime is limited per day, so the reader stops
 //   itself after 70 minutes in a day).
 // - Each PDF is uploaded ONCE, whole, through the Gemini file service (up to 50 MB; the upload is kept 48 hours, so
-//   later runs the same day reuse it) and read in blocks of 12 pages. A PDF over 50 MB (up to 100 MB) is split in
-//   two inside this script with pdf-lib (fetched at run time, version pinned, SHA-256 checked); if that fails the
+//   later runs the same day reuse it) and read in blocks of 12 pages. A PDF over 50 MB (up to 100 MB) is cut in
+//   parts of 12 pages (fewer when a part is still too heavy) inside this script with pdf-lib (fetched at run time, version pinned, SHA-256 checked); if that fails the
 //   paper is TOO_BIG and named in the summary.
 // - Main papers first (BS, ET, FE, Mint), unknown PDFs next, supplements and magazines last - and those only with
 //   requests the main papers do not need (05-11). Paper codes follow the engine's contract C1: FE, ET, Mint, BS;
@@ -75,7 +75,7 @@
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R2 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R3 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -84,6 +84,7 @@ var SEND_UNTIL = '13:00';                 // 05-6: the last try to send the fact
 var PAGES_PER_BLOCK = 12;
 var MAX_BLOCKS_PER_RUN = 2;
 var MAX_PDF_BYTES = 50 * 1000 * 1000;
+var MAX_PART_BYTES = 40 * 1000 * 1000;    // G301: a part of a cut PDF is kept below this (memory of Apps Script)
 var DEFAULT_DAILY_REQUEST_BUDGET = 18;
 var DEFAULT_MAX_OUTPUT_TOKENS = 65536;
 var DEFAULT_DRIVE_FOLDER_ID = '1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg';
@@ -839,7 +840,7 @@ function parseJsonText_(text) {
   try { return JSON.parse(t); } catch (e) { return null; }
 }
 
-// ---------------------------------------------------------------- over 50 MB: split in two (G172)
+// ---------------------------------------------------------------- over 50 MB: cut in parts (G172, G301)
 function loadPdfLib_() {
   var res = UrlFetchApp.fetch(PDF_LIB_URL, { muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('pdf-lib download HTTP ' + res.getResponseCode());
@@ -864,7 +865,7 @@ function downloadDriveBytes_(fileId, size) {
   return out;
 }
 
-function makeHalf_(PDFLib, src, from, to) {
+function makePart_(PDFLib, src, from, to) {
   return PDFLib.PDFDocument.create().then(function (doc) {
     var idx = [];
     for (var i = from; i < to; i++) idx.push(i);
@@ -880,12 +881,15 @@ function workFolder_(folder) {
   return it.hasNext() ? it.next() : folder.createFolder(WORK_FOLDER);
 }
 
-// Returns a promise. split_attempted is saved BEFORE the work starts: a run stopped by memory or time leaves it
-// set, and the next run marks the paper TOO_BIG instead of trying again.
-function splitInTwo_(folder, paper, s) {
+// G301 (22 Dec 2026): the parts are blocks of PAGES_PER_BLOCK pages, so one part = one question; a part over
+// MAX_PART_BYTES is cut again (BS of 82.6 MB, cut in the middle, had one half over 50 MB and was not read at all).
+// Each part is saved before the next one is made, so only one is in memory. Returns a promise. split_attempted is saved
+// BEFORE the work starts: a run stopped by memory or time leaves it set, and the next run marks the paper TOO_BIG
+// instead of trying again.
+function splitPdf_(folder, paper, s) {
   paper.split_attempted = true;
   saveSummary_(folder, s);
-  var PDFLib, bytes;
+  var PDFLib, bytes, parts = [], total = 0;
   // AR-N42 (Check 2, D99 (7)): the chain starts with Promise.resolve().then(...) so an early failure (pdf-lib
   // download, SHA-256 mismatch, Drive HTTP error) also lands in the .catch below and markTooBig_ keeps the real cause.
   return Promise.resolve().then(function () {
@@ -894,26 +898,36 @@ function splitInTwo_(folder, paper, s) {
     return PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   }).then(function (src) {
     bytes = null;
-    var n = Math.min(src.getPageCount(), MAX_PAGES), n1 = Math.ceil(n / 2);
-    return makeHalf_(PDFLib, src, 0, n1).then(function (b1) {
-      return makeHalf_(PDFLib, src, n1, n).then(function (b2) { return { n: n, n1: n1, b1: b1, b2: b2 }; });
-    });
-  }).then(function (r) {
-    if (r.b1.length > MAX_PDF_BYTES || r.b2.length > MAX_PDF_BYTES) throw new Error('a half is still over 50 MB');
-    var work = workFolder_(folder), ids = [];
-    [r.b1, r.b2].forEach(function (u8, i) {
-      var arr = Array.prototype.slice.call(new Int8Array(u8.buffer, u8.byteOffset, u8.byteLength));
-      ids.push(work.createFile(Utilities.newBlob(arr, 'application/pdf',
-                                                 paper.file_name + '.part' + (i + 1) + 'of2.pdf')).getId());
-    });
-    paper.parts = [{ file_id: ids[0], offset: 0, pages: r.n1, half: true },
-                   { file_id: ids[1], offset: r.n1, pages: r.n - r.n1, half: true }];
-    paper.blocks = planBlocks_(r.n1, 0).map(function (b) { return block_(0, b); })
-      .concat(planBlocks_(r.n - r.n1, r.n1).map(function (b) { return block_(1, b); }));
-    paper.total_pages = r.n;
+    total = Math.min(src.getPageCount(), MAX_PAGES);
+    var todo = planBlocks_(total, 0).map(function (b) { return [b.first - 1, b.last]; });     // [from, to) in 0-based pages
+    var work = workFolder_(folder);
+    function next() {
+      if (!todo.length) return null;
+      var r = todo.shift(), n = r[1] - r[0];
+      return makePart_(PDFLib, src, r[0], r[1]).then(function (u8) {
+        if (n === 1 && u8.length > MAX_PDF_BYTES) throw new Error('page ' + r[1] + ' alone is over 50 MB');
+        if (n > 1 && u8.length > MAX_PART_BYTES) {
+          var mid = r[0] + Math.ceil(n / 2);
+          todo.unshift([r[0], mid], [mid, r[1]]);
+        } else {
+          var arr = Array.prototype.slice.call(new Int8Array(u8.buffer, u8.byteOffset, u8.byteLength));
+          var id = work.createFile(Utilities.newBlob(arr, 'application/pdf',
+                                                     paper.file_name + '.part' + (parts.length + 1) + '.pdf')).getId();
+          parts.push({ file_id: id, offset: r[0], pages: n, half: true });
+        }
+        return next();
+      });
+    }
+    return next();
+  }).then(function () {
+    paper.parts = parts;
+    paper.blocks = parts.map(function (p, i) { return block_(i, { first: p.offset + 1, last: p.offset + p.pages }); });
+    paper.total_pages = total;
     paper.split_done = true;
-    note_(s, paper.file_name + ': over 50 MB, split in two (' + r.n1 + ' + ' + (r.n - r.n1) + ' pages)');
+    note_(s, paper.file_name + ': over 50 MB, cut in ' + parts.length + ' parts (' +
+          parts.map(function (p) { return p.pages; }).join(' + ') + ' pages)');
   }).catch(function (e) {
+    trashHalves_({ parts: parts }, true);
     markTooBig_(folder, s, paper, 'split failed: ' + String(e).slice(0, 160));
   });
 }
@@ -937,10 +951,10 @@ function preparePaper_(folder, s, paper, w, cfg) {
       return { state: 'TOO_BIG' };
     }
     if (paper.size_bytes > 2 * MAX_PDF_BYTES) {
-      markTooBig_(folder, s, paper, 'over 100 MB: two halves would still be over 50 MB');
+      markTooBig_(folder, s, paper, 'over 100 MB: too big to cut inside Apps Script');
       return { state: 'TOO_BIG' };
     }
-    return { state: 'SPLITTING', promise: splitInTwo_(folder, paper, s) };
+    return { state: 'SPLITTING', promise: splitPdf_(folder, paper, s) };
   }
   var part = paper.parts[paper.blocks[w.blockIndex].part];
   if (!part.gemini_name) {
@@ -953,7 +967,7 @@ function preparePaper_(folder, s, paper, w, cfg) {
       if (part.upload_failures >= MAX_ATTEMPTS) { failPaper_(folder, s, paper, paper.error); return { state: 'FAILED' }; }
       return { state: 'SKIP' };
     }
-    var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (part.offset ? 2 : 1), size);
+    var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (paper.parts.indexOf(part) + 1), size);
     if (!up.ok) {
       var upKind = transientKind_(up.code, up.error);
       if (upKind) { markBusy_(s, paper, upKind, up.error, false); return { state: 'WAIT' }; }   // G258
@@ -1325,7 +1339,7 @@ function finishPaperIfDone_(folder, s, paper) {
   // GR-2: the facts files are shared and sent to the engine once, when the timer stops (sendToEngine_).
 }
 
-// D99 (7): the two PDF halves of a split paper live in _gemini_work only while the paper is read. trashed = true
+// D99 (7): the PDF parts of a cut paper live in _gemini_work only while the paper is read. trashed = true
 // when the paper is done or the timer stops (AR-N42); false when restartToday reads it again.
 function trashHalves_(paper, trashed) {
   (paper.parts || []).forEach(function (p) {
@@ -1711,7 +1725,7 @@ function checkSetup() {
   if (!files.length) Logger.log('no PDF from today in the folder yet');
   files.forEach(function (f) {
     Logger.log((f.code || 'SKIP') + ' #' + f.file_index + ' | ' + f.name + ' | ' + (f.size / 1e6).toFixed(1) + ' MB' +
-               (f.size > MAX_PDF_BYTES ? ' | over 50 MB: will be split in two' : '') + (f.supplement ? ' | read last' : ''));
+               (f.size > MAX_PDF_BYTES ? ' | over 50 MB: will be cut in parts' : '') + (f.supplement ? ' | read last' : ''));
   });
   Logger.log('missing-paper e-mail at ' + REMINDER_HHMM + ' IST on NSE weekdays goes to: ' +
              Session.getEffectiveUser().getEmail() + ' (holiday list for ' +
