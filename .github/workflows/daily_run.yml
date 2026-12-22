@@ -299,16 +299,17 @@ jobs:
             git -C ".data/$b" config user.name "daily-run-bot"
             git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
           done
-      # G272 (AR-O30, Check 3, D145): morning and weekly runs use only a VERIFIED store. 'Verified' is read from the
+      # G272 (AR-O30, Check 3, D145): every run uses only a VERIFIED store. 'Verified' is read from the
       # market-data commit subjects as the evening gate does (engine/ops/store_verify.py: 'market data VERIFIED-OK run
       # N', past-members commits carrying the parent's tag). Not verified -> market-data-prev (always the last verified
       # store, market_data.yml) replaces .data/market-data, with a warning naming both heads; prev missing or not
       # verified -> the head is kept and the engine says no new buys (STORE_NOT_VERIFIED). The engine reads
       # .data/store_check.json (--store-check) and puts a STORE_FALLBACK_PREV / STORE_NOT_VERIFIED note in the list.
-      # The evening run is not changed: it starts only after a successful (verified) market-data run.
-      - name: Use only a verified market-data store (G272; morning, weekly)
+      # The evening run too (audit round 2, 22 Dec 2026): it starts after a verified price run, but GitHub can deliver both
+      # late price crons together - the second one then pushes unverified passes ("market data pass N") while the evening
+      # run checks the store out, and a FINAL list built on them would stay live (G029: same close = kept).
+      - name: Use only a verified market-data store (G272)
         id: storecheck
-        if: env.MODE == 'morning' || env.MODE == 'weekly'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -352,7 +353,7 @@ jobs:
       - name: Build latest.json (real sources, schema 2.1)
         id: build
         run: |
-          # G272: the store check of the step above (morning, weekly; absent in the evening)
+          # G272: the store check of the step above
           SC=""; [ -s .data/store_check.json ] && SC="--store-check .data/store_check.json"
           rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json $SC > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
