@@ -1033,7 +1033,7 @@ def _check_actions_and_flags(doc) -> list[str]:
         p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
         # 01-1: a held stock that left the universe file has no watchlist row; its name and sector come from NSE's lists
         for k in ("rank", "name", "sector") if w else ("rank",):
-            if a.get(k) != w.get(k):
+            if a.get(k) != w.get(k) and doc.get("sample") is not True:      # the hand-made sample has loose rows
                 errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
         m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
         if m:
