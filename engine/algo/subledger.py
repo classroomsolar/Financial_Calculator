@@ -330,9 +330,8 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             continue
         ex = _demerger_ex(x, prev_day or p["entry_date"], day)
         res_ex = None if ex else RB.residual_between(x, p.get("last_date") or prev_day or p["entry_date"], day)
-        if res_ex:                                    # 04-1: an unexplained move on a corporate-action date
-            p["data_check"] = (f"the price move on the corporate-action date {res_ex} is not explained by the recorded "
-                               "factor (under review)")
+        if res_ex:                                    # 04-1, 07-2: a move nothing recorded explains
+            p["data_check"] = RB.residual_text(x, res_ex)
             continue
         if ex and sym not in selling:
             # G125 / G156 rule: valued at the last close before the ex-date, closed there (estimated), never a loss

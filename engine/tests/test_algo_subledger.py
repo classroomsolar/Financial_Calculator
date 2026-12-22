@@ -509,3 +509,22 @@ def test_regime_of_a_past_session_is_read_from_the_stored_index(fx):
         d.index = {"Nifty 50": {"dates": days, "close": [100.0] * 258 + [last, 100.0]}}
         assert live.regime_on(d, days[258]) == want
     assert live.regime_on(d, d.calendar[261]) == "UNKNOWN"
+
+
+def test_unexplained_jump_freezes_the_position_and_says_so(fx):
+    """07-2: no exit and no loss is read off a jump no listed event explains."""
+    cal, k, sym = fx["data"].calendar, 330, fx["syms"][0]
+    cfg, sid = one(HOLD), HOLD["id"]
+    d = copy.copy(fx["data"])
+    d.series = dict(d.series)
+    x = d.series[sym] = copy.copy(d.series[sym])
+    i = x.pos[cal[k + 3]]
+    for f in ("o", "h", "l", "c"):
+        v = getattr(x, f)
+        setattr(x, f, v[:i] + [q * 0.5 for q in v[i:]])
+    x.entry = {**x.entry, "flags": [f"UNEXPLAINED_MOVE {cal[k + 3]}"]}
+    hit = {sid: [{"symbol": sym, "stop": 0.8 * x.c[x.pos[cal[k]]], "target": None, "reasons": ["t"]}]}
+    day2 = adv(adv(None, {**fx, "data": d}, cfg, cal[k], hit), {**fx, "data": d}, cfg, cal[k + 2])
+    b = adv(day2, {**fx, "data": d}, cfg, cal[k + 5])["books"][sid]
+    assert b["closed"] == [] and b["pending"] == [] and f"jump on {cal[k + 3]}" in b["positions"][sym]["data_check"]
+    assert b["nav_prev_inr"] == pytest.approx(day2["books"][sid]["nav_prev_inr"])

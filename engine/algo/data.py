@@ -11,7 +11,9 @@ Series (engine/universe/store.py layout, branch market-data):
 Eligibility on day T uses only data up to T (same rules as engine/backtest.py and the live rank model):
   Nifty 500 member on T (engine/index_history.py rebuild, or a fixed list for the live run) -> bar on T ->
   manifest status ok and corporate actions verified -> liquidity screen (bottom 10% by 6-month average traded
-  value dropped; engine/universe/liquidity.screen rule) -> S4 price-gap gate (more than max_price_gap_sessions_12m
+  value dropped; engine/universe/liquidity.screen rule) -> no price jump that nothing recorded explains inside the
+  253-session lookback (CA_RESIDUAL_ABOVE_12PCT, UNEXPLAINED_MOVE; G034, 07-2, as the live gate; from the jump's own
+  close on, never before) -> S4 price-gap gate (more than max_price_gap_sessions_12m
   sessions without a bar in the last 253 store sessions = out) -> not inside a demerger window (W3.4,
   backtest.json demerger_window: 20 sessions before to 20 after each DEMERGER_UNADJUSTED ex-date).
 """
@@ -28,8 +30,9 @@ _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
+from decision import prices  # noqa: E402
 from decision.prices import GapCounter, cash_adjustments  # noqa: E402  (batch B2: not-traded gap rule; G158)
-from universe import store  # noqa: E402
+from universe import ca_overrides, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
 GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
@@ -162,6 +165,7 @@ class AlgoData:
                     hi_k = k + self.dem_after
                     hi = self.calendar[hi_k] if hi_k < len(self.calendar) else "9999-12-31"
                     self.demerger_windows.setdefault(s, []).append({"ex_date": ex, "from": lo, "to": hi})
+        self.jump_dates = {s: prices.residual_dates(x.entry) for s, x in series.items()}
         self.past_members_skipped: list[dict] = []
         self._liq_cache: dict[str, dict] = {}
         self._elig_cache: dict[str, dict] = {}
@@ -175,7 +179,13 @@ class AlgoData:
         if not mf.exists():
             raise FileNotFoundError(f"no market-data store at {root} (manifest.json missing)")
         manifest = json.loads(mf.read_text(encoding="utf-8"))
-        ent = manifest.get("symbols") or {}
+        # 03-5, 07-2: a jump the series review CLEARED is a real move - as PriceStore.entry reads the store
+        done = {(s, f"{prices.RESIDUAL_FLAG} {d}") for s, d in prices.cleared_residuals()} | \
+            {(s, f"{ca_overrides.UNEXPLAINED_MOVE} {d}") for s, d in ca_overrides.cleared_moves()}
+
+        def reviewed(sym, e):
+            return {**e, "flags": [f for f in e.get("flags") or [] if (sym, f) not in done]} if e else e
+        ent = {s: reviewed(s, e) for s, e in (manifest.get("symbols") or {}).items()}
         syms = sorted(symbols if symbols is not None else ent)
         series = {}
         for s in syms:
@@ -196,7 +206,7 @@ class AlgoData:
                 if s in series:
                     continue
                 ap = pm / "adj" / p.name
-                e = dict(pman.get(s) or {})
+                e = dict(reviewed(s, pman.get(s)) or {})
                 pm_status = e.get("status")
                 skipped = None
                 if pm_status not in ("OK", "PARTIAL"):
@@ -262,6 +272,14 @@ class AlgoData:
         g = self._gaps.get(s)
         return g.count(day, self.lookback) if g else self.lookback
 
+    def jump_in_lookback(self, s: str, day: str) -> bool:
+        ds = self.jump_dates.get(s)
+        if not ds:
+            return False
+        k = bisect.bisect_right(self.calendar, day)
+        lo = self.calendar[max(0, k - self.lookback)] if k else day
+        return any(lo <= d <= day for d in ds)
+
     def liquidity(self, day: str) -> dict:
         """engine/universe/liquidity.screen rule on data up to `day` for the members of `day`:
         {sym: {"status": KEEP|DROP_BOTTOM_10PCT|LIQUIDITY_DATA_MISSING, "rank": int|None}}."""
@@ -318,7 +336,7 @@ class AlgoData:
                 continue
             if self.gaps_in_lookback(s, day) > self.max_gaps:
                 continue
-            if self.in_demerger_window(s, day):
+            if self.in_demerger_window(s, day) or self.jump_in_lookback(s, day):
                 continue
             out[s] = i
         self._elig_cache[day] = out

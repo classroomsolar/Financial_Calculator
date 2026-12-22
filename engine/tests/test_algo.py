@@ -1197,3 +1197,71 @@ def test_stale_membership_makes_buy_strategies_information_only(fx, monkeypatch)
     s = doc["strategies"]
     assert s["breakout_52w"]["status"] == "INFORMATION_ONLY" and s["breakout_52w"]["status_reasons"] == ["MEMBERSHIP_STALE"]
     assert s["trend_break"]["status"] == "ACTIVE" and any(q.startswith("MEMBERSHIP_STALE:2024-01-01") for q in doc["labels"])
+
+
+# ============================================================================ 07-2: an unexplained jump (UNEXPLAINED_MOVE)
+def _jump_fx(fx, day, *, sym="SYN000", f=0.5, flag=True):
+    """The module data with a fall of `sym` on `day` that no listed corporate action explains (store flag 07-2)."""
+    d = data_for(fx["store"], fx)
+    x = d.series[sym]
+    i = x.pos[day]
+    for k in ("o", "h", "l", "c"):
+        v = getattr(x, k)
+        setattr(x, k, v[:i] + [q * f for q in v[i:]])
+    series = {**d.series}
+    x.entry = {**x.entry, "flags": [f"UNEXPLAINED_MOVE {day}"] if flag else []}
+    return AlgoData(series, d.manifest, sectors=fx["sectors"], fixed_universe=fx["syms"], model=MODEL, bcfg=BCFG)
+
+
+def test_unexplained_jump_is_a_data_gap_not_a_stop_in_the_tracker(fx):
+    """07-2: the tracker decides no stop, target or exit across it and says it is no corporate-action date."""
+    cal, day = fx["cal"], fx["cal"][-2]
+    o = _tracked(fx, data_for(fx["store"], fx).series["SYN000"], cal[-4])
+    keep, closed = live.update_open([o], SignalEngine(_jump_fx(fx, day), CFG), STRATS, cal[-1])
+    assert closed == [] and keep[0]["state"] == "VALID" and keep[0]["last_date"] == cal[-3]
+    row = live.open_row(keep[0], [])
+    assert row["blocked_by"] == ["DATA_CHECK"] and f"jump on {day}" in row["state_reason"]
+    _, closed = live.update_open([o], SignalEngine(_jump_fx(fx, day, flag=False), CFG), STRATS, cal[-1])
+    assert closed[0]["state"] == "STOPPED"                                              # control: without the flag
+
+
+def test_no_new_entry_while_an_unexplained_jump_is_in_the_lookback(fx):
+    """07-2: averages, channels and returns read the false fall, so the stock is out of the screen, as on the live list
+    (reason CA_RESIDUAL_REVIEW) - from the jump's own close, not before (no look-ahead)."""
+    cal = fx["cal"]
+    d0 = data_for(fx["store"], fx)
+    sym = min(set(d0.eligible(cal[-1])) & set(d0.eligible(cal[-8])))
+    d = _jump_fx(fx, cal[-7], sym=sym)
+    assert sym in d.eligible(cal[-8]) and sym not in d.eligible(cal[-7]) and sym not in d.eligible(cal[-1])
+    assert sym in _jump_fx(fx, cal[-7], sym=sym, flag=False).eligible(cal[-1])
+
+
+def test_a_reviewed_jump_is_a_real_move(fx, tmp_path, monkeypatch):
+    """07-2 / 03-5: a CLEARED row of series_review.json takes the flag away in the weekly statistics too."""
+    from universe import ca_overrides
+    cal = fx["cal"]
+    root = _flagged_store(tmp_path, fx, {"SYN001": [f"UNEXPLAINED_MOVE {cal[-7]}"]})
+    d = data_for(root, fx)
+    assert d.jump_dates["SYN001"] == [cal[-7]] and "SYN001" not in d.eligible(cal[-1])
+    monkeypatch.setattr(ca_overrides, "cleared_moves", lambda *a: {("SYN001", cal[-7])})
+    assert data_for(root, fx).jump_dates["SYN001"] == []
+
+
+def test_simulate_closes_a_position_at_the_last_close_before_an_unexplained_jump(fx):
+    """07-2: no stop is read off the jump and no false 50% loss is booked: closed at the close before it, estimated; an
+    order whose fill day is the jump is cancelled."""
+    import costs_tax
+    cal = fx["cal"]
+    days, day = cal[-12:], cal[-6]
+    st = {**STRATS["breakout_52w"], "trailing": None, "time_exit_sessions": None, "target": None}
+    d = _jump_fx(fx, day)
+    x = d.series["SYN000"]
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=costs_tax.load_constants(), max_wait=5,
+              regime=None, pay_tax=False)
+    sig = lambda q: {q: [{"symbol": "SYN000", "stop": 0.8 * x.c[x.pos[q]], "target": None}]}  # noqa: E731
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig(days[0]), **kw)
+    t = r["trades"][0]
+    assert (t["exit_reason"], t["exit_date"]) == ("PRICE_JUMP_UNEXPLAINED", day) and r["open_at_end"] == 0
+    assert t["net_return"] == pytest.approx(x.c[x.pos[day] - 1] / x.o[x.pos[days[1]]] - 1, abs=0.01)
+    r = ab.simulate(SignalEngine(d, CFG), st, days, sig(cal[-7]), **kw)
+    assert r["trades"] == [] and r["open_at_end"] == 0 and r["cancelled"]["data_check"] == 1

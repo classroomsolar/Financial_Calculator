@@ -304,8 +304,7 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
                 break
             res_ex = RB.residual_between(x, o["last_date"], day)
             if res_ex:
-                o["data_check"] = (f"the price move on the corporate-action date {res_ex} is not explained by the "
-                                   "recorded factor (under review)")
+                o["data_check"] = RB.residual_text(x, res_ex)
                 break
             for c in RB.cash_between(x, o["last_date"], day):
                 _scale(o, c["factor"], f"{c['kind'].lower()} ex-date {c['ex_date']}: levels x {c['factor']:g}")
