@@ -99,7 +99,7 @@ PATTERNS = {
     # (audit 02-8: or with hyphens; a published hash or article id is taken out first, _HASHES); the first digit of an
     # Aadhaar number is never 0 or 1, so "supports at 1200-1300-1400" is not one
     "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<!\d)(?<!\d\.)(?!(?:(?:19|20)\d\d[\s-]?){3}(?!\d|\.\d))"
-                                                        r"[2-9]\d{3}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
+                                                        r"(?![01]\d{3}-)\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d|\.\d)"),
     # audit 02-8: a UPI id = name@handle with a bank or app handle ("Modi@UNGA" in a headline is not one; with a dot
     # after the handle it is an e-mail address, above)
     "UPI id": re.compile(r"(?i)[a-z0-9][\w.-]{2,}@(?:ok[a-z]{3,8}|ybl|ibl|axl|apl|yapl|upi|paytm|pt[a-z]{2,6}|sbi|icici|"
