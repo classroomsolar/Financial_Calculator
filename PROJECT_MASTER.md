@@ -1,6 +1,6 @@
 # Financial_Calculator - Project Master
 
-Owner: Jay (Jay). Project importance: 10/10. Private repo `classroomsolar/Financial_Calculator`
+Owner: Jay. Project importance: 10/10. Repo `classroomsolar/Financial_Calculator`, public since 14 Dec 2026 (D87)
 (MarketMind). Consolidated into one documentation set on 9 Dec 2026 (section 15).
 
 **Jay's workflow of 12 Dec 2026 (strict, one step at a time; full text in `CLAUDE.md`).** The
@@ -113,7 +113,7 @@ is in code since W1 and W2. **This is the only copy of the daily timeline**; the
 own steps are in section 6.
 
 ```
-GitHub Actions (private repo), weekday evening
+GitHub Actions (public repo since 14 Dec 2026), weekday evening
    after 15:30  market_data job (batch O, D41: outside timer 19:05 IST, GitHub fallback cron 19:27; retry slot
                 timer 22:05 + cron 22:27; each skips when today's session is already published): NSE MCP
                 prices -> 5-year raw + adjusted store on branch market-data (previous head in market-data-prev)
@@ -1027,7 +1027,7 @@ unchanged (CLAUDE.md rule 9). Where an older section-10 decision differs, D36-D4
 - Lean token use.
 - Live-price guard (cm-market MCP; thresholds are dated config labelled "judgement").
 - Paper clock started right after 6.9.
-- Daily ledger hash in a git tag. **Note:** GitHub branch protection / rulesets are **not available for private repos on the free plan**. The anchor file plus a tag is the free substitute.
+- Daily ledger hash in a git tag. **Note:** GitHub branch protection / rulesets are **not available for private repos on the free plan**. The anchor file plus a tag is the free substitute. (The repo is public since 14 Dec 2026, D87, so this reason no longer holds; the anchor and tag stay.)
 - A privacy/secret scanner in CI: own regex script, or a free action that needs no licence.
 - "Holdings as-of date" confirmation and a 1-click backup reminder in the browser.
 - The 19 VERIFY lender rows listed for Jay.
@@ -1322,7 +1322,7 @@ the documents and research rounds 1-3):**
 | D17 (amended 8 Dec 2026, Jay's yes; amended 9 Dec 2026, Jay's decision) | Newspaper reader = the Claude scheduled task "India 09:30 newspaper reader + filings scan" on Jay's existing plan, weekdays 09:30 IST, mode `claude_session`, **permanent** (AD14); full read of every page, papers in parallel, no time box, PARTIAL/FAILED only for a real failure (W6.0); verify step (D31); it also publishes the NSE-filing facts (D30) and dispatches the morning run. `engine/news/session_mode.py` enforces the schema, copy check, resolver and PDF deletion and publishes only facts files to branch `news-facts`. No AI API key, no paid API; no model names or cost figures in the documents. |
 | D18 | Expert stock calls: shown from day 1 with source, date and own-words summary; each is tracked in the scorecard from the next open (default expiry 30 trading days). A source may move a stock's rank by at most +/-5 places, only for stocks already ranked 1-60, and only after it has 30 or more resolved calls, positive average excess return vs Nifty 500 after 0.22% costs, and a shrunk hit rate (Beta(10,10) prior) above 50%. |
 | D19 | Market, sector, commodity, policy and macro views from the newspapers: mapped to NSE industries and shown as reasons and context; they never create a BUY on their own (themes tracked in the scorecard, expiry 60 trading days). |
-| D20 (amended 8 Dec 2026, Jay's yes; filings added 9 Dec 2026) | Red flags: official sources + newspapers + NSE-filing facts + headlines. Official sources enabled after the Step 2D probe: SEBI RSS, RBI press releases RSS, IBBI public announcements; NSE RSS disabled (blocked from GitHub). **CONFIRMED -> sell at the next open** = (a) an official item that is a hard or strong action (e.g. debarment, interim order, fraud finding, insolvency admission or filing, auditor resignation, default or downgrade below investment grade), or (b) two different papers reporting the same event type for the same symbol, or (c) one paper reporting a hard event. **SUSPECTED -> blocks new buys only, never forces a sale** = one paper; a small official action (settlement order, monetary penalty, adjudication/penalty order, show-cause notice, compounding, an order against a person "in the matter of" a company) unless a strong cue is present; an unverified report (e.g. the exchange seeks clarification). Lookback 30 days (design choice, tested in Steps 4 and 6). Note: RBI penalties on large banks may block buys of those banks; measure how often in Step 6. **Pledge:** a pledge creation or increase reported by an official source or a paper is the `pledge_increase` red flag and follows these levels (SUSPECTED blocks buys; CONFIRMED sells at the next open); "known pledge" is not a gate (D12). **NSE filings (W6):** NSE exchange filings reach the engine as facts from branch `filings-facts` (published by the 09:30 reader task's filings step; `red_flags_nse_filings_facts` in pipeline_status, MISSING when absent); a filing is CONFIRMED only for a hard event or a strong-action cue, else SUSPECTED (blocks new buys only); a negated filing is ignored. **Magazines (design choice W6-E1, 9 Dec 2026):** a magazine Jay uploads counts as one more publication, exactly like a paper. **Headlines:** SUSPECTED only (D32). |
+| D20 (amended 8 Dec 2026, Jay's yes; filings added 9 Dec 2026) | Red flags: official sources + newspapers + NSE-filing facts + headlines. Official sources enabled after the Step 2D probe: SEBI RSS, RBI press releases RSS, IBBI public announcements; NSE RSS disabled (blocked from GitHub). **CONFIRMED -> sell at the next open** = (a) an official item that is a hard or strong action (e.g. debarment, interim order, fraud finding, insolvency admission or filing, auditor resignation, default or downgrade below investment grade), or (b) two different papers reporting the same event type for the same symbol (since 22 Dec 2026 only a serious type or two pledge reports within 7 days: register D20), or (c) one paper reporting a hard event. **SUSPECTED -> blocks new buys only, never forces a sale** = one paper; a small official action (settlement order, monetary penalty, adjudication/penalty order, show-cause notice, compounding, an order against a person "in the matter of" a company) unless a strong cue is present; an unverified report (e.g. the exchange seeks clarification). Lookback 30 days (design choice, tested in Steps 4 and 6). Note: RBI penalties on large banks may block buys of those banks; measure how often in Step 6. **Pledge:** a pledge creation or increase reported by an official source or a paper is the `pledge_increase` red flag and follows these levels (SUSPECTED blocks buys; CONFIRMED sells at the next open); "known pledge" is not a gate (D12). **NSE filings (W6):** NSE exchange filings reach the engine as facts from branch `filings-facts` (published by the 09:30 reader task's filings step; `red_flags_nse_filings_facts` in pipeline_status, MISSING when absent); a filing is CONFIRMED only for a hard event or a strong-action cue, else SUSPECTED (blocks new buys only); a negated filing is ignored. **Magazines (design choice W6-E1, 9 Dec 2026):** a magazine Jay uploads counts as one more publication, exactly like a paper. **Headlines:** SUSPECTED only (D32). |
 | D21 | Portfolio: 20 positions, equal weight 5% at cost, at most 25% in one NSE sector. |
 | D22 | Sells: (a) rank worse than 40 at the weekly check (Saturday list, Monday open); (b) stop-loss: close 18% or more below entry, or 20% or more below the highest close since entry -> next open; (c) confirmed red flag -> next open; (d) trim back to 5% when a holding grows above 10% of the portfolio; (e) profit alert shown on the holding (no forced sale); (f) tax-aware delay: a rank exit for a stock ranked 41-50 within 30 days of its 12-month mark waits for LTCG; never for (b) or (c). |
 | D23 | No fixed take-profit target (no evidence for momentum portfolios; research rounds 1-3). |
@@ -1745,7 +1745,7 @@ accepted except where this table says otherwise; code follows in the step named.
 |---|---|---|
 | 1 | `holdings.csv` `avg_cost` = the broker's current average | Unchanged (already the build) |
 | 2 | Trim total = stocks + equity mutual funds; unpriced at cost; cash out | Unchanged |
-| 3 | Two papers confirm only serious (hard-capable) event types | Unchanged (batch 1) |
+| 3 | Two papers confirm only serious (hard-capable) event types | Was wrongly noted "Unchanged (batch 1)"; built 22 Dec 2026 (`c9a15b3`, finding 12-1) |
 | 4 | Rename ACTIVE to "Passed screen (not proven)" | Step 7.3 |
 | 5 | Delete the 29 old Vercel previews and the placeholder | Step 9.7 (Jay's Chrome; the Vercel connector has no delete) |
 | 6 | Reader task connectors: Google Drive, GitHub, NSE cm-market, nse-bhavcopy, Claude Code Remote (the prompt's repo-attach fallback); the other 17 off, Firecrawl included. No other connector is needed: the task's built-in web search and fetch read NSE, SEBI, RBI and IBBI; e-paper sites need paid logins (AD13) | Jay unticks them in the Claude desktop app (claude.ai web shows the list read-only) |
@@ -1755,7 +1755,7 @@ accepted except where this table says otherwise; code follows in the step named.
 | 10 | Expert scorecard price = the day's average traded price after publication | Step 7.7 |
 | 11 | Overlapping index lists: decide after batch 7 | Step 7.8 |
 | 12 | Dropped: the offline shell only kept the last list visible without signal; Jay is always online | Not built |
-| 13, 14, 15 | Small official action capped at SUSPECTED; a probe is SUSPECTED; two pledge reports confirm only the same event within 7 days | Unchanged (batch 1) |
+| 13, 14, 15 | Small official action capped at SUSPECTED; a probe is SUSPECTED; two pledge reports confirm only the same event within 7 days | 14 was built in batch 1; 13 and 15 only on 22 Dec 2026 (`c9a15b3`, finding 12-1) |
 | 16 | Demerger cost basis by a reviewed ratio | Step 6.4 (override file) |
 | 17 | Planner 20% cap via the private profile: keep | Unchanged |
 | 18 | Reworded by Jay: no calm note. When the morning run fails, the page names the failed step and the retry time, Claude finds the cause and fixes it in the same session, and the run is retried automatically | Step 9.2 |
@@ -2145,7 +2145,7 @@ original register must not be lost:
 | **TRI files have no automatic refresh** (12 Dec 2026): the committed niftyindices files end 8 Dec 2026, so the paper clock's index lines are MISSING from its start until someone runs benchmarks-probe and merges the files | Never filled in (MISSING shown); marks are recomputed from the files, so a later refresh fills earlier sessions; open item B4-9; runbook 5.2 part C |
 | **Quarterly constants turn the health check red by design** (PPF each quarter, the 91-day T-bill entry after 91 days) | Each is a real human item with its own `CONSTANT_OUT_OF_DATE_<KEY>`; runbook 5.2 part C says what to add and from which official source |
 
-Assumptions: the repo stays private; Jay does not run code; free official sources remain
+Assumptions: the repo is public since 14 Dec 2026 (D87; it was private when this was written); Jay does not run code; free official sources remain
 available; no order is ever placed by the tool.
 
 ## 14. History
