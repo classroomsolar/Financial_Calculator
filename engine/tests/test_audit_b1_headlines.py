@@ -108,6 +108,18 @@ def test_usfda_warning_letter_is_a_suspected_flag(mapper):
     assert flag(mapper, "Lupin gets USFDA warning letter for Pithampur unit")[2] == "SUSPECTED"
 
 
+@pytest.mark.parametrize("title", [
+    "USFDA classifies Cohance Lifesciences' Andhra Pradesh facility as Official Action Indicated",
+    "Lupin's Goa unit classified OAI by USFDA"])
+def test_usfda_official_action_indicated_is_flagged(title):
+    """05-21: the serious FDA class; the milder ones (VAI, NAI, an EIR) are not a red flag."""
+    from redflags import rules
+    assert "sebi_or_regulator_order" in rules.classify(title)
+    for mild in ("Voluntary Action Indicated", "No Action Indicated"):
+        t = title.replace("Official Action Indicated", mild).replace("OAI", mild)
+        assert "sebi_or_regulator_order" not in rules.classify(t)
+
+
 # true headlines must still map and flag (recall), SUSPECTED only
 TRUE_FLAGS = [
     ("CRISIL downgrades Vodafone Idea to BB", "IDEA", "debt_default_or_downgrade"),

@@ -34,7 +34,7 @@
 // 6. Choose installDailyTrigger -> Run, once. The Triggers page (clock icon) then shows TWO daily triggers:
 //    startDailyRead (about 09:40 IST; each weekday it starts a 5-minute timer, readerTick, that stops itself) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R1, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R2, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -75,7 +75,7 @@
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R1 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R2 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -602,6 +602,11 @@ function buildPrompt_(code, first, last) {
     'count or guess it from the PDF page.',
     '14. edition_date: the issue date printed in the page headers (or on the front page) of this range, as YYYY-MM-DD. ' +
     'Read it from the page, never from the file name or from an article; null when no page of the range prints it.',
+    '15. Only companies listed on NSE, their units and plants, and Indian companies about to be listed ' +
+    '(IPO filed, open or announced) go into stock_calls, red_flags and company_news. Leave out companies of other countries ' +
+    '(for example Nvidia, Boeing, OpenAI); when such news matters for India, write it as a view with kind GLOBAL. When you ' +
+    'are not sure whether an Indian company is listed on NSE, keep it. Never leave an NSE company out because a foreign ' +
+    'company is named beside it.',
     'FIELDS PER ITEM (all required, exactly these names; null when not printed):',
     fieldList_()
   ].join('\n');

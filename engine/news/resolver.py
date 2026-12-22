@@ -246,7 +246,14 @@ class Resolver:
                 "detail": detail}
 
     def resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
-        return self._listed(self._resolve(company_text, ticker_text))
+        rec = self._listed(self._resolve(company_text, ticker_text))
+        parts = [p for p in re.split(r"\s+/\s+", company_text or "") if p.strip()]
+        if not rec.get("nse_symbol") and len(parts) > 1:
+            # G265: "Coal India / Eastern Coalfields" - the company and its unit; used only when every part names one symbol
+            recs = [self._listed(self._resolve(p)) for p in parts]
+            if len({r.get("nse_symbol") for r in recs}) == 1 and recs[0].get("nse_symbol"):
+                return recs[0]
+        return rec
 
     def _listed(self, rec: dict) -> dict:
         """Route 6: with the equity list loaded, a symbol outside the Nifty 500 must be in it."""
