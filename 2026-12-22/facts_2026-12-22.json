@@ -1,0 +1,610 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-22",
+ "generated_at_ist": "2026-12-22T10:25:19+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 25,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "25 of 25 section(s) UNREADABLE (1-25): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 25,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-22T10:18:57+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'ET Delhi 22-12-2026.pdf'"
+  },
+  {
+   "paper": "Mint",
+   "status": "PARTIAL",
+   "pages_total": 27,
+   "pages_read": 27,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 13,
+    "fixed": 5,
+    "deleted": 1
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-22T10:18:58+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'BS Delhi 22-12-2026.pdf'"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [],
+  "views": [],
+  "stock_calls": [
+   {
+    "id": "Mint-p20-call-1",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Hold",
+     "action": "HOLD",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "CLSA",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: CLSA lowered its rating from Accumulate to Hold on 31 July 2026; no price target given beside it."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-2",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Accumulate",
+     "action": "ACCUMULATE",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Elara Capital",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Elara Capital lowered its rating from Buy to Accumulate on 31 July 2026; no price target given beside it."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 26,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-3",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": "₹300",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Nomura",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Nomura cut its price target from ₹435 to ₹300, with a Buy rating, on 23 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹300",
+      "parse": "SINGLE",
+      "value": 300.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 23,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-4",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": "₹330",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Jefferies cut its price target from ₹435 to ₹330, with a Buy rating, on 23–26 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹330",
+      "parse": "SINGLE",
+      "value": 330.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 23,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-5",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Hold",
+     "action": "HOLD",
+     "entry_text": null,
+     "target_text": "₹240",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "HSBC",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: HSBC cut its price target from ₹315 to ₹240, with a Hold rating, on 23 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹240",
+      "parse": "SINGLE",
+      "value": 240.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 23,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-6",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": "₹280",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Motilal Oswal",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Motilal Oswal cut its price target from ₹360 to ₹280, with a Buy rating, on 23 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹280",
+      "parse": "SINGLE",
+      "value": 280.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-7",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Reduce",
+     "action": "REDUCE",
+     "entry_text": null,
+     "target_text": "₹200",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "JM Financial",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: JM Financial cut its price target from ₹255 to ₹200 on 1 Dec; the article text says its Reduce view was retained."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹200",
+      "parse": "SINGLE",
+      "value": 200.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-8",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Equal-weight",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": "₹263",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Goldman Sachs",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Goldman Sachs cut its price target from ₹328 to ₹263, with an Equal-weight rating, on 23 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹263",
+      "parse": "SINGLE",
+      "value": 263.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p20-call-9",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "company_text": "Swiggy",
+     "ticker_text": null,
+     "action_text": "Neutral",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": "₹245",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Bank of America",
+     "call_type": "fundamental",
+     "summary": "Dated call listed in a feature table: Bank of America cut its price target from ₹275 to ₹245, with a Neutral rating, on 23 Oct."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹245",
+      "parse": "SINGLE",
+      "value": 245.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   }
+  ],
+  "company_news": [],
+  "red_flags": [
+   {
+    "id": "Mint-p9-flag-1",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 9,
+     "unit": "text_section",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 9,
+     "company_text": "SpiceJet",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Grounded, out of cash; unpaid salaries and lessor repossession bid",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Grounded airline, out of cash and last flown on 3 December, faced staff protests over at least six months of unpaid salaries; pilots’ body asked DGCA to block resumption and Carlyle-backed lessors want six aircraft back."
+    },
+    "derived": {
+     "resolution": {
+      "status": "NOT_IN_NSE_EQUITY_LIST",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "SPICEJET (route ALIAS) is not in the NSE equity list: not trading in the NSE equity segment today"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 36,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p10-flag-1",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 5
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "Adani Enterprises Ltd",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Large stake sale by two non-promoter foreign funds (GQG)",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Two GQG-managed foreign funds (not promoters) offloaded a 2.27% stake worth ₹6,703 crore on NSE at ₹2,183.57 apiece, 8.5% below Friday’s close; the stock ended 5% lower at ₹2,265.80."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ADANIENT",
+      "matched_name": "Adani Enterprises Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "Mint-p5-flag-1",
+    "source": {
+     "paper": "Mint",
+     "date": "2026-12-22",
+     "page": 5,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "company_text": "Bank of Maharashtra",
+     "ticker_text": null,
+     "type": "fraud_or_forensic",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Alleged cyber fraud against the bank: ₹92.54 crore siphoned from institutional accounts between 14 and 17 December by manipulating OTP and maker-checker controls. Money restored to two accounts; shares fell 6.47% on Monday."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "MAHABANK",
+      "matched_name": "Bank of Maharashtra",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   }
+  ],
+  "macro_figures": []
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Jay uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}
