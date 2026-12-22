@@ -850,7 +850,7 @@
       if (!due) return;
       var multi = it.groupRows && it.groupRows.length > 1;
       if (sold.length && !multi) return;                // its only lot is already sold in full
-      var base = baseOf(it, 'TRIM'), extra = null;
+      var base = baseOf(it, 'TRIM'), extra = null, shared = 0;
       if (multi) {
         var lots = W.trimLots(it.groupRows.map(function (j) {
           var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct, sold);
@@ -860,7 +860,14 @@
         }
         base.quantity = lots.ok ? lots.quantity : null;
         base.lots = lots.ok ? lots.lines : null;
-        extra = lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.';
+        // AS-60: one DP charge per demat account, stock and day; a demat with a SELL ticket of this stock already has it
+        if (lots.ok && lots.lines.length) {
+          var accts = {};
+          lots.lines.forEach(function (l) { accts[l.account || ''] = 1; });
+          base.dp_charges = Object.keys(accts).filter(function (a) { return !sold.some(function (s) { return (s.account || '') === a; }); }).length;
+          shared = Object.keys(accts).length - base.dp_charges;
+        }
+        extra = lots.ok ? lots.text + (shared && base.dp_charges ? ' ' + shared + ' of these demats already has its DP charge on your SELL ticket.' : '') : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.';
       } else base.quantity = W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
       var tkt = W.orderTicket(base);
       if (extra && tkt.notes) tkt.notes.unshift(extra);
