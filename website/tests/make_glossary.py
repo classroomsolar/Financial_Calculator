@@ -2216,12 +2216,12 @@ t("nse_quote_link", "NSE quote page", "today", TL,
   "Checking a signal on the exchange's own page is the quickest way to see whether the price has moved since the close.")
 t("chart_stop_info", "Chart stop (information only)", "today", TL,
   "A stop below the recent swing low by one ATR, shown for comparison only. The rule stop stays {rule:stop_loss_from_entry_pct}% / {rule:stop_loss_from_high_pct}% (D22b).",
-  "DH-2 (Jay's S6, D85; the research setting swing_atr of RN-2 family 3). Chart stop = lowest low of the last 10 sessions minus 1 x ATR(14), and never closer than 1 x ATR below the entry. It is never used by the GTT numbers, the quantity or any rule; the ticket moves to it only if Jay adopts it after the family 3 research result. latest.json publishes daily closes only (no daily lows, no ATR), so today the line says 'not available' instead of a number.",
+  "DH-2 (Jay's S6, D85; the research setting swing_atr of RN-2 family 3). Chart stop = lowest low of the last 10 sessions minus 1 x ATR(14), and never closer than 1 x ATR below the entry. It is never used by the GTT numbers, the quantity or any rule; the ticket moves to it only if Jay adopts it after the family 3 research result. The engine publishes both numbers for the BUY rows (todays_list.buy[].lows_10 and atr14, since DH-2b); when one could not be worked out for a stock, the line says 'not available' instead of a number.",
   "Illustration: 10-day low 100, ATR 5 -> chart stop 95; the rule stop at 18% below a 120 entry is 98.40.",
   "Shows where a chart-reader would put the stop, without letting an untested rule change your real risk.")
 t("monthly_view", "Monthly view", "stock", "learn-data",
   "The chart as month-end closes instead of daily closes, with a 10-month average line when 10 complete months exist.",
-  "DH-2 (Jay's S3, D85). Each point is the close of the last trading day of a month, taken from the published daily closes (about one year); a missing close is skipped; the running month is marked partial. The 10-month average uses the last 10 complete months. The 5-year high and 5 years of monthly closes need a new latest.json block for the BUY rows, so they show 'not available' until the engine publishes it.",
+  "DH-2 (Jay's S3, D85). Each point is the close of the last trading day of a month, taken from the published daily closes (about one year); a missing close is skipped; the running month is marked partial. The 10-month average uses the last 10 complete months. For the BUY rows the engine publishes up to 5 years of month-end closes and the 5-year high (latest.json month_end_closes, since DH-2b); for any other stock the view says 'not available'.",
   "Illustration: 12 month-end closes and the running month (partial); 10-month average 245.30.",
   "A monthly chart shows the long trend without the daily noise.")
 
@@ -2376,7 +2376,7 @@ t("atr14", "ATR(14) of the BUY row", "today", TL,
 t("nse_tick", "NSE tick size", "today", TL,
   "The smallest price step NSE accepts for this stock this month. The ticket's limit is rounded to it.",
   "todays_list.buy[].nse_tick (DH-2b, G150; NSE circular NSE/CMTR/67133; D124). NSE sets each stock's tick for a month from its RAW close on the last trading day of the previous month, with the bands in tax_constants.values.nse_tick_size. The site rounds the ticket's limit on this tick only within its own month; in another month it shows the limit unrounded with a note, never a guessed tick.",
-  "Illustration: tick 0.05 -> a limit of 101.53 becomes 101.55 for a buy.",
+  "Illustration: tick 0.05 -> a limit of 101.53 becomes 101.50 for a buy (rounded down, so it never goes above the safe limit).",
   "An order at a price off the tick is rejected by the exchange.")
 t("month_end_closes", "5-year monthly closes", "today", TL,
   "The last close of each month for up to 5 years, for the BUY rows - the long view and the 5-year high.",

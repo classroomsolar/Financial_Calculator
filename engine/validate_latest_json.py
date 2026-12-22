@@ -111,6 +111,8 @@ PATTERNS = {
 # chance: taken out before the Aadhaar pattern, exactly as engine/ops/secret_scan.py does (GROUPED_SHA, UUID).
 _HASHES = re.compile(r"(?<![0-9A-Za-z-])(?:(?:[0-9a-f]{4}-){15}[0-9a-f]{4}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
                      r"(?![0-9A-Za-z-])")
+FACT_SECTIONS = (".newspaper_views", ".sector_views", ".experts_themes", ".stock_news", ".red_flags_unresolved",
+                 ".market_outlook", ".news[", ".todays_list.expert_called")
 _KEY_PATTERNS = ("long digit run (account/folio/demat?)", "Aadhaar-like 12-digit number (spaced)",
                  "Indian mobile number (spaced)")
 _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
@@ -226,13 +228,41 @@ def _walk(node, path, errors):
                 errors.append(f"FAIL {name} value at {path}")
     elif isinstance(node, (int, float)) and not isinstance(node, bool) and math.isfinite(node) \
             and abs(node) >= 1e8 and node == int(node):
-        # audit 02-8: a phone or account number stored as a JSON number; no public number of latest.json is this big
-        errors.append(f"FAIL long digit run stored as a number at {path}")
+        # audit 02-8: a phone or account number stored as a JSON number; no public number of latest.json is this big.
+        # In a section filled from newspapers it is most likely a misread price or flow figure (250000000): the publish
+        # gate then empties that one value (one_value) and the list is still published
+        what = "one_value: misread, or a" if path.startswith(FACT_SECTIONS) else "a"
+        errors.append(f"FAIL {what} long digit run stored as a number at {path}")
     elif isinstance(node, float) and not math.isfinite(node):
         # audit 02-3: Python writes NaN / Infinity into JSON, but a browser refuses the whole file
         errors.append(f"FAIL number at {path} is {node} (not a finite number: the website could not read the file)")
     elif node is True and path.endswith("real_trading_authorized"):
         errors.append(f"FAIL real_trading_authorized=true at {path}")
+
+
+_VALUE_AT = re.compile(r"^FAIL (?:one_value: .* at |contract \$)(\.[^\s:]+)(?:$|: -?[\d.e+]+ is (?:below|above) the )")
+
+
+def drop_one_value(doc, err: str) -> bool:
+    """The publish gate's answer to one number that can not be right in a displayed fact (audit 11-3, 02-8): a value too
+    big for a price becomes null, a count outside the contract's limits is left out. True when a value was found at the
+    path the message names. Whatever it was, the full validator runs again afterwards."""
+    m = _VALUE_AT.match(err)
+    if not m:
+        return False
+    node, keys = doc, [int(k[1:-1]) if k.startswith("[") else k[1:] for k in re.findall(r"\.[^.\[\]]+|\[\d+\]", m.group(1))]
+    try:
+        for k in keys[:-1]:
+            node = node[k]
+        if not isinstance(node, dict) or keys[-1] not in node:
+            return False
+    except (KeyError, IndexError, TypeError):
+        return False
+    if "one_value" in err:
+        node[keys[-1]] = None
+    else:
+        node.pop(keys[-1])
+    return True
 
 
 def validate(doc, require_version: str | None = None) -> list[str]:
@@ -682,7 +712,7 @@ def _check_reader_quality(doc) -> list[str]:
         if len(rows) > UNRESOLVED_FLAGS_MAX:
             errors.append(f"FAIL red_flags_unresolved has {len(rows)} rows (cap {UNRESOLVED_FLAGS_MAX})")
         total = doc.get("red_flags_unresolved_total")
-        if total is not None and (_num(total) is None or total < len(rows)):
+        if total is not None and (_num(total) is None or 0 <= total < len(rows)):      # below 0: contract
             errors.append("FAIL red_flags_unresolved_total is smaller than the list")
         for i, r in enumerate(rows):
             if not isinstance(r, dict):
@@ -960,21 +990,21 @@ def _check_published_constants(doc) -> list[str]:
     vals = tc.get("values") if isinstance(tc.get("values"), dict) else {}
     day = tc.get("resolved_for")
     if day != doc.get("data_asof"):
-        errors.append(f"FAIL tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
+        errors.append(f"FAIL published_rates tax_constants.resolved_for {day} is not the data date {doc.get('data_asof')}")
     else:
         tick = vals.get("nse_tick_size") if isinstance(vals.get("nse_tick_size"), dict) else {}
         try:
             want = latest21.tax_constants_for(day, costs_tax.load_constants(), order_day=tick.get("resolved_for"))
         except (OSError, ValueError, KeyError, TypeError) as e:
-            return errors + [f"FAIL tax_constants not checked: engine/config/costs_tax.json not readable "
+            return errors + [f"FAIL published_rates tax_constants not checked: engine/config/costs_tax.json not readable "
                              f"({type(e).__name__})"]
         for k in sorted(set(want["values"]) | set(vals)):
             if k == "nse_tick_size" and k not in vals:
                 continue                                    # optional; the publish gate may have dropped the table
             if vals.get(k) != want["values"].get(k):
-                errors.append(f"FAIL tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
+                errors.append(f"FAIL published_rates tax_constants.values.{k} differs from its entry in engine/config/costs_tax.json")
         if tc.get("dated_periods") != want.get("dated_periods"):
-            errors.append("FAIL tax_constants.dated_periods differ from engine/config/costs_tax.json")
+            errors.append("FAIL published_rates tax_constants.dated_periods differ from engine/config/costs_tax.json")
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     if t is not None:
         said = tl.honesty_block(tl.load_verdict())                 # as written, or after the text redaction of the run

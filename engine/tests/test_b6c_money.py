@@ -366,7 +366,8 @@ def test_sebi_fee_and_stamp_duty_cite_primary_sources():
             assert e["status"] == "VERIFIED" and "zerodha" not in e["source"], (key, e["effective_from"])
             assert e["source"].endswith((".pdf", ".PDF")) and e["source_title"] and e["as_printed"]
     assert all("sebi.gov.in" in e["source"] for e in t["sebi_fee_rate"])
-    assert t["stamp_duty_buy_rate"][-1]["source"].startswith("https://gstcouncil.gov.in/")
+    duty = next(e for e in t["stamp_duty_buy_rate"] if e["effective_from"] == "2020-07-01")     # by date (audit 11-2)
+    assert duty["source"].startswith("https://gstcouncil.gov.in/")
 
 
 def test_sells_either_side_of_each_sebi_fee_change_date():

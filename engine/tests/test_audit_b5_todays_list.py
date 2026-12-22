@@ -1288,7 +1288,7 @@ def test_a_tick_table_that_starts_on_the_order_day_is_used_by_rows_and_tax_const
     published table are the NEW one, and the validator accepts the doc; a row left on the old table is refused."""
     import costs_tax
     c = _tick_costs()
-    old = c["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]
+    old = next(e for e in c["trading_costs_equity_delivery_nse"]["nse_tick_size"] if e["effective_from"] == "2025-04-15")
     new = copy.deepcopy(old)
     new.update(effective_from="2026-12-07", status="VERIFY", source="https://example.invalid/TEST_ONLY_tick_table")
     new["value"]["bands"] = [{"up_to": 250, "upper_inclusive": False, "tick": 0.02},

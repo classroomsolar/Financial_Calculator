@@ -231,6 +231,16 @@ def _check(schema, value, path, errors, root):
     if types and not any(is_type(value, ty) for ty in types):
         errors.append(f"{path}: type {type(value).__name__} not in {types}")
         return
+    for k in schema:                                    # audit 11-3: a limit nobody checks is an error, not a note
+        if k not in ("$ref", "$schema", "$id", "title", "description", "type", "required", "properties", "items", "enum",
+                     "additionalProperties", "const", "pattern", "maxLength", "minItems", "maxItems",
+                     "minimum", "maximum", "anyOf") and not k.startswith("x-"):
+            errors.append(f"{path}: unknown contract keyword {k}")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{path}: {value} is below the minimum {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{path}: {value} is above the maximum {schema['maximum']}")
     if "const" in schema and value != schema["const"]:
         errors.append(f"{path}: must be {schema['const']}")
     if "enum" in schema and value not in schema["enum"]:
@@ -286,6 +296,41 @@ def test_contract_is_json_schema_shaped_and_keeps_2_0():
     names = {n.lower() for n in _property_names(c, set())}
     assert not names & vlj.FORBIDDEN_KEYS, f"contract uses private keys {names & vlj.FORBIDDEN_KEYS}"
     assert set(c["x-privacy"]["forbidden_keys_any_depth"]) == vlj.FORBIDDEN_KEYS
+
+
+def test_number_limits_of_the_contract_are_checked_in_both_checkers():
+    """Audit 11-3: 28 minimum / maximum limits were in the contract and in no checker. A negative count is one error, and
+    a keyword neither checker knows is an error too (never a limit skipped in silence)."""
+    import jsonschema_lite
+    c, s = _load("contract_latest_2_1.json"), _load("sample_latest_2_1.json")
+
+    def both(contract, doc):
+        mine = []
+        _check(contract, doc, "$", mine, contract)
+        return jsonschema_lite.check(doc, contract), mine
+    assert both(c, s) == ([], [])                                   # every keyword of the contract is known
+    s["newspapers"]["papers"][0]["pages_unreadable"] = -3
+    for errs in both(c, s):
+        assert len(errs) == 1 and "pages_unreadable: -3 is below the minimum 0" in errs[0]
+    top = {"type": "object", "properties": {"n": {"type": "integer", "maximum": 9}}}
+    for errs in both(top, {"n": 10}):
+        assert errs == ["$.n: 10 is above the maximum 9"]
+    for errs in both({"type": "integer", "multipleOf": 2}, 3):
+        assert len(errs) == 1 and "multipleOf" in errs[0]
+    ph = c["x-price-history-file"]                                  # the second file's schema uses known words too
+    assert jsonschema_lite.check({"schema": "x"}, ph) and not any("keyword" in e for e in jsonschema_lite.check({"schema": "x"}, ph))
+
+
+def test_help_texts_match_what_the_site_does():
+    """Audit 11-4: the tick example rounds a BUY limit DOWN (as the code does), and two entries no longer say that the
+    daily lows, the ATR and the 5-year closes are not published."""
+    tick, limit = 0.05, 101.53
+    down = f"{int(limit / tick + 1e-9) * tick:.2f}"
+    assert down == "101.50" and f"a limit of 101.53 becomes {down} for a buy" in GLOSSARY["nse_tick"]["example"]
+    assert "101.55" not in json.dumps(GLOSSARY["nse_tick"])
+    cs, mv = GLOSSARY["chart_stop_info"]["definition"], GLOSSARY["monthly_view"]["definition"]
+    assert "no daily lows" not in cs and "lows_10" in cs and "atr14" in cs
+    assert "until the engine publishes" not in mv and "month_end_closes" in mv
 
 
 def test_sample_file_conforms_to_contract_and_passes_the_validator():
@@ -1485,7 +1530,8 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
         table = {"bands": v["table"]["bands"], "basis": "previous month's last trading day close"}
         for price, tick in v["cases"]:
             assert costs_tax.nse_tick_for(price, table) == tick, price
-    live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
+    live = next(e for e in costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"]
+                if e["effective_from"] == "2025-04-15")["value"]["bands"]        # the circular the vectors copy (11-2)
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     # 4 call sites since DH-5: the BUY row helpers, the size cell, the ticket and the DH-5 buy plan (same row tick)
