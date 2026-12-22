@@ -2080,7 +2080,7 @@ does not).
 ### 3A.45 Manual checks of the backtest report (22 Dec 2026; register D158, D169)
 
 * M1 to M13 done on the report of 22 Dec 2026: AUDIT_CONFIRMED, verdict stays FAIL [C1]. Evidence row by row: `plan/Audit_report.md` 13.5. G297 closed; the site no longer says PENDING.
-* `test_the_real_file_on_main_still_validates` no longer turns red when a reviewed audit result comes before the next list.
+* `test_the_real_file_on_main_still_validates` and `test_code06_committed_public_files_still_validate` no longer turn red when a reviewed audit result comes before the next list.
 * Jay's new order of work (D169) is in `plan/Plan.md` 3x.
 
 ### 3B.0 The news engine in one picture (plain words)

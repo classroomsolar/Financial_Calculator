@@ -746,4 +746,4 @@ Report `backtest_2026-12-11_4c5cdaa57e_e090e0cb.json` (branch `backtest-log`), c
 
 Two more checks: demerged stocks are left out from 20 sessions before their ex-date; starting only on the ex-date gives the same 11.78%, so this is no hidden help. The report's note "live ranks different on 4 of 4 dates" comes from later repairs (VEDL, IEX); the top 40 are the same names on 4 and 11 Dec.
 
-What the checks changed: one test turned every pull request red as soon as an audit result was written, until the next list; it now writes that line again as the daily run does. The audit line on the site and in the verdict file.
+What the checks changed: two tests turned every pull request red as soon as an audit result was written, until the next list; they now write that line again as the daily run does. The audit line on the site and in the verdict file.

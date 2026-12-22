@@ -566,6 +566,10 @@ def test_code06_committed_public_files_still_validate():
         if name == "latest.json" and isinstance(t, dict) and "weekly_check" not in t:
             # written by the engine before batch 6A (batch 5 list shape); the first run after the merge rewrites it
             doc.pop("todays_list")
+        elif name == "latest.json" and isinstance(t, dict):
+            # G297: a reviewed audit result comes before the next run writes its line, as the publish gate does on every run
+            from decision import todays_list as tl
+            t["honesty"] = tl.honesty_block(tl.load_verdict())
         V.scrub_absolute_paths(doc)       # OH-4 A: written before the path rule; the first run after the merge rewrites it
         assert V.validate(doc, "2.1") == [], name
 
