@@ -1,7 +1,7 @@
 {
  "schema_version": "reader-compare-1.0",
  "research_only": true,
- "generated_at_ist": "2026-12-22T12:32:58+05:30",
+ "generated_at_ist": "2026-12-22T20:29:01+05:30",
  "rules": {
   "page_tolerance": 1,
   "offset_min_pairs": 3,
