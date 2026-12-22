@@ -2703,12 +2703,15 @@
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
   function setProfile(text, origin) {
+    var kept = S.profile ? ' The profile loaded before is kept.' : ' Nothing was loaded.';
     try {
-      S.profile = JSON.parse(text); S.profileOrigin = origin;
+      var p = JSON.parse(text);
+      if (!p || typeof p !== 'object' || Array.isArray(p)) { status('user_profile.json is not a profile: it must be one JSON object { ... }.' + kept, true, 'p'); return; }   // AS-67
+      S.profile = p; S.profileOrigin = origin;
       if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
       status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p');
     }
-    catch (e) { status('user_profile.json is not valid JSON.', true, 'p'); }
+    catch (e) { status('user_profile.json is not valid JSON.' + kept, true, 'p'); }
   }
   function loadSampleFiles() {
     // Public, fictional files only. Your own files are never fetched: they enter only by the file picker.
