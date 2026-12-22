@@ -799,7 +799,7 @@ Critical: 0.
 | AS-26 | medium | "GDP -1.2%" becomes +1.2 (`engine/news/facts.py` `parse_number`) | new, to fix: batch B4, G312 |
 | AS-27 | low | The compare tool ignores the sign | new, closed without a fix (D170): it stops after Wed 23 Dec; G345 |
 | AS-28 | - | A loose VERIFIED-OK check | wrong: no job writes such a commit subject |
-| AS-29 | low | Two list folders of the same date are mixed (`mf_tracking._expire_lists`) | new, to fix: batch B7, G325 |
+| AS-29 | low | Two list folders of the same date are mixed (`engine/sources/mf_tracking.py` `_expire_lists`) | new, to fix: batch B7, G325 |
 | AS-30 | medium | An order "in the scrip of ABC" flags ABC (`engine/redflags/rules.py:688`) | new, to fix: batch B1, G305 |
 | AS-31 | low | A third duplicate override row (`classify.py`) | new, closed without a fix (D170); G345 |
 | AS-32 | low | A bad CSV is read without a fetch log (`symbol_master.py`) | new, closed without a fix (D170); G345 |
@@ -820,28 +820,28 @@ Critical: 0.
 | AS-47 | low | Call target scaling on a suspension plus a split (`scorecard.py:123`) | new, closed without a fix (D170); G345 |
 | AS-48 | - | - | wrong: the report itself says it is safe |
 | AS-49 | - | A return 100 times too big | wrong: `app.js:2246` only rounds; the same at `07c2b93` and `079a0e4` |
-| AS-50 | high | The alert cards on Today and My Portfolio print the raw alerts while Today's list shows WATCH (HEGAM, HINDUNILVR, VEDL, TMPV) (`website/app.js:1214` `alertsHtml`) | new, to fix: batch B3, G308 |
-| AS-51 | medium | A lot without a buy date has its loss treated as short-term (part fixed by 09-10) (`website/wealth_core.js:626`) | new, to fix: batch B3, G309 |
+| AS-50 | high | The alert cards on Today and My Portfolio print the raw alerts while Today's list shows WATCH (HEGAM, HINDUNILVR, VEDL, TMPV) (`website/assets/app.js:1214` `alertsHtml`) | new, to fix: batch B3, G308 |
+| AS-51 | medium | A lot without a buy date has its loss treated as short-term (part fixed by 09-10) (`website/assets/wealth_core.js:626`) | new, to fix: batch B3, G309 |
 | AS-52 | - | The stop-loss runs on an unexplained jump | already fixed: 07-2 |
 | AS-53 | - | A buy date in the future gives NaN | already fixed: 09-12 |
-| AS-54 | medium | The "i" popup shows expired rates as valid (the PPF rate is valid until 31 Dec 2026) (`website/help.js:20`) | new, to fix: batch B8, G329 |
-| AS-55 | low | The size cell ignores HELD_NOT_VALUED (`website/app.js:608`) | new, to fix: batch B8, G330 |
-| AS-56 | medium | EXIT or HARVEST is shown on DEMERGER_ADJUSTED or UNADJUSTED_CASH_EVENT (`website/wealth_core.js:626`) | new, to fix: batch B3, G310 |
+| AS-54 | medium | The "i" popup shows expired rates as valid (the PPF rate is valid until 31 Dec 2026) (`website/assets/help.js:20`) | new, to fix: batch B8, G329 |
+| AS-55 | low | The size cell ignores HELD_NOT_VALUED (`website/assets/app.js:608`) | new, to fix: batch B8, G330 |
+| AS-56 | medium | EXIT or HARVEST is shown on DEMERGER_ADJUSTED or UNADJUSTED_CASH_EVENT (`website/assets/wealth_core.js:626`) | new, to fix: batch B3, G310 |
 | AS-57 | - | [object Object] in the sample | wrong: the generated sample has text |
-| AS-58 | low | The backup reminder shows without tags (`website/wealth_core.js:2608`) | new, to fix: batch B8, G331 |
-| AS-59 | medium | The Planner gives two answers for arbitrage, 7.00% and 6.09% at 13 months (`website/wealth_core.js:453`, `:1470`) | new, to fix: batch B8, G332 |
-| AS-60 | low | A TRIM over two demats counts the DP charge once (`website/app.js:846`) | new, to fix: batch B8, G333 |
-| AS-61 | low | A loss typed as "-10000" is read as 0 (`website/wealth_core.js:1291`) | new, to fix: batch B8, G334 |
+| AS-58 | low | The backup reminder shows without tags (`website/assets/wealth_core.js:2608`) | new, to fix: batch B8, G331 |
+| AS-59 | medium | The Planner gives two answers for arbitrage, 7.00% and 6.09% at 13 months (`website/assets/wealth_core.js:453`, `:1470`) | new, to fix: batch B8, G332 |
+| AS-60 | low | A TRIM over two demats counts the DP charge once (`website/assets/app.js:846`) | new, to fix: batch B8, G333 |
+| AS-61 | low | A loss typed as "-10000" is read as 0 (`website/assets/wealth_core.js:1291`) | new, to fix: batch B8, G334 |
 | AS-62 | low | Next month's tick is missing on the last evening (`wealth_core.js:2343`) | new, closed without a fix (D170); G345 |
-| AS-63 | low | The old % stays on a ticket that was cut (`website/wealth_core.js:2182`) | new, to fix: batch B8, G335 |
-| AS-64 | low | A "not checked" pill on a BE / BZ stock (`website/wealth_core.js` `checkInputs`) | new, to fix: batch B8, G336 |
-| AS-65 | low | "Tata" matches any Tata holding (`website/app.js:1082`) | new, to fix: batch B8, G337 |
-| AS-66 | low | The performance chart can cut off the 100 line (`website/app.js:2297`) | new, to fix: batch B8, G338 |
-| AS-67 | low | The profile file accepts null (`website/app.js:2687`) | new, to fix: batch B8, G339 |
-| AS-68 | low | 14 calculator edge cases, e.g. two quantity columns (list: A68 of the report) (`website/wealth_core.js`, `website/tools.js`) | new, to fix: batch B8, G340 |
+| AS-63 | low | The old % stays on a ticket that was cut (`website/assets/wealth_core.js:2182`) | new, to fix: batch B8, G335 |
+| AS-64 | low | A "not checked" pill on a BE / BZ stock (`website/assets/wealth_core.js` `checkInputs`) | new, to fix: batch B8, G336 |
+| AS-65 | low | "Tata" matches any Tata holding (`website/assets/app.js:1082`) | new, to fix: batch B8, G337 |
+| AS-66 | low | The performance chart can cut off the 100 line (`website/assets/app.js:2297`) | new, to fix: batch B8, G338 |
+| AS-67 | low | The profile file accepts null (`website/assets/app.js:2687`) | new, to fix: batch B8, G339 |
+| AS-68 | low | 14 calculator edge cases, e.g. two quantity columns (list: A68 of the report) (`website/assets/wealth_core.js`, `website/assets/tools.js`) | new, to fix: batch B8, G340 |
 | AS-69 | low | RSI, XIRR and date edges (`tools.js:41`, `:78`) | new, closed without a fix (D170); G345 |
-| AS-70 | low | 18 small page points, e.g. P&L "Rs 0" when there is no price (list: A70 of the report) (`website/app.js`) | new, to fix: batch B8, G341 |
-| AS-71 | low | `.dot` and `.dot.partial` have no CSS (`website/styles.css`) | new, to fix: batch B8, G342 |
+| AS-70 | low | 18 small page points, e.g. P&L "Rs 0" when there is no price (list: A70 of the report) (`website/assets/app.js`) | new, to fix: batch B8, G341 |
+| AS-71 | low | `.dot` and `.dot.partial` have no CSS (`website/assets/styles.css`) | new, to fix: batch B8, G342 |
 | AS-72 | low | The browser test skips 43 of 70 vector groups (`website/tests/`) | new, to fix: batch B8, G343 |
 | AS-73 | - | The PDF parts stay 30 days in the Drive Bin | Jay's decision: O046; Jay, 22 Dec 2026: leave it (D170) |
 | AS-74 | low | "weekdays" in comments; the reader runs at weekends too (D142) (`tools/apps_script/gemini_reader.gs:3`, `:35`, `:46`, `:54`) | new, to fix: batch B5, G316 |
