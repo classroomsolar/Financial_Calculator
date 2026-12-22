@@ -112,6 +112,25 @@ def link_kind(link: str) -> str:
     return "feed"
 
 
+_XML_REF = re.compile(r"&(?:(amp|lt|gt|quot|apos)|#(\d{1,7})|#x([0-9A-Fa-f]{1,6}));")
+_XML_NAMES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'"}
+
+
+def _xml_text(s: str) -> str:
+    """AS-36: the text of one scanned element as the strict parser gives it: XML's own references decoded once, CDATA
+    as written. Anything XML does not know (a bare &, &nbsp;, a forbidden character) stays (html.unescape would turn
+    the &copy=1 of a link into a copyright sign)."""
+    def ref(m):
+        if m[1]:
+            return _XML_NAMES[m[1]]
+        n = int(m[2]) if m[2] else int(m[3], 16)
+        ok = n in (9, 10, 13) or 0x20 <= n <= 0xD7FF or 0xE000 <= n <= 0xFFFD or 0x10000 <= n <= 0x10FFFF
+        return chr(n) if ok else m[0]
+    return "".join(p[9:-3] if p.startswith("<![CDATA[") and p.endswith("]]>") else
+                   _XML_REF.sub(ref, re.sub(r"<!\[CDATA\[|\]\]>", "", p))
+                   for p in re.split(r"(<!\[CDATA\[.*?\]\]>)", s, flags=re.S)).strip()
+
+
 def _scan(body: bytes) -> tuple[list[dict] | None, str | None, bool]:
     """-> (raw items | None when not RSS, note, cut). Tolerates NSE's loose XML with a regex item scan."""
     try:
@@ -123,7 +142,7 @@ def _scan(body: bytes) -> tuple[list[dict] | None, str | None, bool]:
         raw = []
         for blk in re.findall(r"<item>(.*?)</item>", text, flags=re.S | re.I):
             g = lambda tag: (re.search(rf"<{tag}>(.*?)</{tag}>", blk, re.S | re.I) or [None, ""])[1]  # noqa: E731
-            raw.append({k: re.sub(r"<!\[CDATA\[|\]\]>", "", g(k)).strip() for k in _FIELDS})
+            raw.append({k: _xml_text(g(k)) for k in _FIELDS})
         if not re.search(r"</rss>\s*$", text, flags=re.I):
             return raw, (f"body cut before its end ({len(body):,} bytes, XML error {str(e)[:60]}): "
                          f"{len(raw)} complete item(s) read by item scan, the rest unread"), True

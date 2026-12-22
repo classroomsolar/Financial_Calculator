@@ -205,6 +205,25 @@ def test_cut_body_is_failed_but_readable_items_kept():
     assert out2["feeds"]["Announcements"] == "ok" and "item scan" in out2["feed_notes"]["Announcements"]
 
 
+def test_as36_the_item_scan_gives_the_text_the_strict_parser_gives():
+    """AS-36: read by item scan (another item broke the XML), &amp; and &#39; stayed in the text, so the same filing got
+    another title, link and id than in a well-formed body."""
+    fields = [("A &amp; B Ltd&#39;s &quot;order&quot; &#x26; &apos;x&apos;", "p &amp;lt; q &#38;amp; r", "a.pdf?x=1&amp;copy=2"),
+              ("<![CDATA[C & D &amp; E]]>", "one &amp; <![CDATA[two &amp; <b>]]> &lt;three&gt;", "<![CDATA[b.pdf?x=1&y=2]]>"),
+              (" plain ", "", "c.pdf")]
+    body = ('<?xml version="1.0"?><rss version="2.0"><channel><title>NSE</title>' + "".join(
+        f"<item><title>{t}</title><link>https://nsearchives.nseindia.com/x/{k}</link><description>{d}</description>"
+        "<pubDate>10-Dec-2026 09:00:00</pubDate></item>" for t, d, k in fields) + "</channel></rss>").encode()
+    strict, note, _ = ff._scan(body)
+    assert note is None and strict[0]["title"] == "A & B Ltd's \"order\" & 'x'"
+    assert strict[0]["description"] == "p &lt; q &amp; r" and strict[0]["link"].endswith("/a.pdf?x=1&copy=2")
+    scanned, note, _ = ff._scan(body.replace(b"<title>NSE</title>", b"<title>NSE & Co</title>"))
+    assert "item scan" in note and scanned == strict
+    # what the strict parser does not know stays as written: a bare &, an HTML-only name, a forbidden character
+    bad = body.replace(b" plain ", b"R&D &nbsp; &#0; &copy=1 &#1114112;")
+    assert ff._scan(bad)[0][2]["title"] == "R&D &nbsp; &#0; &copy=1 &#1114112;"
+
+
 def test_link_kind_filing_or_feed():
     """G120: a filing PDF on an NSE archive host is the filing's own link; an empty link or an NSE listing page
     (Financial Results / Corporate Actions items) is only a feed-level link."""
