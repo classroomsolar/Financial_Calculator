@@ -490,8 +490,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                      "the exit filled with the last value in force (AUD-B-08); add the new dated entry to "
                      "engine/config/costs_tax.json")
 
-    # 9c. SW-2 (G040, ST8-4): a newer quality-list snapshot waits for Claude's copy PR, or the one in use is unreviewed
-    # (ST7-10) - amber note only, never OPERATIONAL (the engine keeps scoring with the reviewed snapshot)
+    # 9c. SW-2 (G040, ST8-4): a newer quality-list snapshot waits for its copy PR, or the one in use is unreviewed
+    # (ST7-10, D163) - amber note only, never OPERATIONAL (the engine keeps scoring)
     checks["quality_snapshot"], q_notes = quality_snapshot_check(latest)
     notes.extend(q_notes)
 
@@ -530,12 +530,12 @@ def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
     unrev = q.get("unreviewed") is True
     notes = []
     if unrev:
-        notes.append("QUALITY_SNAPSHOT_UNREVIEWED: the reviewed quality-list snapshot went stale and the newer one from "
-                     "branch market-data is in use unreviewed (ST7-10); Claude's next session opens the copy PR")
+        notes.append("QUALITY_SNAPSHOT_UNREVIEWED: a changed quality list passed every check and is in use without a review "
+                     "- 7 days passed (D163) or the reviewed one went stale (ST7-10); merging its copy PR removes the mark")
     if pend and not unrev:
         notes.append(f"NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: {pend.get('snapshot')} (effective "
-                     f"{pend.get('effective_from')}) waits for review; Claude's next session opens the copy PR "
-                     "(merging it is the review, ST8-4); the reviewed snapshot stays in use")
+                     f"{pend.get('effective_from')}) waits for review (merging its copy PR, ST8-4); the reviewed "
+                     "snapshot stays in use until then, or for 7 days (D163)")
     return {"state": "AMBER" if (pend or unrev) else "OK", "pending_review": (pend or {}).get("snapshot"),
             "unreviewed": unrev}, notes
 

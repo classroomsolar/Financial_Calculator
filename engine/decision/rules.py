@@ -201,10 +201,14 @@ def liquidity_bucket(rank):
 
 def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
                   costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None,
-                  min_order: float | None = None, sell_rules: dict | None = None) -> list[dict]:
+                  min_order: float | None = None, sell_rules: dict | None = None,
+                  calendar: list[str] | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
-    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys, buys in
-    rank order (01-8).
+    or after execute_date. A SELL or TRIM without a bar waits, at most max_wait_sessions sessions -> CANCEL. A BUY
+    without an open on its fill day is cancelled at once, as in the backtest (D161, Jay's 2a of 22 Dec 2026; W3a-1):
+    a later price belongs to an old signal. Fill day = the first session on or after execute_date in `calendar` (the
+    sessions the price store has seen, so a market holiday missing from the list cancels nothing), else by the
+    holiday list. Sells fill before buys, buys in rank order (01-8).
     income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
     01-9 (D21): a BUY whose slot (one of the 20, or of its sector's 5) is still held by a stock whose SELL has not filled
     waits for that fill and takes the first open from that day on; no slot within max_wait_sessions -> CANCEL.
@@ -240,10 +244,25 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
             {e["order_id"] for e in events if e["event"] == "CANCEL"}
         leaving = {x["symbol"] for i, x in sells.items() if i not in closed and x["execute_date"] <= day}
         return len(full) < max_sector or not leaving & set(full)
+
+    def fill_day(start):
+        if calendar is not None:
+            return next((x for x in calendar if start <= x <= asof), None)
+        d = dt.date.fromisoformat(start)
+        while d.isoformat() <= asof:
+            if cal.is_session(d, holidays):
+                return d.isoformat()
+            d += dt.timedelta(days=1)
+        return None
     for o in sorted(state["pending"], key=fill_order):
         if o["execute_date"] > asof:
             continue
         adj = [b for b in ps.adj(o["symbol"]) if b["date"] >= o["execute_date"]]
+        day = fill_day(o["execute_date"]) if o["side"] == "BUY" else None
+        if day is not None and not (adj and adj[0]["date"] <= day and adj[0].get("open")):
+            new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                        "reason": f"no open price on its fill day {day}: a BUY is not carried to a later day (D161)"})
+            continue
         b = adj[0] if adj and adj[0]["date"] <= asof and adj[0].get("open") else None
         no_slot = False
         if b is not None and o["side"] == "BUY" and o["symbol"] not in \

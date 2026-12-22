@@ -46,7 +46,7 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | low | 15 |
 | **Total open** | **48** |
 
-**Full audit of 21-22 Dec 2026 (register D149): section 13** - 147 findings, 141 fixed, 1 open (10-11, the final clean-up), 5 waiting for Jay (13.3). The table above counts only the older rows of sections 2-8: 23 of them were closed long ago or by this work and moved to section 9 (71 - 23 = 48); AR-N26 stays open with G136.
+**Full audit of 21-22 Dec 2026 (register D149): section 13** - 147 findings, 141 fixed, 1 open (10-11, the final clean-up), 5 decided by Jay on 22 Dec 2026 (13.3, register D159-D167). The table above counts only the older rows of sections 2-8: 23 of them were closed long ago or by this work and moved to section 9 (71 - 23 = 48); AR-N26 stays open with G136.
 
 **Check 3 (19 Dec 2026, register D145):** four independent read-only auditors (website, engine, operations / news, research / records), each in its own fresh clone of main `1c77e0f`, plus the lead's gate reads: 20 new rows - high AR-D39, AR-O30; medium AR-O31, AR-N45, AR-A09; low AR-N46, AR-E21, AR-D40, AR-D41, AR-A10, AR-W23, AR-W24, AR-W25, AR-O32, AR-O33, AR-O34, AR-O35, AR-G13, AR-G14, AR-G15. No critical issue. AR-G13 named about 20 rows that were really closed; Batch H recounted (below).
 
@@ -540,7 +540,7 @@ Jay ordered this audit himself (exception to D148 (2)). Twelve read-only auditor
 | low | 46 | 44 | 1 | 1 |
 | **Total** | **147** | **141** | **1** | **5** |
 
-Seven faults were known before the audit started: F1 misread Gemini call prices (05-1), F2 no filings source after 23 Dec (10-1 fixed the fetch; 13.3 no 1 is open), F3 a failed Friday loses the week's BUY list (07-1, 01-3), F4 false privacy alarm on hashes (`e5059bf`, `22a747d`), F5 the fund review dropped by a false alarm (`e5059bf`), F6 weak ACTIVE BUY strategies (13.3 no 3), F7 false headline flags on PAYTM and GLAND (06-8).
+Seven faults were known before the audit started: F1 misread Gemini call prices (05-1), F2 no filings source after 23 Dec (10-1 fixed the fetch; 13.3 no 1: GitHub from Wed 23 Dec, D160), F3 a failed Friday loses the week's BUY list (07-1, 01-3), F4 false privacy alarm on hashes (`e5059bf`, `22a747d`), F5 the fund review dropped by a false alarm (`e5059bf`), F6 weak ACTIVE BUY strategies (13.3 no 3), F7 false headline flags on PAYTM and GLAND (06-8).
 
 ### 13.2 Every finding
 
@@ -552,7 +552,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 01-4 | medium | Dividend text with two amounts and one 'Per Share' is read as the smaller part | fixed: `0007623` |
 | 01-5 | medium | A red-flag SELL recorded by the morning run disappears from the next lists, and its slot is not refilled that week | fixed: `1a26d30` |
 | 01-6 | low | A SUSPECTED red flag on a held stock is hidden when the stock has no close today, is trimmed, or waits for LTCG; the weekly gap counter also skips stale stocks | fixed: `55a15b8` |
-| 01-7 | low | Paper BUY with no bar on its fill day is carried up to 5 sessions; the backtest cancels it | **decision for Jay** (13.3 no 2; G292) |
+| 01-7 | low | Paper BUY with no bar on its fill day is carried up to 5 sessions; the backtest cancels it | decided 2a and fixed: `e55bcc1` (D161) |
 | 01-8 | low | When cash is short, the alphabet decides which BUY is cut, not the rank | fixed: `1eec956`, `f920d7c` |
 | 01-9 | low | 21 positions when a SELL cannot fill but the BUY for its slot does | fixed: `1eec956`, `bfc2026`, `80ab587` |
 | 02-1 | high | The last safety check lets BUY rows through that break Jay's hard rules | fixed: `c5ac070` |
@@ -570,7 +570,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 02-13 | low | Two reasons for 'no new buys' have no plain words | fixed: `09795cb`, `920fd9b` |
 | 03-1 | medium | "After costs and tax" return leaves out slab tax on dividends and idle-cash interest; "beats NIFTY 50" is shown as met only because of that | fixed: `e9bf58a`; on the page since the re-run of 22 Dec (`e3450ed`) |
 | 03-2 | medium | Index-fund comparison on the Performance page is out of date and gives a reason that is no longer true | fixed: `115bf20`; on the page since the re-run of 22 Dec (`e3450ed`) |
-| 03-3 | medium | After the 31 Dec quality-list review the ranking can stay on old lists until late July 2027 if no Claude session opens the copy PR | **decision for Jay** (13.3 no 4; G290) |
+| 03-3 | medium | After the 31 Dec quality-list review the ranking can stay on old lists until late July 2027 if no Claude session opens the copy PR | decided 4a and fixed: `e55bcc1` (D163) |
 | 03-4 | medium | Backtest and weekly algo statistics silently use the 7-8 Dec 2026 index lists for every later date | fixed: `297340c`; used in the re-run of 22 Dec (`e3450ed`) |
 | 03-5 | medium | A stock the review has CLEARED (CUPID) is still blocked in the live list, with no way to clear it | fixed: `3e2f180` |
 | 03-6 | medium | The report's "live engine agreement: identical" check cannot see a real difference between live and backtest | fixed: `f686858`; in the report of 22 Dec (`e3450ed`) |
@@ -585,7 +585,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 04-4 | medium | Signals of an evening that did not run are lost for good from the tracker and all 17 sub-ledgers, with no note | fixed: `d382834` |
 | 04-5 | medium | A stock can be an actionable BUY and an ACTIVE EXIT / avoid on the same day | fixed: `1167ede` |
 | 04-6 | medium | EXIT signals are silently not computed for stocks outside the liquidity / gap screen | fixed: `20f1447` |
-| 04-7 | medium | An EXIT strategy becomes ACTIVE on any negative average: low52_breakdown passes with -0.08% over 20 sessions (t 0.67) | **decision for Jay** (13.3 no 3; G291) |
+| 04-7 | medium | An EXIT strategy becomes ACTIVE on any negative average: low52_breakdown passes with -0.08% over 20 sessions (t 0.67) | decided 3b: stays as it is (D162) |
 | 04-8 | low | Post-tax backtest pays tax with money it does not have (cash below zero, no interest) | fixed: `467bf37` |
 | 04-9 | low | The 6-month liquidity window starts on the 28th for month days 29-31 | fixed: `80ab587` |
 | 04-10 | low | --end does not stop the EXIT event study from reading prices after the end date | fixed: `a826e46` |
@@ -670,10 +670,10 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 09-16 | low | The backup file leaves out the demat label of each lot | fixed: `2791766` |
 | 09-17 | low | Outdated or untrue help text | fixed: `9d15ccb` |
 | 10-1 | high | Filings made from about 19:22 to midnight are never read, and gate P4 counts such a day as passed | fixed: `d66279a`; the timer part works after Jay's paste |
-| 10-2 | medium | P4's fail rule and D142 contradict each other; health turns red every session from Thu 24 Dec | **decision for Jay** (13.3 no 1; G294); the texts now say the same everywhere (records, this branch) |
+| 10-2 | medium | P4's fail rule and D142 contradict each other; health turns red every session from Thu 24 Dec | decided: GitHub from Wed 23 Dec evening (D160); the texts now say the same everywhere (records, this branch) |
 | 10-3 | medium | Adding the 2027 NSE holiday list, as gate D-1 and the runbook say, turns CI red | fixed: `e347cf4`; the script part works after Jay's paste |
 | 10-4 | medium | Plan dates that can no longer be met after P4 and the 18 Dec price-job loss | fixed: plan dates re-checked (records, this branch) |
-| 10-5 | medium | After 6 Jan nobody can accept changed NSE quality lists, so half the rank can run on old lists for months | **decision for Jay** (13.3 no 4; G290) |
+| 10-5 | medium | After 6 Jan nobody can accept changed NSE quality lists, so half the rank can run on old lists for months | decided 4a and fixed: `e55bcc1` (D163) |
 | 10-6 | medium | The site tells Jay that BUY rows appear on Friday evening and Saturday; they are only ever published on the next session's morning list | fixed: `a0c90f4`, `33ef0ff` |
 | 10-7 | medium | 25 open gaps and 4 open decisions stand in no plan item | fixed: plan item LE-1 and 13.3 (records, this branch) |
 | 10-8 | medium | The records no longer say truly what is open | fixed: statuses, counts and rows corrected by script (records, this branch) |
@@ -694,9 +694,11 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 12-3 | low | Help text says the live price check fails 'within 1% of the upper band'; that check has never run | fixed: `dbfd6d4` |
 | 12-4 | low | Documents and settings still argue from 'the repo is private' and 'Claude reads the papers permanently' | fixed: old record, spec and two code comments (records, this branch); the `news_reader.json` note changes with the GR-4 switch |
 
-### 13.3 Open decisions for Jay
+### 13.3 Decisions for Jay - all answered on 22 Dec 2026 (register D159-D167)
 
-Nothing here is decided. "Suggested" is the auditor's or the lead's view.
+**Answers:** 1 = GitHub from Wed 23 Dec evening, without gate P4 (D160); 2 = a (D161); 3 = b (D162); 4 = a (D163); 5 = a (D164); 6 = R3 no, R4 weekly, R8 information (D165); 7 = b, 10:31 stays (D166); 8 = a (D166); 9 = see D167; 10 = b (D159). The table below is the question as it was put.
+
+"Suggested" is the auditor's or the lead's view.
 
 | No | Question | Choices | When | From |
 |---|---|---|---|---|

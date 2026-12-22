@@ -336,13 +336,36 @@ def test_fills_at_the_next_open_sells_before_buys_and_no_look_ahead():
     assert st["cash"] == pytest.approx(100_000 - 50_000 + 60_000 - sell["cost_inr"] - 50_000 - buy["cost_inr"])
 
 
-def test_unfillable_order_is_cancelled_after_5_sessions():
-    evs = [{"event": "ORDER", "order_id": "o1", "side": "BUY", "symbol": "GONE", "signal_date": S[-8],
-            "execute_date": S[-7], "value_inr": 1000.0, "fraction": 1.0}]
+def test_unfillable_sell_is_cancelled_after_5_sessions():
+    evs = [{"event": "ORDER", "order_id": "o1", "side": "SELL", "symbol": "GONE", "signal_date": S[-8],
+            "execute_date": S[-7], "fraction": 1.0}]
     f = rules.process_fills(evs, FakeStore({}), ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS)
     assert f[0]["event"] == "CANCEL" and "within 5 sessions" in f[0]["reason"]
     evs[0]["execute_date"] = S[-2]
     assert rules.process_fills(evs, FakeStore({}), ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS) == []
+
+
+@pytest.mark.parametrize("bars", [[], [(S[-1], 50.0, 50.0)], [(S[-2], None, 50.0), (S[-1], 50.0, 50.0)]])
+def test_a_buy_without_a_price_on_its_fill_day_is_cancelled(bars):
+    """D161 (Jay's 2a, 22 Dec 2026; finding 01-7): no bar, or no open, on the fill day = CANCEL that same evening, as in
+    the backtest (W3a-1); never filled at a later day's open."""
+    evs = [_buy("GONE", 1, S[-2], S[-3])]
+    for asof in (S[-2], S[-1]):                               # the evening of the fill day, or one that runs late
+        ps = FakeStore({"GONE": [b for b in bars if b[0] <= asof]})
+        f = _fills(evs, ps, 1e5, asof=asof)
+        assert [(x["event"], x["symbol"]) for x in f] == [("CANCEL", "GONE")]
+        assert "fill day" in f[0]["reason"] and S[-2] in f[0]["reason"]
+    assert _fills(evs, FakeStore({}), 1e5, asof=S[-3]) == []                  # before the fill day it only waits
+
+
+def test_a_day_the_whole_market_was_closed_is_not_a_fill_day():
+    """An NSE holiday the list does not know (after 6 Jan nobody keeps it): no stock has a bar that day, so the BUYs of the
+    week are not cancelled; they fill on the next session the price store has seen."""
+    seen = [d for d in S if d != S[-2]]
+    ps = FakeStore({"AAA": [(S[-3], 50.0, 50.0), (S[-1], 51.0, 51.0)]})
+    evs = [_buy("AAA", 1, S[-2], S[-3])]
+    f = rules.process_fills(evs, ps, ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS, calendar=seen)
+    assert [(x["event"], x["date"]) for x in f] == [("FILL", S[-1])]
 
 
 def test_trim_fill_keeps_the_rest_of_the_position():

@@ -41,9 +41,10 @@ days old (robust to late or missed GitHub crons; not tied to a weekday):
       that fails its own checks) exits 1.
 Old snapshots are never deleted. The engine (select_snapshot) uses the newest REVIEWED snapshot that passes its
 checks (engine/config/quality_lists/, or a store copy of the same bytes; SW-2, G040 / ST8-4): a newer store snapshot
-with changed lists is NEW_QUALITY_SNAPSHOT_PENDING_REVIEW until Claude's copy PR is merged (the market_data job opens
-no PR). If the reviewed one would be stale while the pending one is fresh, the pending one is used flagged
-UNREVIEWED (ST7-10). Staleness (S3, 7 months) counts from the latest verification of the chosen snapshot's exact
+with changed lists is NEW_QUALITY_SNAPSHOT_PENDING_REVIEW until its copy PR is merged (the market_data job opens
+no PR) or, without one, until it is 7 days old and a later weekly download still matches it (config
+unreviewed_after_days; D163, Jay 22 Dec 2026). Then, or as soon as the reviewed one would be stale while the pending one
+is fresh, the pending one is used flagged UNREVIEWED (ST7-10). Staleness (S3, 7 months) counts from the latest verification of the chosen snapshot's exact
 content, so an unchanged list confirmed last week is fresh. No store snapshot -> exactly the old behaviour (newest
 committed snapshot, age from its snapshot_date).
 """
@@ -365,10 +366,10 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
 
     SW-2 (G040, ST8-4, ST7-10): only a REVIEWED snapshot is used - one in engine/config/quality_lists/ (it came in
     by a merged PR) or a store snapshot with exactly the same bytes (fingerprint). A newer store snapshot with other
-    bytes is pending_review (note NEW_QUALITY_SNAPSHOT_PENDING_REVIEW; Claude's next session opens the copy PR, and
-    merging it is the review). Fallback (ST7-10): when the reviewed snapshot is stale or missing and the newest
-    pending one passes its checks and is fresh, that one is used with unreviewed true (note
-    QUALITY_SNAPSHOT_UNREVIEWED) rather than INSUFFICIENT_DATA for every stock. Staleness (S3) still counts from the
+    bytes is pending_review (note NEW_QUALITY_SNAPSHOT_PENDING_REVIEW; merging its copy PR is the review). It is used
+    with unreviewed true (note QUALITY_SNAPSHOT_UNREVIEWED) when it passes its checks, is fresh, and
+      * is config unreviewed_after_days (7) old and a download after the first one still matched it (D163), or
+      * the reviewed snapshot is stale or missing (ST7-10) - rather than INSUFFICIENT_DATA for every stock. Staleness (S3) still counts from the
     latest verification of the chosen content. Without any store snapshot: exactly the old behaviour."""
     config = config or load_config()
     today = today or dt.date.today()
@@ -415,16 +416,26 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
         return r
 
     res = chosen_result(reviewed, False) if reviewed else None
-    if res is None or res["status"] != "ok":
-        if pending is not None:
-            alt = chosen_result(pending, True)
-            if alt["status"] == "ok":
+    days, use_from = config.get("unreviewed_after_days"), None
+    if pending is not None and days is not None:
+        since = dt.date.fromisoformat(pending["effective_from"])
+        use_from = since + dt.timedelta(days=int(days))
+        seen_again = (verified_on(index, pending["fingerprint"]) or since) > since
+    waited = use_from is not None and today >= use_from and seen_again          # D163
+    if pending is not None and (waited or res is None or res["status"] != "ok"):
+        alt = chosen_result(pending, True)
+        if alt["status"] == "ok":
+            if res is None or res["status"] != "ok":
                 alt["reviewed_error"] = (res or {}).get("error") or "no reviewed quality-list snapshot"
-                alt["note"] = {"code": UNREVIEWED_CODE, "text": (
-                    f"Quality lists: the reviewed snapshot is not usable ({alt['reviewed_error'][:150]}); the newer "
-                    f"{pend['snapshot']} from branch market-data (effective {pend['effective_from']}) is used "
-                    "UNREVIEWED until Claude's copy PR is merged (ST7-10).")[:400]}
-                return alt
+                why = f"the reviewed snapshot is not usable ({alt['reviewed_error'][:150]}); the newer"
+            else:
+                why = (f"NSE changed them ({', '.join(pend['changed_lists']) or 'none'}); after {int(days)} days without a "
+                       "review the new")
+            alt["note"] = {"code": UNREVIEWED_CODE, "text": (
+                f"Quality lists: {why} {pend['snapshot']} from branch market-data (effective {pend['effective_from']}) is "
+                "used UNREVIEWED; it passed every check. Merging its copy PR removes this mark (ST7-10, D163).")[:400]}
+            return alt
+    if res is None or res["status"] != "ok":
         if res is None:
             res = load_snapshot(None, config, today)
             res.update(base, location=None, verified_on=None, fingerprint=None, skipped=skipped, pending_review=pend,
@@ -433,9 +444,10 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
     if pend:
         res["note"] = {"code": PENDING_REVIEW_CODE, "text": (
             f"Quality lists: a newer snapshot {pend['snapshot']} (effective {pend['effective_from']}; changed: "
-            f"{', '.join(pend['changed_lists']) or 'none'}) is on branch market-data and waits for review - Claude's "
-            "next session opens the copy PR; until it is merged the reviewed snapshot "
-            f"{(res.get('manifest') or {}).get('snapshot_date')} stays in use (G040, ST8-4).")[:400]}
+            f"{', '.join(pend['changed_lists']) or 'none'}) is on branch market-data and waits for review (a copy "
+            f"PR). The reviewed snapshot {(res.get('manifest') or {}).get('snapshot_date')} stays in use until then"
+            + (f", or until {use_from}: then the new one is used UNREVIEWED if a later download still matches it"
+               if use_from else "") + " (G040, ST8-4, D163).")[:400]}
     return res
 
 
