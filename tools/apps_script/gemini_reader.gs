@@ -1417,8 +1417,8 @@ function sendToEngine_(folder, s) {
   var manifestId = writeJson_(folder, 'gemini_day_' + s.date + '.json', dayManifest_(s), s.manifest_file_id);
   s.manifest_file_id = manifestId;
   sharePaperFile_(manifestId);
-  var code = 0;
-  for (var i = 0; i < 3 && code !== 204; i++) {
+  var code = 0, sent = false;
+  for (var i = 0; i < 3 && !sent; i++) {
     if (i) Utilities.sleep(5000);
     try {
       var res = UrlFetchApp.fetch(GITHUB_API + IMPORT_WORKFLOW + '/dispatches', {
@@ -1428,12 +1428,13 @@ function sendToEngine_(folder, s) {
         payload: JSON.stringify({ ref: 'main', inputs: { date: s.date, manifest_id: manifestId } })
       });
       code = res.getResponseCode();
+      sent = code === 200 || code === 204;
     } catch (e) { code = 0; }
   }
-  // 204 = GitHub accepted; 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
+  // 200 or 204 = GitHub accepted (G118, 08-17); 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
   // three never pass by themselves: fatal, no more tries today)
-  s.dispatch = { ok: code === 204, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
-  note_(s, 'gemini-import workflow ' + (code === 204 ? 'started' : 'NOT started (HTTP ' + code + ')'));
+  s.dispatch = { ok: sent, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
+  note_(s, 'gemini-import workflow ' + (sent ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
 // ---------------------------------------------------------------- triggers and the 5-minute run

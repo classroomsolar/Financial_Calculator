@@ -204,6 +204,18 @@ return {one: one, ok: env.summary().dispatch.ok, tries: n, timers: env.readerTri
     assert not any("did not reach" in m for m in r["mails"])
 
 
+def test_08_17_http_200_is_an_accepted_start_too(tmp_path):
+    """GitHub's REST docs also give 200 (with the run id) for a workflow dispatch; the outside timer takes both (G118)."""
+    r = scenario(tmp_path, r"""
+let n = 0; const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '10:20', github: () => { n++; return H.response(200, '{}'); }});
+env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const ctx = H.load(GS, env); await tick(env, ctx); await tick(env, ctx); await run(env, ctx, '13:05');
+return {ok: env.summary().dispatch.ok, http: env.summary().dispatch.http, tries: n, notes: env.summary().notes, mails: env.mails.map(m => m.subject)};
+""")
+    assert r["ok"] is True and r["http"] == 200 and r["tries"] == 1, r
+    assert "gemini-import workflow started" in " | ".join(r["notes"]) and not any("did not reach" in m for m in r["mails"])
+
+
 @pytest.mark.parametrize("code,tries", [(401, 1), (403, 1), (404, 1), (500, 11 * 3)])
 def test_05_6_one_mail_says_why_the_facts_were_not_sent(tmp_path, code, tries):
     r = scenario(tmp_path, r"""
