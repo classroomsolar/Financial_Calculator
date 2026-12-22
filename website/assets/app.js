@@ -2311,6 +2311,7 @@
     if (s.length < 2) { el('perfChart').innerHTML = empty('Not enough points to draw.'); return; }
     var Wd = 600, Ht = 240, P = 34, all = [];
     s.forEach(function (p) { all.push(p.model, p.index_fund); });
+    all.push(100);                                     // AS-66: the 100 line is always inside the chart
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
     function x(i) { return P + i * (Wd - 2 * P) / (s.length - 1); }
     function y(val) { return Ht - P - (val - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
