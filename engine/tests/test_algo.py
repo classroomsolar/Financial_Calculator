@@ -196,6 +196,23 @@ def test_every_configured_strategy_has_code_and_complete_rules():
 
 
 # ============================================================================ sizing (shared with the browser)
+def test_as40_every_buy_strategy_states_its_stop_rule():
+    """AS-40: rules_summary.stop was null for the two Turtle settings (stop types channel_low and max_of, G164). The text
+    names the level stop_level() works out - the one the tracker, the sub-ledger and the backtest use; EXIT rows have none."""
+    from algo import live as L
+    txt = {s["id"]: L.rules_summary(s)["stop"] for s in CFG["strategies"]}
+    assert {sid for sid, t in txt.items() if not t} == {s["id"] for s in CFG["strategies"] if s["side"] == "EXIT"}
+    assert txt["turtle_50_20"] == "lowest low of the 20 sessions before the signal day"
+    assert txt["turtle_50_20_stop"] == \
+        "the higher of: lowest low of the 20 sessions before the signal day; close - 2.0 x ATR(14)"
+    assert txt["donchian_55"] == "close - 2.0 x ATR(14)"                                          # unchanged
+    x, _ = _turtle_series()                                       # the text against the number, on the SYNTHETIC series
+    ind = S.build_indicators(x)
+    low20, atr2 = min(x.l[40:60]), x.c[60] - 2 * ind["atr14"][60]
+    assert S.entry_signal(strat("turtle_50_20"), x, ind, 60, {})["stop"] == pytest.approx(low20)
+    assert S.entry_signal(strat("turtle_50_20_stop"), x, ind, 60, {})["stop"] == pytest.approx(max(low20, atr2))
+
+
 def test_sizing_vectors_shared_with_the_browser():
     assert len(VECTORS["algo_sizing"]) >= 8
     for vec in VECTORS["algo_sizing"]:

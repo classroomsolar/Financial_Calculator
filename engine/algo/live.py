@@ -179,14 +179,20 @@ def _stats_view(rec: dict | None, variant: str, side: str, doc: dict | None = No
     return out
 
 
+def stop_text(stop: dict) -> str | None:
+    """The initial stop rule in words, one text per type of strategies.stop_level (AS-40: the two Turtle types too)."""
+    if stop.get("type") == "max_of":
+        return "the higher of: " + "; ".join(str(stop_text(q)) for q in stop.get("rules") or ())
+    return {"atr": f"close - {stop.get('mult')} x ATR(14)", "swing_low": f"lowest low of the last {stop.get('lookback')} sessions",
+            "day_low": "the signal day's low", "gap_fill": "the close before the gap (gap filled)",
+            "channel_low": f"lowest low of the {stop.get('lookback', 20)} sessions before the signal day"}.get(stop.get("type"))
+
+
 def rules_summary(st: dict) -> dict:
-    stop = st.get("stop") or {}
-    stop_txt = {"atr": f"close - {stop.get('mult')} x ATR(14)", "swing_low": f"lowest low of the last {stop.get('lookback')} sessions",
-                "day_low": "the signal day's low", "gap_fill": "the close before the gap (gap filled)"}.get(stop.get("type"))
     tr = st.get("trailing") or {}
     tg = st.get("target") or {}
     return {"entry": st["entry"], "price_rule": "at next open" if st.get("price_rule") == "next_open" else st.get("price_rule"),
-            "stop": stop_txt, "target": f"close + {tg['r']} x risk per share" if tg.get("type") == "r_multiple" else None,
+            "stop": stop_text(st.get("stop") or {}), "target": f"close + {tg['r']} x risk per share" if tg.get("type") == "r_multiple" else None,
             "trailing": f"highest close since entry - {tr['mult']} x ATR(14)" if tr.get("type") == "atr_from_highest_close" else None,
             "time_exit_sessions": st.get("time_exit_sessions"), "exit": st["exit"], "check": st.get("check"),
             "max_positions": st.get("max_positions")}
