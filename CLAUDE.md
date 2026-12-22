@@ -8,7 +8,7 @@ batch, reports to Jay in a short table and waits for his "go"; the next batch st
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them; GR-4 is fixed on Wed 23 Dec 2026, the last day Claude reads the papers (D142). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
-files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026 and Jay's open decisions), `Gaps_list.md`
+files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
 once (a changed decision replaces its row; old wording to the history section).
 
@@ -55,7 +55,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. From GR-4 (D93; fixed on Wed 23 Dec 2026, D142) the papers are read only by the
    Gemini Apps Script reader (weekends too); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
-   The 09:30 task is deleted after its Wed 23 Dec run; the filings then come from the GitHub runner (RU-2 route, RU-3) - gate P4 has not passed yet, so what reads them until it does is Jay's open choice (`plan/Audit_report.md` 13.3 no 1).
+   The 09:30 task is deleted after its Wed 23 Dec run; from that evening the filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
 8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
