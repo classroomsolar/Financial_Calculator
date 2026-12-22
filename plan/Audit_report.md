@@ -889,7 +889,7 @@ One branch and one pull request per batch, test first; Jay merges. Fixes merge o
 | B5 (*) | AS-2, 5, 7, 74, 76 | `gemini_reader.gs` | one paste by Jay, together with GR-4 on Wed evening | before GR-4; after gate P3 is read | #238 |
 | B6 | AS-39, 40, 41, 43, 46 | `engine/algo/`, `pipeline.py` | later paper-book numbers | by Sun 27 Dec | #242 |
 | B7 (*) | AS-8, 20, 29, 36, 79, 81 | `daily_run.yml`, `health_report.py`, `filings_fetch.py`, small files | - | by Sun 27 Dec, before gate P5; after gate P3 is read | #241 |
-| B8 | AS-54, 55, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 70, 71, 72, 85 | website | display only | always after B3; AS-54 before 31 Dec, the rest may merge during P5 | #243 |
+| B8 | AS-54, 55, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 70, 71, 72, 85 | website | display, plus one small engine helper (AS-64) | always after B3; by Sun 27 Dec, not during P5 | #243 |
 
 B1 to B4 can run side by side; B8 always comes after B3 (its branch holds B3's commits) and, because of one small engine helper (AS-64), also merges by Sun 27 Dec, not during P5; B6 and B7 use separate files. The numbers of the gaps are in `plan/Gaps_list.md` (G302-G345).
 
