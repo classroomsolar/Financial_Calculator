@@ -43,7 +43,7 @@
   var GOAL_DAILY_PCT = 0.033;
 
   function num(x) {
-    if (x === null || x === undefined || x === '' || typeof x === 'boolean') return null;
+    if (typeof x !== 'number' && (typeof x !== 'string' || x.trim() === '')) return null;      // AS-68: Number('  ') and Number([]) are 0
     var n = Number(x);
     return isFinite(n) ? n : null;
   }
@@ -191,7 +191,10 @@
       // still added, so a future separate IPFT entry in costs_tax.json reaches today's tickets too
       dr = { state: 'TODAY', on: tc && isDate(tc.resolved_for) ? tc.resolved_for : null };
       var td = dr.on ? datedRatesOn(tc, dr.on) : null;
-      if (td && td.state === 'DATED' && !td.periods.ipft_contribution_rate.expired_since) ipftRate = td.periods.ipft_contribution_rate.rate;
+      if (td && td.state === 'DATED') {
+        if (td.periods.ipft_contribution_rate.expired_since) missing.push('ipft_contribution_rate');      // AS-68: blocked and said, as with a trade date
+        else ipftRate = td.periods.ipft_contribution_rate.rate;
+      }
     }
     if (missing.length) return { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: missing };
     if (dr.state === 'DATED') {
@@ -299,6 +302,8 @@
     var head = lines[0].cells.map(function (h) { return h.toLowerCase(); });
     var missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
     if (missingCols.length) return { rows: rows, errors: ['MISSING_COLUMNS:' + missingCols.join(',')] };
+    var twice = HOLDINGS_COLUMNS.concat(OPTIONAL_HOLDINGS_COLUMNS).filter(function (c) { return head.indexOf(c) !== head.lastIndexOf(c); });
+    if (twice.length) return { rows: rows, errors: ['DUPLICATE_COLUMN:' + twice.join(',')] };      // never pick one of two (as the broker import)
     for (var i = 1; i < lines.length; i++) {
       var cells = lines[i].cells, r = {};
       head.forEach(function (h, j) { r[h] = cells[j]; });
@@ -411,7 +416,9 @@
       var name = cell(c, 'name').replace(/\s+/g, ' '), isinRaw = cell(c, 'isin').toUpperCase(), sym = cell(c, 'symbol').toUpperCase();
       var code = cell(c, 'scheme_code'), isin = ISIN_RE.test(isinRaw) ? isinRaw : '';
       var qRaw = cell(c, 'quantity'), aRaw = cell(c, 'avg_cost');
-      if (!isin && !sym && !code && brokerNumber(qRaw) === null) { out.skipped++; continue; }   // title, total or note line
+      // a title, total or note line. AS-68: also a 'Total' line that sums the quantities; a bare TOTAL in the symbol column stays (it can be a symbol)
+      var total = /^(grand |sub ?-?)?total\s*:?$/i.test(c.filter(function (x) { return x; })[0]) && !SYMBOL_RE.test(sym);
+      if (!isin && !code && (total || (!sym && brokerNumber(qRaw) === null))) { out.skipped++; continue; }
       var type = null, id = null, why = null;
       if (code) {
         if (SCHEME_CODE_RE.test(code)) { type = 'MF'; id = code; } else why = 'NO_ID';
@@ -494,6 +501,7 @@
   }
   function ppfRateStatus(rate, today) {
     if (!rate || num(rate.value) === null || !rate.source || !isDate(rate.asof)) return { status: 'MISSING' };
+    if (isDate(today) && rate.asof > today) return { status: 'DATED_AFTER_TODAY' };      // AS-68: next quarter's rate, or a typing slip: not in force
     var valid = quarterEnd(rate.asof);
     return { status: today > valid ? 'EXPIRED' : 'CURRENT', valid_until: valid };
   }
@@ -533,6 +541,7 @@
     if (opts.today && rates.PPF) {
       var ps = ppfRateStatus(rates.PPF, opts.today);
       if (ps.status === 'EXPIRED') { out.warnings.push('PPF_RATE_EXPIRED_' + ps.valid_until); rates.PPF = null; }
+      else if (ps.status === 'DATED_AFTER_TODAY') { out.warnings.push('PPF_RATE_DATED_AFTER_TODAY'); rates.PPF = null; }
     }
     function take(name, want, why, extra) {
       var amt = Math.max(0, Math.min(left, want));
@@ -607,7 +616,10 @@
         take('EQUITY_UNASSIGNED', left, 'set equity_split in user_profile.json (index + flexi + satellite = 100)');
       } else {
         var total = left, satUsed = sat, capPct = num(p.satellite_cap_pct);
-        if (capPct === null || capPct < 0 || capPct > 100) capPct = SATELLITE_DEFAULT_CAP_PCT;
+        if (capPct === null || capPct < 0 || capPct > 100) {
+          if (p.satellite_cap_pct !== undefined && p.satellite_cap_pct !== null) out.warnings.push('SATELLITE_CAP_INVALID');
+          capPct = SATELLITE_DEFAULT_CAP_PCT;
+        }
         if (sat > capPct) { out.warnings.push('SATELLITE_CAPPED_AT_' + capPct + 'PCT'); satUsed = capPct; }
         var toIndex = ip + (sat - satUsed);
         take('EQUITY_INDEX_SIP', total * toIndex / 100, toIndex + '% of remainder' + (sat !== satUsed ? ' (includes ' + (sat - satUsed) + '% moved from satellite)' : ''));
@@ -1480,7 +1492,7 @@
         allLoss = addPos(allLoss, pos);
         losses.push({ id: g.id, account: g.account, type: g.type, quantity: g.quantity, value: g.value, realised: round2(realisedNet), st_part: round2(pos.stcg - pos.stcl), lt_part: round2(pos.ltcg - pos.ltcl),
           tax_saved: saved, carry_forward_added: cfAdd, sell_cost: sellCost, round_trip_cost: rt, net_after_costs: rt === null ? null : round2(saved - rt), flags: cflags, sale: sale,
-          text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + (pos.stcl > 0 ? 'short-term ' : '') + (pos.ltcl > 0 ? 'long-term ' : '') + 'loss); tax this year down by about ' + saved +
+          text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + [pos.stcl > 0 ? 'short-term' : '', pos.ltcl > 0 ? 'long-term' : ''].filter(Boolean).join(' and ') + ' loss); tax this year down by about ' + saved +
             (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + '.' });
       } else if (!lossLeft && base.exemption_unused > 0.005 && realisedNet > 0) {
         // fill the unused exemption: the oldest lots of this demat while they are long-term (FIFO), on this holding alone
@@ -1526,6 +1538,7 @@
       if (cess === null) { rows.push(Object.assign(row, { ok: false, reason: 'CESS_MISSING' })); return; }
       var growth = a * (Math.pow(1 + pre / 100, t) - 1), load = 0, el = num(r.exit_load_pct), ew = num(r.exit_load_within_days);
       if (p !== 'FD') {
+        if (el !== null && (el < 0 || el > 100)) { rows.push(Object.assign(row, { ok: false, reason: 'EXIT_LOAD_INVALID' })); return; }
         if (el === null) flags.push('EXIT_LOAD_NOT_SET:' + p);
         else if (ew === null || d <= ew) load = (a + growth) * el / 100;
       }
@@ -2587,7 +2600,7 @@
     var early = Array.isArray(s.early) ? s.early : [], prev = null, months = [];
     for (var i = 0; i < s.c.length; i++) {
       var x = s.c[i], m = Array.isArray(x) ? x[0] : null, c = Array.isArray(x) ? num(x[1]) : null, d = Array.isArray(x) && x.length > 2 ? x[2] : null;
-      if (typeof m !== 'string' || !/^\d{4}-\d{2}$/.test(m) || c === null || !(c > 0) || (prev !== null && m <= prev) ||
+      if (typeof m !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(m) || c === null || !(c > 0) || (prev !== null && m <= prev) ||
           (d !== null && (!isDate(d) || d.slice(0, 7) !== m))) return { ok: false, reason: 'MONTH_END_MALFORMED' };
       prev = m;
       months.push({ month: m, close: c, date: d, partial: false, early: early.indexOf(m) >= 0 });
@@ -2712,7 +2725,7 @@
       for (var i = 0; i < head.length; i++) if (FUND_COLS[k].indexOf(head[i]) >= 0) { col[k] = i; break; }
     });
     if (col.isin === undefined && col.symbol === undefined) { out.errors.push('MISSING_COLUMNS:isin_or_symbol'); return out; }
-    var hasW = col.weight_pct !== undefined, byKey = {}, order = [];
+    var hasW = col.weight_pct !== undefined, byIsin = {}, bySym = {}, order = [];
     for (var i = 1; i < lines.length; i++) {
       var c = lines[i].cells, ln = lines[i].line;
       var isin = col.isin === undefined ? '' : String(c[col.isin] || '').toUpperCase().trim();
@@ -2725,16 +2738,20 @@
         var raw = String(c[col.weight_pct] || '').trim().replace(/\s*%$/, '');
         if (WEIGHT_RE.test(raw) && Number(raw) <= 100) w = Number(raw); else bad = true;
       }
-      var key = isin || sym, ex = byKey[key];
-      if (!ex) { byKey[key] = ex = { isin: isin || null, symbol: sym || null, name: col.name === undefined ? '' : String(c[col.name] || ''), weight_pct: w, bad: false }; order.push(key); }
+      // AS-68: the same stock on two lines is found by its ISIN, else by its symbol when one of the two lines has no ISIN
+      var ex = (isin && byIsin[isin]) || (sym && bySym[sym] && !(isin && bySym[sym].isin) ? bySym[sym] : null);
+      if (!ex) { ex = { isin: isin || null, symbol: sym || null, name: col.name === undefined ? '' : String(c[col.name] || ''), weight_pct: w, bad: false }; order.push(ex); }
       else if (!ex.bad && !bad && hasW) {                       // the same stock on two lines: added up
         var sum = round4(ex.weight_pct + w);
         if (sum > 100) bad = true; else ex.weight_pct = sum;
       }
+      ex.isin = ex.isin || isin || null; ex.symbol = ex.symbol || sym || null;
+      if (ex.isin) byIsin[ex.isin] = ex;
+      if (ex.symbol && !bySym[ex.symbol]) bySym[ex.symbol] = ex;
       if (bad && hasW) { if (!ex.bad) out.warnings.push('LINE_' + ln + '_UNREADABLE_WEIGHT'); ex.bad = true; ex.weight_pct = null; }
     }
-    out.rows = order.map(function (k) { var r = byKey[k]; return { isin: r.isin, symbol: r.symbol, name: r.name, weight_pct: r.bad ? null : r.weight_pct }; });
-    out.weight_unreadable = order.filter(function (k) { return byKey[k].bad; }).length;
+    out.rows = order.map(function (r) { return { isin: r.isin, symbol: r.symbol, name: r.name, weight_pct: r.bad ? null : r.weight_pct }; });
+    out.weight_unreadable = order.filter(function (r) { return r.bad; }).length;
     out.weighted = hasW && out.rows.length > 0 && out.weight_unreadable === 0;
     if (out.weighted) out.total_weight_pct = round2(out.rows.reduce(function (a, r) { return a + r.weight_pct; }, 0));
     if (!out.rows.length) { out.errors.push('NO_HOLDINGS_FOUND'); return out; }

@@ -1874,6 +1874,54 @@ test('AS-64: the pill of a held BE / BZ stock outside the store names the series
   assert.equal(pillOf('SYN_OTHER').state, 'NOT_CHECKED');
 });
 
+test('AS-68: small edge cases of the calculators are said, never read as a number or dropped in silence', () => {
+  const src = { source: 'SYNTHETIC', asof: '2026-12-01' }, tc = rn6Tc();
+  // a blank text or a list is not a number
+  for (const x of ['   ', [], [5]]) assert.equal(W.idleCashCompare(x, 30, {}, tc, { today: '2026-12-22' }).reason, 'AMOUNT_INVALID', JSON.stringify(x));
+  assert.equal(W.rateOf({ value: ' ', ...src }), null); assert.equal(W.rateOf({ value: ' 7 ', ...src }), 7);
+  // planner: a satellite cap outside 0-100 is not used, and said
+  const plan = (cap) => W.allocate({ investable_cash: 100000, monthly_expenses: 0, emergency_months: 0, equity_split: { index_pct: 60, flexi_pct: 10, satellite_pct: 30 }, satellite_cap_pct: cap }, {}, { ...src }, {}).warnings;
+  for (const cap of [150, -5, 'x']) assert.ok(plan(cap).includes('SATELLITE_CAP_INVALID'), String(cap));
+  for (const cap of [null, undefined, 0, 25]) assert.ok(!plan(cap).includes('SATELLITE_CAP_INVALID'), String(cap));
+  // holdings.csv: a column given twice is refused, as in the broker import (before: the last one won)
+  const H = 'type,id,name,quantity,avg_cost,buy_date';
+  assert.deepEqual(W.parseHoldingsCsv(H + ',Quantity\nSTOCK,SYN_A,A,10,100,2026-01-02,99\n'), { rows: [], errors: ['DUPLICATE_COLUMN:quantity'] });
+  assert.equal(W.parseHoldingsCsv(H + ',note,note\nSTOCK,SYN_A,A,10,100,2026-01-02,a,b\n').rows.length, 1);   // a column the site does not read
+  // month 00 / 13 is malformed
+  for (const m of ['2026-00', '2026-13']) assert.equal(W.monthEndView({ symbols: { S: { c: [[m, 100]] } } }, 'S').reason, 'MONTH_END_MALFORMED', m);
+  assert.equal(W.monthEndView({ symbols: { S: { c: [['2026-12', 100]] } } }, 'S').ok, true);
+  // harvest text with both kinds of loss
+  const lots = W.taxLots([{ type: 'STOCK', id: 'SYN_A', quantity: 10, avg_cost: 200, buy_date: '2025-01-01' }, { type: 'STOCK', id: 'SYN_A', quantity: 10, avg_cost: 200, buy_date: '2026-06-01' }], { SYN_A: 100 }, '2026-12-22', tc);
+  assert.match(W.harvestPreview(lots, tc, '2026-12-22', {}).losses[0].text, /\(short-term and long-term loss\)/);
+  // a negative exit load is refused, not added to the gain
+  const idle = (el) => W.idleCashCompare(100000, 30, { ARBITRAGE: { value: 7, ...src, exit_load_pct: el } }, tc, { today: '2026-12-22' }).rows[2];
+  assert.equal(idle(-1).reason, 'EXIT_LOAD_INVALID'); assert.equal(idle(101).reason, 'EXIT_LOAD_INVALID'); assert.equal(idle(0).ok, true);
+  // a PPF rate dated after today is not used yet
+  const ppf = { value: 7.1, source: 'SYNTHETIC', asof: '2027-01-01' };
+  assert.deepEqual(W.ppfRateStatus(ppf, '2026-12-31'), { status: 'DATED_AFTER_TODAY' }); assert.equal(W.ppfRateStatus(ppf, '2027-01-01').status, 'CURRENT');
+  const a = W.allocate({ investable_cash: 100000, monthly_expenses: 0, emergency_months: 0, ppf_planned_this_fy: 50000 }, { PPF: ppf }, { ...src, ppfAnnualCap: 150000 }, { today: '2026-12-31' });
+  assert.ok(a.warnings.includes('PPF_RATE_DATED_AFTER_TODAY') && !a.buckets.some((b) => b.bucket === 'PPF'));
+});
+test('AS-68: today\'s charges are blocked, not short, when the IPFT period of the list day has run out', () => {
+  const base = W.tradeCost('buy', 100000, V.constants['2026-12-04'], { includeSlippage: false });
+  assert.equal(base.ok, true);
+  const dp = JSON.parse(JSON.stringify(V.constants['2026-12-04'].dated_periods)); dp.ipft_contribution_rate.forEach((p) => { p.review_by = '2026-03-02'; });
+  assert.deepEqual(W.tradeCost('buy', 100000, { ...V.constants['2026-12-04'], dated_periods: dp }, { includeSlippage: false }), { ok: false, reason: 'CONSTANTS_NOT_AVAILABLE', missing: ['ipft_contribution_rate'] });
+});
+test('AS-68: one stock on two lines of a fund file is one holding, also when only one line has the ISIN', () => {
+  const f = (rows) => W.parseFundPortfolioCsv('ISIN,Symbol,Weight\n' + rows).rows.map((r) => [r.isin, r.symbol, r.weight_pct]);
+  assert.deepEqual(f('INE000SYNA01,SYN_A,5\n,SYN_A,3\n'), [['INE000SYNA01', 'SYN_A', 8]]);
+  assert.deepEqual(f(',SYN_A,3\nINE000SYNA01,SYN_A,5\n'), [['INE000SYNA01', 'SYN_A', 8]]);
+  assert.deepEqual(f('INE000SYNA01,SYN_A,5\nINE000SYNB01,SYN_A,3\n').length, 2);                      // two ISINs = two securities
+});
+test('AS-68: the total line of a broker export is skipped, not reported as a bad row', () => {
+  const r = W.importBrokerHoldings('Stock Name,ISIN,Quantity,Average buy price\nA,INE000SYNA01,10,100\nTotal,,10,\n', { isinMap: { INE000SYNA01: 'SYN_A' } });
+  assert.deepEqual([r.rows.length, r.skipped, r.errors, r.unmapped], [1, 1, [], []]);
+  const s = W.importBrokerHoldings('Symbol,Quantity,Average price\nSYN_A,10,100\nGRAND TOTAL,10,100\n', {});
+  assert.deepEqual([s.rows.map((x) => x.id), s.skipped], [['SYN_A'], 1]);
+  assert.deepEqual(W.importBrokerHoldings('Symbol,Quantity,Average price\nTOTAL,10,100\n', {}).rows.map((x) => x.id), ['TOTAL']);   // a bare TOTAL can be a symbol: kept
+});
+
 // Audit 07-2 on the page: a split / bonus the price data missed must never look like a loss of Jay's own holding.
 for (const v of V.price_jump_stops) {
   test(`Price jump ${v.id}: ${v.note}`, () => {

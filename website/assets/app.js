@@ -101,6 +101,8 @@
     SHORT_TERM_RATES_MISSING: 'The short-term need was not funded: neither the FD nor the arbitrage rate has a source and date.',
     SHORT_TERM_MONTHS_MISSING: 'Your short-term need has no number of months (allocation.short_term_need.months): it stays in an FD, and the arbitrage fund is not compared.',
     PPF_CAP_MISSING: 'PPF was skipped: your profile has no yearly PPF cap (tax.ppfAnnualCap).', PPF_RATE_MISSING: 'PPF was skipped: the PPF rate has no source and date.',
+    PPF_RATE_DATED_AFTER_TODAY: 'PPF was skipped: the PPF rate you entered has a date after today, so it is not in force yet. Check the date (asof).',
+    SATELLITE_CAP_INVALID: 'Your stock-model cap (allocation.satellite_cap_pct) is not a number from 0 to 100: it is not used, the planner\'s own cap is.',
     EQUITY_SPLIT_NOT_SET: 'The equity split is not set (index + flexi + satellite must add up to 100).',
     SWITCH_ON_NOT_MET: 'The switch-on rule (D39) is not MET in this list: your satellite share goes to the Momentum 30 + Quality 30 factor index funds, and the stock model stays model only (0% real money) until it is MET.' };
   function planWarning(code) {
@@ -1585,7 +1587,7 @@
     el('ratesOut').innerHTML = table([['Product', 'rate_source'], ['Rate', 'rate_source', 'num'], ['Source', 'rate_source'], ['As of', 'rate_source'], ['Status', 'ppf_rate_expiry']], ['FD', 'LIQUID', 'ARBITRAGE', 'PPF'].map(function (k) {
       var r = rates[k], ok = W.rateOf(r) !== null, st = k === 'PPF' ? W.ppfRateStatus(r, today) : { status: ok ? 'SOURCED' : 'MISSING' };
       return '<tr>' + td(esc(k), 'rate_source') + td(r && isNum(r.value) ? pc(r.value) : 'missing', 'rate_source', 'num') + td(esc(r && r.source || 'missing'), 'rate_source', 'wrap') + td(esc(r && r.asof || 'missing'), 'rate_source') +
-        td('<span class="pill ' + (st.status === 'EXPIRED' || st.status === 'MISSING' ? 'badpill' : 'good') + '">' + esc(st.status) + (st.valid_until ? ' to ' + esc(st.valid_until) : '') + '</span>', 'ppf_rate_expiry') + '</tr>';
+        td('<span class="pill ' + (st.status === 'CURRENT' || st.status === 'SOURCED' ? 'good' : 'badpill') + '">' + esc(st.status) + (st.valid_until ? ' to ' + esc(st.valid_until) : '') + '</span>', 'ppf_rate_expiry') + '</tr>';
     }));
     el('taxOut').innerHTML = taxInputsHtml(T, p);
     renderIdleCash(T, p, today);
