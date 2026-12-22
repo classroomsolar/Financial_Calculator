@@ -1698,6 +1698,26 @@ test('AS-56: triage never says EXIT / HARVEST from a loss when cost and price ar
   for (const [hold, flags] of [[asLot, []], [{ ...asLot, buy_date: '2026-05-04' }, ['DEMERGER_ADJUSTED 2026-04-30']], [{ ...asLot, cost_basis_checked: true }, ['DEMERGER_ADJUSTED 2026-04-30']],
     [{ ...asLot, buy_date: '2026-09-01' }, ['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND']]]) assert.equal(asTriage(hold, asRow(flags)).decision, 'EXIT_HARVEST', flags[0]);
 });
+test('AS-50: the alerts a card shows always give the verdict of Today\'s list, and a real SELL is never hidden', () => {
+  const top = l => ['SELL', 'TRIM', 'WATCH'].find(s => l.some(a => a.severity === s)) || 'HOLD';
+  for (const v of V.holding_verdict.filter(x => x.holding_type === 'STOCK')) assert.equal(top(W.shownAlerts(v.alerts)), v.expect.verdict, v.id);
+  // every pair and triple of the alerts a lot can carry
+  const A = [['STOP_LOSS_ENTRY', 'SELL'], ['STOP_LOSS_TRAIL', 'SELL'], ['RED_FLAG_CONFIRMED', 'SELL'], ['RED_FLAG_SUSPECTED', 'WATCH'], ['RANK_EXIT', 'SELL'], ['RANK_EXIT_PENDING', 'WATCH'], ['TRIM', 'TRIM'],
+    ['ALGO_EXIT', 'SELL', { algo_position: true }], ['ALGO_EXIT', 'WATCH', { algo_position: false }], ['DEMERGER_CHECK', 'WATCH'], ['DEMERGER_CHECK', 'WATCH', { price_only: true }], ['DEMERGER_CHECK', 'WATCH', { rank_only: true }],
+    ['CASH_EVENT_CHECK', 'WATCH'], ['PRICE_JUMP_CHECK', 'WATCH'], ['COST_BASIS_CHECK', 'INFO'], ['NOT_IN_MODEL_DATA', 'INFO'], ['PROFIT_REVIEW', 'INFO'], ['ANYTHING_ELSE', 'SELL']]
+    .map(([code, severity, more]) => ({ code, severity, rule: 'x', text: 'the text', ...more }));
+  for (const a of A) for (const b of A) for (const c of A) {
+    const l = [a, b, c], s = W.shownAlerts(l), v = W.holdingVerdict(l).verdict;
+    assert.equal(top(s), v, l.map(x => x.code).join());
+    assert.equal(s.length, 3); assert.deepEqual(s.map(x => x.code), l.map(x => x.code));                                       // nothing is dropped
+    if (l.some(x => x.code === 'RED_FLAG_CONFIRMED')) assert.equal(v, 'SELL');
+  }
+  // the switched-off stop-loss keeps its text and says that it is not applied; the input is not changed
+  const l = [A[0], A[10]], s = W.shownAlerts(l);
+  assert.equal(s[0].severity, 'WATCH'); assert.match(s[0].text, /^Not applied.*check by hand.*the text$/); assert.equal(A[0].severity, 'SELL'); assert.equal(A[0].text, 'the text');
+  assert.equal(W.shownAlerts([A[0]])[0], A[0], 'a clean stop-loss is shown as it is');
+  assert.deepEqual(W.shownAlerts(null), []);
+});
 test('09-13: a net loss written as a negative booked gain is read as a loss, and said', () => {
   const tc = rn6Tc(), a = W.gainsSetOff({ stcg: -50000, ltcg: 300000 }, null, tc, { surchargePct: 0 }), b = W.gainsSetOff({ stcl: 50000, ltcg: 300000 }, null, tc, { surchargePct: 0 });
   assert.equal(a.tax, b.tax); assert.deepEqual(a.carry_forward, b.carry_forward);

@@ -759,7 +759,8 @@
   }
   function onlyNextWeekly(r) { var b = r.blocked_by || []; return b.length === 1 && b[0] === 'NEXT_WEEKLY_CHECK'; }
   function newsMissing(t) { var ns = t && t.news_status; return !ns || ns.layer === 'FAILED' || (ns.overall !== 'READ' && ns.overall !== 'PARTIAL'); }
-  // One verdict per holdings row, in this tab only. Returns [{ it, v, alerts, checks }], SELL first.
+  // One verdict per holdings row, in this tab only. Returns [{ it, v, alerts, shown, checks }], SELL first. AS-50: shown = the
+  // alerts as every place prints them (Today's list, the card on Today, the card on My Portfolio), so they cannot differ.
   function holdingVerdicts(pf) {
     var algo = sec('algo').v, sn = sec('stock_news').v, asof = sec('data_asof').v, D = currentDoc();
     var rows = pf.items.map(function (it) {
@@ -775,7 +776,7 @@
           W.surveillancePositionAlerts(h.id, sec('surveillance_series').v));   // NR-3 (G022)
       }
       var v = W.holdingVerdict(alerts, { holdingType: h.type });
-      return { it: it, v: v, alerts: alerts, checks: h.type === 'STOCK' ? W.checksPassed(W.checkInputs(D, h.id)) : null };
+      return { it: it, v: v, alerts: alerts, shown: W.shownAlerts(alerts, { holdingType: h.type }), checks: h.type === 'STOCK' ? W.checksPassed(W.checkInputs(D, h.id)) : null };
     });
     rows.sort(function (a, b) { return VERDICT_ORDER[a.v.verdict] - VERDICT_ORDER[b.v.verdict] || (a.it.h.id < b.it.h.id ? -1 : a.it.h.id > b.it.h.id ? 1 : 0); });
     return rows;
@@ -783,8 +784,8 @@
   function holdingRows(rows) {
     return rows.map(function (x) {
       var it = x.it, h = it.h, row = it.row, v = x.v;
-      var basis = x.alerts.filter(function (a) { return v.basis.indexOf(a.code) >= 0; });
-      var rest = x.alerts.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || (a.code !== 'PROFIT_ALERT' && a.code !== 'PROFIT_REVIEW') || v.verdict === 'HOLD'); });
+      var basis = x.shown.filter(function (a) { return v.basis.indexOf(a.code) >= 0; });
+      var rest = x.shown.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || (a.code !== 'PROFIT_ALERT' && a.code !== 'PROFIT_REVIEW') || v.verdict === 'HOLD'); });
       var line = function (a, strong) { return (strong ? '<b>' : '<small>') + '<span class="rule"' + tm(ALERT_TERM[a.code] || 'sell_alert') + '>' + esc(a.rule) + '</span> ' + esc(a.text) + (strong ? '</b>' : '</small>'); };
       var why = basis.map(function (a) { return line(a, true); }).concat(rest.map(function (a) { return line(a, false); })).join('<br>') ||
         (h.type !== 'STOCK' ? 'Mutual fund: the stock sell rules do not apply to it; see My Portfolio.' : 'No sell, trim or watch rule fired' + (row && isNum(row.rank) ? ' (rank ' + esc(row.rank) + ', quant label ' + esc(row.decision) + ')' : '') + '.');
@@ -1213,7 +1214,7 @@
   }
   function alertsHtml(pf, compact) {
     var list = [];
-    pf.items.forEach(function (it) { it.alerts.forEach(function (a) { list.push({ it: it, a: a }); }); });
+    holdingVerdicts(pf).forEach(function (x) { x.shown.forEach(function (a) { list.push({ it: x.it, a: a }); }); });
     var order = { SELL: 0, TRIM: 1, WATCH: 2, INFO: 3 };
     list.sort(function (x, y) { return order[x.a.severity] - order[y.a.severity]; });
     if (!list.length) return '<p class="good">No sell rule has fired on your holdings.</p>';
@@ -1255,6 +1256,7 @@
       '<p class="hint"><b' + tm('weight_base') + '>Weight base:</b> ' + inr(tot.weight_base) + ' = stocks + equity funds' + (tot.unpriced_count ? ', with ' + tot.unpriced_count + ' holding(s) without a price counted at cost' : '') +
       '. Cash is not counted' + (tot.outside_base > 0 ? '; debt and liquid funds (' + inr(tot.outside_base) + ') are outside the base' : '') + '. Every weight and the trim rule use this base.</p>' +
       (tot.unpriced_count ? '<p class="warntxt">' + tot.unpriced_count + ' holding(s) have no usable price or cost basis and are counted at cost: ' + esc(pf.items.filter(function (it) { return it.unpriced; }).map(function (it) { return it.h.id; }).join(', ')) + '. Their P&L is not known.</p>' : '');
+    var hv = holdingVerdicts(pf);
     var rows = pf.items.map(function (it) {
       var h = it.h, st = it.stop || {}, pnlv = it.value !== null ? it.value - it.cost : null, cb = it.cb;
       var orig = cb.convention === 'original', jumped = cb.status === 'PRICE_JUMP_REVIEW', checkTerm = jumped ? 'alert_price_jump' : 'cost_basis_check', checkWord = jumped ? 'check by hand' : 'check cost basis';
@@ -1285,7 +1287,7 @@
         td(entryTxt, 'stop_loss_entry', 'num') +
         td(hiTxt, 'stop_loss_trailing', 'num') +
         td(it.row ? esc(it.row.rank === null ? '-' : it.row.rank) + '<br><small>' + esc(it.row.decision) + '</small>' : 'n/a', 'rank', 'num') +
-        td(String(it.alerts.filter(function (a) { return a.severity !== 'INFO'; }).length), 'sell_alert', 'num') + '</tr>';
+        td(String(hv.filter(function (x) { return x.it === it; })[0].shown.filter(function (a) { return a.severity !== 'INFO'; }).length), 'sell_alert', 'num') + '</tr>';
     });
     el('holdingsTable').innerHTML = errs + table([['Holding', 'portfolio_total'], ['Type', 'holdings_file'], ['Qty', 'quantity', 'num'], ['Avg cost', 'avg_cost', 'num'], ['Close', 'close_price', 'num'],
       ['Value', 'market_value', 'num'], ['P&L', 'unrealised_pnl', 'num'], ['P&L %', 'pnl_pct', 'num'], ['Weight', 'weight', 'num'], ['Tax status', 'tax_term'], ['Days to LTCG', 'days_to_ltcg', 'num'],

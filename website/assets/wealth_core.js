@@ -1975,9 +1975,8 @@
     return { code: 'TRIAGE_REVIEW', rule: 'D14', severity: 'WATCH',
       text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My Portfolio.' };
   }
-  // ctx: { holdingType }. Batch 6A.4: no confidence label - the page shows the "Checks passed" pills instead.
-  function holdingVerdict(alerts, ctx) {
-    ctx = ctx || {};
+  // The alerts of one lot, sorted into what counts: live = still applied, and of those sell / trim / watch.
+  function splitAlerts(alerts) {
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
     // G140: CASH_EVENT_CHECK is always price-only (stop-loss and trim off; rank exit and algo exits on)
@@ -1994,6 +1993,13 @@
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
     var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
     var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });
+    return { alerts: alerts, codes: codes, live: live, sell: sell, trim: trim, watch: watch };
+  }
+  // ctx: { holdingType }. Batch 6A.4: no confidence label - the page shows the "Checks passed" pills instead.
+  function holdingVerdict(alerts, ctx) {
+    ctx = ctx || {};
+    var p = splitAlerts(alerts), codes = p.codes, sell = p.sell, trim = p.trim, watch = p.watch;
+    alerts = p.alerts;
     var hasData = codes.some(function (c) { return DATA_CODES[c]; });
     var verdict, basis;
     if ((ctx.holdingType || 'STOCK') !== 'STOCK') { verdict = 'NOT_RATED'; basis = []; }
@@ -2007,6 +2013,18 @@
     basis.forEach(function (a) { if (a.rule && rules.indexOf(String(a.rule)) < 0) rules.push(String(a.rule)); });
     rules.sort();
     return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes };
+  }
+  // AS-50: the same alerts as the page shows them (Today's list, both alert cards), from the split above - never a second rule.
+  // An alert that is switched off for this lot (D153 (3), D157 (6), G001) is WATCH "Not applied"; every SELL that counts stays
+  // SELL. So the highest severity shown is always the verdict of holdingVerdict. Nothing is dropped, the input is not changed.
+  function shownAlerts(alerts, ctx) {
+    var p = splitAlerts(alerts), v = holdingVerdict(alerts, ctx);
+    return p.alerts.map(function (a) {
+      var off = p.live.indexOf(a) < 0;
+      var sev = p.sell.indexOf(a) >= 0 ? 'SELL' : p.trim.indexOf(a) >= 0 ? 'TRIM'
+        : p.watch.indexOf(a) >= 0 || off || (v.verdict === 'WATCH' && v.basis.indexOf(a.code) >= 0) ? 'WATCH' : a.severity;
+      return !off && sev === a.severity ? a : Object.assign({}, a, { severity: sev, text: (off ? 'Not applied, check by hand (see the data note of this stock): ' : '') + a.text });
+    });
   }
   // Audit 21 Dec 2026, 09-2 (D26): the page's own no-new-buys reasons (an old file, PAUSED, the market light, the engine's
   // reasons) applied to Today's list, as the engine does on a BLOCKED day: every BUY row becomes WATCH with the codes, so
@@ -3046,7 +3064,7 @@
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
-    taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
+    taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,

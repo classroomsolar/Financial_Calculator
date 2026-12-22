@@ -444,6 +444,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += sell_lots_scenario(browser, base_doc, problems)
     out += sell_and_trim_scenario(browser, base_doc, problems)
     out += price_jump_scenario(browser, base_doc, problems)
+    out += same_answer_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
 
@@ -772,6 +773,63 @@ def price_jump_scenario(browser, base_doc: dict, problems: list[str]) -> list[st
         srv.shutdown()
     problems += [f"price jump: {b}" for b in bad]
     return [f"an unexplained price jump on a holding is WATCH, never a false SELL: {'OK' if not bad else 'FAIL'}"]
+
+
+def same_answer_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """AS-50 / AS-56: the alert cards on Today and on My Portfolio give the same answer as Today's list for the same lot
+    (SYNTHETIC rows): a VEDL lot bought before the demerger is WATCH in all three, not SELL; a clean stop-loss, a CONFIRMED red
+    flag, the weekly rank exit and an algo exit on a marked row are SELL in all three. Triage follows: no EXIT from a false loss."""
+    bad = []
+    asof = dt.date.fromisoformat(base_doc["data_asof"])
+    ex = (asof - dt.timedelta(days=30)).isoformat()
+    buy = (asof - dt.timedelta(days=300)).isoformat()
+    top = """id => { const p = Array.from(document.querySelectorAll('#' + id + ' li .pill:first-child')).map(e => e.childNodes[0].textContent.trim());
+      return ['SELL', 'TRIM', 'WATCH'].find(s => p.includes(s)) || 'HOLD'; }"""
+    cases = {  # flags, red flag, rank, weekly check, cost / close, algo row, wanted verdict, EXIT shown in triage
+        "demerger": ([f"DEMERGER_ADJUSTED {ex}"], None, 335, False, 2, "", "WATCH", False),
+        "unadjusted demerger": ([f"DEMERGER_UNADJUSTED_REVIEW {ex}"], None, 335, True, 2, "", "WATCH", False),
+        "cash event": ([f"UNADJUSTED_CASH_EVENT {ex} DIVIDEND"], None, 12, False, 2, "", "WATCH", False),
+        "clean stop": ([], None, 335, False, 2, "", "SELL", True),
+        "confirmed flag": ([f"DEMERGER_ADJUSTED {ex}"], "CONFIRMED", 335, False, 2, "", "SELL", True),
+        "weekly rank exit": ([f"DEMERGER_ADJUSTED {ex}"], None, 335, True, 2, "", "SELL", False),
+        "algo exit": ([], None, 12, False, 1, "trend_break", "SELL", False),
+        "nothing fired": ([], None, 12, False, 1, "", "HOLD", False),
+    }
+    for case, (flags, level, rank, weekly, times, algo, want, exit_shown) in cases.items():
+        d = json.loads(json.dumps(base_doc))
+        d["price_history"], d["peak_staircase"], d["stock_news"] = None, None, None
+        w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)) and isinstance(x.get("rank"), int))
+        d["watchlist"] = [x for x in d["watchlist"] if x is w or x["symbol"] != "VEDL"]
+        c = w["components"]["price"]["close"]
+        w.update(symbol="VEDL", flags=flags, reasons=[], rank=rank, decision="AVOID" if rank > 40 else "HOLD", asof=asof.isoformat(),
+                 corporate_actions={"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []},
+                 triage_inputs={"rank": rank, "below_200dma": True, "return_12m_pct": -14.0, "red_flags": []})
+        d["red_flags"] = [{"symbol": "VEDL", "level": level, "type": "fraud", "evidence": [], "effect": "SELL at the next open"}] if level else []
+        d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = weekly
+        d["algo"].update(status="OK", exit_not_checked=[], open_signals=[], signals=[{"symbol": "VEDL", "strategy": "trend_break", "side": "EXIT", "status": "ACTIVE",
+                         "signal_at": asof.isoformat(), "reference_close": c}] if algo else [])
+        srv, base = serve(json.dumps(d).encode("utf-8"))
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer":
+                             f"type,id,name,quantity,avg_cost,buy_date,algo_strategy\nSTOCK,VEDL,X,10,{times * c:.2f},{buy},{algo}\nMF,120716,Fund,999999,900,2024-01-01,\n".encode()})
+        page.wait_for_function("() => window.MM.state().holdings === 2")
+        page.fill("#holdingsAsOf", asof.isoformat())
+        show(page, "portfolio")
+        mine, mine_text, tri = page.evaluate(top, "sellAlerts"), page.inner_text("#sellAlerts"), page.inner_text("#triageTable")
+        show(page, "today")
+        card, listed = page.evaluate(top, "todayHoldingAlerts"), page.evaluate("document.querySelector('tr.holding .pill').childNodes[0].textContent.trim()")
+        if (listed, card, mine) != (want, want, want):
+            bad.append(f"{case}: Today's list {listed}, card on Today {card}, card on My Portfolio {mine}; wanted {want}")
+        if ("HARVEST candidate" in tri) != exit_shown:
+            bad.append(f"{case}: triage {tri[-300:]!r}")
+        if case == "demerger" and ("Check cost basis" not in mine_text or "Not applied" not in mine_text or "WATCH - check cost basis" not in tri):
+            bad.append(f"{case}: the reason is not said: {mine_text[:300]!r} | {tri[-300:]!r}")
+        if errors:
+            bad.append(f"{case}: errors {errors[:2]}")
+        ctx.close()
+        srv.shutdown()
+    problems += [f"same answer: {b}" for b in bad]
+    return [f"alert cards and Today's list give one answer per lot (AS-50, AS-56): {'OK' if not bad else 'FAIL'}"]
 
 
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
