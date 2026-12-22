@@ -427,6 +427,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += same_answer_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
+    out += check_b8_pages(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -961,6 +962,177 @@ BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).m
 # label start and colour class (A+ / B / WATCH / INCOMPLETE, website/assets/wealth_core.js setupGradeView).
 GRADE_CHIP = {"A+": ("Grade A+", "grade-aplus"), "B": ("Grade B (", "grade-b"), "WATCH": ("Grade WATCH (", "grade-watch"),
               "INCOMPLETE": ("Grade INCOMPLETE - ", "grade-incomplete")}
+
+
+def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch B8 part 2 (AS-55, 60, 65, 66, 67, 70, 71): small display faults of the pages. SYNTHETIC rows and profile only."""
+    bad: list[str] = []
+    profile = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+    sample = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    asof = dt.date.fromisoformat(base_doc["data_asof"])
+    old, new = (asof - dt.timedelta(days=200)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    d = json.loads(json.dumps(base_doc))
+    d["price_history"], d["peak_staircase"], d["red_flags"] = None, None, []
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)) and isinstance(x.get("rank"), int))
+    sym, c = w["symbol"], w["components"]["price"]["close"]
+    w.update(flags=[], reasons=[], rank=5, decision="HOLD", asof=asof.isoformat(), corporate_actions={"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []},
+             triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    fund = next(n for n in d["mf_navs"] if n.get("nav"))
+    d["red_flags_unresolved"] = [{"company_text": x, "type": "fraud", "would_be_level": "SUSPECTED", "refs": ["SYNTHETIC p.1"], "summary": "SYNTHETIC"}
+                                 for x in ("Tata", "Tata Motors Finance", "Tata Motors Ltd", "Bajaj Finance Services", "Oil India Limited", "Reliance", "Reliance Power", "Hindustan")]
+    d["surveillance_series"] = [{"symbol": "ZZOUT", "series": "BZ"}]
+    d["red_flags"] = [{"symbol": "ZZOUT", "level": "CONFIRMED", "type": "fraud", "summary": "SYNTHETIC confirmed flag", "evidence": [], "effect": "SELL at the next open"}]
+    sig = {"strategy": "donchian_55", "strategy_name": "SYNTHETIC", "side": "BUY", "signal_at": asof.isoformat(), "reference_close": 100.0, "entry_rule": "at next open",
+           "stop_loss": 95.0, "risk_per_share": 5.0, "risk_pct_of_close": 5.0, "reasons": [], "source": "SYNTHETIC"}
+    d["algo"].update(status="OK", exit_not_checked=[], open_signals=[], signals=[
+        dict(sig, symbol="SYNA", status="ACTIVE", actionable=True, blocked_by=[]), dict(sig, symbol="SYNB", status="INFORMATION_ONLY", actionable=False, blocked_by=[]),
+        dict(sig, symbol="SYNC", status="ACTIVE", actionable=False, blocked_by=["UNIVERSE_REMOVED_PENDING_REVIEW"]),
+        dict(sig, symbol="ZZOUT", strategy="trend_break", side="EXIT", status="ACTIVE", actionable=False, blocked_by=[], risk_per_share=None, stop_loss=None)])
+    d["performance"] = {"asof": asof.isoformat(), "start_date": old, "period_months": 6, "verdict": "MODEL_BETTER", "too_early": True, "note": "SYNTHETIC",
+                        "model_portfolio": {"label": "SYNTHETIC model", "return_pct_post_tax": 9.0}, "index_fund": {"label": "SYNTHETIC fund", "return_pct_post_tax": 6.0},
+                        "series": [{"date": old, "model": 108.0, "index_fund": 105.0}, {"date": asof.isoformat(), "model": 109.0, "index_fund": 106.0}]}
+    buy_doc = json.loads(json.dumps(d))
+    buy_doc["todays_list"], buy_doc["switch_on"] = sample["todays_list"], {"status": "NOT_MET"}
+    served = [serve(json.dumps(x).encode("utf-8")) for x in (d, buy_doc)]
+    base, buy_base = served[0][1], served[1][1]
+    want = lambda ok, what: None if ok else bad.append(what)         # noqa: E731
+
+    def csv(*rows):
+        return ("type,id,name,quantity,avg_cost,buy_date,account\n" + "\n".join(",".join(str(x) for x in r) for r in rows) + "\n").encode()
+
+    def visit(page_name, holdings=None, prof=None, w_=1440, at=None):
+        ctx, page, errors = open_page(browser, f"{at or base}/index.html?today={asof.isoformat()}#/portfolio", w_, 900)
+        if holdings:
+            page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv(*holdings)})
+            page.wait_for_function(f"() => window.MM.state().holdings === {len(holdings)}")
+            page.fill("#holdingsAsOf", asof.isoformat())
+        if prof is not None:
+            page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+            page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+        show(page, page_name)
+        return ctx, page, errors
+
+    # AS-55: a held stock whose cost cannot be read -> the size cell says so, as the ticket does
+    ctx, page, errors = visit("today")
+    got = json.loads(page.evaluate("""c => window.MM.today.planAndTickets(null, c)""", {"buy": [{"symbol": "SYNA", "close": 100}], "rules": d["sell_rules"], "today": asof.isoformat(),
+                     "sizing": {"capital": 100000, "risk_pct": 1, "d22d_cap_pct": 10}, "switch_on": {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}, "held_rows": [{"type": "STOCK", "id": "HELDX", "quantity": 5, "avg_cost": None}]}))[0]
+    want(got["ticket_quantity"] is None and "HELDX" in got["cell"] and "No quantity" in got["cell"], f"AS-55: ticket {got['ticket_quantity']}, size cell {got['cell'][:200]!r}")
+    # AS-70: the stock page of a stock outside the list still shows its algo exit, news card, series and red flag
+    ctx.close()
+    ctx, page, errors = visit("today", [("STOCK", "ZZOUT", "Z", 10, 100, old, "")])
+    pill = page.evaluate("(Array.from(document.querySelectorAll('#todayHoldingAlerts li')).find(l => l.innerText.includes('series BZ')) || document.body).querySelector('.pill').dataset.term")
+    want(pill == "code_surveillance_series", f"AS-70: the surveillance alert's help is {pill}")
+    page.evaluate("location.hash = '#/stock/ZZOUT'")
+    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZOUT')")
+    txt = page.inner_text("#stockBody")
+    for x in ("EXIT", "series BZ", "SYNTHETIC confirmed flag", "News on this stock"):
+        want(x in txt, f"AS-70: the page of a stock outside the list does not show {x!r}: {txt[:200]!r}")
+    page.evaluate("location.hash = '#/stock/ZZNONE'")
+    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZNONE')")
+    want("not mean all clear" in page.inner_text("#stockBody"), "AS-70: no 'not all clear' line for a stock outside the list without a signal")
+    # AS-70: no holding has a price -> the P&L is not known, never Rs 0
+    show(page, "portfolio")
+    kpis = page.inner_text("#pfKpis")
+    want("Rs 0" not in kpis and "n/a" in kpis, f"AS-70: P&L tiles without a price: {kpis!r}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-60: one DP charge per demat account, and none again where a SELL ticket of the same demat already has it
+    p10 = dict(profile, broker={"dp_charge_inr": 10})
+    units = lambda pct, q: q * c * (100 - pct) / pct / fund["nav"]        # noqa: E731
+    mf = lambda pct, q: ("MF", fund["scheme_code"], "Fund", f"{units(pct, q):.3f}", fund["nav"], "2024-01-01", "")    # noqa: E731
+    lots = lambda *xs: [("STOCK", sym, "X", q, f"{m * c:.2f}", b, a) for q, m, b, a in xs]     # noqa: E731
+    cases = {  # rows, wanted DP charge on each ticket (SELL, then TRIM)
+        "trim from two demats": (lots((100, 1, old, "A"), (900, 1, new, "B")) + [mf(50, 1000)], [("SELL (trim)", "DP 20.00")]),
+        "trim from one demat": (lots((400, 1, old, "A"), (600, 1, new, "A")) + [mf(50, 1000)], [("SELL (trim)", "DP 10.00")]),
+        "one demat spelled in two ways": (lots((100, 1, old, "Demat-1"), (900, 1, new, "demat-1")) + [mf(50, 1000)], [("SELL (trim)", "DP 10.00")]),
+        "sell in A, trim from A and B": (lots((500, 1, old, "A"), (50, 1.5, new, "A"), (450, 1, old, "B")) + [mf(80, 1000)], [("SELL", "DP 10.00"), ("SELL (trim)", "DP 10.00")]),
+        "sell and trim in one demat": (lots((900, 1, old, "A"), (50, 1.5, new, "A")) + [mf(50, 950)], [("SELL", "DP 10.00"), ("SELL (trim)", "DP 0.00")]),
+    }
+    for name, (rows, exp) in cases.items():
+        ctx, page, errors = visit("today", rows, p10)
+        got = page.evaluate("Array.from(document.querySelectorAll('#tlTickets tbody tr')).map(r => [r.cells[0].innerText.trim(), r.cells[4].innerText])")
+        want([g[0].split(f" {sym}")[0] for g in got] == [e[0] for e in exp] and all(e[1] in g[1] for g, e in zip(got, exp)), f"AS-60 {name}: wanted {exp}, got {got}")
+        want(not errors, f"AS-60 {name}: errors {errors[:2]}")
+        ctx.close()
+
+    # AS-65: only the named company, never a group name
+    names = ("Tata Motors", "Tata Consultancy Services", "Bajaj Finance", "Oil India", "Reliance Industries Ltd", "Hindustan Unilever")
+    ctx, page, errors = visit("today", [("STOCK", f"SYNH{i}", n, 1, 100, old, "") for i, n in enumerate(names)])
+    got = dict(page.evaluate("""Array.from(document.querySelectorAll('#page-today table.data tbody tr')).map(r => [r.querySelector('b').innerText, (r.querySelector('.flag-confirmed') || {innerText: ''}).innerText])"""))
+    exp = {"Tata": "", "Tata Motors Finance": "", "Tata Motors Ltd": "SYNH0", "Bajaj Finance Services": "", "Oil India Limited": "SYNH3", "Reliance": "SYNH4", "Reliance Power": "", "Hindustan": ""}
+    for k, v in exp.items():
+        want(k in got and (got[k].endswith(v) if v else got[k] == ""), f"AS-65: {k!r} -> {got.get(k)!r}, wanted {v or 'no match'!r}")
+    ctx.close()
+
+    # AS-66: the 100 line is inside the chart; AS-70: the real evidence file is marked REAL in Sample only mode
+    ctx, page, errors = visit("performance")
+    y = page.evaluate("Number(document.querySelector('#perfChart svg line.axis').getAttribute('y1'))")
+    want(34 <= y <= 206, f"AS-66: the 100 line is drawn at y = {y} (the plot is 34 to 206)")
+    page.select_option("#dataMode", "sample")
+    page.wait_for_selector("#perfEvidence table")
+    want(page.locator("#perfEvidence .badge.real").count() == 1, "AS-70: performance evidence has no REAL badge in Sample only mode")
+    ctx.close()
+
+    # AS-67: a profile file that is not a JSON object is refused and the old profile stays
+    ctx, page, errors = visit("planner", None, profile)
+    before = page.inner_text("#planOut")
+    for text in ("null", "[]", '"x"', "5", "{"):
+        page.set_input_files("#profileFile2", {"name": "p.json", "mimeType": "application/json", "buffer": text.encode()})
+        page.wait_for_timeout(120)
+        msg = page.inner_text("#loadStatus2")
+        want("not" in msg and "kept" in msg and page.inner_text("#planOut") == before, f"AS-67: a profile file with {text} -> {msg!r}")
+    # AS-70: the tax inputs name every profile field that is used; a typed 0 is refused, not replaced by another amount
+    tax = page.inner_text("#taxOut")
+    for x in ("Surcharge", "Booked this FY", "30,000", "Losses carried forward"):
+        want(x in tax, f"AS-70: the tax inputs do not show {x!r}: {tax!r}")
+    for x in ("0", "-5"):
+        page.fill("#idleAmount", x)
+        want("above 0" in page.inner_text("#idleCashOut") and "2,00,000" not in page.inner_text("#idleCashOut"), f"AS-70: idle amount {x} -> {page.inner_text('#idleCashOut')[:120]!r}")
+    page.fill("#idleAmount", "50000")
+    page.fill("#idleDays", "0")
+    want("above 0" in page.inner_text("#idleCashOut"), f"AS-70: idle days 0 -> {page.inner_text('#idleCashOut')[:120]!r}")
+    # AS-70: only actionable BUY rows are tickets; the block code of a stock that left the index is readable
+    show(page, "algo")
+    page.select_option("#algoFilter", "all")
+    exp_txt, sigs = page.inner_text("#algoExposure"), page.inner_text("#algoSignals")
+    want("1 BUY ticket(s)" in exp_txt and "2 other" in exp_txt, f"AS-70: ticket exposure {exp_txt!r}")
+    chip = page.evaluate("(Array.from(document.querySelectorAll('#algoSignals .pill.code')).find(e => /UNIVERSE_REMOVED|Nifty 500/.test(e.innerText)) || {dataset: {}}).dataset.term")
+    want("left the Nifty 500 list" in sigs and chip == "code_universe_removed_pending_review", f"AS-70: block code of a removed stock: {chip}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-70: every lot names its demat and holding on a phone; the two unused exemptions are explained
+    ctx, page, errors = visit("portfolio", lots((10, 1, old, "A"), (10, 1, new, "A")), profile, 390)
+    cells = page.evaluate("Array.from(document.querySelectorAll('#taxLotsOut table')[0].querySelectorAll('tbody tr')).map(r => [r.cells[0].innerText.trim(), r.cells[1].innerText.trim()])")
+    want(cells == [["A", sym]] * 2, f"AS-70: tax lots on a phone: {cells}")
+    want("two figures can differ" in page.inner_text("#goalTable"), "AS-70: the goal table does not say why its unused exemption can differ")
+    ctx.close()
+
+    # AS-70: no profile and the switch-on rule not MET -> the size cell gives the D39 text, no share of capital
+    ctx, page, errors = visit("today", at=buy_base)
+    size = page.evaluate("(document.querySelector('#tlBuy tbody tr') || {cells: []}).cells[3]?.innerText || ''")
+    want("model only" in size.lower() and "equal weight" not in size, f"AS-70: size cell without a profile, switch-on NOT_MET: {size!r}")
+    # AS-71: the month dots have a style: full = blue, a partial or early month = hollow
+    page.evaluate("""() => { const b = document.createElement('div'); b.id = 'b8svg'; document.body.appendChild(b);
+      b.innerHTML = window.MM.today.monthlyChart({symbol: 'S'}, {month_end: null, history: {dates: ['2026-10-30', '2026-11-30', '2026-12-10'], closes: {S: [1, 2, 3]}}}); }""")
+    dots = page.evaluate("Array.from(document.querySelectorAll('#b8svg circle')).map(e => { const s = getComputedStyle(e); return [s.fill, s.stroke]; })")
+    want(dots[:2] == [["rgb(36, 72, 245)", "none"]] * 2 and dots[2:] == [["rgb(255, 255, 255)", "rgb(36, 72, 245)"]], f"AS-71: dots {dots}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-70: the help texts did not load -> a visible note
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    page.route("**/data/glossary.json", lambda r: r.abort())
+    page.goto(f"{base}/index.html?today={asof.isoformat()}#/today")
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+    want("Help texts not loaded" in page.inner_text("#banners"), "AS-70: no note when the help texts did not load")
+    ctx.close()
+    for s, _ in served:
+        s.shutdown()
+    problems += [f"B8 pages: {b}" for b in bad]
+    return [f"small display faults of the pages (AS-55, 60, 65, 66, 67, 70, 71): {'OK' if not bad else 'FAIL'}"]
 
 
 def grade_chip_problems(chip: dict | None, row: dict) -> list[str]:

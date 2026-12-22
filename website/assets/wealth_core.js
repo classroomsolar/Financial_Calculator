@@ -300,7 +300,7 @@
     if (t.errors.length) return { rows: rows, errors: t.errors };
     if (!lines.length) return { rows: rows, errors: ['EMPTY_FILE'] };
     var head = lines[0].cells.map(function (h) { return h.toLowerCase(); });
-    var missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
+    var accts = Object.create(null), missingCols = HOLDINGS_COLUMNS.filter(function (c) { return head.indexOf(c) < 0; });
     if (missingCols.length) return { rows: rows, errors: ['MISSING_COLUMNS:' + missingCols.join(',')] };
     var twice = HOLDINGS_COLUMNS.concat(OPTIONAL_HOLDINGS_COLUMNS).filter(function (c) { return head.indexOf(c) !== head.lastIndexOf(c); });
     if (twice.length) return { rows: rows, errors: ['DUPLICATE_COLUMN:' + twice.join(',')] };      // never pick one of two (as the broker import)
@@ -324,6 +324,7 @@
       row.cost_basis_checked = row.type === 'STOCK' && CHECKED_VALUES[cc] === true;                   // blank = not checked
       if (cc && CHECKED_VALUES[cc] !== true) bad.push('cost_basis_checked');
       var acct = String(r.account || '').trim().replace(/\s+/g, ' ');
+      var ak = acct.toLowerCase(); acct = accts[ak] = accts[ak] || acct;                               // AS-70: 'demat-1' is the 'Demat-1' of an earlier row
       row.account = acct || null;                                                                    // blank = the one default account
       if (acct && !ACCOUNT_RE.test(acct)) bad.push('account');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
@@ -2283,15 +2284,18 @@
         { price: out.gtt.stop_trigger, text: 'After the fill: GTT sell trigger ' + out.gtt.stop_trigger.toFixed(2) + ' (' + pe + '% below the buy limit ' + out.gtt.buy_limit.toFixed(2) +
           '; if you fill lower, set it ' + pe + '% below your fill price)' + (ph !== null ? '; later ' + ph + '% below the highest close since entry - a GTT does not trail, move it up yourself' : '') + ' (D22b).' };
     } else out.gtt_stop = { price: null, text: 'No GTT: this ticket is the sale.' };
+    // AS-60: o.dp_charges = how many DP charges this ticket carries (one per demat account; 0 = the SELL ticket of that demat has it); not given = 1
+    var dpN = num(o.dp_charges) !== null ? num(o.dp_charges) : 1;
     var dp = num(o.dp_charge_inr), sideCost = side === 'BUY' ? 'buy' : 'sell';
     if (costBase) {
       var tcost = tradeCost(sideCost, costBase, o.tc, { includeSlippage: false });
       if (!tcost.ok) out.cost = { ok: false, text: 'Charges not available (' + (tcost.missing || [tcost.reason]).join(', ') + ').' };
       else {
         var statutory = round2(tcost.total_inr - (tcost.parts_inr.dp_charge || 0));
-        var dpPart = sideCost === 'sell' ? (dp !== null && dp >= 0 ? dp : null) : 0;
+        var dpPart = sideCost === 'sell' ? (dp !== null && dp >= 0 ? round2(dp * dpN) : null) : 0;
         out.cost = { ok: true, statutory_inr: statutory, dp_charge_inr: dpPart, total_inr: round2(statutory + (dpPart || 0)),
-          dp_text: sideCost === 'buy' ? 'no DP charge on a buy' : dpPart === null ? 'DP charge not set (add broker.dp_charge_inr to your profile); left out' : 'DP charge ' + dpPart.toFixed(2) + ' from your profile',
+          dp_text: sideCost === 'buy' ? 'no DP charge on a buy' : dpPart === null ? 'DP charge not set (add broker.dp_charge_inr to your profile); left out' : dpN === 0 ? 'no DP charge here: the SELL ticket of the same demat already has it' :
+            'DP charge ' + dpPart.toFixed(2) + ' from your profile' + (dpN > 1 ? ' (' + dpN + ' demat accounts x ' + dp.toFixed(2) + ')' : ''),
           text: 'Charges about Rs ' + round2(statutory + (dpPart || 0)).toFixed(2) + ' (statutory ' + statutory.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' +
             (value === null ? ' at the previous close (estimate: no limit set)' : '') };
       }
@@ -2548,7 +2552,7 @@
     var rows = ['A+', 'B', 'WATCH', 'INCOMPLETE', 'UNGRADED'].filter(function (k) { return g[k] && typeof g[k] === 'object'; }).map(function (k) {
       var x = g[k], n = isNumW(x.trades) ? x.trades : 0;
       return { grade: k, trades: n, win_rate: isNumW(x.win_rate) ? x.win_rate : null, avg_net_return_pct: isNumW(x.avg_net_return_pct) ? x.avg_net_return_pct : null,
-        profit_factor: isNumW(x.profit_factor) ? x.profit_factor : null, bar: n < lo ? 'too few trades' : n < hi ? 'information only' : 'enough trades to propose' };
+        profit_factor: isNumW(x.profit_factor) ? x.profit_factor : null, bar: n < lo ? 'too few trades' : n < hi || (k !== 'A+' && k !== 'B') ? 'information only' : 'enough trades to propose' };
     });
     var n = function (k) { var x = g[k]; return x && isNumW(x.trades) ? x.trades : 0; };
     var ready = n('A+') >= hi && n('B') >= hi;

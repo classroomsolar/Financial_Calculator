@@ -781,7 +781,7 @@ t("gst", "GST on charges", "portfolio", "learn-tax",
   "Small, included for exactness.")
 t("dp_charge", "DP charge", "portfolio", "learn-tax",
   "A flat fee per stock per day you sell from your demat.",
-  "{tax:dp_charge_per_scrip_sell_inr} per scrip per sell day in the site's cost checks (broker-specific; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
+  "{tax:dp_charge_per_scrip_sell_inr} per scrip, demat account and sell day in the site's cost checks (broker-specific; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
   "Illustration: selling one stock on one day pays it once.",
   "Hurts small sales the most.")
 t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
@@ -2856,7 +2856,7 @@ FORMULA_FILL = {
     'decision_hold': 'No formula - rule: decision HOLD = rank {rule:buy_top_n} + 1 to {rule:hold_rank}',
     'decision_insufficient': 'No formula - rule: INSUFFICIENT_DATA when the completeness gate fails (no current quality score or too few price sessions) or a data check fails; never a sell signal',
     'deflated_sharpe': 'DSR = probability that the true Sharpe > 0 after allowing for the number of variants tried (Bailey and Lopez de Prado)',
-    'dp_charge': "DP charge = one fixed amount per scrip per sell day (cost checks: {tax:dp_charge_per_scrip_sell_inr}; tickets: your profile's broker.dp_charge_inr)",
+    'dp_charge': "DP charge = one fixed amount per scrip, demat account and sell day (cost checks: {tax:dp_charge_per_scrip_sell_inr}; tickets: your profile's broker.dp_charge_inr)",
     'eligible_weight': 'eligible = resolved >= 30 AND mean excess > 0 AND shrunk hit rate > 50%; move = direction x round(5 x min(1, (shrunk - 50) / 10)), capped at +/-5',
     'engine_note': 'No formula - rule: a note is information only; it never changes a BUY, SELL or TRIM',
     'entry_price': "No formula - rule: shown as printed; the scorecard's own entry is the VWAP of the first session after publication",

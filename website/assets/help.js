@@ -149,13 +149,13 @@
     new MutationObserver(function () { if (H.ready) decorate(document); }).observe(document.body, { childList: true, subtree: true });
     return fetch('data/glossary.json', { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (g) { H.terms = g.terms || {}; H.ready = true; decorate(document); })
+      .then(function (g) { if (!g || !g.terms) throw new Error('glossary.json has no terms'); H.terms = g.terms; H.ready = true; decorate(document); })
       .catch(function (err) { H.error = String(err); });
   }
 
   window.MMHelp = {
     init: init, open: open, close: close, decorate: decorate, entryHtml: entryHtml,
     setContext: function (tax, rules, taxOrigin, today) { H.ctx.tax = tax; H.ctx.rules = rules; H.ctx.taxOrigin = taxOrigin; H.ctx.today = today; },
-    terms: function () { return H.terms; }, isOpen: function () { return !pop.hidden; }
+    terms: function () { return H.terms; }, error: function () { return H.error || null; }, isOpen: function () { return !pop.hidden; }
   };
 })();
