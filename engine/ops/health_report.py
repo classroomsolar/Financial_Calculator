@@ -15,7 +15,7 @@ the holiday list does not cover, so maybe an unlisted holiday - a note), or a pr
                e-mails Jay.
 The NSE holiday list is never OPERATIONAL (B4-7): a past year's list is history; the current year's list missing
 (HOLIDAY_LIST_MISSING_<year>) is a note.
-Claude-free mode (B4-8, D37): after news_reader.json reader_expected.last_expected_day (2027-01-05), or with
+Claude-free mode (B4-8, D37): after news_reader.json reader_expected.last_expected_day (9999-12-31 = no end since GR-4), or with
 claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_FREE), never OPERATIONAL.
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
@@ -74,7 +74,7 @@ READER_ALERT_DUE = dt.time(10, 30)
 SLOTS = ("daily", "reader_1030")
 # NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
 # all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
-# nse_filings_feeds.json (Claude filings step until 2027-01-05; the runner route from plan item RU-2). Outside every
+# nse_filings_feeds.json (Claude filings step until 2026-12-23; the GitHub runner from 2026-12-24). Outside every
 # route it is a DEV_GAP note. A missing or unreadable block fails safe: filings stay expected.
 FILINGS_ROUTE_FILE = ENGINE / "config" / "nse_filings_feeds.json"
 READER_OK = ("READ", "OK", "PARTIAL")

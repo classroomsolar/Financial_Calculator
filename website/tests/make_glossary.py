@@ -1807,7 +1807,7 @@ t("news_neutral", "News NEUTRAL", "today", TL,
 t("news_missing", "News MISSING", "today", TL,
   "No paper or magazine of the day's edition was read, so news could not be checked.",
   "Shown when the newspaper reader did not publish for the edition, published late, or could read none of the papers. The list is still built from the quant rank; every row says news MISSING and shows the pill 'Newspapers: not read today'. Items of earlier editions, if any, are still listed with their own dates. It never means 'no news'.",
-  "Illustration: the reader task did not run this morning -> 'News MISSING today' above the list.",
+  "Illustration: the newspaper reader did not run this morning -> 'News MISSING today' above the list.",
   "The list must not look news-checked when it was not.")
 t("claude_free_mode", "Claude-free mode", "today", TL,
   "The day's list was built without the newspaper reader: quant rank only.",

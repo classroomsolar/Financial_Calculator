@@ -1,5 +1,5 @@
 {
-  "_note": "The six NSE exchange-filing RSS feeds (engine/news/filings_fetch.py). URLs read from NSE's own RSS page https://www.nseindia.in/static/rss-feed (www.nseindia.com/rss-feed redirects there) on 10 Dec 2026 in Jay's browser and again on 16 Dec 2026 (feed_terms). Two readers use this file: the Claude 09:30 reader task's filings step (D30) and, since plan item RU-2 (Jay's choice #1 (a), D82), the GitHub runner itself (engine/news/filings_build.py: filings_fetch.yml at about 21:30 and 23:15 IST, morning daily run). A GitHub runner got HTTP 200 on all six feeds on 11 and 12 Dec 2026 (probe runs 48830738108, 48938092591). runner_route.mode says whether the runner's facts are only a proof (gate P4) or the engine's source.",
+  "_note": "The six NSE exchange-filing RSS feeds (engine/news/filings_fetch.py). URLs read from NSE's own RSS page https://www.nseindia.in/static/rss-feed (www.nseindia.com/rss-feed redirects there) on 10 Dec 2026 in Jay's browser and again on 16 Dec 2026 (feed_terms). The reader is the GitHub runner itself (plan item RU-2, Jay's choice #1 (a), D82; the engine's source since the evening of Wed 23 Dec 2026, RU-3, D160; until then the Claude 09:30 reader task's filings step, D30) (engine/news/filings_build.py: filings_fetch.yml at about 21:30 and 23:15 IST, morning daily run). A GitHub runner got HTTP 200 on all six feeds on 11 and 12 Dec 2026 (probe runs 48830738108, 48938092591). runner_route.mode says whether the runner's facts are only a proof (gate P4) or the engine's source.",
   "schema_version": "nse-filings-feeds-1.0",
   "checked_on": "2026-12-10",
   "source": "https://www.nseindia.in/static/rss-feed",
@@ -25,19 +25,19 @@
   "route_expected": {
     "claude_filings_step": {
       "first_day": "2026-12-17",
-      "last_expected_day": "2027-01-05"
+      "last_expected_day": "2026-12-23"
     },
     "github_runner": {
-      "first_day": null,
+      "first_day": "2026-12-24",
       "last_expected_day": null
     },
-    "why": "Read only by engine/ops/health_report.py (NF-1 G012). On a session day inside a route's dates the NSE filings facts are expected by 10:45 IST: PARTIAL, FAILED or MISSING = OPERATIONAL (red). Outside every route a filings fault is only a DEV_GAP note. claude_filings_step starts on 2026-12-17, the first reader run on the NF-1 feed states (before them a quiet or undated feed was counted 'failed', so red would not mean a real fault), and ends with the paid Claude plan on 2027-01-05 (same day as news_reader.json reader_expected). github_runner keeps first_day null while runner_route.mode is 'proof' (RU-2): during the gate P4 proof a runner fault is a WARN in the workflow and a line in runner/proof.log, never OPERATIONAL red, because the engine does not read the runner's files yet. RU-3 sets first_day (the day P4 passes) together with runner_route.mode 'source'; last_expected_day null = no end. A missing or unreadable block fails safe: filings stay expected and a note says so."
+    "why": "Read only by engine/ops/health_report.py (NF-1 G012). On a session day inside a route's dates the NSE filings facts are expected by 10:45 IST: PARTIAL, FAILED or MISSING = OPERATIONAL (red). Outside every route a filings fault is only a DEV_GAP note. claude_filings_step starts on 2026-12-17, the first reader run on the NF-1 feed states (before them a quiet or undated feed was counted 'failed', so red would not mean a real fault), and ends with that task's last run on 2026-12-23 (D160). github_runner starts the next day, 2026-12-24, set together with runner_route.mode 'source' (RU-3): from then on a runner fault is OPERATIONAL red, because the engine reads the runner's files; last_expected_day null = no end. A missing or unreadable block fails safe: filings stay expected and a note says so."
   },
   "runner_route": {
-    "mode": "proof",
+    "mode": "source",
     "modes": {
-      "proof": "RU-2 until gate P4 passes: the runner publishes to branch filings-facts under runner/ only (runner/<date>/filings_<date>.json, runner/state.json, runner/proof.log); the top-level <date>/ edition and runs.log stay the Claude filings step's, so the engine and the health check read only that (no double count). A fault = workflow WARN.",
-      "source": "RU-3, the day P4 passes: the runner writes the top-level <date>/filings_<date>.json (mode runner_rss) and its runs.log line; the Claude step becomes a cross-check and stops publishing; route_expected.github_runner.first_day is set the same day."
+      "proof": "RU-2, until the evening of 23 Dec 2026: the runner publishes to branch filings-facts under runner/ only (runner/<date>/filings_<date>.json, runner/state.json, runner/proof.log); the top-level <date>/ edition and runs.log stay the Claude filings step's, so the engine and the health check read only that (no double count). A fault = workflow WARN.",
+      "source": "RU-3, since the evening of 23 Dec 2026 (D160): the runner writes the top-level <date>/filings_<date>.json (mode runner_rss) and its runs.log line; the Claude step is gone with its task; route_expected.github_runner.first_day = 2026-12-24."
     },
     "fetches": "three fetches a weekday (Jay, 22 Dec 2026, D159): evening and late = .github/workflows/filings_fetch.yml, whatever the price job does (08-2): the outside timer at about 21:30 IST (Mon-Fri) and 23:15 IST (every day), with GitHub's crons '23 16 * * *' (21:53 IST), '7 18 * * *' (23:37) and '3 0,3,6,9,12,15,21 * * *' (more of them, because they arrive hours late) as the fallback, fetching only between 21:00 and midnight IST; a fetch that starts before 22:30 is 'evening', later 'late'; morning = daily_run mode morning. Each fetch serves the next morning's file: evening / late -> the next NSE session, morning -> today; window from the morning fetch of the session before it (else 09:00 IST of that session), so filings made in market hours are in the next file (06-4, 21 Dec 2026).",
     "proof_rule": {
@@ -50,9 +50,9 @@
       ],
       "morning_due_ist": "12:00",
       "pass": "On 3 consecutive NSE sessions (Jay's fast track 18 Dec 2026, D135; was 5) (target dates, from the first one with an evening fetch after RU-2 merges) every one of the 3 fetches (evening, late, morning) ran and published its files, the evening and the late one before midnight of that evening (NSE's feed drops the day's filings at 00:00; 08-2 / 10-1, 22 Dec 2026), and no feed was 'failed' in any of them (ok / quiet / undated / stale_source are not faults, NF-1 G006 / G121). Judged by: python engine/news/filings_build.py proof-check --log runner/proof.log",
-      "fail": "A session with a missing or unpublished fetch or a failed feed: find and fix the feed-level cause; the count restarts at 0 from the next session; the Claude filings step stays the source until P4 passes (5 Jan 2027 at the latest)."
+      "fail": "A session with a missing or unpublished fetch or a failed feed: find and fix the feed-level cause; the count restarts at 0 from the next session. The count is only reported: it blocks nothing, because the runner has been the source since the evening of 23 Dec 2026 without waiting for P4 (Jay, D160)."
     },
-    "events": "NR-2 (G173): every fetch also writes dated board-meeting events from the Board Meetings feed (meeting date read from the item text, its link and the feed date) into the same file as `events`, and the notices whose text gives no usable date as `events_skipped` with the reason - never red flags. The engine reads ONLY these events from runner/ while mode is proof (for the case against's check 2, display only), and from the top-level edition in source mode; the red-flag items under runner/ stay unread until gate P4 (D108)."
+    "events": "NR-2 (G173): every fetch also writes dated board-meeting events from the Board Meetings feed (meeting date read from the item text, its link and the feed date) into the same file as `events`, and the notices whose text gives no usable date as `events_skipped` with the reason - never red flags. The engine reads ONLY these events from runner/ while mode is proof (for the case against's check 2, display only), and from the top-level edition in source mode; the red-flag items under runner/ are never read; in source mode the top-level edition's are (D108)."
   },
   "feeds": [
     {

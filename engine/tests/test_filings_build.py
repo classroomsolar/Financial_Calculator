@@ -28,6 +28,7 @@ from redflags import rules  # noqa: E402
 IST = ff.IST
 HOL = load_holidays(ENGINE / "config" / "nse_holidays.json")
 CFG = ff.load_config()
+CFG = {**CFG, "runner_route": {**CFG["runner_route"], "mode": "proof"}}      # each test names its mode; the committed one is pinned below
 URL = {f["name"]: f["url"] for f in CFG["feeds"]}
 ENC = URL["Reason For Encumbrance"]
 MASTER = [{"symbol": "SYNALPHA", "company_name": "Synthalpha Industries Limited"},
@@ -495,8 +496,17 @@ def test_a_source_run_that_is_not_published_is_an_error_and_exit_1(remote, capsy
 def test_unknown_mode_fails_safe_to_proof():
     assert fb.runner_mode({"runner_route": {"mode": "sourc"}}) == "proof"
     assert fb.runner_mode({}) == "proof"
-    assert fb.runner_mode(CFG) == "proof"                 # the committed switch: proof until gate P4 passes
-    assert CFG["route_expected"]["github_runner"]["first_day"] is None
+
+
+def test_the_committed_switch_is_source_with_both_route_dates_moved_together():
+    """RU-3 (Jay, D160): from the evening of Wed 23 Dec 2026 GitHub is the source, without waiting for gate P4."""
+    cfg = json.loads((fb.ENGINE / "config" / "nse_filings_feeds.json").read_text(encoding="utf-8"))
+    route = cfg["route_expected"]
+    assert fb.runner_mode(cfg) == "source"
+    assert route["claude_filings_step"]["last_expected_day"] == "2026-12-23"
+    assert route["github_runner"] == {"first_day": "2026-12-24", "last_expected_day": None}
+    fail = cfg["runner_route"]["proof_rule"]["fail"]                       # 10-2: P4 is counted, it blocks nothing
+    assert "D160" in fail and "blocks nothing" in fail and "stays the source" not in fail
 
 
 def test_failed_feed_is_a_warning_in_proof_mode(remote, capsys):

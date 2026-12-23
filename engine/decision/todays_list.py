@@ -288,7 +288,7 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     f = filings or {}
     fstate = f.get("state") or "MISSING"
     ffailed = [str(x) for x in f.get("failed_feeds") or []] if fstate == "PARTIAL" else []
-    # who read them (redfeed.filings_status source): the GitHub runner or, until GR-4, the 09:30 reader task
+    # who read them (redfeed.filings_status source): the GitHub runner or, until 23 Dec 2026, the 09:30 reader task
     fsrc = re.sub(r"^(branch filings-facts) \((.*)\)$", r"\1, \2", str(f.get("source") or "branch filings-facts"))
     rows.append({"source": "NSE_FILINGS", "name": f"NSE filings ({fsrc})",
                  "kind": "filings", "status": "READ" if fstate == "OK" else "PARTIAL" if fstate == "PARTIAL" else "MISSING",
@@ -314,7 +314,7 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
         note = (f"News is PARTIAL for the {edition} edition: some papers or pages were not read"
                 + (" (" + ", ".join(failed) + ")" if failed else "") + "; news evidence is incomplete.")
     elif not reader_published:
-        note = (f"News MISSING: no newspaper facts were published for the {edition} edition (the reader task did "
+        note = (f"News MISSING: no newspaper facts were published for the {edition} edition (the newspaper reader did "
                 "not run, failed or was late)." + tail)
     else:
         note = (f"News MISSING: the reader published for the {edition} edition but no paper could be read"

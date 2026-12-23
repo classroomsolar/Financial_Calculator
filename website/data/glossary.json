@@ -3857,7 +3857,7 @@
    "plain": "No paper or magazine of the day's edition was read, so news could not be checked.",
    "definition": "Shown when the newspaper reader did not publish for the edition, published late, or could read none of the papers. The list is still built from the quant rank; every row says news MISSING and shows the pill 'Newspapers: not read today'. Items of earlier editions, if any, are still listed with their own dates. It never means 'no news'.",
    "formula": "No formula - rule: no reader output for the edition (or none of the papers read) -> news MISSING on every row; the list still comes from the rank",
-   "example": "Illustration: the reader task did not run this morning -> 'News MISSING today' above the list.",
+   "example": "Illustration: the newspaper reader did not run this morning -> 'News MISSING today' above the list.",
    "why": "The list must not look news-checked when it was not.",
    "india": null,
    "learn": "learn-todays-list"

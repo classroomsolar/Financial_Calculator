@@ -24,6 +24,11 @@ ON_TIME = switch()                                          # the dated switch o
 LAST_DAY = {"claude_session": "2027-01-05", "gemini_script": "9999-12-31"}
 
 
+# the Claude filings step's own dates (until RU-3): these tests are about the reader line, not the runner's filings route
+ROUTE = {"ok": True, "note": None, "routes": [{"name": "claude_filings_step", "first_day": dt.date(2026, 12, 17),
+                                                 "last_expected_day": dt.date(2027, 1, 5)}]}
+
+
 def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30, filings=None):
     """A full record at today h:m IST where every other check is good (store, evening run, tag, morning list).
     filings: filings-facts runs.log lines (default none: MISSING - red inside the NF-1 G012 filings route)."""
@@ -38,7 +43,8 @@ def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30, fili
     return H.build(now, expected=prev, holidays=set(), logs=logs, runs=runs,
                    manifest={"target_session": P, "pending": [], "no_bar_for_target": [], "no_bar_limit": 15},
                    md_subject="market data VERIFIED-OK run 1", latest=latest, run_status={"status": "NONE"},
-                   tags={f"ledger-{P}"}, trigger="test", filings=filings or [], reader_switch=reader_switch)
+                   tags={f"ledger-{P}"}, trigger="test", filings=filings or [], filings_route=ROUTE,
+                   reader_switch=reader_switch)
 
 
 def run(day: dt.date, status: str):
@@ -56,6 +62,7 @@ D_FEB1, D_JAN29 = dt.date(2027, 2, 1), dt.date(2027, 1, 29)         # Mon, its e
 
 def test_repo_switch_is_dated_sourced_and_off_by_default():
     cfg = json.loads(CFG.read_text(encoding="utf-8"))
+    assert cfg["mode"] == "gemini_script"                    # GR-4 (D93, D142): the evening of Wed 23 Dec 2026
     blk = cfg["reader_expected"]
     assert blk["last_expected_day"] == LAST_DAY[cfg["mode"]] and blk["claude_free"] is False      # mode and end move together
     assert "D37" in blk["source"] and "B4-8" in blk["source"] and blk["why"]
