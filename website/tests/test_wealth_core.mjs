@@ -1659,6 +1659,65 @@ test('09-10: the triage harvest value uses what you really booked; without booke
   const nd = run({ realised: { stcg: 1000 }, carried: null, tc, surchargePct: 0 }, { ...h, buy_date: null });
   assert.equal(nd.harvest_value, null); assert.match(nd.harvest_math, /buy date/);
 });
+// AS-51 / AS-56 (SYNTHETIC lots): a 40% loss on a stock ranked 200, in every state of the row
+const asRow = (flags = [], more = {}) => ({ symbol: 'X', asof: '2026-12-21', decision: 'AVOID', rank: 200, flags, reasons: [], triage_inputs: { rank: 200, below_200dma: true, return_12m_pct: -30, red_flags: [] }, ...more });
+const asLot = { type: 'STOCK', id: 'X', quantity: 1000, avg_cost: 1000, buy_date: '2025-06-02' }, asPx = { value: 600, source: 'SYNTHETIC', asof: '2026-12-21' };
+const asTriage = (hold, row, opts = {}) => W.triage(hold, asPx, row, '2026-12-22', 1e7, { gainsAvailable: 'STCG', tax: W.taxFromConstants(rn6Tc()), holdRank: 40, ...opts });
+test('AS-51: a lot without a buy date is never called a short-term loss and gets no harvest value', () => {
+  for (const gainsAvailable of ['STCG', 'LTCG_ABOVE_EXEMPTION', null]) for (const booked of [undefined, { realised: { stcg: 500000 }, carried: null, tc: rn6Tc(), surchargePct: 0 }]) {
+    const r = asTriage({ ...asLot, buy_date: null }, asRow(), { gainsAvailable, booked }), at = `${gainsAvailable} ${!!booked}`;
+    assert.equal(r.decision, 'EXIT_HARVEST', at);
+    assert.equal(r.harvest_value, null, at); assert.match(r.harvest_math, /buy date/, at);
+    assert.ok(!/^(Short|Long)-term capital loss/.test(r.tax_note), r.tax_note); assert.match(r.tax_note, /buy_date/, at);
+    assert.ok(r.reasons.includes('BUY_DATE_MISSING_TAX_TERM_UNKNOWN') && !r.reasons.some(x => /STCL/.test(x)), at);
+  }
+  assert.match(asTriage(asLot, asRow(), { tax: {} }).tax_note, /^Not known whether/);                                          // no tax constants: no term either
+  // with a buy date: as before
+  const st = asTriage({ ...asLot, buy_date: '2026-06-01' }, asRow());
+  assert.equal(st.harvest_value, 83200); assert.match(st.tax_note, /^Short-term capital loss/);
+  assert.match(asTriage(asLot, asRow()).tax_note, /^Long-term capital loss/);
+});
+test('AS-56: triage never says EXIT / HARVEST from a loss when cost and price are not comparable', () => {
+  const states = [['DEMERGER_ADJUSTED 2026-04-30'], ['DEMERGER_UNADJUSTED_REVIEW 2026-04-30'], ['DEMERGER_UNADJUSTED_REVIEW'], ['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND'],
+    ['UNADJUSTED_CASH_EVENT 2026-08-14 RIGHTS'], ['DEMERGER_UNADJUSTED_REVIEW 2025-02-03']];                                    // the last: before the buy date, the trend and rank are false
+  for (const flags of states) {
+    const r = asTriage(asLot, asRow(flags));
+    assert.equal(r.decision, 'WATCH', flags[0]); assert.equal(r.step, null, flags[0]); assert.equal(r.harvest_value, null, flags[0]);
+    assert.ok(r.reasons.some(x => x.startsWith('COST_BASIS_CHECK:')), r.reasons.join()); assert.equal(r.tax_note, undefined);
+    assert.equal(W.triageAlert(r), null);
+  }
+  for (const f of ['CA_RESIDUAL_REVIEW 2026-03-09', 'UNEXPLAINED_MOVE 2026-03-09']) assert.equal(asTriage(asLot, asRow([f])).decision, 'NEEDS_DATA', f);   // as before: nothing is worked out
+  // a CONFIRMED red flag stays EXIT at step 1, without a rupee figure from the false loss
+  const redFlags = [{ symbol: 'X', type: 'fraud', level: 'CONFIRMED' }];
+  for (const flags of states.slice(0, 5)) {
+    const r = asTriage(asLot, asRow(flags), { redFlags });
+    assert.deepEqual([r.decision, r.step, r.harvest_value], ['EXIT_HARVEST', 1, null], flags[0]);
+    assert.ok(r.reasons.includes('RED_FLAG_CONFIRMED:fraud')); assert.match(r.harvest_math, /cost basis/);
+  }
+  // clean, bought after the event, or checked by Jay: the real EXIT stays
+  for (const [hold, flags] of [[asLot, []], [{ ...asLot, buy_date: '2026-05-04' }, ['DEMERGER_ADJUSTED 2026-04-30']], [{ ...asLot, cost_basis_checked: true }, ['DEMERGER_ADJUSTED 2026-04-30']],
+    [{ ...asLot, buy_date: '2026-09-01' }, ['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND']]]) assert.equal(asTriage(hold, asRow(flags)).decision, 'EXIT_HARVEST', flags[0]);
+});
+test('AS-50: the alerts a card shows always give the verdict of Today\'s list, and a real SELL is never hidden', () => {
+  const top = l => ['SELL', 'TRIM', 'WATCH'].find(s => l.some(a => a.severity === s)) || 'HOLD';
+  for (const v of V.holding_verdict.filter(x => x.holding_type === 'STOCK')) assert.equal(top(W.shownAlerts(v.alerts)), v.expect.verdict, v.id);
+  // every pair and triple of the alerts a lot can carry
+  const A = [['STOP_LOSS_ENTRY', 'SELL'], ['STOP_LOSS_TRAIL', 'SELL'], ['RED_FLAG_CONFIRMED', 'SELL'], ['RED_FLAG_SUSPECTED', 'WATCH'], ['RANK_EXIT', 'SELL'], ['RANK_EXIT_PENDING', 'WATCH'], ['TRIM', 'TRIM'],
+    ['ALGO_EXIT', 'SELL', { algo_position: true }], ['ALGO_EXIT', 'WATCH', { algo_position: false }], ['DEMERGER_CHECK', 'WATCH'], ['DEMERGER_CHECK', 'WATCH', { price_only: true }], ['DEMERGER_CHECK', 'WATCH', { rank_only: true }],
+    ['CASH_EVENT_CHECK', 'WATCH'], ['PRICE_JUMP_CHECK', 'WATCH'], ['COST_BASIS_CHECK', 'INFO'], ['NOT_IN_MODEL_DATA', 'INFO'], ['PROFIT_REVIEW', 'INFO'], ['ANYTHING_ELSE', 'SELL']]
+    .map(([code, severity, more]) => ({ code, severity, rule: 'x', text: 'the text', ...more }));
+  for (const a of A) for (const b of A) for (const c of A) {
+    const l = [a, b, c], s = W.shownAlerts(l), v = W.holdingVerdict(l).verdict;
+    assert.equal(top(s), v, l.map(x => x.code).join());
+    assert.equal(s.length, 3); assert.deepEqual(s.map(x => x.code), l.map(x => x.code));                                       // nothing is dropped
+    if (l.some(x => x.code === 'RED_FLAG_CONFIRMED')) assert.equal(v, 'SELL');
+  }
+  // the switched-off stop-loss keeps its text and says that it is not applied; the input is not changed
+  const l = [A[0], A[10]], s = W.shownAlerts(l);
+  assert.equal(s[0].severity, 'WATCH'); assert.match(s[0].text, /^Not applied.*check by hand.*the text$/); assert.equal(A[0].severity, 'SELL'); assert.equal(A[0].text, 'the text');
+  assert.equal(W.shownAlerts([A[0]])[0], A[0], 'a clean stop-loss is shown as it is');
+  assert.deepEqual(W.shownAlerts(null), []);
+});
 test('09-13: a net loss written as a negative booked gain is read as a loss, and said', () => {
   const tc = rn6Tc(), a = W.gainsSetOff({ stcg: -50000, ltcg: 300000 }, null, tc, { surchargePct: 0 }), b = W.gainsSetOff({ stcl: 50000, ltcg: 300000 }, null, tc, { surchargePct: 0 });
   assert.equal(a.tax, b.tax); assert.deepEqual(a.carry_forward, b.carry_forward);

@@ -687,14 +687,24 @@
         res.decision = 'EXIT_HARVEST'; res.step = 3; res.reasons.push('FRESH_MONEY_TEST_FAILED_RANK_' + (rank === null ? 'NONE' : rank));
       }
     }
+    // AS-56: the same checks that make Today's list say WATCH. Cost and price are not comparable (or, for a demerger before the
+    // buy date, the trend and rank are not): no exit from this loss. Step 1 (a CONFIRMED red flag) stays EXIT, without a rupee figure.
+    var basis = [demergerAlert(holding, row), cashEventAlert(holding, row), priceJumpAlert(holding, row)].filter(function (a) { return a && !(res.step === 1 && a.rank_only); });
+    if (res.decision === 'EXIT_HARVEST' && basis.length) {
+      basis.forEach(function (a) { res.reasons.push('COST_BASIS_CHECK:' + a.code + (a.dates.length ? '_' + a.dates.join('_') : '')); });
+      res.harvest_value = null;
+      res.harvest_math = 'Not worked out: check the cost basis first (see the note of this stock on Today\'s list).';
+      if (res.step !== 1) { res.decision = 'WATCH'; res.step = null; }
+      return res;
+    }
     if (res.decision === 'EXIT_HARVEST') {
       if (res.loss_kind === 'SHORT_TERM') res.reasons.push('SELL_BEFORE_12_MONTHS_STCL_OFFSETS_STCG_AND_LTCG');
       var cess = num(t.cessPct);
       var ratePct = opts.gainsAvailable === 'STCG' ? num(t.stcgRatePct) : opts.gainsAvailable === 'LTCG_ABOVE_EXEMPTION' ? num(t.ltcgRatePct) : null;
       // WEB-19: the carry-forward period is data (tax_constants loss_carry_forward_years), never typed here.
       var cf = num(t.lossCarryForwardYears), cfTxt = cf !== null ? cf + ' years' : 'the years the law allows (not in the data)';
-      var bk = opts.booked && opts.booked.realised ? opts.booked : null;
-      if (bk && !res.loss_kind) {
+      var bk = opts.booked && opts.booked.realised ? opts.booked : null, noDate = !isDate(holding.buy_date);
+      if (noDate || (bk && !res.loss_kind)) {                   // AS-51: never a figure or a term guessed for a lot without a buy date
         res.harvest_value = null;
         res.harvest_math = 'Not worked out: without a buy date it is not known whether the loss is short-term or long-term.';
       } else if (bk) {
@@ -718,7 +728,9 @@
         res.harvest_value = round2(loss * ratePct / 100 * (1 + cess / 100));
         res.harvest_math = 'At most Rs ' + round2(loss) + ' x ' + ratePct + '% x ' + (1 + cess / 100) + ' = Rs ' + res.harvest_value + ', only if you booked at least that much gain this FY (enter tax.realised_this_fy in your profile for the exact figure).';
       }
-      res.tax_note = (res.loss_kind === 'LONG_TERM'
+      res.tax_note = (noDate ? 'Buy date missing: not known whether the loss is short-term or long-term. Add buy_date to this holdings.csv row.'
+        : !res.loss_kind ? 'Not known whether the loss is short-term or long-term (tax constants not available).'
+        : res.loss_kind === 'LONG_TERM'
         ? 'Long-term capital loss: set off only against long-term gains.'
         : 'Short-term capital loss: set off against short- and long-term gains.') +
         ' No written wash-sale rule in India, but avoid same-day rebuy; consider moving to the core index fund. Confirm with a CA.';
@@ -1963,9 +1975,8 @@
     return { code: 'TRIAGE_REVIEW', rule: 'D14', severity: 'WATCH',
       text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My Portfolio.' };
   }
-  // ctx: { holdingType }. Batch 6A.4: no confidence label - the page shows the "Checks passed" pills instead.
-  function holdingVerdict(alerts, ctx) {
-    ctx = ctx || {};
+  // The alerts of one lot, sorted into what counts: live = still applied, and of those sell / trim / watch.
+  function splitAlerts(alerts) {
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
     // G140: CASH_EVENT_CHECK is always price-only (stop-loss and trim off; rank exit and algo exits on)
@@ -1982,6 +1993,13 @@
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
     var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
     var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });
+    return { alerts: alerts, codes: codes, live: live, sell: sell, trim: trim, watch: watch };
+  }
+  // ctx: { holdingType }. Batch 6A.4: no confidence label - the page shows the "Checks passed" pills instead.
+  function holdingVerdict(alerts, ctx) {
+    ctx = ctx || {};
+    var p = splitAlerts(alerts), codes = p.codes, sell = p.sell, trim = p.trim, watch = p.watch;
+    alerts = p.alerts;
     var hasData = codes.some(function (c) { return DATA_CODES[c]; });
     var verdict, basis;
     if ((ctx.holdingType || 'STOCK') !== 'STOCK') { verdict = 'NOT_RATED'; basis = []; }
@@ -1995,6 +2013,18 @@
     basis.forEach(function (a) { if (a.rule && rules.indexOf(String(a.rule)) < 0) rules.push(String(a.rule)); });
     rules.sort();
     return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes };
+  }
+  // AS-50: the same alerts as the page shows them (Today's list, both alert cards), from the split above - never a second rule.
+  // An alert that is switched off for this lot (D153 (3), D157 (6), G001) is WATCH "Not applied"; every SELL that counts stays
+  // SELL. So the highest severity shown is always the verdict of holdingVerdict. Nothing is dropped, the input is not changed.
+  function shownAlerts(alerts, ctx) {
+    var p = splitAlerts(alerts), v = holdingVerdict(alerts, ctx);
+    return p.alerts.map(function (a) {
+      var off = p.live.indexOf(a) < 0;
+      var sev = p.sell.indexOf(a) >= 0 ? 'SELL' : p.trim.indexOf(a) >= 0 ? 'TRIM'
+        : p.watch.indexOf(a) >= 0 || off || (v.verdict === 'WATCH' && v.basis.indexOf(a.code) >= 0) ? 'WATCH' : a.severity;
+      return !off && sev === a.severity ? a : Object.assign({}, a, { severity: sev, text: (off ? 'Not applied, check by hand (see the data note of this stock): ' : '') + a.text });
+    });
   }
   // Audit 21 Dec 2026, 09-2 (D26): the page's own no-new-buys reasons (an old file, PAUSED, the market light, the engine's
   // reasons) applied to Today's list, as the engine does on a BLOCKED day: every BUY row becomes WATCH with the codes, so
@@ -3034,7 +3064,7 @@
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
-    taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
+    taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
