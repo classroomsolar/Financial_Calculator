@@ -24,6 +24,7 @@
 //    Optional, only if you want to change the defaults:
 //      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18; 0 = no request at all)
 //      MAX_OUTPUT_TOKENS     = default 65536
+//      GEMINI_BACKUP_MODEL   = the free model asked when GEMINI_MODEL is busy (default gemini-4-hydrogen; none = no second model)
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
 //      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; for gemini-helium read AI Studio's thinking table)
 //    Save. Never paste the key anywhere else. If it is ever exposed: delete it in AI Studio and make a new one.
@@ -35,7 +36,7 @@
 //    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R4, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R5, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -74,9 +75,12 @@
 //   a reading fault: the block keeps its attempts, the run sends nothing more and a later tick tries again (next tick,
 //   then 10, then every 15 minutes while it stays busy). Every request still counts against the budget. A paper
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
+// - A busy model hands over to the other one (D171, Jay 23 Dec 2026: GEMINI_MODEL and the backup model): the next request
+//   goes to the model that was not busy - after an instant "busy" in the same run, after a timeout at the next tick - and
+//   the reader stays with the one that answers. One shared budget. A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R4 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R5 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -87,6 +91,7 @@ var MAX_BLOCKS_PER_RUN = 2;
 var MAX_PDF_BYTES = 50 * 1000 * 1000;
 var MAX_PART_BYTES = 40 * 1000 * 1000;    // G301: a part of a cut PDF is kept below this (memory of Apps Script)
 var DEFAULT_DAILY_REQUEST_BUDGET = 18;
+var DEFAULT_BACKUP_MODEL = 'gemini-4-hydrogen';     // D171: free, its own load; Script Property GEMINI_BACKUP_MODEL changes it
 var DEFAULT_MAX_OUTPUT_TOKENS = 65536;
 var DEFAULT_DRIVE_FOLDER_ID = '1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg';
 var RUN_LIMIT_MS = 330000;
@@ -643,9 +648,11 @@ function istDay_() { return Number(Utilities.formatDate(new Date(), TZ, 'u')) % 
 function config_() {
   var props = PropertiesService.getScriptProperties();
   var model = String(props.getProperty('GEMINI_MODEL') || '').trim().replace(/^models\//, '');
+  var backup = (String(props.getProperty('GEMINI_BACKUP_MODEL') || '').trim() || DEFAULT_BACKUP_MODEL).replace(/^models\//, '');
   var cfg = {
     key: props.getProperty('GEMINI_API_KEY'),
     model: model,
+    backup: /^none$/i.test(backup) || backup === model ? '' : backup,      // '' = no second model
     budget: budget_(props.getProperty('DAILY_REQUEST_BUDGET')),
     maxTokens: parseInt(props.getProperty('MAX_OUTPUT_TOKENS'), 10) || DEFAULT_MAX_OUTPUT_TOKENS,
     folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID,
@@ -655,6 +662,12 @@ function config_() {
   };
   cfg.ok = !!cfg.key && !!cfg.model;
   return cfg;
+}
+
+// D171: the settings for the next request: the backup model after the first one was busy, else the first one.
+function nextModel_(s, cfg) {
+  if (!s.on_backup || !cfg.backup || s.backup_off) return cfg;
+  return Object.assign({}, cfg, { model: cfg.backup });
 }
 
 // AS-7: 0 is a budget (no request at all); only a missing, empty or unreadable value is the default.
@@ -1032,7 +1045,9 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   block.at = stamp_();
   s.requests_used += 1;
   saveSummary_(folder, s);                          // the request is counted even if this run is stopped
-  var r = generate_(cfg, part.gemini_uri, buildPrompt_(paper.code, localFirst, localLast), useSchema, timeoutS);
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model;
+  block.model = ask.model;
+  var r = generate_(ask, part.gemini_uri, buildPrompt_(paper.code, localFirst, localLast), useSchema, timeoutS);
   var out = { perDay: false, config: false };
   if (r.code === 200) serverAnswered_(s);
   if (r.code === 200 && r.finishReason === 'MAX_TOKENS') {
@@ -1052,6 +1067,11 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
     block.transient = (block.transient || 0) + 1;
     block.error = 'GEMINI_BUSY: ' + String(r.error || ('HTTP ' + r.code)).slice(0, 160);
     markBusy_(s, paper, busyKind, r.error, true);
+    if (cfg.backup && !s.backup_off) {
+      s.on_backup = !onBackup;
+      // an instant answer leaves time for the other model in this run; a timeout has used it up
+      out.tryOther = busyKind !== 'timeout' && s.transient.streak === 1;
+    }
     if (busyKind === 'timeout') {
       block.timeouts = (block.timeouts || 0) + 1;
       if (block.timeouts >= TIMEOUT_SPLIT_AFTER) {
@@ -1071,6 +1091,17 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   if (data) { applyBlock_(folder, s, paper, w.blockIndex, data); return out; }
   var msg = r.error || ('unreadable JSON answer (finish ' + (r.finishReason || '?') + ')');
   block.error = String(msg).slice(0, 200);
+  if (onBackup) {
+    s.on_backup = false;                             // whatever it is, the first model is asked next
+    var fileGone = /file/i.test(msg) && /not exist|not found/i.test(msg);
+    if (r.code >= 400 && r.code < 500 && !fileGone && (r.code !== 429 || isPerDayQuota_(msg))) {
+      block.attempts -= 1;                           // the backup's own fault: it costs the paper nothing
+      s.backup_off = true;
+      note_(s, 'the backup model ' + ask.model + ' refused (' + r.code + ', ' + String(msg).slice(0, 80) + '): not asked again today');
+      out.busy = true;
+      return out;
+    }
+  }
   if (r.code === 400 && useSchema && /schema/i.test(msg)) {
     s.schema_mode = 'prompt';
     note_(s, 'Gemini refused the response schema; from now on today the field list in the prompt is used');
@@ -1111,7 +1142,7 @@ function recheckBlock_(folder, s, w, cfg, t0) {
   block.recheck = 'ASKED';
   s.requests_used += 1;
   saveSummary_(folder, s);                          // counted before it is sent, as every request
-  var r = generate_(cfg, part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
+  var r = generate_(nextModel_(s, cfg), part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
                     s.schema_mode !== 'prompt', timeoutS, recheckSchema_());
   var data = r.code === 200 ? parseJsonText_(r.text) : null, limits = TEXT_MAX.stock_calls;
   if (!data || !Array.isArray(data.calls)) {
@@ -1342,7 +1373,8 @@ function writePaperOutput_(folder, s, paper, chunkAdd, printedAdd, first, last) 
   doc.reason_code = paper.reason_code || null;      // G258: GEMINI_BUSY = unread because the server was busy
   doc.transient_errors = paper.transient || null;
   doc.blocks = paper.blocks.map(function (b) {
-    return { first: b.first, last: b.last, status: b.status, attempts: b.attempts || 0, error: b.error || null, at: b.at || null };
+    return { first: b.first, last: b.last, status: b.status, attempts: b.attempts || 0, error: b.error || null, at: b.at || null,
+             model: b.model || null };
   });
   doc.unread_pages = paper.unread_pages.slice().sort(function (a, b) { return a - b; });
   doc.page_log = pageLog_(doc.chunk.page_notes, paper);
@@ -1432,11 +1464,21 @@ function listUnread_(s, reason) {
 }
 
 // ---------------------------------------------------------------- GR-2: facts to the engine (D95, D100)
+// D171: how many blocks each model read today.
+function blocksByModel_(s) {
+  var n = {};
+  (s.papers || []).forEach(function (p) {
+    (p.blocks || []).forEach(function (b) { if (b.status === 'READ' && b.model) n[b.model] = (n[b.model] || 0) + 1; });
+  });
+  return n;
+}
+
 // The day manifest the engine reads: state, requests, every paper with its facts file ID, every unread block.
 // Pure (node-tested): it never carries a PDF's Drive ID or a Gemini upload link.
 function dayManifest_(s) {
   return {
     kind: 'gemini_day_manifest', schema_version: 1, script_version: SCRIPT_VERSION, date: s.date, state: s.state, model: s.model,
+    backup_model: s.backup_model || null, blocks_by_model: blocksByModel_(s),
     requests_used: s.requests_used, budget: s.budget,
     papers: (s.papers || []).map(function (p) {
       return { code: p.code, file_index: p.file_index, file_name: p.file_name, status: p.status,
@@ -1677,7 +1719,7 @@ function readerTick() {
     if (hhmmAtLeast_(now, HARD_STOP)) { stopTimer_('HARD_STOP', s ? folder : null, s); return; }
     if (!s) s = newSummary_(date, cfg);
     if (!cfg.ok) { note_(s, 'GEMINI_API_KEY or GEMINI_MODEL is missing in Script Properties: nothing sent'); stopTimer_('CONFIG_MISSING', folder, s); return; }
-    s.model = cfg.model; s.budget = cfg.budget;
+    s.model = cfg.model; s.backup_model = cfg.backup || null; s.budget = cfg.budget;
     if ((s.runtime_s || 0) >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
     var added = mergeNewFiles_(s, listTodaysPdfs_(folder, date));
     if (added) note_(s, added + ' new PDF(s) in the queue');
@@ -1716,7 +1758,7 @@ function readerTick() {
       saveSummary_(folder, s);
       if (res.perDay) { note_(s, 'Gemini says the free requests for today are used up'); stopTimer_('BUDGET_USED', folder, s); return; }
       if (res.config) { stopTimer_('CONFIG_MISSING', folder, s); return; }
-      if (res.busy) break;                              // G258: no second request into a busy server this run
+      if (res.busy && !res.tryOther) break;             // G258: no second request into a busy model this run (D171)
     }
     finishRun_(s);
     var left = nextWork_(s);
@@ -1756,6 +1798,7 @@ function checkSetup() {
   Logger.log('time now ' + stamp_());
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
+  Logger.log('backup model (asked when that one is busy): ' + (cfg.backup || 'off'));
   Logger.log('daily request budget: ' + cfg.budget + ', max output tokens: ' + cfg.maxTokens);
   Logger.log('thinking level: ' + (cfg.thinkingLevel || "the model's default (THINKING_LEVEL not set)"));
   Logger.log('GH_TOKEN set (facts sent to the engine, GR-2): ' +
