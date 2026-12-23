@@ -2,8 +2,8 @@
  "schema": 1,
  "events": 42,
  "head_sha": "5cc65461fecb03dc97294a679e095379f8da671edfa5996932be72aa543ef5e2",
- "written_ist": "2026-12-22T19:22:51+05:30",
- "written_by": "evening",
+ "written_ist": "2026-12-23T10:22:20+05:30",
+ "written_by": "morning",
  "data_asof": "2026-12-22",
  "nav_inr": 990645.59,
  "runs": [
@@ -167,6 +167,14 @@
    "recorded_ist": "2026-12-22T19:22:51+05:30",
    "orders": 0,
    "fills": 1,
+   "weekly_check": false
+  },
+  {
+   "data_asof": "2026-12-22",
+   "mode": "morning",
+   "recorded_ist": "2026-12-23T10:22:20+05:30",
+   "orders": 0,
+   "fills": 0,
    "weekly_check": false
   }
  ],
