@@ -1,0 +1,352 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-24",
+ "generated_at_ist": "2026-12-23T21:32:38+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "coverage": {
+  "evening": {
+   "fetched_at_ist": "2026-12-23T21:32:38+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "quiet",
+    "Board Meetings": "ok",
+    "Reason For Encumbrance": "undated",
+    "Insider Trading": "ok"
+   }
+  }
+ },
+ "coverage_gaps": [
+  "late fetch",
+  "morning fetch"
+ ],
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 40",
+  "Corporate Actions": "newest item 2026-12-23T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 78",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "EQUITASBNK",
+   "company": "Equitas Small Finance Bank Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Equitas Small Finance Bank Limited - Equitas Small Finance Bank Limited has informed the Exchange about Update on GST Proceedings pursuant to receipt of final Order |SUBJECT: Pendency of Litigation...",
+   "link": "https://nsearchives.nseindia.in/corporate/EQUITASBNK_23122026125337_Updateonpendinglitigation.pdf",
+   "published_ist": "2026-12-23T12:55:58+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"final Order\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  }
+ ],
+ "events": [
+  {
+   "symbol": "TCS",
+   "company": "Tata Consultancy Services Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-12",
+   "date_text": "12-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2212_WebXMLFile_20261223_172003476.xml",
+   "feed_date": "2026-12-23T17:20:06+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-12. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "TCS",
+   "company": "Tata Consultancy Services Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-12",
+   "date_text": "12-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/TCS_CORPCS_23122026163830_PriorIntimation_december2026.pdf",
+   "feed_date": "2026-12-23T16:39:20+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-12. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ICICIGI",
+   "company": "ICICI Lombard General Insurance Company Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-13",
+   "date_text": "13-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_15479_WebXMLFile_20261223_162616841.xml",
+   "feed_date": "2026-12-23T16:26:18+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-13. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ICICIGI",
+   "company": "ICICI Lombard General Insurance Company Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-13",
+   "date_text": "13-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/ICICIGI_23122026161856_SE__Board_Meeting_intimation_1.pdf",
+   "feed_date": "2026-12-23T16:20:42+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-13. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "LTTS",
+   "company": "L&T Technology Services Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-19",
+   "date_text": "19-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_14235_WebXMLFile_20261223_104818493.xml",
+   "feed_date": "2026-12-23T10:48:20+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-19. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "LTTS",
+   "company": "L&T Technology Services Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-19",
+   "date_text": "19-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/LTTS_23122026103048_LTTSBMIntimation19012027sd.pdf",
+   "feed_date": "2026-12-23T10:31:55+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-19. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CAMS",
+   "company": "Computer Age Management Services Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-25",
+   "date_text": "25-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_18776_WebXMLFile_20261223_144230960.xml",
+   "feed_date": "2026-12-23T14:42:33+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-25. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CAMS",
+   "company": "Computer Age Management Services Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-25",
+   "date_text": "25-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/Nandhini_23122026143700_Board_Meeting_Intimation.pdf",
+   "feed_date": "2026-12-23T14:37:44+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-25. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "NAVINFLUOR",
+   "company": "Navin Fluorine International Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2606_WebXMLFile_20261223_170848433.xml",
+   "feed_date": "2026-12-23T17:08:50+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "NAVINFLUOR",
+   "company": "Navin Fluorine International Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/NAVINFLUOR_23122026173114_BoardMeetingIntimationDec2026.pdf",
+   "feed_date": "2026-12-23T17:32:04+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "TTKPRESTIG",
+   "company": "TTK Prestige Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_1328_WebXMLFile_20261223_170906819.xml",
+   "feed_date": "2026-12-23T17:09:08+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "TTKPRESTIG",
+   "company": "TTK Prestige Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/TTKPRESTIG1_23122026170138_CoverringLetter_BMI_TWC_Signed.pdf",
+   "feed_date": "2026-12-23T17:02:14+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "DABUR",
+   "company": "Dabur India Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_787_WebXMLFile_20261223_145102978.xml",
+   "feed_date": "2026-12-23T14:51:05+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "NESTLEIND",
+   "company": "Nestle India Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_3034_WebXMLFile_20261223_182354409.xml",
+   "feed_date": "2026-12-23T18:23:57+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "NESTLEIND",
+   "company": "Nestle India Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/NESTLEIND1_23122026180326_TWCSEintimationsigned.pdf",
+   "feed_date": "2026-12-23T18:06:02+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "GM Breweries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_806_WebXMLFile_20261223_120136854.xml",
+   "feed_date": "2026-12-23T12:01:38+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "NDR INVIT Trust",
+   "link": "https://nsearchives.nseindia.com/corporate/NDRINVIT_23122026131535_Intimation_of_BM.pdf",
+   "feed_date": "2026-12-23T13:16:24+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Bharat Bijlee Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_769_WebXMLFile_20261223_132431271.xml",
+   "feed_date": "2026-12-23T13:24:33+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Bharat Bijlee Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/BBL_23122026132654_BBLBoardMeetingNotice29012027BSENSE.pdf",
+   "feed_date": "2026-12-23T13:28:25+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Neueon Corporation Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/NTL_23122026153210_letter.pdf",
+   "feed_date": "2026-12-23T15:32:29+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Neueon Corporation Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_7462_WebXMLFile_20261223_153425377.xml",
+   "feed_date": "2026-12-23T15:34:27+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "TV Today Network Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/TVTODAY_23122026160033_SE_Closure_of_TW_Prior_Intimation_of_BM.pdf",
+   "feed_date": "2026-12-23T16:02:37+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "GM Breweries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/sab65d_23122026160218_Notice_Board_Meeting.pdf",
+   "feed_date": "2026-12-23T16:03:07+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "TV Today Network Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2166_WebXMLFile_20261223_161350650.xml",
+   "feed_date": "2026-12-23T16:13:52+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Transwind Infrastructures Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/TRANSWIND_23122026165323_Intimation_of_Board_Meeting.pdf",
+   "feed_date": "2026-12-23T16:53:52+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Transwind Infrastructures Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_15321_WebXMLFile_20261223_165438143.xml",
+   "feed_date": "2026-12-23T16:54:40+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "IBL Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/IBLFL_23122026173640_PriorIntimation.pdf",
+   "feed_date": "2026-12-23T17:39:32+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "IBL Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_22371_WebXMLFile_20261223_174109104.xml",
+   "feed_date": "2026-12-23T17:41:11+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kohinoor Foods Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_374_WebXMLFile_20261223_184752816.xml",
+   "feed_date": "2026-12-23T18:47:55+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kohinoor Foods Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_374_WebXMLFile_20261223_185441918.xml",
+   "feed_date": "2026-12-23T18:54:44+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Kohinoor Foods Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/KOHINOOR_23122026185817_IntimationStx.pdf",
+   "feed_date": "2026-12-23T18:58:27+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Shreyas Fabtech Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SHREYASINC_23122026194517_SFL_INTIMATION.pdf",
+   "feed_date": "2026-12-23T19:46:21+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Shreyas Fabtech Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_27060_WebXMLFile_20261223_194936363.xml",
+   "feed_date": "2026-12-23T19:49:38+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
