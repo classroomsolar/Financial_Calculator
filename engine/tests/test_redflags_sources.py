@@ -111,6 +111,19 @@ def test_pan_like_codes_are_removed():
     assert "ABCDE1234F" not in sources.short("Order against X (PAN: ABCDE1234F)", 300)
 
 
+@pytest.mark.parametrize("pan", ["abcde1234f", "Abcde1234F", "ABCDE1234f"])          # SYNTHETIC
+def test_as81_a_pan_in_any_case_is_removed_and_the_item_is_kept(pan):
+    body = ('<rss version="2.0"><channel><title>x</title><item>'
+            f'<title>Recovery Certificate against SYNTHETIC Person (PAN: {pan}) in the matter of Synthalpha Ltd</title>'
+            f'<description>PAN_{pan}</description><link>https://www.sebi.gov.in/x/pan-{pan}-in_1.html</link>'
+            '<pubDate>04 Dec, 2026 +0530</pubDate></item></channel></rss>')
+    (item,), _ = sources.parse_rss(body, SRC["sebi_rss"])
+    assert item["title"].endswith("(PAN: [PAN removed]) in the matter of Synthalpha Ltd")
+    assert item["raw_text"] == "PAN_[PAN removed]"
+    assert item["link"] == f"https://www.sebi.gov.in/x/pan-{pan}-in_1.html"          # SEBI's own address still opens
+    assert sources.redact("ABCDEF1234G ABCD1234F FY2026 abcde12345") == "ABCDEF1234G ABCD1234F FY2026 abcde12345"
+
+
 def test_atom_feed_is_read():   # SYNTHETIC Atom document
     body = ('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>SYNTHETIC entry</title>'
             '<link href="https://www.sebi.gov.in/x.html"/><updated>2026-12-07T05:00:00Z</updated></entry></feed>')

@@ -420,6 +420,7 @@ jobs:
       # run on the same close that appended no event keeps ledger_anchor.json, and the tool skips (exit 0, status
       # exists-same-ledger) when the tag's message and the ledger.jsonl file are unchanged.
       - name: Tag the paper ledger (evening)
+        id: ledgertag
         if: env.MODE == 'evening'
         run: python engine/ops/ledger_tag.py tag --repo .data/paper-ledger --push
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
@@ -491,16 +492,20 @@ jobs:
           O_MODE: ${{ steps.mode.outcome }}
           O_SMOKE: ${{ steps.smoke.outcome }}
           O_BRANCHES: ${{ steps.branches.outcome }}
+          O_STORECHECK: ${{ steps.storecheck.outcome }}
           O_BUILD: ${{ steps.build.outcome }}
           O_VALIDATE: ${{ steps.validate.outcome }}
           O_LEDGER: ${{ steps.ledger.outcome }}
           O_COMMIT: ${{ steps.commit.outcome }}
+          O_LEDGERTAG: ${{ steps.ledgertag.outcome }}
         run: |
           step="unknown step (see the run log)"
           for pair in "O_SIMULATE:Planted failure (PF-1 rehearsal)" "O_CHECKOUT:Check out the code" "O_PYTHON:Set up Python" "O_MODE:Mode" \
                       "O_SMOKE:Smoke tests and offline dry run" "O_BRANCHES:Check out data branches" \
+                      "O_STORECHECK:Use only a verified market-data store" \
                       "O_BUILD:Build latest.json (real sources, schema 2.1)" "O_VALIDATE:Validate again before commit" \
-                      "O_LEDGER:Push paper ledger" "O_COMMIT:Commit latest.json only"; do
+                      "O_LEDGER:Push paper ledger" "O_COMMIT:Commit latest.json only" \
+                      "O_LEDGERTAG:Tag the paper ledger"; do
             var=${pair%%:*}; name=${pair#*:}
             if [ "${!var}" = failure ]; then step=$name; break; fi
           done

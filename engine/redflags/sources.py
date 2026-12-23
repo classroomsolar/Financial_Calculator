@@ -38,8 +38,9 @@ TITLE_MAX = 240
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
 # Indian PAN format (5 letters, 4 digits, 1 letter). SEBI recovery items print PANs of individuals:
-# they are removed from anything this package stores.
-PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
+# they are removed from the text this package stores, in any letter case (AS-81; the validator's pattern). The item's
+# link is not changed: SEBI's own address would no longer open.
+PAN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])")
 
 
 class ReaderError(Exception):

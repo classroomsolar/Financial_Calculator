@@ -252,15 +252,17 @@ def lists_snapshot(today: dt.date, snap_dir=None, snapshot: dict | None = None, 
 def _expire_lists(lists: dict, snap: dict, today: dt.date) -> dict:
     """G229: a list read from the quality snapshot is shown only when that snapshot is the ranker's usable one; a list
     from another committed snapshot (engine/config/index_lists, G227 / G240) expires by the same max_age_months rule
-    from its own date. An expired list keeps its date and gets no members and the reason (validator: MISSING)."""
+    from its own date. An expired list keeps its date and gets no members and the reason (validator: MISSING).
+    AS-29: both roots name their folders by date only, so the snapshot's own manifest says which lists are its own
+    (fund_check.index_lists takes every list from it first)."""
     import quality_lists
     max_age = quality_lists.load_config().get("max_age_months", 7)
-    qname = Path(snap["dir"]).name if snap.get("dir") else None
-    for li in lists.values():
-        f = str(li.get("file") or "")
+    man = fund_check._manifest(Path(snap["dir"]) if snap.get("dir") else None) or {}
+    own = {fund_check._norm(v.get("index")) for v in (man.get("lists") or {}).values() if isinstance(v, dict)}
+    for name, li in lists.items():
         if li.get("status") != "OK":
             continue
-        if qname and f.startswith(qname + "/"):
+        if fund_check._norm(name) in own:
             if snap["status"] != "OK":
                 li.update(status="MISSING", members=[], reason=snap["reason"])
             continue

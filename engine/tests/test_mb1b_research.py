@@ -328,6 +328,26 @@ def test_mf_review_expires_a_stale_quality_snapshot_with_a_reason(tmp_path):
                                        "unreviewed": False, "reason": None}
 
 
+@pytest.mark.parametrize("q_status, today, n50_status", [
+    ("ok", dt.date(2027, 7, 20), "MISSING"),                      # verified again, but the NIFTY 50 list is too old
+    ("QUALITY_LISTS_STALE", dt.date(2026, 12, 21), "OK"),         # the other way round
+])
+def test_as29_two_list_folders_of_one_date_each_keep_their_own_rule(tmp_path, q_status, today, n50_status):
+    """AS-29: engine/config/index_lists/<D>/ and quality_lists/<D>/ can carry the same date. A NIFTY 50 list of the first
+    was judged by the state of the second, because only the folder name <D> was compared."""
+    from research import fund_check
+    from sources import mf_tracking
+    day = fund_check.latest_index_lists_dir().name                # the committed index_lists folder
+    snap = _qsnap(tmp_path, day)
+    sel = {"status": q_status, "dir": str(snap), "manifest": {"snapshot_date": day}, "location": "config",
+           "verified_on": None, "error": None if q_status == "ok" else "SYNTHETIC stale"}
+    navs = [{"scheme_code": "152859", "tracks": "NIFTY200 Quality 30"}, {"scheme_code": "120716", "tracks": "NIFTY 50"}]
+    lists = mf_tracking.review_block(navs, None, today=today, snapshot=sel)["index_lists"]
+    assert lists["NIFTY 50"]["file"].startswith(day + "/") and lists["NIFTY200 Quality 30"]["file"].startswith(day + "/")
+    assert lists["NIFTY200 Quality 30"]["status"] == ("OK" if q_status == "ok" else "MISSING")
+    assert lists["NIFTY 50"]["status"] == n50_status and bool(lists["NIFTY 50"]["members"]) == (n50_status == "OK")
+
+
 def test_mf_review_selects_the_snapshot_like_the_ranker(tmp_path):
     """No snapshot given: quality_lists.select_snapshot over the folder snap_dir sits in (the newest VALID one)."""
     import quality_lists

@@ -44,6 +44,28 @@ def test_a_planted_pan_and_aadhaar_in_a_data_file_fail(tmp_path):
     assert sc.main([str(tmp_path / rel)]) == 1
 
 
+def test_as81_a_pan_in_lower_or_mixed_case_is_found(tmp_path):
+    pan = "ABCDE" + "1234" + "F"                                            # SYNTHETIC
+    for p in (pan.lower(), pan.capitalize(), pan[:9] + "f"):
+        for text in ('{"owner_id": "%s"}', '{"note": "pan_%s-x"}', '{"note": "PAN:%s https://example.com/a"}'):
+            rel = plant(tmp_path, "engine/config/some.json", text % p + "\n")
+            assert [f["rule"] for f in sc.scan_paths([rel], tmp_path)] == ["PAN_ANY_CASE"], text % p
+    rel = plant(tmp_path, "engine/config/some.json", '{"owner_id": "%s"}\n' % pan)
+    assert [f["rule"] for f in sc.scan_paths([rel], tmp_path)] == ["PAN"]    # capitals: reported once, as before
+
+
+def test_as81_no_new_false_alarm(tmp_path):
+    """Not a PAN: a longer id, and the hash part of a backtest report name. Inside a link only capitals count, as in
+    validate_latest_json.py: SEBI's own recovery links carry one, and latest.json cites them."""
+    low = "abcde" + "1234" + "f"
+    for text in ("x%s", "%s0", "https://www.sebi.gov.in/x/defaulter-pan-%s-in-the-matter_1.html",
+                 "backtest_2026-12-11_%s_84e73b67_g252.json"):
+        rel = plant(tmp_path, "website/data/l.json", '{"v": "%s"}\n' % (text % low))
+        assert sc.scan_paths([rel], tmp_path) == [], text
+    rel = plant(tmp_path, "website/data/l.json", '{"v": "https://www.sebi.gov.in/x/pan-%s-in_1.html"}\n' % low.upper())
+    assert [f["rule"] for f in sc.scan_paths([rel], tmp_path)] == ["PAN"]
+
+
 def test_a_grouped_ledger_hash_is_never_an_aadhaar_number(tmp_path):
     """21 Dec 2026: two sub-ledger hashes of latest.json held three all-digit groups in a row and failed CI on main."""
     import hashlib
