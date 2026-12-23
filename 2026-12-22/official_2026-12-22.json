@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-22",
- "updated_at_ist": "2026-12-23T10:22:04+05:30",
+ "updated_at_ist": "2026-12-23T19:23:26+05:30",
  "counts": {
-  "items": 13,
+  "items": 15,
   "by_source": {
    "ibbi_public_announcements": 1,
    "rbi_press_releases": 6,
-   "sebi_rss": 6
+   "sebi_rss": 8
   }
  },
  "items": [
@@ -37,6 +37,32 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-22T19:22:40+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Completion of Recovery Certificate dated 22.12.2026 issued in RC No. 9324 of 2026 against Rushabh Shroff (PAN: [PAN removed])",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-completion-of-recovery-certificate-dated-22-12-2026-issued-in-rc-no-9324-of-2026-against-rushabh-shroff-pan-panremoved-_106442.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Completion of Recovery Certificate dated 22.12.2026 issued in RC No. 9324 of 2026 against Rushabh Shroff (PAN: [PAN removed])",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Release Order dated 22.12.2026 issued in RC No. 9324 of 2026 against Rushabh Shroff (PAN: [PAN removed])",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-22-12-2026-issued-in-rc-no-9324-of-2026-against-rushabh-shroff-pan-panremoved-_106444.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Release Order dated 22.12.2026 issued in RC No. 9324 of 2026 against Rushabh Shroff (PAN: [PAN removed])",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
   },
   {
    "source": "sebi_rss",

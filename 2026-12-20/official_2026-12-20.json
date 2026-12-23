@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-20",
+ "updated_at_ist": "2026-12-23T19:23:26+05:30",
+ "counts": {
+  "items": 1,
+  "by_source": {
+   "ibbi_public_announcements": 1
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: NEWS LINE PUBLICATIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/8ca4a39abaf0df0b7e6b4e95062cda0d.pdf",
+   "published_ist": "2026-12-20T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: NEWS LINE PUBLICATIONS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "NEWS LINE PUBLICATIONS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}

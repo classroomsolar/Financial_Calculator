@@ -2,14 +2,67 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-23",
- "updated_at_ist": "2026-12-23T10:22:04+05:30",
+ "updated_at_ist": "2026-12-23T19:23:26+05:30",
  "counts": {
-  "items": 1,
+  "items": 11,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 7,
+   "sebi_rss": 4
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Ex-Parte Interim Order in the matter of Infinity Software Solution and others",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/ex-parte-interim-order-in-the-matter-of-infinity-software-solution-and-others_106449.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Ex-Parte Interim Order in the matter of Infinity Software Solution and others",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Exemption Order in the matter of Naga Dhunseri Group Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/exemption-order-in-the-matter-of-naga-dhunseri-group-limited_106458.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Exemption Order in the matter of Naga Dhunseri Group Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Order in the matter of certain Investment Advisers and Research Analysts",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/order-in-the-matter-of-certain-investment-advisers-and-research-analysts_106451.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Order in the matter of certain Investment Advisers and Research Analysts",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Framework for deployment of funds by Clearing Corporations",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/framework-for-deployment-of-funds-by-clearing-corporations_106454.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Framework for deployment of funds by Clearing Corporations",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -22,6 +75,84 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-23T10:22:04+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 23, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64241",
+   "published_ist": "2026-12-23T10:20:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 14-day Notified Amount (in ₹ crore) 50,000 Total amount of bids received (in ₹ crore) 45,590 Amount allotted (in ₹ crore) 45,590 Cut off Rate (%) 6.01 Weighted Average Rate (%) 6.01 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager (Comm...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI to conduct Overnight Variable Rate Repo (VRR) auction under LAF on December 23, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64242",
+   "published_ist": "2026-12-23T11:05:00+05:30",
+   "date_only": false,
+   "raw_text": "On a review of current and evolving liquidity conditions, it has been decided to conduct a second Variable Rate Repo (VRR) auction on Wednesday, December 23, 2026, as under: Sl. No. Notified Amount (₹ crore) Tenor (day) Window Timing Date of Reversal 1 50,000 1 11:15 AM to 11:45 AM December 24, 2...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Underwriting Auction for sale of Government Securities for ₹33,000 crore on December 24, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64243",
+   "published_ist": "2026-12-23T11:25:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India has announced the sale (re-issue) of Government Securities, as detailed below, through auction to be held on December 24, 2026 (Thursday) . As per the extant scheme of underwriting commitment notified on November 14, 2007, the amounts of Minimum Underwriting Commitment (MUC) a...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the Overnight Variable Rate Repo (VRR) auction held on December 23, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64244",
+   "published_ist": "2026-12-23T12:00:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 1-day Notified Amount (in ₹ crore) 50,000 Total amount of bids received (in ₹ crore) 14,615 Amount allotted (in ₹ crore) 14,615 Cut off Rate (%) 6.01 Weighted Average Rate (%) 6.01 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager (Commu...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64245",
+   "published_ist": "2026-12-23T13:55:00+05:30",
+   "date_only": false,
+   "raw_text": "T-Bill 91-Day* 182-Day 364-Day I. Total Face Value Notified ₹8,000 Crore ₹8,000 Crore ₹7,000 Crore II. Cut-off Price (₹) and Implicit Yield at Cut-Off Price 98.5001 (YTM: 6.1077%) NA NA III. Total Face Value Accepted ₹3,625 Crore NIL NIL * Partial amount of ₹3,625 crore has been accepted Ajit Pra...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Treasury Bills: Full Auction Result",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64246",
+   "published_ist": "2026-12-23T15:40:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore) Auction Results 91-Day* 182-Day 364-Day I. Notified Amount 8,000 8,000 7,000 II. Competitive Bids Received (i) Number 140 120 119 (ii) Amount 53,366.550 27,247.590 22,149.000 III. Cut-off price (₹) / Yield 98.5001 - - (YTM: 6.1077%) - - IV. Competitive Bids Accepted (i) Number...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T19:23:26+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
