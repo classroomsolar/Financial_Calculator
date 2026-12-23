@@ -308,6 +308,50 @@ def test_an_item_repeated_word_for_word_on_its_page_counts_once():
     assert any("exact repeat" in d for d in report["items_dropped"])
 
 
+# ---------------------------------------------------------------- AS-25: no item from a page the reader could not read
+def _every_list(page):
+    return {"market_views": [{"page": page, "market_text": "Nifty", "stance": "BULLISH", "levels_text": None, "horizon_text": None,
+                              "expert_name": None, "firm": None, "summary": "Synthetic."}],
+            "views": [{"page": page, "kind": "SECTOR", "subject_text": "Banks", "stance": "BULLISH", "horizon_text": None,
+                       "expert_name": None, "firm": None, "summary": "Synthetic."}],
+            "stock_calls": [call(page, "SBI")], "red_flags": [flag(page, "State Bank")], "macro_figures": [macro(page)],
+            "company_news": [{"page": page, "company_text": "SBI", "ticker_text": None, "category": "OTHER", "sentiment": "NEUTRAL",
+                              "summary": "Synthetic."}]}
+
+
+def test_as25_items_on_an_unreadable_page_are_dropped_with_a_count_and_a_reason():
+    good, bad = _every_list(3), _every_list(5)
+    ch = chunk(page_notes=notes(1, 4) + notes(5, 5, "UNREADABLE") + notes(6, 12), **{k: good[k] + bad[k] for k in good})
+    code, report, facts = one_paper(paper_doc("BS", ch=ch))
+    assert code == 0 and validate.validate_def(facts, "facts_file") == []
+    assert {k: [x["source"]["page"] for x in v] for k, v in facts["items"].items()} == {k: [3] for k in good}
+    lines = [d for d in report["items_dropped"] if "UNREADABLE" in d]
+    assert len(lines) == 6 and "BS red_flags: 'State Bank' on p.5, a page the reader marked UNREADABLE - not used (AS-25)" in lines
+    b = _status(facts, "BS")
+    assert (b["status"], b["pages_read"], b["pages_unreadable"]) == ("PARTIAL", 11, 1)
+    assert b["note"].startswith("1 page(s) UNREADABLE (5), 6 item(s) on them not used (1 red flag(s))")
+
+
+def test_as25_the_page_is_compared_in_paper_pages_when_a_paper_has_two_files():
+    one = paper_doc("BS", ch=chunk(page_notes=notes(1, 12), red_flags=[flag(2, "State Bank")]))
+    two = paper_doc("BS", file_index=2, total=4, name="BS SYNTHETIC part 2 16-12-2026.pdf",
+                    ch=chunk(page_notes=notes(1, 4, skip=(2,)) + notes(2, 2, "UNREADABLE"),
+                             red_flags=[flag(2, "State Bank"), flag(3, "State Bank")]))
+    _, report, facts = convert({FID["BS"]: one, FID["BS2"]: two}, manifest([(one, FID["BS"]), (two, FID["BS2"])]))
+    assert [x["source"]["page"] for x in item_list(facts, "red_flags")] == [2, 15]      # page 2 of file 2 = paper page 14
+    assert [d for d in report["items_dropped"] if "UNREADABLE" in d] == [
+        "BS red_flags: 'State Bank' on p.14, a page the reader marked UNREADABLE - not used (AS-25)"]
+
+
+@pytest.mark.parametrize("page_notes", [
+    [], notes(1, 12, skip=(5,)), notes(1, 12, "NO_RELEVANT_CONTENT"),
+    notes(5, 5, "UNREADABLE") + notes(1, 12)])                                          # the last note of a page wins
+def test_as25_without_an_unreadable_note_the_item_stays(page_notes):
+    bs, et = paper_doc("BS", ch=chunk(page_notes=page_notes, red_flags=[flag(5, "State Bank")])), paper_doc("ET")
+    _, report, facts = convert({FID["BS"]: bs, FID["ET"]: et}, manifest([(bs, FID["BS"]), (et, FID["ET"])]))
+    assert len(item_list(facts, "red_flags")) == 1 and not any("UNREADABLE" in d for d in report["items_dropped"])
+
+
 # ---------------------------------------------------------------- 05-14, 05-17: page count and page log
 def test_an_unproven_page_count_is_partial_and_the_page_log_is_compared():
     doc = bs_sample()

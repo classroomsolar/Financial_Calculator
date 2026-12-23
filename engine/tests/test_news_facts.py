@@ -62,6 +62,31 @@ def test_parse_number_signs_and_slashes(text, price, value, low, high):
     assert (got["value"], got["low"], got["high"]) == (value, low, high)
 
 
+# AS-26: a sign directly at the number is kept wherever it stands; a separator, a range and a name part are no sign
+@pytest.mark.parametrize("text,value,low,high", [
+    ("GDP -1.2%", -1.2, None, None), ("GDP \u22121.2%", -1.2, None, None), ("GDP \u20131.2%", -1.2, None, None),
+    ("-1.2%", -1.2, None, None), ("\u22121.2", -1.2, None, None), ("\u20131.2%", -1.2, None, None), ("(-1.2)", -1.2, None, None),
+    ("WPI (-0.4%)", -0.4, None, None), ("YoY: -3.4%", -3.4, None, None), ("Rs -5", -5.0, None, None), ("Rs \u20135", -5.0, None, None),
+    ("deficit -$5.8 billion", -5.8, None, None), ("\u2013Rs 5 crore", -5.0, None, None),
+    ("+0.5", 0.5, None, None), ("GDP +0.5%", 0.5, None, None), ("+/-0.5%", 0.5, None, None),
+    ("target - 500", 500.0, None, None), ("target \u2013 500", 500.0, None, None), ("Nifty-50", 50.0, None, None), ("FY-26", 26.0, None, None),
+    ("CPI-3.4%", 3.4, None, None), ("Rs 500/-", 500.0, None, None),
+    ("Rs 450-500", None, 450.0, 500.0), ("Rs 450\u2013500", None, 450.0, 500.0), ("450 -500", None, 450.0, 500.0),
+    ("450 \u2013500", None, 450.0, 500.0), ("2025-26", None, 26.0, 2025.0), ("-1.2 to 0.5", None, -1.2, 0.5),
+    ("\u20131.2 to 0.5", None, -1.2, 0.5)])
+def test_as26_a_sign_at_the_number_is_kept(text, value, low, high):
+    got = facts.parse_number(text)
+    assert (got["text"], got["value"], got["low"], got["high"]) == (text, value, low, high)
+
+
+@pytest.mark.parametrize("text,value", [
+    ("-770", None), ("Rs -770", None), ("\u2212770", None), ("-770 to 800", None),       # a price is never negative: not used
+    ("target -500", 500.0), ("target - 500", 500.0), ("SL-770", 770.0), ("\u2013770", 770.0), ("(-770)", 770.0)])   # as before
+def test_as26_a_price_is_never_negative(text, value):
+    got = facts.parse_number(text, price=True)
+    assert got == {"text": text, "parse": "SINGLE" if value else "UNPARSED", "value": value, "low": None, "high": None}
+
+
 @pytest.mark.parametrize("flag,hard", [
     ({"type": "auditor_resignation"}, True), ({"type": "insolvency_or_nclt"}, True),
     ({"type": "sebi_or_regulator_order"}, False),      # audit 9 Dec 2026 (OPS-02): not hard by its type alone

@@ -213,6 +213,8 @@ def _to_float(tok: str) -> float | None:
 
 _CUR = r"(?:rs\.?|₹|(?:us)?\$|£|€)?"
 _NEGATIVE = re.compile(rf"^\s*(?:{_CUR}\s*[-−]\s*(?=\d)|[-−]\s*{_CUR}\s*(?=\d)|{_CUR}\s*\(\s*{_CUR}\s*[\d,.]+\s*%?\s*\))", re.I)
+# AS-26: a dash right at the number (or at its currency sign) and not joined to a word, number or bracket before it
+_SIGN = re.compile(r"(?<![\w)%/])[-−–](?=(?:(?:rs\.?|₹|(?:us)?\$|£|€)\s*)?\d)", re.I)
 
 
 def parse_number(text: str | None, *, price: bool = False) -> dict | None:
@@ -220,26 +222,29 @@ def parse_number(text: str | None, *, price: bool = False) -> dict | None:
 
     05-22: '-$5.8 billion' and '(5.2)%' are negative. price = a stock call's entry, target or stop: brackets or a
     dash before the currency sign are no minus there, and '2,540/2,600' is a range when the two are close (under
-    1.5 times); for any other figure 'a / b' is two different figures (production / exports) = UNPARSED."""
+    1.5 times); for any other figure 'a / b' is two different figures (production / exports) = UNPARSED.
+    AS-26: a sign at the number is kept after a label too ('GDP -1.2%', '(-1.2)', en dash as well); 'target - 500',
+    'Nifty-50' and 'FY-26' have none. A price is never negative: '-770' = UNPARSED, the text says why."""
     if text is None:
         return None
     t = text.strip()[:60] or "?"
-    nums = re.findall(_NUM, t)
-    rng = re.fullmatch(rf"\D*?({_NUM})\s*(?:-|–|—|to|/)\s*(?:rs\.?|₹)?\s*({_NUM})\D*", t, re.I)
+    s = t if price else re.sub(r"(?<![\w)%/])–(?=\d)", "-", t)
+    nums = re.findall(_NUM, s)
+    rng = re.fullmatch(rf"\D*?({_NUM})\s*(?:-|–|—|to|/)\s*(?:rs\.?|₹)?\s*({_NUM})\D*", s, re.I)
     if rng and len(nums) == 2:
         lo, hi = _to_float(rng.group(1)), _to_float(rng.group(2))
         if "/" in t[rng.end(1):rng.start(2)] and not (price and lo and hi and 0 < max(lo, hi) / min(lo, hi) < 1.5):
             return {"text": t, "parse": "UNPARSED", "value": None, "low": None, "high": None}
-        if lo is not None and hi is not None:
+        if lo is not None and hi is not None and not (price and min(lo, hi) < 0):
             return {"text": t, "parse": "RANGE", "value": None, "low": min(lo, hi), "high": max(lo, hi)}
     if len(nums) == 1:
         v = _to_float(nums[0])
-        # a leading hyphen is a minus only when nothing but a currency sign / space comes before it
+        # a leading hyphen is a minus only when nothing but a currency sign / space comes before it (others: _SIGN)
         if v is not None and v < 0 and not re.match(r"^\s*(?:rs\.?|₹|\$)?\s*[-−]", t, re.I):
             v = -v
-        if v is not None and v > 0 and not price and _NEGATIVE.match(t):
+        if v is not None and v > 0 and not price and (_NEGATIVE.match(t) or _SIGN.search(t)):
             v = -v
-        if v is not None:
+        if v is not None and not (price and v < 0):
             return {"text": t, "parse": "SINGLE", "value": v, "low": None, "high": None}
     return {"text": t, "parse": "UNPARSED", "value": None, "low": None, "high": None}
 

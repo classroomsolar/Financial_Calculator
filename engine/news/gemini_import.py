@@ -425,6 +425,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
     drops: list[str] = []
     offset, read, unreadable, total, total_known = 0, set(), set(), 0, True
     empty_pages: set = set()
+    lost: list[str] = []                               # AS-25: the list of every item dropped with its unreadable page
     seen_files: dict = {}
     reasons, notes, ranges = [], [], []
     too_big = attempted = old = 0
@@ -483,6 +484,12 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         none_back, nothing = _empty_blocks(doc, kept, pages, offset)
         empty_pages |= none_back
         notes += [f"pages {r}: reported as holding nothing for the lists" for r in nothing]
+        for k in facts.LISTS:                          # AS-25: text the reader could not read is no evidence
+            for it in [x for x in kept[k] if x["page"] in pages.unreadable]:
+                kept[k].remove(it)
+                lost.append(k)
+                what = next((it[f] for f in SHORT_REQUIRED if it.get(f)), "item")
+                drops.append(f"{code} {k}: '{str(what)[:40]}' on p.{it['page']}, a page the reader marked UNREADABLE - not used (AS-25)")
         log = doc.get("page_log")
         if isinstance(log, dict):                      # 05-17: the reader's own page count beside the import's
             report.setdefault("page_logs", {})[f"{code} #{e.get('file_index')}"] = log
@@ -528,7 +535,8 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
         reasons.append("PAGES_NOT_REPORTED")
     if unreadable:
         reasons.append("PAGES_UNREADABLE")
-        notes.insert(0, f"{len(unreadable)} page(s) UNREADABLE ({_ranges(unreadable)})")
+        gone = f", {len(lost)} item(s) on them not used ({lost.count('red_flags')} red flag(s))" if lost else ""
+        notes.insert(0, f"{len(unreadable)} page(s) UNREADABLE ({_ranges(unreadable)}){gone}")
     if set(unconfirmed) - empty_pages:
         silent = set(unconfirmed) - empty_pages
         notes.append(f"{len(silent)} page(s) not reported read ({_ranges(silent)})")
