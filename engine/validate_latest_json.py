@@ -82,7 +82,7 @@ PATTERNS = {
     "PAN-like": re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),
     # audit 08-5: a number is closed by "not a digit, and not a decimal part", so a full stop at the end of the sentence
     # does not hide it; 1234567890.55 and 0.123456789 are still decimals
-    "long digit run (account/folio/demat?)": re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"),
+    "long digit run (account/folio/demat?)": re.compile(r"(?<!\d)(?<!\d\.)\d{9,}(?!\d|\.\d)"),
     "NSDL demat-like": re.compile(r"\bIN\d{14}\b"),
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
     # audit 9 Dec 2026: the same private numbers written another way (not checked inside links)

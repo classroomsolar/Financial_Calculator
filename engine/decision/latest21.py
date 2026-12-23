@@ -51,7 +51,7 @@ TRI_MAX_SESSIONS_BEHIND = 7          # DATA-11: older than this many sessions = 
 _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
            # audit 08-5: closed by "not a digit and not a decimal part", so a full stop ends the number, it does not
            # hide it (the validator's PATTERNS use the same ends)
-           re.compile(r"(?<!\d)(?<!\d\.)\d{9,18}(?!\d|\.\d)"), re.compile(r"\bIN\d{14}\b"),
+           re.compile(r"(?<!\d)(?<!\d\.)\d{9,}(?!\d|\.\d)"), re.compile(r"\bIN\d{14}\b"),
            # audit 9 Dec 2026: the validator's added value patterns (PAN in any letter case, a spaced mobile
            # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
            re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
@@ -271,15 +271,28 @@ def _clean(s: str) -> str:
     return "".join(parts)
 
 
+def refused_text(s) -> bool:
+    """AS-45: would the privacy check of the validator refuse this text? (its own walk, so the two never differ)"""
+    import validate_latest_json
+    errors: list[str] = []
+    validate_latest_json._walk(s, "", errors)
+    return bool(errors)
+
+
 def sanitize(node, max_len: dict | None = None, key: str | None = None):
-    """Redact private-looking tokens in every string; clip strings to max_len[key] characters."""
+    """Redact private-looking tokens in every string; clip strings to max_len[key] characters. An https link stays as
+    it is; one the privacy check refuses (AS-45: an e-mail address, a PAN) becomes null under the key `link` - never a
+    changed address - and is redacted like any text elsewhere (a title that starts with a link)."""
     if isinstance(node, dict):
         return {k: sanitize(v, max_len, k) for k, v in node.items()}
     if isinstance(node, list):
         return [sanitize(v, max_len, key) for v in node]
     if isinstance(node, str):
         if node.startswith("https://"):
-            return node
+            if not refused_text(node):
+                return node
+            if key == "link":
+                return None
         s = _clean(node)
         lim = (max_len or {}).get(key)
         if lim and len(s) > lim:

@@ -25,8 +25,8 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
   contract-valid ONCE, right after it is built or read, and the pipeline uses only the cleaned rows (latest.json
   red_flags, actions evidence, news, the veto). A row is never dropped for a bad field - a flagged stock must
   stay flagged (no new buys): a PAN-like code, e-mail or long digit run in a title is redacted; an http:// link
-  becomes https://, any other non-https link is removed; a time without a zone is read as IST (the field is
-  published_ist), an unreadable time becomes null.
+  becomes https://, any other non-https link is removed, and so is a link the privacy check refuses (AS-45); a time
+  without a zone is read as IST (the field is published_ist), an unreadable time becomes null.
 """
 from __future__ import annotations
 
@@ -132,6 +132,14 @@ def _has_news(row: dict) -> bool:
     return any(isinstance(e, dict) and e.get("source_kind") in NEWS_KINDS for e in row.get("evidence") or [])
 
 
+def _public_ref(match: dict) -> dict:
+    """AS-45: a filing whose own link the privacy check refuses is not cited (filing_ref needs its link):
+    NONE / LINKER_FAILED for this one item. Evidence only, the level is never touched."""
+    from news import link_filings as lf
+    link = (match.get("filing_ref") or {}).get("link")
+    return lf.none("LINKER_FAILED") if link and latest21.refused_text(link) else match
+
+
 def attach_filing_match(rows: list[dict], filing_items: list[dict] | None, *,
                         filings_latest: str | None = None) -> list[dict]:
     """latest.json red_flags[] -> copies; every row with news evidence (newspaper, headline) gets filing_match /
@@ -148,6 +156,7 @@ def attach_filing_match(rows: list[dict], filing_items: list[dict] | None, *,
                                    filings_latest=filings_latest) for d in _news_dates(r)] \
                     or [lf.none("NO_NEWS_DATE" if filing_items is not None else "FILINGS_MISSING")]
                 best = sorted(enumerate(got), key=lambda x: (_ORDER[x[1]["filing_match"]], x[0]))[0][1]
+                best = _public_ref(best)
             except Exception:  # noqa: BLE001 - display only: never stops the run, never changes a level
                 best = lf.none("LINKER_FAILED")
             r.update(best)
@@ -171,8 +180,8 @@ def attach_to_stock_news(section: dict | None, filing_items: list[dict] | None, 
         for n in s.get("company_news") or []:
             n = dict(n)
             try:
-                n.update(lf.link_one({"symbol": sym, "type": None, "date": n.get("date")}, filing_items,
-                                     filings_latest=filings_latest))
+                n.update(_public_ref(lf.link_one({"symbol": sym, "type": None, "date": n.get("date")}, filing_items,
+                                                 filings_latest=filings_latest)))
             except Exception:  # noqa: BLE001
                 n.update(lf.none("LINKER_FAILED"))
             items.append(n)
@@ -366,6 +375,8 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
         obj = dict(obj)
         if obj.get("link") is not None:
             good = _https(obj["link"])
+            if good and latest21.refused_text(good):      # AS-45: private-looking text in the link; the flag stays
+                good = None
             if good != obj["link"]:
                 counts["links_fixed" if good else "links_removed"] += 1
                 obj["link"] = good

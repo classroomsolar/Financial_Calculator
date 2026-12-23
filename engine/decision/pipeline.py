@@ -993,7 +993,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
         "mf_navs": navs,
-        "news": loaders.news_section(red_news) + _headline_rows(nf_doc),
+        "news": loaders.news_section(red_news) + _headline_rows(nf_doc, status.get("news_feeds"), notes),
         "pipeline_status": {"expected_session": expected.isoformat(),
                             "market_open": False if market_note else (True if asof == expected.isoformat() else None),
                             **({"market_closed_reason": market_note} if market_note else {}),
@@ -1414,16 +1414,25 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
         status["todays_list"] = {"status": "failed", "error": err, "asof": None}
 
 
-def _headline_rows(nf_doc) -> list[dict]:
+def _headline_rows(nf_doc, st: dict | None = None, notes: list | None = None) -> list[dict]:
     """Today's headlines -> latest.json news[] rows (kind "headline"). Text is sanitised like every other text;
-    a row that would still trip the privacy validator (e.g. a link with an e-mail address) is left out."""
+    a row that would still trip the privacy validator (e.g. a link with an e-mail address) is left out and counted
+    in st = pipeline_status.sources.news_feeds (rows_left_out, error) and the run notes, without its text (AS-45)."""
     import validate_latest_json
-    out = []
+    out, left = [], 0
     for row in latest21.sanitize(news_feeds.news_rows(nf_doc), latest21.TEXT_LIMITS):
         errs = []
         validate_latest_json._walk(row, "", errs)
-        if not errs:
+        if not errs and row.get("link"):
             out.append(row)
+        else:
+            left += 1
+    if left and st is not None:
+        why = (f"{left} headline(s) left out: private-looking text in the link (an e-mail address, a PAN or a UPI id), "
+               "not repeated here")
+        st.update(rows_left_out=left, error="; ".join(x for x in (st.get("error"), why) if x))
+        if notes is not None:
+            notes.append(f"NEWS_FEEDS: {why}")
     return out
 
 
