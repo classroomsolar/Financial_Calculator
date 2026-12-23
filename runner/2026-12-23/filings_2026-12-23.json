@@ -2,14 +2,14 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-23",
- "generated_at_ist": "2026-12-22T23:09:51+05:30",
+ "generated_at_ist": "2026-12-23T10:21:42+05:30",
  "mode": "runner_rss",
  "synthetic": false,
- "status": "PARTIAL",
+ "status": "OK",
  "feeds": {
   "Announcements": "ok",
   "Board Meetings": "ok",
-  "Corporate Actions": "quiet",
+  "Corporate Actions": "ok",
   "Financial Results": "stale_source",
   "Insider Trading": "ok",
   "Reason For Encumbrance": "undated"
@@ -30,22 +30,28 @@
    "fetched_at_ist": "2026-12-22T23:09:51+05:30",
    "feeds": {
     "Announcements": "ok",
-    "Financial Results": "stale_source",
+    "Board Meetings": "ok",
     "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "morning": {
+   "fetched_at_ist": "2026-12-23T10:21:42+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "ok",
     "Board Meetings": "ok",
     "Reason For Encumbrance": "undated",
     "Insider Trading": "ok"
    }
   }
  },
- "coverage_gaps": [
-  "morning fetch"
- ],
+ "coverage_gaps": [],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 15",
-  "Corporate Actions": "newest item 2026-12-22T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 28",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
@@ -126,6 +132,19 @@
    "link_kind": "filing",
    "date_kind": "published",
    "text_status": "plain"
+  },
+  {
+   "symbol": "BPCL",
+   "company": "Bharat Petroleum Corporation Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Bharat Petroleum Corporation Limited - ...harat Petroleum Corporation Limited has informed the Exchange regarding a press release dated December 22, 2026, titled \"BPCL Clarifies on Proposed Penalty...",
+   "link": "https://nsearchives.nseindia.in/corporate/BPCL26_23122026100727_SEintimationpressrelease23122026sd.pdf",
+   "published_ist": "2026-12-23T10:10:47+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Penalty\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "clarification"
   }
  ],
  "events": [
@@ -249,6 +268,17 @@
    "feed_date": "2026-12-22T16:43:13+05:30",
    "source": "NSE-RSS Board Meetings",
    "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-23. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "DABUR",
+   "company": "Dabur India Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/DABURA_23122026095855_BM_Intimation.pdf",
+   "feed_date": "2026-12-23T09:59:25+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
   },
   {
    "symbol": "M&M",
