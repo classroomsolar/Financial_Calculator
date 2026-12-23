@@ -1,0 +1,361 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-23",
+ "generated_at_ist": "2026-12-23T12:30:45+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "Delhi_FE_23-12-2026_extracted_12230912.pdf: FAILED (Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop); Delhi_FE_23-12-2026_extracted_12230912.pdf: total pages not known (later pages of this file not read); pages 1-12",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "Delhi_ET_23-12-2026.pdf: FAILED (Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop); Delhi_ET_23-12-2026.pdf: total pages not known (later pages of this file not read); pages 1-12 not read (GEMINI_BUSY: Gemini server ",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 58,
+   "pages_read": 12,
+   "pages_unconfirmed": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58
+   ],
+   "note": "pages 13-18 not read (GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6); pages 19-24 not read (GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6); pages 25-36 not read (GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6); pages 37-48 not read (GEMINI_BUSY: Gemini ser",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [
+    "PAGES_NOT_REPORTED"
+   ],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 12,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "PARTIAL"
+  },
+  {
+   "name": "Delhi_ET_23-12-2026.pdf",
+   "paper": "ET",
+   "file_index": 1,
+   "status": "FAILED"
+  },
+  {
+   "name": "Delhi_FE_23-12-2026_extracted_12230912.pdf",
+   "paper": "FE",
+   "file_index": 1,
+   "status": "FAILED"
+  }
+ ],
+ "items_kept": {
+  "market_views": 1,
+  "views": 29,
+  "stock_calls": 1,
+  "company_news": 19,
+  "red_flags": 5,
+  "macro_figures": 35
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 90
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_NAME": 14,
+   "ALL_NSE_NAME": 1,
+   "NOT_IN_NSE_EQUITY_LIST": 2,
+   "UNRESOLVED": 4,
+   "ALIAS": 2,
+   "EXACT_SYMBOL": 2
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [
+  "Gemini server busy (busy answers today: 503 x 6, timeout x 4): BS, ET, FE not fully read - a Google outage, not a reading fault (G258)"
+ ],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "HARD_STOP",
+ "script_version": "R3 2026-12-23",
+ "gemini_requests": {
+  "used": 11,
+  "budget": 18
+ },
+ "gemini_transient": {
+  "requests": 10,
+  "uploads": 0,
+  "by_kind": {
+   "503": 6,
+   "timeout": 4
+  },
+  "busy_at_stop": true,
+  "papers_unread_busy": [
+   "BS",
+   "ET",
+   "FE"
+  ],
+  "outage_only": true
+ },
+ "unread_blocks": [
+  {
+   "code": "BS",
+   "file": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "first": 13,
+   "last": 18,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "BS",
+   "file": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "first": 19,
+   "last": 24,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "BS",
+   "file": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "first": 25,
+   "last": 36,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "BS",
+   "file": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "first": 37,
+   "last": 48,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "BS",
+   "file": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "first": 49,
+   "last": 58,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop",
+   "transient": true
+  },
+  {
+   "code": "ET",
+   "file": "Delhi_ET_23-12-2026.pdf",
+   "first": 1,
+   "last": 12,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop (later pages of this file not known)",
+   "transient": true
+  },
+  {
+   "code": "FE",
+   "file": "Delhi_FE_23-12-2026_extracted_12230912.pdf",
+   "first": 1,
+   "last": 12,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 6, timeout x 4) - a Google outage, not a reading fault; not read by the 12:30 IST stop (later pages of this file not known)",
+   "transient": true
+  }
+ ],
+ "foreign_dropped": {
+  "count": 0,
+  "items": []
+ },
+ "page_logs": {
+  "FE #1": {
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "complete": false,
+   "reason": "Gemini server busy"
+  },
+  "ET #1": {
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "complete": false,
+   "reason": "Gemini server busy"
+  },
+  "BS #1": {
+   "pages_total": 58,
+   "pages_read": 10,
+   "pages_no_content": 2,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58
+   ],
+   "complete": false,
+   "reason": "Gemini server busy"
+  }
+ },
+ "number_checks": {
+  "price_store": "read",
+  "calls_checked": 1,
+  "calls_second_reading": 0,
+  "calls_rejected": [],
+  "figures_not_shown": [
+   "number not shown - nifty_50_close: BS-p3-macro-2 reads 25,414.4, NSE close 25465.20 on 2026-12-22"
+  ]
+ }
+}
