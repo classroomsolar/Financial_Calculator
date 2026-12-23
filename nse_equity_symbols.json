@@ -1,0 +1,42 @@
+{
+ "file": "nse_equity_symbols.csv",
+ "columns": [
+  "symbol",
+  "name",
+  "series"
+ ],
+ "source": "NSE official MCP endpoint https://mcp.nseindia.in/cmmkt/mcp (cm_get_equity_stocks, prefix-paged; count from cm_get_allstocks_status)",
+ "name_source": "niftyindices.com constituent lists (committed nifty500.csv and the lists fetched by the market-data job)",
+ "checked_at_ist": "2026-12-23T19:03:44+05:30",
+ "last_ok_at_ist": "2026-12-23T19:03:44+05:30",
+ "last_ok_rows": 3177,
+ "decision": "D103 (NF-3, G018)",
+ "previous_names_filled": 749,
+ "fetched": 3177,
+ "expected_equity_count": 3182,
+ "calls": 41,
+ "split_prefixes": [
+  ""
+ ],
+ "exact_prefix_unseen": [],
+ "leaf_rows": 3182,
+ "duplicate_rows": [
+  "AGASTYAEN:BE/BE",
+  "BRAHMVIRAT:BE/BE",
+  "EVONILE:EQ/EQ",
+  "EVONILE:EQ/EQ",
+  "EVONILE:EQ/EQ"
+ ],
+ "extra_series": {},
+ "first_chars": "2356ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+ "count_check": "rows covered = cm_get_allstocks_status EQUITY count; 5 duplicate row(s) of the same symbol merged (duplicate_rows)",
+ "status": "OK",
+ "rows": 3177,
+ "names_filled": 749,
+ "series": {
+  "BE": 157,
+  "EQ": 3020
+ },
+ "kept_previous": false,
+ "detail": null
+}
