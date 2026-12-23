@@ -10008,6 +10008,78 @@
      "RBI"
     ]
    }
+  },
+  {
+   "id": "CI15",
+   "note": "AS-64: a held stock outside the store (no watchlist row) in series BZ on surveillance_series -> the series is known, never \"not checked\"",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_R",
+      "rank": 5,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     }
+    ],
+    "red_flags": [],
+    "stock_news": {
+     "symbols": {}
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    },
+    "surveillance_series": [
+     {
+      "symbol": "SYN_BE",
+      "series": "BE"
+     },
+     {
+      "symbol": "SYN_BZ",
+      "series": "BZ"
+     }
+    ]
+   },
+   "symbol": "SYN_BZ",
+   "expect": {
+    "rank": null,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "MISSING",
+    "liquidity": null,
+    "series": "BZ",
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "filings_failed": null
+   }
   }
  ],
  "safe_limit": [

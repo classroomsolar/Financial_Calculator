@@ -170,6 +170,8 @@ svg .axis{stroke:#c9cfe3;stroke-width:1}
 svg .line{fill:none;stroke:var(--blue);stroke-width:2}
 svg .line.fund{stroke:var(--violet);stroke-dasharray:5 4}
 svg .emaline{stroke:var(--violet);stroke-width:1;stroke-dasharray:4 4}
+/* AS-71: month-end dots - full = a normal month end, hollow = a partial month or no trade at the month end */
+svg .dot{fill:var(--blue)}svg .dot.partial{fill:var(--card);stroke:var(--blue);stroke-width:2}
 svg .lbl{font-size:11px;fill:var(--muted)}
 svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 .legend{font-size:12px;color:var(--muted)}
@@ -210,6 +212,7 @@ details>summary+.ibtn-sum{display:grid;margin:4px 0 6px 0}
 .popbody .example{background:var(--violet2);border-radius:8px;padding:6px 8px}
 .popbody code{white-space:normal;overflow-wrap:anywhere}
 .popbody .taxval{color:var(--blue)}
+.popbody .taxval.bad{color:var(--red)}
 .popbody hr{border:0;border-top:1px solid var(--line)}
 .popbody h4{margin:6px 0 0;font-size:13px}
 

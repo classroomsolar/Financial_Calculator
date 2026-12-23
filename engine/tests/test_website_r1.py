@@ -148,3 +148,30 @@ def test_algo_outside_screen_and_not_checked_are_in_the_contract_and_on_the_page
     assert "you hold BBB" in h and "no close on this day, or inside a demerger" in h
     assert _hook_html("algo", "notCheckedHtml", [{"exit_not_checked": []}, []], tmp_path) == ""
     assert "not in this file" in _hook_html("algo", "notCheckedHtml", [{}, []], tmp_path)              # an older file: said, not hidden
+
+
+# ---------- AS-85 (audit 22 Dec 2026): help texts that no longer matched the rules in the code ----------
+def test_as85_help_texts_match_the_engine():
+    import scoring
+    from redflags import rules
+    learn = lambda i: INDEX_HTML.split(f'id="{i}"')[1].split("</article>")[0]  # noqa: E731
+    t = {k: " ".join(str(v) for v in e.values() if v) for k, e in GLOSSARY.items()}
+    # D12 as amended: pledge only through the red flag pledge_increase; scoring.py lists mode needs a quality score + 252 + 1 closes
+    need = max(scoring.DEFAULTS["window_12m"], scoring.DEFAULTS["ema_span"]) + 1
+    assert "unknown pledge" not in t["decision_insufficient"] and "80%" not in t["decision_insufficient"] and "peer group" not in t["decision_insufficient"]
+    for k in ("decision_insufficient", "completeness_gate"):
+        assert f"fewer than {need} sessions" in t[k], k
+    assert "pledge" not in t["decision_avoid"]
+    row = scoring.rank_universe([{"symbol": "S", "quality": {"score": 1.0}, "closes": [100.0 + i % 7 + i for i in range(need)]}],
+                                regime={"state": "RISK_ON"}, cfg={**scoring.DEFAULTS, "quality_source": "nse_quality_lists"})
+    assert "COMPLETENESS_GATE" not in json.dumps(row)                     # a known pledge is not needed for a rank
+    # pipeline.py records ranks/<close>.json on every morning run, and prev_rank is the newest one before this close
+    assert "weekly" not in t["prev_rank"] and "Saturday" not in t["prev_rank"]
+    # every optional holdings.csv column is named; the Momentum 30 constituent list is in the repo (index_lists)
+    for col in ("cost_basis", "mf_kind", "algo_strategy", "cost_basis_checked", "account"):
+        assert col in t["holdings_file"], col
+        assert col in learn("learn-portfolio"), col
+    assert list((SITE.parent / "engine" / "config" / "index_lists").glob("*/ind_nifty200Momentum30_list.csv")) and "not in the repo yet" not in t["pick_fund_overlap"]
+    # D93, D96, D142: from 24 Dec 2026 Gemini reads the papers, every day; a paper's red flag it reads stays SUSPECTED (rules.copy_check_why)
+    assert rules.copy_check_why({"reader": "gemini", "copy_check_status": "PASS"}) and "D96" in t["red_flag_confirmed"]
+    assert "09:30" not in t["papers_read"] and "09:30" not in learn("learn-experts") and "Newspaper reader (09:30 task)" not in APP

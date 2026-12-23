@@ -40,7 +40,7 @@ Added by the audit of 9 Dec 2026 (batch 2):
   * FRESHNESS (WEB-02): an evening file read the next morning and a Saturday weekly file read on Monday show
     no stale banner; a file two sessions old does.
   * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
-  * the in-page vector run now includes algo_sizing and every batch-2 vector group.
+  * the in-page vector run includes every vector group (AS-72: it runs website/tests/test_wealth_core.mjs itself in the page).
   * the "i" button's tap area is at least 24 x 24 px (WEB-18).
 
 Added by audit batch 5 (W7 Today's list, W9 Claude-free mode):
@@ -56,7 +56,6 @@ Added by audit batch 5 (W7 Today's list, W9 Claude-free mode):
     a GET to the local test server (nothing about the holdings is sent anywhere).
   * CLAUDE-FREE and BLOCKED renderings: news MISSING shows the plain banner and "Claude-free mode"; a blocked day
     shows "No new buys today" with its codes and no BUY row.
-  * the in-page vector run includes the five Today's-list vector groups.
 """
 from __future__ import annotations
 
@@ -189,66 +188,47 @@ def expected_sample_tiles() -> dict:
 TILES_JS = """() => Object.fromEntries(Array.from(document.querySelectorAll('#pfKpis .metric')).map(m =>
   [m.querySelector('.lab').childNodes[0].textContent.trim(), m.querySelector('strong').textContent.trim()]))"""
 
-VECTOR_JS = """async () => {
-  const W = window.WealthCore, V = await (await fetch('data/test_vectors.json')).json();
-  const bad = [], close = (a, b, t = 0.01) => Math.abs(a - b) <= t;
-  for (const v of V.triage) {
-    const a = v.args, r = W.triage(a.holding, a.price, a.row, a.today, a.portfolio_value, a.opts), e = v.expect;
-    if (r.decision !== e.decision) bad.push(v.id + ' decision ' + r.decision);
-    if ('step' in e && r.step !== e.step) bad.push(v.id + ' step ' + r.step);
-    if ('harvest_value' in e && !close(r.harvest_value, e.harvest_value)) bad.push(v.id + ' harvest ' + r.harvest_value);
-    for (const x of e.reasons_include || []) if (!r.reasons.includes(x)) bad.push(v.id + ' reason ' + x);
-    if (e.reasons_include_text && !r.reasons.join(' ').includes(e.reasons_include_text)) bad.push(v.id + ' reason text');
-    if (e.harvest_math_includes && !(r.harvest_math || '').includes(e.harvest_math_includes)) bad.push(v.id + ' harvest math');
-    if ('flag_note' in e && (r.flag_note === undefined ? null : r.flag_note) !== e.flag_note) bad.push(v.id + ' flag_note');
-  }
-  for (const v of V.tax_term) if ((W.taxTerm(v.buy, v.sell, 12).term === 'LONG_TERM') !== v.long_term) bad.push('tax_term ' + v.buy + '>' + v.sell);
-  for (const v of V.trade_cost) { const r = W.tradeCost(v.side, v.value, V.constants[v.on], {includeSlippage: v.include_slippage, bucket: v.bucket}); if (!r.ok || !close(r.total_inr, v.expected_total_inr)) bad.push('trade_cost ' + v.value); }
-  for (const v of V.goal) { const g = W.goalForDays(v.days, v.daily_pct); if (!close(g.simple_pct, v.simple_pct, 1e-6) || !close(g.compound_pct, v.compound_pct, 1e-6)) bad.push('goal ' + v.days); }
-  for (const v of V.stop_distance) { const s = W.stopDistance(v.entry, v.close, v.highest, v.rules); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'boolean' ? s[k] !== x : !close(s[k], x)) bad.push('stop ' + k); }
-  for (const v of V.after_cost) { const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'number' ? !close(r[k], x) : r[k] !== x) bad.push('after_cost ' + k + ' ' + r[k]); }
-  for (const v of V.sell_alerts) {
-    const al = W.sellAlerts(v.holding, v.row, v.close, v.ctx), codes = al.map(a => a.code), by = Object.fromEntries(al.map(a => [a.code, a])), e = v.expect;
-    for (const c of e.codes_include || []) if (!codes.includes(c)) bad.push(v.id + ' missing ' + c);
-    for (const c of e.codes_exclude || []) if (codes.includes(c)) bad.push(v.id + ' unexpected ' + c);
-    if (e.no_sell && al.some(a => a.severity === 'SELL')) bad.push(v.id + ' SELL fired');
-    for (const [c, sev] of Object.entries(e.severity || {})) if (!by[c] || by[c].severity !== sev) bad.push(v.id + ' severity ' + c);
-    for (const [c, t] of Object.entries(e.text_includes || {})) if (!by[c] || !by[c].text.includes(t)) bad.push(v.id + ' text ' + c);
-  }
-  for (const v of V.cost_basis) { const r = W.costBasis(v.holding, v.row); if (r.status !== v.expect.status || (v.expect.entry === null ? r.entry !== null : !close(r.entry, v.expect.entry, 1e-9)) || ('quantity' in v.expect && r.quantity !== v.expect.quantity)) bad.push(v.id + ' ' + r.status); }
-  for (const v of V.algo_sizing) { const q = W.algoQuantity(v.capital, v.risk_pct, v.risk_per_share, v.max_weight_pct, v.price); if (v.expect === null ? q !== null : !q || Object.entries(v.expect).some(([k, x]) => q[k] !== x)) bad.push(v.id + ' sizing'); }
-  for (const v of V.cost_convention) {
-    const e = v.expect, pos = W.position(v.holding, v.row), tri = W.triage(v.holding, {value: v.close, source: 'TEST', asof: v.row.asof}, v.row, v.today, 1000000, v.triage_opts);
-    if (pos.ok !== e.ok || pos.cb.status !== e.status || pos.quantity !== e.quantity || tri.decision !== e.triage) bad.push(v.id + ' position/triage');
-    if (e.ok) { const value = pos.quantity * v.close, st = W.stopDistance(pos.cb.entry, v.close, null, v.rules);
-      if (!close(value, e.value) || !close((value / pos.cost - 1) * 100, e.pnl_pct, 0.005) || !close(tri.pnl_pct, e.pnl_pct, 0.005) || !close(st.entry_stop, e.entry_stop) || st.entry_hit !== e.entry_hit) bad.push(v.id + ' numbers'); }
-  }
-  for (const v of V.freshness) { const f = W.freshnessView(v.latest, v.now); if (f.stale !== v.expect.stale || ('fresh_because' in v.expect && f.fresh_because !== v.expect.fresh_because)) bad.push(v.id + ' freshness'); }
-  for (const v of V.portfolio_totals) { const t = W.portfolioTotals(v.rows); if (!close(t.total, v.expect.total) || !close(t.weight_base, v.expect.weight_base) || v.expect.weights.some((w, i) => w === null ? t.weights[i] !== null : !close(t.weights[i], w, 0.0001))) bad.push(v.id + ' totals'); }
-  for (const v of V.ltcg_exemption) if (JSON.stringify(W.allocateLtcgExemption(v.rows, v.exemption_left)) !== JSON.stringify(v.expect)) bad.push(v.id + ' exemption');
-  for (const v of V.algo_exposure) { const x = W.algoExposure(v.signals, v.max_weight_pct, v.max_positions); if (v.expect === null ? x !== null : !x || Object.entries(v.expect).some(([k, y]) => x[k] !== y)) bad.push(v.id + ' exposure'); }
-  for (const v of V.dates) if (W.isDate(v.s) !== v.valid) bad.push('date ' + v.s);
-  for (const v of V.papers_summary) { const p = W.papersSummary(v.papers); if (p.headline !== v.expect.headline || p.detail !== v.expect.detail) bad.push('papers ' + p.headline); }
-  for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  for (const v of V.checks_passed) if (!same(W.checksPassed(v.inputs), v.expect)) bad.push(v.id + ' checks');
-  // PF-2 / G230: the one CSV tokenizer and the broker-export import, in the page's own WealthCore
-  for (const v of V.csv_tokenize || []) { const r = W.csvRows(v.text); if (!same(r.rows.map(x => x.cells), v.expect.rows) || !same(r.rows.map(x => x.line), v.expect.lines) || !same(r.errors, v.expect.errors)) bad.push(v.id + ' csv tokenizer'); }
-  for (const v of V.broker_import || []) { const r = W.importBrokerHoldings(v.text, { isinMap: v.isin_map }); if (!same(r.errors, v.expect.errors) || !same(r.unmapped, v.expect.unmapped) || !same(r.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]), v.expect.rows.map(x => [x.type, x.id, x.quantity, x.avg_cost]))) bad.push(v.id + ' broker import'); }
-  for (const v of V.check_inputs) if (!same(W.checkInputs(v.latest, v.symbol), v.expect)) bad.push(v.id + ' check inputs');
-  for (const v of V.taxable_gain) { const sc = W.tradeCost('sell', v.sell.value, V.constants[v.sell.on], { includeSlippage: v.sell.include_slippage, bucket: v.sell.bucket });
-    const bc = W.tradeCost('buy', v.buy.value, V.constants[v.buy.on], { includeSlippage: v.buy.include_slippage, bucket: v.buy.bucket });
-    if (!close(W.taxableGain(v.sell.value, sc, v.purchase_value, bc, v.share), v.expect.taxable_gain, 0.001)) bad.push(v.id + ' taxable gain'); }
-  for (const v of V.news_signal) if (W.newsSignal(v.row, v.overall) !== v.expect) bad.push(v.id + ' news');
-  for (const v of V.holding_verdict) { const r = W.holdingVerdict(v.alerts, {holdingType: v.holding_type});
-    if (!same({verdict: r.verdict, rules: r.rules, basis: r.basis}, v.expect)) bad.push(v.id + ' verdict ' + r.verdict); }
-  for (const v of V.algo_position_alerts) if (!same(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect)) bad.push(v.id + ' algo alerts');
-  for (const v of V.news_position_alerts) if (!same(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect)) bad.push(v.id + ' news alerts');
-  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length
-    + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length
-    + V.checks_passed.length + V.check_inputs.length + V.taxable_gain.length + V.news_signal.length + V.holding_verdict.length + V.algo_position_alerts.length + V.news_position_alerts.length;
-  return {checked: n, failures: bad};
+# AS-72: the shared vectors run in the browser through the node test file itself (website/tests/test_wealth_core.mjs), so there is
+# ONE map of vector group -> function: its imports are replaced by the small stand-ins below, W = the page's own WealthCore and
+# every file it reads comes from the repo. V records each group a test asks for; a group nobody asks for is a failure.
+VECTOR_RUN_JS = """async (files) => {
+  const W = window.WealthCore, tests = [], used = new Set(), failures = [];
+  const readFileSync = (p) => { if (!(p in files)) throw new Error('file not given to the browser run: ' + p); return files[p]; };
+  const join = (...a) => a.join('/').split('/').reduce((o, x) => (x === '..' ? o.slice(0, -1) : x === '.' || !x ? o : [...o, x]), []).join('/');
+  const here = 'website/tests', test = (name, fn) => { tests.push([name, fn]); };
+  const V = new Proxy(JSON.parse(files['website/data/test_vectors.json']), { get(t, k) { used.add(k); return t[k]; } });
+  const show = (x) => { try { return String(JSON.stringify(x)).slice(0, 160); } catch (e) { return String(x); } };
+  const same = (a, b) => {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k) => Object.hasOwn(b, k) && same(a[k], b[k]));
+  };
+  const need = (ok, what, msg) => { if (!ok) throw new Error((msg ? msg + ': ' : '') + what); };
+  const assert = {
+    ok: (x, m) => need(x, 'not true', m), equal: (a, b, m) => need(Object.is(a, b), show(a) + ' is not ' + show(b), m), notEqual: (a, b, m) => need(!Object.is(a, b), show(a) + ' twice', m),
+    deepEqual: (a, b, m) => need(same(a, b), show(a) + ' is not ' + show(b), m), match: (a, r, m) => need(r.test(a), show(a) + ' does not match ' + r, m), doesNotMatch: (a, r, m) => need(!r.test(a), show(a) + ' matches ' + r, m),
+  };
+  /*TESTS*/
+  for (const [name, fn] of tests) { try { await fn(); } catch (e) { failures.push(name + ': ' + e.message); } }
+  const groups = Object.keys(JSON.parse(files['website/data/test_vectors.json'])).filter((k) => k !== '_about');
+  for (const g of groups) if (!used.has(g)) failures.push('vector group "' + g + '" is run by no test in test_wealth_core.mjs');
+  return {tests: tests.length, groups: groups.length, failures};
 }"""
+
+
+def vector_run(vectors: dict | None = None) -> tuple[str, dict]:
+    """The page.evaluate source and its files argument (vectors = another test_vectors document, for the check of this check)."""
+    repo, src = SITE.parent, (SITE / "tests" / "test_wealth_core.mjs").read_text(encoding="utf-8")
+    body, n = re.subn(r"(?m)^(import .*|const (here|require|W|V) = .*)$", "", src)
+    if n != 10 or re.search(r"(?m)^import |\brequire\(", body):
+        raise ValueError(f"the head of test_wealth_core.mjs changed ({n} lines taken out, expected 10): update vector_run()")
+    files = {p.relative_to(repo).as_posix(): p.read_text(encoding="utf-8") for p in
+             [SITE / "assets" / "wealth_core.js", *(SITE / "data").iterdir(), *(SITE / "tests").iterdir(), *(repo / "engine" / "config").iterdir()] if f"'{p.name}'" in src}
+    if vectors is not None:
+        files["website/data/test_vectors.json"] = json.dumps(vectors)
+    return VECTOR_RUN_JS.replace("/*TESTS*/", body), files
+
 
 COVERAGE_JS = """(glossary) => {
   const page = document.querySelector('.page.active');
@@ -447,6 +427,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += same_answer_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
+    out += check_b8_pages(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -832,6 +813,67 @@ def same_answer_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
     return [f"alert cards and Today's list give one answer per lot (AS-50, AS-56): {'OK' if not bad else 'FAIL'}"]
 
 
+def check_b8_core(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch B8 part 1 (audit 22 Dec 2026), SYNTHETIC inputs only. AS-54: the "i" popup never shows a rate as valid after its end date."""
+    bad: list[str] = []
+    values = (base_doc.get("tax_constants") or {}).get("values") or {}
+    terms = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
+    shown = sorted({(t, k) for t, e in terms.items() for k in re.findall(r"\{tax:([a-z0-9_]+)\}", json.dumps(e))})
+    end = {k: min(d for d in (e.get("valid_until"), e.get("review_by")) if d) for k, e in values.items() if e.get("valid_until") or e.get("review_by")}
+    srv, base = serve(json.dumps(base_doc).encode("utf-8"))
+    for day in ("2026-12-31", "2027-01-01", "2027-04-01", "2027-12-07"):     # the last good day and the day after each end date of costs_tax.json
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/planner")
+        for term, key in shown:
+            vals = page.evaluate("t => { const d = document.createElement('div'); d.innerHTML = window.MMHelp.entryHtml(t, false); return Array.from(d.querySelectorAll('.taxval')).map(e => e.textContent); }", term)
+            late = key in end and day > end[key]
+            if late and not any(v.startswith("EXPIRED") and end[key] in v for v in vals):
+                bad.append(f"AS-54 {day}: popup '{term}' shows {key} without EXPIRED {end[key]}: {vals}")
+            if not any(k in end and day > end[k] for t, k in shown if t == term) and any("EXPIRED" in v for v in vals):
+                bad.append(f"AS-54 {day}: popup '{term}' says EXPIRED too early: {vals}")
+        page.evaluate("window.MMHelp.open('ppf_rate_expiry', document.body)")
+        pop = page.inner_text("#helpPop")
+        if ("EXPIRED: 7.1% was valid until 2026-12-31" in pop) != (day > "2026-12-31"):
+            bad.append(f"AS-54 {day}: PPF popup {pop[:400]!r}")
+        if errors:
+            bad.append(f"AS-54 {day}: errors {errors[:2]}")
+        ctx.close()
+    # AS-58: the backup reminder - never for a plain holdings.csv without a profile (nothing to back up); it names what there is
+    head = "type,id,name,quantity,avg_cost,buy_date"
+    for name, csv_text, want in (("no tags", f"{head}\nSTOCK,SYN_A,A,10,100,2026-01-02\nMF,120716,F,1,1,2025-06-01\n", None),
+                                 ("a tag", f"{head},account\nSTOCK,SYN_A,A,10,100,2026-01-02,Demat-2\n", "Back up your tags")):
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio")
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv_text.encode()})
+        page.wait_for_function("() => window.MM.state().holdings > 0")
+        page.wait_for_timeout(150)
+        got = page.evaluate("(e => e && e.innerText)(document.getElementById('backupReminder'))")
+        if (got is None) != (want is None) or (want and want not in got):
+            bad.append(f"AS-58 {name}: reminder {got!r}, wanted {want!r}")
+        ctx.close()
+    # AS-59: 13 months, an exit load of 1%: the planner's short-term step shows the same % as the idle-cash table below it
+    prof = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+    prof["allocation"]["short_term_need"]["months"], prof["rates"]["ARBITRAGE"]["exit_load_pct"] = 13, 1
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/planner")
+    page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+    page.wait_for_selector("#planOut table")
+    cells = "(sel, word) => Array.from(document.querySelectorAll(sel + ' tbody tr')).filter(r => r.innerText.includes(word)).map(r => Array.from(r.cells).map(c => c.innerText.trim()))"
+    plan = page.evaluate(f"([a, b]) => ({cells})(a, b)", ["#planOut", "Short-term need"])
+    idle = page.evaluate(f"([a, b]) => ({cells})(a, b)", ["#idleCashOut", "Arbitrage fund"])
+    if not plan or not idle or plan[0][3] != idle[0][7] or "6.01%" not in plan[0][3]:
+        bad.append(f"AS-59: planner {plan} and idle-cash table {idle} differ")
+    ctx.close()
+    # AS-72: the in-page vector run fails on a group nobody handles and on a wrong expected value (so it can fail at all)
+    vecs = json.loads((SITE / "data" / "test_vectors.json").read_text(encoding="utf-8"))
+    vecs["a_new_group"], vecs["price_jump_stops"][0]["expect"]["verdict"] = [{"id": "X1"}], "WRONG"
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    got = page.evaluate(*vector_run(vecs))["failures"]
+    if len(got) != 3 or not any('"a_new_group"' in f for f in got) or not any("WRONG" in f for f in got):
+        bad.append(f"AS-72: a new vector group and a wrong value must both fail (the group twice): {got[:4]}")
+    ctx.close()
+    srv.shutdown()
+    problems += [f"B8 core: {b}" for b in bad]
+    return [f"popup rates expire by date (AS-54), backup reminder only with something to back up (AS-58), one arbitrage answer (AS-59), every vector group runs in the page (AS-72): {'OK' if not bad else 'FAIL'}"]
+
+
 def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """04-6 on the page: an EXIT outside the liquidity screen carries its tag, the stocks whose exits were not checked are
     listed (a held one is named), and a holding on that list says so in Today's list: a note, or WATCH when Jay marked the
@@ -920,6 +962,177 @@ BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).m
 # label start and colour class (A+ / B / WATCH / INCOMPLETE, website/assets/wealth_core.js setupGradeView).
 GRADE_CHIP = {"A+": ("Grade A+", "grade-aplus"), "B": ("Grade B (", "grade-b"), "WATCH": ("Grade WATCH (", "grade-watch"),
               "INCOMPLETE": ("Grade INCOMPLETE - ", "grade-incomplete")}
+
+
+def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch B8 part 2 (AS-55, 60, 65, 66, 67, 70, 71): small display faults of the pages. SYNTHETIC rows and profile only."""
+    bad: list[str] = []
+    profile = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+    sample = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    asof = dt.date.fromisoformat(base_doc["data_asof"])
+    old, new = (asof - dt.timedelta(days=200)).isoformat(), (asof - dt.timedelta(days=10)).isoformat()
+    d = json.loads(json.dumps(base_doc))
+    d["price_history"], d["peak_staircase"], d["red_flags"] = None, None, []
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)) and isinstance(x.get("rank"), int))
+    sym, c = w["symbol"], w["components"]["price"]["close"]
+    w.update(flags=[], reasons=[], rank=5, decision="HOLD", asof=asof.isoformat(), corporate_actions={"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []},
+             triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    fund = next(n for n in d["mf_navs"] if n.get("nav"))
+    d["red_flags_unresolved"] = [{"company_text": x, "type": "fraud", "would_be_level": "SUSPECTED", "refs": ["SYNTHETIC p.1"], "summary": "SYNTHETIC"}
+                                 for x in ("Tata", "Tata Motors Finance", "Tata Motors Ltd", "Bajaj Finance Services", "Oil India Limited", "Reliance", "Reliance Power", "Hindustan")]
+    d["surveillance_series"] = [{"symbol": "ZZOUT", "series": "BZ"}]
+    d["red_flags"] = [{"symbol": "ZZOUT", "level": "CONFIRMED", "type": "fraud", "summary": "SYNTHETIC confirmed flag", "evidence": [], "effect": "SELL at the next open"}]
+    sig = {"strategy": "donchian_55", "strategy_name": "SYNTHETIC", "side": "BUY", "signal_at": asof.isoformat(), "reference_close": 100.0, "entry_rule": "at next open",
+           "stop_loss": 95.0, "risk_per_share": 5.0, "risk_pct_of_close": 5.0, "reasons": [], "source": "SYNTHETIC"}
+    d["algo"].update(status="OK", exit_not_checked=[], open_signals=[], signals=[
+        dict(sig, symbol="SYNA", status="ACTIVE", actionable=True, blocked_by=[]), dict(sig, symbol="SYNB", status="INFORMATION_ONLY", actionable=False, blocked_by=[]),
+        dict(sig, symbol="SYNC", status="ACTIVE", actionable=False, blocked_by=["UNIVERSE_REMOVED_PENDING_REVIEW"]),
+        dict(sig, symbol="ZZOUT", strategy="trend_break", side="EXIT", status="ACTIVE", actionable=False, blocked_by=[], risk_per_share=None, stop_loss=None)])
+    d["performance"] = {"asof": asof.isoformat(), "start_date": old, "period_months": 6, "verdict": "MODEL_BETTER", "too_early": True, "note": "SYNTHETIC",
+                        "model_portfolio": {"label": "SYNTHETIC model", "return_pct_post_tax": 9.0}, "index_fund": {"label": "SYNTHETIC fund", "return_pct_post_tax": 6.0},
+                        "series": [{"date": old, "model": 108.0, "index_fund": 105.0}, {"date": asof.isoformat(), "model": 109.0, "index_fund": 106.0}]}
+    buy_doc = json.loads(json.dumps(d))
+    buy_doc["todays_list"], buy_doc["switch_on"] = sample["todays_list"], {"status": "NOT_MET"}
+    served = [serve(json.dumps(x).encode("utf-8")) for x in (d, buy_doc)]
+    base, buy_base = served[0][1], served[1][1]
+    want = lambda ok, what: None if ok else bad.append(what)         # noqa: E731
+
+    def csv(*rows):
+        return ("type,id,name,quantity,avg_cost,buy_date,account\n" + "\n".join(",".join(str(x) for x in r) for r in rows) + "\n").encode()
+
+    def visit(page_name, holdings=None, prof=None, w_=1440, at=None):
+        ctx, page, errors = open_page(browser, f"{at or base}/index.html?today={asof.isoformat()}#/portfolio", w_, 900)
+        if holdings:
+            page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": csv(*holdings)})
+            page.wait_for_function(f"() => window.MM.state().holdings === {len(holdings)}")
+            page.fill("#holdingsAsOf", asof.isoformat())
+        if prof is not None:
+            page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+            page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+        show(page, page_name)
+        return ctx, page, errors
+
+    # AS-55: a held stock whose cost cannot be read -> the size cell says so, as the ticket does
+    ctx, page, errors = visit("today")
+    got = json.loads(page.evaluate("""c => window.MM.today.planAndTickets(null, c)""", {"buy": [{"symbol": "SYNA", "close": 100}], "rules": d["sell_rules"], "today": asof.isoformat(),
+                     "sizing": {"capital": 100000, "risk_pct": 1, "d22d_cap_pct": 10}, "switch_on": {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}, "held_rows": [{"type": "STOCK", "id": "HELDX", "quantity": 5, "avg_cost": None}]}))[0]
+    want(got["ticket_quantity"] is None and "HELDX" in got["cell"] and "No quantity" in got["cell"], f"AS-55: ticket {got['ticket_quantity']}, size cell {got['cell'][:200]!r}")
+    # AS-70: the stock page of a stock outside the list still shows its algo exit, news card, series and red flag
+    ctx.close()
+    ctx, page, errors = visit("today", [("STOCK", "ZZOUT", "Z", 10, 100, old, "")])
+    pill = page.evaluate("(Array.from(document.querySelectorAll('#todayHoldingAlerts li')).find(l => l.innerText.includes('series BZ')) || document.body).querySelector('.pill').dataset.term")
+    want(pill == "code_surveillance_series", f"AS-70: the surveillance alert's help is {pill}")
+    page.evaluate("location.hash = '#/stock/ZZOUT'")
+    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZOUT')")
+    txt = page.inner_text("#stockBody")
+    for x in ("EXIT", "series BZ", "SYNTHETIC confirmed flag", "News on this stock"):
+        want(x in txt, f"AS-70: the page of a stock outside the list does not show {x!r}: {txt[:200]!r}")
+    page.evaluate("location.hash = '#/stock/ZZNONE'")
+    page.wait_for_function("() => document.querySelector('#stockSub').innerText.includes('ZZNONE')")
+    want("not mean all clear" in page.inner_text("#stockBody"), "AS-70: no 'not all clear' line for a stock outside the list without a signal")
+    # AS-70: no holding has a price -> the P&L is not known, never Rs 0
+    show(page, "portfolio")
+    kpis = page.inner_text("#pfKpis")
+    want("Rs 0" not in kpis and "n/a" in kpis, f"AS-70: P&L tiles without a price: {kpis!r}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-60: one DP charge per demat account, and none again where a SELL ticket of the same demat already has it
+    p10 = dict(profile, broker={"dp_charge_inr": 10})
+    units = lambda pct, q: q * c * (100 - pct) / pct / fund["nav"]        # noqa: E731
+    mf = lambda pct, q: ("MF", fund["scheme_code"], "Fund", f"{units(pct, q):.3f}", fund["nav"], "2024-01-01", "")    # noqa: E731
+    lots = lambda *xs: [("STOCK", sym, "X", q, f"{m * c:.2f}", b, a) for q, m, b, a in xs]     # noqa: E731
+    cases = {  # rows, wanted DP charge on each ticket (SELL, then TRIM)
+        "trim from two demats": (lots((100, 1, old, "A"), (900, 1, new, "B")) + [mf(50, 1000)], [("SELL (trim)", "DP 20.00")]),
+        "trim from one demat": (lots((400, 1, old, "A"), (600, 1, new, "A")) + [mf(50, 1000)], [("SELL (trim)", "DP 10.00")]),
+        "one demat spelled in two ways": (lots((100, 1, old, "Demat-1"), (900, 1, new, "demat-1")) + [mf(50, 1000)], [("SELL (trim)", "DP 10.00")]),
+        "sell in A, trim from A and B": (lots((500, 1, old, "A"), (50, 1.5, new, "A"), (450, 1, old, "B")) + [mf(80, 1000)], [("SELL", "DP 10.00"), ("SELL (trim)", "DP 10.00")]),
+        "sell and trim in one demat": (lots((900, 1, old, "A"), (50, 1.5, new, "A")) + [mf(50, 950)], [("SELL", "DP 10.00"), ("SELL (trim)", "DP 0.00")]),
+    }
+    for name, (rows, exp) in cases.items():
+        ctx, page, errors = visit("today", rows, p10)
+        got = page.evaluate("Array.from(document.querySelectorAll('#tlTickets tbody tr')).map(r => [r.cells[0].innerText.trim(), r.cells[4].innerText])")
+        want([g[0].split(f" {sym}")[0] for g in got] == [e[0] for e in exp] and all(e[1] in g[1] for g, e in zip(got, exp)), f"AS-60 {name}: wanted {exp}, got {got}")
+        want(not errors, f"AS-60 {name}: errors {errors[:2]}")
+        ctx.close()
+
+    # AS-65: only the named company, never a group name
+    names = ("Tata Motors", "Tata Consultancy Services", "Bajaj Finance", "Oil India", "Reliance Industries Ltd", "Hindustan Unilever")
+    ctx, page, errors = visit("today", [("STOCK", f"SYNH{i}", n, 1, 100, old, "") for i, n in enumerate(names)])
+    got = dict(page.evaluate("""Array.from(document.querySelectorAll('#page-today table.data tbody tr')).map(r => [r.querySelector('b').innerText, (r.querySelector('.flag-confirmed') || {innerText: ''}).innerText])"""))
+    exp = {"Tata": "", "Tata Motors Finance": "", "Tata Motors Ltd": "SYNH0", "Bajaj Finance Services": "", "Oil India Limited": "SYNH3", "Reliance": "SYNH4", "Reliance Power": "", "Hindustan": ""}
+    for k, v in exp.items():
+        want(k in got and (got[k].endswith(v) if v else got[k] == ""), f"AS-65: {k!r} -> {got.get(k)!r}, wanted {v or 'no match'!r}")
+    ctx.close()
+
+    # AS-66: the 100 line is inside the chart; AS-70: the real evidence file is marked REAL in Sample only mode
+    ctx, page, errors = visit("performance")
+    y = page.evaluate("Number(document.querySelector('#perfChart svg line.axis').getAttribute('y1'))")
+    want(34 <= y <= 206, f"AS-66: the 100 line is drawn at y = {y} (the plot is 34 to 206)")
+    page.select_option("#dataMode", "sample")
+    page.wait_for_selector("#perfEvidence table")
+    want(page.locator("#perfEvidence .badge.real").count() == 1, "AS-70: performance evidence has no REAL badge in Sample only mode")
+    ctx.close()
+
+    # AS-67: a profile file that is not a JSON object is refused and the old profile stays
+    ctx, page, errors = visit("planner", None, profile)
+    before = page.inner_text("#planOut")
+    for text in ("null", "[]", '"x"', "5", "{"):
+        page.set_input_files("#profileFile2", {"name": "p.json", "mimeType": "application/json", "buffer": text.encode()})
+        page.wait_for_timeout(120)
+        msg = page.inner_text("#loadStatus2")
+        want("not" in msg and "kept" in msg and page.inner_text("#planOut") == before, f"AS-67: a profile file with {text} -> {msg!r}")
+    # AS-70: the tax inputs name every profile field that is used; a typed 0 is refused, not replaced by another amount
+    tax = page.inner_text("#taxOut")
+    for x in ("Surcharge", "Booked this FY", "30,000", "Losses carried forward"):
+        want(x in tax, f"AS-70: the tax inputs do not show {x!r}: {tax!r}")
+    for x in ("0", "-5"):
+        page.fill("#idleAmount", x)
+        want("above 0" in page.inner_text("#idleCashOut") and "2,00,000" not in page.inner_text("#idleCashOut"), f"AS-70: idle amount {x} -> {page.inner_text('#idleCashOut')[:120]!r}")
+    page.fill("#idleAmount", "50000")
+    page.fill("#idleDays", "0")
+    want("above 0" in page.inner_text("#idleCashOut"), f"AS-70: idle days 0 -> {page.inner_text('#idleCashOut')[:120]!r}")
+    # AS-70: only actionable BUY rows are tickets; the block code of a stock that left the index is readable
+    show(page, "algo")
+    page.select_option("#algoFilter", "all")
+    exp_txt, sigs = page.inner_text("#algoExposure"), page.inner_text("#algoSignals")
+    want("1 BUY ticket(s)" in exp_txt and "2 other" in exp_txt, f"AS-70: ticket exposure {exp_txt!r}")
+    chip = page.evaluate("(Array.from(document.querySelectorAll('#algoSignals .pill.code')).find(e => /UNIVERSE_REMOVED|Nifty 500/.test(e.innerText)) || {dataset: {}}).dataset.term")
+    want("left the Nifty 500 list" in sigs and chip == "code_universe_removed_pending_review", f"AS-70: block code of a removed stock: {chip}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-70: every lot names its demat and holding on a phone; the two unused exemptions are explained
+    ctx, page, errors = visit("portfolio", lots((10, 1, old, "A"), (10, 1, new, "A")), profile, 390)
+    cells = page.evaluate("Array.from(document.querySelectorAll('#taxLotsOut table')[0].querySelectorAll('tbody tr')).map(r => [r.cells[0].innerText.trim(), r.cells[1].innerText.trim()])")
+    want(cells == [["A", sym]] * 2, f"AS-70: tax lots on a phone: {cells}")
+    want("two figures can differ" in page.inner_text("#goalTable"), "AS-70: the goal table does not say why its unused exemption can differ")
+    ctx.close()
+
+    # AS-70: no profile and the switch-on rule not MET -> the size cell gives the D39 text, no share of capital
+    ctx, page, errors = visit("today", at=buy_base)
+    size = page.evaluate("(document.querySelector('#tlBuy tbody tr') || {cells: []}).cells[3]?.innerText || ''")
+    want("model only" in size.lower() and "equal weight" not in size, f"AS-70: size cell without a profile, switch-on NOT_MET: {size!r}")
+    # AS-71: the month dots have a style: full = blue, a partial or early month = hollow
+    page.evaluate("""() => { const b = document.createElement('div'); b.id = 'b8svg'; document.body.appendChild(b);
+      b.innerHTML = window.MM.today.monthlyChart({symbol: 'S'}, {month_end: null, history: {dates: ['2026-10-30', '2026-11-30', '2026-12-10'], closes: {S: [1, 2, 3]}}}); }""")
+    dots = page.evaluate("Array.from(document.querySelectorAll('#b8svg circle')).map(e => { const s = getComputedStyle(e); return [s.fill, s.stroke]; })")
+    want(dots[:2] == [["rgb(36, 72, 245)", "none"]] * 2 and dots[2:] == [["rgb(255, 255, 255)", "rgb(36, 72, 245)"]], f"AS-71: dots {dots}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close()
+
+    # AS-70: the help texts did not load -> a visible note
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    page.route("**/data/glossary.json", lambda r: r.abort())
+    page.goto(f"{base}/index.html?today={asof.isoformat()}#/today")
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+    want("Help texts not loaded" in page.inner_text("#banners"), "AS-70: no note when the help texts did not load")
+    ctx.close()
+    for s, _ in served:
+        s.shutdown()
+    problems += [f"B8 pages: {b}" for b in bad]
+    return [f"small display faults of the pages (AS-55, 60, 65, 66, 67, 70, 71): {'OK' if not bad else 'FAIL'}"]
 
 
 def grade_chip_problems(chip: dict | None, row: dict) -> list[str]:
@@ -1533,7 +1746,7 @@ def main() -> int:
             page.keyboard.press("Escape")
             if not pal:
                 problems.append(f"{w}x{h} Ctrl+K palette did not open")
-            vec = page.evaluate(VECTOR_JS)
+            vec = page.evaluate(*vector_run())
             if vec["failures"]:
                 problems.append(f"{w}x{h} vectors: {vec['failures']}")
             foreign = sorted({u for u in requests if not u.startswith(base)})
@@ -1545,10 +1758,11 @@ def main() -> int:
             print(f"VIEWPORT {w}x{h}: pages checked {sum(1 for r in results if r['viewport'] == f'{w}x{h}')}, "
                   f"max scrollWidth-clientWidth {max(r['scrollWidth'] - r['clientWidth'] for r in results if r['viewport'] == f'{w}x{h}')}, "
                   f"console errors {len(errors)}, foreign requests {len(foreign)}, popover ok {pop_ok}, palette ok {pal}, "
-                  f"JS vectors {vec['checked'] - len(vec['failures'])}/{vec['checked']} pass")
+                  f"JS tests in the page {vec['tests']}, vector groups {vec['groups']}, failures {len(vec['failures'])}")
             print(f"  requests: {local}")
             ctx.close()
         scenario_lines = extra_scenarios(browser, latest_doc, problems)
+        scenario_lines += check_b8_core(browser, latest_doc, problems)
         scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")
         scenario_lines += price_history_scenarios(browser, latest_doc, ph_doc, problems)
         browser.close()

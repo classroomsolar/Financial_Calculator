@@ -558,7 +558,7 @@
             <h2><span data-term="portfolio_page">7. Your portfolio page</span></h2>
             <ol>
               <li>Prepare holdings.csv with: type,id,name,quantity,avg_cost,buy_date (one row per lot). Write quantity and average cost as your broker shows them today (already adjusted for splits and bonuses).</li>
-              <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt or liquid for a fund that is not an equity fund.</li>
+              <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt or liquid for a fund that is not an equity fund; algo_strategy = the strategy name for a stock you hold as an algo position; account = your label of the demat account; cost_basis_checked = yes once you have checked a lot's cost after a demerger.</li>
               <li>Pick the file on My Portfolio. It is read in this tab only.</li>
               <li>Weights use stocks + equity funds; a holding without a price counts at cost and is flagged; cash is not counted.</li>
               <li>Prices come from the engine file; a stock not in the engine universe shows NEEDS_DATA.</li>
@@ -579,7 +579,7 @@
           <article class="card learn" id="learn-experts">
             <h2><span data-term="scorecard">9. Newspaper experts and the scorecard</span></h2>
             <ol>
-              <li>The reader reads every page of the four papers (FE, ET, Mint, BS) and any magazine you add, each market morning from 09:30, and keeps only facts and short own-words summaries.</li>
+              <li>The reader reads every page of the four papers (FE, ET, Mint, BS) and any magazine you add, on each day you upload them, and keeps only facts and short own-words summaries.</li>
               <li>Every stock call is shown with its paper, page and expert, and priced at the average traded price (VWAP) of the first session that starts after the facts were published - in practice the next session (T+1); the Nifty 500 at that session's typical price (H+L+C)/3.</li>
               <li>An expert can nudge a rank (at most 5 places) only after 30+ resolved calls, a positive return over the Nifty 500 after costs, and a shrunk hit rate above 50%.</li>
               <li>Market and sector views explain moves; they never create a buy on their own.</li>

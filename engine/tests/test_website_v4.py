@@ -1193,8 +1193,11 @@ def test_ci_runs_the_website_safety_net():
     # the browser check: rendered numbers, scenarios, and every vector group inside the page
     assert "def expected_sample_tiles()" in PW_CHECK and "rendered numbers: My Portfolio tiles" in PW_CHECK
     assert "def extra_scenarios(" in PW_CHECK and "BAD_TEXT" in PW_CHECK
+    # AS-72: the page runs the node test file itself, so every group that file runs also runs in the browser
+    assert "page.evaluate(*vector_run())" in PW_CHECK
+    mjs = (SITE / "tests" / "test_wealth_core.mjs").read_text(encoding="utf-8")
+    assert [g for g in V if g != "_about" and not re.search(rf"\bV\.{g}\b", mjs)] == []
     for group in ("algo_sizing", "cost_convention", "freshness", "portfolio_totals", "ltcg_exemption", "algo_exposure", "dates"):
-        assert f"V.{group}" in PW_CHECK, group
         assert group in V, group
 
 
@@ -2374,3 +2377,9 @@ def test_live_price_terms_say_the_band_test_is_off():
         for k in ("check_live_price", "code_price_moved_too_far"):
             for part in ("formula", "definition"):
                 assert "band test is off" in GLOSSARY[k][part], (k, part)
+
+
+def test_as65_the_page_and_the_engine_use_one_list_of_names_that_are_never_enough_alone():
+    from redflags import subject
+    js = re.search(r"var NOT_ALONE = ' ([^']+) ';", APP).group(1).split()
+    assert len(js) == len(set(js)) and set(js) == subject._NOT_ALONE
