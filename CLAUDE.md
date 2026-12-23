@@ -5,7 +5,7 @@
 follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
 MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from the queue (D104, below): Claude builds a
 batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
-are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them; GR-4 is fixed on Wed 23 Dec 2026, the last day Claude reads the papers (D142). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
+are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers are read by a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4). Since the evening of Wed 23 Dec 2026 (GR-4, RU-3) it is the only reader, the NSE filings come from the GitHub runner, and the Claude 09:30 task is gone (D142, D160). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
 **Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Jay merges every pull request himself; Claude says it is ready only when the fresh-clone tests and the GitHub checks are green.
 
@@ -14,8 +14,8 @@ files: `Development_Report.md` (everything built), `Audit_report.md` (open audit
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
 once (a changed decision replaces its row; old wording to the history section).
 
-**No scheduled task except the 09:30 newspaper reader** (Claude creates no check-ins or other scheduled tasks). No
-build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 switches the papers to Gemini (planned with Jay's fast track, D135; after the gate P3 read of 18 Dec 2026, D137 (6), GR-4 is fixed on Wed 23 Dec 2026 (D142), so that is the last window; Jay lifted it for the audit work of 22 Dec 2026, D150); after that, build at any hour.
+**No Claude scheduled task at all** since the 09:30 reader ended on Wed 23 Dec 2026 (Claude creates no check-ins or other scheduled tasks unless Jay allows one by name). From Thu 24 Dec 2026
+build work runs at any hour: the window 09:15-11:15 IST (D74) ended with GR-4.
 
 `PROJECT_MASTER.md` (section 6 = the reader steps; section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md`
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
@@ -53,11 +53,10 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
    the MODEL portfolio only.
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
-7. One Claude scheduled task only: "India 09:30 newspaper reader + filings scan" (D17, D30;
-   steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task (Jay allowed two one-time checks, 22 Dec 23:40 and 23 Dec 10:50 IST, D169). Quality rule D31: read everything completely; one item = one article;
-   every fact with paper and page/section; verify before publishing. From GR-4 (D93; fixed on Wed 23 Dec 2026, D142) the papers are read only by the
-   Gemini Apps Script reader (weekends too); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
-   The 09:30 task is deleted after its Wed 23 Dec run; from that evening the filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
+7. No Claude scheduled task (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026; steps in PROJECT_MASTER.md section 6 are history). Quality rule D31: read everything completely; one item = one article;
+   every fact with paper and page/section; verify before publishing. Since GR-4 (D93, D142; Wed 23 Dec 2026) the papers are read only by the
+   Gemini Apps Script reader (weekends too; a second free model when the first is busy, D171); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
+   The filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
 8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
