@@ -35,7 +35,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Jay's ten answers (22 Dec 2026; register D159-D167):** seven rows closed (G054, G069, G243, G290-G293), then G219 and G228; open rows 82 (section 17).
 * **Manual checks of the backtest report (22 Dec 2026; register D158, D169):** G297 closed; open rows 81 (section 17).
 * **AI Studio audit #1 (22 Dec 2026; register D170; `plan/Audit_report.md` section 14):** 43 new rows G302-G344, one per finding to fix (batches B1-B8), and G345 for the 14 low findings closed without a fix; open rows 124 (section 17).
-* **GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed by the switch (G009, G010, G021, G025, G026, G226, G294); G346 and G347 new, closed at birth; open rows 117 (section 17).
+* **GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed by the switch (G009, G010, G021, G025, G026, G226, G294); G346 and G347 new, closed at birth; G348 new (gate P3); open rows 118 (section 17).
 * **Fast track (18 Dec 2026; register D135):** no row closed or added; G170 (P3), G013 / G119 (P4) and the P5 rows now need 3 days each (Plan section 2). Open rows unchanged: 120.
 * **Batch A (18 Dec 2026; #184 OH-3 `d29880d`, #185 OH-5 `648539a`, #186 RN-6 `dd0e436`, #187 NR-1 `75df22c`; register D136):** eight rows closed (G098, G067, G127, G129, G077, G130, G131, G148); G015 and G086 part-built; new G255 (Jay's choice: Google News feeds), G256, G257. Open rows: 120 - 8 + 3 = 115.
 * **SW-3 tail (17 Dec 2026; #174 `0e8df8a`; register D132):** four rows closed (G030, G035, G072, G075); new G251 (`newsfeed.py` `tracked_from` still says 'next open'). SW-3 is fully built. Open rows: 125 - 4 + 1 = 122.
@@ -432,6 +432,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G345 | Low findings that change no number and no list today need no fix (D170). | **CLOSED AT BIRTH 22 Dec 2026 with Jay's yes (AI Studio audit #1):** AS-10, AS-19, AS-21, AS-24, AS-27, AS-31, AS-32, AS-35, AS-37, AS-38, AS-42, AS-47, AS-62, AS-69; each with its reason in `plan/Audit_report.md` 14.2. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `plan/Audit_report.md` section 14 | D170 | see left |
 | G346 | A filing is a red flag only when it reports a bad event (06-8, D20). | **CLOSED AT BIRTH 23 Dec 2026 (found in the filings check of 22 Dec, 23:40 IST).** Two NSE wordings gave a SUSPECTED flag (it blocks new buys, no sale): THOMASCOOK 'NCLT Convened Meeting' (shareholders vote on a scheme) as insolvency, and GPIL through NSE's fixed subject line 'Granting/withdrawal/surrender/cancellation/suspension of key licenses' as a regulator order. Both wordings alone are no flag now; a real event beside them still is. A flag the runner had already published is dropped too, because its code-built summary no longer counts as proof. | None. Kept so the gap IDs stay stable; not counted. | closed | medium | `engine/redflags/rules.py` | D20, D160 | filings check, 22 Dec 2026 |
 | G347 | The papers are read even when one Gemini model is busy (D93, D171). | **CLOSED IN CODE 23 Dec 2026.** On 5 of the 6 days 18-23 Dec the model answered 'high demand' or timed out for part of the morning (18-20 Dec `gemini-4-hydrogen`, 22-23 Dec `gemini-helium`), and papers were left unread. Script R5 asks the other free model when one is busy. | None after Jay's paste of script R5. Live proof: the next busy morning. | closed | high | `tools/apps_script/gemini_reader.gs` | D171 | reader reports of 18-23 Dec 2026 |
+| G348 | Gemini finds every red flag and stock call on the pages it reads (D93, D96, gate P3). | **NEW 23 Dec 2026 (gate P3 read, NOT MET).** On pages it did read, Gemini missed on 22 Dec three red flags (Mint pages 3 and 5) and a table of nine dated calls (Mint page 11), on 21 Dec three calls (ET page 18) and one flag. Since GR-4 nobody reads beside it, so a miss is not seen any more. | A second look for red flags, or another free way to measure misses; script R5 has a second look for call prices only. | partly built | medium | `tools/apps_script/gemini_reader.gs` | D96, D142 | gate P3 |
 
 ## 9. Gaps from register rows that no audit issue names
 
@@ -835,20 +836,20 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **AI Studio audit #1 (22 Dec 2026; register D170):** 43 new rows G302-G344 (high 2, medium 12, low 29; all "audit issue"), G345 closed at birth: 124 open (81 + 43), counted by script.
 
-**GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed - G294 (high), G009, G010, G021, G226 (medium), G025, G026 (low); G346 and G347 new and closed at birth: 117 open (124 - 7).
+**GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed - G294 (high), G009, G010, G021, G226 (medium), G025, G026 (low); G346 and G347 new and closed at birth; G348 new from gate P3 (medium, partly built): 118 open (124 - 7 + 1).
 
 | Severity | Gap rows |
 |---|---|
 | critical | 0 |
 | high | 12 |
-| medium | 44 |
+| medium | 45 |
 | low | 61 |
-| **Total** | **117** |
+| **Total** | **118** |
 
 | Type | Gap rows |
 |---|---|
 | audit issue | 61 |
-| partly built | 25 |
+| partly built | 26 |
 | not built | 15 |
 | unacted decision | 13 |
 | my choice needed | 1 |
@@ -1208,6 +1209,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G345 | **CLOSED without a fix (D170).** | - | - | - | - | - | - | D170 | AI Studio audit #1, 22 Dec 2026 | [High - each checked on `e1d9239`] | - |
 | G346 | **DONE 23 Dec 2026 (GR-4 / RU-3 pull request).** | `engine/redflags/rules.py` | `test_filing_false_alarms.py` | S | - | RU-3 | RU-3 | D160 | Filings check, 22 Dec 2026 | [High - the real titles of 23 Dec as test cases] | - |
 | G347 | **DONE 23 Dec 2026 (GR-4 / RU-3 pull request); live proof = the next busy morning after the paste.** | `tools/apps_script/gemini_reader.gs` | `test_gemini_backup_model.py` | S | Jay's paste | GR-4 | GR-4 | D171 | Reader reports, 18-23 Dec 2026 | [High for the code; Medium for the effect - both models can be busy at once] | G258 |
+| G348 | Second question per block for red flags only (own short prompt), inside the request budget; or a monthly hand check of one paper. Choice in step 4b's list. | `tools/apps_script/gemini_reader.gs` | node test with a missed flag found by the second look | M | GR-4 | step 4b | step 4b | D96 | Gate P3, 23 Dec 2026 | [Medium - the misses are facts, the cure is untested] | G258, G347 |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 

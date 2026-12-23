@@ -7,7 +7,7 @@ MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from t
 batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers are read by a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4). Since the evening of Wed 23 Dec 2026 (GR-4, RU-3) it is the only reader, the NSE filings come from the GitHub runner, and the Claude 09:30 task is gone (D142, D160). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
-**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Jay merges every pull request himself; Claude says it is ready only when the fresh-clone tests and the GitHub checks are green.
+**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
