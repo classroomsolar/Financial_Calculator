@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-23T21:32:38+05:30",
+ "generated_at_ist": "2026-12-23T23:09:22+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -19,6 +19,17 @@
    "fetched_at_ist": "2026-12-23T21:32:38+05:30",
    "feeds": {
     "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "late": {
+   "fetched_at_ist": "2026-12-23T23:09:22+05:30",
+   "feeds": {
+    "Announcements": "ok",
     "Financial Results": "stale_source",
     "Corporate Actions": "quiet",
     "Board Meetings": "ok",
@@ -28,7 +39,6 @@
   }
  },
  "coverage_gaps": [
-  "late fetch",
   "morning fetch"
  ],
  "feed_notes": {
