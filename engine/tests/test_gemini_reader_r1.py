@@ -1,6 +1,7 @@
 """Audit 22 Dec 2026, findings 05-2 .. 05-17, 05-23 and 10-3 in the Gemini reader script: every case runs the real
 script in the node harness (SYNTHETIC papers, no network). The import side of the same findings: test_gemini_import.py."""
 import json
+import re
 
 import pytest
 
@@ -418,6 +419,173 @@ const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
 return {state: s.state, ok: s.papers.every(p => p.status === 'READ'), second: env.generateCalls.filter(c => c.recheck).length};
 """)
     assert r == {"state": "DONE", "ok": True, "second": 2}
+
+
+# ---------------------------------------------------------------- AS-2: the HTTP code is checked before the answer is read as JSON
+FETCH = r"""
+const HTML = '<!DOCTYPE html><title>Error</title>';                   // Google's own error page is HTML, not JSON
+const day2 = async (match, answer, pages) => {                        // answer(n) -> a response for the n-th such call, null = the real one
+  const env = H.makeEnv({totalPages: pages || 11, props: TOKEN, hhmm: '09:40'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+  const real = env.globals.UrlFetchApp.fetch; let n = 0;
+  env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(match) < 0) return real(u, o); return answer(++n) || real(u, o); };
+  const ctx = H.load(GS, env), s = await run(env, ctx, '12:55'), p = s.papers[0];
+  return {status: p.status, code: p.reason_code || null, error: p.error, kinds: (s.transient || {}).by_kind || {}, used: s.requests_used,
+          sent: env.generateCalls.length, uploads: env.uploads, failures: p.parts[0].upload_failures || 0, state: s.state};
+};
+"""
+
+
+@pytest.mark.parametrize("step", ["https://upload.test/", "/upload/v1beta/files"])
+@pytest.mark.parametrize("code", [500, 503, 429])
+def test_as2_a_busy_upload_with_an_html_page_is_tried_again(tmp_path, step, code):
+    r = scenario(tmp_path, FETCH + "return await day2('%s', n => n <= 4 ? H.response(%d, HTML) : null);" % (step, code))
+    assert r["status"] == "READ" and r["kinds"] == {str(code): 4} and r["failures"] == 0, r
+    assert r["used"] == r["sent"] == 1                           # an upload is not a generate request
+
+
+def test_as2_an_upload_that_stays_busy_says_so_and_a_real_refusal_still_fails(tmp_path):
+    r = scenario(tmp_path, FETCH + r"""
+const quota = {error: {message: 'Quota exceeded, limit: RequestsPerDay'}};
+return [await day2('https://upload.test/', () => H.response(503, HTML)), await day2('https://upload.test/', () => H.response(400, HTML)),
+        await day2('https://upload.test/', () => H.response(429, quota))];
+""")
+    assert r[0]["status"] == "FAILED" and r[0]["code"] == "GEMINI_BUSY" and r[0]["used"] == 0
+    for x, why in ((r[1], "HTTP 400"), (r[2], "PerDay")):          # not busy: 3 tries, then said
+        assert x["status"] == "FAILED" and x["code"] is None and x["failures"] == 3 and why in x["error"], x
+
+
+def test_as2_an_unreadable_200_upload_answer_is_tried_again_within_the_three_tries(tmp_path):
+    r = scenario(tmp_path, FETCH + r"""
+return [await day2('https://upload.test/', n => n <= 2 ? H.response(200, HTML) : null), await day2('https://upload.test/', () => H.response(200, HTML))];
+""")
+    assert r[0]["status"] == "READ" and r[0]["failures"] == 2 and r[0]["used"] == 1
+    assert r[1]["status"] == "FAILED" and r[1]["failures"] == 3 and "unreadable answer" in r[1]["error"], r[1]
+
+
+def test_as2_an_upload_gone_with_an_html_404_is_uploaded_again(tmp_path):
+    """The file state question had the same fault: an HTML 404 was not seen as GONE and the paper waited until 12:30 IST."""
+    r = scenario(tmp_path, FETCH + r"""
+const env = H.makeEnv({totalPages: 11, props: TOKEN, hhmm: '09:40'}); env.addPdf('BS 16-12-2026.pdf', 1e6); start(env);
+const real = env.globals.UrlFetchApp.fetch; let polls = 0, late = 0;
+env.globals.UrlFetchApp.fetch = (u, o) => {
+  if (u.indexOf('https://upload.test/') === 0 && !late++) return H.response(200, {file: {name: 'files/old', uri: 'https://gemini.test/files/old', state: 'PROCESSING'}});
+  if (u.indexOf('/v1beta/files/old') > 0) { polls++; return H.response(polls === 1 ? 503 : 404, HTML); }
+  return real(u, o); };
+const ctx = H.load(GS, env); let t = 0;
+const D = require('vm').runInContext('Date', ctx), now = D.now; D.now = () => now() + 1000 * t; ctx.Utilities.sleep = (ms) => { t += ms / 1000; };
+await tick(env, ctx); env.clock.hhmm = '09:45'; await tick(env, ctx); const s = env.summary();
+return {status: s.papers[0].status, uploads: late, polls: polls, failures: s.papers[0].parts[0].upload_failures};
+""")
+    assert r == {"status": "READ", "uploads": 2, "polls": 2, "failures": 1}
+
+
+# ---------------------------------------------------------------- AS-5: a split first block keeps the page order, no extra request
+SPLIT = r"""
+const split = async (name, pages, total, first) => {                 // the first answer is cut (MAX_TOKENS); total(asked) = total_pages said
+  const env = H.makeEnv({totalPages: pages, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => {
+    const m = /from page (\d+) to page (\d+)/.exec(i.prompt); i.asked = m[1] + '-' + m[2];
+    if (n <= (first || 1)) return e.answer({}, 'MAX_TOKENS');
+    const a = e.defaultAnswer(i.prompt); if (total) a.total_pages = total(Number(m[2]), n); return e.answer(a); }});
+  env.addPdf(name, 1e6); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:35');
+  return {asked: env.generateCalls.map(c => c.asked), status: s.papers[0].status, used: s.requests_used, total: s.papers[0].total_pages,
+          notes: facts(env, name).chunk.page_notes.map(x => x.page), blocks: s.papers[0].blocks.map(b => [b.first, b.last])}; };
+"""
+
+
+@pytest.mark.parametrize("name,pages,total,first,asked", [
+    ("BS 16-12-2026.pdf", 30, "null", 1, ["1-12", "1-6", "7-12", "13-24", "25-30"]),
+    ("BS 16-12-2026.pdf", 30, "null", 2, ["1-12", "1-6", "1-3", "4-6", "7-12", "13-24", "25-30"]),
+    ("BS 16-12-2026.pdf", 20, "() => null", 1, ["1-12", "1-6", "7-12", "13-24"]),       # was 1-6, 7-18, 19-30, 7-12
+    ("BS 16-12-2026.pdf", 6, "null", 1, ["1-12", "1-6", "7-12"]),                       # was 1-6, 7-18, 7-12
+    ("BS 16-12-2026.pdf", 3, "null", 2, ["1-12", "1-6", "1-3", "4-6"]),
+    ("Weekly 16-12-2026.pdf", 6, "null", 1, ["1-12", "1-6"]),
+    ("Weekly 16-12-2026.pdf", 5, "() => null", 1, ["1-12", "1-6"]),
+])
+def test_as5_a_split_first_block_is_read_in_page_order_without_a_wasted_request(tmp_path, name, pages, total, first, asked):
+    r = scenario(tmp_path, SPLIT + "return await split('%s', %d, %s, %d);" % (name, pages, total, first))
+    assert r["asked"] == asked and r["used"] == len(asked), r
+    assert r["notes"] == list(range(1, pages + 1)) and r["total"] == pages, r
+    assert r["status"] == ("PARTIAL" if "null" in total and total != "null" else "READ"), r   # no page count came back: as without a split
+    assert r["blocks"] == sorted(r["blocks"])
+
+
+def test_as5_no_page_is_lost_when_the_half_says_the_file_ends_there(tmp_path):
+    """05-14 stays: Gemini says 6 pages when asked for 1-6, the file has 22. The queued 7-12 is the question that finds it."""
+    r = scenario(tmp_path, SPLIT + "return await split('BS 16-12-2026.pdf', 22, (last, n) => n === 2 ? 6 : 22);")
+    assert r["asked"] == ["1-12", "1-6", "7-12", "13-22"] and r["notes"] == list(range(1, 23)) and r["status"] == "PARTIAL", r
+
+
+def test_as5_a_split_question_for_later_pages_stays_that_question(tmp_path):
+    """The 05-14 question (pages 13-24 of a file said to have 12) times out twice and is split: pages that exist are read,
+    pages that do not exist cost one request, not two."""
+    r = scenario(tmp_path, r"""
+const go = async (pages, said) => { const env = H.makeEnv({totalPages: pages, props: TOKEN, hhmm: '09:45', gemini: (n, i, e) => {
+    const m = /from page (\d+) to page (\d+)/.exec(i.prompt); i.asked = m[1] + '-' + m[2];
+    if (i.asked === '13-24') return {code: 504, body: {error: {message: 'x'}}};
+    const a = e.defaultAnswer(i.prompt); a.total_pages = 12; return e.answer(a); }});
+  env.addPdf('BS 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), real = ctx.transientKind_;
+  ctx.transientKind_ = (c, m) => c === 504 ? 'timeout' : real(c, m);
+  const s = await run(env, ctx, '12:35');
+  return {asked: env.generateCalls.map(c => c.asked), status: s.papers[0].status, notes: facts(env, 'BS 16-12-2026.pdf').chunk.page_notes.length}; };
+return [await go(12), await go(24)];
+""")
+    assert r[0] == {"asked": ["1-12", "13-24", "13-24", "13-18"], "status": "READ", "notes": 12}, r[0]
+    assert r[1] == {"asked": ["1-12", "13-24", "13-24", "13-18", "19-24"], "status": "PARTIAL", "notes": 24}, r[1]
+
+
+# ---------------------------------------------------------------- AS-7: a budget of 0 is 0
+@pytest.mark.parametrize("value,budget", [("'0'", 0), ("' 0 '", 0), ("''", 18), ("undefined", 18), ("'abc'", 18), ("'7'", 7)])
+def test_as7_a_budget_of_0_is_no_request_and_only_a_missing_one_is_the_default(tmp_path, value, budget):
+    r = scenario(tmp_path, r"""
+const v = %s, env = H.makeEnv({totalPages: 60, props: v === undefined ? {} : {DAILY_REQUEST_BUDGET: v}, hhmm: '09:45'});
+env.addPdf('BS 16-12-2026.pdf', 1e6); start(env); const ctx = H.load(GS, env), got = ctx.config_().budget; await tick(env, ctx);
+const s = env.summary();
+return {budget: got, sent: env.generateCalls.length, state: s.state, unread: s.unread_blocks.map(b => b.file), mails: env.mails.map(m => m.body).join()};
+""" % value)
+    assert r["budget"] == budget and r["sent"] == min(budget, 2)
+    if budget == 0:                                               # the PDF is there and is named as not read
+        assert r["state"] == "BUDGET_USED" and r["unread"] == ["BS 16-12-2026.pdf"] and "- BS (no PDF of today)" not in r["mails"]
+
+
+# ---------------------------------------------------------------- AS-74: the comments say what the code does (D142)
+def test_as74_the_comments_do_not_say_weekdays_only_for_the_reading(tmp_path):
+    from test_gemini_reader_script import GS
+    head = GS.split("var SCRIPT_VERSION")[0]
+    assert not re.search(r"Every weekday from 09:40|each weekday it starts a 5-minute|Drive folder each weekday|09:40 IST on weekdays", head)
+    assert "READ_WEEKENDS" in head
+    r = scenario(tmp_path, r"""
+const go = (props) => { const env = H.makeEnv({date: '2026-12-19', dow: '6', hhmm: '09:40', totalPages: 11, props: props}); env.addPdf('BS 19-12-2026.pdf', 1e6);
+  H.load(GS, env).startDailyRead(); return env.generateCalls.length; };
+return [go({}), go({READ_WEEKENDS: 'no'})];
+""")
+    assert r == [1, 0]
+
+
+# ---------------------------------------------------------------- AS-76: a paper of tomorrow uploaded the evening before
+def test_as76_a_paper_uploaded_the_evening_before_is_read_on_its_day_once(tmp_path):
+    r = scenario(tmp_path, r"""
+const env = H.makeEnv({date: '2026-12-16', dow: '3', totalPages: 11, props: TOKEN, hhmm: '09:15'}), eve = {date: '2026-12-15', hhmm: '23:40'};
+env.addPdf('BS 16-12-2026.pdf', 1e6, eve); env.addPdf('FE 15-12-2026.pdf', 1e6, eve); env.addPdf('Mint.pdf', 1e6, eve);
+env.addPdf('ET 16-12-2026.pdf', 1e6, {date: '2026-12-16', hhmm: '00:10'});
+env.addPdf('Weekly 15-12-2026 to 16-12-2026.pdf', 2e6, {date: '2026-12-15', hhmm: '10:00'});      // was read on the 15th
+const ctx = H.load(GS, env); ctx.missingPaperMail(); env.clock.hhmm = '09:40'; start(env);
+const s = await run(env, ctx, '12:55'), out = {mail: env.mails[0].subject, day1: s.papers.map(p => [p.file_name, p.status]), used: s.requests_used};
+env.clock = {date: '2026-12-17', hhmm: '09:40', dow: '4'}; start(env);
+out.day2 = (await run(env, ctx, '10:30')).papers.length;
+return out;
+""")
+    assert r["day1"] == [["BS 16-12-2026.pdf", "READ"], ["ET 16-12-2026.pdf", "READ"]] and r["used"] == 2 and r["day2"] == 0
+    assert "FE, Mint not in Drive" in r["mail"]                    # an old paper and one without a date: today's rule
+
+
+def test_as76_the_day_before_is_right_over_a_month_and_a_year_end(tmp_path):
+    r = scenario(tmp_path, r"""
+const list = (date, up, at, name) => { const env = H.makeEnv({date: date, hhmm: '09:40'}); env.addPdf(name, 1e6, {date: up, hhmm: at});
+  const ctx = H.load(GS, env); return ctx.listTodaysPdfs_(ctx.DriveApp.getFolderById(H.FOLDER_ID), date).length; };
+return [list('2027-01-01', '2026-12-31', '23:59', 'BS 01-01-2027.pdf'), list('2027-03-01', '2027-02-28', '13:00', 'BS 01-03-2027.pdf'),
+        list('2027-03-01', '2027-02-27', '23:40', 'BS 01-03-2027.pdf'), list('2027-03-01', '2027-02-28', '12:59', 'BS 01-03-2027.pdf')];
+""")
+    assert r == [1, 1, 0, 0]          # before 13:00 IST the reader of the day before could still take it: never twice
 
 
 # ---------------------------------------------------------------- the script's own files through the engine's import

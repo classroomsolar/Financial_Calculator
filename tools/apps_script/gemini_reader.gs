@@ -1,7 +1,7 @@
 // MarketMind Gemini newspaper reader (plan items GR-1, GR-2, RU-1; register D9, D93-D96, D99, D100, D106; gaps G168,
 // G169, G172, G258, G005, G113; 16 Dec 2026, RU-1 update 18 Dec 2026).
-// A Google Apps Script that runs in Jay's own Google account. Every weekday from 09:40 IST it sends the day's
-// newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
+// A Google Apps Script that runs in Jay's own Google account. Every day from 09:40 IST (weekends too, D142) it sends
+// the day's newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
 // facts file per PDF (<file name>.gemini.json) plus one day summary (gemini_summary_<date>.json) into the same folder.
 // The Gemini key and the model name live ONLY in this project's Script Properties - never in this code, the repo,
 // GitHub Secrets or a chat. Facts and own-words summaries only: no page text is ever written anywhere.
@@ -22,7 +22,7 @@
 //                                started. Without it everything is still read and saved in Drive, but nothing is
 //                                sent to GitHub.
 //    Optional, only if you want to change the defaults:
-//      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18)
+//      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18; 0 = no request at all)
 //      MAX_OUTPUT_TOKENS     = default 65536
 //      DRIVE_FOLDER_ID       = default is the "Telegram Financial Newspapers" folder already used by the project
 //      THINKING_LEVEL        = LOW, MEDIUM, HIGH or XHIGH (default: the model's own; for gemini-helium read AI Studio's thinking table)
@@ -32,9 +32,10 @@
 //    shows: key set yes/no (never the key itself), the model, the folder name and today's PDFs. Nothing is sent to
 //    Gemini by checkSetup.
 // 6. Choose installDailyTrigger -> Run, once. The Triggers page (clock icon) then shows TWO daily triggers:
-//    startDailyRead (about 09:40 IST; each weekday it starts a 5-minute timer, readerTick, that stops itself) and
+//    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
+//    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R2, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R4, 23 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -43,7 +44,7 @@
 // ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays. Two more, each at
 // most once a day: main papers not read when the reader stops, and facts that did not reach the engine.
 // To stop everything: Triggers page -> delete the startDailyRead and readerTick triggers (or delete the project).
-// What you will see in the Drive folder each weekday: one <file name>.gemini.json per PDF and
+// What you will see in the Drive folder each day the reader runs: one <file name>.gemini.json per PDF and
 // gemini_day_<date>.json (the day manifest sent to the engine, GR-2) and
 // gemini_summary_<date>.json with the state (DONE, BUDGET_USED, HARD_STOP, RUNTIME_CAP, NO_PAPERS, CONFIG_MISSING),
 // the requests used and every block that was NOT read (unread_blocks) - nothing is ever guessed.
@@ -51,8 +52,8 @@
 // =================================================================================================================
 //
 // How it reads (D94, D99):
-// - Starts 09:40 IST on weekdays; a 5-minute timer; at most 2 Gemini requests (blocks) a run, each run under
-//   5.5 minutes (Apps Script stops a run at 6 minutes; trigger runtime is limited per day, so the reader stops
+// - Starts 09:40 IST every day (weekends too unless READ_WEEKENDS = no); a 5-minute timer; at most 2 Gemini requests
+//   (blocks) a run, each run under 5.5 minutes (Apps Script stops a run at 6 minutes; trigger runtime is limited per day, so the reader stops
 //   itself after 70 minutes in a day).
 // - Each PDF is uploaded ONCE, whole, through the Gemini file service (up to 50 MB; the upload is kept 48 hours, so
 //   later runs the same day reuse it) and read in blocks of 12 pages. A PDF over 50 MB (up to 100 MB) is cut in
@@ -75,7 +76,7 @@
 //   still unread at the stop is marked GEMINI_BUSY with the count of busy answers, in the summary and the facts.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R3 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R4 2026-12-23';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -645,7 +646,7 @@ function config_() {
   var cfg = {
     key: props.getProperty('GEMINI_API_KEY'),
     model: model,
-    budget: parseInt(props.getProperty('DAILY_REQUEST_BUDGET'), 10) || DEFAULT_DAILY_REQUEST_BUDGET,
+    budget: budget_(props.getProperty('DAILY_REQUEST_BUDGET')),
     maxTokens: parseInt(props.getProperty('MAX_OUTPUT_TOKENS'), 10) || DEFAULT_MAX_OUTPUT_TOKENS,
     folderId: props.getProperty('DRIVE_FOLDER_ID') || DEFAULT_DRIVE_FOLDER_ID,
     // Jay's plan A (18 Dec 2026): optional THINKING_LEVEL (LOW, MEDIUM, HIGH, XHIGH); unset = the model's own default
@@ -654,6 +655,12 @@ function config_() {
   };
   cfg.ok = !!cfg.key && !!cfg.model;
   return cfg;
+}
+
+// AS-7: 0 is a budget (no request at all); only a missing, empty or unreadable value is the default.
+function budget_(value) {
+  var n = parseInt(value, 10);
+  return isNaN(n) ? DEFAULT_DAILY_REQUEST_BUDGET : Math.max(0, n);
 }
 
 // -> 'LOW' | 'MEDIUM' | 'HIGH' | 'XHIGH' | null (unset or not one of the four: the model's default is used).
@@ -709,16 +716,21 @@ function saveSummary_(folder, s) {
 function note_(s, text) { if (s) s.notes.push(stamp_() + ' ' + text); Logger.log(text); }
 
 // Today's PDFs directly in the folder (created or last updated today, IST). The work subfolder is not listed. 05-3: a PDF
-// named for an earlier day is not today's edition: it is left out and named in out.old.
+// named for an earlier day is not today's edition: it is left out and named in out.old. AS-76: a PDF with today's date in
+// its name also counts when it was uploaded the day before after SEND_UNTIL (13:00 IST; the reader of that day had
+// stopped, so it was never read then).
 function listTodaysPdfs_(folder, date) {
   var out = [], old = [], it = folder.getFilesByType(MimeType.PDF);
+  var dayBefore = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10);      // calendar arithmetic only
   while (it.hasNext()) {
     var f = it.next(), name = f.getName();
     if (/\.gemini\.json$/i.test(name)) continue;
     var created = Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd');
     var updated = Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd');
-    if (created !== date && updated !== date) continue;
     var dates = editionDates_(name, date);
+    var eve = created === dayBefore && dates.indexOf(date) >= 0 &&
+              hhmmAtLeast_(Utilities.formatDate(f.getDateCreated(), TZ, 'HH:mm'), SEND_UNTIL);
+    if (created !== date && updated !== date && !eve) continue;
     if (dates.length && dates[dates.length - 1] < date) { old.push({ id: f.getId(), name: name, dated: dates[dates.length - 1] }); continue; }
     out.push({ id: f.getId(), name: name, size: f.getSize() });
   }
@@ -767,6 +779,17 @@ function headerValue_(headers, name) {
   return null;
 }
 
+// AS-2: an answer body as JSON, null when it is not JSON (Google sends an HTML page with some errors). Never throws.
+function jsonAnswer_(res) {
+  try { return JSON.parse(res.getContentText() || '{}') || {}; } catch (e) { return null; }
+}
+
+function uploadError_(what, res) {
+  var body = jsonAnswer_(res), msg = body && body.error && body.error.message;
+  return { ok: false, code: res.getResponseCode(),
+           error: (what + ' HTTP ' + res.getResponseCode() + (msg ? ': ' + msg : '')).slice(0, 200) };
+}
+
 function uploadPdf_(cfg, blob, displayName, size) {
   try {
     var start = UrlFetchApp.fetch(GEMINI_BASE + '/upload/v1beta/files', {
@@ -777,14 +800,15 @@ function uploadPdf_(cfg, blob, displayName, size) {
       payload: JSON.stringify({ file: { display_name: displayName } })
     });
     var url = headerValue_(start.getAllHeaders(), 'x-goog-upload-url');
-    if (!url) return { ok: false, code: start.getResponseCode(), error: 'upload start HTTP ' + start.getResponseCode() };
+    if (!url) return uploadError_('upload start', start);
     var res = UrlFetchApp.fetch(url, {
       method: 'post', contentType: 'application/pdf', muteHttpExceptions: true,
       headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' },
       payload: blob
     });
-    var body = JSON.parse(res.getContentText() || '{}');
-    if (res.getResponseCode() !== 200 || !body.file) return { ok: false, code: res.getResponseCode(), error: 'upload HTTP ' + res.getResponseCode() };
+    if (res.getResponseCode() !== 200) return uploadError_('upload', res);          // AS-2: the code first, then the body
+    var body = jsonAnswer_(res);
+    if (!body || !body.file) return { ok: false, code: 200, error: 'upload HTTP 200: unreadable answer' };
     return { ok: true, name: body.file.name, uri: body.file.uri, state: body.file.state || 'PROCESSING' };
   } catch (e) {
     return { ok: false, code: 0, error: 'upload error ' + String(e).slice(0, 160) };
@@ -797,9 +821,8 @@ function waitActive_(cfg, name, maxMs) {
     try {
       var res = UrlFetchApp.fetch(GEMINI_BASE + '/v1beta/' + name, {
         muteHttpExceptions: true, headers: { 'x-goog-api-key': cfg.key } });
-      var body = JSON.parse(res.getContentText() || '{}');
-      if (res.getResponseCode() === 404) return 'GONE';
-      state = body.state || state;
+      if (res.getResponseCode() === 404) return 'GONE';                             // AS-2: also with an HTML page
+      state = (jsonAnswer_(res) || {}).state || state;
     } catch (e) { state = 'PROCESSING'; }
     if (state === 'ACTIVE' || state === 'FAILED') return state;
     Utilities.sleep(3000);
@@ -969,7 +992,8 @@ function preparePaper_(folder, s, paper, w, cfg) {
     }
     var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (paper.parts.indexOf(part) + 1), size);
     if (!up.ok) {
-      var upKind = transientKind_(up.code, up.error);
+      // AS-2: a 429 on an upload (it costs no request of the budget) also waits, except the day's quota
+      var upKind = transientKind_(up.code, up.error) || (up.code === 429 && !isPerDayQuota_(up.error) ? '429' : null);
       if (upKind) { markBusy_(s, paper, upKind, up.error, false); return { state: 'WAIT' }; }   // G258
       part.upload_failures = (part.upload_failures || 0) + 1;
       paper.error = up.error;
@@ -1152,7 +1176,8 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     var beyond = (Array.isArray(data.page_notes) ? data.page_notes : []).map(function (n) { return n ? parseInt(n.page, 10) : 0; })
       .filter(function (n) { return n >= block.first - part.offset; });
     if (!beyond.length && !(total > part.pages)) {
-      paper.blocks.splice(blockIndex, 1);
+      // AS-5: the later pieces of the same question (after a split) are answered too
+      paper.blocks = paper.blocks.filter(function (b, i) { return i < blockIndex || (i > blockIndex && !(b.proof && b.part === block.part)); });
       finishPaperIfDone_(folder, s, paper);
       return;
     }
@@ -1170,6 +1195,7 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
       .map(function (b) { return b.last; }));
     if (total > part.pages) {
       part.pages = total;
+      paper.blocks.forEach(function (b) { if (b.part === block.part && b.first <= part.offset + total) b.proof = false; });
       for (var from = known + 1; from <= part.offset + total; from += PAGES_PER_BLOCK) {
         paper.blocks.push(block_(block.part, { first: from, last: Math.min(from + PAGES_PER_BLOCK - 1, part.offset + total) }));
       }
@@ -1205,11 +1231,13 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   block.error = isEmpty ? 'EMPTY_PAGES: no fact came back in two answers' : null;
   if (block.probe) {
     block.probe = false;
-    var more;
+    // AS-5: queued = the other pieces of a first question that was split; they are read before any new block
+    var more, queued = paper.blocks.filter(function (b, i) { return i > blockIndex && b.part === block.part; });
+    var lastQueued = queued.length ? queued[queued.length - 1].last : block.last;
     if (part.pages !== null) {
-      more = planBlocks_(part.pages, part.offset).filter(function (b) { return b.first > block.last; });
+      more = planBlocks_(part.pages, part.offset).filter(function (b) { return b.first > lastQueued; });
       // 05-14: a main paper that ends exactly where the first question ended is asked once for the next pages
-      if (paper.rank === 0 && !part.half && part.offset + part.pages === block.last) {
+      if (paper.rank === 0 && !part.half && !queued.length && part.offset + part.pages === block.last) {
         var ask = block_(block.part, { first: block.last + 1, last: block.last + PAGES_PER_BLOCK });
         ask.proof = true;
         paper.blocks.splice(blockIndex + 1, 0, ask);
@@ -1217,10 +1245,22 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     } else {
       // no total_pages in the answer: go on while the block's last page exists
       var seen = norm.chunk.page_notes.some(function (n) { return n.page === block.last; });
-      more = seen ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
+      more = seen && !queued.length ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
+      if (seen && queued.length) queued[0].probe = true;
       if (!seen) part.pages = Math.max(0, Math.max.apply(null, [0].concat(norm.chunk.page_notes.map(function (n) { return n.page; }))) - part.offset);
     }
-    var at = blockIndex + 1;
+    // AS-5: queued pieces after the end of the file: for a main paper they are the 05-14 question (when that is asked, or
+    // when no page count came back), else they are not asked
+    var end = part.pages !== null ? part.offset + part.pages : null;
+    if (end !== null && queued.some(function (b) { return b.first > end; })) {
+      var asProof = paper.rank === 0 && (end === block.last || !(total > 0));
+      paper.blocks = paper.blocks.filter(function (b) {
+        if (queued.indexOf(b) < 0 || b.first <= end) return true;
+        b.proof = asProof;
+        return asProof;
+      });
+    }
+    var at = blockIndex + 1 + queued.length;          // more is empty when a queued piece was taken out
     more.forEach(function (b, i) {
       var nb = block_(block.part, b);
       if (part.pages === null) nb.probe = true;
@@ -1234,11 +1274,12 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   finishPaperIfDone_(folder, s, paper);
 }
 
-// Splits block i of the paper into two halves with fresh attempts (the first half keeps the probe flag).
+// Splits block i of the paper into two halves with fresh attempts (the first half keeps the probe flag, both keep proof).
 function splitBlock_(paper, i) {
   var block = paper.blocks[i], mid = Math.floor((block.first + block.last) / 2);
   var a = { part: block.part, first: block.first, last: mid, status: 'PENDING', attempts: 0, probe: block.probe };
   var b = { part: block.part, first: mid + 1, last: block.last, status: 'PENDING', attempts: 0 };
+  if (block.proof) { a.proof = true; b.proof = true; }
   if (block.transient) { a.transient = block.transient; b.transient = block.transient; }
   paper.blocks.splice(i, 1, a, b);
 }
@@ -1638,9 +1679,9 @@ function readerTick() {
     if (!cfg.ok) { note_(s, 'GEMINI_API_KEY or GEMINI_MODEL is missing in Script Properties: nothing sent'); stopTimer_('CONFIG_MISSING', folder, s); return; }
     s.model = cfg.model; s.budget = cfg.budget;
     if ((s.runtime_s || 0) >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
-    if (s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }
     var added = mergeNewFiles_(s, listTodaysPdfs_(folder, date));
     if (added) note_(s, added + ' new PDF(s) in the queue');
+    if (s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }    // AS-7: after the listing, so the PDFs are named as not read
     if (!s.papers.length) {
       if (hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF)) { stopTimer_('NO_PAPERS', folder, s); return; }
       finishRun_(s); saveSummary_(folder, s); return;
