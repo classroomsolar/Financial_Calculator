@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-22",
- "updated_at_ist": "2026-12-22T19:22:40+05:30",
+ "updated_at_ist": "2026-12-23T10:22:04+05:30",
  "counts": {
-  "items": 8,
+  "items": 13,
   "by_source": {
    "ibbi_public_announcements": 1,
    "rbi_press_releases": 6,
-   "sebi_rss": 1
+   "sebi_rss": 6
   }
  },
  "items": [
@@ -37,6 +37,71 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-22T19:22:40+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI Order for Compliance – Completion Order for Recovery Certificate No. 4048 of 2021 against Shankeshwar Metals Pvt. Ltd.in the matter of Presha Metallurgical Limited.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-completion-order-for-recovery-certificate-no-4048-of-2021-against-shankeshwar-metals-pvt-ltd-in-the-matter-of-presha-metallurgical-limited-_106423.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI Order for Compliance – Completion Order for Recovery Certificate No. 4048 of 2021 against Shankeshwar Metals Pvt. Ltd.in the matter of Presha Metallurgical Limited.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T10:22:04+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI Order for Compliance – Completion Order for Recovery Certificate No.7752 of 2024 against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-completion-order-for-recovery-certificate-no-7752-of-2024-against-mr-sandeep-tiwari-in-the-matter-of-unregistered-investment-advisory-services-_106425.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI Order for Compliance – Completion Order for Recovery Certificate No.7752 of 2024 against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T10:22:04+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI order for compliance - Release Order dated December 22, 2026 issued under RC No. 4048 of 2021 drawn against Shankeshwar Metals Private Limited in the matter of Presha Metallurgical Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-release-order-dated-december-22-2026-issued-under-rc-no-4048-of-2021-drawn-against-shankeshwar-metals-private-limited-in-the-matter-of-presha-metallurgical-limited_106427.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI order for compliance - Release Order dated December 22, 2026 issued under RC No. 4048 of 2021 drawn against Shankeshwar Metals Private Limited in the matter of Presha Metallurgical Limited",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T10:22:04+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI order for compliance - Release Order dated December 22, 2026 issued under RC No. 7752 of 2024 drawn against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-release-order-dated-december-22-2026-issued-under-rc-no-7752-of-2024-drawn-against-mr-sandeep-tiwari-in-the-matter-of-unregistered-investment-advisory-services-_106420.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI order for compliance - Release Order dated December 22, 2026 issued under RC No. 7752 of 2024 drawn against Mr. Sandeep Tiwari in the matter of Unregistered Investment Advisory Services.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T10:22:04+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Key decisions taken in the SEBI Board Meeting dated 22nd December, 2026",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/key-decisions-taken-in-the-sebi-board-meeting-dated-22nd-december-2026_106422.html",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Key decisions taken in the SEBI Board Meeting dated 22nd December, 2026",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-23T10:22:04+05:30"
   },
   {
    "source": "rbi_press_releases",
