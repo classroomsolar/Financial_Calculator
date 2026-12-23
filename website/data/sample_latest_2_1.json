@@ -2372,7 +2372,7 @@
     "rules_summary": {
      "entry": "close above the highest high of the previous 50 sessions (no volume filter); a new 50-day-high close after an exit is a new signal (re-entry, no cool-down; one position per symbol)",
      "price_rule": "at next open",
-     "stop": null,
+     "stop": "lowest low of the 20 sessions before the signal day",
      "target": null,
      "trailing": null,
      "time_exit_sessions": null,
@@ -2504,7 +2504,7 @@
     "rules_summary": {
      "entry": "close above the highest high of the previous 50 sessions (no volume filter); re-entry on the next 50-day-high close",
      "price_rule": "at next open",
-     "stop": null,
+     "stop": "the higher of: lowest low of the 20 sessions before the signal day; close - 2.0 x ATR(14)",
      "target": null,
      "trailing": null,
      "time_exit_sessions": null,

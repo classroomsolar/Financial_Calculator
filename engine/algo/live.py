@@ -10,6 +10,8 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
                  sizing rule, reasons and the stats reference
   open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
                  stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
+                 a next open at or below the signal's own stop is no entry: state CANCELLED, reason
+                 AT_OR_BELOW_STOP (AS-46; shown on the page as STOPPED with that reason);
                  an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125);
                  a split / bonus moves the stored levels with the store's own factor, and a factor that is not
                  known shows DATA (blocked_by DATA_CHECK): no stop or exit decided until it is (04-1); a dividend
@@ -179,14 +181,20 @@ def _stats_view(rec: dict | None, variant: str, side: str, doc: dict | None = No
     return out
 
 
+def stop_text(stop: dict) -> str | None:
+    """The initial stop rule in words, one text per type of strategies.stop_level (AS-40: the two Turtle types too)."""
+    if stop.get("type") == "max_of":
+        return "the higher of: " + "; ".join(str(stop_text(q)) for q in stop.get("rules") or ())
+    return {"atr": f"close - {stop.get('mult')} x ATR(14)", "swing_low": f"lowest low of the last {stop.get('lookback')} sessions",
+            "day_low": "the signal day's low", "gap_fill": "the close before the gap (gap filled)",
+            "channel_low": f"lowest low of the {stop.get('lookback', 20)} sessions before the signal day"}.get(stop.get("type"))
+
+
 def rules_summary(st: dict) -> dict:
-    stop = st.get("stop") or {}
-    stop_txt = {"atr": f"close - {stop.get('mult')} x ATR(14)", "swing_low": f"lowest low of the last {stop.get('lookback')} sessions",
-                "day_low": "the signal day's low", "gap_fill": "the close before the gap (gap filled)"}.get(stop.get("type"))
     tr = st.get("trailing") or {}
     tg = st.get("target") or {}
     return {"entry": st["entry"], "price_rule": "at next open" if st.get("price_rule") == "next_open" else st.get("price_rule"),
-            "stop": stop_txt, "target": f"close + {tg['r']} x risk per share" if tg.get("type") == "r_multiple" else None,
+            "stop": stop_text(st.get("stop") or {}), "target": f"close + {tg['r']} x risk per share" if tg.get("type") == "r_multiple" else None,
             "trailing": f"highest close since entry - {tr['mult']} x ATR(14)" if tr.get("type") == "atr_from_highest_close" else None,
             "time_exit_sessions": st.get("time_exit_sessions"), "exit": st["exit"], "check": st.get("check"),
             "max_positions": st.get("max_positions")}
@@ -308,6 +316,12 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
                 break
             for c in RB.cash_between(x, o["last_date"], day):
                 _scale(o, c["factor"], f"{c['kind'].lower()} ex-date {c['ex_date']}: levels x {c['factor']:g}")
+            if o.get("entry_ref") is None and x.o[i] <= o["stop_loss"]:
+                # AS-46: no entry at or below its own stop, as the sub-ledger and the backtest: never a tracked trade
+                o["state"], o["since"] = "CANCELLED", day
+                o["state_reason"] = (f"AT_OR_BELOW_STOP: the open of {day} ({_f2(x.o[i])}) was at or below the stop "
+                                     f"{_f2(o['stop_loss'])}; not entered, not a trade")
+                break
             if o.get("entry_ref") is None:
                 o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
             o["sessions"] = int(o.get("sessions") or 0) + 1
@@ -484,6 +498,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     still.sort(key=lambda o: (o["strategy"], o["symbol"]))
     open_rows = []
     for o in still + closed_u:
+        if o.get("state") == "CANCELLED":        # AS-46: no paper trade, but whoever bought that day must still see the stop:
+            o = {**o, "state": "STOPPED"}        # shown as STOPPED with its reason; the tracker's own file says CANCELLED
         blocked = blocks_for(o["symbol"], regime_state="RISK_ON", no_new_buys=False, paused=paused, flags=red_flags,
                              extra={})
         open_rows.append(open_row(o, blocked))

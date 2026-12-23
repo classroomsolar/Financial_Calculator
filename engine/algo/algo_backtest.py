@@ -20,7 +20,7 @@ trial counted (the model's inventory + every algo run here), placebo percentile 
 the strategy's own stop / target / exit rules, 90% block-bootstrap range, per-year table and the D45 tier - on its
 post-tax next_open monthly excess vs the NIFTY 50 TRI (EXIT: the edge after the signal vs the universe). Shown,
 information only: it never changes the activation. Placebos are cached by algo.json + window end month + store
-manifest (evidence.placebos.cache_key) and re-run only when one changes.
+manifest + costs_tax.json (evidence.placebos.cache_key) and re-run only when one changes.
 
 Deterministic: same store + config -> same stats (stats_hash). Survivorship-biased until market-data past_members/
 exists (W3.2); the label says so.
@@ -237,7 +237,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 else:
                     overdraft += gain
         # 0a. 07-2: a price jump nothing recorded explains - no stop is read off it and no false loss is booked: closed at
-        #     the last close before it (estimated, no cost), as an unadjusted demerger in the paper sub-ledger (G156)
+        #     the last close before it (estimated, no cost); the paper sub-ledger keeps such a position frozen (D154 (1))
         if k:
             for sym in [s for s in pos if RB.residual_between(d.series[s], days[k - 1], day)]:
                 p = pos.pop(sym)
@@ -873,10 +873,12 @@ def model_trials(path: Path = MODEL_EVIDENCE) -> dict:
             "without_algo": max(0, n - algo), "status": "OK"}
 
 
-def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int) -> str:
-    """Placebos re-run only when algo.json, the window's end month or the store manifest changes (step 12)."""
+def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict) -> str:
+    """Placebos re-run only when algo.json, the window's end month, the store manifest (step 12) or costs_tax.json (AS-43:
+    `costs` = the loaded constants: every placebo pays its costs, slippage and tax) changes."""
+    costs_sha = hashlib.sha256(bt.canon_json(costs).encode()).hexdigest()
     return hashlib.sha256(bt.canon_json({"algo_config_sha256": cfg_sha, "window_end_month": end[:7],
-                                         "store_manifest_sha256": manifest_sha, "placebos": n,
+                                         "store_manifest_sha256": manifest_sha, "costs_tax_sha256": costs_sha, "placebos": n,
                                          "seed": PLACEBO_SEED, "version": PLACEBO_VERSION}).encode()).hexdigest()
 
 
@@ -1105,7 +1107,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                 if v is not None]
     var_buy = statistics.pvariance(srs_buy) if len(srs_buy) > 1 else None
     var_exit = statistics.pvariance(srs_exit) if len(srs_exit) > 1 else None
-    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos))
+    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos), costs)
     pl_vals, reused, t0 = {}, False, time.monotonic()
     if placebos > 0:
         cache_from = placebo_cache if placebo_cache is not None else out_path
@@ -1160,7 +1162,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                      "design": "each real signal's symbol replaced by a seeded random symbol from that day's eligible "
                                "universe, with the strategy's own stop, target and exit rules (BUY: full post-tax "
                                "simulation, next open; EXIT: forward return vs the universe on the same days)",
-                     "rerun_when": "algo.json, the window's end month or the store manifest changes"},
+                     "rerun_when": "algo.json, the window's end month, the store manifest or costs_tax.json changes"},
     }
     stats_hash = hashlib.sha256(bt.canon_json(out_s).encode()).hexdigest()
     doc = {

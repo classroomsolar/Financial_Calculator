@@ -196,6 +196,23 @@ def test_every_configured_strategy_has_code_and_complete_rules():
 
 
 # ============================================================================ sizing (shared with the browser)
+def test_as40_every_buy_strategy_states_its_stop_rule():
+    """AS-40: rules_summary.stop was null for the two Turtle settings (stop types channel_low and max_of, G164). The text
+    names the level stop_level() works out - the one the tracker, the sub-ledger and the backtest use; EXIT rows have none."""
+    from algo import live as L
+    txt = {s["id"]: L.rules_summary(s)["stop"] for s in CFG["strategies"]}
+    assert {sid for sid, t in txt.items() if not t} == {s["id"] for s in CFG["strategies"] if s["side"] == "EXIT"}
+    assert txt["turtle_50_20"] == "lowest low of the 20 sessions before the signal day"
+    assert txt["turtle_50_20_stop"] == \
+        "the higher of: lowest low of the 20 sessions before the signal day; close - 2.0 x ATR(14)"
+    assert txt["donchian_55"] == "close - 2.0 x ATR(14)"                                          # unchanged
+    x, _ = _turtle_series()                                       # the text against the number, on the SYNTHETIC series
+    ind = S.build_indicators(x)
+    low20, atr2 = min(x.l[40:60]), x.c[60] - 2 * ind["atr14"][60]
+    assert S.entry_signal(strat("turtle_50_20"), x, ind, 60, {})["stop"] == pytest.approx(low20)
+    assert S.entry_signal(strat("turtle_50_20_stop"), x, ind, 60, {})["stop"] == pytest.approx(max(low20, atr2))
+
+
 def test_sizing_vectors_shared_with_the_browser():
     assert len(VECTORS["algo_sizing"]) >= 8
     for vec in VECTORS["algo_sizing"]:
@@ -386,6 +403,7 @@ def test_open_signal_walks_forward_to_a_stop(fx):
     cal = d.calendar
     x = d.series["SYN004"]
     i0 = x.pos[cal[-10]]
+    x.o[i0 + 1] = x.c[i0] * 11                                  # AS-46: entered above the stop, else it is no trade
     o = {"symbol": "SYN004", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
          "since": cal[-10], "entry_ref": None, "entry_date": None, "stop_loss": x.c[i0] * 10, "target": None,
          "last_close": x.c[i0], "last_date": cal[-10], "high_close": None, "sessions": 0}
@@ -422,6 +440,33 @@ def test_open_signal_across_unadjusted_demerger_not_stopped(fx, tmp_path):
     c = closed[0]
     assert c["state"] not in ("STOPPED", "EXITED") and c["since"] == ex                        # main: a price exit
     assert c["state"] == "DEMERGER_UNADJUSTED" and c["state_reason"].startswith(f"DEMERGER_UNADJUSTED {ex}")
+
+
+def test_as46_an_open_at_or_below_the_stop_is_never_a_tracked_trade(fx):
+    """AS-46: the next open is already at or below the signal's own stop -> CANCELLED / AT_OR_BELOW_STOP, as the paper
+    sub-ledger and the backtest (at_or_below_stop); before, it was entered there and 'STOPPED' the same evening."""
+    d = data_for(fx["store"], fx)
+    eng, cal, x = SignalEngine(d, CFG), d.calendar, d.series["SYN004"]
+    strats = {s["id"]: s for s in CFG["strategies"]}
+    i = x.pos[cal[-9]]
+    o = {"symbol": "SYN004", "strategy": "breakout_52w", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
+         "since": cal[-10], "entry_ref": None, "entry_date": None, "target": None, "last_close": x.c[i - 1],
+         "last_date": cal[-10], "high_close": None, "sessions": 0}
+    x.o[i] = round(x.o[i], 2)                                               # SYNTHETIC: an open on the paisa
+    keep, closed = live.update_open([{**o, "stop_loss": x.o[i]}], eng, strats, cal[-1])
+    c = closed[0]
+    assert keep == [] and (c["state"], c["since"], c["entry_ref"], c["entry_date"], c["sessions"]) == \
+        ("CANCELLED", cal[-9], None, None, 0) and c["state_reason"].startswith("AT_OR_BELOW_STOP: ")
+    keep, closed = live.update_open([{**o, "stop_loss": round(x.o[i] - 0.01, 2)}], eng, strats, cal[-9])     # one paisa lower
+    assert (keep + closed)[0]["entry_ref"] == round(x.o[i], 4) and (keep + closed)[0]["sessions"] == 1
+    # recorded in the evening file as CANCELLED; the published row says STOPPED with the reason, so that a holding bought
+    # on that day and marked with the strategy still gets its SELL alert (todays_list ALGO_STOPPED)
+    sec, side, _ = live_build(fx, mode="evening", persist=True, open_doc={
+        "asof": cal[-2], "open": [{**o, "signal_at": cal[-2], "since": cal[-2], "last_date": cal[-2],
+                                   "last_close": x.c[x.pos[cal[-2]]], "stop_loss": 10 * x.c[x.pos[cal[-2]]]}], "closed": []})
+    assert [q["state"] for q in side[live.OPEN_FILE]["closed"]] == ["CANCELLED"]
+    row = [q for q in sec["open_signals"] if q["signal_at"] == cal[-2]]
+    assert [q["state"] for q in row] == ["STOPPED"] and row[0]["state_reason"].startswith("AT_OR_BELOW_STOP: ")
 
 
 def _flagged_store(tmp_path, fx, flags):
@@ -549,6 +594,39 @@ def test_pipeline_publishes_algo_and_a_missing_stats_file_is_not_available_but_p
     assert not any(s["actionable"] and s["side"] == "BUY" for s in d2["algo"]["signals"])
     assert d2["pipeline_status"]["sources"]["algo_engine"]["status"] == "failed"
     assert v.validate(d2, require_version="2.1") == []
+
+
+def test_as41_no_actionable_algo_buy_on_a_stock_that_left_the_index(tmp_path):
+    """AS-41 (G141): while NSE's fresh Nifty 500 list has lost a stock and the reviewed file is not merged, an algo BUY on
+    it is blocked as a rank BUY is; an incomplete removed list blocks every algo BUY. EXIT rows stay (D152 (5))."""
+    e = H.env(tmp_path)
+    stats = tmp_path / "stats_SYNTHETIC.json"
+    stats.write_text(json.dumps({"run_date": "2026-12-09", "labels": ["SYNTHETIC"], "strategies": {
+        s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}} for s in CFG["strategies"]
+        if not s.get("research")}}), encoding="utf-8")
+
+    def algo(universe=None):
+        mp = Path(e["store"]) / "manifest.json"
+        man = json.loads(mp.read_text(encoding="utf-8"))
+        man.pop("universe", None)
+        mp.write_text(json.dumps({**man, **({"universe": universe} if universe else {})}), encoding="utf-8")
+        doc = H.run(e, mode="evening", algo_stats_file=stats)["doc"]
+        assert v.validate(doc, require_version="2.1") == []
+        return doc["algo"]
+
+    base = algo()
+    sym = next(s["symbol"] for s in buys(base) if s["actionable"])
+    gone = {"status": "changed", "removed": [sym], "removed_count": 1, "checked_at_ist": "2026-12-03T19:00:00+05:30"}
+    code = "UNIVERSE_REMOVED_PENDING_REVIEW"
+    a = algo(gone)
+    mine = [s for s in buys(a) if s["symbol"] == sym]
+    assert mine and all(not s["actionable"] and code in s["blocked_by"] for s in mine)
+    assert all(code not in s["blocked_by"] for s in a["signals"] if s["symbol"] != sym)
+    exits = lambda q: [(s["symbol"], s["strategy"], s["actionable"]) for s in q["signals"] if s["side"] == "EXIT"]  # noqa: E731
+    assert exits(a) == exits(base)
+    short = algo({**gone, "removed_count": 2})
+    assert not any(s["actionable"] for s in buys(short)) and all(code in s["blocked_by"] for s in buys(short))
+    assert exits(short) == exits(base)
 
 
 def test_algo_engine_error_never_stops_the_run(tmp_path, monkeypatch):
@@ -724,6 +802,24 @@ def test_stats_carry_r1_evidence(fx, tmp_path):
         assert e["placebo_percentile"] is None and e["placebo_values"] is None
         if e["status"] == "OK":
             assert e["tests"]["placebo"] is False
+
+
+def test_as43_placebo_cache_key_follows_the_costs(fx, tmp_path, monkeypatch):
+    """AS-43: placebo runs pay costs_tax.json's costs and tax, so a changed figure there (here the slippage assumption,
+    SYNTHETIC) is a new key: old placebo values are not reused against a run at the new costs."""
+    import costs_tax
+    old = costs_tax.load_constants()
+    new = copy.deepcopy(old)
+    new["trading_costs_equity_delivery_nse"]["slippage_rate_assumption"][-1]["value"]["top_100"] *= 2
+    cfg = {**CFG, "strategies": [strat("ma_cross_20_50")]}
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09", cfg=cfg, placebos=2,
+              out_path=tmp_path / "stats.json")
+    pl = lambda: ab.run(fx["store"], **kw)["evidence"]["placebos"]  # noqa: E731
+    first, again = pl(), pl()
+    assert again["reused_from_cache"] is True and again["cache_key"] == first["cache_key"]
+    monkeypatch.setattr(costs_tax, "load_constants", lambda path=None: new)
+    changed = pl()
+    assert changed["reused_from_cache"] is False and changed["cache_key"] != first["cache_key"]
 
 
 def test_r1_placebo_of_a_strategy_identical_to_its_placebo_scores_50(tmp_path):

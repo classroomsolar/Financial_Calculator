@@ -14,7 +14,8 @@ run walks it forward on each new close with exactly the backtest's rules (engine
      rules) become paper BUY orders, as many as the free position slots (max_positions) allow.
 A split or bonus re-bases the whole adjusted series: positions and pending orders are multiplied by the store's own
 factor first (event REBASE, 04-1). A factor that is not known freezes the position (data_check: valued at its last known
-close, no exit, no fill) and cancels a pending BUY (DATA_CHECK) - never a stop read off a changed price basis.
+close, no exit, no fill) and cancels a pending BUY (DATA_CHECK) - never a stop read off a changed price basis. The same
+for a demerger ex-date without a reviewed factor (AS-39); with one the levels are re-based like a split.
 On a dividend or rights ex-date the stop, target and highest close fall by the payout (G158, 04-2) and a position held at
 the close before it is credited the dividend in cash (backtest rule 6C-M1; event DIVIDEND; rights are not credited).
 Idle cash earns the point-in-time 91-day T-bill yield from costs_tax.json (costs_tax.cash_yield_on), as the backtest.
@@ -112,11 +113,22 @@ def _worth(p: dict, close: float) -> float:
 
 def _demerger_ex(x, after: str, upto: str) -> str | None:
     """G125 rule (live.update_open): an unadjusted demerger ex-date in (after, upto] - the adjusted series falls
-    there without a loss, so nothing is decided across it."""
+    there without a loss, so nothing is decided across it. A reviewed factor takes the flag away and the series
+    re-bases like a split (_rebase)."""
     for f in (x.entry.get("flags") or []) if x is not None else []:
         if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1 and after < f.split()[1] <= upto:
             return f.split()[1]
     return None
+
+
+def _unknown(x, after: str, upto: str) -> str | None:
+    """D154 (1): why no price across (after, upto] can be compared with the stored levels - an unadjusted demerger
+    (AS-39) or a move nothing recorded explains (04-1, 07-2); None = nothing."""
+    ex = _demerger_ex(x, after, upto)
+    if ex:
+        return f"demerger ex-date {ex}: NSE gives no ratio, so the price fall there is not a loss (factor under review)"
+    res_ex = RB.residual_between(x, after, upto) if x is not None else None
+    return RB.residual_text(x, res_ex) if res_ex else None
 
 
 def current_losing_streak(closed: list[dict]) -> int:
@@ -226,6 +238,11 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             g = book["cash_inr"] * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(prev_day)).days / 365.0
             book["cash_inr"] += g
             book["interest_inr"] += g
+    # AS-39: a position across such a date is frozen before any payout, fill, mark or exit of this session
+    for sym, p in pos.items():
+        why = None if p.get("data_check") else _unknown(d.series.get(sym), p.get("last_date") or prev_day or p["entry_date"], day)
+        if why:
+            p["data_check"] = why
     _payouts(book, d, day, prev_day)
     # 1. fills at this session's open: exits first, then buys (in the order recorded = signal strength)
     keep = []
@@ -285,9 +302,10 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
             _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
                            "date": day, "reason": "NO_BAR"})
             continue
-        if RB.residual_between(x, o["signal_date"], day):
+        why = _unknown(x, o["signal_date"], day)
+        if why:
             _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
-                           "date": day, "reason": "DATA_CHECK"})
+                           "date": day, "reason": "DATA_CHECK", "note": why})
             continue
         if px <= o["stop"]:
             _append(book, {"event": "CANCEL", "strategy": sid, "order_id": o["order_id"], "symbol": o["symbol"],
@@ -327,28 +345,6 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
         x = d.series.get(sym)
         i = x.pos.get(day) if x is not None else None
         if i is None or p.get("data_check"):
-            continue
-        ex = _demerger_ex(x, prev_day or p["entry_date"], day)
-        res_ex = None if ex else RB.residual_between(x, p.get("last_date") or prev_day or p["entry_date"], day)
-        if res_ex:                                    # 04-1, 07-2: a move nothing recorded explains
-            p["data_check"] = RB.residual_text(x, res_ex)
-            continue
-        if ex and sym not in selling:
-            # G125 / G156 rule: valued at the last close before the ex-date, closed there (estimated), never a loss
-            # read off the unadjusted fall
-            value = _worth(p, p["last_close"])
-            book["cash_inr"] += value
-            gain = value - p["basis_inr"]
-            p["legs_net_inr"] += gain
-            del pos[sym]
-            t = {"symbol": sym, "entry_date": p["entry_date"], "exit_date": day, "exit_reason": "DEMERGER_UNADJUSTED",
-                 "net_inr": round(p["legs_net_inr"], 2), "net_return_pct": round(100 * p["legs_net_inr"] / p["basis0_inr"], 4),
-                 "r_multiple": None, "scaled_out": bool(p.get("scaled")), "value_status": f"ESTIMATED_DEMERGER {ex}"}
-            book["closed"].append(t)
-            _append(book, {"event": "FILL", "strategy": sid, "order_id": f"{sid}:SELL:{sym}:{day}", "side": "SELL",
-                           "symbol": sym, "date": day, "value_inr": round(value, 2), "cost_inr": 0.0,
-                           "value_status": f"ESTIMATED_DEMERGER {ex}", "trade_net_inr": t["net_inr"],
-                           "note": "unadjusted demerger ex-date: closed at the last close before it, no cost assumed"})
             continue
         p["last_close"], p["last_date"] = x.c[i], day
         p["high_close"] = x.c[i] if p["high_close"] is None else max(p["high_close"], x.c[i])
