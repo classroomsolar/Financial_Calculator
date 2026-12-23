@@ -495,7 +495,7 @@ def test_case_sessions_are_the_next_five_listed_sessions():
 
 
 def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
-    """G173 acceptance: a Board Meetings event (runner proof route) with a meeting date 3 sessions after the signal
+    """G173 acceptance: a Board Meetings event with a meeting date 3 sessions after the signal
     close gives a RESULTS_SOON line on that BUY row; a notice without a date gives a skip with its reason."""
     base_doc = H.run(H.env(tmp_path / "a", now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV)["doc"]
     buys = [r["symbol"] for r in base_doc["todays_list"]["buy"]]
@@ -512,7 +512,7 @@ def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
     sk = {x["code"]: x["reason"] for x in rows[buys[1]].get("case_against_skipped") or []}
     assert "no meeting date" in sk["RESULTS_SOON"]
     st = doc["pipeline_status"]["sources"]["case_against_events"]
-    assert st["status"] == "ok" and st["route"] == "runner/" and st["complete"] is False
+    assert st["status"] == "ok" and st["route"] == "top-level" and st["complete"] is False      # source mode since RU-3
     # the validator re-checks the line's number: a session count inside the 5-session window
     import copy as _copy
     bad = _copy.deepcopy(doc)

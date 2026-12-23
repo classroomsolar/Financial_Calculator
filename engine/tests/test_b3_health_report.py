@@ -252,14 +252,17 @@ def test_filings_route_file_unreadable_fails_safe(tmp_path):
 
 
 def test_repo_route_block_matches_the_plan():
-    """The repo's block: the Claude filings step from 17 Dec 2026 (first reader run on the NF-1 feed states) to
-    5 Jan 2027 (the last day of the Claude reader, D37); the runner route has no start date until RU-2."""
+    """The repo's block (RU-3, D160): the Claude filings step from 17 Dec 2026 to its last run on Wed 23 Dec 2026; the
+    GitHub runner from Thu 24 Dec 2026 with no end. No weekday is left without a route."""
     sw = H.load_filings_route()
     assert sw["ok"] and sw["note"] is None
     by = {r["name"]: r for r in sw["routes"]}
     assert by["claude_filings_step"]["first_day"] == dt.date(2026, 12, 17)
-    assert by["claude_filings_step"]["last_expected_day"] == dt.date(2027, 1, 5)
-    assert by["github_runner"]["first_day"] is None
+    assert by["claude_filings_step"]["last_expected_day"] == dt.date(2026, 12, 23)
+    assert by["github_runner"]["first_day"] == dt.date(2026, 12, 24) and by["github_runner"]["last_expected_day"] is None
+    for day in (dt.date(2026, 12, 23), dt.date(2026, 12, 24), dt.date(2030, 6, 4)):
+        rec = fbuild(dt.datetime.combine(day, dt.time(11, 30), IST), [], route=sw)
+        assert [x["class"] for x in rec["problems"] if x["check"] == "nse_filings"] == ["OPERATIONAL"], day
 
 
 def test_filings_missing_on_an_unconfirmed_weekday_is_a_note():

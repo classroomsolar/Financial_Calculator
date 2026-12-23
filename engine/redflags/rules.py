@@ -129,7 +129,8 @@ KEYWORDS = {
         r"supersed\w* (?:the )?board", r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
         r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe)", r"\bsettlement order", r"monetary penalty",
         # audit 21 Dec 2026 (06-6): true events the table had no word for
-        r"directorate of enforcement", r"\b(?:revok|cancel|suspen[ds])\w* (?:of )?(?:the |its )?(?:\w+ ){0,2}?licen[cs]e",
+        r"directorate of enforcement", # G346: not NSE's fixed subject line "Granting/withdrawal/surrender/cancellation/suspension of key licenses"
+        r"(?:(?<!cancellation/)|(?!suspension of key licen))\b(?:revok|cancel|suspen[ds])\w* (?:of )?(?:the |its )?(?:\w+ ){0,2}?licen[cs]e",
         r"\blicen[cs]e (?:\w+ ){0,3}?(?:revoked|cancelled|suspended)\b",
         r"\b(?:us ?fda|fda)\b[^.;]{0,120}\b(?:warning letter|import alert|official action indicated|oai)\b",
         r"\b(?:official action indicated|oai)\b[^.;]{0,60}\b(?:us ?fda|fda)\b",
@@ -158,7 +159,8 @@ KEYWORDS = {
         r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?(?<!non-)(?<!non )promoters?",
         r"\b(?:sale|sells?|sold) of (?:\S+ ){0,6}?(?:stake|shares|holding|equity)(?: \S+){0,4}? by (?:the |its |a )?promoters?"],
     "insolvency_or_nclt": [
-        r"insolven", r"\bnclt\b", r"\bcirp\b", r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
+        r"insolven", r"\bnclt\b(?![- ]convened meeting)", r"\bcirp\b",      # G346: a merger vote
+        r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
         r"pre[- ]pack(?:aged)? (?:insolvency|resolution|process)"],      # "pre-packed snacks" is food (06-8)
     "plant_shutdown_or_major_accident": [
         r"(?:plant|unit|factory|facility|refinery|mine|operations?)\b[^.;]{0,30}\b(?:shut\w*|clos\w*|halt\w*|suspend\w*)",
@@ -256,7 +258,10 @@ NEGATION_IF_NO_KEYWORD = {
     "auditor_resignation": [
         r"\bcontinu\w* as (?:the |its )?(?:statutory |joint |internal )?auditors?\b",
         r"\bauditors?\b[^.;]{0,25}\b(?:continu\w*|remains?|stays? on)\b"],
+    # G346: NSE's fixed subject line, which also covers a licence that was granted
+    "sebi_or_regulator_order": [r"\bcancellation/suspension of key licen[cs]e"],
     "insolvency_or_nclt": [
+        r"\bnclt[- ]convened meeting",
         r"\b(?:clear\w*|approv\w*|sanction\w*)\b[^.;]{0,40}\b(?:merger|amalgamation|demerger|spin[- ]off|"
         r"scheme of (?:arrangement|amalgamation|merger))"],
 }
@@ -838,7 +843,8 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
 
 
 def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
-    """One NSE exchange-filing fact (branch filings-facts, published by the 09:30 reader task's filings step; shape in
+    """One NSE exchange-filing fact (branch filings-facts, published by the GitHub runner; until 23 Dec 2026 by the 09:30
+    reader task's filings step; shape in
     redflags/filings.py) -> (evidence, unresolved, ignored).
 
     The digest proposes the type; code decides (AD6). The type is checked against the keyword rules on
@@ -856,7 +862,8 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
             "title": title, "link": item.get("link"), "published_ist": item.get("published_ist")}
     if typ not in ADVERSE_EVENT_TYPES:
         return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]
-    text = f"{title}. {summary}" if summary else title
+    # G346: the runner's summary is built by code and only repeats the type and its keyword, so it proves nothing
+    text = f"{title}. {summary}" if summary and not item.get("text_status") else title
     m = resolve(symbol=item.get("symbol"), company=item.get("company"))
     names = _names_in(m, item.get("company"))
     found = classify(text, names=names)

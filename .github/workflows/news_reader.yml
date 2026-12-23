@@ -1,6 +1,6 @@
 # Newspaper reader (Step 2B) - checks only.
-# The reader itself is the Claude scheduled task (mode claude_session, Jay's decision 8 Dec 2026): it
-# reads the papers and publishes facts with engine/news/session_mode.py. There is no paid API and no
+# The papers are read by the Gemini script in Jay's Apps Script and published by gemini_import.yml (GR-4, 23 Dec
+# 2026; until then by a Claude scheduled task with engine/news/session_mode.py). There is no paid API and no
 # service account, so this workflow uses NO secrets, has NO schedule and publishes NOTHING.
 # It runs the offline reader tests, the SYNTHETIC dry run and the PDF guard.
 name: news-reader

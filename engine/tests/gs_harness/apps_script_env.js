@@ -32,6 +32,7 @@ function makeEnv(opts) {
   const env = {
     clock: { date: opts.date || '2026-12-16', hhmm: opts.hhmm || '09:45', dow: opts.dow || '3' },
     props: Object.assign({ GEMINI_API_KEY: 'SYNTHETIC-NOT-A-KEY', GEMINI_MODEL: 'synthetic-model',
+                           GEMINI_BACKUP_MODEL: 'none',      // one model unless a test sets or deletes it (D171)
                            DRIVE_FOLDER_ID: FOLDER_ID }, opts.props || {}),
     files: {}, folders: {}, triggers: [], fetches: [], generateCalls: [], logs: [], locks: 0, nextId: 1, mails: [],
     totalPages: opts.totalPages || 36, uploads: 0
@@ -111,7 +112,7 @@ function makeEnv(opts) {
         const payload = JSON.parse(o.payload);
         const prompt = payload.contents[0].parts[1].text;
         const saved = env.summary();
-        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt) };
+        const info = { model: decodeURIComponent(url.split('/models/')[1].split(':')[0]), prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt) };
         env.generateCalls.push(info);
         const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(info.recheck ? { calls: [] } : defaultAnswer(prompt));
         return response(r.code, r.body);
