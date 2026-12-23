@@ -177,7 +177,12 @@ NEGATION_WINDOW_WORDS = 6
 NEGATION_GENERAL = [
     r"\bno (?:such )?(?:default|downgrade|fraud|resignation|pledge|irregularit\w*|wrongdoing|shutdown)",
     r"\b(?:has|have|had|did|does|is|was|will) not (?:resign\w*|quit\w*|stepped down|step down|default\w*|been involved|committed)",
-    r"\bnot (?:resign\w*|default\w*)", r"\bden(?:y|ies|ied|ying)\b[^.;]{0,25}\b(?:report|allegation|charge|claim|wrongdoing|fraud|rumou?r)",
+    r"\bnot (?:resign\w*|default\w*)",
+    # AS-17 (AI Studio audit #1): a downgrade or default that did not happen
+    r"\b(?:not|never) (?:been )?downgraded?\b", r"\bnot in (?:any )?default\b", r"\bnever (?:been in default|defaulted)\b",
+    # AS-16: "no evidence of fraud" is the same statement as "no fraud"
+    r"\bno (?:evidence|findings?|proof|signs?|case) of (?:any )?(?:\w+ )?(?:fraud|irregularit\w*|wrongdoing)",
+    r"\bden(?:y|ies|ied|ying)\b[^.;]{0,25}\b(?:report|allegation|charge|claim|wrongdoing|fraud|rumou?r)",
     r"\brefut\w*", r"\breject\w*\b[^.;]{0,15}\b(?:reports?|allegations?|claims?|rumou?rs?)", r"\bbaseless\b",
     r"\bwithdr[ae]wn?\b", r"\bwithdraws?\b", r"\bstay(?:ed|s)? by (?:the )?sat\b", r"\bsat stays\b", r"\bstayed\b",
     r"\b(?:set|sets|setting) aside\b", r"\bquash\w*", r"\brevok\w*", r"\brevocation\b", r"\bexemption order\b", r"\brelease order\b",
@@ -266,6 +271,20 @@ CUE_NAMES = {
     "insolvency_or_nclt": r"insolven|bankrupt",
 }
 WITHDRAW_CUE = r"withdr[ae]w"
+# AS-18 (AI Studio audit #1): one sentence can hold the bad news and good news on something else ("downgraded Loan A to
+# D and reaffirmed Loan B", "pledged 5% after release of pledge on 2%"). When a part of the clause states the event by
+# itself - in one of these words, not as a past or somebody else's event, and with no cue in that part - a cue in
+# another part does not cancel it. Only for cues that name the event or belong to its type.
+EVENT_PART_SPLIT = re.compile(r",\s*|\s+(?=(?:and|after|as|with)\b)|\s*&\s+", re.IGNORECASE)
+EVENT_STATED = {
+    "debt_default_or_downgrade": [r"\bdowngrad(?:ed|es|ing)\b", r"\bdefaulted\b", r"\bdefaults (?:on|in)\b",
+                                  r"\b(?:is|are|remains?|continues?|still)(?: to be)? in default\b",
+                                  r"\bmissed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)"],
+    "pledge_increase": [r"\bpledg(?:ed|es|ing)\b(?! (?:shares?|stakes?|equity|holdings?|securities))",
+                        r"\bcreat\w* (?:of )?(?:an? |the )?(?:fresh |new |additional |further )?(?:pledge|encumbrance)",
+                        r"\binvo(?:ked|kes|cation of) (?:the )?pledge"],
+}
+EVENT_NOT_NOW = r"\b(?:that|who|whose|had|been cured|earlier|previously|last (?:year|month)|in (?:19|20)\d\d)\b"
 # Unverified report: kept, but SUSPECTED only (blocks buys, never CONFIRMED by itself).
 UNVERIFIED = [r"\bclarif(?:y|ies|ied|ying|ication|ications)\b", r"\b(?:seeks?|sought|seeking) (?:an? )?explanation"]
 # Clause breaks inside a sentence (contrast words); the word starts the next clause. "yet to" is not a break.
@@ -280,6 +299,15 @@ STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
           r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)", r"supersed\w* (?:the )?board",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]
+
+
+def is_minor(text: str, found: dict) -> bool:
+    """A small regulatory step (MINOR) without a strong cue. AS-16: the word "fraud" is no strong cue when the text only
+    says that there was none ("found no fraud and imposed a penalty"); found = classify(text)."""
+    denied = found.get("fraud_or_forensic", {}).get("negated")
+    return bool(_any(MINOR, text)) and not _any([p for p in STRONG if not (denied and p == r"\bfraud")], text)
+
+
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
 # 06-2: an official order counts as one against the company only when the company is the party named in it
 NOTICEE = (r"\b(?:in the matter of|in respect of|against|by|upon|on|to|vs\.?|versus|debar\w*|restrain\w*|bar(?:s|red|ring)|"
@@ -306,6 +334,18 @@ TRADED_BY_OTHERS = (r"\bfront[- ]?running\b|\btrades? of (?:the |a )?big client\
 
 def about_trading_by_others(text: str) -> bool:
     return bool(re.search(SCRIP_OF, text, _I) or re.search(TRADED_BY_OTHERS, text, _I))
+
+
+def only_the_scrip_is_named(typ: str, text: str, names=()) -> bool:
+    """AS-30: a paper's "order on Mr. X for manipulation in the scrip of ABC" is no order on ABC. True only when the
+    company appears as the scrip that was traded and nowhere else, and none of its people is named: an order on the
+    company, its promoters or its directors stays a flag."""
+    if typ not in ("sebi_or_regulator_order", "fraud_or_forensic") or not about_trading_by_others(text):
+        return False
+    rest, n = re.subn(rf"\b(?:in|of) (?:the )?(?:scrips?|shares?|securities|stocks?) of (?:the )?{subject.C}", " ",
+                      subject.mark(text, names), flags=_I)
+    return n > 0 and subject.C not in rest and not re.search(
+        rf"\b(?:{_CHIEF}|directors?|insiders|executives?|officials?|its)\b", rest, _I)
 
 
 
@@ -434,8 +474,23 @@ def _type_cue(entries, cl: str) -> str | None:
     return None
 
 
+def _stated_apart(typ: str, cl: str, headline: bool, names) -> bool:
+    """AS-18: a part of the clause states the event on its own and holds no cue (EVENT_STATED)."""
+    parts = EVENT_PART_SPLIT.split(cl)
+    return len(parts) > 1 and any(
+        _any(EVENT_STATED.get(typ, []), p) and not re.search(EVENT_NOT_NOW, p, _I)
+        and not _cue_in(typ, p, _spans(KEYWORDS[typ], p), headline, names)[0] for p in parts)
+
+
 def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = False, names=()) -> str | None:
-    """The cue that cancels every keyword of `typ` in this clause, or None. General cues are tried first
+    """The cue that cancels every keyword of `typ` in this clause (_cue_in), or None. A cue about the event itself does
+    not cancel it when another part of the clause states the event on its own (AS-18)."""
+    cue, own = _cue_in(typ, cl, kw_spans, headline, names)
+    return None if cue and own and _stated_apart(typ, cl, headline, names) else cue
+
+
+def _cue_in(typ: str, cl: str, kw_spans: list, headline: bool = False, names=()) -> tuple[str | None, bool]:
+    """(cue or None, True when the cue names this event or belongs to its type). General cues are tried first
     (plus HEADLINE_NEGATION for a headline), then the type-specific cues (NEGATION_BY_TYPE), which apply to the
     whole clause."""
     hard_grade = typ == "debt_default_or_downgrade" and _any(HARD_TEXT[typ], cl)
@@ -449,11 +504,11 @@ def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = Fals
             named = _names(text)
             if named:
                 if typ in named:
-                    return text                        # the cue names this very event
+                    return text, True                  # the cue names this very event
                 continue                               # it names another event only
             if all(_words_between(cl, m.span(), k) <= NEGATION_WINDOW_WORDS for k in kw_spans):
-                return text
-    return _type_cue(NEGATION_BY_TYPE.get(typ, []), cl)
+                return text, False
+    return _type_cue(NEGATION_BY_TYPE.get(typ, []), cl), True
 
 
 def negation_without_keyword(typ: str, text: str, names=()) -> str | None:
@@ -621,7 +676,7 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     if m["status"] != "resolved":
         return [], [{**base, "types": sorted(adverse), "reason": m["how"]}], []
-    minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
+    minor = is_minor(text, found)
     ev = []
     for sym in m["symbols"]:
         for typ, f in adverse.items():
@@ -724,6 +779,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         if cue:
             return [], [], [{**base, "reason": f"negated in the summary: '{cue}' (the summary does not report "
                                                f"a {LABELS[typ]})"}]
+    if only_the_scrip_is_named(typ, summary, names):
+        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     if m["status"] != "resolved":
         # OPS-12: the same evidence the rules would have built, kept with the unresolved item so the flag can be
         # SHOWN with its would-be level (it never vetoes anything: there is no symbol to veto).
@@ -731,7 +788,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
                  "no summary to check (not given, or removed by the copy check)" if not summary else
                  "the summary's words do not show the stated event type" if typ not in found else
                  "clarification sought or given")
-        w_minor = bool(summary) and bool(_any(MINOR, summary)) and not _any(STRONG, summary)
+        w_minor = is_minor(summary, found)
         would = {"type": typ, "unverified": w_why is not None, "unverified_why": w_why, "minor": w_minor,
                  "hard": (w_why is None) and (not w_minor) and is_hard(typ, summary), "person_level": False}
         return [], [{**base, "types": [typ], "reason": m["how"], "would_be": would}], []
@@ -748,7 +805,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     else:
         why = copy_check_why(fact)          # B1-2: scanned page or no copy check -> not grounded
     unverified = why is not None
-    minor = bool(summary) and bool(_any(MINOR, summary)) and not _any(STRONG, summary)   # as for official items
+    minor = is_minor(summary, found)          # as for official items
     hard = (not unverified) and (not minor) and is_hard(typ, summary)
     return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if typ in found else None,
              "minor": minor, "person_level": False, "unverified": unverified, "unverified_why": why,
@@ -825,7 +882,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
            "clarification sought or given" if confirmed_by_keywords else
            "the filing title does not show the stated event type (only the reader's summary does)" if typ in found
            else "neither the filing title nor the summary shows the stated event type")
-    minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
+    minor = is_minor(text, found)
     person = bool(re.search(PERSON_LEVEL, text, _I))
     # NF-1 G120: an item with no filing link of its own (the feed URL or a listing page is cited) or with no date in
     # the feed (the fetch time is used) cannot be checked on the filing itself: SUSPECTED only, never a forced sale.

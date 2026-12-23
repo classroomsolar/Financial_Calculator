@@ -549,3 +549,97 @@ def test_adapter_scanned_item_is_suspected_end_to_end():
     facts, _ = news_adapter.from_news_facts(_facts_doc([{"status": "PASS", "words": 9}]))
     g = only(run(facts=facts))
     assert g["level"] == rules.CONFIRMED and g["hard_event"] is True
+
+
+# ---------------------------------------------------------------- AI Studio audit #1 (22 Dec 2026, D170), SYNTHETIC texts
+DEBT, PLEDGE, SEBI, FRAUD = ("debt_default_or_downgrade", "pledge_increase", "sebi_or_regulator_order", "fraud_or_forensic")
+
+
+@pytest.mark.parametrize("typ,text,level", [
+    (DEBT, "CRISIL downgraded Loan A to D and reaffirmed Loan B of Synthalpha Steel", "CONFIRMED"),
+    (DEBT, "ICRA reaffirmed Loan B and downgraded Loan A of Synthalpha Steel to D", "CONFIRMED"),
+    (DEBT, "ICRA upgraded the long-term rating of Synthalpha Steel and downgraded its NCDs to D", "CONFIRMED"),
+    (DEBT, "Synthalpha Steel defaulted on interest and its bank loan rating was reaffirmed", "CONFIRMED"),
+    (DEBT, "Agency downgrades Synthalpha Steel to CRISIL A and reaffirms its short-term rating", "SUSPECTED"),
+    (DEBT, "ICRA reaffirms the D rating of Synthalpha Steel, which remains in default", "CONFIRMED"),
+    (PLEDGE, "Promoters of Synthalpha Steel pledged 5% of the equity after release of pledge on 2%", "SUSPECTED"),
+    (PLEDGE, "Promoter of Synthalpha Steel creates fresh pledge on 3% and gets release of pledge on 1%", "SUSPECTED"),
+])
+def test_as18_a_reaffirmed_rating_or_a_released_pledge_does_not_cancel_the_event_beside_it(typ, text, level):
+    assert only(run(facts=[paper(typ, text)]))["level"] == level
+
+
+@pytest.mark.parametrize("typ,text", [
+    (DEBT, "CRISIL reaffirmed its A rating of Synthalpha Steel, which had been downgraded last year"),
+    (DEBT, "CRISIL reaffirms the rating of Synthalpha Steel and sees no downgrade"),
+    (DEBT, "ICRA upgrades Synthalpha Steel from default to BB"),
+    (DEBT, "ICRA upgraded Synthalpha Steel after its default was cured and the dues were paid"),
+    (DEBT, "CRISIL upgraded Synthalpha Steel, a company that defaulted in 2022, to BBB"),
+    (PLEDGE, "Release of pledge by the promoters of Synthalpha Steel on 4% of the equity"),
+    (PLEDGE, "Promoters of Synthalpha Steel reduce the pledge and repay loans"),
+])
+def test_as18_good_news_alone_still_makes_no_flag(typ, text):
+    assert run(facts=[paper(typ, text)])["groups"] == []
+
+
+@pytest.mark.parametrize("text", [
+    "Synthalpha Steel was not downgraded to D, CRISIL says",
+    "CRISIL has not downgraded Synthalpha Steel to D",
+    "The NCDs of Synthalpha Steel have not been downgraded to D",
+    "Synthalpha Steel says it is not in default",
+    "Synthalpha Steel has never defaulted on its loans",
+])
+def test_as17_a_downgrade_or_default_that_did_not_happen_is_no_flag(text):
+    assert run(facts=[paper(DEBT, text)])["groups"] == []
+
+
+@pytest.mark.parametrize("text", [
+    "Bank revokes credit line after default by Synthalpha Steel",
+    "Lender withdraws its working capital facility after default by Synthalpha Steel",
+    "Synthalpha Steel defaulted on its bonds and has not defaulted on its bank loans",
+])
+def test_as17_a_revoked_credit_line_does_not_cancel_the_default(text):
+    assert only(run(facts=[paper(DEBT, text)]))["level"] == "CONFIRMED"
+
+
+def test_as17_a_revoked_default_notice_still_cancels():
+    assert run(facts=[paper(DEBT, "Bank revokes the default notice to Synthalpha Steel")])["groups"] == []
+
+
+@pytest.mark.parametrize("text", [
+    "SEBI found no fraud and imposed a penalty of Rs 5 lakh on Synthalpha Steel",
+    "SEBI imposed a monetary penalty of Rs 5 lakh on Synthalpha Steel and found no fraud",
+    "SEBI imposes penalty of Rs 5 lakh on Synthalpha Steel for a late disclosure; there was no evidence of fraud",
+])
+def test_as16_found_no_fraud_leaves_a_small_penalty_suspected(text):
+    g = only(run(facts=[paper(SEBI, text)]))
+    assert (g["type"], g["level"]) == (SEBI, "SUSPECTED")
+    whole = text.replace("Synthalpha Steel", "Synthalpha Steel Limited")
+    assert only(run([official(whole)]))["level"] == "SUSPECTED"
+
+
+def test_as16_a_penalty_for_fraud_stays_confirmed():
+    text = "SEBI imposes penalty of Rs 5 crore on Synthalpha Steel for fraud in its accounts"
+    assert only(run(facts=[paper(SEBI, text)]))["level"] == "CONFIRMED"
+    mixed = "SEBI found no fraud in the first case; it imposes penalty on Synthalpha Steel for fraud in the second"
+    assert only(run(facts=[paper(SEBI, mixed)]))["level"] == "CONFIRMED"
+
+
+@pytest.mark.parametrize("text", [
+    "SEBI debars Mr. X for manipulation in the scrip of Synthalpha Steel",
+    "SEBI restrains 12 entities from the securities market for trades in the shares of Synthalpha Steel",
+    "SEBI fines three traders for insider trading in the shares of Synthalpha Steel Limited; penalty of Rs 5 lakh each",
+])
+def test_as30_an_order_on_others_in_the_scrip_of_a_company_is_not_its_flag_in_a_paper(text):
+    r = run(facts=[paper(SEBI, text)])
+    assert r["groups"] == [] and "by other people" in r["ignored"][0]["reason"]
+
+
+@pytest.mark.parametrize("text", [
+    "SEBI debars Synthalpha Steel for manipulation in the scrip of Synthalpha Steel",
+    "SEBI debars the promoters for insider trading in the scrip of Synthalpha Steel",
+    "SEBI debars Synthalpha Steel for manipulation in the scrip of Synbeta Foods",
+    "SEBI debars its managing director for insider trading in the shares of Synthalpha Steel",
+])
+def test_as30_an_order_on_the_company_or_its_people_stays_a_flag(text):
+    assert only(run(facts=[paper(SEBI, text)]))["level"] == "CONFIRMED"

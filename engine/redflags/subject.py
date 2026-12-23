@@ -113,6 +113,10 @@ _UPHELD = re.compile(r"\b(?:uphold\w*|upheld)\b", _I)
 _GOOD_THING = re.compile(r"^(?:\S+\s+){1,2}?(?:the |its |a |an )?(?:\S+\s+){0,2}?(?:resolution plan|stay|relief|settlement|"
                          r"clean chit|acquittal|licen[cs]e|registration|approval|authorisation|authorization|"
                          r"orders? (?:rejecting|dismissing|refusing|quashing|staying))\b", _I)
+# AS-17: "revokes the credit line after default" takes money away; it does not take the default back
+_CREDIT_CUT = re.compile(r"^(?:revo[ck]\w*|withdr\w+)\s+(?:of\s+)?(?:the |its |a |an |all )?(?:\S+\s+){0,2}?"
+                         r"(?:credit (?:lines?|facilit\w+|limits?)|lines? of credit|"
+                         r"(?:loan|bank|capital|funding|overdraft) (?:facilit\w+|limits?|lines?))\b", _I)
 
 
 def cue_is_void(clause: str, start: int, end: int, names=()) -> bool:
@@ -125,7 +129,7 @@ def cue_is_void(clause: str, start: int, end: int, names=()) -> bool:
     before = clause[:start]
     if _REFUSED_BEFORE.search(before) or _ASKED_BEFORE.search(before) or _NOT_BEFORE.search(before):
         return True
-    if not re.search(r"\bstay\b", cue, _I) and _GOOD_THING.match(clause[start:]):
+    if not re.search(r"\bstay\b", cue, _I) and (_GOOD_THING.match(clause[start:]) or _CREDIT_CUT.match(clause[start:])):
         return True
     if _TURNED_DOWN.search(cue):
         marked = mark(clause, names)
