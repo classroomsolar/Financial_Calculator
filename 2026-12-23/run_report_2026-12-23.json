@@ -1,0 +1,378 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-23",
+ "generated_at_ist": "2026-12-23T10:20:24+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 24,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "24 of 24 section(s) UNREADABLE (1-24): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 24,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 38,
+   "pages_read": 35,
+   "pages_unconfirmed": [],
+   "note": "3 of 38 section(s) UNREADABLE (3, 22, 34); text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 3,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 9,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'BS ● Delhi ● 23‹12‹2026.pdf'"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 35,
+ "pages_unreadable": 27,
+ "files": [
+  {
+   "paper": "FE",
+   "file_name": "Delhi_FE_23-12-2026_extracted_12230912.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 24,
+   "created_time": "2026-12-23T03:58:40.884Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "ET",
+   "file_name": "Delhi_ET_23-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 38,
+   "created_time": "2026-12-23T03:58:40.623Z",
+   "time_source": "drive",
+   "printed_page_headers": 20
+  },
+  {
+   "paper": "BS",
+   "file_name": "BS ● Delhi ● 23‹12‹2026.pdf",
+   "route": "text",
+   "status": "FAILED",
+   "pages": 0,
+   "created_time": "2026-12-23T03:16:38.075Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  }
+ ],
+ "items_kept": {
+  "market_views": 0,
+  "views": 0,
+  "stock_calls": 6,
+  "company_news": 0,
+  "red_flags": 4,
+  "macro_figures": 0
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "PASS": 10
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_SYMBOL": 3,
+   "UNRESOLVED": 2,
+   "EXACT_NAME": 4,
+   "ALIAS": 1
+  }
+ },
+ "pdfs_downloaded": 3,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-23",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": 24,
+    "pages_unreadable": 24,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "lead",
+     "checked": 0,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+    "items": 0
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "PARTIAL",
+    "pages_read": 35,
+    "pages_total": 38,
+    "pages_unreadable": 3,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 9,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+    "items": 10
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "MISSING",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   }
+  ],
+  "red_flags": {
+   "total": 4,
+   "by_source": {
+    "ET": 4
+   }
+  },
+  "expert_calls": 6,
+  "expert_stocks": 5,
+  "expert_calls_unresolved": 1,
+  "themes": [],
+  "theme_mentions": 0
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "ET-p10-call-1",
+    "symbol": "HYUNDAI",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Hyundai Motor India",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 10,
+    "page_label": "p.6",
+    "date": "2026-12-23",
+    "summary": "Brokerages keep a buy with potential upside of 24-31% from current levels; new launches and exports may revive volumes and margins. Stock fell 13% in three months; domestic market share and profitability have weakened.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p19-call-1",
+    "symbol": "LTTS",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "LTTS",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Nagaraj Shetti",
+    "firm": "HDFC Securities",
+    "source_id": "nagaraj-shetti--hdfc-securities",
+    "call_type": "technical",
+    "entry": 4719.0,
+    "target": 4890.0,
+    "stop_loss": 4780.0,
+    "entry_text": "Last close 4,719",
+    "target_text": "4,890",
+    "stop_loss_text": "4,780",
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-23",
+    "summary": "Chart pick: price has left its sideways range with rising tops and bottoms; daily and weekly RSI favourable. The printed stop loss lies above the printed last close.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p19-call-2",
+    "symbol": "DATAPATTNS",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "DATAPATTNS",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Nagaraj Shetti",
+    "firm": "HDFC Securities",
+    "source_id": "nagaraj-shetti--hdfc-securities",
+    "call_type": "technical",
+    "entry": 5270.0,
+    "target": 5540.0,
+    "stop_loss": 5120.0,
+    "entry_text": "Last close 5,270",
+    "target_text": "5,540",
+    "stop_loss_text": "5,120",
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-23",
+    "summary": "Chart pick: strong rise over the past 5-6 weeks, trading over its short and medium moving averages, with supportive oscillators.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p19-call-3",
+    "symbol": "ASTERDM",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "ASTERDM",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Nagaraj Shetti",
+    "firm": "HDFC Securities",
+    "source_id": "nagaraj-shetti--hdfc-securities",
+    "call_type": "technical",
+    "entry": 876.0,
+    "target": 920.0,
+    "stop_loss": 850.0,
+    "entry_text": "Last close 876",
+    "target_text": "920",
+    "stop_loss_text": "850",
+    "horizon": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-23",
+    "summary": "Chart pick: daily chart shows rising highs and lows, with an attempt to clear the earlier swing high of Rs 890.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p19-call-4",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "DR REDDY",
+    "action": "SELL",
+    "call": "SELL",
+    "expert": "Subash Gangadharan",
+    "firm": null,
+    "source_id": "subash-gangadharan--none",
+    "call_type": "derivatives",
+    "entry": 1319.2,
+    "target": 1240.0,
+    "stop_loss": 1380.0,
+    "entry_text": "Last close 1,319.2",
+    "target_text": "1,240",
+    "stop_loss_text": "1,380",
+    "horizon": "29 DEC. EXPIRY",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-23",
+    "summary": "Futures sell idea: fresh shorts were added on Tuesday as price slipped 0.4% while open interest climbed 6.8%.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p19-call-5",
+    "symbol": "ADANIPOWER",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "ADANI POWER",
+    "action": "SELL",
+    "call": "SELL",
+    "expert": "Subash Gangadharan",
+    "firm": null,
+    "source_id": "subash-gangadharan--none",
+    "call_type": "derivatives",
+    "entry": 186.4,
+    "target": 180.0,
+    "stop_loss": 190.0,
+    "entry_text": "Last close 186.4",
+    "target_text": "180",
+    "stop_loss_text": "190",
+    "horizon": "29 DEC. EXPIRY",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 19,
+    "page_label": "p.10",
+    "date": "2026-12-23",
+    "summary": "Futures sell idea: fresh shorts were added on Tuesday as price slipped 0.2% while open interest climbed 15.2%.",
+    "scorecard": null
+   }
+  ],
+  "themes": []
+ },
+ "papers_kept": null
+}

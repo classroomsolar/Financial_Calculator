@@ -1,0 +1,569 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-23",
+ "generated_at_ist": "2026-12-23T10:20:24+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 24,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "24 of 24 section(s) UNREADABLE (1-24): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; no page markers: pages read not provable",
+   "pages_unreadable": 24,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 38,
+   "pages_read": 35,
+   "pages_unconfirmed": [],
+   "note": "3 of 38 section(s) UNREADABLE (3, 22, 34); text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count)",
+   "pages_unreadable": 3,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 9,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-23T09:28:40+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "FAILED",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "file(s) not read: 'BS ● Delhi ● 23‹12‹2026.pdf'"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [],
+  "views": [],
+  "stock_calls": [
+   {
+    "id": "ET-p19-call-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "LTTS",
+     "ticker_text": "LTTS",
+     "action_text": "BUY",
+     "action": "BUY",
+     "entry_text": "Last close 4,719",
+     "target_text": "4,890",
+     "stop_loss_text": "4,780",
+     "horizon_text": null,
+     "expert_name": "Nagaraj Shetti",
+     "firm": "HDFC Securities",
+     "call_type": "technical",
+     "summary": "Chart pick: price has left its sideways range with rising tops and bottoms; daily and weekly RSI favourable. The printed stop loss lies above the printed last close."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "LTTS",
+      "matched_name": "L&T Technology Services Ltd.",
+      "in_master": true,
+      "detail": "printed ticker"
+     },
+     "entry": {
+      "text": "Last close 4,719",
+      "parse": "SINGLE",
+      "value": 4719.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "4,890",
+      "parse": "SINGLE",
+      "value": 4890.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "4,780",
+      "parse": "SINGLE",
+      "value": 4780.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p19-call-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "DATAPATTNS",
+     "ticker_text": "DATAPATTNS",
+     "action_text": "BUY",
+     "action": "BUY",
+     "entry_text": "Last close 5,270",
+     "target_text": "5,540",
+     "stop_loss_text": "5,120",
+     "horizon_text": null,
+     "expert_name": "Nagaraj Shetti",
+     "firm": "HDFC Securities",
+     "call_type": "technical",
+     "summary": "Chart pick: strong rise over the past 5-6 weeks, trading over its short and medium moving averages, with supportive oscillators."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "DATAPATTNS",
+      "matched_name": "Data Patterns (India) Ltd.",
+      "in_master": true,
+      "detail": "printed ticker"
+     },
+     "entry": {
+      "text": "Last close 5,270",
+      "parse": "SINGLE",
+      "value": 5270.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "5,540",
+      "parse": "SINGLE",
+      "value": 5540.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "5,120",
+      "parse": "SINGLE",
+      "value": 5120.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p19-call-3",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "ASTERDM",
+     "ticker_text": "ASTERDM",
+     "action_text": "BUY",
+     "action": "BUY",
+     "entry_text": "Last close 876",
+     "target_text": "920",
+     "stop_loss_text": "850",
+     "horizon_text": null,
+     "expert_name": "Nagaraj Shetti",
+     "firm": "HDFC Securities",
+     "call_type": "technical",
+     "summary": "Chart pick: daily chart shows rising highs and lows, with an attempt to clear the earlier swing high of Rs 890."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "ASTERDM",
+      "matched_name": "Aster DM Quality Care Ltd.",
+      "in_master": true,
+      "detail": "printed ticker"
+     },
+     "entry": {
+      "text": "Last close 876",
+      "parse": "SINGLE",
+      "value": 876.0,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "920",
+      "parse": "SINGLE",
+      "value": 920.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "850",
+      "parse": "SINGLE",
+      "value": 850.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 21,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p19-call-4",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "DR REDDY",
+     "ticker_text": null,
+     "action_text": "SELL",
+     "action": "SELL",
+     "entry_text": "Last close 1,319.2",
+     "target_text": "1,240",
+     "stop_loss_text": "1,380",
+     "horizon_text": "29 DEC. EXPIRY",
+     "expert_name": "Subash Gangadharan",
+     "firm": null,
+     "call_type": "derivatives",
+     "summary": "Futures sell idea: fresh shorts were added on Tuesday as price slipped 0.4% while open interest climbed 6.8%."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.48)"
+     },
+     "entry": {
+      "text": "Last close 1,319.2",
+      "parse": "SINGLE",
+      "value": 1319.2,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "1,240",
+      "parse": "SINGLE",
+      "value": 1240.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "1,380",
+      "parse": "SINGLE",
+      "value": 1380.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p19-call-5",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "ADANI POWER",
+     "ticker_text": null,
+     "action_text": "SELL",
+     "action": "SELL",
+     "entry_text": "Last close 186.4",
+     "target_text": "180",
+     "stop_loss_text": "190",
+     "horizon_text": "29 DEC. EXPIRY",
+     "expert_name": "Subash Gangadharan",
+     "firm": null,
+     "call_type": "derivatives",
+     "summary": "Futures sell idea: fresh shorts were added on Tuesday as price slipped 0.2% while open interest climbed 15.2%."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ADANIPOWER",
+      "matched_name": "Adani Power Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": {
+      "text": "Last close 186.4",
+      "parse": "SINGLE",
+      "value": 186.4,
+      "low": null,
+      "high": null
+     },
+     "target": {
+      "text": "180",
+      "parse": "SINGLE",
+      "value": 180.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": {
+      "text": "190",
+      "parse": "SINGLE",
+      "value": 190.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p10-call-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "Hyundai Motor India",
+     "ticker_text": null,
+     "action_text": "buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "call_type": "fundamental",
+     "summary": "Brokerages keep a buy with potential upside of 24-31% from current levels; new launches and exports may revive volumes and margins. Stock fell 13% in three months; domestic market share and profitability have weakened."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HYUNDAI",
+      "matched_name": "Hyundai Motor India Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   }
+  ],
+  "company_news": [],
+  "red_flags": [
+   {
+    "id": "ET-p13-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 13,
+     "unit": "text_section",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 13,
+     "company_text": "DS Kulkarni Developers",
+     "ticker_text": null,
+     "type": "fraud_or_forensic",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": true,
+     "summary": "Mumbai NCLT, on 16 December, told three founder-family members to pay Rs 206.53 crore, finding them knowing parties to fraudulent conduct. The SFIO probe estimated Rs 300.62 crore was siphoned from September 2013."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.68, runner-up 0.55)"
+     },
+     "hard_event": true,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p27-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 27,
+     "unit": "text_section",
+     "printed_page": 14
+    },
+    "fact": {
+     "page": 27,
+     "company_text": "Infosys",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Named in Parliament over GST irregularities",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": true,
+     "summary": "Finance ministry's Rajya Sabha reply lists the IT company among 10 entities tied to GST cases booked by the indirect tax board (CBIC); no company-wise amounts were disclosed."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INFY",
+      "matched_name": "Infosys Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p11-flag-1",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "company_text": "Maruti Suzuki",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Production loss from a fire at a supplier's plant",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Carmaker told exchanges a 12 December supplier-site fire could cost at most about 35,000 units of FY 2026-27 output; no casualties, and it is working to restore supplies."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALIAS",
+      "nse_symbol": "MARUTI",
+      "matched_name": "Maruti Suzuki India Ltd.",
+      "in_master": true,
+      "detail": "aliases.csv"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "ET-p13-flag-2",
+    "source": {
+     "paper": "ET",
+     "date": "2026-12-23",
+     "page": 13,
+     "unit": "text_section",
+     "printed_page": 7
+    },
+    "fact": {
+     "page": 13,
+     "company_text": "IDFC First Bank",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Government accounts at the bank in an alleged embezzlement case",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "ED charged a Chandigarh jeweller and its partner over alleged embezzlement of Rs 645 crore in public money, tied to Haryana and Chandigarh government accounts held at this lender. The report does not name the bank as an accused."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "IDFCFIRSTB",
+      "matched_name": "IDFC First Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 39,
+     "detail": null
+    }
+   }
+  ],
+  "macro_figures": []
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Jay uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}
