@@ -114,7 +114,7 @@ return env.generateCalls.filter(c => c.recheck).map(c => c.model);
 
 def test_the_script_says_it_is_a_new_version(tmp_path):
     assert go(tmp_path, r"""const env = make(null), ctx = H.load(GS, env); ctx.checkSetup();
-return env.logs.some(l => l === 'script version: R6 2026-12-24');""") is True
+return env.logs.some(l => l === 'script version: R7 2026-12-24');""") is True
 
 
 # ---------------------------------------------------------------- G350: the budget counts per model (Google's daily limit is per model)
