@@ -14,3 +14,4 @@
 2026-12-24 OK runner_rss items=1 2026-12-24T09:28:05+05:30 slot=morning run=51504781292
 2026-12-24 PARTIAL runner_rss items=1 2026-12-24T10:22:09+05:30 slot=morning run=51512545576 failed=Announcements|Board Meetings|Corporate Actions|Financial Results|Insider Trading|Reason For Encumbrance
 2026-12-24 OK runner_rss items=1 2026-12-24T11:40:14+05:30 slot=morning run=51523922337
+2026-12-28 PARTIAL runner_rss items=0 2026-12-24T21:32:33+05:30 slot=evening run=51620532062 failed=late fetch|morning fetch

@@ -1,0 +1,340 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-28",
+ "generated_at_ist": "2026-12-24T21:32:33+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "coverage": {
+  "evening": {
+   "fetched_at_ist": "2026-12-24T21:32:33+05:30",
+   "feeds": {
+    "Financial Results": "stale_source",
+    "Corporate Actions": "quiet",
+    "Board Meetings": "ok",
+    "Reason For Encumbrance": "undated",
+    "Insider Trading": "ok",
+    "Announcements": "ok"
+   }
+  }
+ },
+ "coverage_gaps": [
+  "late fetch",
+  "morning fetch"
+ ],
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 123",
+  "Corporate Actions": "newest item 2026-12-24T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 26",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [],
+ "events": [
+  {
+   "symbol": "HDBFS",
+   "company": "HDB Financial Services Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2026-12-31",
+   "date_text": "31-Dec-2026",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_24797_WebXMLFile_20261224_171946823.xml",
+   "feed_date": "2026-12-24T17:19:49+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2026-12-31. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CRAMC",
+   "company": "Canara Robeco Asset Management Company Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-11",
+   "date_text": "11-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_25932_WebXMLFile_20261224_170309001.xml",
+   "feed_date": "2026-12-24T17:03:11+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-11. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CRAMC",
+   "company": "Canara Robeco Asset Management Company Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-11",
+   "date_text": "11-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/CRAMC_24122026163650_BMIntimation11Jan.pdf",
+   "feed_date": "2026-12-24T16:38:04+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-11. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ICICILIFE",
+   "company": "ICICI Life Insurance Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-13",
+   "date_text": "13-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_14257_WebXMLFile_20261224_125443576.xml",
+   "feed_date": "2026-12-24T12:54:45+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-13. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ICICILIFE",
+   "company": "ICICI Life Insurance Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-13",
+   "date_text": "13-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/ICICIPRULI_24122026132058_SE_intimation_for_BM_and_Window_closure.pdf",
+   "feed_date": "2026-12-24T13:22:17+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-13. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ANGELONE",
+   "company": "Angel One Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_18748_WebXMLFile_20261224_173330673.xml",
+   "feed_date": "2026-12-24T17:33:32+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ANGELONE",
+   "company": "Angel One Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/ANGEL8896_24122026161853_Intimation.pdf",
+   "feed_date": "2026-12-24T16:27:15+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CEATLTD",
+   "company": "CEAT Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2711_WebXMLFile_20261224_162409566.xml",
+   "feed_date": "2026-12-24T16:24:11+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "CEATLTD",
+   "company": "CEAT Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/CEATLTD_24122026160331_BMIntimationCEATSELetterDecember2026signed.pdf",
+   "feed_date": "2026-12-24T16:04:19+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "HDFCAMC",
+   "company": "HDFC Asset Management Company Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_16513_WebXMLFile_20261224_152232001.xml",
+   "feed_date": "2026-12-24T15:22:34+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "HDFCAMC",
+   "company": "HDFC Asset Management Company Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-14",
+   "date_text": "14-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/DEEPTI_24122026151425_NSEBSE_66.pdf",
+   "feed_date": "2026-12-24T15:19:08+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-14. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "MANKIND",
+   "company": "Mankind Pharma Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-21",
+   "date_text": "21-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_21117_WebXMLFile_20261224_133013434.xml",
+   "feed_date": "2026-12-24T13:30:15+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-21. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "MANKIND",
+   "company": "Mankind Pharma Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-21",
+   "date_text": "21-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/MANKIND1_24122026132606_Intimation_BM_Jan27_sd.pdf",
+   "feed_date": "2026-12-24T13:27:03+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-21. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "KOTAKBANK",
+   "company": "Kotak Mahindra Bank Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-23",
+   "date_text": "23-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_1118_WebXMLFile_20261224_174535751.xml",
+   "feed_date": "2026-12-24T17:45:37+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-23. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "KOTAKBANK",
+   "company": "Kotak Mahindra Bank Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-23",
+   "date_text": "23-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/KMBLTAB_24122026172926_PriorIntimation.pdf",
+   "feed_date": "2026-12-24T17:30:25+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-23. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "LALPATHLAB",
+   "company": "Dr. Lal Path Labs Ltd.",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-02-02",
+   "date_text": "02-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_13310_WebXMLFile_20261224_163331818.xml",
+   "feed_date": "2026-12-24T16:33:33+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-02-02. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "LALPATHLAB",
+   "company": "Dr. Lal Path Labs Ltd.",
+   "kind": "RESULTS",
+   "meeting_date": "2027-02-02",
+   "date_text": "02-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/LALPATHLAB_24122026162814_PriorIntimation_BMTW.pdf",
+   "feed_date": "2026-12-24T16:28:49+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-02. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "FRACTAL",
+   "company": "Fractal Analytics Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-02-03",
+   "date_text": "03-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_26732_WebXMLFile_20261224_132243537.xml",
+   "feed_date": "2026-12-24T13:22:45+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-02-03. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "FRACTAL",
+   "company": "Fractal Analytics Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-02-03",
+   "date_text": "03-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/FRACTAL_24122026131930_Prior_Intimation_BM_.pdf",
+   "feed_date": "2026-12-24T13:21:06+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-03. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "Accent Microcell Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/ACCENT_24122026115023_Board_Meeting_Intimation.pdf",
+   "feed_date": "2026-12-24T11:51:28+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Accent Microcell Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_22746_WebXMLFile_20261224_115341422.xml",
+   "feed_date": "2026-12-24T11:53:43+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "S J Logistics (India) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SJLOGISTICS_24122026153430_IntimationofBMSigned.pdf",
+   "feed_date": "2026-12-24T15:35:56+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "S J Logistics (India) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_22591_WebXMLFile_20261224_154217048.xml",
+   "feed_date": "2026-12-24T15:42:19+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Supreme Infrastructure India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SUPREMEINF_24122026171323_BM_Intimation__2_.pdf",
+   "feed_date": "2026-12-24T17:14:44+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Ujin Pharma Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_28802_WebXMLFile_20261224_173808414.xml",
+   "feed_date": "2026-12-24T17:38:10+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Ujin Pharma Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/UJINPHARMA_24122026174608_Intimation_Letter.pdf",
+   "feed_date": "2026-12-24T17:46:49+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Ujin Pharma Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_28802_WebXMLFile_20261224_175235681.xml",
+   "feed_date": "2026-12-24T17:52:37+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Shree Digvijay Cement Co.Ltd",
+   "link": "https://nsearchives.nseindia.com/corporate/SHREEDIG_24122026182934_L_SDCCL_BM_Intimation_24_12_2026.pdf",
+   "feed_date": "2026-12-24T18:31:49+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Shree Digvijay Cement Co.Ltd",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_114_WebXMLFile_20261224_184502309.xml",
+   "feed_date": "2026-12-24T18:45:05+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "SRG Housing Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_22272_WebXMLFile_20261224_185411250.xml",
+   "feed_date": "2026-12-24T18:54:13+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "SRG Housing Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SRGHOUSING_24122026185753_Prior_Intimation_of_Board_Meeting_241226.pdf",
+   "feed_date": "2026-12-24T18:58:06+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
