@@ -114,4 +114,92 @@ return env.generateCalls.filter(c => c.recheck).map(c => c.model);
 
 def test_the_script_says_it_is_a_new_version(tmp_path):
     assert go(tmp_path, r"""const env = make(null), ctx = H.load(GS, env); ctx.checkSetup();
-return env.logs.some(l => l === 'script version: R5 2026-12-23');""") is True
+return env.logs.some(l => l === 'script version: R6 2026-12-24');""") is True
+
+
+# ---------------------------------------------------------------- G350: the budget counts per model (Google's daily limit is per model)
+QUOTA = "{code: 429, body: {error: {message: 'Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier'}}}"
+FULL_DAY = r"""
+const PAGES = {'BS 16-12-2026.pdf': 30, 'ET 16-12-2026.pdf': 22, 'FE 16-12-2026.pdf': 30, 'Mint 16-12-2026.pdf': 22, 'ET Wealth 16-12-2026.pdf': 24};
+const counts = (env) => models(env).reduce((n, m) => (n[m] = (n[m] || 0) + 1, n), {});
+"""
+
+
+def test_each_model_has_its_own_budget(tmp_path):
+    """One shared budget of 18 ended the day although the second model still had free requests."""
+    r = go(tmp_path, FULL_DAY + r"""
+const env = make(null, {totalPages: 60, props: {GEMINI_BACKUP_MODEL: BACK, DAILY_REQUEST_BUDGET: '3'}}); env.addPdf('BS 16-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {n: counts(env), used: s.requests_used, by: s.used_by, budget: s.budget, state: s.state, status: s.papers[0].status};
+""")
+    assert r == {"n": {"synthetic-model": 3, "synthetic-backup": 2}, "used": 5, "by": {"synthetic-model": 3, "synthetic-backup": 2},
+                 "budget": 6, "state": "DONE", "status": "READ"}
+
+
+def test_no_model_is_ever_asked_more_often_than_its_own_budget(tmp_path):
+    r = go(tmp_path, FULL_DAY + r"""
+const env = make(null, {totalPages: 600}); env.addPdf('BS 16-12-2026.pdf', 1e6); delete env.props.DAILY_REQUEST_BUDGET;
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:29');
+return {n: counts(env), used: s.requests_used, budget: s.budget, state: s.state};
+""")
+    assert r == {"n": {"synthetic-model": 18, "synthetic-backup": 18}, "used": 36, "budget": 36, "state": "BUDGET_USED"}
+
+
+@pytest.mark.parametrize("busy", ["i.model === MAIN && n <= 24", "n % 2 === 1 && n <= 24"], ids=["first-model-busy", "in-turns"])
+def test_a_full_monday_with_12_busy_answers_is_still_read(tmp_path, busy):
+    """12 blocks (21 Dec 2026) + 12 busy answers (20 Dec 2026) = 24 requests: over one budget of 18, inside two."""
+    r = go(tmp_path, FULL_DAY + r"""
+let seen = 0;
+const env = make((n, i, e) => { if ((%s) && seen < 12) { seen++; return BUSY; } return null; }, {totalPages: 24});
+Object.keys(PAGES).forEach((f, k) => env.addPdf(f, 1e6 + k));
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:29'), n = counts(env);
+return {main: s.papers.filter(p => p.rank === 0).map(p => p.status), busy: seen, most: Math.max(...Object.values(n)), state: s.state};
+""" % busy)
+    assert r["main"] == ["READ"] * 4 and r["most"] <= 18 and r["state"] == "DONE"
+
+
+def test_the_first_models_own_daily_limit_hands_over_to_the_backup(tmp_path):
+    r = go(tmp_path, r"""
+const env = make((n, i) => i.model === MAIN && n > 1 ? %s : null, {totalPages: 36}); env.addPdf('BS 16-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {all: models(env), status: s.papers[0].status, state: s.state, attempts: s.papers[0].blocks.map(b => b.attempts), note: s.notes.some(n => /daily limit/.test(n))};
+""" % QUOTA)
+    assert r == {"all": ["synthetic-model", "synthetic-model", "synthetic-backup", "synthetic-backup"], "status": "READ", "state": "DONE",
+                 "attempts": [1, 1, 1], "note": True}
+
+
+def test_both_daily_limits_reached_stops_the_day(tmp_path):
+    r = go(tmp_path, r"""
+const env = make(() => (%s)); env.addPdf('BS 16-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
+return {all: models(env), state: s.state};
+""" % QUOTA)
+    assert r == {"all": ["synthetic-model", "synthetic-backup"], "state": "BUDGET_USED"}
+
+
+def test_no_second_model_keeps_one_budget(tmp_path):
+    r = go(tmp_path, FULL_DAY + r"""
+const env = make(null, {totalPages: 600, props: {GEMINI_BACKUP_MODEL: 'none'}}); env.addPdf('BS 16-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env), s = await run(env, ctx, '12:29'); return {n: counts(env), budget: s.budget, state: s.state};
+""")
+    assert r == {"n": {"synthetic-model": 18}, "budget": 18, "state": "BUDGET_USED"}
+
+
+def test_a_day_started_by_the_old_script_keeps_its_count(tmp_path):
+    """A paste in the middle of a day: the requests already sent are counted for the first model, none is forgotten."""
+    r = go(tmp_path, FULL_DAY + r"""
+const env = make(null, {totalPages: 600}); env.addPdf('BS 16-12-2026.pdf', 1e6);
+const ctx = H.load(GS, env); await tick(env, ctx);
+const f = env.fileByName('gemini_summary_2026-12-16.json'), s0 = JSON.parse(f.content); delete s0.used_by; s0.requests_used = 10; f.content = JSON.stringify(s0);
+const s = await run(env, ctx, '12:29'); return {used: s.requests_used, by: s.used_by};
+""")
+    assert r == {"used": 36, "by": {"synthetic-model": 18, "synthetic-backup": 18}}
+
+
+def test_a_busy_model_is_not_asked_twice_in_one_run_when_the_other_has_nothing_left(tmp_path):
+    r = go(tmp_path, r"""
+const env = make((n, i) => i.model === BACK ? BUSY : null, {totalPages: 24, props: {GEMINI_BACKUP_MODEL: BACK, DAILY_REQUEST_BUDGET: '1'}});
+env.addPdf('BS 16-12-2026.pdf', 1e6); env.addPdf('ET 16-12-2026.pdf', 1e6); const ctx = H.load(GS, env); await tick(env, ctx); await tick(env, ctx);
+return {all: models(env), state: env.summary().state};
+""")
+    assert r == {"all": ["synthetic-model", "synthetic-backup"], "state": "BUDGET_USED"}
