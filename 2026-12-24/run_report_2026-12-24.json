@@ -1,0 +1,136 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-24",
+ "generated_at_ist": "2026-12-24T10:21:00+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "BS",
+   "status": "READ",
+   "pages_total": 27,
+   "pages_read": 27,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 27,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS Delhi 24-12-2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "READ"
+  }
+ ],
+ "items_kept": {
+  "market_views": 0,
+  "views": 42,
+  "stock_calls": 2,
+  "company_news": 54,
+  "red_flags": 18,
+  "macro_figures": 57
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 173
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "SHORT_NAME": 3,
+   "UNRESOLVED": 21,
+   "EXACT_NAME": 37,
+   "ALL_NSE_NAME": 7,
+   "ALIAS": 3,
+   "NOT_IN_NSE_EQUITY_LIST": 3
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "DONE",
+ "script_version": "R5 2026-12-23",
+ "gemini_requests": {
+  "used": 8,
+  "budget": 18
+ },
+ "gemini_transient": {
+  "requests": 4,
+  "uploads": 0,
+  "by_kind": {
+   "503": 4
+  },
+  "busy_at_stop": false,
+  "papers_unread_busy": [],
+  "outage_only": false
+ },
+ "unread_blocks": [],
+ "foreign_dropped": {
+  "count": 0,
+  "items": []
+ },
+ "page_logs": {
+  "BS #1": {
+   "pages_total": 27,
+   "pages_read": 19,
+   "pages_no_content": 8,
+   "pages_unreadable": [],
+   "pages_not_reached": [],
+   "complete": true,
+   "reason": null
+  }
+ },
+ "number_checks": {
+  "price_store": "read",
+  "calls_checked": 2,
+  "calls_second_reading": 2,
+  "calls_rejected": [
+   "BS-p16-call-1: two readings of the entry differ: none / ₹3,220; two readings of the target differ: ₹4,810 / ₹3,750",
+   "BS-p16-call-2: two readings of the entry differ: none / ₹3,220"
+  ],
+  "figures_not_shown": []
+ }
+}
