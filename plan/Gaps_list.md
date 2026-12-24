@@ -433,6 +433,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G346 | A filing is a red flag only when it reports a bad event (06-8, D20). | **CLOSED AT BIRTH 23 Dec 2026 (found in the filings check of 22 Dec, 23:40 IST).** Two NSE wordings gave a SUSPECTED flag (it blocks new buys, no sale): THOMASCOOK 'NCLT Convened Meeting' (shareholders vote on a scheme) as insolvency, and GPIL through NSE's fixed subject line 'Granting/withdrawal/surrender/cancellation/suspension of key licenses' as a regulator order. Both wordings alone are no flag now; a real event beside them still is. A flag the runner had already published is dropped too, because its code-built summary no longer counts as proof. | None. Kept so the gap IDs stay stable; not counted. | closed | medium | `engine/redflags/rules.py` | D20, D160 | filings check, 22 Dec 2026 |
 | G347 | The papers are read even when one Gemini model is busy (D93, D171). | **CLOSED IN CODE 23 Dec 2026.** On 5 of the 6 days 18-23 Dec the model answered 'high demand' or timed out for part of the morning (18-20 Dec `gemini-4-hydrogen`, 22-23 Dec `gemini-helium`), and papers were left unread. Script R5 asks the other free model when one is busy. | None after Jay's paste of script R5. Live proof: the next busy morning. | closed | high | `tools/apps_script/gemini_reader.gs` | D171 | reader reports of 18-23 Dec 2026 |
 | G348 | Gemini finds every red flag and stock call on the pages it reads (D93, D96, gate P3). | **NEW 23 Dec 2026 (gate P3 read, NOT MET).** On pages it did read, Gemini missed on 22 Dec three red flags (Mint pages 3 and 5) and a table of nine dated calls (Mint page 11), on 21 Dec three calls (ET page 18) and one flag. Since GR-4 nobody reads beside it, so a miss is not seen any more. | A second look for red flags, or another free way to measure misses; script R5 has a second look for call prices only. | partly built | medium | `tools/apps_script/gemini_reader.gs` | D96, D142 | gate P3 |
+| G349 | The filings of the morning are complete and labelled truthfully (06-2, 06-7, D160). | **NEW 24 Dec 2026 (first morning with the runner as source).** The morning run at 09:28 IST read all six NSE feeds (208 items). The second morning run at 10:22 (started by the reader) got HTTP 403 on all six (1 of 19 fetches so far). `coverage.morning` was replaced by the failed try, so the edition went from OK to PARTIAL, all 20 WATCH lines show the filings check as WARN and the health record is red, although only 09:28-10:22 was not read. | Keep the last good fetch of the slot beside the failed one and say 'read until 09:28'; one plain second try a few minutes later. No way around a 403 (rule 3). Daily-chain change: merge by Sun 27 Dec or after P5. | partly built | medium | `engine/news/filings_build.py`, `engine/news/filings_mode.py` | D159, D160 | runs 51504781292, 51512545576 |
 
 ## 9. Gaps from register rows that no audit issue names
 
@@ -836,20 +837,20 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **AI Studio audit #1 (22 Dec 2026; register D170):** 43 new rows G302-G344 (high 2, medium 12, low 29; all "audit issue"), G345 closed at birth: 124 open (81 + 43), counted by script.
 
-**GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed - G294 (high), G009, G010, G021, G226 (medium), G025, G026 (low); G346 and G347 new and closed at birth; G348 new from gate P3 (medium, partly built): 118 open (124 - 7 + 1).
+**GR-4 and RU-3 (23 Dec 2026; register D171):** seven rows closed - G294 (high), G009, G010, G021, G226 (medium), G025, G026 (low); G346 and G347 new and closed at birth; G348 new from gate P3 (medium, partly built): 118 open (124 - 7 + 1). **24 Dec 2026:** G349 new (medium, partly built): 119 open.
 
 | Severity | Gap rows |
 |---|---|
 | critical | 0 |
 | high | 12 |
-| medium | 45 |
+| medium | 46 |
 | low | 61 |
-| **Total** | **118** |
+| **Total** | **119** |
 
 | Type | Gap rows |
 |---|---|
 | audit issue | 61 |
-| partly built | 26 |
+| partly built | 27 |
 | not built | 15 |
 | unacted decision | 13 |
 | my choice needed | 1 |
@@ -1210,6 +1211,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G346 | **DONE 23 Dec 2026 (GR-4 / RU-3 pull request).** | `engine/redflags/rules.py` | `test_filing_false_alarms.py` | S | - | RU-3 | RU-3 | D160 | Filings check, 22 Dec 2026 | [High - the real titles of 23 Dec as test cases] | - |
 | G347 | **DONE 23 Dec 2026 (GR-4 / RU-3 pull request); live proof = the next busy morning after the paste.** | `tools/apps_script/gemini_reader.gs` | `test_gemini_backup_model.py` | S | Jay's paste | GR-4 | GR-4 | D171 | Reader reports, 18-23 Dec 2026 | [High for the code; Medium for the effect - both models can be busy at once] | G258 |
 | G348 | Second question per block for red flags only (own short prompt), inside the request budget; or a monthly hand check of one paper. Choice in step 4b's list. | `tools/apps_script/gemini_reader.gs` | node test with a missed flag found by the second look | M | GR-4 | step 4b | step 4b | D96 | Gate P3, 23 Dec 2026 | [Medium - the misses are facts, the cure is untested] | G258, G347 |
+| G349 | A failed fetch never replaces a good one of the same slot and day; the status names the time read until; one second try. | `engine/news/filings_build.py` | good morning then 403: status names 09:28 and keeps the good feeds; first try 403, second ok = OK | S | - | step 4a or 4b (by Sun 27 Dec) | before P5 | D160 | Morning check, 24 Dec 2026 | [High - both runs read] | G294 |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 
