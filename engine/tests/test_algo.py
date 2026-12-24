@@ -822,6 +822,39 @@ def test_as43_placebo_cache_key_follows_the_costs(fx, tmp_path, monkeypatch):
     assert changed["reused_from_cache"] is False and changed["cache_key"] != first["cache_key"]
 
 
+def _bench(folder, bump: float = 0.0):
+    """SYNTHETIC benchmark folder in the W3b manifest format: one NIFTY 50 price file."""
+    import hashlib
+    folder.mkdir(parents=True, exist_ok=True)
+    days = [dt.date(2024, 1, 1) + dt.timedelta(days=i) for i in range(30)]
+    body = "date,close\n" + "".join(f"{d.isoformat()},{20000 + i + (bump if i == 29 else 0)}\n" for i, d in enumerate(days))
+    (folder / "nifty50_price.csv").write_text(body, encoding="utf-8")
+    sha = hashlib.sha256((folder / "nifty50_price.csv").read_bytes()).hexdigest()
+    (folder / "manifest.json").write_text(json.dumps({"page": "SYNTHETIC", "files": {
+        "nifty50_price.csv": {"index_name": "Nifty 50", "kind": "PRICE", "sha256": sha}}}), encoding="utf-8")
+    return folder
+
+
+def test_g360_placebo_cache_key_follows_the_benchmark_files(fx, tmp_path, monkeypatch):
+    """G360: the placebo runs use the benchmark files (the regime gate reads NIFTY 50 from them), so another file is a new
+    key; a file that is refused (its sha256 is not the manifest's) is another key too; the same files keep the key."""
+    cfg = {**CFG, "strategies": [strat("ma_cross_20_50")]}
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09", cfg=cfg, placebos=2,
+              out_path=tmp_path / "stats.json", bench_dir=tmp_path / "bench")
+    pl = lambda: ab.run(fx["store"], **kw)["evidence"]["placebos"]  # noqa: E731
+    monkeypatch.setattr(ab, "REPO", tmp_path)             # G129: a benchmark folder outside the repository is refused
+    _bench(tmp_path / "bench")
+    first, again = pl(), pl()
+    assert again["reused_from_cache"] is True and again["cache_key"] == first["cache_key"]
+    _bench(tmp_path / "bench", bump=5.0)
+    changed = pl()
+    assert changed["reused_from_cache"] is False and changed["cache_key"] != first["cache_key"]
+    with open(tmp_path / "bench" / "nifty50_price.csv", "a", encoding="utf-8") as fh:
+        fh.write("2024-02-15,20100\n")
+    refused = pl()
+    assert refused["cache_key"] not in (first["cache_key"], changed["cache_key"])
+
+
 def test_r1_placebo_of_a_strategy_identical_to_its_placebo_scores_50(tmp_path):
     """Known answer: when every stock has the SAME prices, a random-entry run is the real run with other names, so
     every placebo statistic ties with the real one and the percentile is exactly 50 (ties count half)."""

@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
     refreshErr: null, filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -519,7 +519,7 @@
   }
   function buyPlan(t, rules, sm) {
     var today = todayIst();
-    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings), halveOn(t), taxCtx().tc);
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings, S.holdSkipped), halveOn(t), taxCtx().tc);
   }
   // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
   function portfolioCheckHtml(d) {
@@ -1175,10 +1175,11 @@
       it.cb = it.pos.cb;
       it.cost = h.quantity * h.avg_cost;                       // total paid: a split or bonus never changes it
       it.value = isNum(it.close) && it.pos.ok ? it.pos.quantity * it.close : null;
+      it.basis = W.basisAlerts(h, it.row);                     // G352 / G353: why cost and price of this lot are not comparable ([] = they are)
       return it;
     });
     // WEB-08: weight base = stocks + equity funds; a holding without a price counts at cost (and is flagged).
-    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, id: it.h.id, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value }; }));
+    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, id: it.h.id, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value, basis_check: it.basis.length > 0 }; }));
     // G072: weight and TRIM per instrument (type, id), not per row. The group's first row (file order) carries the summed
     // weight and the TRIM check on the summed share count; any lot with a demerger check keeps the TRIM off for the
     // whole stock (fail closed, per instrument); any lot counted at cost keeps it off too.
@@ -1218,6 +1219,7 @@
       } else it.alerts = [];
       it.tri = W.triage(h, it.price, it.row, today, tot.weight_base, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf, booked: booked });
       it.goal0 = W.afterCostCheck(h, it.close, today, T.tc, { row: it.row });            // before any exemption
+      if (it.goal0.ok && it.basis.length) it.goal0 = { ok: false, reason: 'check by hand: cost and price may not be comparable (see the note of this stock on Today\'s list)' };   // G353
     });
     // WEB-13: the one yearly LTCG exemption is shared out ONCE, in file order, never the full amount to every holding.
     var ex = W.allocateLtcgExemption(items.map(function (it) { return it.goal0.ok ? { term: it.goal0.term, gain: it.goal0.gross_gain } : null; }), exempt);
@@ -1244,6 +1246,8 @@
         (compact ? '' : ' ' + badge(x.it.o)) + '</li>';
     }).join('') + '</ul>' + '<p class="tiny"' + tm('research_label') + '>Research labels. You decide and place any order yourself.</p>';
   }
+  // G353: the cell of a number that compares cost and price, for a lot where they are not comparable ('' = they are)
+  function checkByHand(it) { return it.basis.length ? '<small class="warntxt"' + tm(ALERT_TERM[it.basis[0].code]) + '>check by hand</small>' : ''; }
   function renderPortfolio() {
     var pf = computePortfolio(), T = pf.T;
     var errs = S.holdErrors.length ? '<p class="bad pad">Rows skipped (never guessed): ' + esc(S.holdErrors.join('; ')) + '</p>' : '';
@@ -1260,14 +1264,15 @@
       renderTaxLots(pf);
       return;
     }
-    var tot = pf.tot, pnl = tot.pnl, nPriced = S.holdings.length - tot.unpriced_count;
+    var tot = pf.tot, pnl = tot.pnl, nPriced = S.holdings.length - tot.unpriced_count - tot.basis_check_count;
+    var byHand = tot.basis_check_count ? '; ' + tot.basis_check_count + ' lot(s) to check by hand left out' : '', noPnl = tot.basis_check_count ? 'only lots to check by hand' : 'no holding has a usable price';   // G353
     var origin = S.filesOrigin === 'SAMPLE' ? ' <span class="badge sample"' + tm('sample_data') + '>SAMPLE holdings</span>' : ' <span class="badge private">your file</span>';
     var unpricedNote = tot.unpriced_count ? tot.unpriced_count + ' holding(s) without a usable price counted at cost (' + inr(tot.unpriced_cost) + ')' : 'every holding has a price';
     el('pfKpis').innerHTML =
       kpi('Portfolio value', 'portfolio_total', inr(tot.total), esc(unpricedNote) + origin, tot.unpriced_count ? 'warntxt' : '') +
       kpi('Cost', 'avg_cost', inr(tot.cost), 'total paid, all ' + S.holdings.length + ' holdings') +
-      kpi('Unrealised P&L', 'unrealised_pnl', nPriced ? inr(pnl) : 'n/a', nPriced ? 'before costs and tax; on the ' + nPriced + ' priced holding(s)' : 'no holding has a usable price', sgn(pnl)) +
-      kpi('P&L %', 'pnl_pct', pc(tot.pnl_pct), nPriced ? 'on the cost of the priced holdings, ' + inr(tot.priced_cost) : 'no holding has a usable price', sgn(pnl));
+      kpi('Unrealised P&L', 'unrealised_pnl', nPriced ? inr(pnl) : 'n/a', nPriced ? 'before costs and tax; on the ' + nPriced + ' priced holding(s)' + byHand : noPnl, sgn(pnl)) +
+      kpi('P&L %', 'pnl_pct', pc(tot.pnl_pct), nPriced ? 'on the cost of the priced holdings, ' + inr(tot.priced_cost) + byHand : noPnl, sgn(pnl));
     el('pfPriceBadge').innerHTML = 'Prices: ' + badge(useReal() ? 'REAL' : 'SAMPLE') + ' where available';
     // The conventions used, stated on the page so Jay can see and change them (WEB-01, WEB-08).
     var nOrig = pf.items.filter(function (it) { return it.cb.convention === 'original'; }).length;
@@ -1279,17 +1284,17 @@
       (tot.unpriced_count ? '<p class="warntxt">' + tot.unpriced_count + ' holding(s) have no usable price or cost basis and are counted at cost: ' + esc(pf.items.filter(function (it) { return it.unpriced; }).map(function (it) { return it.h.id; }).join(', ')) + '. Their P&L is not known.</p>' : '');
     var hv = holdingVerdicts(pf);
     var rows = pf.items.map(function (it) {
-      var h = it.h, st = it.stop || {}, pnlv = it.value !== null ? it.value - it.cost : null, cb = it.cb;
+      var h = it.h, st = it.stop || {}, cb = it.cb, hand = checkByHand(it), pnlv = it.value !== null && !hand ? it.value - it.cost : null;
       var orig = cb.convention === 'original', jumped = cb.status === 'PRICE_JUMP_REVIEW', checkTerm = jumped ? 'alert_price_jump' : 'cost_basis_check', checkWord = jumped ? 'check by hand' : 'check cost basis';
       // the row says which convention produced its numbers (WEB-01)
       var convTxt = h.type !== 'STOCK' ? '' : '<br><small' + (cb.usable ? '' : tm(checkTerm)) + '>' + esc(it.pos.label) + '</small>';
       var qtyTxt = it.pos.ok ? nf(it.pos.quantity, h.type === 'MF' ? 3 : (it.pos.quantity % 1 ? 3 : 0)) + (orig && cb.status === 'ADJUSTED' ? '<br><small>file: ' + nf(h.quantity, 0) + '</small>' : '') : nf(h.quantity, h.type === 'MF' ? 3 : 0) + '<br><small>as in your file</small>';
       var costTxt = it.pos.ok ? nf(it.pos.avg_cost) + (orig && cb.status === 'ADJUSTED' ? '<br><small>file: ' + nf(h.avg_cost) + '</small>' : '') : nf(h.avg_cost) + '<br><small>as in your file</small>';
-      var entryTxt = h.type !== 'STOCK' ? 'n/a' : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + '</small>'
+      var entryTxt = h.type !== 'STOCK' ? 'n/a' : hand ? hand : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + '</small>'
         : !cb.usable ? '<small' + tm(checkTerm) + '>' + checkWord + '</small>' : '<small>not available</small>';
       // WEB-09: the published history is about 260 sessions; an older holding's trailing stop is only partly checked
       var partial = it.high && it.high.partial ? '<br><span class="pill amberpill"' + tm('trail_partial') + '>trailing stop only partly checked (history from ' + esc(it.high.from) + ')</span>' : '';
-      var hiTxt = h.type !== 'STOCK' ? 'n/a' : !cb.trail_ok ? '<small' + tm(checkTerm) + '>' + checkWord + '</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small' + tm('price_history_file') + '>not available' + (it.histReason ? ': ' + esc(it.histReason) : '') + '</small>';
+      var hiTxt = h.type !== 'STOCK' ? 'n/a' : hand ? hand : !cb.trail_ok ? '<small' + tm(checkTerm) + '>' + checkWord + '</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + '<br><small>high ' + (it.high.partial ? 'at least ' : '') + nf(it.high.value) + '</small>' + partial : '<small' + tm('price_history_file') + '>not available' + (it.histReason ? ': ' + esc(it.histReason) : '') + '</small>';
       var termTxt = it.slabFund ? '<small' + tm('mf_kind') + '>slab rate (' + esc(h.mf_kind) + ' fund), not equity STCG/LTCG</small>' : it.term.term ? (it.term.term === 'LONG_TERM' ? 'LTCG' : 'STCG') : '<small>' + esc(it.term.reason) + '</small>';
       var closeTxt = isNum(it.close) ? nf(it.close) + '<br><small>' + esc(it.asof) + ' ' + badge(it.o) + '</small>' : '<span' + tm('needs_data') + '>NEEDS_DATA</span>';
       return '<tr>' +
@@ -1299,8 +1304,8 @@
         td(costTxt, 'avg_cost', 'num') +
         td(closeTxt, 'close_price', 'num') +
         td(it.value !== null ? inr(it.value) : '<small>at cost ' + inr(it.cost) + '</small>', 'market_value', 'num') +
-        td(inr(pnlv), 'unrealised_pnl', 'num ' + sgn(pnlv)) +
-        td(pc(it.value !== null ? (it.value / it.cost - 1) * 100 : null), 'pnl_pct', 'num ' + sgn(pnlv)) +
+        td(hand || inr(pnlv), 'unrealised_pnl', 'num ' + sgn(pnlv)) +
+        td(hand || pc(pnlv !== null ? (it.value / it.cost - 1) * 100 : null), 'pnl_pct', 'num ' + sgn(pnlv)) +
         td(it.groupRows && it.groupRows.length > 1 ? (it.groupFirst ? (it.groupWeight === null ? '<small>not in the base</small>' : pc(it.groupWeight) + '<br><small' + tm('trim_per_stock') + '>' + it.groupRows.length + ' lots together</small>' + (it.groupUnpriced ? '<br><small>a lot at cost</small>' : '')) : '<small' + tm('trim_per_stock') + '>in the first ' + esc(h.id) + ' row</small>') :
           it.weight === null ? '<small>not in the base</small>' : pc(it.weight) + (it.unpriced ? '<br><small>at cost</small>' : ''), 'weight', 'num') +
         td(termTxt, 'tax_term') +
@@ -1319,7 +1324,7 @@
     el('triageTable').innerHTML = table([['Holding', 'triage'], ['P&L %', 'pnl_pct', 'num'], ['Term', 'tax_term'], ['Result', 'triage'], ['Step', 'triage_step', 'num'], ['Harvest value', 'harvest_value', 'num'], ['Reasons and notes', 'triage']],
       pf.items.map(function (it) {
         var t = it.tri;
-        return '<tr>' + td('<a class="sym" href="#/stock/' + encodeURIComponent(it.h.id) + '">' + esc(it.h.id) + '</a>', 'triage') + td(pc(t.pnl_pct), 'pnl_pct', 'num ' + sgn(t.pnl_pct)) + td(esc(t.loss_kind || 'n/a'), 'tax_term') +
+        return '<tr>' + td('<a class="sym" href="#/stock/' + encodeURIComponent(it.h.id) + '">' + esc(it.h.id) + '</a>', 'triage') + td(checkByHand(it) || pc(t.pnl_pct), 'pnl_pct', 'num ' + (it.basis.length ? '' : sgn(t.pnl_pct))) + td(esc(t.loss_kind || 'n/a'), 'tax_term') +
           td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision === 'WATCH' ? 'WATCH - check cost basis' : t.decision) + '</span>', 'triage') +
           td(esc(t.step || '-'), 'triage_step', 'num') +
           td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? esc(t.harvest_math || 'tax constants not available') : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
@@ -1373,8 +1378,15 @@
     NO_SAVING_GAINS_ALREADY_EXEMPT: 'no saving this year: the loss must be set off against gains that are already inside the exemption',
     LOSS_CARRIED_FORWARD: 'part or all carried forward (s.111)'
   };
+  var RN6_BASIS_TEXT = { DEMERGER_CHECK: 'demerger', CASH_EVENT_CHECK: 'dividend or rights issue whose amount was not read', PRICE_JUMP_CHECK: 'price jump that may be a split or bonus' };
   function rn6Flag(f) {
     var m = /^EXIT_LOAD_NOT_SET:(\w+)$/.exec(f);
+    var b = /^COST_BASIS_CHECK:([A-Z_]+?)((?:_\d{4}-\d{2}-\d{2})*)$/.exec(f);        // G352
+    if (b) return 'cost and price may not be comparable: ' + (RN6_BASIS_TEXT[b[1]] || b[1]) + b[2].replace(/_/g, ' ') + ' (see the note of this stock on Today\'s list)';
+    var y = /^LTCG_EXEMPTION_OF_SALE_YEAR:(.+):([\d.]+)$/.exec(f);        // G356
+    if (y) return 'The sale falls in ' + y[1] + ': the tax-free amount of that year is used, ' + inr(Number(y[2])) + ' (the yearly figure in force now), if you book no other long-term gain in that year. What is left of this year does not count.';
+    var z = /^LTCG_EXEMPTION_NOT_IN_DATA:(.+)$/.exec(f);
+    if (z) return 'The sale falls in ' + z[1] + ', but the yearly tax-free amount is not in the data: none assumed.';
     if (m) return 'No exit load entered for ' + m[1] + ' (rates.' + m[1] + '.exit_load_pct and exit_load_within_days, from the scheme document): not included.';
     return RN6_FLAG_TEXT[f] || f;
   }
@@ -1383,7 +1395,8 @@
     var prices = {}, rows = pf.items.map(function (it, i) {
       if (isNum(it.close) && it.pos && it.pos.ok) prices[it.h.id] = it.close;
       return { account: it.h.account || null, type: it.h.type, id: it.h.id, name: it.h.name, mf_kind: it.h.mf_kind, buy_date: it.h.buy_date, line: it.h.line || i + 2,
-        quantity: it.pos && it.pos.ok ? it.pos.quantity : null, avg_cost: it.pos && it.pos.ok ? it.pos.avg_cost : null };
+        quantity: it.pos && it.pos.ok ? it.pos.quantity : null, avg_cost: it.pos && it.pos.ok ? it.pos.avg_cost : null,
+        basis_check: it.basis.map(function (a) { return a.code + (a.dates.length ? '_' + a.dates.join('_') : ''); }) };   // G352
     });
     return { rows: rows, prices: prices };
   }
@@ -1395,7 +1408,7 @@
         lotRows.push([acc(g.account), k === 0 ? '<a class="sym" href="#/stock/' + encodeURIComponent(g.id) + '">' + esc(g.id) + '</a>' : '<small>' + esc(g.id) + '</small>',      // AS-70: named on every lot (a phone shows each lot as its own block)
           esc(l.buy_date || 'no date') + (k === 0 && g.lots.length > 1 ? '<br><small>sold first (FIFO)</small>' : ''), nf(l.quantity, g.type === 'MF' ? 3 : 0), f2(l.avg_cost),
           g.slab_fund ? '<small' + tm('mf_kind') + '>slab rate (debt / liquid fund, s.76)</small>' : l.term ? (l.term === 'LONG_TERM' ? 'LTCG' : 'STCG' + (l.long_term_from ? '<br><small>long-term from ' + esc(l.long_term_from) + '</small>' : '')) : '<small>' + esc(l.term_reason || 'n/a') + '</small>',
-          l.gain === null || l.gain === undefined ? '<small>no price</small>' : '<span class="' + sgn(l.gain) + '">' + inr(l.gain) + '</span>',
+          l.basis_check ? '<small class="warntxt"' + tm('cost_basis_check') + '>check by hand</small>' : l.gain === null || l.gain === undefined ? '<small>no price</small>' : '<span class="' + sgn(l.gain) + '">' + inr(l.gain) + '</span>',
           l.flags.map(function (f) { return '<small' + (f === 'GRANDFATHERED_COST_NOT_APPLIED' ? tm('grandfathered_cost') : '') + '>' + esc(rn6Flag(f)) + '</small>'; }).join('<br>')]);
       });
     });
@@ -1617,7 +1630,7 @@
   function plannerTax(T, p) {
     var pt = p.tax || {}, t = T.tax || {};
     return { slabRatePct: pt.slabRatePct, cessPct: t.cessPct, stcgRatePct: t.stcgRatePct, ltcgRatePct: t.ltcgRatePct, longTermMonths: t.longTermMonths,
-      ltcgExemptionRemaining: pt.ltcgExemptionRemaining, ppfAnnualCap: pt.ppfAnnualCap, tc: T.tc || null, surchargePct: isNum(pt.surchargePct) ? pt.surchargePct : null,   // AS-59
+      ltcgExemptionRemaining: pt.ltcgExemptionRemaining, ltcgExemptionYearly: t.ltcgExemption, ppfAnnualCap: pt.ppfAnnualCap, tc: T.tc || null, surchargePct: isNum(pt.surchargePct) ? pt.surchargePct : null,   // AS-59
       source: T.tc && pt.source ? T.tc.source_file + ' + your profile' : null, asof: T.tc && pt.asof ? T.tc.reviewed_on : null };
   }
   function bookedText(o, keys) {
@@ -2484,6 +2497,13 @@
       ? ' (normal &lt;= ' + esc(x.backtest_p95_losing_streak) + ', worst ' + esc(x.backtest_max_losing_streak) + ')' : ' <small>(no backtest streak figure)</small>';
     return lvl + 'losing streak ' + esc(x.current_losing_streak) + yard;
   }
+  // G359: the paper positions that are frozen, each with its code, the reason and the day of the price it is valued at
+  function algoFrozenHtml(list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    return '<br><small class="warntxt">' + list.length + ' frozen: ' + list.map(function (f) {
+      return '<b>' + esc(f.symbol) + '</b> <span class="pill"' + tm('code_data_check') + '>' + esc(f.code) + '</span> ' + esc(f.reason) + '; valued at the close of ' + esc(f.valued_at_close_of);
+    }).join('; ') + '. No exit and no fill until this is cleared.</small>';
+  }
   function algoSubledgersHtml(a) {
     var st = (a && a.subledgers_status) || {}, rows = a && a.subledgers;
     if (st.status === 'failed') return '<p class="empty"><b' + tm('algo_subledger') + '>The paper sub-ledgers could not be read</b>: ' + esc(st.error || 'no reason given') + '. No sub-ledger number is shown; the signals above are not affected.</p>';
@@ -2499,7 +2519,7 @@
       return '<tr data-strategy="' + esc(x.strategy) + '">' + name + td(book, 'algo_subledger', 'wrap') +
         td(inr(x.value_inr) + '<br><small class="' + sgn(x.return_pct) + '">' + pc(x.return_pct) + '</small><small> on ' + inr(x.notional_inr) + '; cash ' + inr(x.cash_inr) + '</small>', 'algo_subledger_value', 'num') +
         td(esc(isNum(x.open_positions) ? x.open_positions : 'n/a') + ' open, ' + esc(isNum(x.pending_orders) ? x.pending_orders : 'n/a') + ' pending<br><small>' + esc(isNum(x.closed_trades) ? x.closed_trades : 'n/a') + ' closed (' +
-          esc(isNum(x.wins) ? x.wins : 'n/a') + ' won, ' + esc(isNum(x.losses) ? x.losses : 'n/a') + ' lost)' + (x.skipped_no_cash ? '; ' + esc(x.skipped_no_cash) + ' skipped, no cash' : '') + '</small>', 'algo_subledger_trades', 'num') +
+          esc(isNum(x.wins) ? x.wins : 'n/a') + ' won, ' + esc(isNum(x.losses) ? x.losses : 'n/a') + ' lost)' + (x.skipped_no_cash ? '; ' + esc(x.skipped_no_cash) + ' skipped, no cash' : '') + '</small>' + algoFrozenHtml(x.frozen_positions), 'algo_subledger_trades', 'num wrap') +
         td(inr(x.closed_net_inr) + '<br><small>costs ' + inr(x.costs_inr) + '; cash interest ' + inr(x.cash_interest_inr) + '</small>', 'trade_costs', 'num') +
         td(algoStreakCell(x), 'algo_losing_streak', 'wrap') + '</tr>';
     });
@@ -2689,7 +2709,7 @@
     var r = W.parseHoldingsCsv(text, todayIst());
     if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
-    S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;
+    S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.filesOrigin = origin;
     status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
       (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
     S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
@@ -2709,7 +2729,7 @@
   function showBrokerImport(r, name) {
     S.brokerCsv = r.ok ? r.csv : null;
     var box = el('brokerImport'), parts = [];
-    if (r.ok) setHoldings(r.csv, 'USER', true);
+    if (r.ok) { setHoldings(r.csv, 'USER', true); S.holdSkipped = W.skippedHoldings(r); }      // G355: rows of the export that did not come in
     var fileErr = r.errors.filter(function (e) { return !/^LINE_/.test(e); }), rowErr = r.errors.filter(function (e) { return /^LINE_/.test(e); });
     parts.push('<p class="' + (r.ok ? 'good' : 'bad') + '"><span' + tm('broker_export_file') + '>' + esc(name) + ': ' +
       (r.ok ? r.rows.length + ' holding(s) read from the broker export (header on line ' + r.header_line + '), in this tab only' : 'not imported - ' + esc(fileErr.join('; ') || 'no holding found')) + '.</span></p>');
@@ -2739,7 +2759,7 @@
       var p = JSON.parse(text);
       if (!p || typeof p !== 'object' || Array.isArray(p)) { status('user_profile.json is not a profile: it must be one JSON object { ... }.' + kept, true, 'p'); return; }   // AS-67
       S.profile = p; S.profileOrigin = origin;
-      if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
+      if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
       status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p');
     }
     catch (e) { status('user_profile.json is not valid JSON.' + kept, true, 'p'); }
@@ -2806,7 +2826,7 @@
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
     ['idleAmount', 'idleDays'].forEach(function (id) { el(id).addEventListener('input', function () { renderIdleCash(taxCtx(), S.profile, todayIst()); }); });   // RN-6
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).

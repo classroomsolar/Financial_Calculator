@@ -264,11 +264,18 @@ _REPORT_NAME = re.compile(r"(backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}
 
 def _clean(s: str) -> str:
     # batch B2: a backtest report file name (hex hash prefixes, possibly all digits) is kept whole, never redacted
-    parts = _REPORT_NAME.split(s)
-    for i in range(0, len(parts), 2):
-        for rx in _REDACT:
-            parts[i] = rx.sub("[removed]", parts[i])
-    return "".join(parts)
+    def redact(text: str) -> str:
+        parts = _REPORT_NAME.split(text)
+        for i in range(0, len(parts), 2):
+            for rx in _REDACT:
+                parts[i] = rx.sub("[removed]", parts[i])
+        return "".join(parts)
+
+    s = redact(s)
+    if "%" in s and refused_text(s):                  # G361: an address written with %40: read the codes, then redact
+        import validate_latest_json
+        s = redact(validate_latest_json.percent_decoded(s))
+    return s
 
 
 def refused_text(s) -> bool:

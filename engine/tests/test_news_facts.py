@@ -87,6 +87,24 @@ def test_as26_a_price_is_never_negative(text, value):
     assert got == {"text": text, "parse": "SINGLE" if value else "UNPARSED", "value": value, "low": None, "high": None}
 
 
+# G351: a number printed without the zero in front (".5%") was read as 5.0
+@pytest.mark.parametrize("text,value,low,high", [
+    (".5%", 0.5, None, None), ("5.5%", 5.5, None, None), ("0.5%", 0.5, None, None), ("up .25 per cent", 0.25, None, None),
+    ("-.5%", -0.5, None, None), ("GDP -.2%", -0.2, None, None), ("\u2013.5%", -0.5, None, None), ("(.5)%", -0.5, None, None),
+    ("+.5%", 0.5, None, None), ("$.5 billion", 0.5, None, None), ("Rs. .50", 0.5, None, None),
+    (".5-1%", None, 0.5, 1.0), (".25 to .5%", None, 0.25, 0.5), ("0-.5%", None, 0.0, 0.5),
+    ("Rs.500", 500.0, None, None), ("Rs.5-6 crore", None, 5.0, 6.0), ("No.5", 5.0, None, None),      # the dot of a short word
+    ("Rs .500", None, None, None)])                             # the dot of "Rs." or a decimal point: not known, so not read
+def test_g351_a_number_without_the_zero_in_front(text, value, low, high):
+    got = facts.parse_number(text)
+    assert (got["text"], got["value"], got["low"], got["high"]) == (text, value, low, high)
+
+
+@pytest.mark.parametrize("text,value", [("Rs.500", 500.0), ("Rs. 1,250.50", 1250.5), ("CMP: Rs.85", 85.0), (".85", 0.85), ("Rs .500", None)])
+def test_g351_prices(text, value):
+    assert facts.parse_number(text, price=True)["value"] == value
+
+
 @pytest.mark.parametrize("flag,hard", [
     ({"type": "auditor_resignation"}, True), ({"type": "insolvency_or_nclt"}, True),
     ({"type": "sebi_or_regulator_order"}, False),      # audit 9 Dec 2026 (OPS-02): not hard by its type alone

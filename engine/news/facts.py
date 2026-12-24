@@ -201,7 +201,9 @@ def grounding_problems(items: dict, pages: dict, *, unit: str = "page", neighbou
 KIND_TAG = {"market_views": "market", "views": "view", "stock_calls": "call", "company_news": "news",
             "red_flags": "flag", "macro_figures": "macro"}
 ALWAYS_HARD = {"auditor_resignation", "insolvency_or_nclt"}
-_NUM = r"[-−]?\d[\d,]*(?:\.\d+)?"
+# G351: '.5' (no zero in front) is 0.5; the dot of a short word ('Rs.500', 'No.5') is no decimal point
+_NUM = r"[-−]?(?:\d[\d,]*(?:\.\d+)?|(?<![\w.])\.\d+)"
+_RS_DOT = re.compile(r"\brs\s+\.\d", re.I)      # 'Rs .500': the dot of 'Rs.' or a decimal point - not known
 
 
 def _to_float(tok: str) -> float | None:
@@ -212,9 +214,9 @@ def _to_float(tok: str) -> float | None:
 
 
 _CUR = r"(?:rs\.?|₹|(?:us)?\$|£|€)?"
-_NEGATIVE = re.compile(rf"^\s*(?:{_CUR}\s*[-−]\s*(?=\d)|[-−]\s*{_CUR}\s*(?=\d)|{_CUR}\s*\(\s*{_CUR}\s*[\d,.]+\s*%?\s*\))", re.I)
+_NEGATIVE = re.compile(rf"^\s*(?:{_CUR}\s*[-−]\s*(?=\.?\d)|[-−]\s*{_CUR}\s*(?=\.?\d)|{_CUR}\s*\(\s*{_CUR}\s*[\d,.]+\s*%?\s*\))", re.I)
 # AS-26: a dash right at the number (or at its currency sign) and not joined to a word, number or bracket before it
-_SIGN = re.compile(r"(?<![\w)%/])[-−–](?=(?:(?:rs\.?|₹|(?:us)?\$|£|€)\s*)?\d)", re.I)
+_SIGN = re.compile(r"(?<![\w)%/])[-−–](?=(?:(?:rs\.?|₹|(?:us)?\$|£|€)\s*)?\.?\d)", re.I)
 
 
 def parse_number(text: str | None, *, price: bool = False) -> dict | None:
@@ -224,12 +226,13 @@ def parse_number(text: str | None, *, price: bool = False) -> dict | None:
     dash before the currency sign are no minus there, and '2,540/2,600' is a range when the two are close (under
     1.5 times); for any other figure 'a / b' is two different figures (production / exports) = UNPARSED.
     AS-26: a sign at the number is kept after a label too ('GDP -1.2%', '(-1.2)', en dash as well); 'target - 500',
-    'Nifty-50' and 'FY-26' have none. A price is never negative: '-770' = UNPARSED, the text says why."""
+    'Nifty-50' and 'FY-26' have none. A price is never negative: '-770' = UNPARSED, the text says why.
+    G351: '.5%' is 0.5; 'Rs .500' (0.5 or 500?) = UNPARSED."""
     if text is None:
         return None
     t = text.strip()[:60] or "?"
-    s = t if price else re.sub(r"(?<![\w)%/])–(?=\d)", "-", t)
-    nums = re.findall(_NUM, s)
+    s = t if price else re.sub(r"(?<![\w)%/])–(?=\.?\d)", "-", t)
+    nums = re.findall(_NUM, s) if not _RS_DOT.search(s) else []
     rng = re.fullmatch(rf"\D*?({_NUM})\s*(?:-|–|—|to|/)\s*(?:rs\.?|₹)?\s*({_NUM})\D*", s, re.I)
     if rng and len(nums) == 2:
         lo, hi = _to_float(rng.group(1)), _to_float(rng.group(2))

@@ -855,7 +855,11 @@ def subledgers_sample(cfg: dict) -> list[dict]:
         out.append({"strategy": st["id"], "status": "OK", "research": False, "reason": None, "started": "2026-12-18",
                     "last_asof": ASOF, "notional_inr": 1000000.0, "value_inr": round(cash + openv, 2),
                     "cash_inr": cash, "open_value_inr": openv, "return_pct": round(100 * ((cash + openv) / 1e6 - 1), 4),
-                    "open_positions": 4, "pending_orders": 1, "closed_trades": 10 + i, "wins": 4, "losses": 6 + i,
+                    "open_positions": 4, "pending_orders": 1,
+                    "frozen_positions": [{"symbol": "SMPL_RHO", "code": "DATA_CHECK", "valued_at_close_of": "2026-12-01",
+                                          "reason": "demerger ex-date 2026-12-02: NSE gives no ratio, so the price fall there "
+                                                    "is not a loss (factor under review) (sample)"}] if i == 1 else [],
+                     "closed_trades": 10 + i, "wins": 4, "losses": 6 + i,
                     "closed_net_inr": 5000.0 - 700 * i, "costs_inr": 2400.0, "cash_interest_inr": 310.0,
                     "skipped_no_cash": 0, "current_losing_streak": cur, "backtest_p95_losing_streak": 7,
                     "backtest_max_losing_streak": 9, "streak_level": "AMBER" if cur > 7 else "OK", "events": 40 + i,

@@ -526,13 +526,13 @@ t("market_value", "Market value", "portfolio", "learn-portfolio",
   formula="value = quantity x close")
 t("unrealised_pnl", "Unrealised P&L", "portfolio", "learn-portfolio",
   "Profit or loss on paper if you sold at the last close, before costs and tax.",
-  "value - cost. It becomes realised only when you sell.",
+  "value - cost. It becomes realised only when you sell. 'Check by hand' = a demerger, an unread dividend or an unexplained price jump after your buy date makes cost and price not comparable, so no number is shown and the totals leave the lot out (its value stays).",
   "Illustration: value 2,20,800 - cost 1,45,200 = +Rs 75,600.",
   "Shows winners and losers at a glance.",
   formula="P&L = value - quantity x avg cost")
 t("pnl_pct", "P&L %", "portfolio", "learn-portfolio",
   "Profit or loss as a percentage of what you paid.",
-  "(value / cost - 1) x 100.",
+  "(value / cost - 1) x 100. 'Check by hand' = a demerger, an unread dividend or an unexplained price jump after your buy date makes cost and price not comparable, so no number is shown and the totals leave the lot out (its value stays).",
   "Illustration: +52.1% on SMPL_ALPHA.",
   "Used for the triage trigger (loss more than 15%).",
   formula="P&L % = (value / cost - 1) x 100")
@@ -1483,7 +1483,7 @@ t("algo_exit_not_checked", "Exit signals not checked", "algo", "learn-algo",
   formula="No formula - rule: listed = universe stock with a data fault, no bar on the close, a demerger window or a failed check")
 code("code_data_check", "DATA_CHECK",
      "The stop and target of a tracked signal cannot be checked, so no exit is decided and the signal is blocked.",
-     "After a split, bonus, dividend or rights issue the old levels must be moved. When the factor or the amount is not known yet, the levels cannot be moved, so the engine keeps the signal, blocks it and writes the reason. Check the stock yourself until it is cleared.",
+     "After a split, bonus, dividend or rights issue the old levels must be moved. When the factor or the amount is not known yet, the levels cannot be moved, so the engine keeps the signal, blocks it and writes the reason. A paper position with this code is frozen: it stays at its last known close, with no exit and no fill. Check the stock yourself until it is cleared.",
      "Illustration: a dividend is announced without a readable amount -> DATA_CHECK, not a silent VALID.",
      "A level that was not checked must not look safe.", learn="learn-algo", cat="algo")
 code("code_late_signal", "LATE_SIGNAL",
@@ -2313,7 +2313,7 @@ t("portfolio_check", "Portfolio check", "today", TL,
   "A good pick can still be a bad buy for you if it piles more money onto what you already own.")
 t("tickets_sum", "BUY tickets together", "today", TL,
   "What all of today's BUY tickets add up to, as a % of the stock-model capital, cut to fit when they pass it.",
-  "G205 (Check 2 issue AR-W20). Each BUY quantity is sized by risk on the FULL capital (S15: {rule:stop_loss_from_entry_pct}% stop, 1% risk = about 5.5% of capital a ticket), so 20 tickets can add up to about 111%. Budget = the stock-model capital, or your free cash when that is lower. In rank order (best first) a ticket is kept while it fits; the first that does not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money. The BUY row, its order ticket and this line always show the same quantity, with the reason.",
+  "G205 (Check 2 issue AR-W20). Each BUY quantity is sized by risk on the FULL capital (S15: {rule:stop_loss_from_entry_pct}% stop, 1% risk = about 5.5% of capital a ticket), so 20 tickets can add up to about 111%. Budget = the stock-model capital, or your free cash when that is lower. In rank order (best first) a ticket is kept while it fits; the first that does not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money. When a row of your holdings file was skipped, what you paid for the stocks you hold is not known: the row is named here and no ticket gets a quantity until the file is corrected. The BUY row, its order ticket and this line always show the same quantity, with the reason.",
   "Illustration: 20 tickets x 5.55% = 111% of Rs 10,00,000 -> 18 kept, the 19th cut to 10 shares, the 20th none: 100%.",
   "Without the sum, following every ticket would need more money than you set aside.",
   formula="kept while running total + quantity x buy limit <= budget; budget = min(capital, free cash)")
@@ -2449,7 +2449,7 @@ t("demat_account_column", "Demat account column (holdings.csv account)", "portfo
   formula="No formula - rule: FIFO order and the DP charge are worked out per (account, instrument); blank account = one account")
 t("tax_lots_fifo", "Tax lots per demat (FIFO)", "portfolio", TX,
   "Your holdings rows as tax lots: grouped by demat account and stock or fund, oldest first, each with its tax term and its gain at the latest close.",
-  "RN-6 (G077). Each holdings.csv row is a lot (quantity, average cost, buy date). Inside one demat the oldest lot is sold first (FIFO, CBDT Circular 768 para 5(b)); you cannot pick a lot. A lot is long-term only if sold after its buy date + {tax:long_term_if_held_more_than_months} calendar months. Gain = quantity x (close - average cost), before costs and tax; a stock uses the quantity and cost shown on the page (your cost convention). A lot without a valid quantity, cost or buy date leaves its demat's FIFO order unknown, so that holding is left out of the harvest preview. Debt and liquid funds are shown at the slab rate (Income-tax Act 2025 s.76) and are not part of the equity set-off.",
+  "RN-6 (G077). Each holdings.csv row is a lot (quantity, average cost, buy date). Inside one demat the oldest lot is sold first (FIFO, CBDT Circular 768 para 5(b)); you cannot pick a lot. A lot is long-term only if sold after its buy date + {tax:long_term_if_held_more_than_months} calendar months. Gain = quantity x (close - average cost), before costs and tax; a stock uses the quantity and cost shown on the page (your cost convention). A lot without a valid quantity, cost or buy date leaves its demat's FIFO order unknown, so that holding is left out of the harvest preview. The same for a lot marked 'check by hand' (bought before a demerger, for example): its cost and the price are not comparable, so no gain or loss is shown. Debt and liquid funds are shown at the slab rate (Income-tax Act 2025 s.76) and are not part of the equity set-off.",
   "Illustration: Demat-1 holds 50 shares of 2024 (long-term) then 30 of 2026 (short-term); selling 60 there takes the 50 old ones and 10 new ones.",
   "The lot that is sold decides the gain and its tax rate.",
   formula="gain = quantity x (close - avg cost); long-term if sale date > buy date + N months; FIFO inside each demat")
@@ -2491,7 +2491,7 @@ t("same_day_rebuy", "Same-day sell and rebuy", "portfolio", TX,
   formula="No formula - rule: sell and rebuy on different trading days")
 t("idle_cash_compare", "Idle cash: FD vs liquid fund vs arbitrage fund", "planner", "learn-planner",
   "For an amount you can leave for some days: what an FD, a liquid fund and an arbitrage fund would leave you after tax, side by side.",
-  "RN-6 (G077). Gain = amount x ((1 + your rate) ^ (days / 365) - 1), with your rates (profile rates.FD / LIQUID / ARBITRAGE, each with its source and date). FD interest: taxed at your slab x (1 + surcharge, not capped) x (1 + {tax:health_education_cess}). Liquid fund: a specified mutual fund (Income-tax Act 2025 s.76) - short-term at your slab whatever the period, minus its exit load if you entered one. Arbitrage fund (equity-oriented): exit load if within its days; STT on redemption (engine/config/costs_tax.json stt_equity_fund_redemption_rate, s.98 row 5; not deductible); then short-term {tax:stcg_rate} or, if held more than {tax:long_term_if_held_more_than_months} months, long-term {tax:ltcg_rate} above the exemption you have left; surcharge capped at {tax:surcharge_cap_on_these_gains}; x (1 + cess). Post-tax % a year = (1 + net / amount) ^ (365 / days) - 1. A missing rate or constant leaves that row blank with the reason. Expected fund returns, never guaranteed; estimates, not tax advice.",
+  "RN-6 (G077). Gain = amount x ((1 + your rate) ^ (days / 365) - 1), with your rates (profile rates.FD / LIQUID / ARBITRAGE, each with its source and date). FD interest: taxed at your slab x (1 + surcharge, not capped) x (1 + {tax:health_education_cess}). Liquid fund: a specified mutual fund (Income-tax Act 2025 s.76) - short-term at your slab whatever the period, minus its exit load if you entered one. Arbitrage fund (equity-oriented): exit load if within its days; STT on redemption (engine/config/costs_tax.json stt_equity_fund_redemption_rate, s.98 row 5; not deductible); then short-term {tax:stcg_rate} or, if held more than {tax:long_term_if_held_more_than_months} months, long-term {tax:ltcg_rate} above the exemption of the financial year of the sale (a sale more than 12 months away falls in a later year, which has its own full {tax:ltcg_annual_exemption_inr}, the figure in force now); surcharge capped at {tax:surcharge_cap_on_these_gains}; x (1 + cess). Post-tax % a year = (1 + net / amount) ^ (365 / days) - 1. A missing rate or constant leaves that row blank with the reason. Expected fund returns, never guaranteed; estimates, not tax advice.",
   "Illustration: Rs 1,00,000 for 30 days at a 30% slab - each row shows its gain, exit load, STT, tax and net.",
   "At a high slab the tax, not the headline rate, often decides which is better for a short stay.",
   formula="net = gain - exit load - STT - tax; post-tax % = (1 + net / amount) ^ (365 / days) - 1")
@@ -2545,7 +2545,7 @@ t("algo_subledger_value", "Sub-ledger value and return", "algo", "learn-algo",
   formula="return % = (value_inr / notional_inr - 1) x 100")
 t("algo_subledger_trades", "Sub-ledger trades", "algo", "learn-algo",
   "Open positions, orders waiting for the next open, and closed trades with how many won and lost.",
-  "open_positions, pending_orders (filled at the next open), closed_trades = wins + losses (a loss is a trade whose net result after costs is zero or below), and skipped_no_cash = entries skipped because the book had no free cash.",
+  "open_positions, pending_orders (filled at the next open), closed_trades = wins + losses (a loss is a trade whose net result after costs is zero or below), and skipped_no_cash = entries skipped because the book had no free cash. 'Frozen' = an open position whose price before and after a demerger, a corporate action or an unexplained jump cannot be compared (DATA_CHECK): it stays at its last known close, with no exit and no fill, until the factor is known.",
   "Illustration: 4 open, 1 pending; 10 closed (4 won, 6 lost).",
   "Shows how busy the strategy is and how often it wins.",
   formula="closed_trades = wins + losses; a loss = net after costs <= 0")

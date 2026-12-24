@@ -1220,6 +1220,37 @@
        },
        "basis": {
         "type": "string"
+       },
+       "frozen_positions": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "symbol",
+          "code",
+          "reason",
+          "valued_at_close_of"
+         ],
+         "properties": {
+          "symbol": {
+           "type": "string"
+          },
+          "code": {
+           "type": "string",
+           "enum": [
+            "DATA_CHECK"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          },
+          "valued_at_close_of": {
+           "type": "string",
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         }
+        },
+        "description": "G359 (additive; absent in a file written before 25 Dec 2026): the paper positions that are frozen because the price before and after a demerger, a corporate action or an unexplained jump can not be compared (04-1, AS-39): valued at the last known close, no exit and no fill until the factor is known. No quantity."
        }
       }
      },

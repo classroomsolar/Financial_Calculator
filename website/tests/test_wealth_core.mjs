@@ -1756,7 +1756,8 @@ test('09-11: after 11:30 IST a morning run that never came is said out loud, not
 
 test('09-12: a buy date after today is a row error, and never an STCG row with blank days', () => {
   const csv = d => `type,id,name,quantity,avg_cost,buy_date\nSTOCK,S,x,10,100,${d}\n`;
-  assert.deepEqual(W.parseHoldingsCsv(csv('2027-05-01'), '2026-12-22'), { rows: [], errors: ['LINE_2_INVALID:buy_date_after_today'] });
+  assert.deepEqual(W.parseHoldingsCsv(csv('2027-05-01'), '2026-12-22'), { rows: [], errors: ['LINE_2_INVALID:buy_date_after_today'],
+    not_read: [{ line: 2, type: 'STOCK', id: 'S', columns: ['buy_date_after_today'] }] });
   assert.equal(W.parseHoldingsCsv(csv('2026-12-22'), '2026-12-22').rows.length, 1);
   assert.equal(W.parseHoldingsCsv(csv('2027-05-01')).rows.length, 1, 'without a day the file is only read');
   const r = W.afterCostCheck({ type: 'STOCK', id: 'S', quantity: 1, avg_cost: 100, buy_date: '2027-05-01' }, 120, '2026-12-22', rn6Tc(), {});
@@ -1840,9 +1841,10 @@ test('AS-59: the planner\'s short-term step and the idle-cash table give one ans
     assert.ok(b.why.includes(`FD ${row.FD.post_tax_pct}% vs arbitrage ${row.ARBITRAGE.post_tax_pct}% post-tax`), b.why);
     return [b.bucket, row.ARBITRAGE.post_tax_pct];
   };
-  // 13 months, 7% a year, Rs 2,00,000: gain 15,220. Exemption left 1,25,000 -> no tax -> 7.00; none entered -> 12.5% x 1.04 on all of it -> 6.09
+  // 13 months, 7% a year, Rs 2,00,000: gain 15,220. The sale is in the next financial year, whose own Rs 1,25,000 is untouched: no tax
+  // -> 7.00, whatever is left of this year's (G356; before: none entered -> taxed in full -> 6.09)
   assert.deepEqual(both(13, {}, { ltcgExemptionRemaining: 125000 }), ['SHORT_TERM_ARBITRAGE', 7]);
-  assert.deepEqual(both(13, {}, {}), ['SHORT_TERM_ARBITRAGE', 6.09]);
+  assert.deepEqual(both(13, {}, {}), ['SHORT_TERM_ARBITRAGE', 7]); assert.deepEqual(both(13, {}, { ltcgExemptionRemaining: 0 }), ['SHORT_TERM_ARBITRAGE', 7]);
   assert.equal(both(12, {}, { ltcgExemptionRemaining: 125000 })[1], 5.54);                    // exactly 12 months is still 20% x 1.04
   assert.equal(both(13, { exit_load_pct: 1 }, { ltcgExemptionRemaining: 125000 })[1], 6.01);   // before: the planner said 7, the table 6.01
   assert.equal(both(6, { exit_load_pct: 1, exit_load_within_days: 365 }, {})[0], 'SHORT_TERM_FD');   // before: the planner chose arbitrage
@@ -1964,3 +1966,95 @@ for (const v of V.price_jump_stops) {
     }
   });
 }
+
+// ---------- job 2 of 24 Dec 2026: G352, G353, G355, G356 (all SYNTHETIC lots and amounts) ----------
+const DEM = 'DEMERGER_ADJUSTED 2026-04-30', DEM_LATE = 'DEMERGER_UNADJUSTED_REVIEW 2026-04-30';
+test('G352 / G353: one test says when cost and price of a lot are not comparable, the same checks as the cards', () => {
+  const codes = (hold, flags) => W.basisAlerts(hold, asRow(flags)).map((a) => a.code);
+  assert.deepEqual(codes(asLot, [DEM]), ['DEMERGER_CHECK']); assert.deepEqual(codes(asLot, [DEM_LATE]), ['DEMERGER_CHECK']);
+  assert.deepEqual(codes(asLot, ['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND']), ['CASH_EVENT_CHECK']);
+  assert.deepEqual(codes(asLot, ['CA_RESIDUAL_REVIEW 2026-03-09']), ['PRICE_JUMP_CHECK']);
+  // clean, bought after the event, or checked by Jay: the numbers stand
+  assert.deepEqual(codes(asLot, []), []); assert.deepEqual(codes({ ...asLot, buy_date: '2026-05-04' }, [DEM]), []);
+  assert.deepEqual(codes({ ...asLot, buy_date: '2026-05-04' }, [DEM_LATE]), [], 'a demerger before the buy date touches the rank only');
+  assert.deepEqual(codes({ ...asLot, cost_basis_checked: true }, [DEM]), []);
+  assert.deepEqual(W.basisAlerts({ ...asLot, type: 'MF' }, asRow([DEM])), []); assert.deepEqual(W.basisAlerts(asLot, null), []);
+});
+test('G352: an old VEDL lot shows no false loss in the tax lots, in a sale or in the harvest preview', () => {
+  const tc = rn6Tc(), today = '2026-12-22', rows = (basis) => [
+    { type: 'STOCK', id: 'VEDL', quantity: 100, avg_cost: 450, buy_date: '2025-06-02', line: 2, account: 'A', basis_check: basis },
+    { type: 'STOCK', id: 'VEDL', quantity: 50, avg_cost: 250, buy_date: '2026-06-01', line: 3, account: 'A' },
+    { type: 'STOCK', id: 'VEDL', quantity: 10, avg_cost: 350, buy_date: '2026-06-01', line: 4, account: 'B' }];
+  const run = (basis) => { const L = W.taxLots(rows(basis), { VEDL: 300 }, today, tc); return [L, W.harvestPreview(L, tc, today, { realised: { stcg: 50000, ltcg: 400000 }, surchargePct: 0 })]; };
+  const [L, H] = run(['DEMERGER_CHECK_2026-04-30']), [a, b] = L.groups;
+  assert.equal(a.lots[0].gain, null); assert.deepEqual(a.lots[0].flags, ['COST_BASIS_CHECK:DEMERGER_CHECK_2026-04-30']);
+  assert.equal(a.lots[1].gain, 2500, 'the lot bought after the demerger keeps its number');
+  assert.equal(a.gain, null); assert.equal(a.value, 45000, 'the value of the shares held now is right');
+  const s = W.fifoSale(a, 120);
+  assert.deepEqual([s.ok, s.lines[0].gain, s.st_gain, s.lt_gain], [true, null, null, null]);
+  // a sale in demat A takes the old lot first, so nothing is offered there; demat B is offered as before
+  assert.deepEqual(H.losses.map((x) => [x.id, x.account]), [['VEDL', 'B']]); assert.deepEqual(H.fill, []);
+  assert.deepEqual(H.excluded.map((x) => [x.id, x.account, x.reason]), [['VEDL', 'A', 'COST_BASIS_CHECK']]);
+  assert.match(H.excluded[0].text, /check by hand/);
+  const all = H.all_losses.tax_saved;
+  // before: a loss of Rs 15,000 was offered for demat A
+  const [L0, H0] = run([]);
+  assert.equal(L0.groups[0].lots[0].gain, -15000); assert.equal(H0.losses.length, 2); assert.ok(H0.all_losses.tax_saved > all);
+  assert.deepEqual(L0, W.taxLots(rows(undefined).map(({ basis_check, ...r }) => r), { VEDL: 300 }, today, tc));
+});
+test('G353: the P&L total leaves out a lot whose cost and price are not comparable; its value and weight stay', () => {
+  const lot = (id, cost, value, more) => ({ type: 'STOCK', id, cost, value, ...more });
+  const t = W.portfolioTotals([lot('VEDL', 45000, 30000, { basis_check: true }), lot('SYN_A', 10000, 12000)]);
+  assert.deepEqual([t.pnl, t.pnl_pct, t.basis_check_count, t.total, t.cost, t.weight_base], [2000, 20, 1, 42000, 55000, 42000]);
+  assert.equal(t.unpriced_count, 0);
+  const only = W.portfolioTotals([lot('VEDL', 45000, 30000, { basis_check: true })]);
+  assert.deepEqual([only.pnl_pct, only.basis_check_count, only.priced_cost], [null, 1, 0]);
+  assert.equal(W.portfolioTotals([lot('SYN_A', 10000, 12000)]).basis_check_count, 0);
+});
+test('G355: a holdings row that was skipped is named and holds the BUY budget back', () => {
+  const HEAD = 'type,id,name,quantity,avg_cost,buy_date\n', ok = 'STOCK,SYN_A,A,100,200,2026-01-02\n';
+  const read = (csv) => { const r = W.parseHoldingsCsv(HEAD + csv, '2026-12-22'); return W.heldStockCost(r.rows, W.skippedHoldings(r)); };
+  const bad = read(ok + 'STOCK,SYN_B,B,1O0,500,2026-01-02\n');
+  assert.equal(bad.state, 'NOT_VALUED'); assert.equal(bad.value, null); assert.match(bad.text, /line 3 \(SYN_B\): quantity/); assert.ok(!/SYN_A/.test(bad.text));
+  const plan = W.buyTicketsBudget([{ symbol: 'SYN_P', quantity: 10, buy_limit: 100 }], 100000, null, bad);
+  assert.deepEqual([plan.ok, plan.reason, plan.rows[0].quantity], [false, 'HELD_NOT_VALUED', null]); assert.match(plan.text, /SYN_B/);
+  assert.match(read('STOCK,SYN_B,B,10,,2026-01-02\n').text, /line 2 \(SYN_B\): avg_cost/, 'the only row was skipped: not "no holdings file"');
+  assert.match(read(ok + 'STOK,SYN_C,C,10,5,2026-01-02\n').text, /line 3 \(SYN_C\): type/, 'a row that may be a stock');
+  // a fund row never counts in the stock-model capital, so a skipped one changes nothing; no skipped row: as before
+  assert.deepEqual(read(ok + 'MF,120716,F,0,5,2026-01-02\n'), W.heldStockCost(W.parseHoldingsCsv(HEAD + ok).rows));
+  assert.equal(read(ok).value, 20000);
+  // a file that could not be read at all: the stocks held are not known either
+  for (const csv of ['', 'type,id\nSTOCK,SYN_A\n', HEAD.trim() + ',quantity\n' + ok]) {
+    const r = W.parseHoldingsCsv(csv), h = W.heldStockCost(r.rows, W.skippedHoldings(r));
+    assert.equal(h.state, 'NOT_VALUED', csv); assert.ok(h.text.includes(r.errors[0]), h.text);
+  }
+  assert.equal(W.heldStockCost([]).state, 'NOT_LOADED');
+});
+test('G355: rows of a broker export that were not read or not placed hold the budget back as well', () => {
+  const r = W.importBrokerHoldings('Stock Name,ISIN,Quantity,Average buy price\nA,INE000SYNA01,10,100\nB,INE000SYNB01,x,100\nC Ltd,INE000SYNC01,5,100\n', { isinMap: { INE000SYNA01: 'SYN_A', INE000SYNB01: 'SYN_B' } });
+  const h = W.heldStockCost(W.parseHoldingsCsv(r.csv).rows, W.skippedHoldings(r));
+  assert.equal(h.state, 'NOT_VALUED'); assert.match(h.text, /line 3 \(SYN_B\): quantity/); assert.match(h.text, /line 4 \(C Ltd\): ISIN_NOT_IN_MAP/);
+});
+test('G356: a fund sold in a later financial year uses the tax-free amount of that year, not what is left of this one', () => {
+  const tc = rn6Tc(), src = { source: 'SYNTHETIC', asof: '2026-12-01' }, rates = { ARBITRAGE: { value: 7, ...src, exit_load_pct: 0 } };
+  const year = tc.values.ltcg_annual_exemption_inr.value;                                            // from costs_tax.json through the data file
+  const arb = (days, left, more = {}, c = tc) => { const r = W.idleCashCompare(200000, days, rates, c, { today: '2026-12-22', slabRatePct: 30, surchargePct: 0, ltcgExemptionRemaining: left, ...more }); return [r.rows[2], r.flags]; };
+  const d13 = W.needDays('2026-12-22', 13);
+  for (const left of [0, 5000, 125000, null, undefined]) {                                          // used up, part left, all left, not entered: this year's figure does not matter
+    const [row, flags] = arb(d13, left);
+    assert.equal(row.term, 'LONG_TERM'); assert.equal(row.tax, 0, String(left)); assert.match(row.math, /FY 2027-28/);
+    assert.ok(flags.includes('LTCG_EXEMPTION_OF_SALE_YEAR:FY 2027-28:' + year) && !flags.includes('LTCG_EXEMPTION_NOT_SET'), flags.join());
+  }
+  // a gain above it is taxed on the rest
+  const big = W.idleCashCompare(5000000, d13, rates, tc, { today: '2026-12-22', slabRatePct: 30, surchargePct: 0, ltcgExemptionRemaining: 0 }).rows[2];
+  near(big.tax, (big.gross_gain - year) * 0.125 * 1.04, 'tax above the exemption');
+  // the yearly amount is not in the data (or its date has run out): none is assumed, and it is said
+  const none = arb(d13, 125000, {}, rn6Tc({ drop: ['ltcg_annual_exemption_inr'] }));
+  assert.ok(none[0].tax > 0); assert.ok(none[1].includes('LTCG_EXEMPTION_NOT_IN_DATA:FY 2027-28'));
+  // a short-term sale (12 months or less) never uses it, whatever the year
+  const [st, stFlags] = arb(120, 125000);
+  assert.equal(st.term, 'SHORT_TERM'); assert.ok(st.tax > 0 && !stFlags.some((f) => /EXEMPTION/.test(f)));
+  // the short form (no dated constants) follows the same rule
+  const short = (tax) => W.postTaxYield('ARBITRAGE', 7, { cessPct: 4, ltcgRatePct: 12.5, longTermMonths: 12, ...tax }, { holdingMonths: 13, amount: 200000 }).postTaxPct;
+  assert.equal(short({ ltcgExemptionYearly: year, ltcgExemptionRemaining: 0 }), 7); assert.equal(short({ ltcgExemptionRemaining: 125000 }), 6.09);
+});

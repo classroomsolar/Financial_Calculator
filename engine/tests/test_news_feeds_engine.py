@@ -76,7 +76,9 @@ def test_headline_red_flag_blocks_the_buy_as_suspected_only(baseline, tmp_path):
 
 
 # ---------------------------------------------------------------- AS-45: private-looking text in one news link
-PRIVATE = {"email": "jane.roe@example.org", "pan": "ABCDE1234F", "upi": "shop.one@paytm"}        # made up
+PRIVATE = {"email": "jane.roe@example.org", "pan": "ABCDE1234F", "upi": "shop.one@paytm",        # made up
+           # G361: the same with the @ written as %40, as links do (once and twice encoded)
+           "email_40": "jane.roe%40example.org", "email_2540": "jane.roe%2540example.org", "upi_40": "shop.one%40paytm"}
 
 
 @pytest.mark.parametrize("kind", sorted(PRIVATE))
@@ -119,6 +121,24 @@ def test_as45_a_title_that_starts_with_a_link_is_redacted(baseline, tmp_path):
     head = next(n for n in doc["news"] if n.get("kind") == "headline" and n["symbol"] == buy)
     assert head["title"] == "https://example.invalid/a [removed] auditor resigns"
     assert "rows_left_out" not in doc["pipeline_status"]["sources"]["news_feeds"]
+
+
+@pytest.mark.parametrize("text,want", [
+    ("https://example.invalid/a?u=jane.roe%40example.org auditor resigns", "https://example.invalid/a?u=[removed] auditor resigns"),
+    ("See https://example.invalid/a?u=jane.roe%2540example.org now", "See https://example.invalid/a?u=[removed] now")])
+def test_g361_an_encoded_address_in_a_text_is_redacted_so_the_list_still_goes_out(text, want):
+    """G361: what the check now refuses in a text (never under `link`) must be taken out before, or one title stops the list."""
+    from decision import latest21
+    assert latest21.sanitize({"title": text})["title"] == want
+    assert not latest21.refused_text(want)
+
+
+def test_g361_ordinary_percent_signs_and_encoded_links_stay_as_they_are():
+    from decision import latest21
+    for text in ("Profit up 12%40 bps", "GST at 5%, 12% and 18%", "https://example.invalid/%40channel/story-1", "Up 5%20 and 7%25",
+                 "https://example.invalid/a%20b?x=%E2%82%B9500&id=1234567890123", "https://example.invalid/S%26P-500?at=10%3A30"):
+        assert not latest21.refused_text(text), text
+        assert latest21.sanitize({"title": text, "link": text}) == {"title": text, "link": text}
 
 
 def test_as45_a_bad_filing_link_goes_and_the_confirmed_flag_stays(baseline, tmp_path):

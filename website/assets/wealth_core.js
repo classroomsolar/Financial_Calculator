@@ -304,6 +304,7 @@
     if (missingCols.length) return { rows: rows, errors: ['MISSING_COLUMNS:' + missingCols.join(',')] };
     var twice = HOLDINGS_COLUMNS.concat(OPTIONAL_HOLDINGS_COLUMNS).filter(function (c) { return head.indexOf(c) !== head.lastIndexOf(c); });
     if (twice.length) return { rows: rows, errors: ['DUPLICATE_COLUMN:' + twice.join(',')] };      // never pick one of two (as the broker import)
+    var notRead = [];                                                                               // G355: which rows are missing, for the BUY budget
     for (var i = 1; i < lines.length; i++) {
       var cells = lines[i].cells, r = {};
       head.forEach(function (h, j) { r[h] = cells[j]; });
@@ -335,10 +336,19 @@
       if (row.avg_cost === null || row.avg_cost <= 0) bad.push('avg_cost');
       if (row.buy_date && !isDate(row.buy_date)) bad.push('buy_date');
       else if (row.buy_date && isDate(today) && row.buy_date > today) bad.push('buy_date_after_today');
-      if (bad.length) errors.push('LINE_' + row.line + '_INVALID:' + bad.join(','));
+      if (bad.length) { errors.push('LINE_' + row.line + '_INVALID:' + bad.join(',')); notRead.push({ line: row.line, type: row.type, id: row.id, columns: bad }); }
       else rows.push(row);
     }
-    return { rows: rows, errors: errors };
+    return { rows: rows, errors: errors, not_read: notRead };
+  }
+  // G355: the rows of a holdings file (parseHoldingsCsv) or a broker export (importBrokerHoldings) that are NOT in the
+  // rows the site works with, as short texts for heldStockCost. A fund row is left out: it never counts in the
+  // stock-model capital. A result without not_read = the whole file could not be read.
+  function skippedHoldings(r) {
+    if (!r) return [];
+    if (!Array.isArray(r.not_read)) return (r.errors || []).map(function (e) { return 'the whole file: ' + e; });
+    return r.not_read.filter(function (x) { return x.type !== 'MF'; }).map(function (x) { return 'line ' + x.line + (x.id ? ' (' + x.id + ')' : '') + ': ' + x.columns.join(', '); })
+      .concat((r.unmapped || []).map(function (u) { return 'line ' + u.line + (u.name ? ' (' + u.name + ')' : '') + ': ' + u.reason; }));
   }
 
   /* ---------- PF-2 (G080): a broker holdings export -> holdings.csv, in the browser only ---------- */
@@ -394,7 +404,7 @@
   function importBrokerHoldings(text, opts) {
     opts = opts || {};
     var map = opts.isinMap && typeof opts.isinMap === 'object' ? opts.isinMap : null;
-    var out = { ok: false, header_line: null, columns: {}, rows: [], unmapped: [], skipped: 0, errors: [], warnings: [], csv: HOLDINGS_COLUMNS.join(',') + '\n' };
+    var out = { ok: false, header_line: null, columns: {}, rows: [], unmapped: [], not_read: [], skipped: 0, errors: [], warnings: [], csv: HOLDINGS_COLUMNS.join(',') + '\n' };
     var t = csvRows(text);
     if (t.errors.length) { out.errors = t.errors; return out; }
     if (!t.rows.length) { out.errors.push('EMPTY_FILE'); return out; }
@@ -436,7 +446,7 @@
       var qty = brokerNumber(qRaw), avg = brokerNumber(aRaw), bad = [];
       if (qty === null || qty <= 0) bad.push('quantity');
       if (avg === null || avg <= 0) bad.push('avg_cost');
-      if (bad.length) { out.errors.push('LINE_' + ln + '_INVALID:' + bad.join(',')); continue; }
+      if (bad.length) { out.errors.push('LINE_' + ln + '_INVALID:' + bad.join(',')); out.not_read.push({ line: ln, type: type, id: type ? id : null, columns: bad }); continue; }
       if (why) { out.unmapped.push({ line: ln, name: name, isin: isin || null, reason: why }); continue; }
       var bd = cell(c, 'buy_date'), buy = null;
       if (bd) { if (isDate(bd)) buy = bd; else out.warnings.push('LINE_' + ln + '_BUY_DATE_NOT_READ'); }
@@ -462,7 +472,7 @@
   }
   // A need in `months` as days from today (whole months by the calendar, as the tax rule counts them).
   function needDays(today, months) { return Math.floor(months) === months ? daysBetween(today, addMonths(today, months)) : Math.round(months * 365 / 12); }
-  // tax = { slabRatePct, cessPct, ltcgRatePct, stcgRatePct, ltcgExemptionRemaining, source, asof }
+  // tax = { slabRatePct, cessPct, ltcgRatePct, stcgRatePct, ltcgExemptionYearly, source, asof }
   function postTaxYield(product, preTaxPct, tax, opts) {
     opts = opts || {}; tax = tax || {};
     var r = num(preTaxPct), slab = num(tax.slabRatePct), cess = num(tax.cessPct);
@@ -485,7 +495,8 @@
       var longTerm = months > ltm;
       var rate = num(longTerm ? tax.ltcgRatePct : tax.stcgRatePct);
       if (rate === null) return { ok: false, reason: longTerm ? 'LTCG_RATE_MISSING' : 'STCG_RATE_MISSING' };
-      var exempt = longTerm ? Math.max(0, num(tax.ltcgExemptionRemaining) || 0) : 0;
+      // G356: more than 12 months away is always a later financial year: its own full yearly amount, never the rest of this one's
+      var exempt = longTerm ? Math.max(0, num(tax.ltcgExemptionYearly) || 0) : 0;
       var n = arbitrageNet(amount, r, months / 12, { load: 0, stt: 0, rate: rate / 100, surcharge: 0, cess: cess / 100, exempt: exempt });
       return { ok: true, postTaxPct: n.pct, longTerm: longTerm,
         math: 'gain ' + round2(n.gain) + ' - tax ' + round2(n.tax) + ' (' + (longTerm ? 'LTCG ' : 'STCG ') +
@@ -1223,11 +1234,12 @@
    * weight up (a false TRIM at 10.02%). P&L is worked out on priced holdings only. */
   function inWeightBase(row) { return !!row && (row.type === 'STOCK' || (row.type === 'MF' && !isSlabFund(row))); }
   function portfolioTotals(rows) {
-    var o = { total: 0, cost: 0, weight_base: 0, outside_base: 0, priced_value: 0, priced_cost: 0, unpriced_count: 0, unpriced_cost: 0, weights: [] };
+    var o = { total: 0, cost: 0, weight_base: 0, outside_base: 0, priced_value: 0, priced_cost: 0, unpriced_count: 0, unpriced_cost: 0, basis_check_count: 0, weights: [] };
     (rows || []).forEach(function (r) {
       var cost = num(r.cost) || 0, priced = num(r.value) !== null, counted = priced ? num(r.value) : cost;
       o.total += counted; o.cost += cost;
-      if (priced) { o.priced_value += counted; o.priced_cost += cost; } else { o.unpriced_count++; o.unpriced_cost += cost; }
+      if (priced && r.basis_check === true) o.basis_check_count++;      // G353: cost and price not comparable: in the value, not in the P&L
+      else if (priced) { o.priced_value += counted; o.priced_cost += cost; } else { o.unpriced_count++; o.unpriced_cost += cost; }
       if (inWeightBase(r)) o.weight_base += counted; else o.outside_base += counted;
     });
     o.weights = (rows || []).map(function (r) {
@@ -1401,6 +1413,8 @@
       }
       var q = num(r.quantity), c = num(r.avg_cost), lot = { line: r.line !== undefined ? r.line : i + 1, quantity: q, avg_cost: c, buy_date: isDate(r.buy_date) ? r.buy_date : null, flags: [] };
       if (q === null || q <= 0 || c === null || c <= 0 || !lot.buy_date) { g.fifo_ok = false; lot.flags.push('LOT_INVALID'); }
+      // G352: r.basis_check = why cost and price of this lot are not comparable (basisAlerts: a demerger, ...): no gain or loss
+      if (Array.isArray(r.basis_check) && r.basis_check.length) { g.basis_check = lot.basis_check = true; r.basis_check.forEach(function (b) { lot.flags.push('COST_BASIS_CHECK:' + b); }); }
       lot.cost = q !== null && c !== null ? round2(q * c) : null;
       var t = g.slab_fund ? { term: null, reason: 'SLAB_FUND' } : taxTerm(lot.buy_date, today, ltm);
       lot.term = t.term; if (t.reason) lot.term_reason = t.reason;
@@ -1417,11 +1431,11 @@
       g.lots.forEach(function (l) {
         if (l.quantity === null || l.cost === null) { okNums = false; return; }
         qty += l.quantity; cost += l.cost;
-        l.value = g.priced ? round2(l.quantity * g.price) : null; l.gain = g.priced ? round2(l.value - l.cost) : null;
+        l.value = g.priced ? round2(l.quantity * g.price) : null; l.gain = g.priced && !l.basis_check ? round2(l.value - l.cost) : null;
         if (g.priced) value += l.quantity * g.price;
       });
       g.quantity = okNums ? round4(qty) : null; g.cost = okNums ? round2(cost) : null;
-      g.value = okNums && g.priced ? round2(value) : null; g.gain = g.value !== null ? round2(g.value - g.cost) : null;
+      g.value = okNums && g.priced ? round2(value) : null; g.gain = g.value !== null && !g.basis_check ? round2(g.value - g.cost) : null;
     });
     return { ok: true, groups: groups, notes: notes, long_term_months: ltm, today: today };
   }
@@ -1436,7 +1450,7 @@
     group.lots.forEach(function (l) {
       if (left <= 1e-9) return;
       var take = Math.min(left, l.quantity); left -= take;
-      var gain = group.priced ? round2(take * (group.price - l.avg_cost)) : null;
+      var gain = group.priced && !l.basis_check ? round2(take * (group.price - l.avg_cost)) : null;
       lines.push({ line: l.line, buy_date: l.buy_date, quantity: round4(take), term: l.term, avg_cost: l.avg_cost, cost: round2(take * l.avg_cost),
         value: group.priced ? round2(take * group.price) : null, gain: gain, flags: l.flags.slice() });
       if (gain === null || !l.term) unknown = true;
@@ -1467,6 +1481,7 @@
     lotsDoc.groups.forEach(function (g) {
       if (g.slab_fund) { excluded.push({ id: g.id, account: g.account, reason: 'SLAB_FUND', text: 'debt / liquid fund: taxed at your slab (s.76), not in the equity set-off' }); return; }
       if (!g.priced) { excluded.push({ id: g.id, account: g.account, reason: 'NO_PRICE', text: 'no usable price in the data' }); return; }
+      if (g.basis_check) { excluded.push({ id: g.id, account: g.account, reason: 'COST_BASIS_CHECK', text: 'check by hand: the cost and the price of a lot may not be comparable (see the note of this stock on Today\'s list), and a sale takes the oldest shares of this demat first' }); return; }   // G352
       if (!g.fifo_ok) { excluded.push({ id: g.id, account: g.account, reason: 'LOT_INVALID', text: 'a lot without a valid quantity, cost or buy date: the FIFO order in this demat is not known' }); return; }
       if (g.lots.some(function (l) { return !l.term; })) { excluded.push({ id: g.id, account: g.account, reason: 'TERM_NOT_KNOWN', text: 'tax term not known (long-term rule not in the data)' }); return; }
       var sale = fifoSale(g, g.quantity), cflags = [], sellCost = null, buyCost = null, ded = 0;
@@ -1558,12 +1573,17 @@
         var tt = taxTerm(opts.today, addDays(opts.today, d), ltm); term = tt.term;
         var rate = num(tcv(tc, term === 'LONG_TERM' ? 'ltcg_rate' : 'stcg_rate'));
         if (rate === null) { rows.push(Object.assign(row, { ok: false, reason: term === 'LONG_TERM' ? 'LTCG_RATE_MISSING' : 'STCG_RATE_MISSING' })); return; }
-        var exl = term === 'LONG_TERM' ? num(opts.ltcgExemptionRemaining) : 0;
-        if (exl === null) flags.push('LTCG_EXEMPTION_NOT_SET');
+        // G356: the tax-free amount belongs to the year of the SALE. A sale in a later year gets that year's full amount (the
+        // yearly figure in force now, from the data), never what is left of this year's.
+        var sy = fyOf(addDays(opts.today, d)), later = sy.start !== fyOf(opts.today).start, exl = 0;
+        if (term === 'LONG_TERM' && later) {
+          exl = num(tcv(tc, 'ltcg_annual_exemption_inr'));
+          flags.push(exl === null ? 'LTCG_EXEMPTION_NOT_IN_DATA:' + sy.label : 'LTCG_EXEMPTION_OF_SALE_YEAR:' + sy.label + ':' + exl);
+        } else if (term === 'LONG_TERM') { exl = num(opts.ltcgExemptionRemaining); if (exl === null) flags.push('LTCG_EXEMPTION_NOT_SET'); }
         var s = Math.min(sp / 100, cap), n = arbitrageNet(a, pre, t, { load: load / (a + growth), stt: sttRate, rate: rate, surcharge: s, cess: cess, exempt: exl || 0 }), ex = n.exempt;
         stt = n.stt; gain = n.gain; tax = n.tax;
         math = 'gain ' + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; STT on redemption ' + round2(stt) + ' (not deductible); ' + (term === 'LONG_TERM' ? 'long-term' : 'short-term') +
-          ' (equity-oriented fund) ' + round4(rate * 100) + '% x ' + round4(1 + s) + ' x ' + round4(1 + cess) + ' on ' + round2(Math.max(0, gain - ex)) + (ex ? ' after exemption ' + round2(ex) : '') + ' = ' + round2(tax);
+          ' (equity-oriented fund) ' + round4(rate * 100) + '% x ' + round4(1 + s) + ' x ' + round4(1 + cess) + ' on ' + round2(Math.max(0, gain - ex)) + (ex ? ' after exemption ' + round2(ex) + (later ? ' of ' + sy.label : '') : '') + ' = ' + round2(tax);
       }
       var net = gain - stt - tax;
       rows.push(Object.assign(row, { ok: true, pre_tax_pct: pre, source: r.source, asof: r.asof, gross_gain: round2(growth), exit_load: round2(load), stt: round2(stt), tax: round2(tax), net_gain: round2(net),
@@ -2001,6 +2021,11 @@
     return { code: 'PRICE_JUMP_CHECK', rule: 'DATA', severity: 'WATCH', dates: j.dates,
       text: 'Check by hand: price may include a split or bonus. The price jumped' + (j.dates.length ? ' on ' + j.dates.join(', ') : '') + (isDate(holding.buy_date) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
         ' and NSE\'s list gives no event that explains it. Until it is checked, both stop-losses, the trim, algo exits, gain and loss are off for this lot. Compare the quantity and average cost in your broker app. Once checked, write cost_basis_checked=yes in that row of your holdings file: a jump more than 400 days old then no longer switches the rules off. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
+  // G352 / G353: the notes that say cost and price of this lot are not comparable - the checks triage and the cards use
+  // (AS-56, G310). A demerger before the buy date (rank_only) touches the rank, not this lot's cost: not one of them.
+  function basisAlerts(holding, row) {
+    return [demergerAlert(holding, row), cashEventAlert(holding, row), priceJumpAlert(holding, row)].filter(function (a) { return a && a.rank_only !== true; });
   }
   // Underwater triage (D14) as a review note: EXIT_HARVEST from step 2 or 3 is a question to look at, never a sale
   // by itself (step 1 = a CONFIRMED red flag, which is already the D22c SELL alert).
@@ -2876,7 +2901,11 @@
   // counts (the site has no 'model / not model' tag on a holding). A stock row without a usable quantity or cost ->
   // NOT_VALUED: the budget cannot be known, so no BUY quantity (fail closed, as an invalid free_cash). No holdings file ->
   // NOT_LOADED: nothing subtracted, and the card says so. Free cash, when set, still caps the budget (the lower wins).
-  function heldStockCost(holdings) {
+  // G355: skipped (optional) = skippedHoldings(...): rows of the file that were not read. Their cost is missing in the sum,
+  // so the budget would be too high -> NOT_VALUED as well, with the rows named.
+  function heldStockCost(holdings, skipped) {
+    if (Array.isArray(skipped) && skipped.length) return { state: 'NOT_VALUED', value: null, count: 0, missing: skipped.slice(),
+      text: 'No quantity: not every row of your holdings file was read, so what you paid for the stocks you hold is not known - ' + skipped.join('; ') + '. Correct this in the file and load it again.' };
     if (!Array.isArray(holdings) || !holdings.length) return { state: 'NOT_LOADED', value: null, count: 0, missing: [],
       text: 'No holdings file loaded: stocks you already hold are not subtracted from the stock-model capital.' };
     var sum = 0, n = 0, missing = [];
@@ -3113,7 +3142,7 @@
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
-    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
+    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, skippedHoldings: skippedHoldings, basisAlerts: basisAlerts, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, hasTags: hasTags, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

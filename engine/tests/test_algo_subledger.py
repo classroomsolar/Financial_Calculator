@@ -307,6 +307,12 @@ def test_alarm_never_changes_status(fx):
     r2 = next(r for r in bad2["algo"]["subledgers"] if r["strategy"] == "ma_cross_20_50")
     r2["value_inr"] += 5
     assert any("value_inr" in e for e in v._check_algo(bad2, set(), False, False, "RISK_ON"))
+    # G359: more frozen positions than open ones, or one named twice, can not be right
+    fz = {"symbol": "SYNA", "code": "DATA_CHECK", "reason": "SYNTHETIC", "valued_at_close_of": "2026-12-01"}
+    for n_open, frozen, ok in ((1, [fz], True), (0, [fz], False), (2, [fz, fz], False)):
+        bad3 = copy.deepcopy(doc)
+        next(r for r in bad3["algo"]["subledgers"] if r["strategy"] == "ma_cross_20_50").update(open_positions=n_open, frozen_positions=frozen)
+        assert any("frozen_positions" in e for e in v._check_algo(bad3, set(), False, False, "RISK_ON")) != ok
     txt = json.dumps(sec["subledgers"])
     assert '"quantity"' not in txt and '"qty"' not in txt and '"units"' not in txt
 
@@ -584,6 +590,21 @@ def test_as39_demerger_ex_date_books_no_trade_and_no_loss(fx, case, both):
         p = b["positions"][sym]
         assert p["last_date"] == cal[k + 2] and f"demerger ex-date {ex}" in p["data_check"]
         assert len(b["pending"]) == len(was["pending"]) and SL.chain_ok(b["events"]) is None
+
+
+def test_g359_the_published_row_names_a_frozen_position_and_why(fx):
+    """G359: latest.json says which paper positions are frozen (DATA_CHECK), the reason and the day of the price they are
+    valued at; without one the list is empty, and it goes when the factor is known."""
+    cal, k, sym, sid = fx["data"].calendar, 330, fx["syms"][0], HOLD["id"]
+    cfg, ex = one(HOLD), cal[k + 3]
+    row = lambda doc: next(r for r in SL.view(doc, cfg, None)[0] if r["strategy"] == sid)  # noqa: E731
+    day2 = _evenings(adv(None, fx, cfg, cal[k], _hit(fx, sym, cal[k], stop=0.5)), fx, cfg, cal[k + 1:k + 3])
+    assert row(day2)["frozen_positions"] == []
+    frozen = _evenings(day2, _demerged(fx, sym, ex), cfg, cal[k + 3:k + 5])
+    f = row(frozen)["frozen_positions"]
+    assert [(x["symbol"], x["code"], x["valued_at_close_of"]) for x in f] == [(sym, "DATA_CHECK", cal[k + 2])]
+    assert f"demerger ex-date {ex}" in f[0]["reason"] and "quantity" not in f[0]
+    assert row(adv(frozen, _demerger_factor(fx, sym, ex), cfg, cal[k + 5]))["frozen_positions"] == []
 
 
 def test_as39_buy_waiting_for_a_demerger_ex_date_is_cancelled(fx):

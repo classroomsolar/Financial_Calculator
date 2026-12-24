@@ -51,6 +51,7 @@ import math
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 REQUIRED_TOP = ("schema_version", "model", "generated_at_ist", "data_asof", "regime", "watchlist",
                 "mf_navs", "news", "pipeline_status", "disclaimer")
@@ -189,6 +190,18 @@ def scrub_absolute_paths(node, repo_root: Path | str | None = None) -> int:
     return changed
 
 
+_PERCENT = re.compile(r"%[0-9A-Fa-f]{2}")
+
+
+def percent_decoded(text: str) -> str:
+    """G361: the text with its %XX codes read ('%40' = '@'), also when a link was encoded twice ('%2540')."""
+    for _ in range(3):
+        if not _PERCENT.search(text):
+            break
+        text = unquote(text)
+    return text
+
+
 def _key_words(key) -> str:
     """'netWorth-INR' -> 'net_worth_inr' (lower case, one underscore between words)."""
     k = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(key))
@@ -220,8 +233,14 @@ def _walk(node, path, errors):
         if ABSOLUTE_PATH.search(node):
             errors.append(f"FAIL absolute file path in a string at {path} (latest.json names no folder of the runner; OH-4 A)")
         node = REPORT_NAME.sub("backtest_report.json", node)
+        plain = percent_decoded(node)
         for name, rx in PATTERNS.items():
-            if is_url and name.startswith(_NOT_IN_LINKS):
+            in_link = name.startswith(_NOT_IN_LINKS)
+            # G361: an e-mail address (or PAN, UPI id) written with %40 is one too, in a link and in a text that holds a link
+            if plain != node and not in_link and rx.search(plain):
+                errors.append(f"FAIL {name} value at {path}")
+                continue
+            if is_url and in_link:
                 continue  # article IDs and slugs in news URLs are not account numbers
             if rx.search(_HASHES.sub("<hash>", node) if name.startswith("Aadhaar") else node):
                 if name.startswith("PAN-like (any") and PATTERNS["PAN-like"].search(node):
@@ -1367,6 +1386,9 @@ def _check_algo_rn3(a, strat) -> list[str]:
         v, c, o = b.get("value_inr"), b.get("cash_inr"), b.get("open_value_inr")
         if not all(isinstance(q, (int, float)) for q in (v, c, o)) or abs(v - (c + o)) > 0.05:
             errors.append(f"FAIL {p}: value_inr {v} != cash_inr {c} + open_value_inr {o}")
+        frozen = [f.get("symbol") for f in b.get("frozen_positions") or []]          # G359
+        if len(set(frozen)) != len(frozen) or len(frozen) > (b.get("open_positions") or 0):
+            errors.append(f"FAIL {p}: frozen_positions {frozen} are not among its {b.get('open_positions')} open positions")
         cur, p95, mx = b.get("current_losing_streak"), b.get("backtest_p95_losing_streak"), b.get("backtest_max_losing_streak")
         want = None
         if isinstance(cur, int) and isinstance(p95, int):
