@@ -2,16 +2,16 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-23T23:09:22+05:30",
+ "generated_at_ist": "2026-12-24T09:28:05+05:30",
  "mode": "runner_rss",
  "synthetic": false,
- "status": "PARTIAL",
+ "status": "OK",
  "feeds": {
   "Announcements": "ok",
-  "Board Meetings": "ok",
-  "Corporate Actions": "quiet",
+  "Board Meetings": "quiet",
+  "Corporate Actions": "ok",
   "Financial Results": "stale_source",
-  "Insider Trading": "ok",
+  "Insider Trading": "quiet",
   "Reason For Encumbrance": "undated"
  },
  "coverage": {
@@ -30,22 +30,30 @@
    "fetched_at_ist": "2026-12-23T23:09:22+05:30",
    "feeds": {
     "Announcements": "ok",
-    "Financial Results": "stale_source",
-    "Corporate Actions": "quiet",
     "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "morning": {
+   "fetched_at_ist": "2026-12-24T09:28:05+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "ok",
+    "Board Meetings": "quiet",
     "Reason For Encumbrance": "undated",
-    "Insider Trading": "ok"
+    "Insider Trading": "quiet"
    }
   }
  },
- "coverage_gaps": [
-  "morning fetch"
- ],
+ "coverage_gaps": [],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 40",
-  "Corporate Actions": "newest item 2026-12-23T06:12+05:30 is before the window",
+  "Board Meetings": "0 items in the feed",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 78",
+  "Insider Trading": "0 items in the feed",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
