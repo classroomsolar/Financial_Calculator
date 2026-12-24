@@ -2824,9 +2824,17 @@ PASS). Jay's holdings verdicts, triage and tickets are computed in the browser o
 ### 3C.13 Batch L: the backup reader by hand and the runbook for the phone (24 Dec 2026, #254; register D181, D182)
 
 * **Saved question (G285):** `tools/apps_script/reader_prompt_manual.md`, word for word the first question of `buildPrompt_`, with the paper and its last page to fill in and the steps for AI Studio.
-* **`sendHandAnswer` (G285, script R8):** reads `hand_<paper>_<DD-MM-YYYY>` (text file or Google Doc) from the Drive folder, checks it, adds the pages that were not read to the reader's own `<file>.gemini.json` and sends the day manifest. **State: BUILT-NOT-USED** until the paste and the first real paper.
+* **`sendHandAnswer` (G285, script R8):** reads `hand_<paper>_<DD-MM-YYYY>` (text file or Google Doc) from the Drive folder, checks it, adds the pages that were not read to the reader's own `<file>.gemini.json` and sends the day manifest. **State: USED** - the ET paper of 24 Dec 2026 went through it at 23:27 IST the same day (20 of 20 pages, script R8).
 * **Runbook (G286):** `PROJECT_MASTER.md` 5.2, parts A to G, with paste-ready entries for a rate, the holiday list and a price jump.
 * Tests: `test_backup_reader_br1.py` 47, `test_runbook_rb1.py` 17. `engine/news/gemini_import.py`, the workflows and `health_summary.gs` are unchanged.
+
+### 3C.14 Small items (24 Dec 2026, #255; register D183-D187)
+
+* **A cut filings feed warns (G138):** `cut_feeds` in `engine/news/filings_build.py` -> `truncated_feeds` in the filings file -> WARN on the NSE_FILINGS pill with the feed's name. **State: BUILT-NOT-USED** until a feed holds more than 2,000 items.
+* **GST on the SEBI fee (G142):** dated key `sebi_fee_share_in_gst_base` in `costs_tax.json`, from SEBI's circular of 18 Jul 2022; no backtest number changes.
+* **Costs key of the algo statistics (G144):** `costs_meta` in `engine/algo/algo_backtest.py`; the weekly run writes it.
+* **Decided without code:** "retail" stays NSE's own industry (G223); the T-bill yield is renewed by hand with the runbook (G296).
+* Tests: `test_job5_small_items.py` 22, three shared vectors (606 node tests), one browser scenario.
 
 ## 4. Live operation so far
 
