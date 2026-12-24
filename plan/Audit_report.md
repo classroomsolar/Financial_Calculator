@@ -683,7 +683,7 @@ Seven faults were known before the audit started: F1 misread Gemini call prices 
 | 10-8 | medium | The records no longer say truly what is open | fixed: statuses, counts and rows corrected by script (records, this branch) |
 | 10-9 | low | The 10:31 'no newspaper facts' alarm can mail a false red after GR-4 | fixed: `9dde929`, `9519b05`; the alert time stays Jay's (13.3 no 7); the timer part works after Jay's paste |
 | 10-10 | low | The 'Sir' to 'Jay' replacement destroyed the meaning of D107 and similar lines | fixed: three lines reworded (records, this branch) |
-| 10-11 | low | Files and jobs nothing needs any more | **open**: the compare job now stops by itself after the switch (`3b7df67`); the files go in the clean-up after the switch of Wed 23 Dec evening (D169, G295) |
+| 10-11 | low | Files and jobs nothing needs any more | **open**: the compare job now stops by itself after the switch (`3b7df67`); the files were deleted on 24 Dec 2026; ten old branches are left for Jay (G295) |
 | 11-1 | medium | One index file a day behind makes every later pull request red | fixed: `8e417b8` |
 | 11-2 | medium | Adding the 2027-28 tax rates (needed by 31 Mar 2027) turns the checks red | fixed: `00b5e21` |
 | 11-3 | low | 28 number limits of the data contract are never checked | fixed: `67f1c67` |
@@ -781,7 +781,7 @@ Critical: 0.
 | AS-8 | low | The store check is missing in "Record the failed step" (`.github/workflows/daily_run.yml`) | new, to fix: batch B7, G323 |
 | AS-9 | - | The old store is pushed when NSE is down | wrong: the run is red and the list uses the last verified store |
 | AS-10 | low | The web-facts branch is not refused (`benchmarks_probe.yml`) | new, closed without a fix (D170); G345 |
-| AS-11 | - | G148 code that nothing uses | Jay's decision: clean-up chat, D169 |
+| AS-11 | - | G148 code that nothing uses | **deleted** 24 Dec 2026 (G295) |
 | AS-12 | - | A failed push of the probe log is silent | already fixed: 07-6 |
 | AS-13 | - | The temp folder is not deleted | wrong: the GitHub machine is thrown away after the run |
 | AS-14 | - | The mail flag is set before the mail is sent | already fixed: 08-10; on purpose in the reader, so that no second mail goes out |
@@ -863,18 +863,18 @@ Critical: 0.
 | AS-90 | - | The Monday probe takes over 15 minutes | already fixed: 07-11 |
 | AS-91 | - | The morning run takes 5-6 minutes | wrong: really 2-3 minutes |
 | AS-92 | - | Config and tests were not audited | already fixed: the full audit covers them, D149 |
-| AS-93 | - | The ASM probe block | Jay's decision: clean-up chat, D169 |
-| AS-94 | - | Two timer probe functions | Jay's decision: clean-up chat; one has a test |
-| AS-95 | - | `filings_headline_probe` and `reader_compare` | Jay's decision: clean-up chat, G295 |
+| AS-93 | - | The ASM probe block | **deleted** 24 Dec 2026 (G295) |
+| AS-94 | - | Two timer probe functions | **deleted** 24 Dec 2026 (G295) |
+| AS-95 | - | `filings_headline_probe` and `reader_compare` | **deleted** 24 Dec 2026 (G295) |
 | AS-96 | - | Delete the gemini-helium file | wrong: helium is the right model, D147 |
-| AS-97 | - | `copies_body` | Jay's decision: clean-up chat; a test uses it |
-| AS-98 | - | `prior` | Jay's decision: clean-up chat |
-| AS-99 | - | `pos_total` | Jay's decision: clean-up chat |
-| AS-100 | - | `circuit_hit_share` | Jay's decision: clean-up chat; it has a test |
-| AS-101 | - | `bar_on_or_after` | Jay's decision: clean-up chat |
-| AS-102 | - | `engine/inputs/red_flags.json` | Jay's decision: clean-up chat; tests use it |
-| AS-103 | - | `buildPrompt` and `tickTableOf` | Jay's decision: clean-up chat; the second has a test |
-| AS-104 | - | The `MMTools.xirr` export | Jay's decision: clean-up chat |
+| AS-97 | - | `copies_body` | kept: a test uses it |
+| AS-98 | - | `prior` | kept: the Experts page shows it |
+| AS-99 | - | `pos_total` | **deleted** 24 Dec 2026 (G295) |
+| AS-100 | - | `circuit_hit_share` | **deleted** 24 Dec 2026 (G295) |
+| AS-101 | - | `bar_on_or_after` | **deleted** 24 Dec 2026 (G295) |
+| AS-102 | - | `engine/inputs/red_flags.json` | **deleted** 24 Dec 2026 (G295) |
+| AS-103 | - | `buildPrompt` and `tickTableOf` | **deleted** 24 Dec 2026 (G295) |
+| AS-104 | - | The `MMTools.xirr` export | kept: Batch I needs it (G268) |
 
 ### 14.3 The fix plan (Jay's "go", 22 Dec 2026)
 

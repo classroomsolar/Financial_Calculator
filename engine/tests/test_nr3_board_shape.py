@@ -82,8 +82,8 @@ def test_shape_cli_fault_is_a_line_never_a_red_run(capsys):
     assert "BOARD_MEETINGS_SHAPE | FAILED" in capsys.readouterr().out
 
 
-def test_probe_workflow_has_asm_url_and_shape_step_and_no_forbidden_api():
+def test_probe_workflow_has_the_shape_step_and_no_forbidden_api():
     wf = (REPO / ".github" / "workflows" / "probe_sources.yml").read_text(encoding="utf-8")
-    assert 'NSE_ASM_REPORT "https://www.nseindia.in/reports/asm"' in wf
+    assert "reports/asm" not in wf                       # G022 is answered; its probe went on 24 Dec 2026 (G295)
     assert "engine/news/filings_build.py shape" in wf
     assert "https://www.nseindia.com/api" not in wf and "//www.nseindia.com/api" not in wf

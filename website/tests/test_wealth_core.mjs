@@ -900,15 +900,6 @@ test('AR-W01 (D39): the exact model-only text; a NOT_MET or missing switch_on BU
   assert.equal(W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, live: 99, tc: V.constants['2026-12-04'] }).quantity, 10);
 });
 
-test('DH-2 tick table from tax_constants: used only with a value, a source and a date, never when expired', () => {
-  const band = { bands: [{ up_to: null, tick: 0.05 }] };
-  assert.equal(W.tickTableOf(null), null);
-  assert.equal(W.tickTableOf({ values: {} }), null);
-  assert.equal(W.tickTableOf({ values: { nse_tick_size: { value: band, effective_from: '2026-01-01' } } }), null);
-  assert.equal(W.tickTableOf({ values: { nse_tick_size: { value: band, source: 'x', effective_from: '2026-01-01', expired: true } } }), null);
-  assert.deepEqual(W.tickTableOf({ values: { nse_tick_size: { value: band, source: 'NSE circular (test)', effective_from: '2026-01-01' } } }),
-    { bands: band.bands, source: 'NSE circular (test)', asof: '2026-01-01' });
-});
 test('AR-W21 profileMaxStockPct: the raw caps.max_stock_pct reaches riskQuantity; null or absent = not set', () => {
   assert.equal(W.profileMaxStockPct(null), null);
   assert.equal(W.profileMaxStockPct({}), null);

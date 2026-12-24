@@ -189,15 +189,12 @@ def test_nse_weights_respect_caps_and_sum_to_one():
         assert w[s] <= min(0.05, 5 * ff[s] / tot) + 1e-12
 
 
-def test_nearness_and_circuit_share():
+def test_nearness_to_the_52_week_high():
     d0 = date(2026, 1, 1)
     rows = [(d0 + timedelta(days=i), 100 + i, 100 + i) for i in range(252)]
     assert nm.nearness_to_52w_high(rows) == pytest.approx(1.0)
     rows[-1] = (rows[-1][0], 351, 315.9)
     assert nm.nearness_to_52w_high(rows) == pytest.approx(315.9 / 351)
-    ohlc = [(d0, 100, 100, 100, 100), (d0 + timedelta(days=1), 105, 105, 105, 105),
-            (d0 + timedelta(days=2), 104, 106, 103, 104)]
-    assert nm.circuit_hit_share(ohlc) == pytest.approx(0.5)
 
 
 # ------------------------------------------------------------------ cost check (step 6.7, research claim "about 0.22%")

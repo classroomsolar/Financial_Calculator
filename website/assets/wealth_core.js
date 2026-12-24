@@ -1650,21 +1650,6 @@
   }
 
   /* ---------- 8 AM prompt builder (kept from the skill; optional) ---------- */
-  function buildPrompt(latest, triageRows, opts) {
-    opts = opts || {};
-    var showAmounts = !!opts.showAmounts, lines = [];
-    lines.push('Use the daily-8am-premarket-advisor skill. Today is ' + (opts.todayIst || '[DATE]') + ' IST.');
-    lines.push('', '## LATEST_JSON (public engine output)', '```json', JSON.stringify(latest || { error: 'latest.json not loaded' }), '```', '');
-    lines.push('## MY_POSITIONS (private, built locally in the browser' + (showAmounts ? '' : '; rupee amounts hidden') + ')');
-    lines.push('| id | type | weight % | P&L % | term | triage | step | reasons |', '|---|---|---|---|---|---|---|---|');
-    (triageRows || []).forEach(function (t) {
-      lines.push('| ' + [t.id, t.type, t.weight_pct === undefined ? 'n/a' : t.weight_pct, t.pnl_pct === undefined ? 'n/a' : t.pnl_pct,
-        t.loss_kind || 'n/a', t.decision, t.step || '-', (t.reasons || []).join(' ')].join(' | ') + (showAmounts ? ' | value ' + t.value : '') + ' |');
-    });
-    lines.push('', '## PASTED_ARTICLES (today only, IST)', '[paste text here]', '', '## TASK',
-      "Give my pre-open brief before 9:15 AM IST in the skill's fixed format. Use only the data above; mark every gap.");
-    return lines.join('\n');
-  }
 
   /* ---------- actions_valid_from (latest.json 2.1 additive; Step 4A, timing decided 9 Dec 2026) ----------
    * How the Today page shows when the actions are valid. Pure function (no DOM) so node tests can run it.
@@ -2393,12 +2378,6 @@
     }
     return true;
   }
-  function tickTableOf(tc) {
-    var e = tc && tc.values && tc.values.nse_tick_size;
-    if (!e || e.expired === true || !e.value || typeof e.source !== 'string' || !e.source) return null;
-    var t = { bands: e.value.bands, source: e.source, asof: e.effective_from || e.asof || null };
-    return validTickTable(t) ? t : null;
-  }
   // A band covers prices below up_to; upper_inclusive true also takes a price exactly at up_to (NSE/CMTR/67133 puts
   // 1,000 / 5,000 / 10,000 / 20,000 in the lower band, 250 in the upper one). DH-2b fix round 2.
   function tickFor(price, t) {
@@ -3122,7 +3101,7 @@
   }
 
   var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, needDays: needDays, allocate: allocate, triage: triage,
-    buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
+    monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, constantStatus: constantStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
@@ -3131,7 +3110,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,

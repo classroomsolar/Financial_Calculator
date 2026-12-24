@@ -186,26 +186,3 @@ def nearness_to_52w_high(dated_highs_closes, sessions=252):
     win = rows[-sessions:]
     hi = max(h for _, h, _ in win)
     return win[-1][2] / hi if hi > 0 else None
-
-
-def circuit_hit_share(ohlc, sessions=252, bands=(0.02, 0.05, 0.10, 0.20), tol=0.0015):
-    """Approximate share of sessions locked at a price band (research step 6.12, information only).
-
-    A session counts when high == low (no trade range) AND the move vs the previous close is within
-    `tol` of a band (2/5/10/20%). The exact NSE price-band file is not used (not verified), so this
-    is an approximation and must be labelled as one.
-    ohlc: [(date, open, high, low, close), ...]."""
-    rows = sorted((_d(r[0]),) + tuple(float(v) for v in r[1:5]) for r in ohlc)
-    if len(rows) < 2:
-        return None
-    rows = rows[-(sessions + 1):]
-    hits = 0
-    for i in range(1, len(rows)):
-        _, _, h, l, c = rows[i]
-        pc = rows[i - 1][4]
-        if pc <= 0 or h != l:
-            continue
-        mv = abs(c / pc - 1.0)
-        if any(abs(mv - b) <= tol for b in bands):
-            hits += 1
-    return hits / (len(rows) - 1)

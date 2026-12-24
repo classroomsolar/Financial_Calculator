@@ -68,10 +68,6 @@
 //    e. Left side: Triggers (clock) -> exactly these 9: marketDataMain, marketDataRetry, morningBackup, morningWatch,
 //       weeklySaturday, healthCheck, readerAlert, filingsNight, filingsLate.
 // To stop the timer: delete its triggers (or the project); GitHub's crons keep running on their own.
-//
-// Step R.1 probe (run once, by hand): choose probeNseFilingsRss -> Run, then probeNseSurveillanceLists -> Run, open
-// the Execution log and paste the lines (name, HTTP code, bytes, lastBuildDate - no token is ever in them) to Claude.
-// Both are read-only: no trigger, no GitHub call, nothing stored.
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
 var TZ = 'Asia/Kolkata';
 // The handlers of THIS script; install() deletes only triggers that run one of them, or an old one of this script.
@@ -243,48 +239,6 @@ function checkSetup() {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
   Logger.log('workflow list -> HTTP ' + res.getResponseCode() + ' (200 = token works)');
   Logger.log('e-mail for failed dispatches goes to the owner of this script (G135)');
-}
-
-// ---- Step R.1 probes (read-only; Jay runs each ONCE by hand from the editor; no trigger, no GitHub call, no token,
-// nothing stored). They show whether NSE answers Google's servers. Jay pastes the log lines to Claude.
-// The six NSE filings RSS feeds, copied from engine/config/nse_filings_feeds.json (checked_on 2026-12-10).
-var NSE_FEEDS = [
-  ['Announcements', 'https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml'],
-  ['Financial Results', 'https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml'],
-  ['Corporate Actions', 'https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml'],
-  ['Board Meetings', 'https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml'],
-  ['Reason For Encumbrance', 'https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml'],
-  ['Insider Trading', 'https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml']
-];
-var NSE_UA = 'Mozilla/5.0 (Financial_Calculator private research; reader task)';   // same user_agent as the config
-
-function probeNseFilingsRss() {
-  NSE_FEEDS.forEach(function (f) {
-    try {
-      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
-      var body = res.getContentText();
-      var m = body.match(/<lastBuildDate>([^<]*)<\/lastBuildDate>/);
-      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes | lastBuildDate ' + (m ? m[1] : 'none'));
-    } catch (e) {
-      Logger.log(f[0] + ' | ERROR ' + e);
-    }
-  });
-}
-
-// ASM / GSM surveillance lists: the repo names NO URL for them (checked 10 Dec 2026), so none is typed here.
-// URL to be read from NSE's own page by Jay, then added below as ['ASM list', '<url>'] - never guessed.
-var NSE_SURVEILLANCE_LISTS = [];
-
-function probeNseSurveillanceLists() {
-  if (!NSE_SURVEILLANCE_LISTS.length) { Logger.log('ASM/GSM probe: not configured (no URL from NSE\'s own page yet)'); return; }
-  NSE_SURVEILLANCE_LISTS.forEach(function (f) {
-    try {
-      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
-      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes');
-    } catch (e) {
-      Logger.log(f[0] + ' | ERROR ' + e);
-    }
-  });
 }
 
 // Run once by hand: (re)creates the 9 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this

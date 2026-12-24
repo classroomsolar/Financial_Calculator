@@ -16,8 +16,7 @@
 #
 # Environment: LOG_REMOTE (git URL; default https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git),
 # GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA; optional LOG_KEEP, LOG_TRIES, LOG_SLEEP_S (first pause, seconds),
-# LOG_DIR (folder for the per-run files, default logs) and LOG_EXT (their extension, default txt) - e.g. the filings
-# headline probe (Batch R.3) keeps filings_headline_probe/<IST date>_<run id>.json on probe-results.
+# LOG_DIR (folder for the per-run files, default logs) and LOG_EXT (their extension, default txt).
 # Writes only to branches named *-log or probe-results; never to main. Exit 0 = pushed, 1 = not pushed, 2 = refused.
 set -u
 BRANCH="${1:-}"; SRC="${2:-}"; LATEST="${3:-}"
