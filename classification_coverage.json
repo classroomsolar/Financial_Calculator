@@ -1,0 +1,3051 @@
+{
+ "asof": "2026-12-24",
+ "rows": 500,
+ "filled": {
+  "sector": 500,
+  "industry": 195,
+  "basic_industry": 63,
+  "macro_sector": 500
+ },
+ "financial": {
+  "is_financial_yes": 98,
+  "by_type": {
+   "bank": 26,
+   "nbfc": 38,
+   "insurer": 10,
+   "other_financial": 24
+  },
+  "type_unresolved": 0
+ },
+ "unknown_sectors": {},
+ "conflicts": [],
+ "gaps": {
+  "sector": [],
+  "industry": [
+   {
+    "symbol": "ABB",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "AIAENG",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "APLAPOLLO",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "AWL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "AARTIIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "ACE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ACUTAAS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "ADANIENT",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "ADANIPORTS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "ATGL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "ABCAPITAL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CPPLUS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "AEGISLOG",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "AEGISVOPAK",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "AETHER",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "AFFLE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "ABDL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "ARE&M",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ANTHEM",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "ANURAS",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "APARINDS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "APOLLOTYRE",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ASAHIINDIA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ASHOKLEY",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ASTRAL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ATHERENERG",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ATUL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "AVANTIFEED",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "AZAD",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "BEML",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "BLS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "BAJAJ-AUTO",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "BAJAJFINSV",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "BAJAJHLDNG",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "BALKRISIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "BALRAMCHIN",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "BELRISE",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "BHARATCOAL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "BDL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "BEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "BHARATFORG",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "BHEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "BPCL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "BHARTIARTL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "BHARTIHEXA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "BSOFT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "BBOX",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "BOSCHLTD",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "BRITANNIA",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "CCL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "CGPOWER",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "CIEINDIA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "CRISIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CAPLIPOINT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "CARBORUNIV",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "CASTROLIND",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "CEATLTD",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "CMPDI",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "CHAMBLFERT",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "CHENNPETRO",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "CHOICEIN",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CHOLAHLDNG",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CUB",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CLEAN",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "COALINDIA",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "COCHINSHIP",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "COFORGE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "COHANCE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "COLPAL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "CONCORDBIO",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "CONCOR",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "COROMANDEL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "CRAFTSMAN",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "CREDITACC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "CUMMINSIND",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "CUPID",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "CYIENT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "DOMS",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "DABUR",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "DATAPATTNS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "DEEPAKFERT",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "DEEPAKNTR",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "DELHIVERY",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "DEVYANI",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "LALPATHLAB",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "EIDPARRY",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "EIHOTEL",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "EICHERMOT",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ELECON",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ELGIEQUIP",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "EMAMILTD",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "EMCURE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "EMMVEE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ENDURANCE",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ESCORTS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "EXIDEIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "FACT",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "FINCABLES",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "FSL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "FORCEMOT",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "FRACTAL",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "GAIL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "GVT&D",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "GMRAIRPORT",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "GABRIEL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "GALLANTT",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "GRSE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "GILLETTE",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "GLAXO",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "GPIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "GODFRYPHLP",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "GODREJCP",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "GRANULES",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "GRAPHITE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "GRAVITA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "GESHIP",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "FLUOROCHEM",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "GMDCLTD",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "HBLENGINE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "HCLTECH",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "HEGAM",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "HFCL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "HEROMOTOCO",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "HEXT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "HSCL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "HINDALCO",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "HAL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "HINDCOPPER",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "HINDPETRO",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "HINDUNILVR",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "HINDZINC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "POWERINDIA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "HONASA",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "HONAUT",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "HUDCO",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "HYUNDAI",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "IDBI",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "IFCI",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "INOXINDIA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ITCHOTELS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "ITC",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "ITI",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "INDHOTEL",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "IOC",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "IRCTC",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "IRFC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "IREDA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "IGL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "INDUSTOWER",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "INFY",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "INOXWIND",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "INTELLECT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "INDIGO",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "IGIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "IKS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "JBMA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "JKTYRE",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "JMFINANCIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "JSWINFRA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "JSWSTEEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "JAINREC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "J&KBANK",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "JINDALSAW",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "JSL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "JINDALSTEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "JIOFIN",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "JUBLFOOD",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "JUBLINGREA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "JWL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "JYOTICNC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "KEI",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "KPITTECH",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "KSB",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "KARURVYSYA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "KAYNES",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "KIRLOSBROS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "KIRLOSENG",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "LTTS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "LTFOODS",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "LTM",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "LEMONTREE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "LINDEINDIA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "LLOYDSME",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "MMTC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "MRF",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "MTARTECH",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "MGL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "M&M",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "MRPL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "MARICO",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "MARUTI",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "MAZDOCK",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "MINDACORP",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "MSUMI",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "MPHASIS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "NATCOPHARM",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "NMDC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "NSLNISP",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "NATIONALUM",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "NAVINFLUOR",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "NESTLEIND",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "NETWEB",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "NEULANDLAB",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "ONGC",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "OIL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "OLAELEC",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "OLECTRA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "PAYTM",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "ONESOURCE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "OFSS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "POLICYBZR",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "PCBL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "PIIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "PTCIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "PVRINOX",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Media, Entertainment & Publication')"
+   },
+   {
+    "symbol": "PARADEEP",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "PATANJALI",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "PERSISTENT",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "PETRONET",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "PWL",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "PIDILITIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "PINELABS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "POLYMED",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "POLYCAB",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "PFC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "PREMIERENE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "PFOCUS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Media, Entertainment & Publication')"
+   },
+   {
+    "symbol": "PRIVISCL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "RRKABEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "RECLTD",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "RHIM",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "RADICO",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "RAILTEL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "RKFORGE",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "REDINGTON",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "RELIANCE",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "RUBICON",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "SHRIPISTON",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "SRF",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "SAGILITY",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "MOTHERSON",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "SANSERA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "SARDAEN",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "SCHAEFFLER",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "SCHNEIDER",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "SCI",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   },
+   {
+    "symbol": "SHYAMMETL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ENRIN",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "SIEMENS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "SOLARINDS",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "SONACOMS",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "SAIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "STLTECH",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "SUMICHEM",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "SUNTV",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Media, Entertainment & Publication')"
+   },
+   {
+    "symbol": "SUPREMEIND",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "SUZLON",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "SWANCORP",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "SYNGENE",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "SYRMA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TBOTEK",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
+   },
+   {
+    "symbol": "TDPOWERSYS",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TVSMOTOR",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "TATACHEM",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "TATACOMM",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "TCS",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "TATACONSUM",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "TATAELXSI",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "TATAINVEST",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
+   },
+   {
+    "symbol": "TMCV",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TMPV",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "TATASTEEL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "TATATECH",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "TTML",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "TECHM",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "TEGA",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TEJASNET",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "TENNIND",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "THERMAX",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TIMKEN",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TITAGARH",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TARIL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TRITURBINE",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "TIINDIA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "UNOMINDA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "UPL",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
+   },
+   {
+    "symbol": "UBL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "UNITDSPR",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "USHAMART",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "VBL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "VAML",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "VISL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "VEDL",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
+   },
+   {
+    "symbol": "VOGL",
+    "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
+   },
+   {
+    "symbol": "VIJAYA",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
+   },
+   {
+    "symbol": "IDEA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
+   },
+   {
+    "symbol": "WAAREEENER",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "WELCORP",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "WIPRO",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "ZFCVINDIA",
+    "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
+   },
+   {
+    "symbol": "ZEEL",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Media, Entertainment & Publication')"
+   },
+   {
+    "symbol": "ZENTEC",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
+   },
+   {
+    "symbol": "ZENSARTECH",
+    "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
+   },
+   {
+    "symbol": "ZYDUSWELL",
+    "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
+   },
+   {
+    "symbol": "ECLERX",
+    "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
+   }
+  ],
+  "basic_industry": [
+   {
+    "symbol": "360ONE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ACMESOLAR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AIAENG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "APLAPOLLO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AUBANK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AWL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AARTIIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABBOTINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ACE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ACUTAAS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ADANIENSOL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ADANIENT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ADANIGREEN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ADANIPORTS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ADANIPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ATGL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABCAPITAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABREL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABSLAMC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CPPLUS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AEGISLOG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AEGISVOPAK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AETHER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AFFLE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AJANTPHARM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ALKEM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ABDL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ARE&M",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AMBER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ANANDRATHI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ANANTRAJ",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ANGELONE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ANTHEM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ANURAS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "APARINDS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "APOLLOTYRE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ASAHIINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ASHOKLEY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ASIANPAINT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ASTRAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ATHERENERG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ATUL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AUROPHARMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AIIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AVANTIFEED",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DMART",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "AZAD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BEML",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BLS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BSE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BAGMANE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BAJAJ-AUTO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BAJFINANCE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BAJAJFINSV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BAJAJHLDNG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BALKRISIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BALRAMCHIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BATAINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BELRISE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BERGEPAINT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BHARATCOAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BDL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BHARATFORG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BHEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BPCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BHARTIARTL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BHARTIHEXA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GROWW",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BIOCON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BSOFT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BBOX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BLUESTARCO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BOSCHLTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FIRSTCRY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BRIGADE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BRITANNIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "BIRET",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CESC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CGPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CIEINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CRISIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CANHLIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CAPLIPOINT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CGCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CARBORUNIV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CARTRADE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CASTROLIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CEATLTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CDSL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CMPDI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CHAMBLFERT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CHENNPETRO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CHOICEIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CHOLAHLDNG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CHOLAFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CIPLA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CUB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CLEANMAX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CLEAN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COALINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COCHINSHIP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COFORGE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COHANCE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COLPAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CAMS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CONCORDBIO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CONCOR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "COROMANDEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CRAFTSMAN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CREDITACC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CROMPTON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CUMMINSIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CUPID",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "CYIENT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DLF",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DOMS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DABUR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DATAPATTNS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DEEPAKFERT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DEEPAKNTR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DELHIVERY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DEVYANI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DIVISLAB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DIXON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LALPATHLAB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "DRREDDY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EIDPARRY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EIHOTEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EMBASSY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EICHERMOT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ELECON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ELGIEQUIP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EMAMILTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EMCURE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EMMVEE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ENDURANCE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ESCORTS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ETERNAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "EXIDEIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NYKAA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FACT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FINCABLES",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FSL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FIVESTAR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FORCEMOT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FRACTAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GAIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GVT&D",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GMRAIRPORT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GABRIEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GALLANTT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GRSE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GICRE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GILLETTE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GLAND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GLAXO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GLENMARK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GPIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GODFRYPHLP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GODREJCP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GODREJPROP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GRANULES",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GRAPHITE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GRAVITA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GESHIP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "FLUOROCHEM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "GMDCLTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HBLENGINE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HCLTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HDBFS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HDFCAMC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HDFCLIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HEGAM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HFCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HAVELLS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HEROMOTOCO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HEXT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HSCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HINDALCO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HAL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HINDCOPPER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HINDPETRO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HINDUNILVR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HINDZINC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POWERINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HONASA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HONAUT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HUDCO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "HYUNDAI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ICICILIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ICICIGI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ICICIAMC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IDBI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IFCI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IIFL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INOXINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ITCHOTELS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ITC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ITI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INDIAMART",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IEX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INDHOTEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IOC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IRCTC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IRFC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IREDA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IGL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INDUSTOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NAUKRI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INFY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INOXWIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INTELLECT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "INDIGO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IGIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IKS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IPCALAB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JBMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JKTYRE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JMFINANCIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JSWENERGY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JSWINFRA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JSWSTEEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JAINREC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JPPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "J&KBANK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JINDALSAW",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JSL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JINDALSTEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JIOFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JUBLFOOD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JUBLINGREA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JWL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "JYOTICNC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KPRMILL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KEI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KPITTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KSB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KAJARIACER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KALYANKJIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KARURVYSYA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KAYNES",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KFINTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KIRLOSBROS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "KIRLOSENG",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LTF",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LTTS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LGEINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LTFOODS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LTM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LAURUSLABS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LEMONTREE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LENSKART",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LICI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LINDEINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LLOYDSME",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LODHA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "LUPIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MMTC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MRF",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MTARTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MGL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "M&MFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "M&M",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MANAPPURAM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MRPL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MANKIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MARICO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MARUTI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MFSL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MAZDOCK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MEESHO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MINDACORP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MSUMI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MOTILALOFS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MPHASIS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MCX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MUTHOOTFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NATCOPHARM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NHPC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NLCINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NMDC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NSLNISP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NTPCGREEN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NTPC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NATIONALUM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NAVA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NAVINFLUOR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NESTLEIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NETWEB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NEULANDLAB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NAM-INDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NUVAMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "OBEROIRLTY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ONGC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "OIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "OLAELEC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "OLECTRA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PAYTM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ONESOURCE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "OFSS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POLICYBZR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PCBL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PGEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PIIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PTCIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PVRINOX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PAGEIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PARADEEP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PATANJALI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PERSISTENT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PETRONET",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PHOENIXLTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PWL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PIDILITIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PINELABS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PIRAMALFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PPLPHARMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POLYMED",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POLYCAB",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POONAWALLA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PFC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "POWERGRID",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PREMIERENE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PRESTIGE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PFOCUS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "PRIVISCL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RRKABEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RECLTD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RHIM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RADICO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RAILTEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RKFORGE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "REDINGTON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RELIANCE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "RUBICON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SBICARD",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SBILIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SJVN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SHRIPISTON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SRF",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SAGILITY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SAILIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "MOTHERSON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SANSERA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SARDAEN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SCHAEFFLER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SCHNEIDER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SCI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SHRIRAMFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SHYAMMETL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ENRIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SIEMENS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SIGNATURE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SOBHA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SOLARINDS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SONACOMS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "STARHEALTH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SAIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "STLTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUMICHEM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUNPHARMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUNTV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUNDARMFIN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUPREMEIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SUZLON",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SWANCORP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SWIGGY",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SYNGENE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "SYRMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TBOTEK",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TDPOWERSYS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TVSMOTOR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATACAP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATACHEM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATACOMM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TCS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATACONSUM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATAELXSI",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATAINVEST",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TMCV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TMPV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATAPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATASTEEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TATATECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TTML",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TECHM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TEGA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TEJASNET",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TENNIND",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "THANGAMAYL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "NIACL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "THERMAX",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TIMKEN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TITAGARH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TITAN",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TORNTPHARM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TORNTPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TARIL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TRENT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TRIDENT",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TRITURBINE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "TIINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "UNOMINDA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "UPL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "UTIAMC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "UBL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "UNITDSPR",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "URBANCO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "USHAMART",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VTL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VBL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VAML",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VISL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VEDL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VOGL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VEDPOWER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VIJAYA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VMM",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "IDEA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "VOLTAS",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WAAREEENER",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WELCORP",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WELSPUNLIV",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WHIRLPOOL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WIPRO",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "WOCKPHARMA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZFCVINDIA",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZEEL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZENTEC",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZENSARTECH",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZYDUSLIFE",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ZYDUSWELL",
+    "reason": "no allowed per-stock source"
+   },
+   {
+    "symbol": "ECLERX",
+    "reason": "no allowed per-stock source"
+   }
+  ],
+  "financial_type": []
+ },
+ "lists_used": {
+  "nifty_bank": {
+   "file": "ind_niftybanklist.csv",
+   "members": 14
+  },
+  "nifty_private_bank": {
+   "file": "ind_nifty_privatebanklist.csv",
+   "members": 10
+  },
+  "nifty_psu_bank": {
+   "file": "ind_niftypsubanklist.csv",
+   "members": 12
+  },
+  "nifty_nbfc": {
+   "file": "ind_niftyNBFC_list.csv",
+   "members": 21
+  },
+  "nifty_housing_finance": {
+   "file": "ind_niftyHousingFinance_list.csv",
+   "members": 10
+  },
+  "nifty_insurance": {
+   "file": "ind_niftyInsurance_list.csv",
+   "members": 11
+  },
+  "nifty_capital_markets": {
+   "file": "ind_niftyCapitalMarkets_list.csv",
+   "members": 17
+  },
+  "nifty_fin_services_ex_bank": {
+   "file": "ind_niftyfinancialservicesexbank_list.csv",
+   "members": 30
+  },
+  "nifty_cement": {
+   "file": "ind_NiftyCement_list.csv",
+   "members": 12
+  },
+  "nifty_hospitals": {
+   "file": "ind_niftyHospitals_list.csv",
+   "members": 11
+  },
+  "nifty_pharma": {
+   "file": "ind_niftypharmalist.csv",
+   "members": 20
+  },
+  "nifty_retail": {
+   "file": "ind_niftyRetail_list.csv",
+   "members": 24
+  }
+ },
+ "why_levels_missing": "NSE's MCP endpoint (bhavcopy and cm-market) returns no industry fields; the niftyindices CSV gives only the sector. Industry/basic industry are filled only where an official index list (financial lists; NF-3 industry lists, scope-fixed) or the guideline's single-child rule fixes them.",
+ "lists_missing": [],
+ "override_problems": []
+}

@@ -1,0 +1,61 @@
+run 51595539173 pass 13 2026-12-24T13:50:53Z sha 72421a8d67f62b9a7702491b2072163c6aaa1c58
+TEGA: ok 2021-12-13..2026-12-24 rows 1243 ca ok calls 20
+TEJASNET: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 22
+TENNIND: ok 2025-11-19..2026-12-24 rows 271 ca ok calls 24
+THANGAMAYL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 26
+NIACL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 28
+RAMCOCEM: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 30
+THERMAX: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 32
+TIMKEN: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 34
+TITAGARH: ok 2021-12-10..2026-12-24 rows 1244 ca ok calls 37
+TITAN: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 39
+TORNTPHARM: ok 2021-12-07..2026-12-24 rows 1246 ca ok calls 41
+TORNTPOWER: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 43
+TARIL: ok 2024-08-26..2026-12-24 rows 576 ca ok calls 45
+TRENT: ok 2021-12-07..2026-12-24 rows 1243 ca ok calls 47
+TRIDENT: ok 2021-12-07..2026-12-24 rows 1246 ca ok calls 49
+TRITURBINE: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 51
+TIINDIA: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 53
+UCOBANK: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 55
+UNOMINDA: ok 2021-12-10..2026-12-24 rows 1244 ca ok calls 58
+UPL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 60
+UTIAMC: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 62
+ULTRACEMCO: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 64
+UNIONBANK: ok 2021-12-07..2026-12-24 rows 1246 ca ok calls 66
+UBL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 68
+UNITDSPR: ok 2021-12-10..2026-12-24 rows 1244 ca ok calls 71
+URBANCO: ok 2025-09-17..2026-12-24 rows 313 ca ok calls 73
+USHAMART: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 75
+VTL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 77
+VBL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 79
+VAML: ok 2026-06-15..2026-12-24 rows 133 ca ok calls 81
+VISL: ok 2026-06-15..2026-12-24 rows 133 ca ok calls 83
+VEDL: ok 2021-12-07..2026-12-24 rows 1241 ca ok calls 85
+target 2026-12-24: 480/500 complete, 20 pending, 1 without a bar for the target (limit 15), 85 calls this run
+pass 12 exit 10 pending 20 2026-12-24T13:50:11Z
+index Nifty 50: ok 2024-10-07..2026-12-24 rows 544
+index Nifty 500: ok 2024-10-07..2026-12-24 rows 544
+index Nifty200 Momentum 30: ok 2024-10-07..2026-12-24 rows 544
+index NIFTY200 Quality 30: ok 2024-10-07..2026-12-24 rows 544
+VOGL: ok 2026-06-15..2026-12-24 rows 133 ca ok calls 3
+VEDPOWER: ok 2026-06-15..2026-12-24 rows 133 ca ok calls 5
+VIJAYA: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 7
+VMM: ok 2024-12-18..2026-12-24 rows 498 ca ok calls 9
+IDEA: ok 2021-12-07..2026-12-24 rows 1201 ca ok calls 11
+VOLTAS: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 13
+WAAREEENER: ok 2024-10-28..2026-12-24 rows 533 ca ok calls 15
+WELCORP: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 17
+WELSPUNLIV: ok 2021-12-10..2026-12-24 rows 1243 ca ok calls 20
+WHIRLPOOL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 22
+WIPRO: ok 2021-12-07..2026-12-24 rows 1236 ca ok calls 24
+WOCKPHARMA: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 26
+YESBANK: ok 2021-12-07..2026-12-24 rows 1232 ca ok calls 28
+ZFCVINDIA: ok 2021-12-10..2026-12-24 rows 1244 ca ok calls 31
+ZEEL: ok 2022-02-24..2026-12-24 rows 1189 ca ok calls 33
+ZENTEC: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 35
+ZENSARTECH: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 37
+ZYDUSLIFE: ok 2021-12-10..2026-12-24 rows 1244 ca ok calls 40
+ZYDUSWELL: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 42
+ECLERX: ok 2021-12-07..2026-12-24 rows 1247 ca ok calls 44
+target 2026-12-24: 500/500 complete, 0 pending, 1 without a bar for the target (limit 15), 44 calls this run
+pass 13 exit 0 pending 0 2026-12-24T13:50:52Z
