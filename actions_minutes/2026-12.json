@@ -5517,6 +5517,10 @@
    "milli_usd": 6,
    "minutes": 1
   },
+  "51586114136": {
+   "milli_usd": 94,
+   "minutes": 17
+  },
   "51586739180": {
    "milli_usd": 6,
    "minutes": 1
@@ -5537,11 +5541,35 @@
    "milli_usd": 6,
    "minutes": 1
   },
+  "51587699411": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
   "51587699473": {
    "milli_usd": 0,
    "minutes": 0
   },
   "51587699516": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "51588973627": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "51588973667": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "51596719618": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "51596777741": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "51596777756": {
    "milli_usd": 0,
    "minutes": 0
   }
