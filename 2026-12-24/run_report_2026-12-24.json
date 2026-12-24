@@ -1,7 +1,7 @@
 {
  "schema_version": "news-run-report-1.0",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-24T11:39:07+05:30",
+ "generated_at_ist": "2026-12-24T23:27:57+05:30",
  "mode": "gemini_script",
  "synthetic": false,
  "status": "PARTIAL",
@@ -30,11 +30,11 @@
   },
   {
    "paper": "ET",
-   "status": "FAILED",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "READ",
+   "pages_total": 20,
+   "pages_read": 20,
    "pages_unconfirmed": [],
-   "note": "Delhi_ET_24-12-2026_extracted_12240903.pdf: FAILED (Gemini server busy (busy answers today: 503 x 10) - a Google outage, not a reading fault; not read by the daily request budget); Delhi_ET_24-12-2026_extracted_12240903.pdf: total pages not known (later pages of this file not read); pages 1-12 not r",
+   "note": null,
    "pages_unreadable": 0,
    "verify": null,
    "partial_reasons": [],
@@ -70,7 +70,7 @@
  ],
  "extra_sources": [],
  "ignored_files": [],
- "pages_read": 70,
+ "pages_read": 90,
  "pages_unreadable": 0,
  "files": [
   {
@@ -83,7 +83,7 @@
    "name": "Delhi_ET_24-12-2026_extracted_12240903.pdf",
    "paper": "ET",
    "file_index": 1,
-   "status": "FAILED"
+   "status": "READ"
   },
   {
    "name": "Delhi_FE_24-12-2026_extracted_12240906.pdf",
@@ -99,17 +99,17 @@
   }
  ],
  "items_kept": {
-  "market_views": 5,
-  "views": 109,
+  "market_views": 10,
+  "views": 149,
   "stock_calls": 2,
-  "company_news": 117,
-  "red_flags": 27,
-  "macro_figures": 120
+  "company_news": 134,
+  "red_flags": 34,
+  "macro_figures": 151
  },
  "items_dropped": [],
  "copy_check": {
   "counts": {
-   "NO_PAPER_TEXT": 380
+   "NO_PAPER_TEXT": 480
   },
   "log": []
  },
@@ -117,27 +117,25 @@
   "master_loaded": true,
   "equity_list_loaded": true,
   "counts": {
-   "SHORT_NAME": 3,
-   "EXACT_NAME": 64,
-   "EXACT_SYMBOL": 3,
-   "UNRESOLVED": 56,
-   "ALL_NSE_NAME": 11,
+   "SHORT_NAME": 4,
+   "EXACT_NAME": 70,
+   "EXACT_SYMBOL": 6,
+   "UNRESOLVED": 64,
+   "ALL_NSE_NAME": 13,
    "NOT_IN_NSE_EQUITY_LIST": 6,
-   "ALIAS": 3
+   "ALIAS": 7
   }
  },
  "pdfs_downloaded": 0,
  "pdfs_deleted": true,
  "temp_dir_removed": true,
- "errors": [
-  "Gemini server busy (busy answers today: 503 x 10): ET not fully read - a Google outage, not a reading fault (G258)"
- ],
+ "errors": [],
  "reader_summary": null,
  "expert_theme_table": null,
  "papers_kept": null,
  "reader": "gemini",
  "gemini_state": "BUDGET_USED",
- "script_version": "R5 2026-12-23",
+ "script_version": "R8 2026-12-24",
  "gemini_requests": {
   "used": 18,
   "budget": 18
@@ -149,20 +147,11 @@
    "503": 10
   },
   "busy_at_stop": false,
-  "papers_unread_busy": [
-   "ET"
-  ],
+  "papers_unread_busy": [],
   "outage_only": false
  },
+ "red_flag_look": null,
  "unread_blocks": [
-  {
-   "code": "ET",
-   "file": "Delhi_ET_24-12-2026_extracted_12240903.pdf",
-   "first": 1,
-   "last": 12,
-   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 10) - a Google outage, not a reading fault; not read by the daily request budget (later pages of this file not known)",
-   "transient": true
-  },
   {
    "code": "FE",
    "file": "Delhi_FE_24-12-2026_extracted_12240906.pdf",
@@ -194,26 +183,13 @@
    "reason": "see blocks and unread_pages"
   },
   "ET #1": {
-   "pages_total": null,
-   "pages_read": 0,
-   "pages_no_content": 0,
+   "pages_total": 20,
+   "pages_read": 18,
+   "pages_no_content": 2,
    "pages_unreadable": [],
-   "pages_not_reached": [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12
-   ],
-   "complete": false,
-   "reason": "Gemini server busy"
+   "pages_not_reached": [],
+   "complete": true,
+   "reason": null
   },
   "Mint #1": {
    "pages_total": 19,
@@ -243,7 +219,8 @@
    "BS-p16-call-2: two readings of the entry differ: none / ₹3,220"
   ],
   "figures_not_shown": [
-   "number not shown - sensex_close: FE-p1-macro-1 reads 83277.82, Mint-p5-macro-1 reads 82,965.31",
+   "number not shown - sensex_close: FE-p1-macro-1 reads 83277.82, ET-p3-macro-7 reads 82,965.3",
+   "number not shown - sensex_close: ET-p3-macro-7 reads 82,965.3, FE-p1-macro-1 reads 83277.82",
    "number not shown - sensex_close: Mint-p5-macro-1 reads 82,965.31, FE-p1-macro-1 reads 83277.82",
    "number not shown - sensex_close: BS-p3-macro-1 reads 82,965.3, FE-p1-macro-1 reads 83277.82",
    "number not shown - nifty_50_close: FE-p1-macro-2 reads 25,562.55, NSE close 25526.00 on 2026-12-23"
