@@ -2,17 +2,17 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-24T10:22:09+05:30",
+ "generated_at_ist": "2026-12-24T11:40:14+05:30",
  "mode": "runner_rss",
  "synthetic": false,
- "status": "PARTIAL",
+ "status": "OK",
  "feeds": {
-  "Announcements": "failed",
-  "Board Meetings": "failed",
-  "Corporate Actions": "failed",
-  "Financial Results": "failed",
-  "Insider Trading": "failed",
-  "Reason For Encumbrance": "failed"
+  "Announcements": "ok",
+  "Board Meetings": "quiet",
+  "Corporate Actions": "ok",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
  },
  "coverage": {
   "evening": {
@@ -38,25 +38,23 @@
    }
   },
   "morning": {
-   "fetched_at_ist": "2026-12-24T10:22:09+05:30",
+   "fetched_at_ist": "2026-12-24T11:40:14+05:30",
    "feeds": {
-    "Announcements": "failed",
-    "Financial Results": "failed",
-    "Corporate Actions": "failed",
-    "Board Meetings": "failed",
-    "Reason For Encumbrance": "failed",
-    "Insider Trading": "failed"
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "ok",
+    "Board Meetings": "quiet",
+    "Reason For Encumbrance": "undated",
+    "Insider Trading": "ok"
    }
   }
  },
  "coverage_gaps": [],
  "feed_notes": {
-  "Announcements": "fetch failed: HTTPError: HTTP Error 403: Forbidden",
-  "Board Meetings": "fetch failed: HTTPError: HTTP Error 403: Forbidden",
-  "Corporate Actions": "fetch failed: HTTPError: HTTP Error 403: Forbidden",
-  "Financial Results": "fetch failed: HTTPError: HTTP Error 403: Forbidden",
-  "Insider Trading": "fetch failed: HTTPError: HTTP Error 403: Forbidden",
-  "Reason For Encumbrance": "fetch failed: HTTPError: HTTP Error 403: Forbidden"
+  "Announcements": "duplicates dropped: 1",
+  "Board Meetings": "0 items in the feed",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
   {
