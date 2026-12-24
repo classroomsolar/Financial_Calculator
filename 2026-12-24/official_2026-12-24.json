@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-24",
- "updated_at_ist": "2026-12-24T09:28:28+05:30",
+ "updated_at_ist": "2026-12-24T10:23:01+05:30",
  "counts": {
-  "items": 1,
+  "items": 2,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 2
   }
  },
  "items": [
@@ -22,6 +22,19 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-24T09:28:28+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Underwriting Auction conducted on December 24, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64248",
+   "published_ist": "2026-12-24T10:00:00+05:30",
+   "date_only": false,
+   "raw_text": "In the underwriting auction conducted on December 24, 2026, for Additional Competitive Underwriting (ACU) of the undernoted Government securities, the Reserve Bank of India has set the cut-off rate for underwriting commission payable to Primary Dealers as given below: Nomenclature of the Security...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T10:23:01+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."

@@ -3,20 +3,20 @@
  "kind": "redflag_run_report",
  "date": "2026-12-24",
  "mode": "morning",
- "generated_at_ist": "2026-12-24T09:28:28+05:30",
+ "generated_at_ist": "2026-12-24T10:23:01+05:30",
  "counts": {
-  "official_items": 282,
-  "newspaper_facts": 48,
+  "official_items": 283,
+  "newspaper_facts": 54,
   "filing_items": 31,
   "headlines": 17,
-  "not_adverse": 59,
-  "evidence": 28,
-  "duplicates_merged": 6,
+  "not_adverse": 60,
+  "evidence": 31,
+  "duplicates_merged": 7,
   "flags": 12,
   "confirmed": 1,
   "suspected": 11,
-  "unresolved": 130,
-  "ignored": 194,
+  "unresolved": 132,
+  "ignored": 206,
   "items": 12,
   "newspaper_only": 0
  },
@@ -49,9 +49,9 @@
  },
  "archive": {
   "state": "OK",
-  "files": 23,
-  "items_in_window": 281,
-  "added_to_live": 222,
+  "files": 24,
+  "items_in_window": 282,
+  "added_to_live": 223,
   "rejected": []
  },
  "unresolved": [
@@ -1607,6 +1607,38 @@
    "reason": "2B resolver: UNRESOLVED (no clear match (best 0.68, runner-up 0.55))"
   },
   {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "paper": "BS",
+   "page": 26,
+   "page_label": "p.23 (printed)",
+   "printed_page": 23,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.23 (printed)",
+   "id": "BS-p26-flag-3",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: NOT_IN_NSE_EQUITY_LIST (SPICEJET (route ALIAS) is not in the NSE equity list: not trading in the NSE equity segment today)"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "paper": "BS",
+   "page": 27,
+   "page_label": "p.24 (printed)",
+   "printed_page": 24,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.24 (printed)",
+   "id": "BS-p27-flag-3",
+   "types": [
+    "plant_shutdown_or_major_accident"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.79, runner-up 0.77))"
+  },
+  {
    "source": "ET",
    "source_kind": "headline",
    "title": "Sebi to probe SpiceJet auditors resignation, Chairman Tuhin Kanta Pandey says",
@@ -2007,6 +2039,126 @@
    "edition_date": "2026-12-23",
    "source_ref": "ET 2026-12-23 p.7",
    "id": "ET-p13-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 3,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.3",
+   "id": "BS-p3-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-3",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-4",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-5",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-6",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.8 (printed)",
+   "id": "BS-p10-flag-7",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 15,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.12 (printed)",
+   "id": "BS-p15-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.23 (printed)",
+   "id": "BS-p26-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.23 (printed)",
+   "id": "BS-p26-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.23 (printed)",
+   "id": "BS-p26-flag-4",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-24",
+   "source_ref": "BS 2026-12-24 p.23 (printed)",
+   "id": "BS-p26-flag-5",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
   {
@@ -3200,62 +3352,6 @@
    "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64234",
    "published_ist": "2026-12-22T09:00:00+05:30",
    "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Result of the 28-day Variable Rate Repo (VRR) auction held on December 22, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64235",
-   "published_ist": "2026-12-22T10:20:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Result of Yield/Price Based Auction of State Government Securities",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64237",
-   "published_ist": "2026-12-22T15:50:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "Economic Times",
-   "source_kind": "newspaper",
-   "published_ist": "2026-12-09T00:00:00+05:30",
-   "paper": "ET",
-   "page": 12,
-   "page_label": "sec.12",
-   "edition_date": "2026-12-09",
-   "source_ref": "ET 2026-12-09 sec.12",
-   "id": "ET-p12-flag-1",
-   "reason": "negated in the summary: 'Non-promoter' (the summary does not report a promoter exit or large stake sale)"
-  },
-  {
-   "source": "Mint",
-   "source_kind": "newspaper",
-   "published_ist": "2026-12-09T00:00:00+05:30",
-   "paper": "Mint",
-   "page": 18,
-   "page_label": "sec.18",
-   "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 sec.18",
-   "id": "Mint-p18-flag-1",
-   "reason": "negated in the summary: 'not promoters' (the summary does not report a promoter exit or large stake sale)"
-  },
-  {
-   "source": "CNBC-TV18",
-   "source_kind": "headline",
-   "title": "Gland Pharma's Hyderabad facility gets VAI status as USFDA closes inspection",
-   "link": "https://www.cnbctv18.com/business/companies/gland-pharma-usfda-establishment-inspection-report-hyderabad-facility-vai-classification-20057505.htm",
-   "published_ist": "2026-12-19T16:14:04+05:30",
-   "reason": "headline does not carry an un-negated 'plant_shutdown_or_major_accident' event"
-  },
-  {
-   "source": "CNBC-TV18",
-   "source_kind": "headline",
-   "title": "NCLT rejects Paytm's ₹3.6 crore insolvency plea against WinZO over unpaid ad bills",
-   "link": "https://www.cnbctv18.com/business/companies/nclt-rejects-paytms-rs3-6-crore-insolvency-plea-against-winzo-over-unpaid-ad-bills-20057273.htm",
-   "published_ist": "2026-12-18T20:34:33+05:30",
-   "reason": "headline does not carry an un-negated 'insolvency_or_nclt' event"
   }
  ],
  "note": "unresolved = adverse items whose company could not be matched to one NSE symbol; ignored = outside the lookback, not adverse for a listed company, or set aside by a rule. Lists are cut at 200 rows each; counts give the full numbers."
