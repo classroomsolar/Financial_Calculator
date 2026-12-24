@@ -761,7 +761,7 @@ Jay's Google AI Studio audit (file "Audit #3" in his Drive) has 113 entries = 10
 | already fixed | 16 |
 | wrong | 13 |
 | Jay's decision | 18 |
-| really new, to fix | 43 (high 2, medium 12, low 29) |
+| really new, to fix | 43 (high 2, medium 12, low 29) - all fixed and merged 23 Dec 2026 |
 | really new, closed without a fix (low) | 14 |
 | **Total** | **104** |
 
@@ -893,9 +893,11 @@ One branch and one pull request per batch, test first; Jay merges. Fixes merge o
 
 B1 to B4 can run side by side; B8 always comes after B3 (its branch holds B3's commits) and, because of one small engine helper (AS-64), also merges by Sun 27 Dec, not during P5; B6 and B7 use separate files. The numbers of the gaps are in `plan/Gaps_list.md` (G302-G345).
 
-All 43 were reproduced on `main` `e1d9239` before the fix; none had gone away. Four were a little different from the report's words: AS-29 (no file is mixed; a list was judged by the date rule of the other folder), AS-40 (the stop *numbers* were there; the rule text of two Turtle settings was empty), AS-58 (the reminder came although there was nothing to back up), AS-59 (7.00% and 6.09% are both right for different exemptions; the real fault was that the planner left out exit load, STT and surcharge). Red flags: 3,995 checks on every archived text gave the same answer before and after B1. The gap rows G302-G344 are closed when their pull request is merged (first step of the clean-up chat).
+All 43 were reproduced on `main` `e1d9239` before the fix; none had gone away. Four were a little different from the report's words: AS-29 (no file is mixed; a list was judged by the date rule of the other folder), AS-40 (the stop *numbers* were there; the rule text of two Turtle settings was empty), AS-58 (the reminder came although there was nothing to back up), AS-59 (7.00% and 6.09% are both right for different exemptions; the real fault was that the planner left out exit load, STT and surcharge). Red flags: 3,995 checks on every archived text gave the same answer before and after B1. **All eight are merged (23 Dec 2026): B1 #236, B2 #240, B3 #239, B4 #237, B5 #238, B6 #242, B7 #241, B8 #243; the gap rows G302-G344 were closed on 24 Dec 2026.**
 
 ### 14.4 Seen while fixing - not in the report, not fixed, for the ONE list of remaining items
+
+In the gaps list since 24 Dec 2026: number 1 = G351 ... number 11 = G361, in this order (`plan/Plan.md` step 4b).
 
 | # | What | Where | Weight |
 |---|---|---|---|
