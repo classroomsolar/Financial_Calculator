@@ -70,7 +70,8 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
     six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -
-    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`. No other `.md` files. Reports to Jay: bullets;
+    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`; and one working file, `tools/apps_script/reader_prompt_manual.md`, the
+    saved question of the backup reader by hand (BR-1; D147, D181). No other `.md` files. Reports to Jay: bullets;
     routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
     deploys). Data and log branches never deploy (section 12.3).

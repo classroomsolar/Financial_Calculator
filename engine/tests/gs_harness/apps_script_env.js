@@ -78,6 +78,12 @@ function makeEnv(opts) {
     env.files[r.id] = r;
     return r.id;
   };
+  // BR-1: a file that is no PDF (the hand answer: a text file or a Google Doc), put straight into the folder
+  env.addFile = function (name, content, mime, uploaded) {
+    const r = { id: newId('H'), name: name, content: String(content), mime: mime || 'text/plain', parent: FOLDER_ID, size: String(content).length, uploaded: uploaded };
+    env.files[r.id] = r;
+    return r.id;
+  };
   env.fileByName = (n) => Object.values(env.files).find((r) => r.name === n);
   env.summary = () => { const r = env.fileByName('gemini_summary_' + env.clock.date + '.json'); return r ? JSON.parse(r.content) : null; };
   env.readerTriggers = () => env.triggers.filter((t) => t.handler === 'readerTick').length;
