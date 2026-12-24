@@ -1,34 +1,58 @@
 {
  "schema_version": "news-run-report-1.0",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-24T10:21:00+05:30",
+ "generated_at_ist": "2026-12-24T11:39:07+05:30",
  "mode": "gemini_script",
  "synthetic": false,
  "status": "PARTIAL",
  "papers": [
   {
    "paper": "FE",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
-   "pages_unconfirmed": [],
-   "note": "no PDF of this paper in the Drive folder today"
+   "status": "PARTIAL",
+   "pages_total": 30,
+   "pages_read": 24,
+   "pages_unconfirmed": [
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "note": "pages 25-30 not read (BUDGET_USED); 6 page(s) not reported read (25-30)",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [
+    "PAGES_NOT_REPORTED"
+   ],
+   "uploaded_at_ist": null,
+   "unit": "pages"
   },
   {
    "paper": "ET",
-   "status": "MISSING",
+   "status": "FAILED",
    "pages_total": null,
    "pages_read": 0,
    "pages_unconfirmed": [],
-   "note": "no PDF of this paper in the Drive folder today"
+   "note": "Delhi_ET_24-12-2026_extracted_12240903.pdf: FAILED (Gemini server busy (busy answers today: 503 x 10) - a Google outage, not a reading fault; not read by the daily request budget); Delhi_ET_24-12-2026_extracted_12240903.pdf: total pages not known (later pages of this file not read); pages 1-12 not r",
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
   },
   {
    "paper": "Mint",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "READ",
+   "pages_total": 19,
+   "pages_read": 19,
    "pages_unconfirmed": [],
-   "note": "no PDF of this paper in the Drive folder today"
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
   },
   {
    "paper": "BS",
@@ -46,7 +70,7 @@
  ],
  "extra_sources": [],
  "ignored_files": [],
- "pages_read": 27,
+ "pages_read": 70,
  "pages_unreadable": 0,
  "files": [
   {
@@ -54,20 +78,38 @@
    "paper": "BS",
    "file_index": 1,
    "status": "READ"
+  },
+  {
+   "name": "Delhi_ET_24-12-2026_extracted_12240903.pdf",
+   "paper": "ET",
+   "file_index": 1,
+   "status": "FAILED"
+  },
+  {
+   "name": "Delhi_FE_24-12-2026_extracted_12240906.pdf",
+   "paper": "FE",
+   "file_index": 1,
+   "status": "PARTIAL"
+  },
+  {
+   "name": "DELHI_Mint_24-12-2026.pdf",
+   "paper": "Mint",
+   "file_index": 1,
+   "status": "READ"
   }
  ],
  "items_kept": {
-  "market_views": 0,
-  "views": 42,
+  "market_views": 5,
+  "views": 109,
   "stock_calls": 2,
-  "company_news": 54,
-  "red_flags": 18,
-  "macro_figures": 57
+  "company_news": 117,
+  "red_flags": 27,
+  "macro_figures": 120
  },
  "items_dropped": [],
  "copy_check": {
   "counts": {
-   "NO_PAPER_TEXT": 173
+   "NO_PAPER_TEXT": 380
   },
   "log": []
  },
@@ -76,43 +118,112 @@
   "equity_list_loaded": true,
   "counts": {
    "SHORT_NAME": 3,
-   "UNRESOLVED": 21,
-   "EXACT_NAME": 37,
-   "ALL_NSE_NAME": 7,
-   "ALIAS": 3,
-   "NOT_IN_NSE_EQUITY_LIST": 3
+   "EXACT_NAME": 64,
+   "EXACT_SYMBOL": 3,
+   "UNRESOLVED": 56,
+   "ALL_NSE_NAME": 11,
+   "NOT_IN_NSE_EQUITY_LIST": 6,
+   "ALIAS": 3
   }
  },
  "pdfs_downloaded": 0,
  "pdfs_deleted": true,
  "temp_dir_removed": true,
- "errors": [],
+ "errors": [
+  "Gemini server busy (busy answers today: 503 x 10): ET not fully read - a Google outage, not a reading fault (G258)"
+ ],
  "reader_summary": null,
  "expert_theme_table": null,
  "papers_kept": null,
  "reader": "gemini",
- "gemini_state": "DONE",
+ "gemini_state": "BUDGET_USED",
  "script_version": "R5 2026-12-23",
  "gemini_requests": {
-  "used": 8,
+  "used": 18,
   "budget": 18
  },
  "gemini_transient": {
-  "requests": 4,
+  "requests": 10,
   "uploads": 0,
   "by_kind": {
-   "503": 4
+   "503": 10
   },
   "busy_at_stop": false,
-  "papers_unread_busy": [],
+  "papers_unread_busy": [
+   "ET"
+  ],
   "outage_only": false
  },
- "unread_blocks": [],
+ "unread_blocks": [
+  {
+   "code": "ET",
+   "file": "Delhi_ET_24-12-2026_extracted_12240903.pdf",
+   "first": 1,
+   "last": 12,
+   "reason": "GEMINI_BUSY: Gemini server busy (busy answers today: 503 x 10) - a Google outage, not a reading fault; not read by the daily request budget (later pages of this file not known)",
+   "transient": true
+  },
+  {
+   "code": "FE",
+   "file": "Delhi_FE_24-12-2026_extracted_12240906.pdf",
+   "first": 25,
+   "last": 30,
+   "reason": "BUDGET_USED",
+   "transient": false
+  }
+ ],
  "foreign_dropped": {
   "count": 0,
   "items": []
  },
  "page_logs": {
+  "FE #1": {
+   "pages_total": 30,
+   "pages_read": 23,
+   "pages_no_content": 1,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "complete": false,
+   "reason": "see blocks and unread_pages"
+  },
+  "ET #1": {
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_no_content": 0,
+   "pages_unreadable": [],
+   "pages_not_reached": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "complete": false,
+   "reason": "Gemini server busy"
+  },
+  "Mint #1": {
+   "pages_total": 19,
+   "pages_read": 16,
+   "pages_no_content": 3,
+   "pages_unreadable": [],
+   "pages_not_reached": [],
+   "complete": true,
+   "reason": null
+  },
   "BS #1": {
    "pages_total": 27,
    "pages_read": 19,
@@ -131,6 +242,11 @@
    "BS-p16-call-1: two readings of the entry differ: none / ₹3,220; two readings of the target differ: ₹4,810 / ₹3,750",
    "BS-p16-call-2: two readings of the entry differ: none / ₹3,220"
   ],
-  "figures_not_shown": []
+  "figures_not_shown": [
+   "number not shown - sensex_close: FE-p1-macro-1 reads 83277.82, Mint-p5-macro-1 reads 82,965.31",
+   "number not shown - sensex_close: Mint-p5-macro-1 reads 82,965.31, FE-p1-macro-1 reads 83277.82",
+   "number not shown - sensex_close: BS-p3-macro-1 reads 82,965.3, FE-p1-macro-1 reads 83277.82",
+   "number not shown - nifty_50_close: FE-p1-macro-2 reads 25,562.55, NSE close 25526.00 on 2026-12-23"
+  ]
  }
 }
