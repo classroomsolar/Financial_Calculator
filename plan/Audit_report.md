@@ -904,7 +904,7 @@ In the gaps list since 24 Dec 2026: number 1 = G351 ... number 11 = G361, in thi
 | 1 | ".5%" without a zero in front is read as 5.0 | `engine/news/facts.py` `parse_number` | medium |
 | 2 | The tax-lots card and the harvest preview do not know the demerger flags: an old VEDL lot can show a false loss there | `website/assets/app.js` `taxLotsInputs` | medium |
 | 3 | P&L % and "room to entry stop" of such a lot are still raw numbers in the holdings table | `website/assets/app.js` | low |
-| 4 | **Jay's decision:** some SEBI links contain a private person's PAN in small letters; they are kept as links on the public branch `redflag-archive` and in older commits of `latest.json`. SEBI publishes them itself; without that part the link does not open | `engine/redflags/archive.py` | medium |
+| 4 | **Decided 24 Dec 2026: removed (D174, G354).** Some SEBI links contain a private person's PAN in small letters; they were kept as links on the public branch `redflag-archive` (not in `latest.json`, as first written here). SEBI publishes them itself; without that part the link does not open | `engine/redflags/archive.py` | medium |
 | 5 | A holdings row that is skipped as invalid is missing in the held cost, so the BUY budget can be too high | `website/assets/app.js` | medium |
 | 6 | A sale more than 12 months away uses this year's tax-free amount (Rs 1.25 lakh), although it falls into a later year | Planner | low |
 | 7 | Gemini reader: when the first half of a cut first question fails for good, the pages after the second half are not named as unread | `tools/apps_script/gemini_reader.gs` | low |

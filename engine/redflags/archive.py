@@ -20,7 +20,9 @@ status ("rejected"), never a crash, and never data. The S7 rule is unchanged: on
 run count as "the official check ran"; archived items never make a failed check look complete.
 
 Text is redacted once more on the way in (latest21: PAN in any case, e-mail, long digit runs, spaced mobile and
-Aadhaar-style numbers) and links must be https on a host the source's config allows.
+Aadhaar-style numbers) and links must be https on a host the source's config allows. A PAN inside a link (SEBI puts
+it there itself) is replaced by PAN_MARK (G354, Jay 24 Dec 2026): such a link is evidence of which notice it was, it
+no longer opens, so engine/decision/redfeed.py shows no link for it.
 """
 from __future__ import annotations
 
@@ -41,14 +43,25 @@ IST = rf_sources.IST
 ITEM_KEYS = ("source", "source_name", "source_kind", "title", "link", "published_ist", "date_only", "raw_text",
              "category", "subject")
 DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+PAN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])")   # as in latest21 / the validator
+PAN_MARK = "panremoved"
 MAX_ITEMS_PER_DAY = 2000          # a day file larger than this is not a regulator's feed: rejected
 NOTE = ("Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public "
         "announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the "
         "engine each run. Research labels only; no orders.")
 
 
+def without_pan(node):
+    """G354: the same value with every PAN-shaped part replaced, in links and in any other text, at any depth."""
+    if isinstance(node, dict):
+        return {k: without_pan(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [without_pan(v) for v in node]
+    return PAN_RE.sub(PAN_MARK, node) if isinstance(node, str) else node
+
+
 def item_key(it: dict) -> str:
-    return f"{it.get('source')}|{it.get('link')}|{it.get('title')}"
+    return f"{it.get('source')}|{without_pan(it.get('link'))}|{it.get('title')}"
 
 
 def day_file(root, day: str) -> Path:
@@ -88,7 +101,7 @@ def clean_item(it, allowed: dict) -> dict | None:
     if raw is not None and (not isinstance(raw, str) or len(raw) > rf_sources.RAW_TEXT_MAX):
         return None
     out = {"source": it["source"], "source_name": it.get("source_name") if isinstance(it.get("source_name"), str) else it["source"],
-           "source_kind": "official", "title": latest21._clean(title), "link": link,
+           "source_kind": "official", "title": latest21._clean(title), "link": without_pan(link),
            "published_ist": when.astimezone(IST).isoformat(), "date_only": bool(it.get("date_only")),
            "raw_text": latest21._clean(raw or ""),
            "category": it.get("category") if isinstance(it.get("category"), str) else None,
@@ -227,7 +240,7 @@ def run_report(doc: dict, mode: str, now: dt.datetime, archive_status: dict, add
            "note": "unresolved = adverse items whose company could not be matched to one NSE symbol; ignored = "
                    "outside the lookback, not adverse for a listed company, or set aside by a rule. Lists are cut "
                    "at 200 rows each; counts give the full numbers."}
-    return run_file_rel(day, mode), rep
+    return run_file_rel(day, mode), without_pan(rep)
 
 
 def write_files(root, files: dict) -> list[str]:
