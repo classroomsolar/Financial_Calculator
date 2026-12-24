@@ -2834,7 +2834,7 @@ PASS). Jay's holdings verdicts, triage and tickets are computed in the browser o
 * **GST on the SEBI fee (G142):** dated key `sebi_fee_share_in_gst_base` in `costs_tax.json`, from SEBI's circular of 18 Jul 2022; no backtest number changes.
 * **Costs key of the algo statistics (G144):** `costs_meta` in `engine/algo/algo_backtest.py`; the weekly run writes it.
 * **Decided without code:** "retail" stays NSE's own industry (G223); the T-bill yield is renewed by hand with the runbook (G296).
-* Tests: `test_job5_small_items.py` 22, three shared vectors (606 node tests), one browser scenario.
+* Tests: `test_job5_small_items.py` 21, one more in `test_runbook_rb1.py`, three shared vectors (606 node tests), one browser scenario.
 
 ## 4. Live operation so far
 

@@ -241,14 +241,7 @@ def test_g223_retail_follows_nses_own_index_list():
     assert {s for s, r in rows.items() if r["industry"] == "Retailing"} == official & set(rows)
 
 
-# ============================================================================ G296: the T-bill step by hand is enough
-def test_g296_the_runbook_row_says_how_to_find_and_date_the_next_yield():
-    book = (REPO / "PROJECT_MASTER.md").read_text(encoding="utf-8")
-    row = next(ln for ln in book.splitlines() if ln.startswith("| 91-day T-bill yield"))
-    for x in ("Treasury Bills: Full Auction Result", "91-day column", "START_DATE", "END_DATE", "91 days later"):
-        assert x in row, x
-
-
+# ============================================================================ G296: the T-bill step by hand is enough (its words: test_runbook_rb1.py)
 def test_g296_a_mail_comes_before_the_end_and_the_entry_by_the_book_carries_on(tmp_path):
     costs = costs_tax.load_constants()
     entries = costs["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"]
