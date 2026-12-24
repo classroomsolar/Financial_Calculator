@@ -332,7 +332,6 @@ def test_install_creates_its_triggers_and_never_touches_another_project():
     assert "7 triggers" not in header
     for name in names + ["readerAlertFire"]:
         assert re.search(r"^function " + name + r"\(\)", js, flags=re.M), name
-    assert "probeNse" not in inst                                          # the probes are never on a trigger
 
 
 def test_filings_dispatches_and_the_workflow_takes_the_trigger():
@@ -442,23 +441,6 @@ def test_health_check_inputs_trigger_and_slot():
     conc = HEALTH_WF.split("\nconcurrency:\n")[1].split("\njobs:")[0]
     assert "inputs.slot" in conc and "health-check" in conc
     assert '--slot "$SLOT"' in HEALTH_WF and "--timer-slots" in HEALTH_WF
-
-
-def test_r1_read_only_probes_in_the_same_script():
-    """Lead's addition (batch R.1 / plan C2): two read-only probes Jay runs once by hand. The six feed URLs are exactly
-    the config's; no ASM/GSM URL is invented (the repo names none); the probes never call GitHub or read the token."""
-    import json as _json
-    js = apps_script()
-    feeds = _json.loads((ENGINE / "config" / "nse_filings_feeds.json").read_text(encoding="utf-8"))
-    for f in feeds["feeds"]:
-        assert f"['{f['name']}', '{f['url']}']" in js
-    assert f"var NSE_UA = '{feeds['user_agent']}'" in js
-    probes = js.split("function probeNseFilingsRss()")[1].split("// Run once by hand: (re)creates")[0]
-    assert "muteHttpExceptions: true" in probes and "lastBuildDate" in probes and "getResponseCode()" in probes
-    assert "GH_TOKEN" not in probes and "api.github.com" not in probes and "API +" not in probes
-    assert "var NSE_SURVEILLANCE_LISTS = [];" in js and "not configured" in js
-    assert not re.search(r"https?://[^'\s]*(asm|gsm)", js, flags=re.I)
-    assert "Step R.1 probe" in js
 
 
 def test_weekly_slot_wording_matches_the_weekend_window():

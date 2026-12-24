@@ -14,7 +14,7 @@ The private free-plan repo grows with every daily commit on the data and log bra
 
 Policy (POLICY below; the last N days of history are kept, history before that is squashed once a month):
   * daily-log, ci-log, news-feeds, news-facts, filings-facts, probe-results, redflag-probe-log,
-    fundamentals-probe-log, market-data-log: keep 90 days.
+    market-data-log: keep 90 days.
   * redflag-archive: keep 30 days of history (its day files - the 30-day lookback of D20 - are in the tree and
     are never deleted by a rotation).
   * EXCLUDED, refused always: paper-ledger (hash-chained MODEL ledger + daily tags, O.8), backtest-log (reports are
@@ -43,7 +43,7 @@ from ops.nodeploy import NO_DEPLOY_BRANCHES  # noqa: E402
 
 DATA_BRANCHES = NO_DEPLOY_BRANCHES       # 08-15: one list, so a new data branch cannot be missing here
 POLICY = {b: 90 for b in ("daily-log", "ci-log", "news-feeds", "news-facts", "filings-facts", "probe-results",
-                          "redflag-probe-log", "fundamentals-probe-log", "market-data-log")}
+                          "redflag-probe-log", "market-data-log")}
 POLICY["redflag-archive"] = 30
 EXCLUDED = {"paper-ledger": "hash-chained MODEL ledger with daily tags (O.8): history is the audit trail",
             "backtest-log": "backtest reports are cited by commit hash in PROJECT_MASTER",

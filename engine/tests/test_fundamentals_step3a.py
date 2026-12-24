@@ -18,7 +18,6 @@ ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 import fundamentals as fm  # noqa: E402
 import fundamentals_build as fb  # noqa: E402
-import fundamentals_probe as fp  # noqa: E402
 import fundamentals_readers as fr  # noqa: E402
 from universe import classify  # noqa: E402
 
@@ -119,52 +118,7 @@ def test_xlsx_reader_refuses_non_zip_and_pdf_magic():
     assert fr.is_pdf(b"%PDF-1.7 ...") and not fr.is_pdf(b"<html>")
 
 
-# ---------------------------------------------------------------- probe
-def _fetch_map(mapping):
-    def fetch(url, proto):
-        code, data = mapping.get(url, ("000", b""))
-        return {"http": code, "protocol": "1.1", "bytes": len(data), "content_type": "", "redirected_to": None,
-                "elapsed_s": 0.0, "curl_exit": 0 if code != "000" else 28, "error": None, "data": data}
-    return fetch
-
-
-def _mcp_ok(ep, hint):
-    keys = json.loads((FIX / "mcp_quote_keys_2026-12-08.json").read_text(encoding="utf-8"))
-    k = next(v for n, v in keys.items() if n.startswith(ep["id"]))
-    return {"id": ep["id"], "url": ep["url"], "http": "200", "tools": ["get_index_valuation", "get_bulk_quote"],
-            "fundamental_like_tools": [], "ok": True, "error": None, "elapsed_s": 0.1,
-            "calls": [{"tool": "x", "ok": True, "keys": k, "fundamental_like_keys": [x for x in k if hint.search(x)]}]}
-
-
-def test_probe_table_from_recorded_replies():
-    cfg = json.loads((CFG / "fundamentals_sources.json").read_text(encoding="utf-8"))
-    scb = (FIX / "rbi_scb_list_page_trimmed_2026-12-08.html").read_bytes() + b"<p>" + b"x" * 600 + b"</p>"
-    human = (FIX / "SYNTHETIC_human_check_page.html").read_bytes()
-    url = {c["id"]: c["url"] for c in cfg["candidates"]}
-    fetch = _fetch_map({url["rbi_scb_list_page"]: ("200", scb), url["rbi_nbfc_list_xlsx"]: ("200", human),
-                        url["rbi_scb_list_pdf"]: ("200", human), url["mca_portal"]: ("403", b"denied"),
-                        url["rbi_strbi_page"]: ("200", b'<a href="/x/Utkarsh.pdf">RBI Vision and Values</a>')})
-    run, samples = fp.run_probe(cfg, SCB_BANKS + ["REC Ltd."], fetch=fetch, mcp=_mcp_ok)
-    rows = {(r["source"], r["requested"]): r for r in run["rows"]}
-    assert rows[("rbi_scb_list_page", "http1.1")]["parse_ok"] is True
-    assert sorted(rows[("rbi_scb_list_page", "http1.1")]["matches"]) == sorted(SCB_BANKS)
-    assert rows[("rbi_scb_list_page", "http1.1")]["fields"] == ["financial_type=bank"]
-    assert "human-check" in rows[("rbi_nbfc_list_xlsx", "http1.1")]["parse_error"]
-    assert rows[("rbi_strbi_page", "http1.1")]["parse_ok"] is False           # generic links are not tables
-    assert rows[("nse_archives_host", "http2")]["parse_error"] == "no 2xx reply"
-    assert all("data" not in r for r in run["rows"])                          # raw bytes never logged
-    assert "rbi_scb_list_page" in samples
-    # recorded MCP quote keys carry no fundamentals field (the "type" key is not mistaken for PE)
-    assert all(c["fundamental_like_keys"] == [] for m in run["mcp"] for c in m["calls"])
-    table = fp.summarise({"runs": [run, run]})
-    assert "rbi_scb_list_page      http1.1 2/2" in table and "nse_archives_host      http1.1 0/2" in table
-
-
-def test_probe_lender_names_include_overrides():
-    names = fp.lender_names()
-    assert len(names) == 23 and "Power Finance Corporation Ltd." in names
-
-
+# ---------------------------------------------------------------- sources
 def test_sources_config_has_no_forbidden_source():
     cfg = json.loads((CFG / "fundamentals_sources.json").read_text(encoding="utf-8"))
     bad = re.compile(r"(?i)bseindia|screener|tickertape|moneycontrol|yahoo|nseindia\.com/api")

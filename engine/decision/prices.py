@@ -655,14 +655,6 @@ def peak_staircases(ps: PriceStore, symbols: list[str], asof: str) -> dict:
     return out
 
 
-def bar_on_or_after(bars: list[dict], day: str, last_allowed: str):
-    """First bar dated on/after `day`, provided it is not after `last_allowed` (no look-ahead)."""
-    for b in bars:
-        if b["date"] >= day:
-            return b if b["date"] <= last_allowed else None
-    return None
-
-
 # ---------------------------------------------------------------- DH-2b order-helper data (G146, G149, G150)
 # Display data for the website's order helpers; nothing here changes a label, a rank or an order (AD8).
 ORDER_HELPER_SOURCE = "NSE official MCP get_stock_history (market-data store)"

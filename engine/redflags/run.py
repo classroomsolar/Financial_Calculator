@@ -6,7 +6,7 @@
          or the flat list / {"red_flags": [...]} of rules.NEWSPAPER_FACT_EXAMPLE-shaped facts)
   python engine/redflags/run.py --out /tmp/red_flags.json --now 2026-12-08T07:30:00+05:30
 
-Until Step 3 this never writes engine/inputs/red_flags.json (the daily job's input): Step 3 wires it in.
+It never writes into engine/inputs/.
 Exit codes: 0 written | 2 refused (output path inside engine/inputs/) | 4 bad input file.
 """
 from __future__ import annotations

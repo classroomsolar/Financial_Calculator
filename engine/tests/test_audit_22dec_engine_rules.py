@@ -12,7 +12,6 @@ import pytest
 ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 import backtest as bt  # noqa: E402
-import intraday_probe as ip  # noqa: E402
 from news import filings_fetch as ff, link_filings  # noqa: E402
 from ops import benchmarks_refresh as br  # noqa: E402
 from redflags import archive, output as rf_output, sources as rf_sources  # noqa: E402
@@ -160,13 +159,6 @@ def test_only_429_and_5xx_are_asked_again(code, tries):                         
     with pytest.raises(net.HttpError):
         net.request("https://x.invalid", opener=opener, retries=2, sleep=lambda s: None)
     assert len(calls) == tries
-
-
-def test_index_value_more_than_five_minutes_behind_is_no():                                                 # IP1
-    s = lambda delay, last: {"index": {"delay_s": delay, "last": last},  # noqa: E731
-                             "stocks": {x: {"ltp": 1.0, "delay_s": 0} for x in ip.SYMBOLS}}
-    assert ip.verdict([s(10, 1.0), s(300, 2.0)], True)["verdict"] == "YES"
-    assert ip.verdict([s(10, 1.0), s(301, 2.0)], True)["verdict"] == "NO"
 
 
 # ------------------------------------------------------------------ price store

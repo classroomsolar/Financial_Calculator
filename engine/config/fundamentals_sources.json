@@ -1,6 +1,6 @@
 {
   "schema": "fundamentals-sources-1.0",
-  "note": "Step 3A (D3 amended 8 Dec 2026): candidate FREE OFFICIAL sources for the quality block (engine/inputs/fundamentals*.csv) and for lender types (engine/config/universe/classification_overrides.csv). Every URL was copied from the publisher's own page on the date in 'found_on'. 'status' is set ONLY from the GitHub probe (.github/workflows/fundamentals_probe.yml, log branch fundamentals-probe-log): a candidate is WORKS only after the probe parsed it from GitHub in 2+ runs. Not probed on purpose: BSE (D28), Screener/Tickertape/Moneycontrol/yfinance/nsepython (CLAUDE.md, D3), live www.nseindia.com/api/ (CLAUDE.md). Honest User-Agent; no impersonation, no proxy, no login.",
+  "note": "Step 3A (D3 amended 8 Dec 2026): candidate FREE OFFICIAL sources for the quality block (engine/inputs/fundamentals*.csv) and for lender types (engine/config/universe/classification_overrides.csv). Every URL was copied from the publisher's own page on the date in 'found_on'. 'status' is set ONLY from the GitHub probe (.github/workflows/fundamentals_probe.yml, log branch fundamentals-probe-log): a candidate is WORKS only after the probe parsed it from GitHub in 2+ runs. Not probed on purpose: BSE (D28), Screener/Tickertape/Moneycontrol/yfinance/nsepython (CLAUDE.md, D3), live www.nseindia.com/api/ (CLAUDE.md). Honest User-Agent; no impersonation, no proxy, no login. The probe job and its script were deleted on 24 Dec 2026 (G295).",
   "candidates": [
     {
       "id": "rbi_scb_list_page",

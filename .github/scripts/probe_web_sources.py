@@ -1,12 +1,9 @@
-"""NR-1 probes (G130, G148), run on the GitHub runner by probe_sources.yml; prints lines for probe_report.txt.
+"""NR-1 probe (G130), run on the GitHub runner by probe_sources.yml; prints lines for probe_report.txt.
 
 1. ROBOTS: every site in engine/config/web_sources.json - fetch its robots.txt once (plain request, our own
    user agent), print the HTTP code, the size, the Sitemap lines and the urllib.robotparser verdict for one
    article path per site (the first <link> of the site's direct RSS feed from news_feeds.json, else the
    sample_path in web_sources.json) for our user agent and for '*'. No article page is fetched.
-2. G148: NSE's Financial_Results.xml RSS (allowed host nsearchives.nseindia.com, AD10) - which files its items
-   link to, and whether up to 4 of them (banks first) carry structured result fields (XBRL; GNPA / NNPA / NIM
-   tag names). Only nsearchives.nseindia.com links are fetched. Nothing is stored.
 Never fails the job: every error is printed as a FAILED line.
 """
 from __future__ import annotations
@@ -84,49 +81,8 @@ def robots() -> None:
         time.sleep(1)
 
 
-BANK_RE = re.compile(rb"bank", re.I)
-FIELD_RE = re.compile(rb"(GrossNPA|NetNPA|GrossNonPerformingAssets|NetNonPerformingAssets|"
-                      rb"PercentageOfGrossNpa|PercentageOfNpa|NetInterestMargin|GrossNPAPercentage)", re.I)
-
-
-def g148() -> None:
-    url = "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"
-    nse_ua = json.loads((ROOT / "engine/config/nse_filings_feeds.json").read_text(encoding="utf-8"))["user_agent"]
-    code, body, _ = get(url, 5_000_000, nse_ua)
-    print(f"G148_RESULTS_RSS | HTTP {code} | {len(body)} bytes" + (f" | {body[:200]!r}" if code != 200 else ""))
-    if code != 200:
-        return
-    items = re.findall(rb"<item>(.*?)</item>", body, re.S)
-    links = []
-    for it in items:
-        m = re.search(rb"<link>\s*(?:<!\[CDATA\[)?\s*(\S+?)\s*(?:\]\]>)?\s*</link>", it)
-        t = re.search(rb"<title>(.*?)</title>", it, re.S)
-        if m:
-            links.append((m.group(1).decode("utf-8", "replace"), (t.group(1) if t else b"")))
-    exts: dict[str, int] = {}
-    hosts: dict[str, int] = {}
-    for u, _ in links:
-        p = urlsplit(u)
-        hosts[p.netloc] = hosts.get(p.netloc, 0) + 1
-        ext = p.path.rsplit(".", 1)[-1].lower() if "." in p.path.rsplit("/", 1)[-1] else "(none)"
-        exts[ext] = exts.get(ext, 0) + 1
-    print(f"G148_RESULTS_ITEMS | {len(items)} items | link hosts {hosts} | link file types {exts}")
-    banks = [x for x in links if BANK_RE.search(x[1])]
-    pick = (banks[:3] + [x for x in links if x not in banks][:1])[:4]
-    for u, t in pick:
-        if urlsplit(u).netloc != "nsearchives.nseindia.com":
-            print(f"G148_FILE | SKIPPED (host not allowed) | {u[:160]}")
-            continue
-        c, b, ct = get(u, 8_000_000, nse_ua)
-        fields = sorted({m.group(1).decode() for m in FIELD_RE.finditer(b)})
-        xbrl = bool(re.search(rb"xbrl", b[:5000], re.I))
-        print(f"G148_FILE | HTTP {c} | {len(b)} bytes | {ct[:40]} | xbrl {xbrl} | NPA/NIM tags {fields[:8]} | "
-              f"title {t[:70].decode('utf-8', 'replace')} | {u[:160]}")
-        time.sleep(2)
-
-
 if __name__ == "__main__":
-    for fn in (robots, g148):
+    for fn in (robots,):
         try:
             fn()
         except Exception as e:  # noqa: BLE001

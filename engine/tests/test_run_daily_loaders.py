@@ -101,8 +101,6 @@ def test_real_config_files_load_and_are_public():
     assert codes[0] == "120716" and len(codes) == 14 and len(set(codes)) == 14   # SW-1 (G071): 14 verified codes
     fund, prob, _ = loaders.load_fundamentals_files([ENGINE / "inputs" / "fundamentals.csv"])
     assert fund == {} and prob == []                                     # header only until Jay supplies data
-    _, _, st = loaders.load_red_flags(ENGINE / "inputs" / "red_flags.json", NOW, 96)
-    assert st["status"] == "disabled"
     assert loaders.load_model(ENGINE / "config" / "model.json")["regime_index"]
 
 

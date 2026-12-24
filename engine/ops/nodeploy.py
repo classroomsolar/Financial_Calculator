@@ -25,7 +25,7 @@ SHELL_ECHO = """echo '{"git":{"deploymentEnabled":false}}' >"""
 NO_DEPLOY_BRANCHES = (
     "market-data", "market-data-prev", "market-data-log", "news-facts", "filings-facts", "news-feeds",
     "paper-ledger", "redflag-archive", "daily-log", "ci-log", "probe-results", "redflag-probe-log",
-    "fundamentals-probe-log", "backtest-log", "web-facts", "history-log",
+    "backtest-log", "web-facts", "history-log",
 )
 __doc__ += "  " + ", ".join(NO_DEPLOY_BRANCHES) + ".\n"
 

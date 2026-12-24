@@ -228,7 +228,6 @@ def per_year_table(dated_excess, span=None):
         raise ValueError("no data")
     full = [r for r in rows if not r["partial"]]
     beaten = sum(1 for r in full if r["excess"] > 0)
-    pos_total = sum(r["excess"] for r in rows if r["excess"] > 0)
     total = sum(r["excess"] for r in rows)
     top = max(r["excess"] for r in rows)
     # Share of the total excess coming from the single best year; inf-safe when total <= 0.
@@ -238,7 +237,7 @@ def per_year_table(dated_excess, span=None):
             "years_beaten": beaten, "years_beaten_share": (beaten / len(full)) if full else 0.0,
             "years_beaten_basis": "full calendar years only (12 months of data); partial years shown, not counted",
             "years_beaten_including_partial": sum(1 for r in rows if r["excess"] > 0),
-            "sum_excess": total, "sum_positive_excess": pos_total, "max_single_year_share": top_share}
+            "sum_excess": total, "max_single_year_share": top_share}
 
 
 # ---------------------------------------------------------------- the bar itself

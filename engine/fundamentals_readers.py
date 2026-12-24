@@ -5,7 +5,7 @@ helpers turn each reply into plain text, links or table rows, and match company 
 without any third-party package. They never invent a value: a reply they cannot read gives an
 explicit error, and a name they cannot match stays unmatched.
 
-Used by engine/fundamentals_probe.py (GitHub probe) and engine/fundamentals_build.py (CLI).
+Used by engine/fundamentals_build.py (CLI); the GitHub probe that used it too was deleted on 24 Dec 2026 (G295).
 """
 from __future__ import annotations
 

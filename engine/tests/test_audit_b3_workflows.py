@@ -91,7 +91,7 @@ def test_every_data_branch_push_step_writes_the_no_deploy_marker(name):
             assert MARK in before and "website/vercel.json" in before, f"{name}: push without the marker: {ln.strip()}"
             checked += 1
     expected = {"market_data.yml": 1, "past_members.yml": 1, "daily_run.yml": 3, "redflag_probe.yml": 1,
-                "fundamentals_probe.yml": 1, "health_check.yml": 1, "web_articles.yml": 1}         # B3 step H: health/<date>.json on daily-log
+                "health_check.yml": 1, "web_articles.yml": 1}         # B3 step H: health/<date>.json on daily-log
     assert checked >= expected.get(name, 0), f"{name}: expected at least {expected.get(name, 0)} marked push line(s)"
 
 
@@ -101,14 +101,13 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # algo_stats.yml 1: batch B2 (BT-06) weekly push of engine/config/algo_stats.json to main
     # daily_run.yml 5: batch O added job on-failure's push of website/data/run_status.json to main (HEAD:main)
     # gemini_import.yml 0: GR-2 pushes news-facts from engine/news/gemini_import.py publish (marker via nodeploy)
-    # reader_compare.yml 0: GR-3 writes probe-results only through push_log.sh (marker inside the script)
     # benchmarks_weekly.yml 1: B4-9 weekly append-only push of engine/config/benchmarks/ to main (HEAD:main)
     # web_articles.yml 1: NR-1 (G015) push of <date>/web_facts_<date>.json to web-facts (marker, whitelist)
     # filings_fetch.yml 0: RU-2 pushes filings-facts from engine/news/filings_build.py (marker via nodeploy)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
-    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "direct_push_check.yml": 0, "filings_fetch.yml": 0, "filings_headline_probe.yml": 0,
-                      "fundamentals_probe.yml": 1, "gemini_import.yml": 0, "health_check.yml": 1, "intraday_probe.yml": 0, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
-                      "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1}
+    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
+                      "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
+                      "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1}
 
 
 def test_log_branches_are_written_only_through_push_log_sh():
@@ -529,19 +528,18 @@ def test_pr_tested_tree_lookup_trusts_only_a_green_ci_pull_request_run_g116():
 
 
 def test_pr_verify_workflows_cancel_superseded_runs_g128():
-    """G128 (B2-1): the four verify-only workflows cancel a superseded pull_request run (group per PR ref) and never a
+    """G128 (B2-1): the verify-only workflows cancel a superseded pull_request run (group per PR ref) and never a
     run on main / schedule / dispatch (they keep one run at a time, cancel-in-progress false)."""
-    for name, base in (("redflag_probe.yml", "redflag-probe"), ("fundamentals_probe.yml", "fundamentals-probe"),
-                       ("news_reader.yml", "news-reader")):
+    for name, base in (("redflag_probe.yml", "redflag-probe"), ("news_reader.yml", "news-reader")):
         m = re.search(r"\nconcurrency:\n(?:  #.*\n)*  group: (.+?)\n  cancel-in-progress: (.+)\n", TEXT[name])
         assert m, name
         group, cancel = (g.split("  #")[0].strip() for g in m.groups())
         assert group == ("${{ github.event_name == 'pull_request' && format('" + base + "-pr-{0}', github.ref) || '" + base + "' }}"), name
         assert cancel == "${{ github.event_name == 'pull_request' }}", name
-    # the fourth, market-data, already did this (DATA-09): the real run is never cancelled
+    # market-data already did this (DATA-09): the real run is never cancelled
     m = re.search(r"\nconcurrency:\n  group: (.+)\n  cancel-in-progress: (.+)\njobs:\n", MD)
     assert "format('market-data-verify-{0}', github.ref)" in m.group(1) and m.group(2).startswith("${{ !(")
-    for name in ("redflag_probe.yml", "fundamentals_probe.yml", "news_reader.yml", "market_data.yml"):
+    for name in ("redflag_probe.yml", "news_reader.yml", "market_data.yml"):
         assert "cancel-in-progress: true" not in TEXT[name], name         # never an unconditional cancel
 
 
