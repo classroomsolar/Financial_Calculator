@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-24",
- "generated_at_ist": "2026-12-24T09:28:16+05:30",
+ "generated_at_ist": "2026-12-24T10:22:50+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-23T15:30:00+05:30",
-  "to_ist": "2026-12-24T09:28:16+05:30",
+  "to_ist": "2026-12-24T10:22:50+05:30",
   "previous_session": "2026-12-23",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -26,9 +26,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 17,
+   "items_in_window": 19,
    "skipped": {
-    "outside_window": 33
+    "outside_window": 31
    }
   },
   {
@@ -40,9 +40,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 7,
+   "items_in_window": 11,
    "skipped": {
-    "outside_window": 43
+    "outside_window": 39
    }
   },
   {
@@ -94,9 +94,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 44,
+   "items_in_window": 52,
    "skipped": {
-    "outside_window": 156
+    "outside_window": 148
    }
   },
   {
@@ -108,9 +108,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 151,
+   "items_in_window": 166,
    "skipped": {
-    "outside_window": 49
+    "outside_window": 34
    }
   },
   {
@@ -122,9 +122,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 37,
+   "items_in_window": 40,
    "skipped": {
-    "outside_window": 23
+    "outside_window": 20
    }
   },
   {
@@ -147,12 +147,443 @@
   "ok": 9,
   "empty": 0,
   "failed": 0,
-  "items_in_window": 321,
-  "items": 269,
-  "with_symbol": 19,
-  "suspected_red_flags": 0
+  "items_in_window": 353,
+  "items": 297,
+  "with_symbol": 25,
+  "suspected_red_flags": 0,
+  "kept_from_earlier_runs": 8
  },
  "items": [
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex today | Stock Market Live: Sensex drops 500 pts, Nifty slips below 25,400; Airtel, Unilever lead losers",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-24th-december-2026/article71849509.ece",
+   "published_ist": "2026-12-24T10:15:27+05:30",
+   "symbol": "BHARTIARTL",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "No-cost EMI: Is it really free or are you paying for it somewhere else",
+   "link": "https://www.cnbctv18.com/personal-finance/no-cost-emi-is-it-really-free-or-are-you-paying-for-it-somewhere-else-20060031.htm",
+   "published_ist": "2026-12-24T10:14:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Weather forecasts to stroke research and AI: What India's homegrown supercomputers can do",
+   "link": "https://www.cnbctv18.com/technology/weather-forecasts-to-stroke-research-and-ai-what-indias-homegrown-supercomputers-can-do-20060013.htm",
+   "published_ist": "2026-12-24T10:14:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Rupee rises 8 paise to 92.71 against US dollar in early trade",
+   "link": "https://www.thehindubusinessline.com/markets/forex/rupee-rises-8-paise-to-9271-against-us-dollar-in-early-trade/article71851511.ece",
+   "published_ist": "2026-12-24T10:13:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "UPI MDR rollout decision deferred: Paytm, Pine Labs, MobiKwik shares crash up to 6%; what experts flagged",
+   "link": "https://www.livemint.com/market/stock-market-news/upi-mdr-rollout-decision-deferred-paytm-pine-labs-mobikwik-shares-crash-up-to-6-what-experts-flagged-11798087066412.html",
+   "published_ist": "2026-12-24T10:12:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sensex Today | Stock Market Live Updates: Nifty breaches 25,400 mark; Jubilant Ingrevia up 11%",
+   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-sensex-nifty-50-today-psu-banks-bel-eicher-hyundai-keystone-max-india-rpel-share-price-liveblog-20059910.htm",
+   "published_ist": "2026-12-24T10:12:45+05:30",
+   "symbol": "JUBLINGREA",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Bosch shares crash 6% after bonus shares, stock split record date; opportunity to buy or wait for more correction?",
+   "link": "https://www.livemint.com/market/stock-market-news/bosch-shares-crash-6-after-bonus-shares-stock-split-record-date-opportunity-to-buy-or-wait-for-more-correction-11798085332663.html",
+   "published_ist": "2026-12-24T10:12:23+05:30",
+   "symbol": "BOSCHLTD",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Keystone Realtors shares in focus after Marubeni tie-up, acquisition of full control in Luceat",
+   "link": "https://www.cnbctv18.com/market/keystone-realtors-share-price-rustomjee-marubeni-tie-up-commercial-residential-real-estate-japan-mmr-impact-20059912.htm",
+   "published_ist": "2026-12-24T10:11:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Crude oil price today: Brent futures fall after Trump announces Russia-Ukraine Christmas ceasefire",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/crude-oil-price-today-brent-futures-fall-after-trump-announces-russia-ukraine-christmas-ceasefire/article71851457.ece",
+   "published_ist": "2026-12-24T10:10:09+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Ujin Pharma shares list at a small premium to their issue price after healthy institutional bids",
+   "link": "https://www.cnbctv18.com/market/ujin-pharma-ipo-listing-today-share-price-reaction-ipo-subscription-size-scope-utilization-outlook-financial-performance-20060026.htm",
+   "published_ist": "2026-12-24T10:08:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Knowledge Marine retains 80% FY27 revenue growth guidance, expects ₹3,500 crore order book",
+   "link": "https://www.cnbctv18.com/business/companies/knowledge-marine-share-price-fy27-revenue-growth-guidance-order-book-target-alpha-article-20059982.htm",
+   "published_ist": "2026-12-24T10:06:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Carlsberg India shares list at 20% premium; check listing details",
+   "link": "https://www.cnbctv18.com/market/carlsberg-india-share-price-ipo-listing-premium-issue-price-competition-vs-usl-valuation-nirmal-bang-buy-20059976.htm",
+   "published_ist": "2026-12-24T10:04:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Carlsberg Share Price Live: Carlsberg begins trading with 20% premium",
+   "link": "https://www.thehindubusinessline.com/markets/carlsberg-share-price-carlsberg-ipo-listing-live-updates-dec-24/article71848268.ece",
+   "published_ist": "2026-12-24T10:02:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Hotel Polo Towers shares list at discount of over 10% after retail portion remains undersubscribed",
+   "link": "https://www.cnbctv18.com/market/hotel-polo-towers-share-price-listing-today-discount-versus-issue-price-retail-portion-undersubscribed-bids-valuation-reactions-20060028.htm",
+   "published_ist": "2026-12-24T10:02:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_stocks",
+   "feed_ids": [
+    "et_stocks"
+   ],
+   "title": "Emkay’s top stock picks for 2027: HDFC Bank, Adani Ports, 9 others with up to 37% upside potential",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/emkays-top-stock-picks-for-2027-hdfc-bank-adani-ports-9-others-with-up-to-37-upside-potential/slideshow/137002998.cms",
+   "published_ist": "2026-12-24T09:59:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Jio, Bharti Airtel look attractive at current valuations; 10% tariff hike likely: Axis Capital",
+   "link": "https://www.cnbctv18.com/videos/market/telecom-tariff-hike-jio-bharti-airtel-axis-capital-gaurav-malhotra-20060035.htm",
+   "published_ist": "2026-12-24T09:59:01+05:30",
+   "symbol": "BHARTIARTL",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Corporate actions today: Two stocks turn ex-bonus, ex-rights on December 24; check details",
+   "link": "https://www.livemint.com/market/stock-market-news/corporate-actions-today-two-stocks-turn-ex-bonus-ex-rights-on-december-24-check-details-11798084900996.html",
+   "published_ist": "2026-12-24T09:53:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Exclusive | RBI, DFS, NPCI hold cyber workshops; banks, non-banks asked to take steps by March: Sources",
+   "link": "https://www.cnbctv18.com/business/finance/exclusive-rbi-dfs-npci-cyber-workshops-banks-non-banks-steps-by-march-sources-20060016.htm",
+   "published_ist": "2026-12-24T09:52:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "OpenAI says employee helped AI agents pursue own goals, plan virtual wedding",
+   "link": "https://www.cnbctv18.com/technology/openai-says-employee-helped-ai-agents-pursue-own-goals-plan-virtual-wedding-20060021.htm",
+   "published_ist": "2026-12-24T09:51:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Carlsberg India shares get their first 'buy' rating on listing day - Nirmal Bang sees 35% upside",
+   "link": "https://www.cnbctv18.com/market/carlsberg-india-share-price-listing-day-first-buy-rating-nirmal-bang-35-percent-upside-ipo-subscription-strong-kingfisher-competition-20060005.htm",
+   "published_ist": "2026-12-24T09:48:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Knowledge Marine's Sujay Kewalramani eyes ₹250 crore FY29 profit as dredging order book expands",
+   "link": "https://www.cnbctv18.com/videos/business/knowledge-marine-sujay-kewalramani-paradeep-port-order-book-fy29-profit-target-20060017.htm",
+   "published_ist": "2026-12-24T09:44:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex falls 248 points, Nifty slips below 25,450 ahead of Christmas",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-falls-248-points-nifty-slips-below-25450-ahead-of-christmas/article71851460.ece",
+   "published_ist": "2026-12-24T09:44:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Dipan Mehta's 2027 stock strategy: Focus on winners as largecap growth options shrink",
+   "link": "https://www.cnbctv18.com/market/dipan-mehta-2027-stock-strategy-focus-winners-largecap-grwoth-options-shrink-nbfcs-defence-pharma-ems-companies-gold-finance-ipos-market-analysts-iifl-finance-alpha-article-20059981.htm",
+   "published_ist": "2026-12-24T09:42:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Sensex falls over 400 pts; Nifty slips below 25,400 as Christmas cheer fails to lift D-St. What lies ahead?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/sensex-falls-over-200-pts-nifty-slips-below-25500-as-christmas-cheer-fails-to-lift-d-st-what-lies-ahead/articleshow/137002288.cms",
+   "published_ist": "2026-12-24T09:36:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Bosch among 3 stocks closed crossing above VWAP. Do you own any?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/bosch-among-3-stocks-closed-crossing-above-vwap-do-you-own-any/slideshow/137002421.cms",
+   "published_ist": "2026-12-24T09:36:20+05:30",
+   "symbol": "BOSCHLTD",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Rupee edges higher to 92.80 against dollar: What traders are watching next",
+   "link": "https://www.cnbctv18.com/market/currency/rupee-edges-higher-against-dollar-what-traders-are-watching-20059969.htm",
+   "published_ist": "2026-12-24T09:36:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "'Biggest problem isn't China, it's the Fed': Trump slams interest rate hikes",
+   "link": "https://www.cnbctv18.com/world/biggest-problem-isnt-china-its-the-fed-trump-slams-interest-rate-hikes-20060011.htm",
+   "published_ist": "2026-12-24T09:32:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Carlsberg shares get latest 'buy' call as Nirmal Bang initiates coverage ahead of listing. 3 reasons why",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/carlsberg-shares-get-latest-buy-call-as-nirmal-bang-initiates-coverage-ahead-of-listing-3-reasons-why/articleshow/137002112.cms",
+   "published_ist": "2026-12-24T09:28:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "CNBC-TV18",
    "sources": [
@@ -169,17 +600,33 @@
    "redflag_type": null
   },
   {
-   "source": "BusinessLine",
+   "source": "ET",
    "sources": [
-    "BusinessLine"
+    "ET"
    ],
-   "feed_id": "businessline_markets",
+   "feed_id": "et_markets",
    "feed_ids": [
-    "businessline_markets"
+    "et_markets",
+    "et_stocks"
    ],
-   "title": "Sensex today | Stock Market Live: Sensex down 200 pts, Nifty opens below 25,500 ahead of holiday weekend",
-   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-24th-december-2026/article71849509.ece",
-   "published_ist": "2026-12-24T09:25:11+05:30",
+   "title": "Eternal among 3 stocks flashing White Marubozu pattern",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/eternal-among-3-stocks-flashing-white-marubozu-pattern/slideshow/137002442.cms",
+   "published_ist": "2026-12-24T09:24:55+05:30",
+   "symbol": "ETERNAL",
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Keystone Realtors shares rise 3% on partnership with Japan’s Marubeni, Luceat acquisition",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/keystone-realtors-shares-in-focus-on-partnership-with-japans-marubeni-luceat-acquisition/articleshow/137002035.cms",
+   "published_ist": "2026-12-24T09:23:55+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -188,9 +635,10 @@
    "sources": [
     "CNBC-TV18"
    ],
-   "feed_id": "cnbctv18_latest",
+   "feed_id": "cnbctv18_market",
    "feed_ids": [
-    "cnbctv18_latest"
+    "cnbctv18_latest",
+    "cnbctv18_market"
    ],
    "title": "Dipan Mehta prefers large NBFCs over smaller lenders; sees opportunities in Adani, pharma stocks",
    "link": "https://www.cnbctv18.com/videos/market/dipan-mehta-paisasmart-multi-product-nbfcs-adani-pharma-stock-outlook-market-analysts-20060006.htm",
@@ -208,9 +656,24 @@
     "cnbctv18_latest",
     "cnbctv18_market"
    ],
-   "title": "Sensex Today | Stock Market Live Updates: Nifty falls below 25,500 at open; Paytm, Pine Labs down 3% each",
-   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-sensex-nifty-50-today-psu-banks-bel-eicher-hyundai-keystone-max-india-rpel-share-price-liveblog-20059910.htm",
-   "published_ist": "2026-12-24T09:21:23+05:30",
+   "title": "Paytm, Pine Labs, and MobiKwik shares fall up to 5% on Thursday; Here's why",
+   "link": "https://www.cnbctv18.com/market/paytm-pine-labs-mobikwik-share-price-mdr-rollout-timeline-rajya-sabha-fin-min-rollout-fee-returns-20059948.htm",
+   "published_ist": "2026-12-24T09:22:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Paytm, Pine Labs, MobiKwik shares fall up to 6% after UPI MDR rollout put on hold; no implementation date yet",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/paytm-pine-labs-mobikwik-shares-in-focus-as-upi-mdr-rollout-put-on-hold-no-implementation-date-yet/articleshow/137001959.cms",
+   "published_ist": "2026-12-24T09:20:14+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -250,22 +713,6 @@
    "sources": [
     "CNBC-TV18"
    ],
-   "feed_id": "cnbctv18_market",
-   "feed_ids": [
-    "cnbctv18_latest",
-    "cnbctv18_market"
-   ],
-   "title": "Paytm, Pine Labs, and MobiKwik shares fall up to 4% on Thursday; Here's why",
-   "link": "https://www.cnbctv18.com/market/paytm-pine-labs-mobikwik-share-price-mdr-rollout-timeline-rajya-sabha-fin-min-rollout-fee-returns-20059948.htm",
-   "published_ist": "2026-12-24T09:16:58+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
    "feed_id": "cnbctv18_latest",
    "feed_ids": [
     "cnbctv18_latest"
@@ -273,21 +720,6 @@
    "title": "AI Watch: SpaceX's Nvidia chip plans, US export bill, Anthropic and OpenAI in focus",
    "link": "https://www.cnbctv18.com/videos/technology/spacex-nvidia-chip-spending-2027-sales-india-ai-chip-bill-anthropic-openai-artificial-intelligence-20060000.htm",
    "published_ist": "2026-12-24T09:16:56+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Carlsberg Share Price Live: Carlsberg among 4 stocks debuting on NSE, BSE today",
-   "link": "https://www.thehindubusinessline.com/markets/carlsberg-share-price-carlsberg-ipo-listing-live-updates-dec-24/article71848268.ece",
-   "published_ist": "2026-12-24T09:16:29+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -389,7 +821,8 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
-    "et_markets"
+    "et_markets",
+    "et_stocks"
    ],
    "title": "JBM Auto among 4 stocks flashing RSI Trending Up signal",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/jbm-auto-among-4-stocks-flashing-rsi-trending-up-signal/slideshow/137001931.cms",
@@ -693,7 +1126,7 @@
    "sources": [
     "CNBC-TV18"
    ],
-   "feed_id": "cnbctv18_market",
+   "feed_id": "cnbctv18_latest",
    "feed_ids": [
     "cnbctv18_latest",
     "cnbctv18_market"
@@ -808,6 +1241,21 @@
    "title": "SIPs, small-caps and profit-booking: Decoding India’s mutual fund trends in 2026",
    "link": "https://www.cnbctv18.com/personal-finance/india-mutual-fund-trends-2026-decoded-sip-small-caps-profit-booking-20059742.htm",
    "published_ist": "2026-12-24T07:54:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "APPL Containers shares list at 6% premium over IPO price on BSE, NSE",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/appl-containers-ipo-listing-today-shares-to-make-stock-market-debut-after-8-5x-subscription/articleshow/137000886.cms",
+   "published_ist": "2026-12-24T07:53:26+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -1063,22 +1511,6 @@
     "cnbctv18_latest",
     "cnbctv18_market"
    ],
-   "title": "Keystone Realtors shares in focus after Marubeni tie-up, acquisition of full control in Luceat",
-   "link": "https://www.cnbctv18.com/market/keystone-realtors-share-price-rustomjee-marubeni-tie-up-commercial-residential-real-estate-japan-mmr-impact-20059912.htm",
-   "published_ist": "2026-12-24T07:06:57+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_market",
-   "feed_ids": [
-    "cnbctv18_latest",
-    "cnbctv18_market"
-   ],
    "title": "Asian markets gain on Wall Street tech rally, US-China trade truce extension",
    "link": "https://www.cnbctv18.com/market/asian-markets-share-price-taiex-kospi-nikkei-wall-street-tech-rally-us-china-trade-truce-extension-20059909.htm",
    "published_ist": "2026-12-24T07:01:39+05:30",
@@ -1110,7 +1542,7 @@
     "et_markets",
     "et_stocks"
    ],
-   "title": "Stock Market Live Updates | Opening Bell: Sensex falls over 150 pts, Nifty below 25,500; ICICI Bank, M&M among top drags",
+   "title": "Stock Market Live Updates: Sensex falls over 400 pts, Nifty below 25,400; ICICI Bank, M&M among top drags",
    "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-tcs-eicher-motors-share-price-24-december-2026/liveblog/137000374.cms",
    "published_ist": "2026-12-24T06:57:02+05:30",
    "symbol": null,
@@ -2118,10 +2550,12 @@
   {
    "source": "Mint",
    "sources": [
+    "CNBC-TV18",
     "Mint"
    ],
    "feed_id": "mint_companies",
    "feed_ids": [
+    "cnbctv18_latest",
     "mint_companies"
    ],
    "title": "Abu Dhabi’s IRH to invest $1.25 billion in Essar Group's energy business",
@@ -4241,5 +4675,17 @@
    "redflag_type": null
   }
  ],
- "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED."
+ "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED.",
+ "runs": [
+  {
+   "generated_at_ist": "2026-12-24T09:28:16+05:30",
+   "status": "ok",
+   "items": 269
+  },
+  {
+   "generated_at_ist": "2026-12-24T10:22:50+05:30",
+   "status": "ok",
+   "items": 289
+  }
+ ]
 }
