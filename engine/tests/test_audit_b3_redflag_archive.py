@@ -179,6 +179,51 @@ def test_clean_item_redacts_private_looking_text():
     assert set(c) == set(archive.ITEM_KEYS)
 
 
+PAN_LINK = "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-synthetic-person-pan-abcpe1234f-_106.html"
+NO_PAN_LINK = PAN_LINK.replace("abcpe1234f", archive.PAN_MARK)
+
+
+def test_g354_a_link_is_archived_without_the_pan_and_stays_one_item(tmp_path):
+    """G354 (Jay, 24 Dec 2026): the public branch never holds a PAN, not even inside SEBI's own link."""
+    allowed = archive.allowed_sources(RF_CFG)
+    assert archive.clean_item(item(link=PAN_LINK), allowed)["link"] == NO_PAN_LINK
+    assert archive.clean_item(item(link=PAN_LINK.upper().replace("HTTPS://WWW.SEBI.GOV.IN", "https://www.sebi.gov.in")),
+                              allowed)["link"].count("1234") == 0
+    assert archive.clean_item(item(), allowed)["link"] == item()["link"]                  # any other link: unchanged
+    now = dt.datetime(2026, 12, 6, 19, 30, tzinfo=IST)
+    files = archive.merge_live(tmp_path, [item(link=PAN_LINK)], now, RF_CFG)
+    archive.write_files(tmp_path, files)
+    assert "1234" not in archive.day_file(tmp_path, "2026-12-06").read_text(encoding="utf-8")
+    assert archive.merge_live(tmp_path, [item(link=PAN_LINK)], now, RF_CFG) == {}         # the live copy = the same item
+    old, _ = archive.load_day(tmp_path, "2026-12-06", allowed)
+    got, added = archive.combine([item(link=PAN_LINK)], old, RF_CFG)
+    assert len(got) == 1 and added == 0
+    assert archive.combine([], old, RF_CFG)[1] == 1                                       # off the feed: still evidence
+
+
+def test_g354_an_old_day_file_with_a_pan_link_is_rewritten_without_it(tmp_path):
+    now = dt.datetime(2026, 12, 6, 19, 30, tzinfo=IST)
+    write_day(tmp_path, "2026-12-06", [item(link=PAN_LINK)])
+    new = item(link="https://www.sebi.gov.in/enforcement/orders/y.html", title="Another synthetic order")
+    files = archive.merge_live(tmp_path, [item(link=PAN_LINK), new], now, RF_CFG)
+    assert files["2026-12-06/official_2026-12-06.json"]["counts"]["items"] == 2
+    assert "1234" not in json.dumps(files)
+
+
+def test_g354_the_run_report_is_written_without_a_pan(tmp_path):
+    rows = [{"title": "Notice", "link": PAN_LINK, "evidence": [{"link": PAN_LINK}]}]
+    rel, rep = archive.run_report({"ignored": rows, "unresolved": rows}, "evening",
+                                  dt.datetime(2026, 12, 6, 19, 30, tzinfo=IST), {}, 0)
+    assert "1234" not in json.dumps(rep) and rep["ignored"][0]["evidence"][0]["link"] == NO_PAN_LINK
+
+
+def test_g354_the_list_shows_no_link_that_no_longer_opens():
+    row = {"symbol": "X", "title": "Notice", "link": NO_PAN_LINK, "evidence": [{"title": "Notice", "link": NO_PAN_LINK}]}
+    doc, counts = redfeed.clean_doc({"items": [row]})
+    assert doc["items"][0]["link"] is None and doc["items"][0]["evidence"][0]["link"] is None
+    assert doc["items"][0]["title"] == "Notice" and counts["links_removed"] == 2
+
+
 def write_day(arch, day, items, **over):
     doc = {"schema_version": 1, "kind": archive.KIND, "date": day, "items": items, **over}
     p = archive.day_file(arch, day)

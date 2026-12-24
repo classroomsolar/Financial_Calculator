@@ -375,7 +375,8 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
         obj = dict(obj)
         if obj.get("link") is not None:
             good = _https(obj["link"])
-            if good and latest21.refused_text(good):      # AS-45: private-looking text in the link; the flag stays
+            # AS-45: private-looking text in the link; G354: a link the archive took a PAN out of. The flag stays
+            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in good):
                 good = None
             if good != obj["link"]:
                 counts["links_fixed" if good else "links_removed"] += 1
