@@ -526,106 +526,175 @@ job, route 2 Claude in Chrome on Jay's PC, route 3 Jay downloads them; saved wit
 NOT_APPLICABLE>: <reason>` before validation; `todays_list.live_guard` holds each BUY row's quote and verdict.
 Thresholds: `engine/config/live_guard.json` (judgement, review_by). A dry run never asks for a quote.
 
-### 5.2 Running at Rs 0 after 6 Jan 2027 - the runbook for Jay (batch B4, step Z.4; added 12 Dec 2026)
+### 5.2 Running at Rs 0 after 6 Jan 2027 - the runbook for Jay (RB-1, D147, D181; rewritten 24 Dec 2026)
 
-Plain words. Nothing here needs Python, a PC or Claude. Decisions behind it: D36, D37, D41, D42 and section 10.18.
+For the phone, in plain words. All times are IST. Everything here is free and runs without Claude.
 
-**A. What runs by itself (GitHub Actions + Vercel, free).** Times are IST. "Timer" = the Apps Script outside timer
-in Jay's Google account (section 5, O.1); "cron" = GitHub's own fallback about 20 minutes later. GitHub's cron is often
-hours late or never delivered (section 13), so the timer is the real clock once Jay has installed it.
+| You want to | Go to |
+|---|---|
+| know what runs by itself | part A |
+| get the newspapers read on a bad morning | part B |
+| renew a number that ends, the holiday list, a price jump | part C |
+| start a job again | part D |
+| understand the daily e-mail | part E |
+| know what to do for one line of that e-mail | part F |
+| change code or check the engine | part G |
 
-| Workflow (Actions name) | Starts | What it does | Writes |
-|---|---|---|---|
-| `market-data` | timer 19:05, cron 19:27; retry timer 22:05, cron 22:27 (Mon-Fri) | stores the day's NSE closes from the NSE official MCP for the universe; skips when the session is already stored, on holidays and in market hours (AUD-A-03) | branches `market-data`, `market-data-prev`, `market-data-log` |
-| `daily-run` mode evening | by itself when `market-data` ends green | ranks, sell rules, algo engine, paper-ledger orders for the next open, the paper clock (L.1), `latest.json` | `website/data/latest.json` on `main` (Vercel deploys it), branches `paper-ledger` (+ tag `ledger-<date>`), `daily-log`, `news-feeds`, `redflag-archive` |
-| `daily-run` mode morning | timer 10:45, cron 11:07 (Mon-Fri; after 6 Jan this is the only morning trigger, so the list arrives about 10:45-11:15, not 10:30-10:40); a failed run retries itself once 5 minutes later | Today's list with SEBI / RBI / IBBI red flags, headline feeds and the live-price guard; newspapers and NSE filings MISSING (part B) | same as evening; on failure `website/data/run_status.json` (red banner) |
-| `daily-run` mode weekly | timer Sat 09:05, cron Sat 09:27 | the weekly rank-exit list for Monday, expert scorecard | same as evening |
-| `health-check` | after every `market-data` and `daily-run`, and 11:41 Mon-Fri | checks the whole chain (section 5.1); red = GitHub e-mails Jay | branch `daily-log` `health/<date>.json` |
-| `algo-stats` | Sat 10:43 | re-runs the algo strategy statistics (Algo Lab) | `engine/config/algo_stats.json` on `main` |
-| `benchmarks-weekly` | Sat 11:13 (B4-9) | appends the new official niftyindices TRI / price rows; an append-only guard refuses any change to stored history, a weekend row, a move above 15% or a checksum mismatch | `engine/config/benchmarks/` on `main` (those files only) |
-| `probe-sources`, `redflag-probe` | Mon 06:45, Mon 07:10 | early warning that a free source changed | branches `probe-results`, `redflag-probe-log` |
-| `ci` | every push to `main` | all tests + dry run | branch `ci-log` |
-| `filings-headline-probe` | Mon-Fri 17:43 until 24 Dec 2026, then it skips itself | research only (Batch R, R.3) | branch `probe-results` |
-| `benchmarks-probe`, `past-members`, `intraday-probe`, `fundamentals-probe`, `news-reader` | by hand only | maintenance / research | their own branches, never `main` |
+Links: website = your Vercel link; jobs = https://github.com/classroomsolar/financial_calculator/actions ; scripts =
+https://script.google.com (on the phone: Chrome -> menu -> Desktop site).
 
-The website (Vercel, private sign-in) only shows what is on `main`; it needs no action.
+**A. What runs by itself.** You only upload the papers (FE, ET, Mint, BS and any magazine) to the Drive folder, best before
+09:30. "Timer" = the Apps Script project "MarketMind timer"; GitHub has its own later starts behind it, so one missed start is no
+problem.
 
-**B. What shows MISSING without Claude (expected, not a fault).**
-* **Newspapers** (FE, ET, Mint, BS, magazines): the 09:30 Claude reader stops when the paid plan ends (Jay disables
-  the task on 6 Jan, or it fails cleanly). The Today page shows the amber "News MISSING today" banner ("Claude-free
-  mode: quant rank + algo engine only"), every row says news MISSING and the NEWSPAPERS pill is NOT_CHECKED. Uploading
-  papers to Drive then does nothing; Jay can stop uploading. R.4 (a free newspaper route) is Jay's decision (spec
-  section 14); until he chooses, the newspaper layer stays dormant.
-* **NSE filings red flags** depend on Batch R, R.1: if Jay's Apps Script probe shows NSE answers Google's servers and
-  he approves the second token, the script publishes filings facts and the NSE_FILINGS pill works again; if not,
-  NSE_FILINGS stays NOT_CHECKED (it is already so today: the reader's network is blocked by NSE). SEBI, RBI and IBBI
-  red flags and the headline feeds keep running on GitHub; if all three official sources fail on a day and no paper
-  was read, rule S7 applies: "No new buys today".
-* **No red e-mail for the reader after 6 Jan (B4-8, fixed in M2):** from 2027-01-06 the health check's reader line is
-  `CLAUDE_FREE` with a note "Claude-free mode (D37) - newspapers MISSING, expected", never red. The switch is
-  `engine/config/news_reader.json` `reader_expected`: `last_expected_day` 2027-01-05; set `claude_free` to `true` to
-  start Claude-free mode earlier, or move the date to keep the reader expected longer (edit as in part C).
-
-**C. The yearly (and quarterly) human items.** Each one raises its own flag, so nothing is missed silently. "New dated
-entry" means: add a new entry with its official source, date and end date; never edit an old value (O-7).
-
-| Item | When | What raises it | What to do |
-|---|---|---|---|
-| NSE holiday list for the new year | NSE circular, usually December (2027 list: due now) | amber `HOLIDAY_LIST_MISSING_2027` from 1 Jan 2027 (sessions are then confirmed from the NSE MCP alone) | copy the weekday holidays from NSE's own circular into `engine/config/nse_holidays.json` `years` with `valid_until` "<year>-12-31", and cite that circular in `amendments` (its nsearchives.nseindia.com/content/circulars/ URL and a title naming the year: CI refuses a year with no circular cited, AUD-B-01); never guess a date (section 5, O.3). A finished year's list is history and never raises a flag (B4-7 fixed, M2) |
-| PPF rate | every quarter (in force to 31 Dec 2026) | amber `CONSTANT_OUT_OF_DATE_PPF_RATE`, red health line, the planner's PPF number blank | new dated entry in `costs_tax.json` `other_instruments.ppf_rate` from the official notification |
-| 91-day T-bill yield (idle-cash yield) | each entry lasts 91 days (in force to 10 Mar 2027) | `CONSTANT_OUT_OF_DATE_TBILL_91D_CUTOFF_YIELD`, red health line | new dated entry from RBI's "Treasury Bills: Full Auction Result" press release (6C-M6) |
-| Union Budget tax change (STCG / LTCG / exemption / cess / STT) | Budget in February; rules end 31 Mar 2027 | `CONSTANT_OUT_OF_DATE_<KEY>` from 1 Apr 2027, red health line; tax previews and every after-tax number blank; paper BUY fills at an out-of-date cost CANCELLED, exits still fill with the cost marked OUT_OF_DATE (AUD-B-08) | new dated entries from the Finance Act / CBDT text, valid to the next 31 March |
-| NSE / SEBI fee circular, GST, stamp duty, DP charge, slippage assumption | review by 6 Dec 2027, or when NSE issues a fee circular | `CONSTANT_OUT_OF_DATE_<KEY>` after the review date | new dated entry from NSE's circular (6C-M8, AUD-A-12) |
-| Quality-list snapshot | June and December reconstitutions; review by 8 Jul 2027 | the weekly refresh keeps it fresh; if it fails, `CONSTANT_OUT_OF_DATE_QUALITY_LIST_SNAPSHOT` and the quality half has no score (no buys) | check the `market-data` weekly refresh ran after each reconstitution |
-| Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | nothing while `benchmarks-weekly` runs green each Saturday (B4-9; its `review_by` = oldest last date + 35 days, so a stalled refresh raises the flag after about 5 weeks). If it fails: Actions -> benchmarks-weekly -> Run workflow; if its guard refuses (history changed at niftyindices), run benchmarks-probe with `commit_branch` = a new branch name; it only pushes that branch, so open the pull request yourself (github.com -> the repo -> the yellow "Compare & pull request" bar, or Pull requests -> New -> base `main`, compare = that branch), wait for the green `ci` check, review, then merge (AUD-B-10) |
-| Corporate-action override rows | when the verify report lists `CA_RESIDUAL_ABOVE_12PCT` or a stock is excluded `CORPORATE_ACTIONS_UNVERIFIED` | flag in the market-data verify report; the stock is left out (never guessed) | add a reviewed row to `engine/config/corporate_action_overrides.json` with the company / NSE source (6C-S7) |
-| Live-price guard thresholds | review by 11 Jun 2027 | every quote shows LIVE_PRICE NOT_CHECKED "thresholds out of date" | new `as_of` / `review_by` in `engine/config/live_guard.json` after a review |
-| Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (`.github/scripts/outside_timer.gs` header, steps 1 and 4); the timer e-mails Jay once a day on a 401 (G135) |
-
-How Jay adds a dated entry without a PC: phone browser -> github.com/classroomsolar/financial_calculator -> the file
--> pencil (Edit) -> add the entry -> "Commit changes" -> "Create a new branch ... and start a pull request" -> wait
-for the green `ci` check -> "Merge pull request". A red `ci` check means the entry is malformed (for example no end
-date, a date out of order, or a `status` other than VERIFIED / SECONDARY / ASSUMPTION / VERIFY / UNVERIFIED): do not
-merge. A correct new entry never turns CI red (the tests check rules, not today's values; AUD-B-01).
-
-**D. Restart a job from the GitHub app on a phone.** GitHub Mobile can start `workflow_dispatch` workflows from
-Repository -> Actions -> Workflows (GitHub changelog, 30 Jul 2024) [Medium - the menu path is GitHub's; the
-individual buttons were not tested on Jay's phone].
-1. Open the GitHub app -> search or open `classroomsolar/financial_calculator`.
-2. Tap **Actions** -> **Workflows** -> the workflow (`market-data`, `daily-run`, `health-check`, `algo-stats`).
-3. Tap **Run workflow**, keep branch `main`; for `daily-run` set `mode` (morning / evening / weekly) and leave
-   `trigger` = manual (a manual run is never skipped by a gate); tap Run.
-4. To repeat a failed run instead: Actions -> the red run -> menu -> **Re-run failed jobs** (or Re-run all jobs).
-   An evening or weekly run: re-run it only after 15:30 IST (or on a non-session day). A re-run keeps the first
-   attempt's gate answer; since AUD-B-04 the commit step asks the market-hours rule again and keeps the morning list
-   (latest.json not replaced, notice "latest.json kept"), but its paper ledger still records - so wait for the close.
-5. If the app does not show Run workflow: open github.com in the phone browser (Desktop site) -> Actions -> the
-   workflow -> **Run workflow**.
-Order after a missed night: `market-data` first; the evening `daily-run` starts by itself when it ends green. In NSE
-market hours (09:00-15:30 on a session day) a manual evening run does not replace the list shown (AUD-A-03).
-
-**E. Read the health check and the red e-mail.** GitHub e-mails Jay only when `health-check` ends red, i.e. at least
-one OPERATIONAL problem. Open the e-mail's run link -> the run summary lists each check (market_data, evening_run,
-ledger_tag, reader, morning_run, nse_filings, latest, run_status, constants) with OK / PENDING / PROBLEM, then
-`problems[]`: OPERATIONAL (should have worked) or DEV_GAP (not live yet, never red). The same record is in branch
-`daily-log`, file `health/<IST date>.json` (section 5.1). PENDING before the due time is normal.
-
-**F. What to do for each OPERATIONAL problem (engine/ops/health_report.py).**
-
-| Problem (check) | What it means | What Jay does |
+| When | What | Where |
 |---|---|---|
-| `market_data` - not published by 09:00 the next day | the nightly store run did not run, failed, or is not VERIFIED-OK | Actions -> market-data -> Run workflow (outside 09:00-15:30). If it fails twice, read its last red step; NSE MCP down = wait for the next evening (stale data blocks new buys by itself) |
-| `evening_run` - no successful evening run on the close | market-data was green but the evening run failed or did not start | Actions -> daily-run -> Run workflow, mode `evening` (after 15:30) |
-| `ledger_tag` - tag missing after a good evening run | the `ledger-<date>` tag step failed (the list is not affected) | after 15:30 IST (or on a non-session day; AUD-B-04), re-run the failed evening run's jobs; if it fails again with "same name, other content", leave it and report (the tag is never forced) |
-| `reader` - reader FAILED or not run | before 6 Jan: the Claude reader failed (usage limit, connector); after 6 Jan: Claude-free mode (B4-8) | before 6 Jan: nothing urgent - the morning run still publishes with news MISSING; after 6 Jan this line is a `CLAUDE_FREE` note, not a problem (B4-8) |
-| `morning_run` - morning list not published by 11:20 | the 10:45 timer and 11:07 cron did not start it, or both attempts failed | inside 09:00-15:30: Actions -> daily-run -> Run workflow, mode `morning`; after 15:30 wait for the evening list |
-| `latest` - latest.json not readable on main | the website has no valid list | re-run the last daily-run; if it still fails, the previous list stays on the site and nothing is bought |
-| `constants` - `CONSTANT_OUT_OF_DATE_<KEY>` | a hand-kept number passed its end date and is blocked | part C: add the new dated entry for that key |
-| `nse_filings` (DEV_GAP today) | the free filings route is not live | nothing; it becomes OPERATIONAL only if the R.1 route is built and switched on |
+| 09:15 Mon-Fri | an e-mail, only when FE, ET, Mint or BS is not in the Drive folder yet | "MarketMind Gemini reader" |
+| 09:40 every day | the **Gemini reader** reads every page of the papers (two free models: when one is busy, the other goes on) and sends the facts; a main paper that comes late is taken until 12:30 | "MarketMind Gemini reader" |
+| when the facts arrive, about 10:20 | `gemini-import` stores the facts and starts the morning list | GitHub |
+| about 10:25-10:45 Mon-Fri | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings, SEBI / RBI / IBBI red flags and the live-price check. The timer starts it at 10:45 when no list is out yet | GitHub |
+| 10:31 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
+| 11:20 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
+| 11:45 Mon-Fri | `health-check` looks at the whole chain | timer |
+| **11:50 Mon-Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
+| 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |
+| 21:30 Mon-Fri and 23:15 every day | `filings-fetch` reads the NSE company filings (once more in every morning run) | GitHub |
+| 09:05 Sat | `daily-run` mode weekly: the weekly check for Monday | GitHub |
+| 10:43 and 11:13 Sat | `algo-stats` (strategy statistics) and `benchmarks-weekly` (index files) | GitHub |
+| 06:45 and 07:10 Mon | `probe-sources` and `redflag-probe`: does every free source still answer? | GitHub |
 
-**G. When Claude is no longer available.** Everything above is GitHub + Vercel. If a fix needs code, the rule list
-(`CLAUDE.md`) and this file are enough for any future helper; nothing depends on an old account. The reader task is
-the only Claude job: disable it on 6 Jan in Claude -> Code -> Scheduled tasks, or leave it to fail (news MISSING).
+Vercel shows whatever is on `main`; nothing to do there. On a day without a paper the list still comes; it then has no newspaper
+facts and says so.
+
+**B. The newspapers were not read (BR-1).** You see it in the e-mail (check `reader`), in the reader's own mail, or on Today's list.
+Do the steps in this order and stop as soon as one helps.
+
+1. **Are the papers in the Drive folder?** If not, upload them. Before 12:30 the reader takes a late main paper by itself.
+2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
+   Run. Wait 15 minutes. It reads only what is still open. After 12:30 it cannot read any more that day.
+3. **Only when BOTH models fail** (the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
+   a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
+   b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
+      is busy, and the reader's thinking level (`checkSetup` prints it; "default" = change nothing).
+   c. Add the paper's PDF, paste the question, fill the paper and its last page, Run.
+   d. Save the whole answer in the Drive folder with exactly this kind of name: `hand_ET_24-12-2026.txt` (FE, ET, Mint or BS and
+      the date of the paper). On the phone: Google Docs -> new document -> paste -> give it that name -> move it to the folder.
+   e. Code.gs -> choose `sendHandAnswer` -> Run. The log says TAKEN and SENT. REFUSED gives the reason and changes nothing;
+      a page that was read already is never replaced.
+4. Before 13:30 on a trading day the new list comes by itself about 10 minutes later. After that the facts are kept for the next list.
+
+Red flags from a newspaper stay SUSPECTED (no new buy) until an NSE filing confirms them, whoever read the paper.
+If Google ends a model: AI Studio names the new free one -> "MarketMind Gemini reader" -> Project Settings -> Script Properties ->
+change GEMINI_MODEL (or GEMINI_BACKUP_MODEL) -> run `checkSetup`.
+
+**C. Numbers and lists with an end date.** You get a mail 14 days and 3 days before a number ends. After that day the part that needs
+it stays blank; nothing is guessed. How to change a file from the phone: https://github.com/classroomsolar/financial_calculator ->
+the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new branch and start a pull request" -> wait for the green
+`ci` check -> Merge pull request. Red check = do not merge, something is wrong in the text. Never change an old entry, always add a new one.
+
+| Item (name in the file) | When | What to do |
+|---|---|---|
+| PPF rate (`ppf_rate`) | every quarter; the last entry ends 31 Dec 2026 | new entry in `engine/config/costs_tax.json` from the Finance Ministry's notice on small savings rates |
+| 91-day T-bill yield (`tbill_91d_cutoff_yield`) | every 91 days; ends 17 Mar 2027 | new entry from RBI's press release "Treasury Bills: Full Auction Result" (yield 6.1342% is written 0.061342) |
+| Tax on shares and funds (`stcg_rate`, `ltcg_rate`, `ltcg_annual_exemption_inr`, `long_term_if_held_more_than_months`, `health_education_cess`, `surcharge_cap_on_these_gains`, `rebate_87a_applies_to_special_rate_gains`, `loss_carry_forward_years`, `ltcg_grandfathering_acquired_before`, `stt_deductible_in_capital_gains`), STT (`stt_buy_rate`, `stt_sell_rate`, `stt_equity_fund_redemption_rate`), TDS limit on FD interest (`fd_tds_threshold_inr`) | after the Budget in February; ends 31 Mar 2027 | one new entry for each, from the Finance Act, also when the number did not change; it ends on the next 31 March |
+| Trading charges (`brokerage_rate`, `exchange_txn_rate`, `ipft_contribution_rate`, `sebi_fee_rate`, `stamp_duty_buy_rate`, `gst_rate`, `dp_charge_per_scrip_sell_inr`, `slippage_rate_assumption`) | look by 6 Dec 2027, or when NSE or your broker changes a charge | new entry from NSE's circular or your broker's charge list |
+| Price steps of NSE (`nse_tick_size`) | look by 17 Jun 2027 | new entry from NSE's circular |
+| Fund charges (TER and exit loads, `index_fund_tax_shadow`) | check date 31 Jan 2027; no mail for this one | only the fund-fee line goes blank. New TER and check date from the fund house's page, if you want that line |
+| Live-price check (`engine/config/live_guard.json`) | look by 11 Jun 2027 | after a look, a new `as_of` and `review_by`; until then the page says that live prices were not checked |
+| NSE holiday list | NSE's circular in December; the 2027 list is due now | see "Holiday list" below |
+| Quality lists of NSE | after the June and December review | nothing to press: a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED (D163) |
+| Index lists for the algo strategies | after every March, June, September and December review | see "New index lists" below (G300) |
+| Index files (benchmarks) | every Saturday | nothing while `benchmarks-weekly` is green. Red: start it once more (part D). Red again because old numbers changed at niftyindices: Actions -> `benchmarks-probe` -> Run workflow with `commit_branch` = a new name -> Pull requests -> New -> that branch -> wait for the green `ci` check -> Merge |
+| Stock marked "check for a split or bonus" or "check by hand" | when a price jumps without a known reason | see "Price jump" below (G293) |
+| GitHub token of the scripts | when it ends: a mail with "401" | GitHub -> Settings -> Developer settings -> Fine-grained tokens -> new token for this repo only, Actions: Read and write -> put it as GH_TOKEN in the Script Properties of BOTH projects ("MarketMind timer" and "MarketMind Gemini reader") -> run `checkSetup` in the timer: HTTP 200 |
+
+*A new rate entry.* In `costs_tax.json` find the name, go to the last `}` before the closing `]` of that name, type a comma after it
+and paste this with your values. The start date must be later than the one of the entry above it; a percentage is written as a decimal
+(7.1% = 0.071).
+
+```json
+{"value": NEW_RATE, "effective_from": "START_DATE", "valid_until": "END_DATE", "status": "VERIFIED", "source": "LINK"}
+```
+
+*Holiday list* (`engine/config/nse_holidays.json`), from NSE's own circular only, never from a news page. Three places: (1) under
+`amendments` add the circular (its link must begin with https://nsearchives.nseindia.com/content/circulars/ and its title must name
+the year); (2) under `valid_until` add `"YEAR": "YEAR-12-31"`; (3) under `years` add `"YEAR": [ ... ]` with one line for each holiday
+from Monday to Friday. Until it is in, the engine asks NSE's price data whether a day was a trading day.
+
+```json
+{"source_url": "LINK", "source_title": "NSE circular: Trading holidays for the calendar year YEAR"}
+```
+
+```json
+{"date": "HOLIDAY_DATE", "description": "NAME"}
+```
+
+*Price jump.* The price fell or rose like a split, but NSE's list has no split on that day. The stock gets no BUY and no stop-loss
+signal until you say what it was. Look at nseindia.com -> the company -> Corporate actions, and at the quantity in your broker app.
+
+* It WAS a split or bonus: add this row under `rows` in `engine/config/corporate_action_overrides.json`. OLD_BY_NEW = the
+  old number of shares divided by the new number (1:1 bonus = 0.5; face value 10 to 5 = 0.5; face value 10 to 1 = 0.1). The link is the company's or NSE's own notice.
+
+```json
+{"symbol": "SYMBOL", "event": "EQUITY_FACTOR", "ex_date": "JUMP_DATE", "factor": OLD_BY_NEW, "source_url": "LINK", "checked_on": "TODAY", "reviewer_note": "WHAT_YOU_SAW"}
+```
+
+* It was a REAL fall or rise: add this row under `rows` in `engine/config/series_review.json`. From the next evening the stop-loss works again.
+
+```json
+{"symbol": "SYMBOL", "date": "JUMP_DATE", "flag": "UNEXPLAINED_MOVE", "decision": "CLEARED", "reviewed_by": "Jay", "reviewed_on": "TODAY", "evidence": "WHAT_YOU_SAW"}
+```
+
+*New index lists.* From the last trading day of March, June, September and December the algo BUY strategies show "Information only"
+until the new lists are in. The rank list, the sell rules and the red flags go on as before, so this is not urgent. It is a job for
+part G; give the helper this text: "Read CLAUDE.md. Add the NSE Indices press release of this review to
+engine/config/index_membership_history.json, add new dated folders with the Nifty 500 and quality lists under engine/config/universe/
+and engine/config/quality_lists/, run python -m pytest -q and open a pull request."
+
+**D. Start a job again from the phone.** GitHub app -> `classroomsolar/financial_calculator` -> Actions -> Workflows -> the job ->
+**Run workflow**, branch `main`. For `daily-run` choose the mode (morning, evening or weekly) and leave trigger on manual. A failed run:
+open the red run -> menu -> **Re-run failed jobs**. No such button in the app: the same in the phone's browser with Desktop site.
+[Medium - the buttons were not tried on Jay's phone]
+
+* Between 09:00 and 15:30 on a trading day start only mode morning. Everything else after 15:30.
+* After a missed night: `market-data` first; the evening list starts by itself when it is green.
+* **Nothing ran for days:** GitHub switches jobs with a clock off when a public repo had no change for 60 days. Actions -> the job ->
+  **Enable workflow**, for every job of part A. With a list every day this does not happen.
+
+**E. The daily health e-mail (HS-1).** One e-mail about 11:50 on every trading day and on Saturday, from your own account. Line 1 says
+whether everything is fine. RED = something did not work; AMBER = good to know. Every line has "What to do". "Already mailed today" = the
+same problem as in GitHub's own red mail, not a second one. "Written without AI" = the free summary model was busy; the facts are the same.
+No e-mail on a trading day by 13:00: open "MarketMind Gemini reader" -> Executions, look at `healthSummary`, run `testHealthSummary`.
+Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
+
+**F. What to do for each check named in the e-mail.**
+
+| Check | What it means | What to do |
+|---|---|---|
+| `market_data` | the closing prices are not stored or not verified; old prices block new buys by themselves | after 15:30: Actions -> market-data -> Run workflow. Twice red: wait for the next evening |
+| `evening_run` | ranks and paper portfolio were not renewed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
+| `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
+| `reader` | no newspaper facts came today | part B: papers in Drive? then restartToday; the hand route only when both models fail |
+| `reader_1030` | the same, seen at 10:31 | part B: papers in Drive? then restartToday |
+| `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
+| `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
+| `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
+| `latest` | the website's data file cannot be read | Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back |
+| `constants` | a number passed its end date; what needs it is blank | part C: add the new dated entry |
+| `constants_ending` | a number ends in 14 or 3 days | part C: add the new dated entry before that day |
+| `run_status` | a morning run failed and no newer list came: the red banner | before 15:30: daily-run, mode morning. After 15:30: wait for the evening list |
+| `weekly_run` | the Saturday run did not work | the same day: Actions -> daily-run -> Run workflow, mode weekly |
+| `health_record` | the health check itself is missing | Actions -> health-check -> Run workflow, slot daily. Then look whether today's list is on the website |
+
+**G. When code has to change.** Nothing above needs it. For a real fault or a new wish:
+
+* **Fix:** open the repo in Google Antigravity on the PC, signed in with its own Gemini key (not the reader's: the reader needs its
+  whole daily limit). First words to the helper: "Read CLAUDE.md, plan/Decision_Register.md and plan/Plan.md. Write the test first. Run
+  python -m pytest -q and python engine/run_daily.py --dry-run and show me the last lines. Then open a pull request." Merge only when
+  the GitHub checks are green. A change of a script in `tools/apps_script/` or `.github/scripts/` works only after you paste the file again.
+* **Audit:** 3 separate Google AI Studio chats with the same question and the same files. What two of the three find is worth a fix;
+  what only one says, look at first.
+* A key or a password never goes into the repo, a chat or a file; only into the Script Properties.
 
 **Paper clock (batch B4, L.1).** Every persisted `daily-run` updates `paper_clock.json` on branch `paper-ledger` (the
 start, every session's MODEL value and the three official TRI levels, the marks) and `latest.json`

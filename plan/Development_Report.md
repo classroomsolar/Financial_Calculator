@@ -2821,6 +2821,13 @@ PASS). Jay's holdings verdicts, triage and tickets are computed in the browser o
 * **Daily health e-mail (G287):** `tools/apps_script/health_summary.gs` in the project "MarketMind Gemini reader". **State: BUILT-NOT-USED** until the paste; proof = gate H1.
 * Tests: `test_batch_i_own_money.py` 33, `test_health_summary_script.py` 42, 38 new ones in `test_wealth_core.mjs` (603 in all), browser scenario `own_money_and_journal_scenario`.
 
+### 3C.13 Batch L: the backup reader by hand and the runbook for the phone (24 Dec 2026, #254; register D181, D182)
+
+* **Saved question (G285):** `tools/apps_script/reader_prompt_manual.md`, word for word the first question of `buildPrompt_`, with the paper and its last page to fill in and the steps for AI Studio.
+* **`sendHandAnswer` (G285, script R8):** reads `hand_<paper>_<DD-MM-YYYY>` (text file or Google Doc) from the Drive folder, checks it, adds the pages that were not read to the reader's own `<file>.gemini.json` and sends the day manifest. **State: BUILT-NOT-USED** until the paste and the first real paper.
+* **Runbook (G286):** `PROJECT_MASTER.md` 5.2, parts A to G, with paste-ready entries for a rate, the holiday list and a price jump.
+* Tests: `test_backup_reader_br1.py` 47, `test_runbook_rb1.py` 17. `engine/news/gemini_import.py`, the workflows and `health_summary.gs` are unchanged.
+
 ## 4. Live operation so far
 
 ### 4.1 Day by day, 9 to 12 Dec 2026 (every real run)

@@ -37,11 +37,14 @@
 //    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R7, 24 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R8, 24 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
 // To read today again after it stopped (for example after an e-mail that says so): run restartToday once.
+// BAD MORNING, only when BOTH models fail (BR-1, D181): ask the saved question in AI Studio (tools/apps_script/reader_prompt_manual.md
+//    in the repo has every step), save the answer in the Drive folder as hand_ET_24-12-2026.txt (FE, ET, Mint or BS, the date of the
+//    paper) and run sendHandAnswer once. It sends nothing to Gemini. The log says TAKEN, ALREADY IN or REFUSED with the reason.
 // 09:15 IST missing-paper e-mail (G005): on NSE weekdays, if FE, ET, Mint or BS has no PDF of today in the folder,
 // ONE e-mail a day to your own address names the missing papers. No e-mail on weekends or NSE holidays. Two more, each at
 // most once a day: main papers not read when the reader stops, and facts that did not reach the engine.
@@ -87,7 +90,7 @@
 //   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R7 2026-12-24';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R8 2026-12-24';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -2122,4 +2125,246 @@ function restartToday() {
   });
   ScriptApp.newTrigger('readerTick').timeBased().everyMinutes(5).create();
   return readerTick();
+}
+
+// ---------------------------------------------------------------- BR-1: the backup reader by hand (G285, D181)
+// When BOTH models fail, Jay asks the saved question (tools/apps_script/reader_prompt_manual.md) in AI Studio and saves the answer in
+// the Drive folder as hand_<paper>_<DD-MM-YYYY>.txt (a text file or a Google Doc; a second part: ..._2). sendHandAnswer puts it
+// into the reader's own <file>.gemini.json and sends the day manifest, because gemini-import takes the facts by file ID from there.
+// It sends nothing to Gemini, counts no request and sets no trigger. Only pages that the reader did NOT read are taken, so what was
+// read is never replaced; a wrong or cut answer changes nothing. The facts stay "gemini" facts: a red flag is SUSPECTED (D96).
+var HAND_MODEL = 'by hand (AI Studio)';
+
+// Run by hand. Every file gets one line in the log: TAKEN, ALREADY IN or REFUSED with the reason.
+function sendHandAnswer() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) { Logger.log('NOT DONE: the reader is working right now. Wait 6 minutes, then run sendHandAnswer again.'); return; }
+  try { handRun_(); } catch (e) {
+    Logger.log('NOT DONE: ' + String(e).slice(0, 200) + '. Nothing was changed for that paper; run sendHandAnswer once more.');
+  } finally { lock.releaseLock(); }
+}
+
+function handDay_(date) {
+  var p = String(date).split('-'), m = MONTHS[Number(p[1]) - 1];
+  return Number(p[2]) + ' ' + m.charAt(0).toUpperCase() + m.slice(1) + ' ' + p[0];
+}
+
+function handName_(code, date) { return 'hand_' + code + '_' + String(date).split('-').reverse().join('-') + '.txt'; }
+
+function handRun_() {
+  var cfg = config_(), today = today_(), folder = DriveApp.getFolderById(cfg.folderId), all = handFiles_(folder, today);
+  var refuse = function (f, why) { Logger.log('REFUSED ' + f.name + ': ' + why); };
+  all.filter(function (f) { return f.why; }).forEach(function (f) { refuse(f, f.why); });
+  var good = all.filter(function (f) { return !f.why; }), date = good.map(function (f) { return f.date; }).sort().pop();
+  if (!date) {
+    Logger.log('no hand answer to send. Save the answer of AI Studio in the folder "' + folder.getName() + '" as a text file or a Google Doc named, ' +
+               'for example, ' + handName_('ET', today) + ' (FE, ET, Mint or BS and the date of the paper), then run sendHandAnswer again.');
+    return;
+  }
+  good.filter(function (f) { return f.date !== date; }).forEach(function (f) { Logger.log('not used, an older day: ' + f.name); });
+  good = good.filter(function (f) { return f.date === date; });
+  good.forEach(function (f) { f.text = handText_(f); });
+  var s = loadSummary_(folder, date), fresh = !s, taken = 0, known = 0;
+  if (!s) s = newSummary_(date, cfg);                                       // the reader never started that day
+  if (date !== today && s.state === 'RUNNING') s.state = 'HARD_STOP';      // a past day is over
+  good.forEach(function (f) {
+    var twin = good.filter(function (x) { return x !== f && x.code !== f.code && x.text.trim() && x.text.trim() === f.text.trim(); })[0];
+    var got = twin ? { why: 'the same text as in ' + twin.name + '. Copy the answer of each paper into its own file' } : handJson_(f.text);
+    var why = got.why || handProblem_(got.data, date), paper = why ? null : handPaper_(folder, s, date, f.code);
+    if (!why && !paper) why = 'there is no PDF of ' + f.code + ' of ' + handDay_(date) + ' in the folder. Upload the PDF there first';
+    var done = why ? { why: why } : takeHandAnswer_(folder, s, paper, got.data, f.name);
+    if (done.why) { refuse(f, done.why); return; }
+    if (done.known) { if (paper.hand) known++; Logger.log('ALREADY IN ' + f.name + ': ' + done.known); return; }
+    taken++;
+    s.hand_sent = false;
+    note_(s, 'TAKEN ' + f.name + ': ' + done.said);
+    saveSummary_(folder, s);
+  });
+  if (!taken && !(known && !s.hand_sent && !(s.dispatch || {}).ok)) { Logger.log('nothing new to send'); return; }
+  handSend_(folder, s, s.state === 'RUNNING' && date === today, fresh);
+}
+
+// Sends the day's facts now. While the reader is still working on other papers its own stop sends them once more.
+function handSend_(folder, s, running, fresh) {
+  if (running && !fresh && !nextWork_(s) && (hhmmAtLeast_(nowHHMM_(), NO_NEW_PAPER_CUTOFF) || !notReadMainPapers_(s).length)) {
+    stopTimer_('DONE', folder, s);
+  } else {
+    s.dispatch = null;
+    s.unread_blocks = listUnread_(s, running ? 'the reader is still trying' : s.state);
+    try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
+  }
+  var ok = !!(s.dispatch && s.dispatch.ok), http = (s.dispatch || {}).http;
+  s.hand_sent = ok;
+  if (running && s.state === 'RUNNING') s.dispatch = null;
+  saveSummary_(folder, s);
+  Logger.log(ok ? 'SENT: the workflow gemini-import has started (GitHub -> Actions -> gemini-import, about 2 minutes)' +
+                  (s.date === today_() ? '; on a trading day before 13:30 IST it also starts a new list' : '; an earlier day never starts a new list')
+    : 'NOT SENT: the answer is saved, but GitHub did not take the start (' + (http ? 'HTTP ' + http : 'no answer or no GH_TOKEN') + '). Run sendHandAnswer once more in a few minutes.');
+}
+
+// The hand answers in the folder -> [{name, id, code, date, mime} or {name, why}]; text files and Google Docs named hand...
+function handFiles_(folder, today) {
+  var out = [];
+  ['text/plain', 'application/vnd.google-apps.document'].forEach(function (mime) {
+    var it = folder.getFilesByType(mime);
+    while (it.hasNext()) {
+      var f = it.next(), name = f.getName();
+      if (!/^hand[ _-]/i.test(name)) continue;
+      var m = /^hand[ _-]+(fe|et|mint|bs)(?![a-z])/i.exec(name), dates = editionDates_(name, today), o = { name: name, id: f.getId(), mime: mime };
+      if (!m) o.why = 'the name must say FE, ET, Mint or BS after "hand_", for example ' + handName_('ET', today);
+      else if (dates.length !== 1) o.why = 'the name must hold the date of the paper once, for example ' + handName_('ET', today);
+      else if (dates[0] > today) o.why = 'its date ' + handDay_(dates[0]) + ' is after today';
+      else { o.code = PAPER_ORDER.filter(function (c) { return c.toLowerCase() === m[1].toLowerCase(); })[0]; o.date = dates[0]; }
+      out.push(o);
+    }
+  });
+  return out.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+}
+
+function handText_(f) {
+  if (f.mime === 'text/plain') return DriveApp.getFileById(f.id).getBlob().getDataAsString('UTF-8');
+  var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '/export?mimeType=text/plain', {
+    muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  if (res.getResponseCode() !== 200) throw new Error('the Google Doc ' + f.name + ' could not be read (HTTP ' + res.getResponseCode() + '); save the answer as a .txt file instead');
+  return res.getContentText('UTF-8');
+}
+
+// The text of a hand answer -> {data} or {why}. What a copy adds around the JSON (a code fence, a line of text, odd spaces) is cut.
+function handJson_(text) {
+  var t = String(text || '').replace(/\u00a0/g, ' '), a = t.indexOf('{');
+  if (!t.trim()) return { why: 'the file is empty' };
+  if (a < 0) return { why: 'there is no JSON in it (it must begin with { and end with }). Copy the whole answer of AI Studio' };
+  var data = parseJsonText_(t.slice(a, t.lastIndexOf('}') + 1));
+  return data ? { data: data } : { why: 'the answer is cut or was not copied in full: it does not end as it should. Copy it again; if AI Studio stopped ' +
+                                       'in the middle, ask for the paper in two halves (reader_prompt_manual.md says how)' };
+}
+
+// A plain reason why this cannot be the answer to the saved prompt for the paper of `date`, else null.
+function handProblem_(d, date) {
+  var none = LIST_KEYS.filter(function (k) { return !Array.isArray(d[k]); }), total = d.total_pages;
+  if (none.length) return 'it is not the answer to the saved prompt, or a part is missing (not there: ' + none.join(', ') + ')';
+  if (typeof total !== 'number' || total !== Math.floor(total) || total < 1 || total > MAX_PAGES) return 'the answer does not say the number of pages (total_pages)';
+  if (/^\d{4}-\d\d-\d\d$/.test(String(d.edition_date)) && d.edition_date !== date) {
+    return 'the answer says the paper is of ' + (isoDate_.apply(null, d.edition_date.split('-')) ? handDay_(d.edition_date) : d.edition_date) +
+           ', the file name says ' + handDay_(date) + '. A wrong PDF or a wrong name';
+  }
+  var pages = d.page_notes.map(function (n) { return n ? parseInt(n.page, 10) || 0 : 0; }), top = Math.max.apply(null, [0].concat(pages));
+  if (top > total) return 'the answer speaks of page ' + top + ', but says that the paper has ' + total + ' pages. Ask AI Studio again';
+  if (!handPages_(d.page_notes).length) return 'the answer reports no page as read';
+  return null;
+}
+
+function handOk_(status) { return status === 'READ' || status === 'NO_RELEVANT_CONTENT'; }
+function handPages_(notes) { return notes.filter(function (n) { return n && handOk_(n.status); }).map(function (n) { return parseInt(n.page, 10); }); }
+
+// AI Studio does not hold an answer to the schema: a field left out is null, a number in a text field is text, an unknown kind is OTHER.
+// An item that still does not fit is left out (null).
+function handItem_(k, x) {
+  if (k === 'red_flags') x = wholeFlag_(x);
+  if (!x || typeof x !== 'object') return null;
+  var props = CHUNK_SCHEMA.properties[k].items.properties, out = {};
+  var ok = Object.keys(props).every(function (f) {
+    var p = props[f], v = x[f];
+    if (p.type === 'STRING' && typeof v === 'number') v = String(v);
+    if (p.type === 'INTEGER') v = parseInt(v, 10);
+    if (p.type === 'BOOLEAN' && typeof v !== 'boolean') v = null;
+    if (p.enum && p.enum.indexOf(v) < 0) v = p.enum.filter(function (e) { return e === String(v).toUpperCase() || (v && /^other$/i.test(e)); })[0];
+    if (p.type === 'STRING' && typeof v !== 'string') v = null;
+    out[f] = v;
+    return p.type === 'INTEGER' ? v >= 1 : v !== null && v !== undefined && v !== '' ? true : (out[f] = null, !!p.nullable);
+  });
+  return ok ? out : null;
+}
+
+// The main paper `code` of that day in the summary; a PDF that the reader has not listed yet joins it.
+function handPaper_(folder, s, date, code) {
+  var mine = function () { return s.papers.filter(function (p) { return p.code === code && !p.supplement; }); };
+  if (!mine().length) {
+    mergeNewFiles_(s, listTodaysPdfs_(folder, date).filter(function (f) { var c = classifyPaper_(f.name); return c.code === code && !c.supplement; }));
+  }
+  var by = function (st) { return mine().filter(function (p) { return p.status === st; })[0]; };
+  return by('READ') || by('PARTIAL') || mine()[0] || null;
+}
+
+// Puts one hand answer into the paper's facts file. -> {said} = taken, {known} = nothing new in it, {why} = refused.
+// A Drive fault throws and leaves the paper as it was.
+function takeHandAnswer_(folder, s, paper, d, name) {
+  var total = d.total_pages, i;
+  if (paper.total_pages && paper.total_pages !== total) {
+    return { why: 'the answer is for a paper of ' + total + ' pages, but the reader counted ' + paper.total_pages + ' pages in ' + paper.file_name + '. A wrong PDF?' };
+  }
+  if (paper.status === 'READ') return { known: paper.code + ' of ' + handDay_(s.date) + ' is already read in full. Nothing is replaced' };
+  var doc = paper.output_file_id ? readJsonFile_(DriveApp.getFileById(paper.output_file_id)) : null;
+  if (paper.output_file_id && !doc) throw new Error('the facts file of ' + paper.file_name + ' cannot be read now');
+  var had = doc ? doc.chunk : emptyChunk_(), before = {}, lost = 0, raw = { page_notes: d.page_notes };
+  handPages_(had.page_notes).forEach(function (p) { before[p] = true; });
+  LIST_KEYS.forEach(function (k) {
+    if (k === 'page_notes') return;
+    raw[k] = d[k].map(function (x) { return handItem_(k, x); }).filter(function (x) { return x; });
+    lost += d[k].length - raw[k].length;
+  });
+  var norm = normaliseChunk_(raw, 0, 1, total), add = norm.chunk, facts = {};
+  lost += norm.dropped;
+  LIST_KEYS.forEach(function (k) { if (k !== 'page_notes') add[k].forEach(function (x) { facts[x.page] = true; }); });
+  // 05-2, as for the reader: 12 pages noted READ without one fact are not read
+  planBlocks_(total, 0).forEach(function (b) {
+    for (var p = b.first; p <= b.last; p++) if (facts[p]) return;
+    add.page_notes = add.page_notes.filter(function (n) { return n.page < b.first || n.page > b.last || n.status !== 'READ'; });
+  });
+  var fresh = {}, got = handPages_(add.page_notes).filter(function (p) { return !before[p]; });
+  if (!handPages_(add.page_notes).length) return { why: 'no fact came with the pages it calls read. Ask AI Studio again' };
+  if (!got.length) return { known: 'it holds no page of ' + paper.code + ' that is not read already. Nothing is replaced' };
+  Object.keys(facts).concat(add.page_notes.map(function (n) { return n.page; })).forEach(function (p) { if (!before[p]) fresh[p] = true; });
+  var chunk = {}, old = JSON.stringify(paper);
+  LIST_KEYS.forEach(function (k) {
+    chunk[k] = had[k].filter(function (x) { return !fresh[x.page]; }).concat(add[k].filter(function (x) { return fresh[x.page]; }));
+  });
+  // a red flag on a page the reader did read is never lost: added when the reader missed it (as its own second look does, G348)
+  var missed = missedFlags_(add.red_flags.filter(function (x) { return before[x.page]; }), chunk.red_flags);
+  var ok = {}, printed = normalisePrinted_(d.printed_pages, 0, 1, total);
+  handPages_(chunk.page_notes).forEach(function (p) { ok[p] = true; });
+  Object.keys(printed).forEach(function (p) { if (!fresh[p]) delete printed[p]; });
+  try {
+    if (missed.length) paper.missed_flags = (paper.missed_flags || []).concat(missed);
+    paper.total_pages = total;
+    if (paper.parts.length === 1 && !paper.parts[0].half) paper.parts[0].pages = total;
+    handBlocks_(paper, ok);
+    paper.unread_pages = [];
+    for (i = 1; i <= total; i++) if (!ok[i]) paper.unread_pages.push(i);
+    paper.edition_dates = paper.edition_dates || [];
+    if (d.edition_date === s.date && paper.edition_dates.indexOf(s.date) < 0) paper.edition_dates.push(s.date);
+    paper.status = paper.unread_pages.length || paper.page_counts ? 'PARTIAL' : 'READ';
+    if (!paper.page_counts) { paper.reason_code = null; paper.error = null; }
+    paper.hand = (paper.hand || []).concat([{ file: name, at: stamp_(), pages: got.length }]);
+    saveOutput_(folder, s, paper, chunk, printed, 1, total);
+  } catch (e) {
+    Object.keys(paper).forEach(function (k) { delete paper[k]; });
+    Object.assign(paper, JSON.parse(old));
+    throw e;
+  }
+  trashHalves_(paper, true);
+  return { said: paper.code + ' of ' + handDay_(s.date) + ', ' + got.length + ' new page(s), now ' + (total - paper.unread_pages.length) + ' of ' + total +
+                 ' pages read (' + paper.status + '), ' + chunk.red_flags.length + ' red flag(s), SUSPECTED until an NSE filing confirms them' +
+                 (d.edition_date === s.date ? '' : '; no date was read on the pages, so check that it is the right paper') +
+                 (lost ? '; ' + lost + ' item(s) left out because a field did not fit' : '') };
+}
+
+// The blocks of a paper after a hand answer: what the reader read stays, the other pages are READ (by hand) or still open. An open
+// block is asked by restartToday again; not for a PDF over 50 MB that could not be cut (that would mark the whole paper TOO_BIG).
+function handBlocks_(paper, ok) {
+  var kept = paper.blocks.filter(function (b) { return b.status === 'READ'; }), out = kept.slice(), cur = null;
+  var open = paper.size_bytes > MAX_PDF_BYTES && !paper.split_done ? 'FAILED' : 'EMPTY';
+  for (var p = 1; p <= paper.total_pages; p++) {
+    if (kept.some(function (b) { return p >= b.first && p <= b.last; })) { cur = null; continue; }
+    var part = paper.parts.map(function (x, i) { return p > x.offset && p <= x.offset + x.pages ? i : -1; }).filter(function (i) { return i >= 0; })[0] || 0;
+    if (!cur || cur.part !== part || (cur.status === 'READ') !== !!ok[p] || (p - 1) % PAGES_PER_BLOCK === 0) {
+      cur = block_(part, { first: p, last: p });
+      cur.status = ok[p] ? 'READ' : open;
+      cur.at = stamp_();
+      if (ok[p]) cur.model = HAND_MODEL; else cur.error = 'not read by the reader and not in the hand answer';
+      out.push(cur);
+    }
+    cur.last = p;
+  }
+  paper.blocks = out.sort(function (a, b) { return a.first - b.first; });
 }
