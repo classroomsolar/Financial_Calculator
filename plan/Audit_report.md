@@ -42,9 +42,11 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 |---|---|
 | critical | 0 |
 | high | 6 |
-| medium | 27 |
-| low | 15 |
-| **Total open** | **48** |
+| medium | 26 |
+| low | 14 |
+| **Total open** | **46** |
+
+**Job 5 (24 Dec 2026, #255):** AR-N34 and AR-D28 closed and moved to section 9: 46 = 48 - 2.
 
 **AI Studio audit #1 (register D170): section 14** - 104 findings: 16 already fixed, 13 wrong, 18 Jay's decision, 57 new (43 to fix, 14 closed without a fix).
 
@@ -86,7 +88,6 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N25 | Reader prompt v2 ("read every line, not headings"; splitter parts; web facts) not yet pasted into the 09:30 task. | GAP | medium | register D52 NOT DONE; Project doc `claude/READER_TASK_PROMPT_v2_2026-12-12.txt` | Extend the draft, paste once at the end of the build (D53) | D52, D53 | REG-D52 |
 | AR-N26 | Code and config still say NSE blocks GitHub (filings modules, feeds config), though a runner got HTTP 200 on all six feeds on 11 Dec. | DOC | low | `engine/redflags/filings.py:3, 55`; `engine/news/filings_mode.py:4`; `engine/news/filings_fetch.py:16`; `engine/config/nse_filings_feeds.json:2`; `RESEARCH_UPGRADE_SPEC.md:676, 712` | Correct the code and config texts with the R.1b decision (requirement rows: AR-G06) | AD13, R.1b | OBS-22, HO-C44b NF-1 (#103, 16 Dec 2026): the code and config texts are corrected (G027 closed); open only for the old `RESEARCH_UPGRADE_SPEC.md` lines 676, 712 (trimmed with G136). |
 | AR-N27 | NSE Announcements feed holds only the current day (179 items at 11:17 on 12 Dec, all from 00:03 that day); the 09:30 fetch misses filings made after the close. | BUG | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json` | Fetch also in the evening and 19:40, 21:30, 23:15 IST (was ~23:40); merge by seen-set (with R.1b) | D30, R.1b | step 7 research |
-| AR-N34 | The NSE filings fetch cuts a feed at 2,000 items without any note (`raw[:max_items]`); the 11 Dec peak had 1,871. | BUG | medium | `engine/news/filings_fetch.py:85, 128`; `engine/config/nse_filings_feeds.json:10` | Mark the feed `truncated` with a WARN (gap G138). | D64 | AI Studio review, step 12 (13 Dec 2026) |
 | AR-N35 | No official government news source (PIB, CCI, MCA) is probed or used, though AD10 allows probed official sources and they keep lawful full-text news alive after 6 Jan. | GAP | medium | `engine/config/redflag_sources.json`; pib.gov.in/ViewRss.aspx (13 Dec 2026) | Probe and add with a terms record (gap G139, F1-1). | D51, AD10 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
@@ -107,7 +108,6 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D15 | 2027 NSE holiday list and the Jan-Mar 2027 PPF rate not added (due 31 Dec): every 2027 weekday counts as a session (stale data after each holiday from 26 Jan); the PPF rate expires on the first run whose data date is after 2026-12-31 (2027-01-01 if that is a session) and the health check goes red (`engine/ops/expiry.py:54`; `engine/ops/health_report.py:332-334`). | OPS | medium | `engine/config/nse_holidays.json` (2026 only); `engine/decision/calendar.py:67-73`; `engine/config/costs_tax.json:316-322` (valid_until 2026-12-31); live note HOLIDAY_LIST_MISSING_2027 | Add both from official sources (NSE circular; Finance Ministry notification) as dated, sourced entries before 31 Dec | PLAN-REN, AUD-B-11 | 9D CODE-11b, 9D DATA-15, AB AUD-B-11, HO-C40a, SPEC-15 |
 | AR-D16 | Statutory rates sourced to a broker or news page (STT, GST: zerodha.com; LTCG exemption: freefincal; 87A: taxguru; PPF: Business Standard, SECONDARY); stamp-duty notification S.O. number not read. | DOC | low | `engine/config/costs_tax.json:24, 35, 139, 231, 264, 322`; spec 15 stamp duty | Re-source each to the Act / CBDT / gazette / Finance Ministry notification | P5, AUD-B-11 | 9D DATA-16, HO-C40b, SPEC-15-c |
 | AR-D23 | 6E research families (D44), R3, R4, R8 and the one-time IIMA factor-data download not scheduled (IIMA window closes 6 Jan); walk-forward validation (O034) not applied to the rank model. | GAP | medium | register D44, D45, R3, R4, R8; `engine/market_engine.py:442` (walk-forward only in the legacy engine) | Schedule before 6 Jan (IIMA); plan walk-forward for the model backtest; Jay decides each rejected research item (RES-2) | D44, D45, R3, R4, R8, RES-2 | HO-C37, HO-C34 |
-| AR-D28 | The SEBI turnover fee sits in the 18% GST base from 2017, but GST on SEBI fees applies only from 18 Jul 2022. | BUG | low | `engine/config/costs_tax.json:132-140` | Dated GST-base entry (gap G142). | 6C-M | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 5. Algo engine (AR-A)
 
@@ -155,6 +155,8 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 
 | Source ID | Issue (short) | Evidence it is fixed |
 |---|---|---|
+| AR-N34 | The NSE filings fetch cuts a feed at 2,000 items without any note (`raw[:max_items]`); the 11 Dec peak had 1,871. | G138 closed: note since NF-1 #103, the WARN on the page #255 (D185, 24 Dec 2026) |
+| AR-D28 | The SEBI turnover fee sits in the 18% GST base from 2017, but GST on SEBI fees applies only from 18 Jul 2022. | G142 closed: #255 (D184, 24 Dec 2026), SEBI circular of 18 Jul 2022 cited |
 | AR-D11 | Docs promise an index-fund comparison that the report does not give (Sortino and the rolling 3-year view are given: Sortino since MB-2 #115 / MB-4 #122; the rolling 3-year gap since #210 `245be75` regenerated `performance_evidence.json` - Batch H records, D146 | G057 closed: the index-fund lines are in the evidence and on the page (`115bf20`, `e3450ed`; 22 Dec 2026) |
 | AR-N15 | Not every expert-called stock is analysed: calls are shown only beside rank rows, list rows come from the rank band only; 12 Dec only 3 calls (all Blue Star), 0 from ET / FE / Mint; no recall check against the PDFs. | G016 closed: NF-3 (D103) and SW-3c #169 show and analyse every called stock (moved here 22 Dec 2026, finding 10-8) |
 | AR-N16 | Theme expansion not built (decision 23; cut by D43 without Jay's own yes), and 357 of 500 universe rows have no industry, so theme and sector routing miss companies. | G017 closed: #143, industry 195 of 500 (moved here 22 Dec 2026, finding 10-8) |

@@ -33,7 +33,7 @@ ITEM (these fields, plus the two optional ones):
   confirms       optional, runner only: "full_text" = the full description matches rules.FILING_CONFIRMS
   A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
-  "claude_digest" (the reader task's filings step) | "runner_rss" (the GitHub runner, RU-2), synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
+  "claude_digest" (the reader task's filings step) | "runner_rss" (the GitHub runner, RU-2), synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, truncated_feeds?, feed_notes?, items[], note}.
   status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
   Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today"). Since NF-1 a quiet,
   undated or stale_source feed is not a failure (G006), so PARTIAL means a real fault.
@@ -256,7 +256,7 @@ def run_status(feeds: dict | None, items: list, gaps=()) -> str:
 
 
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime,
-              feed_notes: dict | None = None, mode: str = MODE, coverage: dict | None = None, gaps=()) -> dict:
+              feed_notes: dict | None = None, mode: str = MODE, coverage: dict | None = None, gaps=(), truncated=()) -> dict:
     if mode not in MODES:
         raise ValueError(f"mode {mode!r} is not one of {list(MODES)}")
     items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"], x["title"]))
@@ -265,6 +265,8 @@ def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime
            "status": run_status(feeds, items, gaps), "feeds": dict(sorted((feeds or {}).items()))}
     if coverage is not None:           # 06-5: what each fetch of the day read, and what no fetch read
         doc["coverage"], doc["coverage_gaps"] = coverage, list(gaps)
+    if truncated:                      # G138: feeds cut at the item cap in a fetch of the day; no fault, the page warns
+        doc["truncated_feeds"] = sorted(truncated)
     if feed_notes:                     # G006: the reason per feed is published, not thrown away
         doc["feed_notes"] = dict(sorted(feed_notes.items()))
     doc.update(items=items, note=RUNNER_NOTE if mode == RUNNER_MODE else NOTE)
@@ -303,6 +305,9 @@ def check_doc(doc) -> list[str]:
         return ["coverage_gaps must be a list of texts"]
     if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")) and not gaps:
         return ["a PARTIAL file must name at least one failed feed in feeds (or a gap in coverage_gaps)"]
+    cut = doc.get("truncated_feeds", [])
+    if not isinstance(cut, list) or any(not isinstance(c, str) or not c for c in cut):
+        return ["truncated_feeds must be a list of texts"]
     notes_err = check_feed_notes(doc.get("feed_notes"))
     if notes_err:
         return [notes_err]
@@ -321,7 +326,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
     """Every valid filings file with date in (now - lookback, now] -> (docs, status).
 
     status: {"state": OK | PARTIAL | STALE | MISSING | FAILED, "latest": date or None, "files": n, "items": n,
-             "bad": [...], "failed_feeds": [...]}  PARTIAL = today's file lists at least one failed feed (AUD-A-01).
+             "bad": [...], "failed_feeds": [...], "truncated_feeds": [...]}  PARTIAL = today's file lists at least one
+             failed feed (AUD-A-01). truncated_feeds (G138) = today's feeds that were cut at the item cap; the state stays.
       MISSING = no branch checkout or no file in the window (the digest did not publish: news-only gap, never
       "no red flags"); STALE = the newest file is older than today's date; FAILED = files exist but none is valid."""
     if root is None or not Path(root).is_dir():
@@ -371,6 +377,7 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
                   "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error,
+                  "truncated_feeds": list(docs[-1].get("truncated_feeds") or []) if state in ("OK", "PARTIAL") else [],
                   # G349: read until when, if a later try of the same morning failed (state OK stays OK)
                   "read_until": read_until(docs[-1]) if state in ("OK", "PARTIAL") else (None, None),
                   "mode": docs[-1].get("mode")}      # 06-7: who published the newest file

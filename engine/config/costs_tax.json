@@ -192,6 +192,32 @@
         "note": "18% on brokerage + SEBI fee + exchange transaction charge (+ the IPFT contribution, inside the transaction charges, G060)."
       }
     ],
+    "sebi_fee_share_in_gst_base": [
+      {
+        "value": 0.0,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2022/1658208863370.pdf",
+        "source_title": "SEBI circular SEBI/HO/GSD/TAD/CIR/P/2022/0097, 18 July 2022, 'Levy of Goods & Services Tax (GST) on the fees payable to SEBI', paragraph 1: the GST Council recommended withdrawing the exemption of services by SEBI, notified by Notification No. 4/2022 of 13 July 2022",
+        "checked_on": "2026-12-24",
+        "note": "G142 (job 5, D184): share of the SEBI turnover fee (sebi_fee_rate) that carries GST. 0 = SEBI's services were exempt until the day before the circular's date. Effective date = the start of the sebi_fee_rate entries (earlier history not checked). The rate itself stays in gst_rate, whose entry is not edited."
+      },
+      {
+        "value": 1.0,
+        "effective_from": "2022-07-18",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2022/1658208863370.pdf",
+        "source_title": "SEBI circular SEBI/HO/GSD/TAD/CIR/P/2022/0097, 18 July 2022, 'Levy of Goods & Services Tax (GST) on the fees payable to SEBI', paragraph 2",
+        "as_printed": "'shall be subject to GST at the rate of 18% with effect from July 18, 2022'",
+        "source_page": "https://www.sebi.gov.in/legal/circulars/jul-2022/levy-of-goods-and-services-tax-gst-on-the-fees-payable-to-sebi_60880.html",
+        "also_reproduced_by": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/SEBI_CIRCULAR_18072022.pdf (the same circular on NSE's archive)",
+        "checked_on": "2026-12-24",
+        "retrieved": "2026-12-24 IST (WebFetch; SEBI PDF as stored by the fetcher 2026-10-13, NSE copy 2026-12-17)",
+        "note": "G142 (job 5, D184): from this day the whole SEBI fee is inside the GST base, as costs_tax.trade_cost had it for every date before."
+      }
+    ],
     "dp_charge_per_scrip_sell_inr": [
       {
         "value": 15.34,

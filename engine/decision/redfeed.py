@@ -466,10 +466,13 @@ def filings_status(summary: dict) -> dict:
     # PARTIAL (AUD-A-01: some of today's feeds failed) is "failed" for the source table, with the feed names kept
     st = {"OK": "ok", "PARTIAL": "failed", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
     until, tried = f.get("read_until") or (None, None)         # G349
+    cut = [str(x) for x in f.get("truncated_feeds") or []] if f["state"] in ("OK", "PARTIAL") else []       # G138
+    notes = ([f"NSE filings read until {until} IST; the try at {tried} IST failed."] if until else []) \
+        + ([f"NSE filings feed cut today (more items than the tool reads): {', '.join(cut)}."] if cut else [])
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
-            **({"note": f"NSE filings read until {until} IST; the try at {tried} IST failed."} if until else {}),
+            **({"note": " ".join(notes)} if notes else {}),
             "files": f.get("files", 0), "items": f.get("items", 0),
-            "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [],
+            "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [], "truncated_feeds": cut,
             "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else
                        "branch filings-facts (09:30 reader task, filings step)")}
 

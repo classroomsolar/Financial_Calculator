@@ -101,6 +101,10 @@ NEWS_STATUS = obj({
     "filings_failed_feeds": arr(STR, description="Additive (AUD-A-01): the NSE filing feeds that failed today when "
                                                  "filings_state is PARTIAL (e.g. Financial Results, Reason For "
                                                  "Encumbrance); empty otherwise."),
+    "filings_truncated_feeds": arr(STR, description="Additive (G138, 24 Dec 2026): the NSE filing feeds that held more "
+                                                    "items than the tool reads (2,000) in a fetch of the day, so the rest "
+                                                    "was not read. Not empty = the NSE_FILINGS pill is WARN and names "
+                                                    "them; filings_state stays OK (no fault). Empty otherwise."),
     "official_failed_feeds": arr(STR, description="Additive (audit 02-5, 22 Dec 2026): the official red-flag feeds "
                                                   "(SEBI, RBI, IBBI) not read in this run. Not empty = every row's "
                                                   "RED_FLAGS pill is NOT_CHECKED and names them, never 'clear'."),

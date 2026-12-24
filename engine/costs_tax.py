@@ -166,9 +166,9 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     c = (constants or load_constants())["trading_costs_equity_delivery_nse"]
     flags = []
 
-    def r(key, optional=False):
-        if optional and key not in c:
-            return 0.0                    # MB-1 (G060): a test's synthetic copy without the IPFT key
+    def r(key, optional=None):
+        if optional is not None and key not in c:
+            return optional               # a costs file from before the key was added (MB-1 G060: 0.0; G142: 1.0)
         v, info = rate_on(c[key], on)
         if info["approximate"]:
             flags.append(f"APPROXIMATE_RATE:{key}")
@@ -183,10 +183,11 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     exchange = value * r("exchange_txn_rate")
     # MB-1 (G060): NSE's IPFT contribution, its own dated key, charged with the transaction charges and inside the
     # GST base (NSE/FA/73061 shows it within the Rs 307 per crore)
-    ipft = value * r("ipft_contribution_rate", optional=True)
+    ipft = value * r("ipft_contribution_rate", optional=0.0)
     sebi = value * r("sebi_fee_rate")
     stamp = value * r("stamp_duty_buy_rate") if side == "buy" else 0.0
-    gst = r("gst_rate") * (brokerage + exchange + ipft + sebi)
+    # G142: SEBI's own services were free of GST until 17 Jul 2022 (SEBI circular of 18 Jul 2022)
+    gst = r("gst_rate") * (brokerage + exchange + ipft + sebi * r("sebi_fee_share_in_gst_base", optional=1.0))
     dp = r("dp_charge_per_scrip_sell_inr") if side == "sell" else 0.0
     slip = 0.0
     if include_slippage:

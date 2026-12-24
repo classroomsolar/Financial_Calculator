@@ -1781,6 +1781,30 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
         problems.append(f"blocked-day: blocked {d['blocked']}, buy rows {len(d['buy'])}, errors {errors[:2]}")
     ctx.close(); srv.shutdown()
     out.append(f"blocked day (no BUY row, reason and codes shown): {'OK' if ok else 'FAIL'}")
+
+    # (i) G138: an NSE filings feed that was cut at the item cap - a WARN pill on every row, PARTIAL at the top
+    sys.path.insert(0, str(SITE.parent / "engine"))
+    from decision import todays_list as tl_mod
+    doc = copy(base_doc)
+    tl = doc["todays_list"]
+    tl["news_status"].update(filings_state="OK", filings_published=True, filings_failed_feeds=[], filings_truncated_feeds=["Announcements"])
+    for s_ in tl["news_status"]["sources"]:
+        if s_["kind"] == "filings":
+            s_.update(status="PARTIAL", reader_status="OK")
+    rows = tl["buy"] + tl["watch"]
+    for r in rows:
+        r["checks"] = tl_mod.checks_passed(tl_mod.check_inputs(doc, r["symbol"], tl["news_status"]))
+    srv, base = served(doc)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    text = page.evaluate("document.getElementById('page-today').textContent")
+    n = text.count("NSE filings partly checked: Announcements cut (more items than the tool reads)")
+    twin = page.evaluate("async (sym) => { const d = await (await fetch('data/latest.json')).json(); const W = window.WealthCore; "
+                         "return W.checksPassed(W.checkInputs(d, sym)).pills.find(p => p.id === 'NSE_FILINGS').state; }", rows[0]["symbol"])
+    ok = rows and n >= len(rows) and "NSE FILINGS PARTIAL" in text and twin == "WARN" and not errors
+    if not ok:
+        problems.append(f"cut filings feed: {n} WARN pill(s) for {len(rows)} rows, browser twin {twin}, errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    out.append(f"NSE filings feed cut at the item cap (WARN pill on {len(rows)} rows, PARTIAL at the top): {'OK' if ok else 'FAIL'}")
     return out
 
 

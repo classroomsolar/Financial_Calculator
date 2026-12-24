@@ -99,6 +99,13 @@ def test_every_hand_kept_number_is_in_part_c():
         assert f"`{r['key']}`" in c, r["key"]
 
 
+def test_g296_the_tbill_row_says_where_the_number_is_and_which_dates_to_write():
+    """Job 5 (D183): the step by hand is the only way the yield is renewed, so it must be complete."""
+    ln = next(x for x in part("C").splitlines() if "`tbill_91d_cutoff_yield`" in x)
+    for x in ("Treasury Bills: Full Auction Result", "91-day column", "START_DATE", "END_DATE", "91 days later"):
+        assert x in ln, x
+
+
 def test_part_f_has_every_check_of_the_health_mail_and_the_same_step():
     f = part("F")
     words = HS.split("var HS_WORDS = {")[1].split("\n};")[0]
