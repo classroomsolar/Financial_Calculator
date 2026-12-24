@@ -86,6 +86,7 @@ WINDOW_FROM = dt.time(9, 0)            # 06-4: the session before the file date,
 MORNING_FROM = dt.time(9, 0)           # an evening / late fetch that starts after midnight but before 09:00 serves today
 PUSH_TRIES = 5
 PUSH_RETRY_SLEEP_S = 15
+SECOND_TRY_MAX_SPENT_S = 90            # a first round longer than this leaves no room for a second try (G349)
 TITLE_MAX, COMPANY_MAX, KW_MAX = 200, 120, 60
 OK_STATES_DEFAULT = ("ok", "quiet", "undated", "stale_source")
 
@@ -149,19 +150,54 @@ def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datet
     return min(times) if times else dt.datetime.combine(d, WINDOW_FROM, IST)
 
 
+def _over_the_last_try(before: dict | None, at: str, feeds: dict) -> dict:
+    """One slot's coverage entry after a new try at `at` (G349, see coverage). before = the entry so far, or None."""
+    new = {"fetched_at_ist": at, "feeds": feeds}
+    if not before or before["fetched_at_ist"][:10] != at[:10]:       # NSE's feed starts again at midnight
+        return new
+    was = (before.get("failed_try") or {}).get("read_until") or {}
+    until = {n: was.get(n, before["fetched_at_ist"]) for n, st in feeds.items()
+             if st == "failed" and before["feeds"].get(n) not in (None, "failed")}
+    if not until:
+        return new
+    if all(st == "failed" for st in feeds.values()):                 # nothing was read: the earlier fetch stands
+        new["fetched_at_ist"] = before["fetched_at_ist"]
+    new["feeds"] = {n: before["feeds"][n] if n in until else st for n, st in feeds.items()}
+    new["failed_try"] = {"fetched_at_ist": at, "read_until": until}
+    return new
+
+
+def standing_feeds(target: dt.date, cov: dict, raw: dict) -> dict:
+    """`raw` with the feed states and notes that stand for the file (G349): a feed this fetch could not read, but an
+    earlier fetch of the same morning did, keeps that state, and its note says until when it was read. Only the
+    morning of the date itself: after an evening fetch the feed goes on until midnight, so there a failure stays."""
+    m = cov.get("morning") or {}
+    ft = m.get("failed_try") or {}
+    if ft.get("fetched_at_ist") != raw.get("fetched_at_ist") or ft["fetched_at_ist"][:10] != target.isoformat():
+        return raw
+    feeds, notes = dict(raw["feeds"]), dict(raw.get("feed_notes") or {})
+    for n, t in ft["read_until"].items():
+        feeds[n] = m["feeds"][n]
+        notes[n] = (f"read until {t[11:16]} IST; the try at {ft['fetched_at_ist'][11:16]} IST failed: "
+                    f"{notes.get(n, 'no reason given')}")[:ff.NOTE_CAP]
+    return {**raw, "feeds": feeds, "feed_notes": notes}
+
+
 def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
     """What the fetches made for `target` read -> ({slot: {fetched_at_ist, feeds {name: state}}}, gaps) (06-5).
     records = the proof.log records of that date (published ones), this fetch included, oldest first. Gaps:
       "<slot> fetch"        no such fetch (the morning one must be made on the date itself; it is a gap until then). A
                             late fetch on the evening's own day also covers the evening: NSE's feed keeps the whole day
       "<feed> on <date>"    the feed's last read on that calendar day failed: what was filed that day may be lost
-    An earlier day's failure is never repaired by a later day's fetch, because the feed then no longer holds it."""
+    An earlier day's failure is never repaired by a later day's fetch, because the feed then no longer holds it.
+    G349: a failed try never replaces a good one of the same slot and calendar day. The good state stays, and
+    "failed_try" {fetched_at_ist, read_until {feed: time of its last good read}} says until when it holds."""
     recs = sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
                    and r.get("published") is True and _fetched(r)), key=_fetched)
     cov, days = {}, {}
     for r in recs:
         feeds = {n: (f or {}).get("state") for n, f in (r.get("feeds") or {}).items()}
-        cov[r["slot"]] = {"fetched_at_ist": r["fetched_at_ist"], "feeds": feeds}
+        cov[r["slot"]] = _over_the_last_try(cov.get(r["slot"]), r["fetched_at_ist"], feeds)
         for n, st in feeds.items():
             days.setdefault(_fetched(r).date(), {})[n] = st
     gaps = []
@@ -778,10 +814,28 @@ def _default_resolver():
     return resolver.from_config(cfg).resolve
 
 
+def second_try(raw: dict, first, cfg: dict, sleep, spent_s: float) -> dict:
+    """One plain second try, `second_try_after_s` seconds later, for the feeds the fetch could not read (G349: a 403 on
+    all six feeds on 24 Dec 2026 after 18 good fetches). The same request once more, no way around a refusal
+    (CLAUDE.md rule 3); still refused = still failed. Not when the first round already took long: the step has 5 minutes."""
+    wait, bad = cfg.get("second_try_after_s"), [n for n, st in raw["feeds"].items() if st == "failed"]
+    if not wait or not bad or spent_s > SECOND_TRY_MAX_SPENT_S:
+        return raw
+    print(f"filings-runner: {len(bad)} feed(s) failed ({', '.join(bad)}); one second try in {wait} s")
+    sleep(wait)
+    again = first({**cfg, "retries": 0, "feeds": [f for f in cfg["feeds"] if f["name"] in bad]})
+    read = {n for n, st in again["feeds"].items() if st != "failed"}
+    out = {**raw, "items": [i for i in raw["items"] if i["feed"] not in read] + [i for i in again["items"] if i["feed"] in read],
+           "truncated": [n for n in raw["truncated"] if n not in read] + [n for n in again["truncated"] if n in read]}
+    for k in ("feeds", "feed_notes", "seen", "duplicates"):
+        out[k] = {**{n: v for n, v in raw[k].items() if n not in read}, **{n: v for n, v in again[k].items() if n in read}}
+    return out
+
+
 def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, opener=urllib.request.urlopen,
         repo: Path = REPO, remote: str = "origin", publish: bool = True, out_dir: Path | None = None,
         runner=subprocess.run, sleep=time.sleep, holidays: dict | None = None, resolve=None,
-        names: dict | None = None, run_id: str | None = None) -> tuple[int, dict]:
+        names: dict | None = None, run_id: str | None = None, clock=time.monotonic) -> tuple[int, dict]:
     """One fetch: -> (exit code, report). Proof mode always exits 0 (a fault is a ::warning::); source mode exits 1
     when nothing was published."""
     cfg = cfg if cfg is not None else ff.load_config()
@@ -806,7 +860,11 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     since = window_start(target, holidays, past)
     if state is not None and state.get("schema_version") != STATE_SCHEMA:
         state = None
-    raw = ff.run(day, since, cfg, opener, sleep, prev={"seen": state.get("seen") or {}} if state else None, now=now)
+    def fetch_all(c: dict) -> dict:
+        return ff.run(day, since, c, opener, sleep, prev={"seen": state.get("seen") or {}} if state else None, now=now)
+    t0 = clock()
+    raw = fetch_all(cfg)
+    raw = second_try(raw, fetch_all, cfg, sleep, clock() - t0)
     counts = feed_counts(raw, state)
     rep = {"slot": slot, "mode": mode, "target_date": day, "since": since.isoformat(timespec="minutes"),
            "feeds": counts, "published": False}
@@ -834,7 +892,8 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
         log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
                 "published": True}
-        doc, brep = build(raw, day, covered=coverage(target, proof_records(log_old) + [this]), resolve=resolve, names=names, now=now, old_items=old_items,
+        covered = coverage(target, proof_records(log_old) + [this])
+        doc, brep = build(standing_feeds(target, covered[0], raw), day, covered=covered, resolve=resolve, names=names, now=now, old_items=old_items,
                           old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
                           old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
                                        for e in d.get("events_skipped") or []])
@@ -859,6 +918,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
             files["runs.log"] = runs_old + (f"{day} {doc['status']} {filings.RUNNER_MODE} items={len(doc['items'])} "
                                             f"{now.isoformat(timespec='seconds')} slot={slot}"
                                             + (f" run={run_id}" if run_id else "")
+                                            + (f" read_until={hm}" if (hm := filings.read_until(doc)[0]) else "")
                                             # last: health_report reads the names to the end of the line
                                             + (f" failed={'|'.join(failed)}" if failed else "") + "\n")
         return files

@@ -40,6 +40,8 @@ Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", da
   coverage, coverage_gaps (runner only, audit 21 Dec 2026, 06-5): {slot: {fetched_at_ist, feeds}} of the fetches made
   for the date, and what none of them read ("evening fetch", "Announcements on 2026-12-23"). A gap = PARTIAL: before,
   a missed or failed evening fetch was shown as "NSE filings checked today".
+  coverage.morning.failed_try (G349, 24 Dec 2026): {fetched_at_ist, read_until {feed: time}} = a later try of the same
+  morning failed; the good read before it stands (status OK stays OK) and its time is named on the list.
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
 Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for an exact event on
@@ -269,6 +271,16 @@ def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime
     return doc
 
 
+def read_until(doc: dict) -> tuple[str | None, str | None]:
+    """G349: (HH:MM IST until which today's file was read, HH:MM of the later try that failed), or (None, None) when
+    the last try of the morning read every feed. The earliest time counts when the feeds differ."""
+    ft = ((doc.get("coverage") or {}).get("morning") or {}).get("failed_try") if isinstance(doc.get("coverage"), dict) else None
+    try:
+        return min(ft["read_until"].values())[11:16], ft["fetched_at_ist"][11:16]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None, None
+
+
 def check_doc(doc) -> list[str]:
     """A published filings_<D>.json (what the engine reads)."""
     if not isinstance(doc, dict) or doc.get("kind") != KIND or doc.get("schema_version") != SCHEMA_VERSION:
@@ -359,6 +371,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
                   "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error,
+                  # G349: read until when, if a later try of the same morning failed (state OK stays OK)
+                  "read_until": read_until(docs[-1]) if state in ("OK", "PARTIAL") else (None, None),
                   "mode": docs[-1].get("mode")}      # 06-7: who published the newest file
 
 

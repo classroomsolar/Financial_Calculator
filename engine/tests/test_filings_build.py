@@ -28,6 +28,7 @@ from redflags import rules  # noqa: E402
 IST = ff.IST
 HOL = load_holidays(ENGINE / "config" / "nse_holidays.json")
 CFG = ff.load_config()
+CFG = {k: v for k, v in CFG.items() if k != "second_try_after_s"}      # G349 has its own tests
 CFG = {**CFG, "runner_route": {**CFG["runner_route"], "mode": "proof"}}      # each test names its mode; the committed one is pinned below
 URL = {f["name"]: f["url"] for f in CFG["feeds"]}
 ENC = URL["Reason For Encumbrance"]
@@ -871,3 +872,130 @@ def test_the_texts_about_fetch_times_match_the_workflow_and_the_timer():
     assert "until 15:30 IST" in glossary["definition"] and "11:20 IST" in glossary["definition"]
     for t in (text, rule3, glossary["definition"], (REPO / "engine" / "news" / "filings_fetch.py").read_text(encoding="utf-8")):
         assert "23:43" not in t and "13 18 * * 1-5" not in t and "11:07" not in t
+
+
+# ---------------------------------------------------------------- G349: a failed fetch never replaces a good one
+FORBIDDEN = {f["url"]: OSError("HTTP Error 403: Forbidden") for f in CFG["feeds"]}
+FIRST = dt.datetime(2026, 12, 17, 9, 28, tzinfo=IST)
+AGAIN = dt.datetime(2026, 12, 17, 10, 22, tzinfo=IST)
+
+
+def _published(rem, dest, now):
+    subprocess.run(["git", "clone", "-q", "--branch", "filings-facts", str(rem), str(dest)], check=True, capture_output=True)
+    return (json.loads(show(rem, "2026-12-17/filings_2026-12-17.json")), rf_filings.load_window(dest, now, 30)[1],
+            health_report.filings_runs(show(rem, "runs.log"))[-1])
+
+
+def test_a_403_after_a_good_morning_fetch_keeps_it_and_names_the_time_read_until(remote, tmp_path):
+    """24 Dec 2026: all six feeds read at 09:28, then 403 on all six at 10:22 -> the edition fell from OK to PARTIAL."""
+    from decision import redfeed, todays_list as tl
+    rem, clone = remote
+    run_slot(clone, "evening", EVENING, bodies((AUD,)), cfg=_source())
+    run_slot(clone, "late", LATE, bodies((AUD,)), cfg=_source())
+    run_slot(clone, "morning", FIRST, bodies((AUD,)), cfg=_source())
+    run_slot(clone, "morning", AGAIN, FORBIDDEN, cfg=_source())
+    doc, st, line = _published(rem, tmp_path / "co", AGAIN)
+    assert doc["status"] == "OK" and rf_filings.failed_feeds(doc["feeds"]) == [] and doc["coverage_gaps"] == []
+    mo = doc["coverage"]["morning"]
+    assert mo["fetched_at_ist"][:16] == "2026-12-17T09:28" and mo["feeds"]["Announcements"] == "ok"
+    assert mo["failed_try"] == {"fetched_at_ist": AGAIN.isoformat(timespec="seconds"),
+                                "read_until": {n: FIRST.isoformat(timespec="seconds") for n in URL}}
+    assert "read until 09:28 IST" in doc["feed_notes"]["Announcements"] and "403" in doc["feed_notes"]["Announcements"]
+    assert (st["state"], st["failed_feeds"], line["status"], line["failed"]) == ("OK", [], "OK", [])
+    row = redfeed.filings_status({"filings": st})
+    note = tl.news_status({"date": "2026-12-17", "papers": []}, None, row, {"status": "ok"})["note"]
+    assert row["status"] == "ok" and "NSE filings read until 09:28 IST; the try at 10:22 IST failed" in note
+    assert line["read_until"] == "09:28"
+
+
+def test_only_the_feeds_that_failed_again_keep_their_earlier_time(remote, tmp_path):
+    rem, clone = remote
+    b = bodies((AUD,))
+    b[URL["Insider Trading"]] = OSError("HTTP Error 403: Forbidden")
+    for slot, now, x in (("evening", EVENING, bodies(())), ("late", LATE, bodies(())), ("morning", FIRST, bodies(())),
+                         ("morning", AGAIN, b)):
+        run_slot(clone, slot, now, x, cfg=_source())
+    mo = _published(rem, tmp_path / "co", AGAIN)[0]["coverage"]["morning"]
+    assert mo["fetched_at_ist"][:16] == "2026-12-17T10:22"
+    assert mo["failed_try"]["read_until"] == {"Insider Trading": FIRST.isoformat(timespec="seconds")}
+
+
+def test_a_morning_that_was_never_read_stays_partial(remote, tmp_path):
+    """The evening's good fetch is no morning fetch: NSE's feed starts again at midnight."""
+    rem, clone = remote
+    run_slot(clone, "evening", EVENING, bodies((AUD,)), cfg=_source())
+    run_slot(clone, "late", LATE, bodies((AUD,)), cfg=_source())
+    run_slot(clone, "morning", AGAIN, FORBIDDEN, cfg=_source())
+    doc, st, line = _published(rem, tmp_path / "co", AGAIN)
+    assert doc["status"] == st["state"] == line["status"] == "PARTIAL" and len(st["failed_feeds"]) == 6
+    assert "failed_try" not in doc["coverage"]["morning"]
+
+
+def test_a_good_fetch_after_a_failed_one_clears_it(remote, tmp_path):
+    rem, clone = remote
+    for slot, now, x in (("evening", EVENING, bodies(())), ("late", LATE, bodies(())), ("morning", FIRST, FORBIDDEN),
+                         ("morning", AGAIN, bodies(()))):
+        run_slot(clone, slot, now, x, cfg=_source())
+    doc, st, _ = _published(rem, tmp_path / "co", AGAIN)
+    assert doc["status"] == st["state"] == "OK" and "failed_try" not in doc["coverage"]["morning"]
+
+
+def test_an_evening_feed_whose_last_read_before_midnight_failed_is_still_a_gap():
+    """What was filed between the last good read and midnight is in no later feed: a real gap, never hidden."""
+    def r(slot, at, st):
+        return {"slot": slot, "target_date": "2026-12-17", "fetched_at_ist": at + ":00+05:30", "published": True,
+                "feeds": {"Announcements": {"state": st}}}
+    recs = [r("evening", "2026-12-16T21:32", "ok"), r("late", "2026-12-16T23:09", "ok"),
+            r("late", "2026-12-16T23:40", "failed"), r("morning", "2026-12-17T09:45", "ok")]
+    cov, gaps = fb.coverage(dt.date(2026, 12, 17), recs)
+    assert gaps == ["Announcements on 2026-12-16"] and cov["late"]["feeds"]["Announcements"] == "ok"
+    # a late fetch of the next day never borrows the day before's good read
+    recs = [r("late", "2026-12-16T23:09", "ok"), r("late", "2026-12-17T03:36", "failed")]
+    assert fb.coverage(dt.date(2026, 12, 17), recs)[0]["late"]["feeds"]["Announcements"] == "failed"
+
+
+def _tries(clone, script, **kw):
+    """One morning fetch whose feeds answer from `script` (a list of bodies per round); -> (report, sleeps, urls asked)."""
+    asked, sleeps = [], []
+
+    def op(req, timeout=None):
+        asked.append(req.full_url)
+        n = asked.count(req.full_url) - 1
+        return opener_for(script[min(n, len(script) - 1)])(req)
+    cfg = dict(_source(), retries=0, second_try_after_s=90)
+    code, rep = fb.run("morning", now=AGAIN, cfg=cfg, opener=op, repo=clone, sleep=sleeps.append, holidays=HOL,
+                       resolve=resolve, names=NAMES, run_id="t", **kw)
+    assert code == 0
+    return rep, sleeps, asked
+
+
+def test_one_second_try_after_a_403_reads_only_the_failed_feeds(remote):
+    rem, clone = remote
+    first = bodies(())
+    first[URL["Announcements"]] = OSError("HTTP Error 403: Forbidden")
+    rep, sleeps, asked = _tries(clone, [first, bodies((("Synthalpha Industries Limited", "Resignation of Statutory Auditor",
+                                                        "17-Dec-2026 09:40:00", AUD[3]),))])
+    assert sleeps == [90] and asked.count(URL["Announcements"]) == 2 and len(asked) == 7
+    assert rep["feeds"]["Announcements"]["state"] == "ok" and rep["flagged"] == 1
+    doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
+    assert "failed" not in doc["feeds"].values() and "403" not in json.dumps(doc["feed_notes"])
+
+
+def test_there_is_only_one_second_try_and_none_when_every_feed_was_read(remote):
+    _, clone = remote
+    rep, sleeps, asked = _tries(clone, [FORBIDDEN])
+    assert sleeps == [90] and len(asked) == 12 and rep["status"] == "FAILED"
+    rep, sleeps, asked = _tries(clone, [bodies(())])
+    assert sleeps == [] and len(asked) == 6
+
+
+def test_no_second_try_when_the_first_round_took_too_long(remote):
+    """The workflow step has 5 minutes; six feeds that time out must not be waited for twice."""
+    _, clone = remote
+    ticks = iter([0.0, 200.0])
+    _, sleeps, asked = _tries(clone, [FORBIDDEN], clock=lambda: next(ticks))
+    assert sleeps == [] and len(asked) == 6
+
+
+def test_the_committed_config_has_the_second_try():
+    assert ff.load_config()["second_try_after_s"] == 90
