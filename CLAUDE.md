@@ -46,9 +46,9 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by
    `engine/news/filings_build.py` - three times a weekday (Jay, D159): at about 21:30 and 23:15 IST (`filings_fetch.yml`) and in the morning daily run, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
-4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
+4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
-5. Privacy (section 12): holdings and profile are read in the browser only; never commit
+5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only; never commit
    personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
    the MODEL portfolio only.

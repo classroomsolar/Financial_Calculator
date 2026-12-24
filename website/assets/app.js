@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], holdNotRead: [], mfPortfolios: {}, journal: [], journalRows: {}, journalUnsaved: 0, journalNote: '', ownMoney: null, ownMoneyErr: null, terGrowth: '', profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
     refreshErr: null, filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -719,9 +719,9 @@
     }).join('') + '</ul></details>' : '');
   }
   var TL_BUY_HEAD = [['Stock', 'todays_buy'], ['Rank', 'layer_quant'], ['Entry, stop-loss and GTT numbers', 'entry_reference'], ['Size by risk (yours)', 'position_size_hint'],
-    ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason']];
-  var TL_WATCH_HEAD = [['Stock', 'todays_watch'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason']];
-  var TL_OWN_HEAD = [['Stock', 'todays_your_stocks'], ['Verdict', 'verdict_hold'], ['Why', 'todays_reason'], ['Rank', 'rank'], ['Checks passed', 'checks_passed']];
+    ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason'], ['My decision', 'decision_journal']];
+  var TL_WATCH_HEAD = [['Stock', 'todays_watch'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason'], ['My decision', 'decision_journal']];
+  var TL_OWN_HEAD = [['Stock', 'todays_your_stocks'], ['Verdict', 'verdict_hold'], ['Why', 'todays_reason'], ['Rank', 'rank'], ['Checks passed', 'checks_passed'], ['My decision', 'decision_journal']];
   var VERDICT_ORDER = { SELL: 0, TRIM: 1, WATCH: 2, HOLD: 3, NOT_RATED: 4 };
   // One "i" per kind of item under the table, instead of one in every cell.
   function tlLegend() {
@@ -740,7 +740,7 @@
   }
   // SW-3c (G016 render; D65): every stock an expert called that is outside the rank band gets its own analysed row
   // (todays_list.expert_called[]): rank, why it is WATCH, the call with its source, news and checks. At most WATCH.
-  var TL_EXPERT_HEAD = [['Stock', 'stock_call'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['Call and source', 'stock_call'], ['News', 'news_status'], ['Checks passed', 'checks_passed']];
+  var TL_EXPERT_HEAD = [['Stock', 'stock_call'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['Call and source', 'stock_call'], ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['My decision', 'decision_journal']];
   function expertCalledHtml(t) {
     return safeCall(function () {
       var rows = Array.isArray(t.expert_called) ? t.expert_called : [];
@@ -755,7 +755,7 @@
           });
           if (isNum(r.calls_total) && r.calls_total > calls.length) calls.push('<small>+' + (r.calls_total - calls.length) + ' more</small>');
           return [tlStockCell(r.symbol, r.name, r.sector) + (r.in_universe === false ? '<br><small class="warntxt">not in the engine universe</small>' : ''),
-            tlRankCell(r), codeChips(r.blocked_by), calls.join('<br>') || '-', tlNewsCell(r.news), checksHtml(r.checks)];
+            tlRankCell(r), codeChips(r.blocked_by), calls.join('<br>') || '-', tlNewsCell(r.news), checksHtml(r.checks), journalListCell(r, 'EXPERT')];
         }), 'todaystable') + '</div>';
     }, 'Expert-called stocks');
   }
@@ -797,10 +797,93 @@
       var cells = [tlStockCell(h.id, h.name, row && row.sector) + (h.algo_strategy ? '<br><small>marked as an algo position: ' + esc(h.algo_strategy) + '</small>' : ''),
         '<span class="pill verdict-' + esc(v.verdict.toLowerCase()) + '"' + tm(VERDICT_TERM[v.verdict] || 'verdict_hold') + '>' + esc(v.verdict.replace('_', ' ')) + '</span>' + (v.rules.length ? '<br><small>' + esc(v.rules.join(', ')) + '</small>' : ''),
         why, row ? tlRankText({ rank: row.rank, quality_pct: (row.components || {}).quality_pct, momentum_pct: (row.components || {}).momentum_pct }) : '<small>not in the data</small>',
-        x.checks ? checksHtml(x.checks) : '<small>not a stock</small>'];
+        x.checks ? checksHtml(x.checks) : '<small>not a stock</small>',
+        h.type === 'STOCK' && HELD_JOURNAL[v.verdict] && S.filesOrigin !== 'SAMPLE' ? journalCell(h.id, HELD_JOURNAL[v.verdict], it.close, it.asof) : '<small>-</small>'];
       cells.cls = 'holding v-' + v.verdict.toLowerCase();
       return cells;
     });
+  }
+  /* ---------- Batch I (G270, D178): the decision journal - this tab and Jay's own CSV file only ----------
+   * Never in a request, never in browser storage, and no rule, rank, size or ticket reads it. */
+  var HELD_JOURNAL = { SELL: 'SELL', TRIM: 'TRIM', WATCH: 'HELD_WATCH' };
+  var JOURNAL_WORDS = { BUY: 'BUY row', WATCH: 'WATCH row', EXPERT: 'Expert call', SELL: 'SELL (your stock)', TRIM: 'TRIM (your stock)', HELD_WATCH: 'WATCH (your stock)', taken: 'Taken', skipped: 'Skipped', changed: 'Changed' };
+  // the day the list is for (an evening list: the next session); without a list, today
+  function journalDay() { var t = sec('todays_list').v || {}; return W.isDate(t.valid_from) ? t.valid_from : W.isDate(String(t.published_ist || '').slice(0, 10)) ? t.published_ist.slice(0, 10) : todayIst(); }
+  function journalEntry(key) { return S.journal.filter(function (e) { return W.journalKey(e) === key; })[0] || null; }
+  function journalCellInner(key) {
+    var r = S.journalRows[key], e = journalEntry(key), who = r.symbol + ', ' + JOURNAL_WORDS[r.action];
+    return W.JOURNAL_DECISIONS.map(function (d) {
+      return '<button type="button" class="jrb" data-jd="' + d + '" aria-pressed="' + (e && e.decision === d ? 'true' : 'false') + '" aria-label="' + esc(JOURNAL_WORDS[d] + ': ' + who) + '">' + JOURNAL_WORDS[d] + '</button>';
+    }).join('') + (e ? '<input type="text" class="input jrw" maxlength="' + W.JOURNAL_REASON_MAX + '" placeholder="Why? (a few words)" aria-label="' + esc('Reason: ' + who) + '" value="' + esc(e.reason) + '">' : '');
+  }
+  function journalCell(symbol, action, close, closeDate) {
+    var row = { list_date: journalDay(), symbol: symbol, action: action, list_close: isNum(close) ? close : null, close_date: closeDate || null }, key = W.journalKey(row);
+    S.journalRows[key] = row;
+    return '<div class="jr" data-jkey="' + esc(key) + '">' + journalCellInner(key) + '</div>';
+  }
+  // a row of the published list; never on a SAMPLE row
+  function journalListCell(r, action) { return sec('todays_list').o === 'REAL' ? journalCell(r.symbol, action, r.close, r.close_asof) : '<small>real list only</small>'; }
+  function journalChanged() { S.journalUnsaved++; S.journalNote = ''; renderJournalStatus(); }
+  function journalPress(btn) {
+    var box = btn.closest('.jr'), key = box.getAttribute('data-jkey'), d = btn.getAttribute('data-jd'), e = journalEntry(key), stamp = nowIst().slice(0, 16) + '+05:30';
+    if (!S.journalRows[key]) return;
+    if (e && e.decision === d) S.journal = S.journal.filter(function (x) { return x !== e; });            // the same button again takes it back
+    else if (e) { e.decision = d; e.saved_ist = stamp; }
+    else S.journal.push(Object.assign({}, S.journalRows[key], { decision: d, reason: '', saved_ist: stamp }));
+    Array.prototype.forEach.call(document.querySelectorAll('.jr'), function (x) { if (x.getAttribute('data-jkey') === key) x.innerHTML = journalCellInner(key); });
+    var again = box.querySelector('[data-jd="' + d + '"]'); if (again) again.focus();
+    journalChanged();
+  }
+  function journalType(input) {
+    var key = input.closest('.jr').getAttribute('data-jkey'), e = journalEntry(key);
+    if (!e) return;
+    e.reason = W.journalReason(input.value);
+    Array.prototype.forEach.call(document.querySelectorAll('.jr'), function (x) { var i = x.getAttribute('data-jkey') === key && x.querySelector('.jrw'); if (i && i !== input) i.value = input.value; });
+    journalChanged();
+  }
+  function renderJournalStatus() {
+    var n = S.journal.length;
+    el('journalStatus').innerHTML = (n ? '<p class="' + (S.journalUnsaved ? 'warntxt' : 'good') + '">' + n + ' decision' + (n === 1 ? '' : 's') + ' in this tab' + (S.journalUnsaved ? ', <b>not saved yet</b>: press "Save my journal (CSV)" before you close it.' : '.') + '</p>' :
+      S.journalUnsaved ? '<p class="warntxt">No decision left in this tab; the change is <b>not saved yet</b>.</p>' : '<p class="hint">No decision in this tab yet.</p>') + S.journalNote;
+  }
+  function saveJournal() {
+    if (!S.journal.length && !S.journalUnsaved) { S.journalNote = '<p class="hint">Nothing to save yet.</p>'; renderJournalStatus(); return; }
+    var blob = new Blob([W.journalCsv(S.journal)], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'decision_journal.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    S.journalUnsaved = 0;
+    S.journalNote = '<p class="good">Saved as decision_journal.csv on your device; nothing was sent anywhere. It holds every decision, so next time load only the newest file.</p>';
+    renderJournalStatus();
+  }
+  function loadJournal(text, name) {
+    var r = W.parseJournalCsv(text, todayIst()), m = W.mergeJournal(S.journal, r.entries);
+    S.journal = m.entries;
+    S.journalNote = '<p class="' + (r.entries.length ? 'good' : 'bad') + '">' + esc(name) + ': ' + m.added + ' decision(s) added' + (m.kept ? ', ' + m.kept + ' already in this tab and kept as they are here' : '') + '.</p>' +
+      (r.errors.length ? '<p class="bad">Lines to look at (never guessed): ' + esc(r.errors.join('; ')) + '</p>' : '');
+    renderPage(S.page);
+  }
+  // Performance: every decision against the published closes, from the close of the list's own day to the latest one
+  var JOURNAL_STATUS_WORDS = { WAIT: 'waiting for a later close', TOO_OLD: 'older than the published year of closes', NOT_IN_FILE: 'no closes for this stock in the data', CHECK_BY_HAND: 'check by hand: a demerger, dividend, rights issue or price jump since' };
+  function renderJournalPerf() {
+    var box = el('journalPerf');
+    if (!S.journal.length) { box.innerHTML = empty('No decisions in this tab. Mark rows on Today, or load your decision_journal.csv there.'); return; }
+    var rh = useReal() ? realHist() : null;
+    if (!rh || !rh.ok) { box.innerHTML = empty(rh ? rh.text : 'Your decisions are compared with real closes only: switch the data mode to Auto.'); return; }
+    var o = W.journalOutcome(S.journal, rh.h, function (s) { var f = findRow(s); return f && f.w; });
+    var move = function (x) { return isNum(x) ? '<b class="' + sgn(x) + '">' + (x > 0 ? '+' : '') + pc(x) + '</b>' : '<small>-</small>'; };
+    var left = {}; o.rows.forEach(function (x) { if (x.status !== 'OK') left[x.status] = (left[x.status] || 0) + 1; });
+    var short = { WAIT: 'waiting', TOO_OLD: 'too old', NOT_IN_FILE: 'not in the data', CHECK_BY_HAND: 'to check by hand' };
+    var note = Object.keys(short).filter(function (k) { return left[k]; }).map(function (k) { return left[k] + ' ' + short[k]; }).join(', ');
+    box.innerHTML = '<p class="hint pad">Price move from the close of the list\'s own day to the close of ' + esc(o.last_close) + '. Plain averages, before charges, tax and dividends, over different lengths of time. For a SELL or TRIM row a fall after it is good for you.' + (note ? ' Without a move: ' + esc(note) + '.' : '') + '</p>' +
+      rtable([['Row', 'journal_outcome'], ['What you did', 'decision_journal'], ['Decisions', 'journal_outcome', 'num'], ['With a move', 'journal_outcome', 'num'], ['Average move', 'journal_outcome', 'num'], ['Went up', 'journal_outcome', 'num']],
+        o.groups.map(function (g) { return [esc(JOURNAL_WORDS[g.action]), esc(JOURNAL_WORDS[g.decision]), String(g.count), String(g.priced), move(g.avg_move_pct), g.priced ? g.up + ' of ' + g.priced : '<small>-</small>']; })) +
+      '<details class="pad"><summary>Every decision (' + o.rows.length + ')</summary>' +
+      rtable([['List of', 'decision_journal'], ['Stock', 'decision_journal'], ['Row', 'journal_outcome'], ['What you did', 'decision_journal'], ['Why', 'decision_journal'], ['Move since', 'journal_outcome', 'num']],
+        o.rows.slice().sort(function (a, b) { return a.entry.list_date < b.entry.list_date ? 1 : a.entry.list_date > b.entry.list_date ? -1 : 0; }).map(function (x) {
+          var e = x.entry;
+          return [esc(e.list_date), '<a class="sym" href="#/stock/' + encodeURIComponent(e.symbol) + '">' + esc(e.symbol) + '</a>', esc(JOURNAL_WORDS[e.action]), esc(JOURNAL_WORDS[e.decision]), esc(e.reason) || '<small>-</small>',
+            x.status === 'OK' ? move(x.move_pct) + '<br><small>' + nf(x.start_close) + ' on ' + esc(x.start_date) + ' to ' + nf(x.end_close) + ' on ' + esc(x.end_date) + '</small>' : '<small>' + esc(JOURNAL_STATUS_WORDS[x.status]) + '</small>'];
+        })) + '</details>';
   }
   /* ---------- batch B3 L.3: order tickets, worked out in this tab only (the site never places an order) ---------- */
   function guardQuote(t, sym) { return W.buyQuote(t, sym, todayIst()); }   // 09-4: only a quote taken today (IST)
@@ -932,6 +1015,7 @@
     S.backedUp = true; renderAsOf();
   }
   function renderTodaysList(pf) {
+    S.journalRows = {}; renderJournalStatus();
     var T = sec('todays_list'), t = T.v;
     t = W.blockBuyRows(t, noNewBuys(), freshness().reasons.join('; '));   // 09-2 (D26): any no-new-buys reason -> no BUY row, size or ticket
     setBadge('tlBadge', T.o);
@@ -978,9 +1062,9 @@
     var buyRow = function (r) {
       var hc = helperCtx(t, r, rules, sm);       // DH-2: display-only helpers; a fault shows a note, never breaks the list
       return [tlStockCell(r.symbol, r.name, r.sector, r.position) + sectorTrendChip(r.sector_trend) + setupGradeChip(r.setup_grade), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
-        isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)];
+        isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r), journalListCell(r, 'BUY')];
     };
-    var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
+    var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r), journalListCell(r, 'WATCH')]; };
     var wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return !onlyNextWeekly(r); });
     el('tlBuy').innerHTML = caseFaultHtml(t) + (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + (t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text) : '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
       : t.weekly_check === false ? '<p class="hint" role="status" id="tlNotWeekly"><b' + tm('code_next_weekly_check') + '>Not a weekly-check list.</b> ' + esc(t.weekly_check_text || '') + '</p>'
@@ -1248,8 +1332,42 @@
   }
   // G353: the cell of a number that compares cost and price, for a lot where they are not comparable ('' = they are)
   function checkByHand(it) { return it.basis.length ? '<small class="warntxt"' + tm(ALERT_TERM[it.basis[0].code]) + '>check by hand</small>' : ''; }
+  /* ---------- Batch I (G268, D178): the yearly return of Jay's own money beside the same rupees in the NIFTY 50 TRI ---------- */
+  // data/own_money.json (public: TRI values and fund TERs; engine/decision/own_money.py) is read once, on the first page that needs it
+  function needOwnMoney(redraw) {
+    if (S.ownMoney || S.ownMoneyErr || S.ownMoneyBusy) return;
+    S.ownMoneyBusy = true;
+    getJson('data/own_money.json').then(function (d) { if (!d || d.schema !== 'own-money 1') throw new Error('not an own-money 1 file'); S.ownMoney = d; }).catch(function (e) { S.ownMoneyErr = String(e.message).slice(0, 80); })
+      .then(function () { S.ownMoneyBusy = false; redraw(); });
+  }
+  function renderOwnMoney(pf) {
+    var out = el('ownMoneyOut');
+    if (!S.holdings.length) { el('ownMoneyKpis').innerHTML = ''; out.innerHTML = empty('Your yearly return appears after you load holdings.' + (S.holdNotRead.length ? ' Not read: ' + S.holdNotRead.join('; ') + '.' : '')); return; }
+    if (!S.ownMoney && !S.ownMoneyErr) { el('ownMoneyKpis').innerHTML = ''; out.innerHTML = empty('Loading the NIFTY 50 TRI values...'); needOwnMoney(function () { if (S.page === 'portfolio') renderOwnMoney(computePortfolio()); }); return; }
+    var html = safeCall(function () {
+      var items = pf.items.map(function (it) {
+        return { id: it.h.id, type: it.h.type, line: it.h.line, buy_date: it.h.buy_date, cost: it.cost, value: it.value, value_date: it.asof, dividends: it.h.dividends,
+          why_out: it.basis.length ? 'check by hand: ' + it.basis.map(function (a) { return (RN6_BASIS_TEXT[a.code] || a.code) + (a.dates && a.dates.length ? ' ' + a.dates.join(', ') : ''); }).join('; ') : it.pos.ok ? null : it.pos.label };
+      });
+      var r = W.ownMoneyReturn(items, S.ownMoney ? S.ownMoney.tri : { status: 'MISSING', reason: 'data/own_money.json: ' + S.ownMoneyErr }, pf.T.tc, pf.today), x = r.index;
+      var pts = x.ok ? Math.round((Math.round(r.rate_pct * 100) - Math.round(x.rate_pct * 100))) / 100 : null;
+      el('ownMoneyKpis').innerHTML = kpi('My own money, a year', 'own_money_return', r.ok ? pc(r.rate_pct) : 'n/a', r.ok ? esc(r.lots + ' lot(s), ' + r.first_buy + ' to ' + r.last_price) : 'see the reason below', sgn(r.rate_pct)) +
+        kpi('Same rupees in NIFTY 50 TRI', 'own_money_index', x.ok ? pc(x.rate_pct) : 'MISSING', x.ok ? 'up to ' + esc(x.end_date) : 'see the reason below', sgn(x.rate_pct)) +
+        kpi('Difference', 'own_money_index', x.ok ? (pts > 0 ? '+' : '') + nf(pts) + ' points' : 'n/a', x.ok ? (pts >= 0 ? 'you are ahead of the index' : 'the index is ahead of you') : 'needs both rates', sgn(pts));
+      var li = [r.text, x.ok || r.ok ? x.text : ''];
+      if (r.ok) li.push('Paid ' + inr(r.paid_inr) + '; worth ' + inr(r.value_inr) + ' now' + (x.ok ? '; in the index it would be worth ' + inr(x.value_inr) + ' on ' + x.end_date : '') + '.', r.costs_text, r.dividends_text);
+      if (x.ok && x.end_date < r.last_price) li.push('The two rates end on different days: the TRI file is renewed once a week.');
+      (r.notes || []).forEach(function (n) { li.push(n); });
+      return '<ul class="evidence">' + li.filter(Boolean).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        (r.left_out.length ? '<p class="warntxt">Left out: ' + esc(r.left_out.map(function (q) { return q.id + (q.buy_date ? ' of ' + q.buy_date : '') + ' (' + q.why + ')'; }).join('; ')) + '.</p>' : '') +
+        (S.holdNotRead.length ? '<p class="bad">Rows of your file that were not read, so not counted: ' + esc(S.holdNotRead.join('; ')) + '.</p>' : '') +
+        '<p class="tiny"' + tm('own_money_return') + '>Before tax. Shown for you to look at only: no rule and no rank reads it.</p>';
+    }, 'the yearly return');
+    out.innerHTML = html;
+  }
   function renderPortfolio() {
     var pf = computePortfolio(), T = pf.T;
+    renderOwnMoney(pf);
     var errs = S.holdErrors.length ? '<p class="bad pad">Rows skipped (never guessed): ' + esc(S.holdErrors.join('; ')) + '</p>' : '';
     if (!S.holdings.length) {
       el('pfKpis').innerHTML = '';
@@ -1565,6 +1683,33 @@
       r.no_members.map(function (x) { return '<li><small>' + esc(x.label) + ': ' + esc(x.text) + '</small></li>'; }).join('') + '</ul>';
     return head + tbl + pairs + '<p class="tiny pad">Display only: no fund is picked by expense ratio (no allowed source for it yet) and no reduce / stop rule is decided. Your fund files never leave this browser.</p>';
   }
+  /* ---------- Batch I (G269, D178): what a fund's higher fee costs, in rupees ---------- */
+  function renderTerCost() {
+    var out = el('terCostOut'), mf = (S.holdings || []).filter(function (h) { return h.type === 'MF'; });
+    if (!mf.length) { out.innerHTML = '<div class="pad">' + empty('No mutual-fund rows loaded.') + '</div>'; return; }
+    if (!S.ownMoney && !S.ownMoneyErr) { out.innerHTML = '<div class="pad">' + empty('Loading the fund fees...') + '</div>'; needOwnMoney(function () { if (S.page === 'planner') renderTerCost(); }); return; }
+    out.innerHTML = safeCall(function () {
+      var g = W.growthInput(S.terGrowth), funds = [], by = {}, long = g.state === 'OK', assumed = '';
+      mf.forEach(function (h) { if (!by[h.id]) { by[h.id] = { code: h.id, name: h.name, quantity: 0 }; funds.push(by[h.id]); } by[h.id].quantity += h.quantity; });      // the lots of one scheme are one fund
+      var total = 0, ten = 0, twenty = 0, n = 0, rows = funds.map(function (f) {
+        var nav = findNav(f.code), value = nav && isNum(nav.n.nav) ? f.quantity * nav.n.nav : null;
+        var r = W.terGapCost({ code: f.code, value: value }, S.ownMoney && S.ownMoney.ter, todayIst(), long ? g.value : null);
+        if (r.yearly_inr !== null) { total += r.yearly_inr; n++; ten += r.ten_inr || 0; twenty += r.twenty_inr || 0; }
+        if (r.long_text) assumed = r.long_text;
+        var cells = [esc(f.name || f.code) + '<br><small>scheme ' + esc(f.code) + '</small>', value === null ? '<small>no NAV</small>' : inr(value) + '<br><small>NAV of ' + esc(nav.n.nav_date) + '</small>',
+          r.ter_pct === null ? '<b class="warntxt">MISSING</b>' : pc(r.ter_pct) + (r.best_pct === null ? '' : '<br><small>lowest ' + pc(r.best_pct) + '</small>'),
+          r.yearly_inr === null ? '<small>no number</small>' : '<b>' + inr(r.yearly_inr, 2) + '</b>', '<small>' + esc(r.text) + '</small>'];
+        if (long) cells.splice(4, 0, r.ten_inr === null ? '<small>-</small>' : inr(r.ten_inr, 2), r.twenty_inr === null ? '<small>-</small>' : inr(r.twenty_inr, 2));
+        return cells;
+      });
+      var head = [['Fund', 'ter_gap_cost'], ['Value now', 'ter_gap_cost', 'num'], ['TER', 'ter_gap_cost', 'num'], ['Extra a year', 'ter_gap_cost', 'num'], ['How', 'ter_gap_cost']];
+      if (long) head.splice(4, 0, ['In 10 years', 'ter_growth_input', 'num'], ['In 20 years', 'ter_growth_input', 'num']);
+      return (S.ownMoneyErr ? '<p class="bad pad">The fund fees did not load (' + esc(S.ownMoneyErr) + ').</p>' : '') + rtable(head, rows) +
+        '<p class="hint pad">' + (n ? 'Together: <b>' + inr(total, 2) + '</b> a year more than the cheapest known direct plans.' + (assumed ? ' With your rate: ' + inr(ten, 2) + ' in 10 years, ' + inr(twenty, 2) + ' in 20.' : '') + ' ' : '') +
+        esc(assumed || (g.state === 'INVALID' ? 'The growth rate must be a plain number from ' + W.GROWTH_RANGE[0] + ' to ' + W.GROWTH_RANGE[1] + ': no long figure.' : 'For a 10- and 20-year figure type a growth rate; the site never assumes one.')) +
+        ' TERs: AMFI, by hand in costs_tax.json, each with its date. A switch can cost tax and an exit load: this is not advice to switch.</p>';
+    }, 'the fee cost');
+  }
   var MF_FILE_MAX_BYTES = 2000000;                    // review M3: a monthly portfolio CSV is a few kB
   var MF_FILE_STATUS = { OK: ['good', ''], NO_WEIGHTS: ['good', ' (no weight column: names-only overlap)'],
     WEIGHTS_INCOMPLETE: ['warntxt', ''], WEIGHT_TOTAL_OUT_OF_RANGE: ['warntxt', ''] };
@@ -1593,6 +1738,7 @@
   function renderPlanner() {
     var T = taxCtx(), p = S.profile, today = todayIst();
     setBadge('planBadge', T.o);
+    renderTerCost();                                   // G269
     renderMfReview();                                  // RN-5: needs only the MF rows, not the profile
     if (!p) {
       el('planOut').innerHTML = empty('No profile loaded. Pick your user_profile.json above, or press "Load SAMPLE files".');
@@ -2318,6 +2464,7 @@
     }, 'Model cash income');
   }
   function renderPerformance() {
+    renderJournalPerf();
     renderPerfEvidence();
     renderPaperClock();
     var pf = sec('performance');
@@ -2709,7 +2856,7 @@
     var r = W.parseHoldingsCsv(text, todayIst());
     if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
-    S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.filesOrigin = origin;
+    S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); S.filesOrigin = origin;
     status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
       (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
     S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
@@ -2729,7 +2876,7 @@
   function showBrokerImport(r, name) {
     S.brokerCsv = r.ok ? r.csv : null;
     var box = el('brokerImport'), parts = [];
-    if (r.ok) { setHoldings(r.csv, 'USER', true); S.holdSkipped = W.skippedHoldings(r); }      // G355: rows of the export that did not come in
+    if (r.ok) { setHoldings(r.csv, 'USER', true); S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); }      // G355: rows of the export that did not come in
     var fileErr = r.errors.filter(function (e) { return !/^LINE_/.test(e); }), rowErr = r.errors.filter(function (e) { return /^LINE_/.test(e); });
     parts.push('<p class="' + (r.ok ? 'good' : 'bad') + '"><span' + tm('broker_export_file') + '>' + esc(name) + ': ' +
       (r.ok ? r.rows.length + ' holding(s) read from the broker export (header on line ' + r.header_line + '), in this tab only' : 'not imported - ' + esc(fileErr.join('; ') || 'no holding found')) + '.</span></p>');
@@ -2759,7 +2906,7 @@
       var p = JSON.parse(text);
       if (!p || typeof p !== 'object' || Array.isArray(p)) { status('user_profile.json is not a profile: it must be one JSON object { ... }.' + kept, true, 'p'); return; }   // AS-67
       S.profile = p; S.profileOrigin = origin;
-      if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
+      if (origin === 'USER' && S.filesOrigin === 'SAMPLE') { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.holdNotRead = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; status('The SAMPLE holdings were removed. Load your own holdings.csv.', false, 'h'); }
       status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p');
     }
     catch (e) { status('user_profile.json is not valid JSON.' + kept, true, 'p'); }
@@ -2826,7 +2973,17 @@
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; S.holdNotRead = []; S.terGrowth = ''; el('terGrowth').value = '';
+      var keep = S.journalUnsaved > 0;                 // G270: a decision that is only in this tab is never thrown away by this button
+      if (!keep) { S.journal = []; S.journalNote = ''; }
+      status('Forgotten. Nothing was stored.' + (keep ? ' Your decision journal stays, because it is not saved yet: save it on Today, then press this again.' : '')); renderPage(S.page); });
+    el('terGrowth').addEventListener('input', function () { S.terGrowth = el('terGrowth').value; renderTerCost(); });
+    // G270: the journal buttons sit in the rows of Today's list
+    el('todaysList').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-jd]'); if (b) journalPress(b); });
+    el('todaysList').addEventListener('input', function (e) { if (e.target && e.target.classList.contains('jrw')) journalType(e.target); });
+    el('journalSave').addEventListener('click', saveJournal);
+    el('journalFile').addEventListener('change', function (e) { readFile(e.target, loadJournal); });
+    window.addEventListener('beforeunload', function (e) { if (S.journalUnsaved) { e.preventDefault(); e.returnValue = ''; } });
     ['idleAmount', 'idleDays'].forEach(function (id) { el(id).addEventListener('input', function () { renderIdleCash(taxCtx(), S.profile, todayIst()); }); });   // RN-6
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).
@@ -2922,7 +3079,7 @@
     var rstat = getJson('data/run_status.json').then(function (j) { rs = j; rsOk = true; }).catch(function () { /* kept as it was */ });
     return Promise.all([real, phist, rstat]).then(function (x) {
       if (id !== S.loadId) return;                      // a newer try is under way: this late answer is not used
-      S.busy = false;
+      S.busy = false; S.ownMoney = null; S.ownMoneyErr = null;      // G268: read again with the new list, when a page needs it
       if (rsOk) S.runStatus = rs;
       if (x[0] === null && S.real) { S.refreshErr = err; return; }
       var same = S.real && x[0].generated_at_ist === S.real.generated_at_ist;
@@ -2962,7 +3119,7 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, holdings_origin: S.filesOrigin, profile_origin: S.profileOrigin, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, journal: S.journal.length, holdings_origin: S.filesOrigin, profile_origin: S.profileOrigin, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load, hist: S.realHist ? { ok: S.realHist.ok, source: S.realHist.source, reason: S.realHist.reason, text: S.realHist.text } : null }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml, rolling5yHtml: rolling5yBlock, perRegimeHtml: perRegimeBlock, variantTableHtml: variantTableBlock,
       riskControlsHtml: riskControlsBlock, family8Html: family8Block, factorTrisHtml: factorTrisBlock },
     experts: { triRelativeHtml: function (sc, rules) { return triRelativeHtml(sc, rules); } },

@@ -1,6 +1,6 @@
 # Daily engine run: market-data store + newspaper facts + official red flags + paper ledger
 # -> engine/run_daily.py (decision engine, latest.json schema 2.1) -> validator --require 2.1
-# -> commit ONLY website/data/latest.json (+ its price_history.json, SW-2) to main (Vercel deploys it).
+# -> commit ONLY website/data/latest.json (+ its price_history.json, SW-2, and own_money.json, G268) to main (Vercel deploys it).
 #
 # Triggers (timeline decided by Jay, 9 Dec 2026; W2 reliable scheduling; GitHub cron is UTC, IST = UTC + 05:30):
 #   workflow_run       evening: every COMPLETED market-data run, used only when it succeeded on main (job `if:`).
@@ -409,6 +409,8 @@ jobs:
           # file of an older data_asof never stays on main beside the new latest.json
           if [ -f website/data/price_history.json ]; then git add website/data/price_history.json
           else git rm -q --cached --ignore-unmatch website/data/price_history.json; fi
+          # G268 / G269 (D178): the TRI values and fund TERs for My Portfolio and the Planner (changes about once a week)
+          if [ -f website/data/own_money.json ]; then git add website/data/own_money.json; fi
           if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done

@@ -429,6 +429,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += price_jump_scenario(browser, own_doc, problems)
     out += same_answer_scenario(browser, base_doc, problems)
     out += other_fixes_scenario(browser, base_doc, problems)
+    out += own_money_and_journal_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
     out += check_b8_pages(browser, own_doc, problems)
@@ -1052,6 +1053,118 @@ def other_fixes_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
     ctx.close(); srv.shutdown()
     problems += [f"job 2: {x}" for x in bad]
     return [f"false loss, skipped row, sale year, frozen paper position (G352, G353, G355, G356, G359): {'OK' if not bad else 'FAIL'}"]
+
+
+def own_money_and_journal_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch I (G268, G269, G270; D178), SYNTHETIC lots and amounts only: the yearly return card (left-out and skipped rows named, the
+    index line MISSING with its lot when a buy is outside the TRI file), the fee gap in rupees (10 / 20 years only after a typed
+    rate), and the decision journal: pressed on Today, kept over a page change, saved as a CSV, read back in a new tab,
+    compared on Performance. Every request stays a plain GET of a site file; nothing is stored in the browser."""
+    bad: list[str] = []
+    want = lambda ok, what: None if ok else bad.append(what)         # noqa: E731
+    d = json.loads(json.dumps(base_doc))
+    asof = dt.date.fromisoformat(d["data_asof"])
+    day = lambda n: (asof - dt.timedelta(days=n)).isoformat()        # noqa: E731
+    a, b, c = [x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)) and isinstance(x.get("rank"), int)][:3]
+    d["watchlist"] = [x for x in d["watchlist"] if x is a or x is b or x is c or x["symbol"] not in ("SYNA", "SYNB", "SYNDEM")]
+    for x, sym, flags in ((a, "SYNA", []), (b, "SYNB", []), (c, "SYNDEM", [f"DEMERGER_ADJUSTED {day(30)}"])):
+        x.update(symbol=sym, flags=flags, reasons=[], asof=asof.isoformat(), corporate_actions={"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []})
+    d["price_history"] = {"dates": [day(n) for n in (9, 6, 5, 2, 0)], "closes": {"SYNA": [100, 100, 101, 104, 110], "SYNB": [200, 200, 198, 190, 180]}}
+    d["mf_navs"] = [{"scheme_code": x, "scheme_name": x, "nav": 20.0, "nav_date": asof.isoformat(), "source": "TEST", "tracks": t, "stale": False} for x, t in (("150591", "NIFTY200 Momentum 30"), ("148703", "NIFTY200 Momentum 30"))]
+    d["mf_review"] = None
+    om = json.loads((SITE / "data" / "own_money.json").read_text(encoding="utf-8"))
+    dates = [day(n) for n in range(900, 2, -1)]
+    om["tri"] = {"status": "OK", "reason": None, "index": "NIFTY 50 TRI", "source": "SYNTHETIC", "first_date": dates[0], "last_date": dates[-1], "dates": dates, "values": [30000 + 10 * i for i in range(len(dates))]}
+    for f in om["ter"]["funds"].values():
+        if f["pct"] is not None:
+            f["review_by"] = (asof + dt.timedelta(days=60)).isoformat()
+    t = d.setdefault("todays_list", {})
+    row = json.loads(json.dumps((t.get("watch") or t.get("buy") or [{}])[0]))
+    t["valid_from"], t["expert_called"] = day(0), []
+    t["watch"] = [{**row, "symbol": s, "name": s, "blocked_by": ["REGIME_RISK_OFF"], "close": 100.0, "close_asof": asof.isoformat(), "label": "WATCH"} for s in ("SYNA", "SYNB")]
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
+    asked: list[tuple] = []
+
+    def tab():
+        page, errors = ctx.new_page(), []
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: asked.append((r.method, r.url, r.post_data)))
+        page.route("**/data/own_money.json", lambda r: r.fulfill(json=om))
+        page.goto(f"{base}/index.html?today={asof.isoformat()}#/portfolio")
+        page.wait_for_selector("body[data-ready='1']", timeout=15000)
+        return page, errors
+
+    def load(page, rows, n, head="type,id,name,quantity,avg_cost,buy_date,dividends"):
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": (head + "\n" + "\n".join(rows) + "\n").encode()})
+        page.wait_for_function(f"() => window.MM.state().holdings === {n}")
+        page.wait_for_timeout(150)
+    ca, cb, cc = (x["components"]["price"]["close"] for x in (a, b, c))
+    page, errors = tab()
+    want("appears after you load holdings" in page.inner_text("#ownMoneyOut"), "G268: no word on the empty card")
+    base_rows = [f"STOCK,SYNA,A,10,{ca / 1.2:.2f},{day(400)},{day(100)}:55.5", f"STOCK,SYNB,B,10,{cb:.2f},{day(200)},", f"STOCK,SYNDEM,D,10,{2 * cc:.2f},{day(300)},", f"MF,150591,Fund,1000,15,{day(500)},",
+                 "STOCK,SYNBAD,X,1O,5,2026-01-02,"]
+    load(page, base_rows, 4)
+    txt = page.inner_text("#ownMoneyOut")
+    want(len(re.findall(r"-?\d+\.\d\d%", page.inner_text("#ownMoneyKpis"))) >= 2, f"G268: two yearly rates expected: {page.inner_text('#ownMoneyKpis')!r}")
+    want("SYNDEM" in txt and "check by hand" in txt and "line 6 (SYNBAD): quantity" in txt, f"G268: left-out rows {txt!r}")
+    want("Dividends counted for 1 of 3 lots" in txt and dates[-1] in txt, f"G268: dividends or the end of the TRI file {txt!r}")
+    want("SYNDEM" not in page.inner_text("#ownMoneyKpis"), "G268: a left-out lot in the tiles")
+    load(page, [f"STOCK,SYNA,A,10,{ca / 1.2:.2f},{day(400)},", f"STOCK,SYNB,B,10,{cb:.2f},{day(1)},"], 2)
+    k, txt = page.inner_text("#ownMoneyKpis"), page.inner_text("#ownMoneyOut")
+    want("MISSING" in k and "SYNB (" + day(1) + ")" in txt and "bought outside it" in txt and "Dividends not counted" in txt, f"G268: a buy after the TRI file: {k!r} {txt!r}")
+    want(re.search(r"\d+\.\d\d%", k), "G268: my own rate must stay when only the index line is missing")
+    # G269
+    load(page, base_rows[:1] + [f"MF,150591,Fund,600,15,{day(500)},", f"MF,150591,Fund,400,15,{day(100)},", f"MF,148703,No TER,100,15,{day(500)},"], 4)
+    show(page, "planner")
+    fee = page.inner_text("#terCostOut")
+    gap = om["ter"]["funds"]["150591"]["pct"] - min(f["pct"] for f in om["ter"]["funds"].values() if f["tracks"] == "NIFTY200 Momentum 30" and f["pct"] is not None)
+    want(f"Rs {1000 * 20 * gap / 100:,.2f}" in fee and fee.count("150591") == 1, f"G269: one row per fund, {1000 * 20 * gap / 100:.2f} a year: {fee!r}")
+    want("148703" in fee and "MISSING" in fee, f"G269: a fund without a TER {fee!r}")
+    want("10 years" not in fee or "type a growth rate" in fee, f"G269: a long figure without a typed rate {fee!r}")
+    page.fill("#terGrowth", "10")
+    fee = page.inner_text("#terCostOut")
+    want("your own assumption" in fee and fee != "" and len(re.findall(r"Rs [\d,]+\.\d\d", fee)) >= 3, f"G269: 10 / 20 years after typing 10%: {fee!r}")
+    page.fill("#terGrowth", "abc" if page.get_attribute("#terGrowth", "type") != "number" else "99")
+    want("your own assumption" not in page.inner_text("#terCostOut"), "G269: an unreadable rate still gives a figure")
+    # G270: press, type, change the page, save
+    show(page, "today")
+    page.evaluate("document.querySelector('#tlWatchBox').open = true")
+    want(page.locator("#tlWatch .jrb").count() == 6 and page.locator("#tlWatch .jrw").count() == 0, "G270: three buttons on each of the two rows")
+    page.locator("#tlWatch .jr", has=page.locator("[aria-label*='SYNA']")).first.locator("[data-jd='taken']").click()
+    page.locator("#tlWatch .jrw").first.fill('good trend, "small" size')
+    page.locator("#tlWatch .jr", has=page.locator("[aria-label*='SYNB']")).first.locator("[data-jd='skipped']").click()
+    want("2 decisions" in page.inner_text("#journalStatus") and "not saved" in page.inner_text("#journalStatus"), f"G270: {page.inner_text('#journalStatus')!r}")
+    show(page, "rankings"); show(page, "today")
+    page.evaluate("document.querySelector('#tlWatchBox').open = true")
+    want(page.locator("#tlWatch .jrw").first.input_value() == 'good trend, "small" size' and page.locator("#tlWatch .jrb[aria-pressed='true']").count() == 2, "G270: lost over a page change")
+    want(page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "G270: sideways scroll on a phone")
+    with page.expect_download() as dl:
+        page.click("#journalSave")
+    csv_text = Path(dl.value.path()).read_text(encoding="utf-8")
+    want(dl.value.suggested_filename == "decision_journal.csv" and csv_text.count("\n") == 3 and '"good trend, ""small"" size"' in csv_text, f"G270: {csv_text!r}")
+    want("not saved" not in page.inner_text("#journalStatus"), "G270: still 'not saved' after saving")
+    want(page.evaluate("localStorage.length + sessionStorage.length + document.cookie.length") == 0, "G270: something is stored in the browser")
+    # a new tab starts empty; the file brings the decisions back; older ones are compared with the closes
+    page2, errors2 = tab()
+    show(page2, "performance")
+    want("No decisions" in page2.inner_text("#journalPerf"), "G270: a new tab is not empty")
+    old = "".join(f"{day(6)},{s},WATCH,{x},,,,\n" for s, x in (("SYNA", "taken"), ("SYNB", "skipped")))
+    show(page2, "today")
+    page2.set_input_files("#journalFile", {"name": "decision_journal.csv", "mimeType": "text/csv", "buffer": (csv_text + old + "2026-13-01,SYNA,BUY,taken,,,,\n").encode()})
+    page2.wait_for_function("() => window.MM.state().journal === 4")
+    want("LINE_6_INVALID:list_date" in page2.inner_text("#journalStatus"), f"G270: the bad line is not named: {page2.inner_text('#journalStatus')!r}")
+    show(page2, "performance")
+    perf = page2.inner_text("#journalPerf")
+    want("+10.00%" in perf and "-10.00%" in perf and "2 waiting" in perf, f"G270: taken vs skipped {perf!r}")
+    want(not errors and not errors2, f"errors {errors[:2]} {errors2[:2]}")
+    want(all(m == "GET" and p is None and u.startswith(base) for m, u, p in asked), "a request that is not a plain GET of the site")
+    leaked = [u for _, u, _ in asked if re.search(r"SYN|taken|skipped|trend|journal|150591", u)]
+    want(not leaked, f"private words in a request: {leaked[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"batch I: {x}" for x in bad]
+    return [f"own yearly return, fee gap, decision journal (G268, G269, G270): {'OK' if not bad else 'FAIL'}"]
 
 
 # G248 (DH-4, D131): the setup-grade chip each BUY row must show for the grade the file gives it - the chip's

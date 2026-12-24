@@ -874,7 +874,7 @@ Critical: 0.
 | AS-101 | - | `bar_on_or_after` | **deleted** 24 Dec 2026 (G295) |
 | AS-102 | - | `engine/inputs/red_flags.json` | **deleted** 24 Dec 2026 (G295) |
 | AS-103 | - | `buildPrompt` and `tickTableOf` | **deleted** 24 Dec 2026 (G295) |
-| AS-104 | - | The `MMTools.xirr` export | kept: Batch I needs it (G268) |
+| AS-104 | - | The `MMTools.xirr` export | kept: Batch I needs it (G268); since #253 it is the same function as `WealthCore.xirr` |
 
 ### 14.3 The fix plan (Jay's "go", 22 Dec 2026)
 

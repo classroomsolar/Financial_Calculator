@@ -624,6 +624,8 @@ vendors, not tested].
 | 14.9 | Rebalance-to-target-weights calculator | White Coat Investor rebalancing spreadsheet (US); extraETF rebalancing calculator (Germany); freefincal rebalancing simulator (India, spreadsheet); 18 Dec 2026 | Model sizes and trims by rule (trim above 10%, sell rules); planner core / satellite amounts | REJECT | A free target-weight tool would compete with Jay's decided trim and sell rules |
 | 14.10 | Upcoming dividends ("future income") | Sharesight performance report page (New Zealand); 18 Dec 2026 | CASH_EVENT_CHECK alerts from the store's corporate actions | REJECT | Covered where it matters for a decision (ex-dates as alerts); an income forecast gives no buy or sell reason |
 
+**Built 24 Dec 2026 (#253; register D178, D179):** 14.1, 14.2 and 14.3 are on the site. One difference from the table: the journal (14.3) is kept in the open tab and in Jay's CSV only, because the site rule forbids browser storage.
+
 **Coverage.** US: Portfolio Visualizer, FIRECalc / cFIREsim, Empower, Pew, White Coat Investor; UK: Stockopedia,
 Morningstar UK; Europe: justETF, extraETF; Australia: Simply Wall St; New Zealand: Sharesight. Calculators and
 spreadsheets (V029): Pew, justETF savings plan, FIRECalc, White Coat Investor, extraETF, freefincal.
