@@ -1,11 +1,11 @@
 {
  "schema": "run_status 1",
- "status": "NONE",
+ "status": "FAILED",
  "mode": "morning",
- "failed_step": null,
- "failed_at_ist": null,
- "retry_at_ist": null,
- "attempt": null,
+ "failed_step": "Planted failure (PF-1 rehearsal)",
+ "failed_at_ist": "2026-12-24T09:22+05:30",
+ "retry_at_ist": "2026-12-24T09:27+05:30",
+ "attempt": 1,
  "max_attempts": 2,
- "note": "No failed morning run recorded. Written by .github/workflows/daily_run.yml job on-failure (engine/ops/run_status.py)."
+ "note": "One automatic retry (attempt 2 of 2) starts about 09:27 IST. The list below is the last one published."
 }
