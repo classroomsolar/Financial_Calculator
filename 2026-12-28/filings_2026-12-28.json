@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-24T21:32:33+05:30",
+ "generated_at_ist": "2026-12-24T23:09:27+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -18,21 +18,31 @@
   "evening": {
    "fetched_at_ist": "2026-12-24T21:32:33+05:30",
    "feeds": {
+    "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "late": {
+   "fetched_at_ist": "2026-12-24T23:09:27+05:30",
+   "feeds": {
+    "Announcements": "ok",
     "Financial Results": "stale_source",
     "Corporate Actions": "quiet",
     "Board Meetings": "ok",
     "Reason For Encumbrance": "undated",
-    "Insider Trading": "ok",
-    "Announcements": "ok"
+    "Insider Trading": "ok"
    }
   }
  },
  "coverage_gaps": [
-  "late fetch",
   "morning fetch"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 123",
+  "Announcements": "duplicates dropped: 123; truncated 2020>2000: only the first 2000 items read",
   "Corporate Actions": "newest item 2026-12-24T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
   "Insider Trading": "duplicates dropped: 26",
@@ -333,6 +343,20 @@
    "company": "SRG Housing Finance Limited",
    "link": "https://nsearchives.nseindia.com/corporate/SRGHOUSING_24122026185753_Prior_Intimation_of_Board_Meeting_241226.pdf",
    "feed_date": "2026-12-24T18:58:06+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Moneyboxx Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/MONEYBOXX_24122026221130_BM_Intimation.pdf",
+   "feed_date": "2026-12-24T22:12:11+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Moneyboxx Finance Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_26305_WebXMLFile_20261224_221452816.xml",
+   "feed_date": "2026-12-24T22:14:55+05:30",
    "reason": "UNRESOLVED"
   }
  ],
