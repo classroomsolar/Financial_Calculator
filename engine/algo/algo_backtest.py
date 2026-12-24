@@ -20,7 +20,7 @@ trial counted (the model's inventory + every algo run here), placebo percentile 
 the strategy's own stop / target / exit rules, 90% block-bootstrap range, per-year table and the D45 tier - on its
 post-tax next_open monthly excess vs the NIFTY 50 TRI (EXIT: the edge after the signal vs the universe). Shown,
 information only: it never changes the activation. Placebos are cached by algo.json + window end month + store
-manifest + costs_tax.json (evidence.placebos.cache_key) and re-run only when one changes.
+manifest + costs_tax.json + the benchmark files (evidence.placebos.cache_key) and re-run only when one changes.
 
 Deterministic: same store + config -> same stats (stats_hash). Survivorship-biased until market-data past_members/
 exists (W3.2); the label says so.
@@ -873,12 +873,21 @@ def model_trials(path: Path = MODEL_EVIDENCE) -> dict:
             "without_algo": max(0, n - algo), "status": "OK"}
 
 
-def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict) -> str:
-    """Placebos re-run only when algo.json, the window's end month, the store manifest (step 12) or costs_tax.json (AS-43:
-    `costs` = the loaded constants: every placebo pays its costs, slippage and tax) changes."""
+def benchmark_hashes(bench: dict | None) -> dict:
+    """G360: {kind: {index: [[file name, sha256], ...]}} of the benchmark files this run really uses (load_benchmark_dir);
+    a file that is missing or refused is not in it."""
+    return {kind: {idx: [[f.get("file"), f.get("sha256")] for f in b.get("files") or [b]]
+                   for idx, b in ((bench or {}).get(kind) or {}).items()} for kind in ("TRI", "PRICE")}
+
+
+def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict, bench: dict | None) -> str:
+    """Placebos re-run only when algo.json, the window's end month, the store manifest (step 12), costs_tax.json (AS-43:
+    `costs` = the loaded constants: every placebo pays its costs, slippage and tax) or a benchmark file (G360: the regime
+    gate reads NIFTY 50 from them) changes."""
     costs_sha = hashlib.sha256(bt.canon_json(costs).encode()).hexdigest()
     return hashlib.sha256(bt.canon_json({"algo_config_sha256": cfg_sha, "window_end_month": end[:7],
                                          "store_manifest_sha256": manifest_sha, "costs_tax_sha256": costs_sha, "placebos": n,
+                                         "benchmark_files_sha256": benchmark_hashes(bench),
                                          "seed": PLACEBO_SEED, "version": PLACEBO_VERSION}).encode()).hexdigest()
 
 
@@ -1107,7 +1116,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                 if v is not None]
     var_buy = statistics.pvariance(srs_buy) if len(srs_buy) > 1 else None
     var_exit = statistics.pvariance(srs_exit) if len(srs_exit) > 1 else None
-    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos), costs)
+    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos), costs, bench)
     pl_vals, reused, t0 = {}, False, time.monotonic()
     if placebos > 0:
         cache_from = placebo_cache if placebo_cache is not None else out_path

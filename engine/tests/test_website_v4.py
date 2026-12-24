@@ -2251,6 +2251,21 @@ def test_rn3_algo_lab_subledgers_streak_research_and_scale_out(tmp_path):
     h = _hook_html("algo", "subledgersHtml", [b], tmp_path)
     assert "losing streak 10 (normal &lt;= 7, worst 9)" in h and 'class="pill badpill"' in h and ">RED<" in h
     assert ">BROKEN<" in h and "hash chain failed at event 12" in h
+    # G359: a frozen paper position is named with its code, its reason and the day of its price; no word of it elsewhere
+    row = lambda h, sid: h.split(f'data-strategy="{sid}"')[1].split("</tr>")[0]  # noqa: E731
+    d = copy.deepcopy(a)
+    for x in d["subledgers"]:
+        x["frozen_positions"] = []
+    s0, s1 = d["subledgers"][0]["strategy"], d["subledgers"][1]["strategy"]
+    d["subledgers"][0]["frozen_positions"] = [{"symbol": "SYN<b>A", "code": "DATA_CHECK", "valued_at_close_of": "2026-12-01",
+                                               "reason": "demerger ex-date 2026-12-02: SYNTHETIC reason"}]
+    h = _hook_html("algo", "subledgersHtml", [d], tmp_path)
+    assert "1 frozen" in row(h, s0) and ">DATA_CHECK<" in row(h, s0) and "SYN&lt;b&gt;A" in row(h, s0)
+    assert "demerger ex-date 2026-12-02: SYNTHETIC reason" in row(h, s0) and "2026-12-01" in row(h, s0)
+    assert "frozen" not in row(h, s1)
+    for x in d["subledgers"]:
+        x.pop("frozen_positions")                                         # a file written by an older engine
+    assert "frozen" not in _hook_html("algo", "subledgersHtml", [d], tmp_path)
     # a failed sub-ledger read says so, never a blank or SAMPLE number
     c = copy.deepcopy(a)
     c["subledgers"], c["subledgers_status"] = [], {"status": "failed", "error": "paper-ledger branch not readable"}

@@ -428,6 +428,13 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
 
 
 # ============================================================================ latest.json view (no quantity)
+def _frozen(book: dict) -> list[dict]:
+    """G359: the frozen positions of a book with the reason, so the page can say why nothing happens to them."""
+    return [{"symbol": sym, "code": "DATA_CHECK", "reason": p["data_check"],
+             "valued_at_close_of": p.get("last_date") or p["entry_date"]}
+            for sym, p in sorted(book["positions"].items()) if p.get("data_check")]
+
+
 def view(doc: dict | None, cfg: dict, stats: dict | None) -> tuple[list[dict], list[dict]]:
     """-> (algo.subledgers rows, algo.streak_alarms rows) for latest.json. Rupee summaries only."""
     doc = load_checked(doc)
@@ -457,7 +464,8 @@ def view(doc: dict | None, cfg: dict, stats: dict | None) -> tuple[list[dict], l
                      "notional_inr": round(b["notional_inr"], 2), "value_inr": round(value, 2),
                      "cash_inr": round(b["cash_inr"], 2), "open_value_inr": round(open_value, 2),
                      "return_pct": round(100 * (value / b["notional_inr"] - 1), 4),
-                     "open_positions": len(b["positions"]), "pending_orders": len(b["pending"]),
+                     "open_positions": len(b["positions"]), "frozen_positions": _frozen(b),
+                     "pending_orders": len(b["pending"]),
                      "closed_trades": len(closed), "wins": sum(1 for t in closed if t["net_inr"] > 0),
                      "losses": sum(1 for t in closed if t["net_inr"] <= 0),
                      "closed_net_inr": round(sum(t["net_inr"] for t in closed), 2),

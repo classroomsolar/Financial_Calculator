@@ -897,18 +897,18 @@ All 43 were reproduced on `main` `e1d9239` before the fix; none had gone away. F
 
 ### 14.4 Seen while fixing - not in the report, not fixed, for the ONE list of remaining items
 
-In the gaps list since 24 Dec 2026: number 1 = G351 ... number 11 = G361, in this order (`plan/Plan.md` step 4b).
+In the gaps list since 24 Dec 2026: number 1 = G351 ... number 11 = G361, in this order (`plan/Plan.md` step 4b). **All eleven are built since 24 Dec 2026:** job 1 = 7, 8 (#251, in force when script R7 is pasted), job 2 = 1, 2, 3, 5, 6, 9, 10, 11 (#252), 4 = #250.
 
 | # | What | Where | Weight |
 |---|---|---|---|
-| 1 | ".5%" without a zero in front is read as 5.0 | `engine/news/facts.py` `parse_number` | medium |
-| 2 | The tax-lots card and the harvest preview do not know the demerger flags: an old VEDL lot can show a false loss there | `website/assets/app.js` `taxLotsInputs` | medium |
-| 3 | P&L % and "room to entry stop" of such a lot are still raw numbers in the holdings table | `website/assets/app.js` | low |
+| 1 | **DONE 24 Dec 2026 (#252, G351).** ".5%" without a zero in front is read as 5.0 | `engine/news/facts.py` `parse_number` | medium |
+| 2 | **DONE 24 Dec 2026 (#252, G352).** The tax-lots card and the harvest preview do not know the demerger flags: an old VEDL lot can show a false loss there | `website/assets/app.js` `taxLotsInputs` | medium |
+| 3 | **DONE 24 Dec 2026 (#252, G353).** P&L % and "room to entry stop" of such a lot are still raw numbers in the holdings table | `website/assets/app.js` | low |
 | 4 | **DONE 24 Dec 2026: removed, files and history (D174, G354, #250).** Some SEBI links contain a private person's PAN in small letters; they were kept as links on the public branch `redflag-archive` (not in `latest.json`, as first written here). SEBI publishes them itself; without that part the link does not open | `engine/redflags/archive.py` | medium |
-| 5 | A holdings row that is skipped as invalid is missing in the held cost, so the BUY budget can be too high | `website/assets/app.js` | medium |
-| 6 | A sale more than 12 months away uses this year's tax-free amount (Rs 1.25 lakh), although it falls into a later year | Planner | low |
+| 5 | **DONE 24 Dec 2026 (#252, G355).** A holdings row that is skipped as invalid is missing in the held cost, so the BUY budget can be too high | `website/assets/app.js` | medium |
+| 6 | **DONE 24 Dec 2026 (#252, G356).** A sale more than 12 months away uses this year's tax-free amount (Rs 1.25 lakh), although it falls into a later year | Planner | low |
 | 7 | **Built 24 Dec 2026 (#251, script R7, G357).** Gemini reader: when the first half of a cut first question fails for good, the pages after the second half are not named as unread | `tools/apps_script/gemini_reader.gs` | low |
 | 8 | **Built 24 Dec 2026 (#251, script R7, G358).** Gemini reader: a weekly paper named "21-27 Dec" that is uploaded the evening before is still missed | same | low |
-| 9 | The page does not say that a paper position is frozen (demerger or unexplained jump) | algo section | low |
-| 10 | The key of the placebo cache leaves out the benchmark files | `engine/algo/algo_backtest.py` | low |
-| 11 | An e-mail address written with `%40` inside a link is not seen by the privacy check | `engine/validate_latest_json.py` | low |
+| 9 | **DONE 24 Dec 2026 (#252, G359).** The page does not say that a paper position is frozen (demerger or unexplained jump) | algo section | low |
+| 10 | **DONE 24 Dec 2026 (#252, G360).** The key of the placebo cache leaves out the benchmark files | `engine/algo/algo_backtest.py` | low |
+| 11 | **DONE 24 Dec 2026 (#252, G361).** An e-mail address written with `%40` inside a link is not seen by the privacy check | `engine/validate_latest_json.py` | low |

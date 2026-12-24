@@ -561,6 +561,14 @@ REASON_KEY = dict(STR_N, description="Why the section is absent from this file (
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
+ALGO_FROZEN_POSITIONS = {      # G359
+    "type": "array",
+    "items": {"type": "object", "required": ["symbol", "code", "reason", "valued_at_close_of"], "properties": {
+        "symbol": {"type": "string"}, "code": {"type": "string", "enum": ["DATA_CHECK"]}, "reason": {"type": "string"},
+        "valued_at_close_of": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}}},
+    "description": "G359 (additive; absent in a file written before 25 Dec 2026): the paper positions that are frozen because the "
+                   "price before and after a demerger, a corporate action or an unexplained jump can not be compared (04-1, "
+                   "AS-39): valued at the last known close, no exit and no fill until the factor is known. No quantity."}
 ALGO_BLOCK_CODES = ("ALGO_EXIT_ACTIVE", "DATA_CHECK", "LATE_SIGNAL", "UNIVERSE_REMOVED_PENDING_REVIEW")
 ALGO_OUTSIDE_SCREEN = {"const": True, "description":
     "Optional (audit 04-6): present only on an EXIT of a universe stock that is outside today's liquidity / data screen. "
@@ -607,6 +615,7 @@ def apply(contract: dict) -> dict:
         codes += [c for c in ALGO_BLOCK_CODES if c not in codes]
     algo["signals"]["items"]["properties"]["outside_screen"] = ALGO_OUTSIDE_SCREEN
     algo["exit_not_checked"] = ALGO_EXIT_NOT_CHECKED
+    algo["subledgers"]["items"]["properties"]["frozen_positions"] = ALGO_FROZEN_POSITIONS
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

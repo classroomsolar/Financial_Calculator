@@ -425,6 +425,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += sell_and_trim_scenario(browser, base_doc, problems)
     out += price_jump_scenario(browser, base_doc, problems)
     out += same_answer_scenario(browser, base_doc, problems)
+    out += other_fixes_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
     out += check_b8_pages(browser, base_doc, problems)
@@ -957,6 +958,98 @@ BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).m
   chip: !!tr.querySelector('.sectortrend'),
   grade: (() => { const g = tr.querySelector('.pill.setupgrade');
     return g ? {text: g.textContent || '', cls: g.className || '', title: g.getAttribute('title') || '', term: g.getAttribute('data-term') || ''} : null; })()}))"""
+
+def other_fixes_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Job 2 of 24 Dec 2026 (G352, G353, G355, G356, G359), SYNTHETIC lots only: an old VEDL lot shows no false loss; a skipped
+    holdings row is named beside the BUY budget, which is held back; a sale 13 months away has the tax-free amount of its own
+    year; a frozen paper position is named with its reason."""
+    bad: list[str] = []
+    want = lambda ok, what: None if ok else bad.append(what)         # noqa: E731
+    asof = dt.date.fromisoformat(base_doc["data_asof"])
+    ex, buy = (asof - dt.timedelta(days=30)).isoformat(), (asof - dt.timedelta(days=300)).isoformat()
+    d = json.loads(json.dumps(base_doc))
+    d["price_history"], d["peak_staircase"], d["red_flags"] = None, None, []
+    a, b = [x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)) and isinstance(x.get("rank"), int)][:2]
+    d["watchlist"] = [x for x in d["watchlist"] if x is a or x is b or x["symbol"] not in ("VEDL", "SYNCLEAN")]
+    for x, sym, flags in ((a, "VEDL", [f"DEMERGER_ADJUSTED {ex}"]), (b, "SYNCLEAN", [])):
+        x.update(symbol=sym, flags=flags, reasons=[], rank=12, decision="HOLD", asof=asof.isoformat(),
+                 corporate_actions={"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": []},
+                 triage_inputs={"rank": 12, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    ca, cb = a["components"]["price"]["close"], b["components"]["price"]["close"]
+    sid = next(x["id"] for x in d["algo"]["strategies"] if x["side"] == "BUY")
+    d["algo"].update(status="OK", subledgers_status={"status": "ok", "error": None}, subledgers=[{
+        "strategy": sid, "status": "OK", "value_inr": 1000000.0, "cash_inr": 900000.0, "open_value_inr": 100000.0, "return_pct": 0.0, "notional_inr": 1000000.0,
+        "open_positions": 1, "pending_orders": 0, "closed_trades": 0, "wins": 0, "losses": 0, "current_losing_streak": 0, "streak_level": "OK",
+        "frozen_positions": [{"symbol": "SYNFROZEN", "code": "DATA_CHECK", "valued_at_close_of": ex, "reason": "SYNTHETIC demerger reason"}]}])
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+
+    def load(page, rows, n):
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": ("type,id,name,quantity,avg_cost,buy_date\n" + "\n".join(rows) + "\n").encode()})
+        page.wait_for_function(f"() => window.MM.state().holdings === {n}")
+
+    # G352 / G353: VEDL bought before its demerger at twice the price, beside a clean lot 20% down
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio", 1440, 900)
+    load(page, [f"STOCK,VEDL,V,10,{2 * ca:.2f},{buy}", f"STOCK,SYNCLEAN,C,100,{cb / 0.8:.2f},{buy}"], 2)
+    page.fill("#holdingsAsOf", asof.isoformat())
+    show(page, "portfolio")
+    cells = page.evaluate("Object.fromEntries(Array.from(document.querySelectorAll('#holdingsTable tbody tr')).map(r => [r.querySelector('a.sym').textContent, Array.from(r.cells).map(c => c.innerText.trim())]))")
+    v, c = cells["VEDL"], cells["SYNCLEAN"]
+    want(all("check by hand" in v[i] and not re.search(r"\d", v[i]) for i in (6, 7, 11, 12)), f"G353: VEDL P&L, P&L %, room to both stops: {[v[i] for i in (6, 7, 11, 12)]}")
+    want("-20.00%" in c[7] and re.search(r"\d", c[11]), f"G353: the clean lot lost its numbers: {c[7]!r} {c[11]!r}")
+    want(re.search(r"\d", v[5]), f"G353: the market value of VEDL is gone: {v[5]!r}")
+    kpis = page.inner_text("#pfKpis")
+    want("-20.00%" in kpis and "1 lot(s) to check by hand left out" in kpis, f"G353: totals {kpis!r}")
+    lots, tri, goal = page.inner_text("#taxLotsOut"), page.inner_text("#triageTable"), page.inner_text("#goalTable")
+    row = page.evaluate("Array.from(document.querySelectorAll('#taxLotsOut table')[0].querySelectorAll('tbody tr')).find(r => /VEDL/.test(r.innerText)).innerText")
+    want("check by hand" in row and f"demerger {ex}" in row and "-" + f"{10 * ca:,.0f}" not in row, f"G352: tax lot row {row!r}")
+    want("Sell all 100 SYNCLEAN" in lots and "Sell all 10 VEDL" not in lots, "G352: the harvest preview offers the false loss, or lost the real one")
+    want("Left out: VEDL (check by hand" in lots, "G352: the preview does not say why VEDL is left out")
+    want("-50.00%" not in tri + goal and "check by hand" in goal, "G353: triage or the after-cost check still shows the false loss")
+    # G359
+    show(page, "algo")
+    txt = page.inner_text("#algoSubledgers")
+    want("1 frozen: SYNFROZEN" in txt and "DATA_CHECK" in txt and "SYNTHETIC demerger reason" in txt and ex in txt, f"G359: {txt[:400]!r}")
+    # G356: 13 months away, nothing left of this year's exemption
+    prof = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+    prof["allocation"]["short_term_need"] = {"amount": 200000, "months": 13}
+    prof["tax"]["ltcgExemptionRemaining"] = 0
+    page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+    page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+    show(page, "planner")
+    y = asof.year + (1 if asof.month >= 4 else 0)
+    if asof.month == 3:                                              # 13 months from March is April of the year after
+        y += 1
+    fy, plan, idle = f"FY {y}-{str(y + 1)[2:]}", page.inner_text("#planOut"), page.inner_text("#idleCashOut")
+    want(f"of {fy}" in plan and "arbitrage 7% post-tax" in plan, f"G356: planner {plan[:500]!r}")
+    want(f"The sale falls in {fy}" in idle and f"of {fy}" in idle, f"G356: idle cash {idle[-600:]!r}")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+
+    # G355: the SAMPLE BUY rows with the switch-on rule MET; the same holdings file with and without a bad row
+    d = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    d["synthetic"], d["switch_on"] = False, {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}
+    d.pop("price_history", None)
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio", 1440, 900)
+    page.set_input_files("#profileFile", str(SITE / "data" / "sample_profile_SYNTHETIC.json"))
+    good = "STOCK,SMPL_DELTA,D,10,415,2026-07-01"
+    for extra, held_back in (([], False), (["STOCK,SYNBAD,B,1O0,500,2026-07-01"], True)):
+        load(page, [good] + extra, 1)
+        page.wait_for_timeout(200)
+        show(page, "today")
+        got = page.evaluate("""() => ({plan: document.querySelector('#tlPortfolioCheck').innerText, sizes: document.querySelector('#tlBuy').innerText,
+          tickets: Array.from(document.querySelectorAll('#tlTickets tbody tr')).filter(r => /BUY/.test(r.cells[0].innerText)).map(r => r.cells[1].innerText)})""")
+        named = "line 3 (SYNBAD): quantity"
+        want(got["tickets"], "G355: no BUY ticket on the page")
+        want((named in got["plan"]) == held_back and all((named in x) == held_back for x in got["tickets"]) and (named in got["sizes"]) == held_back,
+             f"G355: bad row {held_back}: {got['plan'][:300]!r} {got['tickets'][:1]}")
+        want(not held_back or not re.search(r"\bshares\b.*Rs", got["tickets"][0]), f"G355: a quantity is still given: {got['tickets'][0]!r}")
+        show(page, "portfolio")
+    want(not errors, f"errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"job 2: {x}" for x in bad]
+    return [f"false loss, skipped row, sale year, frozen paper position (G352, G353, G355, G356, G359): {'OK' if not bad else 'FAIL'}"]
+
 
 # G248 (DH-4, D131): the setup-grade chip each BUY row must show for the grade the file gives it - the chip's
 # label start and colour class (A+ / B / WATCH / INCOMPLETE, website/assets/wealth_core.js setupGradeView).
