@@ -1545,7 +1545,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
             for r in t["watch"][:3]:
                 if not all(c in d2["text"] for c in r["blocked_by"]):
                     bad.append(f"{w}: blocking codes of {r['symbol']} not shown")
-            if d["outsideLinks"] or d["forms"] or ORDER_WORDS.search(d2["text"]) or any(not (b.startswith(("BUY (", "WATCH (", "Your holdings", "What the labels mean")) or b == "Copy") for b in d["buttons"]):   # "Copy" = ticket numbers to the clipboard, never an order
+            if d["outsideLinks"] or d["forms"] or ORDER_WORDS.search(d2["text"]) or any(not (b.startswith(("BUY (", "WATCH (", "Your holdings", "What the labels mean")) or b in ("Copy", "Taken", "Skipped", "Changed")) for b in d["buttons"]):   # "Copy" = ticket numbers to the clipboard; the other three = the decision journal (G270), a note in the tab: never an order
                 bad.append(f"{w}: an order control or outside link in the card (links {d['outsideLinks']}, buttons {d['buttons']}, form fields {d['forms']})")
             if d["sampleBadges"] or d["notPublished"]:
                 bad.append(f"{w}: SAMPLE badge or 'not published' although the file has the list")
@@ -1696,7 +1696,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     if pub_sym not in page.evaluate("document.getElementById('page-portfolio').textContent"):
         bad.append(f"{pub_sym} (from the ISIN list) is not on My Portfolio")
     extra = [(m, u.replace(base, "")) for m, u in reqs]
-    if extra != [("GET", "/data/isin_map.json")]:
+    if sorted(extra) != [("GET", "/data/isin_map.json"), ("GET", "/data/own_money.json")]:      # two public files, no query; own_money.json = the index line of G268
         bad.append(f"requests during the import: {extra}")
     if errors:
         bad.append(f"console errors {errors[:2]}")
