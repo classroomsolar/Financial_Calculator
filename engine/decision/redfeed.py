@@ -464,7 +464,9 @@ def filings_status(summary: dict) -> dict:
     f = summary.get("filings") or {"state": "MISSING", "error": "not read in this run"}
     # PARTIAL (AUD-A-01: some of today's feeds failed) is "failed" for the source table, with the feed names kept
     st = {"OK": "ok", "PARTIAL": "failed", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
+    until, tried = f.get("read_until") or (None, None)         # G349
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
+            **({"note": f"NSE filings read until {until} IST; the try at {tried} IST failed."} if until else {}),
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [],
             "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else

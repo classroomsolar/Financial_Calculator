@@ -137,8 +137,10 @@ def filings_runs(text: str | None) -> list[dict] | None:
     for line in text.splitlines():
         m = _FILINGS_LINE.match(line.strip())
         if m:
+            u = re.search(r" read_until=(\d{2}:\d{2})\b", line)            # G349: a later try of the morning failed
             out.append({"date": m.group(1), "status": m.group(2),
-                        "failed": [x for x in (m.group(3) or "").split("|") if x.strip()]})
+                        "failed": [x for x in (m.group(3) or "").split("|") if x.strip()],
+                        **({"read_until": u.group(1)} if u else {})})
     return out
 
 
@@ -410,6 +412,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                              "source": "filings-facts runs.log" if filings is not None else
                              "filings-facts runs.log not readable", "list_filings_state": list_fstate,
                              "route_expected": route_on, "route": route_name}
+    if fr and fr[-1].get("read_until"):
+        notes.append(f"NSE filings of {today} read until {fr[-1]['read_until']} IST; a later try the same morning failed (G349)")
     if fstate == "MISSING" and "filings-facts" in unread:
         checks["nse_filings"]["state"] = "NOT_CHECKED"
         notes.append(unread_note("filings-facts"))

@@ -324,6 +324,8 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     elif fstate != "OK":
         note += (" NSE filing facts are from an earlier day." if fstate == "STALE"
                  else " NSE filing facts are MISSING today.")
+    if fstate in ("OK", "PARTIAL") and f.get("note"):       # G349: a later try failed, the read before it stands
+        note += " " + str(f["note"])
     if ofailed:
         note += f" Official red-flag feeds not read today: {', '.join(ofailed)}."
     return {"overall": overall, "layer": "OK", "edition": edition, "sources": rows,
