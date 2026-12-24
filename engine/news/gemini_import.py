@@ -341,6 +341,16 @@ def _transient(man: dict, report: dict) -> dict | None:
     return out
 
 
+def _flag_look(man: dict) -> dict | None:
+    """G348: the script's own count of its second look for red flags {blocks, done, added} at the time the facts were
+    sent, for the run report; None when it was off, the script is older than R7 or the block is not valid."""
+    raw = man.get("red_flag_look")
+    keys = ("blocks", "done", "added")
+    if not isinstance(raw, dict) or not all(_is_int(raw.get(k)) and 0 <= raw[k] <= 10000 for k in keys):
+        return None
+    return {k: raw[k] for k in keys}
+
+
 def _shift(chunk: dict, offset: int) -> dict:
     out = {}
     for k, v in chunk.items():
@@ -600,6 +610,7 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["script_version"] = v[:40] if isinstance(v, str) else None
     report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
     report["gemini_transient"] = _transient(man, report)
+    report["red_flag_look"] = _flag_look(man)
     # AR-N43: every unread block is checked; a bad one makes its paper FAILED (below), one with no paper code is
     # dropped and named - never a crash.
     raw_blocks = man.get("unread_blocks") or []
