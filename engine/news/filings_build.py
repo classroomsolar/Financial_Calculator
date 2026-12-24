@@ -215,6 +215,19 @@ def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
     return {s: cov[s] for s in SLOTS if s in cov}, gaps
 
 
+def cut_feeds(target: dt.date, records: list[dict]) -> list[str]:
+    """G138: the feeds cut at the item cap (filings_fetch `truncated`) in the fetches made for `target`. NSE's feed starts
+    again at midnight, so the last good read of each calendar day counts: a cut evening is not hidden by the small
+    morning feed, and a later full read of the same day clears it. A failed try changes nothing."""
+    last = {}
+    for r in sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
+                     and r.get("published") is True and _fetched(r)), key=_fetched):
+        for n, f in (r.get("feeds") or {}).items():
+            if (f or {}).get("state") != "failed":
+                last[(_fetched(r).date(), n)] = (f or {}).get("truncated") is True
+    return sorted({n for (_, n), cut in last.items() if cut})
+
+
 # ---------------------------------------------------------------- the deterministic builder
 def company_of(title: str) -> str:
     """'Bosch Limited - Ex-Date: 23-Dec-2026' -> 'Bosch Limited' (NSE puts the company first in every feed title)."""
@@ -587,7 +600,7 @@ def check_events(doc: dict) -> list[str]:
 
 
 def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime, old_items=(),
-          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None) -> tuple[dict, dict]:
+          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None, truncated=()) -> tuple[dict, dict]:
     """Raw fetch output (+ the facts already published for `date`) -> (filings_<date>.json document, report).
     Every item goes through filings.check_input (the Claude route's own checks, incl. the company-name test).
     NR-2 (G173): the Board Meetings items also give dated events (doc["events"]) and their skips
@@ -599,7 +612,7 @@ def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime
     rep["rejected"] = problems
     old_keys = {_key(i) for i in old}
     rep["facts_new"] = sum(1 for i in valid if _key(i) not in old_keys)
-    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode,
+    doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode, truncated=truncated,
                             **({"coverage": covered[0], "gaps": covered[1]} if covered else {}))
     ev, sk = events_from_raw(raw, resolve=resolve)
     note = doc.pop("note")
@@ -636,6 +649,8 @@ def feed_counts(raw: dict, state: dict | None) -> dict:
         dup = (raw.get("duplicates") or {}).get(name)
         if dup:                       # AR-N44 (Check 2): identical raw items dropped by the fetch; never a proof fault
             out[name]["duplicates_dropped"] = dup
+        if name in (raw.get("truncated") or []):      # G138: cut at the item cap
+            out[name]["truncated"] = True
     return out
 
 
@@ -892,8 +907,9 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
         log_old = (root / PROOF_LOG).read_text(encoding="utf-8") if (root / PROOF_LOG).exists() else ""
         this = {"target_date": day, "slot": slot, "fetched_at_ist": raw["fetched_at_ist"], "feeds": counts,
                 "published": True}
-        covered = coverage(target, proof_records(log_old) + [this])
-        doc, brep = build(standing_feeds(target, covered[0], raw), day, covered=covered, resolve=resolve, names=names, now=now, old_items=old_items,
+        made = proof_records(log_old) + [this]
+        covered = coverage(target, made)
+        doc, brep = build(standing_feeds(target, covered[0], raw), day, covered=covered, truncated=cut_feeds(target, made), resolve=resolve, names=names, now=now, old_items=old_items,
                           old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
                           old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
                                        for e in d.get("events_skipped") or []])
@@ -940,6 +956,8 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     for k, v in counts.items():
         if v["state"] == "failed":
             print(f"{warn}NSE filings feed {k} failed ({mode} mode): {raw['feed_notes'].get(k, '')[:160]}")
+        if v.get("truncated"):                           # G138: a warning, never a red run
+            print(f"::warning::NSE filings feed {k} cut: {raw['feed_notes'].get(k, '')[:160]}")
     print(f"filings-runner: {sum(v['window_items'] for v in counts.values())} item(s) in the window, "
           f"{rep.get('flagged', 0)} red-flag fact(s) built, {len(rep.get('unresolved') or [])} unresolved, "
           f"{len(rep.get('rejected') or [])} rejected; file {rep.get('facts_items', 0)} item(s) "

@@ -1515,6 +1515,13 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if fstate is not None and nfail is not None and list(fsrc.get("failed_feeds") or []) != list(nfail or []):
         errors.append(f"FAIL todays_list.news_status.filings_failed_feeds {nfail} != pipeline_status "
                       f"red_flags_nse_filings_facts failed_feeds {fsrc.get('failed_feeds')}")
+    # G138: a feed cut at the item cap is named, the same in both places, and only on a day that was read
+    ncut = ns.get("filings_truncated_feeds")
+    if ncut and ns.get("filings_state") not in ("OK", "PARTIAL"):
+        errors.append("FAIL todays_list.news_status.filings_truncated_feeds given but filings_state is not OK or PARTIAL")
+    if fstate is not None and list(fsrc.get("truncated_feeds") or []) != list(ncut or []):
+        errors.append(f"FAIL todays_list.news_status.filings_truncated_feeds {ncut} != pipeline_status "
+                      f"red_flags_nse_filings_facts truncated_feeds {fsrc.get('truncated_feeds')}")
     # audit 02-5: every official feed whose own entry failed is named, and then the feeds are not "READ"
     off = sources.get("red_flags_official") if isinstance(sources.get("red_flags_official"), dict) else {}
     down = {n for k, n in (("sebi_rss", "SEBI"), ("rbi_press_releases", "RBI"), ("ibbi_public_announcements", "IBBI"))

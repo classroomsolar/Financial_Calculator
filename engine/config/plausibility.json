@@ -47,6 +47,11 @@
    "max": 0.54,
    "basis": "entries in costs_tax.json on 17 Dec 2026: 0.18; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
   },
+  "trading_costs_equity_delivery_nse.sebi_fee_share_in_gst_base": {
+   "min": 0.0,
+   "max": 1.0,
+   "basis": "a share of the SEBI fee: 0 = no GST on it (before 18 Jul 2022), 1 = GST on all of it; nothing outside is possible (G142, 24 Dec 2026)"
+  },
   "trading_costs_equity_delivery_nse.dp_charge_per_scrip_sell_inr": {
    "min": 5.11,
    "max": 46.0,

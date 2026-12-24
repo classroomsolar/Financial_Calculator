@@ -118,7 +118,7 @@ CHECKS_RULE = (
     "since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or "
     "it failed: check the live price yourself). NEWSPAPERS = PASS read today, "
     "WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked "
-    "today, WARN partly checked (the failed feeds are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill "
+    "today, WARN partly checked (the feeds that failed or were cut are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill "
     "is also a hard rule, so a BUY row has none. Expert calls are information only (D18).")
 WEEKLY_CHECK_RULE = (
     "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the "
@@ -288,10 +288,11 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     f = filings or {}
     fstate = f.get("state") or "MISSING"
     ffailed = [str(x) for x in f.get("failed_feeds") or []] if fstate == "PARTIAL" else []
+    fcut = [str(x) for x in f.get("truncated_feeds") or []] if fstate in ("OK", "PARTIAL") else []        # G138
     # who read them (redfeed.filings_status source): the GitHub runner or, until 23 Dec 2026, the 09:30 reader task
     fsrc = re.sub(r"^(branch filings-facts) \((.*)\)$", r"\1, \2", str(f.get("source") or "branch filings-facts"))
     rows.append({"source": "NSE_FILINGS", "name": f"NSE filings ({fsrc})",
-                 "kind": "filings", "status": "READ" if fstate == "OK" else "PARTIAL" if fstate == "PARTIAL" else "MISSING",
+                 "kind": "filings", "status": "READ" if fstate == "OK" and not fcut else "PARTIAL" if fstate in ("OK", "PARTIAL") else "MISSING",
                  "reader_status": fstate, "pages_read": None, "pages_total": None})
     o = official or {}
     ofailed = official_not_read(o)               # audit 02-5: one answering feed is not "READ" for the other two
@@ -324,13 +325,14 @@ def news_status(newspapers: dict | None, facts_doc: dict | None, filings: dict |
     elif fstate != "OK":
         note += (" NSE filing facts are from an earlier day." if fstate == "STALE"
                  else " NSE filing facts are MISSING today.")
-    if fstate in ("OK", "PARTIAL") and f.get("note"):       # G349: a later try failed, the read before it stands
+    if fstate in ("OK", "PARTIAL") and f.get("note"):       # G349: a later try failed, the read before it stands; G138: a cut feed
         note += " " + str(f["note"])
     if ofailed:
         note += f" Official red-flag feeds not read today: {', '.join(ofailed)}."
     return {"overall": overall, "layer": "OK", "edition": edition, "sources": rows,
             "reader_published": reader_published, "filings_published": fstate in ("OK", "PARTIAL"),
-            "filings_state": fstate, "filings_failed_feeds": ffailed, "official_failed_feeds": ofailed,
+            "filings_state": fstate, "filings_failed_feeds": ffailed, "filings_truncated_feeds": fcut,
+            "official_failed_feeds": ofailed,
             "claude_free": (not reader_published) and fstate not in ("OK", "PARTIAL"), "note": note}
 
 
@@ -340,6 +342,9 @@ def official_not_read(o: dict | None) -> list[str]:
     o = o or {}
     named = [str(x) for x in o.get("failed_feeds") or []]
     return named if o.get("status") == "ok" else named or ["SEBI", "RBI", "IBBI"]
+
+
+FILINGS_CUT = " cut (more items than the tool reads)"          # G138; the same words in wealth_core.js
 
 
 def filings_failed_text(failed) -> str:
@@ -504,7 +509,8 @@ def checks_passed(inp: dict) -> dict:
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
-    with filings_failed (the failed feed names when PARTIAL, AUD-A-01; else None).
+    with filings_failed (the failed feed names when PARTIAL, AUD-A-01; else None) and filings_truncated (only when some:
+    the feeds cut at the item cap, G138).
     -> {"pills": [{id, state, text}] in CHECK_IDS order, "passed": n PASS, "total": 8, "failed": [ids],
         "warned": [ids], "not_checked": [ids]}. A pill never upgrades anything (CHECKS_RULE)."""
     i = inp or {}
@@ -532,11 +538,11 @@ def checks_passed(inp: dict) -> dict:
     elif i.get("official_failed"):         # audit 02-5: never "clear" (nor PASS) with an official feed not read
         out.append(_pill("RED_FLAGS", "NOT_CHECKED", "Red flags: none found, but not checked today at "
                          + ", ".join(str(x) for x in i["official_failed"])))
-    elif i.get("filings") == "OK":
+    elif i.get("filings") == "OK" and not i.get("filings_truncated"):
         out.append(_pill("RED_FLAGS", "PASS", "Red flags: clear"))
     else:       # AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
         out.append(_pill("RED_FLAGS", "PASS", "Red flags: none found" + (
-            " (NSE filings partly checked)" if i.get("filings") == "PARTIAL" else " (NSE filings not checked today)")))
+            " (NSE filings partly checked)" if i.get("filings") in ("OK", "PARTIAL") else " (NSE filings not checked today)")))
     out.append(_pill("DATA", "PASS", "Data: fresh") if i.get("data") == "FRESH" else
                _pill("DATA", "NOT_CHECKED", "Data: not in the engine's data") if i.get("data") == "MISSING" else
                _pill("DATA", "FAIL", "Data: stale or incomplete"))
@@ -568,10 +574,12 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("NEWSPAPERS", "PASS", "Newspapers: read today"))
     else:
         out.append(_pill("NEWSPAPERS", "WARN", "Newspapers: partly read today"))
-    fil = i.get("filings")
-    out.append(_pill("NSE_FILINGS", "PASS", "NSE filings: checked today") if fil == "OK" else
+    fil, cut = i.get("filings"), [str(x) for x in i.get("filings_truncated") or []]
+    cut_text = ", ".join(cut) + FILINGS_CUT if cut else ""
+    out.append(_pill("NSE_FILINGS", "PASS", "NSE filings: checked today") if fil == "OK" and not cut else
+               _pill("NSE_FILINGS", "WARN", "NSE filings partly checked: " + cut_text) if fil == "OK" else
                _pill("NSE_FILINGS", "WARN", "NSE filings partly checked: " + filings_failed_text(i.get("filings_failed"))
-                     + " failed") if fil == "PARTIAL" else
+                     + " failed" + ("; " + cut_text if cut else "")) if fil == "PARTIAL" else
                _pill("NSE_FILINGS", "NOT_CHECKED", "NSE filings: not checked today"
                      + (" (facts from an earlier day)" if fil == "STALE" else "")))
     by = {"PASS": [], "WARN": [], "FAIL": [], "NOT_CHECKED": []}
@@ -630,6 +638,7 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
             "filings": n.get("filings_state") or "MISSING",
             "filings_failed": ([str(x) for x in n.get("filings_failed_feeds") or []] or None)
             if n.get("filings_state") == "PARTIAL" else None,
+            **({"filings_truncated": [str(x) for x in n["filings_truncated_feeds"]]} if n.get("filings_truncated_feeds") else {}),
             **({"official_failed": [str(x) for x in n["official_failed_feeds"]]} if n.get("official_failed_feeds") else {})}
 
 
@@ -1590,6 +1599,8 @@ def filings_not_today(doc: dict, why: str) -> None:
     src = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("red_flags_nse_filings_facts")
     if isinstance(src, dict):
         src.update(status="stale", state="STALE", failed_feeds=[], error=why[:200])
+        if src.get("truncated_feeds"):
+            src["truncated_feeds"] = []
     t = doc.get("todays_list")
     if not isinstance(t, dict):
         return
@@ -1597,6 +1608,8 @@ def filings_not_today(doc: dict, why: str) -> None:
     for s_ in ns.get("sources") or []:
         if s_.get("kind") == "filings":
             s_.update(status="MISSING", reader_status="STALE")
+    if ns.get("filings_truncated_feeds"):
+        ns["filings_truncated_feeds"] = []
     ns.update(filings_state="STALE", filings_failed_feeds=[], filings_published=False,
               note=str(ns.get("note") or "") + " NSE filing facts are from an earlier day.")
     _refresh_news(doc)

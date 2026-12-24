@@ -1789,9 +1789,10 @@
     var names = (Array.isArray(failed) ? failed : []).map(String).filter(function (x) { return x.trim() !== ''; });
     return names.length ? names.join(', ') : 'some feeds';
   }
+  var FILINGS_CUT = ' cut (more items than the tool reads)';       // G138; the same words in todays_list.py
   // Same as todays_list.checks_passed (flat inputs -> pills). See CHECKS_RULE there for the meaning of each state.
   function checksPassed(inp) {
-    var i = inp || {}, out = [];
+    var i = inp || {}, out = [], cut = Array.isArray(i.filings_truncated) ? i.filings_truncated.map(String) : [];
     var rank = intOrNull(i.rank), topN = intOrNull(i.top_n), hold = intOrNull(i.hold_rank);
     if (rank === null) out.push(pill('RANK', 'NOT_CHECKED', 'Not ranked'));
     else if (topN !== null && rank <= topN) out.push(pill('RANK', 'PASS', 'Rank #' + rank + ' (buy band: top ' + topN + ')'));
@@ -1804,9 +1805,9 @@
     else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
     // audit 02-5: never "clear" (nor PASS) with an official feed (SEBI, RBI, IBBI) not read
     else if (Array.isArray(i.official_failed) && i.official_failed.length) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: none found, but not checked today at ' + i.official_failed.map(String).join(', ')));
-    else if (i.filings === 'OK') out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
+    else if (i.filings === 'OK' && !cut.length) out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
     // AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
-    else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
+    else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' || i.filings === 'OK' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
     out.push(i.data === 'FRESH' ? pill('DATA', 'PASS', 'Data: fresh')
       : i.data === 'MISSING' ? pill('DATA', 'NOT_CHECKED', "Data: not in the engine's data") : pill('DATA', 'FAIL', 'Data: stale or incomplete'));
     if (SURVEILLANCE_SERIES[i.series]) out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: series ' + i.series + ' (surveillance)'));
@@ -1823,8 +1824,10 @@
     else if (news === 'NEGATIVE') out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: ' + (papers === 'READ' ? 'read' : 'partly read') + ' today - negative news on this stock'));
     else if (papers === 'READ') out.push(pill('NEWSPAPERS', 'PASS', 'Newspapers: read today'));
     else out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: partly read today'));
-    out.push(i.filings === 'OK' ? pill('NSE_FILINGS', 'PASS', 'NSE filings: checked today')
-      : i.filings === 'PARTIAL' ? pill('NSE_FILINGS', 'WARN', 'NSE filings partly checked: ' + filingsFailedText(i.filings_failed) + ' failed')
+    var cutText = cut.length ? cut.join(', ') + FILINGS_CUT : '';                                 // G138: a feed over the item cap
+    out.push(i.filings === 'OK' && !cut.length ? pill('NSE_FILINGS', 'PASS', 'NSE filings: checked today')
+      : i.filings === 'OK' ? pill('NSE_FILINGS', 'WARN', 'NSE filings partly checked: ' + cutText)
+      : i.filings === 'PARTIAL' ? pill('NSE_FILINGS', 'WARN', 'NSE filings partly checked: ' + filingsFailedText(i.filings_failed) + ' failed' + (cut.length ? '; ' + cutText : ''))
       : pill('NSE_FILINGS', 'NOT_CHECKED', 'NSE filings: not checked today' + (i.filings === 'STALE' ? ' (facts from an earlier day)' : '')));
     var by = { PASS: [], WARN: [], FAIL: [], NOT_CHECKED: [] };
     out.forEach(function (x) { by[x.state].push(x.id); });
@@ -1885,6 +1888,7 @@
       filings: (ns && ns.filings_state) || 'MISSING',
       filings_failed: ns && ns.filings_state === 'PARTIAL' && Array.isArray(ns.filings_failed_feeds) && ns.filings_failed_feeds.length
         ? ns.filings_failed_feeds.map(String) : null };
+    if (ns && Array.isArray(ns.filings_truncated_feeds) && ns.filings_truncated_feeds.length) out.filings_truncated = ns.filings_truncated_feeds.map(String);
     if (ns && Array.isArray(ns.official_failed_feeds) && ns.official_failed_feeds.length) out.official_failed = ns.official_failed_feeds.map(String);
     return out;
   }

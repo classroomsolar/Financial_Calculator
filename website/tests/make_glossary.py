@@ -2078,7 +2078,7 @@ t("check_newspapers", "Check: newspapers", "today", TL,
   "You know how complete the news check was, without it hiding the other facts.")
 t("check_nse_filings", "Check: NSE filings", "today", TL,
   "Whether today's NSE exchange filings were checked for red flags.",
-  "PASS = today's filing facts were published (by the GitHub runner, or by the 09:30 task until 23 Dec 2026) and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
+  "PASS = today's filing facts were published (by the GitHub runner, or by the 09:30 task until 23 Dec 2026) and every NSE feed was read; WARN = partly checked: at least one feed failed (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01), or a feed held more items than the tool reads (2,000) and was cut (G138); the pill names it; NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
   "Illustration: the results and pledge feeds failed this morning -> 'NSE filings partly checked: Financial Results, Reason For Encumbrance failed' (WARN).",
   "A red-flag check that did not run must not look clear.")
 code("code_next_weekly_check", "NEXT_WEEKLY_CHECK",
@@ -2833,7 +2833,7 @@ FORMULA_FILL = {
     'check_liquidity_series': 'No formula - rule: PASS = traded part of the universe and a normal series; FAIL = bottom 10% by traded value or series BE / BZ',
     'check_live_price': "move = live / previous close - 1; PASS inside the limits; FAIL at +3.5% or more, or -5% or less (the band test is off: NSE's quote does not give the band)",
     'check_newspapers': 'No formula - rule: PASS = every paper read; WARN = partly read or negative news on the stock; NOT CHECKED = not read today',
-    'check_nse_filings': "No formula - rule: PASS = today's filing facts published and every NSE feed read; WARN = a feed failed (named); NOT CHECKED = not published",
+    'check_nse_filings': "No formula - rule: PASS = today's filing facts published and every NSE feed read; WARN = a feed failed or was cut (named); NOT CHECKED = not published",
     'check_rank': 'PASS rank <= {rule:buy_top_n}; WARN rank <= {rule:hold_rank}; FAIL rank > {rule:hold_rank}',
     'check_red_flags': "No formula - rule: PASS = no red flag found ('clear' only when today's NSE filings were checked in full); WARN = SUSPECTED; FAIL = CONFIRMED",
     'check_regime': 'PASS when NIFTY 50 close > EMA200; FAIL when at or below; NOT CHECKED when the series is stale or broken',

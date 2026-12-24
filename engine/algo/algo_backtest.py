@@ -1201,7 +1201,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         "activation": rule,
         "regime_gate_applied": use_regime,
         "rs_reference_days": dict(eng.rs_uses),
-        "costs": "costs_tax.trade_cost (engine/config/costs_tax.json; slippage = ASSUMPTION status) on every fill",
+        "costs": costs_meta(),
         "tax": "costs_tax.fy_tax per financial year, paid from cash at each FY end (post-tax runs)",
         "evidence": evidence_doc,
         "strategies": out_s,
@@ -1211,6 +1211,13 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         Path(out_path).write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n", encoding="utf-8")
     return doc
+
+
+def costs_meta() -> dict:
+    """G144 (S1, D85): what costs the numbers of algo_stats.json are after - the same block as the model's evidence."""
+    return {**be.costs_block(),
+            "applies_to": "BUY strategies: costs_tax.trade_cost on every fill (entries, exits and part sales)",
+            "exit_rows": "SELL / EXIT signals are judged on price moves after the signal: no costs and no tax in them"}
 
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
