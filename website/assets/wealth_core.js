@@ -33,7 +33,11 @@
   //               the demat number. Blank (DEFAULT) = the one default account. FIFO for capital gains is applied per demat
   //               account (CBDT Circular 768 of 24 Jun 1998, para 5(b)), and a sell of one stock in one demat on one day
   //               = one DP charge. Letters, digits, space, dot, - and _ only, at most 40 characters; anything else is an error.
-  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account'];
+  //   dividends (G268): the dividends this lot paid you, 'date:rupees' pairs with ; between them, e.g.
+  //               2026-07-15:120.50;2026-11-20:80. Used only in the yearly return of your own money. Blank (DEFAULT) =
+  //               none written (the page then says 'Dividends not counted'). A date before the buy date or after today, or
+  //               an amount that is not above 0, is an error.
+  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account', 'dividends'];
   var ACCOUNT_RE = /^[A-Za-z0-9 ._-]{1,40}$/;
   var CHECKED_VALUES = { yes: true, y: true, true: true, '1': true };
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
@@ -293,6 +297,18 @@
     var n = Number(t.replace(/,/g, ''));
     return isFinite(n) ? n : null;
   }
+  // G268: one 'dividends' cell -> [{date, amount}] ([] = blank), or null when any part of it cannot be read for sure.
+  function dividendCell(cell, buyDate, today) {
+    var t = String(cell || '').trim(), out = [];
+    if (!t) return out;
+    var ok = t.split(';').filter(function (p) { return p.trim() !== ''; }).every(function (p) {
+      var m = /^\s*(\d{4}-\d{2}-\d{2})\s*:\s*(\S+)\s*$/.exec(p), n = m ? csvNumber(m[2]) : null;
+      if (!m || !isDate(m[1]) || n === null || n <= 0 || (isDate(buyDate) && m[1] < buyDate) || (isDate(today) && m[1] > today)) return false;
+      out.push({ date: m[1], amount: n });
+      return true;
+    });
+    return ok ? out : null;
+  }
   // today (optional, IST day): a buy date after it is a row error (09-12).
   function parseHoldingsCsv(text, today) {
     var t = csvRows(text), lines = t.rows;
@@ -328,6 +344,8 @@
       var ak = acct.toLowerCase(); acct = accts[ak] = accts[ak] || acct;                               // AS-70: 'demat-1' is the 'Demat-1' of an earlier row
       row.account = acct || null;                                                                    // blank = the one default account
       if (acct && !ACCOUNT_RE.test(acct)) bad.push('account');
+      var dv = dividendCell(r.dividends, row.buy_date, today);                                       // G268
+      if (dv === null) bad.push('dividends'); else if (dv.length) row.dividends = dv;
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
       if (row.type === 'MF' && mk && !MF_KINDS[mk]) bad.push('mf_kind');
       if (row.type !== 'STOCK' && row.type !== 'MF') bad.push('type');
@@ -344,10 +362,11 @@
   // G355: the rows of a holdings file (parseHoldingsCsv) or a broker export (importBrokerHoldings) that are NOT in the
   // rows the site works with, as short texts for heldStockCost. A fund row is left out: it never counts in the
   // stock-model capital. A result without not_read = the whole file could not be read.
-  function skippedHoldings(r) {
+  // withFunds (G268): the fund rows too, for the yearly return, which counts them.
+  function skippedHoldings(r, withFunds) {
     if (!r) return [];
     if (!Array.isArray(r.not_read)) return (r.errors || []).map(function (e) { return 'the whole file: ' + e; });
-    return r.not_read.filter(function (x) { return x.type !== 'MF'; }).map(function (x) { return 'line ' + x.line + (x.id ? ' (' + x.id + ')' : '') + ': ' + x.columns.join(', '); })
+    return r.not_read.filter(function (x) { return withFunds || x.type !== 'MF'; }).map(function (x) { return 'line ' + x.line + (x.id ? ' (' + x.id + ')' : '') + ': ' + x.columns.join(', '); })
       .concat((r.unmapped || []).map(function (u) { return 'line ' + u.line + (u.name ? ' (' + u.name + ')' : '') + ': ' + u.reason; }));
   }
 
@@ -2696,12 +2715,12 @@
   // AS-58: a tag = an optional column Jay filled in. parseHoldingsCsv writes the defaults (broker_adjusted, equity) on every row:
   // they are not tags, so a plain file gives no backup reminder and no lot_tags row.
   function hasTags(h) {
-    return !!h && !!(h.algo_strategy || (h.cost_basis && h.cost_basis !== 'broker_adjusted') || (h.mf_kind && h.mf_kind !== 'equity') || h.cost_basis_checked || h.account);
+    return !!h && !!(h.algo_strategy || (h.cost_basis && h.cost_basis !== 'broker_adjusted') || (h.mf_kind && h.mf_kind !== 'equity') || h.cost_basis_checked || h.account || h.dividends);
   }
   function backupDoc(profile, holdings, savedIst) {
     var tags = (holdings || []).filter(hasTags).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
-      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked', 'account'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
+      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked', 'account', 'dividends'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
     });
     return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,
@@ -3129,6 +3148,227 @@
         (unchecked.length ? ' ' + unchecked.length + ' fund(s) not (fully) checked - see below' + (hits.length ? '' : '; this is not a \'none\'') + '.' : '') };
   }
 
+  /* ---------- Batch I (G268, D143): the yearly return of Jay's own money, beside the same rupees in the NIFTY 50 TRI ----------
+   * Display only: read by no rule, no rank and no ticket. xirr() is the ONE money-weighted calculation of the site: this card
+   * and the XIRR tool on the Planner (tools.js) both call it. */
+  // flows: [{date 'YYYY-MM-DD', amount}] (money in negative, money back positive), years = days / 365 from the first flow, as
+  // Excel's XIRR. Newton from 10%; when it leaves the range or does not settle, a bisection. -> {ok, rate, method} | {ok, reason}
+  function xirr(flows) {
+    var no = function (why) { return { ok: false, reason: why }; };
+    var fs = (flows || []).map(function (x) { return { date: x && x.date, amount: x ? num(x.amount) : null }; });
+    if (!fs.length || fs.some(function (x) { return !isDate(x.date) || x.amount === null; })) return no('FLOW_INVALID');
+    if (!fs.some(function (x) { return x.amount < 0; }) || !fs.some(function (x) { return x.amount > 0; })) return no('NO_SIGN_CHANGE');
+    var first = fs.reduce(function (m, x) { return x.date < m ? x.date : m; }, fs[0].date), size = 0;
+    fs.forEach(function (x) { x.t = daysBetween(first, x.date) / 365; size += Math.abs(x.amount); });
+    if (fs.every(function (x) { return x.t === 0; })) return no('SAME_DATE');
+    var f = function (r) { return fs.reduce(function (a, x) { return a + x.amount / Math.pow(1 + r, x.t); }, 0); };
+    var slope = function (r) { return fs.reduce(function (a, x) { return a - x.t * x.amount / Math.pow(1 + r, x.t + 1); }, 0); };
+    var r = 0.1, i, next;
+    for (i = 0; i < 50; i++) {
+      next = r - f(r) / slope(r);
+      if (!isFinite(next) || next <= -0.999999 || next > 1e6) break;
+      if (Math.abs(next - r) < 1e-12 * (1 + Math.abs(next)) && Math.abs(f(next)) <= 1e-9 * size) return { ok: true, rate: next, method: 'newton' };
+      r = next;
+    }
+    var lo = -0.999999, hi = 0.3, n = 0;
+    while (f(lo) * f(hi) > 0 && n++ < 90) { hi = hi * 2 + 0.01; if (hi > 1e10) break; }
+    if (!isFinite(f(lo)) || !isFinite(f(hi)) || f(lo) * f(hi) > 0) return no('NO_RATE');
+    for (i = 0; i < 220; i++) { var mid = (lo + hi) / 2; if (f(lo) * f(mid) > 0) lo = mid; else hi = mid; }
+    return { ok: true, rate: (lo + hi) / 2, method: 'bisection' };
+  }
+  // The TRI value on `day`: that day's, or the last one before it (a weekend or a holiday). null = outside the file.
+  function triOn(tri, day) {
+    if (!isDate(day) || !tri || !Array.isArray(tri.dates) || !tri.dates.length || day < tri.dates[0] || day > tri.dates[tri.dates.length - 1]) return null;
+    var lo = 0, hi = tri.dates.length - 1;
+    while (lo < hi) { var m = Math.ceil((lo + hi) / 2); if (tri.dates[m] <= day) lo = m; else hi = m - 1; }
+    var v = num(tri.values && tri.values[lo]);
+    return v !== null && v > 0 ? { value: v, date: tri.dates[lo] } : null;
+  }
+  // items: one per lot [{id, type, buy_date, cost (total paid), value (at the latest close; null = no price), value_date,
+  // dividends [{date, amount}], why_out (text: why this lot cannot be used)}]. tri = data/own_money.json tri. tc = tax_constants.
+  // A lot that cannot be used is left out and named, never estimated. Buy charges of a stock lot: the statutory charges at its
+  // buy date's rates (tradeCost, costs_tax.json; no slippage - your average cost is the price you really paid). Fund lots: no
+  // charge is in the data, so none is added and the text says so.
+  // The index line puts the same rupees (cost + buy charges) into the TRI on the same dates and ends on the last TRI date.
+  var OWN_MONEY_MIN_DAYS = 30;               // below this a yearly rate is only noise (judgement, D178)
+  var OWN_MONEY_TEXT = {
+    NO_LOT_TO_COUNT: 'No yearly return: no lot has a buy date, a cost and a price that can be compared.',
+    BUY_COSTS_NOT_AVAILABLE: 'No yearly return: the buy charges are not in the data (costs_tax.json), and they are never guessed or left out.',
+    TOO_SHORT: 'No yearly return yet: the first buy is less than ' + OWN_MONEY_MIN_DAYS + ' days before the latest price. A few days stretched to a year would only be noise.',
+    NO_RATE: 'No yearly return: no rate fits these amounts and dates. Check them in your file.' };
+  function ownMoneyReturn(items, tri, tc, today) {
+    var left = [], use = [];
+    (items || []).forEach(function (it) {
+      var why = it.why_out || (!isDate(it.buy_date) ? 'no buy date in your file' : num(it.cost) === null || num(it.cost) <= 0 ? 'no cost' : num(it.value) === null || !isDate(it.value_date) ? 'no price in the data' :
+        it.buy_date > it.value_date ? 'bought after the latest price (' + it.value_date + ')' : null);
+      if (why) left.push({ id: it.id, line: it.line, buy_date: it.buy_date || null, why: why }); else use.push(it);
+    });
+    var out = { ok: false, reason: null, text: '', rate_pct: null, lots: use.length, left_out: left, index: { ok: false, reason: null, rate_pct: null, value_inr: null, text: '' } };
+    var stop = function (why) { out.reason = why; out.text = OWN_MONEY_TEXT[why] || OWN_MONEY_TEXT.NO_RATE; out.index.reason = why; out.index.text = 'Not worked out: there is no return of your own to compare.'; return out; };
+    if (!use.length) return stop('NO_LOT_TO_COUNT');
+    var paid = 0, costs = 0, value = 0, divs = 0, divLots = 0, funds = 0, notes = [], buys = [], back = [], end = [];
+    for (var i = 0; i < use.length; i++) {
+      var it = use[i], c = num(it.cost), charge = 0;
+      if (it.type === 'STOCK') {
+        var t = tradeCost('buy', c, tc, { includeSlippage: false, on: it.buy_date });
+        if (!t.ok) return stop('BUY_COSTS_NOT_AVAILABLE');
+        charge = t.total_inr;
+        if (t.dated_rates && t.dated_rates.state !== 'DATED' && t.dated_rates.text && notes.indexOf(t.dated_rates.text) < 0) notes.push(t.dated_rates.text);
+        if (t.flags.some(function (f) { return /^APPROXIMATE_RATE/.test(f); })) { var ap = 'A lot is older than the dated charge periods in costs_tax.json: its exchange charge is approximate.'; if (notes.indexOf(ap) < 0) notes.push(ap); }
+      } else funds++;
+      paid += c; costs += charge; value += num(it.value);
+      buys.push({ date: it.buy_date, amount: -(c + charge), id: it.id });
+      end.push({ date: it.value_date, amount: num(it.value) });
+      if (Array.isArray(it.dividends) && it.dividends.length) { divLots++; it.dividends.forEach(function (d) { divs += num(d.amount); back.push({ date: d.date, amount: num(d.amount) }); }); }
+    }
+    var first = buys.reduce(function (m, x) { return x.date < m ? x.date : m; }, buys[0].date), last = end.reduce(function (m, x) { return x.date > m ? x.date : m; }, end[0].date);
+    out.first_buy = first; out.last_price = last; out.paid_inr = round2(paid); out.buy_costs_inr = round2(costs); out.value_inr = round2(value);
+    out.dividends_inr = round2(divs); out.dividend_lots = divLots; out.dividends = divLots ? 'COUNTED' : 'NOT_COUNTED'; out.notes = notes;
+    out.dividends_text = !divLots ? 'Dividends not counted: your file has none (optional column dividends). The TRI does count them, so your real return may be a little higher.' :
+      'Dividends counted for ' + divLots + ' of ' + use.length + ' lots, as written in your file (Rs ' + round2(divs).toFixed(2) + ').' + (divLots < use.length ? ' The other lots have none written.' : '');
+    out.costs_text = 'Buy charges of the stock lots: Rs ' + round2(costs).toFixed(2) + ', statutory rates from costs_tax.json (the exchange charge of each buy date, every other rate as it is now).' + (funds ? ' ' + funds + ' fund lot' + (funds > 1 ? 's' : '') + ': no buy charge is in the data, none is added.' : '');
+    if (daysBetween(first, last) < OWN_MONEY_MIN_DAYS) return stop('TOO_SHORT');
+    var mine = xirr(buys.concat(back, end));
+    if (!mine.ok) return stop('NO_RATE');
+    out.ok = true; out.rate_pct = mine.rate * 100; out.under_a_year = daysBetween(first, last) < 365;
+    out.text = 'Your own money: ' + round2(out.rate_pct).toFixed(2) + '% a year (XIRR), from ' + first + ' to ' + last + ', ' + use.length + ' lot' + (use.length > 1 ? 's' : '') + '.' +
+      (out.under_a_year ? ' Your first buy is less than a year old: this stretches a short time to a whole year.' : '');
+    // the same rupees on the same dates in the index
+    var ix = out.index, miss = function (why, text) { ix.reason = why; ix.text = 'MISSING: ' + text; return out; };
+    if (!tri || tri.status !== 'OK' || !Array.isArray(tri.dates) || !tri.dates.length) return miss('TRI_NOT_AVAILABLE', 'the NIFTY 50 TRI file is not available' + (tri && tri.reason ? ' (' + tri.reason + ')' : '') + '.');
+    var f0 = tri.dates[0], f1 = tri.dates[tri.dates.length - 1], outside = buys.filter(function (b) { return triOn(tri, b.date) === null; });
+    if (outside.length) return miss('BUY_DATE_OUTSIDE_TRI_FILE', 'the TRI file runs from ' + f0 + ' to ' + f1 + ', and these lots were bought outside it: ' + outside.map(function (b) { return b.id + ' (' + b.date + ')'; }).join(', ') + '.' +
+      (outside.some(function (b) { return b.date > f1; }) ? ' New TRI values come once a week.' : ''));
+    var endDate = f1 < last ? f1 : triOn(tri, last).date, endValue = triOn(tri, endDate).value;
+    if (daysBetween(first, endDate) < OWN_MONEY_MIN_DAYS) return miss('TOO_SHORT', 'fewer than ' + OWN_MONEY_MIN_DAYS + ' days between your first buy and the last TRI value (' + endDate + ').');
+    var after = buys.filter(function (b) { return b.date > endDate; });
+    if (after.length) return miss('BUY_DATE_OUTSIDE_TRI_FILE', 'bought after the last usable TRI value (' + endDate + '): ' + after.map(function (b) { return b.id + ' (' + b.date + ')'; }).join(', ') + '.');
+    var units = buys.reduce(function (a, b) { return a - b.amount / triOn(tri, b.date).value; }, 0), idx = xirr(buys.concat([{ date: endDate, amount: units * endValue }]));
+    if (!idx.ok) return miss('NO_RATE', 'no rate fits.');
+    ix.ok = true; ix.rate_pct = idx.rate * 100; ix.value_inr = round2(units * endValue); ix.end_date = endDate; ix.diff_pct = out.rate_pct - ix.rate_pct;
+    ix.text = 'The same rupees on the same dates in the NIFTY 50 TRI: ' + round2(ix.rate_pct).toFixed(2) + '% a year, up to ' + endDate + ' (the last value in the file).';
+    return out;
+  }
+
+  /* ---------- Batch I (G269, D143): what a fund's higher fee costs in rupees ----------
+   * ter = data/own_money.json ter: {funds: {scheme_code: {name, tracks, pct, asof, review_by, reason}}} (TERs from costs_tax.json,
+   * every fund on the list is a direct plan). (TER held - lowest TER of the same index) x the value now = rupees a year. A 10- /
+   * 20-year figure only from a growth rate Jay types: value x (1 + g)^n - value x ((1 + g) x (1 - gap))^n, no new money. */
+  var GROWTH_RANGE = [-20, 30];
+  function growthInput(text) {
+    var t = String(text === null || text === undefined ? '' : text).trim();
+    if (!t) return { state: 'BLANK', value: null };
+    var n = csvNumber(t);
+    return n === null || n < GROWTH_RANGE[0] || n > GROWTH_RANGE[1] ? { state: 'INVALID', value: null } : { state: 'OK', value: n };
+  }
+  function terGapCost(fund, ter, today, growthPct) {
+    var out = { status: 'MISSING', reason: null, ter_pct: null, best_pct: null, best_code: null, gap_pct: null, yearly_inr: null, ten_inr: null, twenty_inr: null, not_known: 0, text: '', long_text: '' };
+    var no = function (why, text) { out.reason = why; out.text = text; return out; };
+    var funds = ter && ter.funds, me = funds && funds[String(fund.code)], v = num(fund.value);
+    if (!funds) return no('TER_NOT_LOADED', 'No number: the fund fees (TER) are not loaded.');
+    if (!me) return no('FUND_NOT_ON_LIST', 'No number: this scheme is not on the engine\'s fund list, so its TER is MISSING.');
+    var old = function (f) { return !isDate(f.review_by) || (isDate(today) && today > f.review_by); };
+    if (num(me.pct) === null) return no('TER_MISSING', 'No number: the TER of this fund is MISSING' + (me.reason ? ' (' + me.reason + ')' : '') + '.');
+    if (old(me)) return no('TER_OUT_OF_DATE', 'No number: the TER of this fund was to be checked again by ' + (me.review_by || 'an unknown date') + '.');
+    out.ter_pct = num(me.pct);
+    if (v === null || v < 0) return no('VALUE_MISSING', 'No number: this fund has no NAV in the data, so its value now is not known.');
+    var peers = Object.keys(funds).filter(function (c) { return funds[c].tracks === me.tracks; }), known = peers.filter(function (c) { return num(funds[c].pct) !== null && !old(funds[c]); });
+    out.not_known = peers.length - known.length;
+    var rest = out.not_known ? ' ' + out.not_known + ' other fund' + (out.not_known > 1 ? 's' : '') + ' on this index ' + (out.not_known > 1 ? 'have' : 'has') + ' no TER in the data and ' + (out.not_known > 1 ? 'are' : 'is') + ' not compared.' : '';
+    if (known.length < 2) { out.status = 'NO_PEER'; out.text = 'Nothing to compare: no other direct plan on ' + me.tracks + ' has a TER in the data.' + rest; return out; }
+    var best = known.reduce(function (m, c) { return num(funds[c].pct) < num(funds[m].pct) ? c : m; }, known[0]);
+    out.best_code = best; out.best_pct = num(funds[best].pct); out.gap_pct = round4(out.ter_pct - out.best_pct);
+    if (out.gap_pct <= 0) {
+      out.status = 'LOWEST'; out.gap_pct = 0; out.yearly_inr = 0;
+      out.text = 'TER ' + out.ter_pct + '%: the lowest of the ' + known.length + ' direct plans on ' + me.tracks + ' with a known TER. Nothing extra.' + rest; return out;
+    }
+    out.status = 'OK'; out.yearly_inr = round2(v * out.gap_pct / 100);
+    out.text = '(' + out.ter_pct + '% - ' + out.best_pct + '%) x Rs ' + round2(v).toFixed(2) + ' = Rs ' + out.yearly_inr.toFixed(2) + ' a year. Lowest: ' + (funds[best].name || 'scheme ' + best) + '.' + rest;
+    var g = num(growthPct);
+    if (g !== null) {
+      var over = function (n) { return round2(v * Math.pow(1 + g / 100, n) - v * Math.pow((1 + g / 100) * (1 - out.gap_pct / 100), n)); };
+      out.ten_inr = over(10); out.twenty_inr = over(20);
+      out.long_text = 'With ' + g + '% growth a year - your own assumption, not a forecast - and no new money.';
+    }
+    return out;
+  }
+
+  /* ---------- Batch I (G270, D143): the decision journal ----------
+   * What Jay did with a row of Today's list (taken / skipped / changed + a reason). It lives in the tab and in the CSV file he
+   * saves himself: no browser storage (site rule), no request, and no rule, rank or ticket reads it. */
+  var JOURNAL_COLUMNS = ['list_date', 'symbol', 'action', 'decision', 'reason', 'list_close', 'close_date', 'saved_ist'], JOURNAL_NEEDED = 4;
+  var JOURNAL_ACTIONS = ['BUY', 'WATCH', 'EXPERT', 'SELL', 'TRIM', 'HELD_WATCH'], JOURNAL_DECISIONS = ['taken', 'skipped', 'changed'], JOURNAL_REASON_MAX = 200;
+  function journalKey(e) { return e.list_date + '|' + e.symbol + '|' + e.action; }
+  function journalReason(text) { return String(text === null || text === undefined ? '' : text).replace(/\s+/g, ' ').trim().slice(0, JOURNAL_REASON_MAX).trim(); }
+  function journalSort(list) { return list.slice().sort(function (a, b) { return cmpStr(a.list_date, b.list_date) || JOURNAL_ACTIONS.indexOf(a.action) - JOURNAL_ACTIONS.indexOf(b.action) || cmpStr(a.symbol, b.symbol); }); }
+  function journalCsv(entries) {
+    return [JOURNAL_COLUMNS.join(',')].concat(journalSort(entries || []).map(function (e) {
+      return JOURNAL_COLUMNS.map(function (k) {
+        var t = e[k] === null || e[k] === undefined ? '' : String(e[k]);
+        return csvCell(k === 'reason' && /^[=+\-@]/.test(t) ? ' ' + t : t);       // a spreadsheet reads a leading = + - @ as a formula
+      }).join(',');
+    })).join('\n') + '\n';
+  }
+  // -> {entries, errors}: a line that cannot be read is named, never guessed; a second line for the same row replaces the first.
+  function parseJournalCsv(text, today) {
+    var t = csvRows(text), out = { entries: [], errors: [] }, at = {};
+    if (t.errors.length) { out.errors = t.errors; return out; }
+    if (!t.rows.length) { out.errors.push('EMPTY_FILE'); return out; }
+    var head = t.rows[0].cells.map(function (h) { return h.toLowerCase(); }), missing = JOURNAL_COLUMNS.slice(0, JOURNAL_NEEDED).filter(function (c) { return head.indexOf(c) < 0; });
+    if (missing.length) { out.errors.push('MISSING_COLUMNS:' + missing.join(',')); return out; }
+    t.rows.slice(1).forEach(function (line) {
+      var r = {}, bad = [];
+      head.forEach(function (h, j) { r[h] = line.cells[j] || ''; });
+      var e = { list_date: r.list_date, symbol: r.symbol.toUpperCase(), action: r.action.toUpperCase(), decision: r.decision.toLowerCase(), reason: journalReason(r.reason),
+        list_close: r.list_close ? csvNumber(r.list_close) : null, close_date: r.close_date || null, saved_ist: r.saved_ist || null };
+      if (!isDate(e.list_date) || (isDate(today) && e.list_date > addDays(today, 5))) bad.push('list_date');      // an evening list is for the next session
+      if (!SYMBOL_RE.test(e.symbol)) bad.push('symbol');
+      if (JOURNAL_ACTIONS.indexOf(e.action) < 0) bad.push('action');
+      if (JOURNAL_DECISIONS.indexOf(e.decision) < 0) bad.push('decision');
+      if (r.list_close && (e.list_close === null || e.list_close <= 0)) bad.push('list_close');
+      if (e.close_date && !isDate(e.close_date)) bad.push('close_date');
+      if (bad.length) { out.errors.push('LINE_' + line.line + '_INVALID:' + bad.join(',')); return; }
+      var k = journalKey(e);
+      if (at[k] !== undefined) { out.entries[at[k]] = e; out.errors.push('LINE_' + line.line + '_REPLACES_AN_EARLIER_LINE'); } else { at[k] = out.entries.length; out.entries.push(e); }
+    });
+    return out;
+  }
+  function mergeJournal(inTab, fromFile) {
+    var have = {}, added = 0, kept = 0, all = (inTab || []).slice();
+    all.forEach(function (e) { have[journalKey(e)] = true; });
+    (fromFile || []).forEach(function (e) { if (have[journalKey(e)]) kept++; else { have[journalKey(e)] = true; all.push(e); added++; } });
+    return { entries: all, added: added, kept: kept };
+  }
+  // Each decision against the published closes (data/price_history.json, split-adjusted): from the close of the list's own day (the
+  // first close after the decision; without a bar that day, the next one) to the latest close. The move before you could act is
+  // not credited. Group averages are plain averages of the rows with a move. rowOf(symbol) = its latest.json row, for the
+  // "check by hand" test of the cost cards (basisAlerts).
+  function journalOutcome(entries, history, rowOf) {
+    var dates = (history && history.dates) || [], groups = [];
+    var rows = (entries || []).map(function (e) {
+      var o = { entry: e, status: 'WAIT', start_date: null, start_close: null, end_date: null, end_close: null, move_pct: null };
+      var c = history && history.closes && Object.prototype.hasOwnProperty.call(history.closes, e.symbol) ? history.closes[e.symbol] : null;
+      if (!c) { o.status = 'NOT_IN_FILE'; return o; }
+      if (!dates.length || e.list_date < dates[0]) { o.status = 'TOO_OLD'; return o; }
+      var i = 0, j = dates.length - 1;
+      while (i < dates.length && (dates[i] < e.list_date || num(c[i]) === null)) i++;
+      while (j >= 0 && num(c[j]) === null) j--;
+      if (i >= j) return o;                                                   // the list day's close, or a later one, is not there yet
+      if (basisAlerts({ type: 'STOCK', id: e.symbol, buy_date: dates[i] }, rowOf ? rowOf(e.symbol) : null).length) { o.status = 'CHECK_BY_HAND'; return o; }
+      o.status = 'OK'; o.start_date = dates[i]; o.start_close = num(c[i]); o.end_date = dates[j]; o.end_close = num(c[j]);
+      o.move_pct = round2((o.end_close / o.start_close - 1) * 100);
+      return o;
+    });
+    JOURNAL_ACTIONS.forEach(function (a) { JOURNAL_DECISIONS.forEach(function (d) {
+      var mine = rows.filter(function (x) { return x.entry.action === a && x.entry.decision === d; }), ok = mine.filter(function (x) { return x.status === 'OK'; });
+      if (!mine.length) return;
+      var g = { action: a, decision: d, count: mine.length, priced: ok.length, up: ok.filter(function (x) { return x.move_pct > 0; }).length,
+        avg_move_pct: ok.length ? round2(ok.reduce(function (s, x) { return s + (x.end_close / x.start_close - 1) * 100; }, 0) / ok.length) : null };
+      groups.push(g);
+    }); });
+    return { rows: rows, groups: groups, last_close: dates.length ? dates[dates.length - 1] : null };
+  }
+
   var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, needDays: needDays, allocate: allocate, triage: triage,
     monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -3145,6 +3385,8 @@
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, skippedHoldings: skippedHoldings, basisAlerts: basisAlerts, liveSellQuote: liveSellQuote, buyQuote: buyQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, hasTags: hasTags, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
+    xirr: xirr, ownMoneyReturn: ownMoneyReturn, terGapCost: terGapCost, growthInput: growthInput, GROWTH_RANGE: GROWTH_RANGE,
+    journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

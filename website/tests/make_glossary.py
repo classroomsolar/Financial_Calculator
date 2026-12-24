@@ -504,7 +504,7 @@ t("load_sample_files", "Load SAMPLE files", "portfolio", "learn-privacy",
   "A safe demo without your data.")
 t("forget_files", "Forget loaded files", "portfolio", "learn-privacy",
   "Clear your holdings and profile from this tab now.",
-  "Empties the in-memory copy. Nothing was stored anyway (no localStorage, cookies or uploads).",
+  "Empties the in-memory copy. Nothing was stored anyway (no localStorage, cookies or uploads). A decision journal with decisions that are not saved yet stays, and the page says so: save it, then press again.",
   "Illustration: press it before handing the device to someone.",
   "Extra peace of mind.")
 t("quantity", "Quantity", "portfolio", "learn-portfolio",
@@ -918,7 +918,7 @@ t("position_sizing", "Position sizing calculator", "planner", "learn-planner",
   formula="q = floor(min(F/E, F x c/E, F x r/(E - X)))")
 t("xirr", "XIRR", "planner", "learn-planner",
   "Your yearly return when money went in and out on different dates.",
-  "The rate that makes the present value of all dated cash flows zero (Excel XIRR). Ported from v3.",
+  "The rate that makes the present value of all dated cash flows zero, years = days / 365 (as Excel XIRR). One calculation for the whole site (wealth_core.js xirr): Newton, with a bisection when Newton does not settle. The same one gives the yearly return of your own money on My Portfolio.",
   "Illustration: -1,00,000 on 1 Jan, +1,10,000 on 31 Dec -> about 10%.",
   "The right way to measure SIPs and irregular investing.",
   formula="sum(CF_i / (1 + r)^(days_i/365)) = 0")
@@ -972,7 +972,7 @@ t("xirr_flow_date", "Cash flow date (XIRR row)", "planner", "learn-planner",
   formula="t_i = (date_i - first date) in days / 365")
 t("xirr_flow_amount", "Signed amount (XIRR row)", "planner", "learn-planner",
   "The rupee amount of one cash flow: money you put in as negative, money you took out (and today's value) as positive.",
-  "XIRR tool row input (tools.js calcXirr). Every row needs a number; there must be at least one negative and one positive flow, else there is no XIRR. The tool finds r with the sum of CF_i / (1 + r)^t_i = 0 by bisection.",
+  "XIRR tool row input (tools.js calcXirr). Every row needs a number; there must be at least one negative and one positive flow, else there is no XIRR. The tool finds r with the sum of CF_i / (1 + r)^t_i = 0 (wealth_core.js xirr: Newton, else a bisection).",
   "Illustration: -1,00,000 (bought), +1,10,000 (today's value).",
   "The sign tells the tool which way the money moved.",
   formula="sum(CF_i / (1 + r)^t_i) = 0")
@@ -2067,7 +2067,7 @@ t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
   "Rules applied to stale holdings give stale answers.")
 t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",
-  "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, cost_basis_checked, mf_kind and the demat label account) as a JSON file on your own device.",
+  "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, cost_basis_checked, mf_kind, the demat label account and the dividends you wrote) as a JSON file on your own device.",
   "Batch B3 step L.4: the file is made in your browser and saved only where you choose (a download); nothing is uploaded. Quantities and costs are not in it - they stay in your broker's holdings file. Keep it private.",
   "Illustration: marketmind_backup_2026-12-11.json with your profile and 2 tagged rows.",
   "Your tags and settings survive a lost tab or a new device.")
@@ -2695,6 +2695,56 @@ t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
   "Illustration: at 10:45 IST you open Today, see 'signals use the close of 17 Dec', check the live price in your broker app, and decide.",
   "The same few steps every morning keep you from acting on an old price or a banner you missed.",
   formula="No formula - rule: open Today -> read the list and its close date -> check the live price -> order yourself -> read the banners")
+
+# ---------------- Batch I (24 Dec 2026; G268, G269, G270; D178) ----------------
+t("own_money_return", "Yearly return of my own money", "portfolio", "learn-portfolio",
+  "What your own rupees earned a year, counting when you put each amount in and how large it was.",
+  "G268. The XIRR of your holdings.csv in this tab: each lot is money out on its buy date (quantity x average cost + the buy charges), and its value at the latest close is money back. Buy charges of a stock lot are the statutory ones from engine/config/costs_tax.json, with the exchange charge of the buy date; no slippage is added, because your average cost is the price you paid. A fund lot has no buy charge in the data, so none is added. Dividends count only when you wrote them in the optional dividends column; else the card says 'Dividends not counted'. Left out and named, never estimated: a lot marked 'check by hand' (a demerger, a dividend or rights issue that was not read, an unexplained jump), a lot without a buy date or a price, and a row that was not read. No rate is shown when the first buy is less than 30 days before the latest price; under a year the card says that a short time is stretched. Before tax. No rule and no rank reads it.",
+  "Illustration: Rs 1,00,000 put in on 2 Jan 2025 and worth Rs 1,21,000 about two years later -> about 10% a year, not 21%.",
+  "The gain in rupees does not say how long the money worked. This does, so you can hold it against an index fund or an FD.",
+  formula="sum(CF_i / (1 + r)^(days_i / 365)) = 0; CF = -(quantity x average cost + buy charges) on each buy date, +value at the latest close, +dividends in your file")
+t("own_money_index", "The same rupees in the NIFTY 50 TRI", "portfolio", "learn-portfolio",
+  "What the same amounts, put in on the same dates, would have earned in the NIFTY 50 with its dividends.",
+  "G268. Every rupee you paid (with the buy charges) buys units of the NIFTY 50 total return index (TRI) at its value on your buy date, or the last value before it on a weekend or holiday; the units are worth the last TRI value in the file. The values come from niftyindices.com, checked and renewed once a week, and reach the site in data/own_money.json, so this rate can end a few days before yours; both end dates are shown. MISSING, with the reason and the lots, when a buy date is outside the file. The TRI counts dividends and has no fund fee; a real index fund earns a little less.",
+  "Illustration: my own money 10.11% a year, the same rupees in the TRI 9.04% -> +1.07 points.",
+  "If picking stocks does not beat the same rupees in the index over time, the index fund is the simpler choice.",
+  formula="units = sum(amount_i / TRI(buy date_i)); value = units x last TRI; then the same XIRR; difference = my rate - TRI rate, in points")
+t("dividends_column", "Dividends column (holdings.csv dividends)", "portfolio", "learn-portfolio",
+  "An optional column in holdings.csv: the dividends this lot paid you, with their dates.",
+  "G268. Write date:rupees pairs with ; between them, e.g. 2026-07-15:120.50;2026-11-20:80 - the amount you received for this lot. Used only in the yearly return of your own money. Blank = none written, and the card says 'Dividends not counted'. A date before the buy date or after today, an amount that is not above 0, or any other form makes the row an error (never guessed).",
+  "Illustration: 2026-07-15:120.50 = Rs 120.50 came in on 15 Jul 2026.",
+  "The TRI counts dividends, so a comparison without yours is a little unfair to you.",
+  formula="No formula - rule: each pair is money back on its date in the XIRR; blank = none counted, and said")
+t("ter_gap_cost", "What your funds' fees cost", "planner", MF,
+  "The rupees a year you pay because your fund's fee is higher than the cheapest direct plan on the same index.",
+  "G269. (TER of your fund - the lowest TER of a direct plan on the same index) x its value now (units x latest NAV). The TERs are AMFI's, copied by hand with their dates into engine/config/costs_tax.json, and are not used after their review date. Only the funds on the engine's list are compared; one without a known TER is counted and said, never guessed. No number when your fund's TER is MISSING. The fee is already inside the NAV: you never see it as a bill. A switch can cost tax and an exit load, so this is not advice to switch.",
+  "Illustration: Rs 2,00,000 in a fund at 0.75% when another on the index costs 0.51% -> Rs 480 a year.",
+  "A small percentage looks like nothing; in rupees, every year, it is easier to judge.",
+  formula="extra a year = (TER held - lowest TER of the same index) / 100 x value now")
+t("ter_growth_input", "Growth a year (your own assumption)", "planner", MF,
+  "The yearly growth you want to assume, to see what the fee gap adds up to in 10 and 20 years.",
+  "G269. A plain number from -20 to 30 that you type; the site never fills it in or suggests one. It is taken as the growth of the cheapest fund after its fee, with no new money. Blank = no 10- or 20-year figure. It is forgotten when you close the tab.",
+  "Illustration: Rs 2,00,000, a gap of 0.24 points and a typed 10% -> about Rs 12,316 less after 10 years.",
+  "Nobody knows the growth of the next 20 years, so the number has to be yours, not the site's.",
+  formula="value x (1 + g)^n - value x ((1 + g) x (1 - gap / 100))^n, n = 10 and 20")
+t("decision_journal", "My decision journal", "today", TL,
+  "A note of what you did with a row of Today's list - taken, skipped or changed - and why.",
+  "G270. Press a button in the 'My decision' column and write a few words (at most 200 characters); press the same button again to take it back. Taken = you did what the row says; skipped = you did not; changed = you did it in another way (another size, price or day). It is kept in this tab only and in the CSV file you save yourself: no browser storage, never in a request. No rule, rank, size or ticket reads it.",
+  "Illustration: WATCH row, skipped, 'results next week, will look again'.",
+  "A reason written on the day is the only honest way to learn later which of your own choices paid.",
+  formula="No formula - rule: one decision per list day, stock and kind of row; the last button pressed counts")
+t("journal_file", "decision_journal.csv", "today", TL,
+  "The file that holds your decisions. You save it on your device and load it again next time.",
+  "G270. Columns: list_date, symbol, action, decision, reason, list_close, close_date, saved_ist. Saving writes every decision in the tab into one file, so keep only the newest one. Loading adds the file's rows to the tab; a decision already in the tab stays as it is. A line that cannot be read is named with its number and left out, never guessed. If you edit it in a spreadsheet, keep the dates as YYYY-MM-DD. The file is read in this tab and never uploaded.",
+  "Illustration: load it at 10:45, press a few buttons, save it again.",
+  "The site stores nothing, so this file is the only copy.",
+  formula="No formula - rule: load = add the rows that are not in the tab; save = all rows, oldest first")
+t("journal_outcome", "Taken against skipped", "performance", TL,
+  "How the prices moved after the rows you took and after the ones you skipped.",
+  "G270. Each decision is measured on the split-adjusted closes the site publishes (data/price_history.json, about one year): from the close of the list's own day, the first one after you decided, to the latest close. So a move from before you could act is not counted. The table shows plain averages per kind of row and decision. Not averaged, and counted apart: a decision still waiting for a later close, one older than the published year, a stock without closes, and one to check by hand (a demerger, dividend, rights issue or price jump since). Before charges, tax and dividends. With only a few decisions an average says very little.",
+  "Illustration: BUY rows taken +2.10% on average (6), skipped +3.40% (4) -> so far the skipped ones did better.",
+  "It shows whether your own changes to the list help or cost you.",
+  formula="move = latest close / close of the list day - 1; average = sum of the moves / decisions with a move")
 
 # ---------------- G075 (D29; SW-3 tail, 17 Dec 2026): formula is required on every term ----------------
 # A real formula where one exists (it must match the code or rule it describes), else exactly

@@ -279,6 +279,10 @@ details>summary+.ibtn-sum{display:grid;margin:4px 0 6px 0}
 table.rt{min-width:860px}
 table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .todaystable tr.holding td{background:#fbfcff}
+.jr{display:flex;flex-wrap:wrap;gap:4px;min-width:150px}
+.jrb{border:1px solid #cfd6ea;background:#fff;border-radius:8px;padding:5px 8px;min-height:28px;font-size:12px;font-weight:700;cursor:pointer}
+.jrb[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.jrw{flex:1 1 100%;min-width:0;width:100%;font-size:12px;padding:6px 8px}
 .todaystable details{margin-top:6px}.todaystable details summary{cursor:pointer;color:var(--blue)}
 .tlpos{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--blue2);color:var(--blue);font-weight:800;font-size:11px;padding:0 5px}
 .cite{color:var(--muted);white-space:nowrap}

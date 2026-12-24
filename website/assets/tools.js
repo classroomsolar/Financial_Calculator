@@ -27,7 +27,7 @@
       '<small>q = floor(min(' + num(free, 0) + '/' + entry + ', ' + num(free, 0) + ' x ' + cap + '%/' + entry + ', ' + num(free, 0) + ' x ' + risk + '%/(' + entry + ' - ' + exit + '))). An exit price is not a guaranteed fill. Not an order or a recommendation.</small>';
   }
 
-  /* ---- XIRR (v3) ---- */
+  /* ---- XIRR (v3 form; the calculation is WealthCore.xirr) ---- */
   var flowCount = 0;
   function addFlow() {
     if (flowCount >= 35) return;
@@ -38,26 +38,14 @@
     div.querySelector('.removeFlow').addEventListener('click', function () { div.remove(); flowCount--; });
     el('flowRows').appendChild(div);
   }
-  function xirr(flows) {
-    var cash = flows.map(function (x) { return x.amount; }), start = Math.min.apply(null, flows.map(function (x) { return x.date; }));
-    if (!cash.some(function (x) { return x < 0; }) || !cash.some(function (x) { return x > 0; })) return NaN;
-    function f(rate) { return flows.reduce(function (s, x) { return s + x.amount / Math.pow(1 + rate, (x.date - start) / 86400000 / 365); }, 0); }
-    var lo = -0.999999, hi = 0.3, count = 0;
-    if (!isFinite(f(lo))) return NaN;
-    while (f(lo) * f(hi) > 0 && count++ < 90) { hi = hi * 2 + 0.01; if (hi > 1e10) break; }
-    if (f(lo) * f(hi) > 0) return NaN;
-    for (var i = 0; i < 220; i++) { var mid = (lo + hi) / 2; if (f(lo) * f(mid) > 0) lo = mid; else hi = mid; }
-    var r = (lo + hi) / 2;
-    return isFinite(r) ? r : NaN;
-  }
   function calcXirr() {
     var items = Array.prototype.map.call(document.querySelectorAll('.flowrow'), function (r) { return { date: r.querySelector('.flowDate').value, amount: r.querySelector('.flowValue').value }; });
     var out = el('xirrResult');
     if (items.some(function (x) { return !x.date || x.amount.trim() === '' || !isFinite(Number(x.amount)); })) { out.textContent = 'Add a date and a signed amount to every row, or remove empty rows.'; return; }
-    var tx = items.map(function (x) { return { date: Date.parse(x.date + 'T00:00:00Z'), amount: Number(x.amount) }; });
+    var tx = items.map(function (x) { return { date: x.date, amount: Number(x.amount) }; });
     if (new Set(tx.map(function (x) { return x.date; })).size < 2) { out.textContent = 'Use flows on at least two different dates.'; return; }
-    var r = xirr(tx);
-    out.innerHTML = isFinite(r) ? '<b>' + (r * 100).toFixed(2) + '% a year (XIRR)</b><div class="mini">From ' + tx.length + ' dated flows you entered. Include today\'s value as the last positive flow.</div>' : 'No sensible XIRR from these flows. Check signs, dates and the final value.';
+    var r = window.WealthCore.xirr(tx);        // G268: the one XIRR of the site (wealth_core.js)
+    out.innerHTML = r.ok ? '<b>' + (r.rate * 100).toFixed(2) + '% a year (XIRR)</b><div class="mini">From ' + tx.length + ' dated flows you entered. Include today\'s value as the last positive flow.</div>' : 'No sensible XIRR from these flows. Check signs, dates and the final value.';
   }
 
   /* ---- indicator analyser (v3) ---- */
@@ -109,5 +97,5 @@
     el('calcXirr').addEventListener('click', calcXirr);
     el('analyzeFile').addEventListener('click', analyse);
   }
-  window.MMTools = { init: init, xirr: xirr };
+  window.MMTools = { init: init, xirr: window.WealthCore.xirr };
 })();

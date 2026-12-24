@@ -1,4 +1,4 @@
-// Node stand-ins for the Apps Script services used by tools/apps_script/gemini_reader.gs (Check 2: AR-N37, AR-N41,
+// Node stand-ins for the Apps Script services used by tools/apps_script/gemini_reader.gs and health_summary.gs (HS-1) (Check 2: AR-N37, AR-N41,
 // AR-N42). Used by engine/tests/test_gemini_reader_script.py to run readerTick / readBlock_ / splitPdf_ /
 // stopTimer_ in a node vm: an in-memory Drive, a fake Gemini, GitHub and CDN behind UrlFetchApp, Script Properties,
 // triggers and a fixed IST clock. SYNTHETIC only: no network, no key, no newspaper text.
@@ -111,9 +111,9 @@ function makeEnv(opts) {
       }
       if (url.indexOf(':generateContent') > 0) {
         const payload = JSON.parse(o.payload);
-        const prompt = payload.contents[0].parts[1].text;
+        const parts = payload.contents[0].parts, prompt = parts[parts.length - 1].text;     // HS-1 sends text only, the reader a PDF and text
         const saved = env.summary();
-        const info = { model: decodeURIComponent(url.split('/models/')[1].split(':')[0]), prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt),
+        const info = { model: decodeURIComponent(url.split('/models/')[1].split(':')[0]), prompt: prompt, parts: parts.length, savedRequestsUsed: saved ? saved.requests_used : null, recheck: /^You check the prices/.test(prompt),
                        flagLook: /^You look for red flags/.test(prompt), at: env.clock.hhmm };
         env.generateCalls.push(info);
         const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(info.recheck ? { calls: [] } : info.flagLook ? { red_flags: [] } : defaultAnswer(prompt));
@@ -132,7 +132,7 @@ function makeEnv(opts) {
     const t = { handler: handler };
     const b = {
       timeBased: () => b, everyMinutes: (n) => { t.every = n; return b; }, atHour: (h) => { t.hour = h; return b; },
-      nearMinute: (m) => { t.minute = m; return b; }, at: (d) => { t.at = d.toISOString(); return b; },
+      nearMinute: (m) => { t.minute = m; return b; }, after: (ms) => { t.after = ms; return b; }, at: (d) => { t.at = d.toISOString(); return b; },
       everyDays: () => b, inTimezone: () => b, create: () => { env.triggers.push(t); return t; }
     };
     return b;

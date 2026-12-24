@@ -343,7 +343,7 @@ test('holdings.csv optional columns: cost_basis and mf_kind (blank = default; an
   // the old six-column file still parses, with the defaults
   const old = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYNTH_A,A,1,2,2025-03-10\nMF,1,F,1,2,2025-03-10\n');
   assert.deepEqual(old.rows.map(x => [x.cost_basis, x.mf_kind]), [['broker_adjusted', null], ['broker_adjusted', 'equity']]);
-  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account']);
+  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked', 'account', 'dividends']);
   assert.deepEqual(old.rows.map(x => x.algo_strategy), [null, null]);        // blank = not an algo position
 });
 
@@ -2057,4 +2057,108 @@ test('G356: a fund sold in a later financial year uses the tax-free amount of th
   // the short form (no dated constants) follows the same rule
   const short = (tax) => W.postTaxYield('ARBITRAGE', 7, { cessPct: 4, ltcgRatePct: 12.5, longTermMonths: 12, ...tax }, { holdingMonths: 13, amount: 200000 }).postTaxPct;
   assert.equal(short({ ltcgExemptionYearly: year, ltcgExemptionRemaining: 0 }), 7); assert.equal(short({ ltcgExemptionRemaining: 125000 }), 6.09);
+});
+
+// ---------- Batch I (24 Dec 2026): G268 own yearly return, G269 rupee cost of a fund's fees, G270 decision journal (SYNTHETIC) ----------
+for (const v of V.xirr) {
+  test(`${v.id}: XIRR - ${v.note}`, () => {
+    const r = W.xirr(v.flows);
+    if (v.expect.reason) assert.deepEqual(r, { ok: false, reason: v.expect.reason });
+    else { assert.ok(r.ok, r.reason); assert.ok(close(r.rate * 100, v.expect.rate_pct, 2e-6 * Math.max(1, Math.abs(v.expect.rate_pct))), `${r.rate * 100} vs ${v.expect.rate_pct}`); }
+  });
+}
+test('G268: Newton does the ordinary case, the bisection the one Newton cannot do', () => {
+  const by = Object.fromEntries(V.xirr.map((v) => [v.id, W.xirr(v.flows).method]));
+  assert.equal(by.XI1, 'newton'); assert.equal(by.XI2, 'newton'); assert.equal(by.XI4, 'bisection');
+});
+const biTc = () => V.constants['2026-12-04'];
+for (const v of V.own_money) {
+  test(`${v.id}: own yearly return - ${v.note}`, () => {
+    const r = W.ownMoneyReturn(v.items, v.tri ? { status: 'OK', ...V.own_money_tri } : { status: 'MISSING', reason: 'SYNTHETIC: no file' }, biTc(), v.today), e = v.expect;
+    if (e.left_out) assert.deepEqual(r.left_out.map((x) => x.id), e.left_out);
+    if (e.reason) { assert.equal(r.ok, false); assert.equal(r.reason, e.reason); assert.equal(r.rate_pct, null); assert.ok(r.text.length > 20); return; }
+    assert.equal(r.ok, true, r.reason);
+    for (const k of ['paid_inr', 'buy_costs_inr', 'value_inr']) near(r[k], e[k], k);
+    assert.ok(close(r.rate_pct, e.rate_pct, 0.0002), `${r.rate_pct} vs ${e.rate_pct}`); assert.equal(r.lots, e.lots);
+    if (e.dividends) { assert.equal(r.dividends, e.dividends); if (e.dividends === 'NOT_COUNTED') assert.match(r.dividends_text, /Dividends not counted/); else { near(r.dividends_inr, e.dividends_inr, 'dividends'); assert.equal(r.dividend_lots, e.dividend_lots); assert.match(r.dividends_text, /1 of 2 lots/); } }
+    const x = e.index;
+    if (x.reason) { assert.equal(r.index.ok, false); assert.equal(r.index.rate_pct, null); assert.equal(r.index.reason, x.reason); for (const id of x.outside || []) assert.ok(r.index.text.includes(id), r.index.text); if (!v.tri) assert.match(r.index.text, /SYNTHETIC: no file/); }
+    else { assert.ok(close(r.index.rate_pct, x.rate_pct, 0.0002), `${r.index.rate_pct} vs ${x.rate_pct}`); near(r.index.value_inr, x.value_inr, 'index value'); assert.equal(r.index.end_date, x.end_date); }
+  });
+}
+test('G268: a buy charge that is not in the data gives no number (never a guessed or a left-out charge)', () => {
+  const tc = JSON.parse(JSON.stringify(biTc())); delete tc.values.stt_buy_rate;
+  for (const c of [tc, null]) {
+    const r = W.ownMoneyReturn(V.own_money[0].items, { status: 'OK', ...V.own_money_tri }, c, V.own_money[0].today);
+    assert.deepEqual([r.ok, r.reason, r.rate_pct, r.index.rate_pct], [false, 'BUY_COSTS_NOT_AVAILABLE', null, null]);
+  }
+});
+test('G268: a fund lot carries no buy charge, and the text says so', () => {
+  const r = W.ownMoneyReturn(V.own_money[0].items, { status: 'OK', ...V.own_money_tri }, biTc(), V.own_money[0].today);
+  assert.match(r.costs_text, /1 fund lot/);
+});
+test('G268: under a year the rate is marked as one that stretches a short time', () => {
+  const it = (buy) => [{ id: 'SYN_A', type: 'STOCK', buy_date: buy, cost: 100000, value: 104000, value_date: '2026-12-21' }];
+  const run = (buy) => W.ownMoneyReturn(it(buy), { status: 'OK', ...V.own_money_tri }, biTc(), '2026-12-22');
+  assert.equal(run('2026-06-01').under_a_year, true); assert.equal(run('2025-01-02').under_a_year, false);
+});
+test('G268: the optional dividends column of holdings.csv', () => {
+  const HEAD = 'type,id,name,quantity,avg_cost,buy_date,dividends\n', read = (cell) => W.parseHoldingsCsv(`${HEAD}STOCK,SYN_A,A,10,100,2025-01-02,${cell}\n`, '2026-12-22');
+  assert.deepEqual(read('2025-08-01:900; 2026-08-03:1100.50').rows[0].dividends, [{ date: '2025-08-01', amount: 900 }, { date: '2026-08-03', amount: 1100.5 }]);
+  assert.ok(!('dividends' in read('').rows[0]), 'blank = none written');
+  for (const bad of ['900', '2025-08-01', '2025-08-01:-5', '2025-08-01:0', '2024-08-01:5', '2027-08-01:5', '2025-02-30:5', '01/08/2025:5', '2025-08-01:1e3']) assert.deepEqual(read(bad).errors, ['LINE_2_INVALID:dividends'], bad);
+  assert.ok(W.OPTIONAL_HOLDINGS_COLUMNS.includes('dividends'));
+  assert.ok(W.hasTags(read('2025-08-01:900').rows[0]));
+  assert.equal(W.backupDoc(null, read('2025-08-01:900').rows, null).lot_tags[0].dividends[0].amount, 900);
+});
+for (const v of V.ter_gap) {
+  test(`${v.id}: rupee cost of fees - ${v.note}`, () => {
+    const r = W.terGapCost({ code: v.code, value: v.value }, V.ter_gap_funds, v.today, v.growth_pct);
+    for (const k of Object.keys(v.expect)) {
+      if (typeof v.expect[k] === 'number') near(r[k], v.expect[k], k); else assert.equal(r[k], v.expect[k], k);
+    }
+    assert.ok(r.text.length > 20);
+    if (v.expect.ten_inr) assert.match(r.long_text, /your own assumption/i);
+  });
+}
+test('G269: the growth rate is a plain number that Jay types; a blank is no rate', () => {
+  assert.deepEqual(W.growthInput(''), { state: 'BLANK', value: null }); assert.deepEqual(W.growthInput('  '), { state: 'BLANK', value: null });
+  assert.deepEqual(W.growthInput('11.5'), { state: 'OK', value: 11.5 }); assert.deepEqual(W.growthInput('0'), { state: 'OK', value: 0 }); assert.deepEqual(W.growthInput('-3'), { state: 'OK', value: -3 });
+  for (const x of ['abc', '1e2', '31', '-21', '12%']) assert.equal(W.growthInput(x).state, 'INVALID', x);
+  assert.equal(W.terGapCost({ code: '900001', value: 1 }, null, '2026-12-22', null).reason, 'TER_NOT_LOADED');
+});
+for (const v of V.journal_outcome) {
+  test(`${v.id}: journal against the published closes - ${v.note}`, () => {
+    const r = W.journalOutcome(v.entries, v.history, (s) => ({ symbol: s, asof: v.asof, flags: v.flags[s] || [], reasons: [] }));
+    assert.deepEqual(r.rows.map((x) => [x.status, x.start_date, x.move_pct]), v.expect.rows);
+    assert.deepEqual(Object.fromEntries(r.groups.map((g) => [`${g.action}|${g.decision}`, [g.count, g.priced, g.avg_move_pct]])), v.expect.groups);
+  });
+}
+const jr = (o = {}) => ({ list_date: '2026-12-24', symbol: 'SYN_A', action: 'BUY', decision: 'taken', reason: 'rank 3, no red flag', list_close: 101.5, close_date: '2026-12-23', saved_ist: '2026-12-24T10:50+05:30', ...o });
+test('G270: the journal file comes back exactly as it was saved', () => {
+  const list = [jr(), jr({ symbol: 'M&M', action: 'WATCH', decision: 'skipped', reason: 'too "dear", wait', list_close: null, close_date: null }), jr({ list_date: '2026-12-22', action: 'SELL', decision: 'changed', reason: '' }), jr({ symbol: 'SYN_B', reason: '=1+1' })];
+  const csv = W.journalCsv(list), back = W.parseJournalCsv(csv, '2026-12-24');
+  assert.deepEqual(back.errors, []); assert.equal(back.entries.length, 4);
+  assert.deepEqual(back.entries.map((x) => x.list_date), ['2026-12-22', '2026-12-24', '2026-12-24', '2026-12-24']);      // oldest first
+  for (const x of list) assert.deepEqual(back.entries.find((y) => W.journalKey(y) === W.journalKey(x)), x);
+  assert.equal(W.journalCsv(back.entries), csv);
+  assert.ok(!/(^|,)=/m.test(csv), 'a spreadsheet would run a cell that starts with =');
+});
+test('G270: a row that cannot be read is named with its line; nothing is guessed', () => {
+  const HEAD = 'list_date,symbol,action,decision,reason,list_close,close_date,saved_ist\n', read = (rows) => W.parseJournalCsv(HEAD + rows, '2026-12-24');
+  assert.deepEqual(read('24-12-2026,SYN_A,BUY,taken,,,,\n').errors, ['LINE_2_INVALID:list_date']);
+  assert.deepEqual(read('2026-12-30,SYN_A,BUY,taken,,,,\n').errors, ['LINE_2_INVALID:list_date']);                // more than one list ahead of today
+  assert.deepEqual(read('2026-12-24,SYN A,HOLD,maybe,,x,,\n').errors, ['LINE_2_INVALID:symbol,action,decision,list_close']);
+  assert.deepEqual(W.parseJournalCsv('a,b\n1,2\n').errors, ['MISSING_COLUMNS:list_date,symbol,action,decision']);
+  assert.deepEqual(W.parseJournalCsv('').errors, ['EMPTY_FILE']);
+  const twice = read('2026-12-24,SYN_A,BUY,taken,first,,,\n2026-12-24,SYN_A,BUY,skipped,second,,,\n');
+  assert.equal(twice.entries.length, 1); assert.equal(twice.entries[0].reason, 'second'); assert.deepEqual(twice.errors, ['LINE_3_REPLACES_AN_EARLIER_LINE']);
+});
+test('G270: loading a file adds its rows; what is already in the tab stays', () => {
+  const m = W.mergeJournal([jr({ decision: 'skipped' })], [jr(), jr({ list_date: '2026-12-23' })]);
+  assert.deepEqual([m.added, m.kept, m.entries.length], [1, 1, 2]);
+  assert.equal(m.entries.find((x) => x.list_date === '2026-12-24').decision, 'skipped');
+});
+test('G270: the reason is cut to its limit and to one line', () => {
+  assert.equal(W.journalReason('  two\nlines\t here '), 'two lines here'); assert.equal(W.journalReason('x'.repeat(500)).length, W.JOURNAL_REASON_MAX);
 });

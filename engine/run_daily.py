@@ -200,6 +200,26 @@ def check_price_history_asof(out: Path, doc: dict) -> str | None:
     return f"WARNING price_history.json removed: {why} (AR-W18: never a stale file beside latest.json)"
 
 
+def write_own_money(out: Path, today: dt.date) -> str | None:
+    """G268 / G269 (D178): own_money.json (NIFTY 50 TRI values and fund TERs, public) beside the website's latest.json; no other
+    output gets one (None). Never stops the run: on any fault the file of before stays - its values do not change with
+    time and it names its own last date - and a WARNING line says so."""
+    out = Path(out)
+    if out.name != "latest.json":
+        return None
+    try:
+        from decision import own_money
+        doc = own_money.build(today=today)
+        errs = own_money.validate(doc)
+        if errs:
+            return f"WARNING own_money.json not written ({len(errs)} problem(s): {errs[0][:160]}); the file of before stays"
+        _write_json(out.with_name(own_money.FILE_NAME), doc, compact=True)
+        t = doc["tri"]
+        return f"own_money.json written: TRI {t['status']} {t['first_date']} to {t['last_date']}" + (f" ({t['reason']})" if t["reason"] else "")
+    except Exception as e:                           # noqa: BLE001 - a side file never stops the run
+        return f"WARNING own_money.json not written ({type(e).__name__}: {str(e)[:160]}); the file of before stays"
+
+
 # AR-E19 (Check 2, D120 (8)-(9), D111 (10)): the OPTIONAL DISPLAY fields of latest.json. A validator FAIL whose every
 # error touches only these fields must not stop the whole list: the fields are dropped with a WARNING line and the
 # doc is validated again (publish_gate). Any other error still fails the run and nothing is written.
@@ -602,6 +622,9 @@ def main(argv=None) -> int:
     ph_check = check_price_history_asof(out, doc)  # AR-W18: data_asof equality at publish
     if ph_check:
         print(ph_check)
+    om = write_own_money(out, now.date())          # G268 / G269
+    if om:
+        print(om)
     print(f"mode {mode}")
     for n in res["notes"]:
         print("NOTE " + n)

@@ -82,6 +82,16 @@
           <div id="tlHonesty"></div>
           <p class="tiny" id="tlFoot"></p>
         </div>
+        <div class="card" id="journalCard">
+          <div class="section-title"><h2><span data-term="decision_journal">My decision journal</span> <small>what you did with a row, and why</small></h2><span class="badge private">PRIVATE · this tab only</span></div>
+          <p class="hint">Press Taken, Skipped or Changed on a row above and write a few words. It stays in this tab only: save the file before you close it, and load it again next time. No rule and no rank reads it; <a href="#/performance">Performance</a> compares your choices with the closes.</p>
+          <div class="filegrid">
+            <label class="field"><span data-term="journal_file">Load my decision_journal.csv</span>
+              <input type="file" id="journalFile" accept=".csv,text/csv" data-term="journal_file"></label>
+          </div>
+          <div class="btnrow"><button type="button" class="btn" id="journalSave" data-term="journal_file">Save my journal (CSV)</button></div>
+          <div id="journalStatus" class="loadstatus" aria-live="polite"></div>
+        </div>
         <div class="card" id="ticketsCard">
           <div class="section-title"><h2><span data-term="order_ticket">Order tickets</span> <small>text to copy; the site places no order</small></h2><span class="badge private">PRIVATE · this tab only</span></div>
           <div id="tlTickets"></div>
@@ -133,7 +143,7 @@
             <div class="eyebrow">Private · read in this browser tab only</div>
             <h1 id="h-portfolio"><span data-term="portfolio_page">My Portfolio</span></h1>
             <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
-            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat).</p>
+            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat) and <span data-term="dividends_column"><code>dividends</code></span> (what this lot paid you, as <code>2026-07-15:120.50;2026-11-20:80</code>; used only in your yearly return).</p>
           </div>
         </div>
         <div class="card">
@@ -158,6 +168,11 @@
           <div id="brokerImport" class="loadstatus" aria-live="polite"></div>
         </div>
         <div class="kpis" id="pfKpis"></div>
+        <div class="card" id="ownMoneyCard">
+          <div class="section-title"><h2><span data-term="own_money_return">Yearly return of my own money</span> <small>beside the same rupees in the NIFTY 50</small></h2><span class="badge private">PRIVATE · this tab only</span></div>
+          <div class="kpis" id="ownMoneyKpis"></div>
+          <div id="ownMoneyOut"></div>
+        </div>
         <div class="card flat">
           <div class="section-title pad"><h2><span data-term="portfolio_total">Holdings</span></h2><span id="pfPriceBadge"></span></div>
           <div id="pfConventions" class="pad conventions"></div>
@@ -238,6 +253,13 @@
           </div>
           <div id="mfReviewStatus" class="loadstatus" aria-live="polite"></div>
           <div id="mfReviewOut"></div>
+        </div>
+        <div class="card flat" id="terCostCard">
+          <div class="section-title pad"><h2><span data-term="ter_gap_cost">What your funds' fees cost</span> <small>in rupees, against the cheapest direct plan of the same index</small></h2><span class="badge private">PRIVATE</span></div>
+          <div class="formgrid pad">
+            <label class="field"><span data-term="ter_growth_input">Growth a year in % (optional, your own assumption)</span><input class="input" id="terGrowth" type="text" inputmode="decimal" autocomplete="off" placeholder="blank = no 10 / 20-year figure"></label>
+          </div>
+          <div id="terCostOut" aria-live="polite"></div>
         </div>
 
         <h2 class="lens">Tools (kept from v3)</h2>
@@ -428,6 +450,10 @@
           </div>
         </div>
         <div id="perfVerdict"></div>
+        <div class="card flat" id="journalPerfCard">
+          <div class="section-title pad"><h2><span data-term="journal_outcome">My decisions: taken against skipped</span></h2><span class="badge private">PRIVATE · this tab only</span></div>
+          <div id="journalPerf"></div>
+        </div>
         <div class="card flat">
           <div class="section-title pad"><h2><span data-term="post_tax_return">Model vs index fund</span></h2><span id="perfBadge"></span></div>
           <div id="perfTable"></div>

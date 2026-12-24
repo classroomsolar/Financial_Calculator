@@ -976,6 +976,12 @@ def test_holdings_verdicts_are_worked_out_in_the_browser_only():
 def test_no_order_button_and_no_broker_link_on_the_site():
     import re
     card = INDEX[INDEX.index('id="todaysList"'):INDEX.index('id="todayKpis"')]
+    # the decision journal between them (G270, D179) has its own two controls - save a CSV, open a CSV - and nothing else
+    head, rest = card.split('<div class="card" id="journalCard">')
+    journal, tickets = rest.split('<div class="card" id="ticketsCard">')
+    assert re.findall(r'<(?:button|input)[^>]*\bid="(\w+)"', journal) == ["journalFile", "journalSave"] and journal.count("<button") + journal.count("<input") == 2
+    assert "<form" not in journal and "http" not in journal
+    card = head + tickets
     assert "<button" not in card and "<form" not in card and "<input" not in card and "http" not in card
     for text in (INDEX, APP, CORE):
         assert not re.search(r"kite\.|zerodha|groww|upstox|angelone\.in|smallcase|basket order|place_order|placeOrder", text, re.I)

@@ -2813,6 +2813,14 @@ PASS). Jay's holdings verdicts, triage and tickets are computed in the browser o
 * Tests: `engine/tests/test_website_v4.py` (new incl. `::test_buy_row_has_chart_link_nse_link_and_gtt_numbers`, `::test_a_fault_in_the_order_helpers_never_breaks_the_list`), `website/tests/test_wealth_core.mjs` 280 pass; privacy test allows exactly the one NSE quote-link prefix, as a link only.
 * Not yet: the tick table, lows / ATR and the 5-year monthly block (DH-2b); the B-grade halving (DH-4).
 
+### 3C.12 Batch I: my own money, fund fees, decision journal, health e-mail (24 Dec 2026, #253; register D178-D180)
+
+* **My Portfolio, "Your own money" (G268):** `WealthCore.xirr` and `ownMoneyReturn`; the NIFTY 50 TRI comes from `website/data/own_money.json`, which `engine/decision/own_money.py` builds from the benchmark files and the daily run renews. **State: BUILT-NOT-USED** until Jay opens his own file.
+* **Planner, "What each fund's fee costs you" (G269):** `terGapCost`; TERs only from `costs_tax.json`.
+* **Today and Performance, decision journal (G270):** `decision_journal.csv` in Jay's hands; nothing is stored by the browser.
+* **Daily health e-mail (G287):** `tools/apps_script/health_summary.gs` in the project "MarketMind Gemini reader". **State: BUILT-NOT-USED** until the paste; proof = gate H1.
+* Tests: `test_batch_i_own_money.py` 33, `test_health_summary_script.py` 42, 38 new ones in `test_wealth_core.mjs` (603 in all), browser scenario `own_money_and_journal_scenario`.
+
 ## 4. Live operation so far
 
 ### 4.1 Day by day, 9 to 12 Dec 2026 (every real run)

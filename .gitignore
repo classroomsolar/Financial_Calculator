@@ -8,6 +8,7 @@ engine/reports/
 *.docx
 holdings*.csv
 user_profile*.json
+decision_journal*.csv
 .env
 # Python / tooling
 __pycache__/
