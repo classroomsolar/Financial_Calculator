@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-18",
- "updated_at_ist": "2026-12-22T19:22:40+05:30",
+ "updated_at_ist": "2026-12-24T11:40:42+05:30",
  "counts": {
-  "items": 31,
+  "items": 32,
   "by_source": {
-   "ibbi_public_announcements": 5,
+   "ibbi_public_announcements": 6,
    "rbi_press_releases": 10,
    "sebi_rss": 16
   }
@@ -63,6 +63,19 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "STELLARPLAY GAMES PRIVATE LIMITED",
    "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: OAK HILLS HOTELS AND RESORTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f427456ff45061e77f690010f4b70e39.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: OAK HILLS HOTELS AND RESORTS PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "OAK HILLS HOTELS AND RESORTS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-24T11:40:42+05:30"
   },
   {
    "source": "ibbi_public_announcements",

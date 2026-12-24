@@ -3,20 +3,20 @@
  "kind": "redflag_run_report",
  "date": "2026-12-24",
  "mode": "morning",
- "generated_at_ist": "2026-12-24T10:23:01+05:30",
+ "generated_at_ist": "2026-12-24T11:40:42+05:30",
  "counts": {
-  "official_items": 283,
-  "newspaper_facts": 54,
+  "official_items": 286,
+  "newspaper_facts": 58,
   "filing_items": 31,
   "headlines": 17,
   "not_adverse": 60,
-  "evidence": 31,
+  "evidence": 32,
   "duplicates_merged": 7,
   "flags": 12,
   "confirmed": 1,
   "suspected": 11,
-  "unresolved": 132,
-  "ignored": 206,
+  "unresolved": 136,
+  "ignored": 213,
   "items": 12,
   "newspaper_only": 0
  },
@@ -50,8 +50,8 @@
  "archive": {
   "state": "OK",
   "files": 24,
-  "items_in_window": 282,
-  "added_to_live": 223,
+  "items_in_window": 283,
+  "added_to_live": 226,
   "rejected": []
  },
  "unresolved": [
@@ -366,6 +366,28 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: WISDOM REALTORS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/a2f74d7320075c825aa764bf702ff0fd.pdf",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARADHYA BUILDCON PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-23-132356-s6yx4-459302e1f17c5642ab756d63af283ffd.pdf",
+   "published_ist": "2026-12-22T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: FORTUNE'S SPARSH HEALTHCARE PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/a35624d287d6f9eb610b7f305b26bf3d.pdf",
    "published_ist": "2026-12-22T00:00:00+05:30",
@@ -399,8 +421,8 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARAFA GOLD AND DIAMONDS PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/a8754bf81aa3efc98176aab09f2b2fbc.pdf",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: GREEN OCEAN SHIPPING PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-21-195801-uh8aq-4d5345c4855fc53318ecdc2950435fa5.pdf",
    "published_ist": "2026-12-19T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
@@ -410,8 +432,8 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: GREEN OCEAN SHIPPING PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-21-195801-uh8aq-4d5345c4855fc53318ecdc2950435fa5.pdf",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARAFA GOLD AND DIAMONDS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/a8754bf81aa3efc98176aab09f2b2fbc.pdf",
    "published_ist": "2026-12-19T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
@@ -454,17 +476,6 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: SHREE SWAMI ENTERPRISE PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/729eb92635eaf3063b6ce26c5b832faa.pdf",
-   "published_ist": "2026-12-17T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: BHARAT BENEFICATION & POWER PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/e299889928a309d81b87c6f302cd932f.pdf",
    "published_ist": "2026-12-17T00:00:00+05:30",
@@ -476,20 +487,9 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: BERRYS AUTO ANCILLARIES PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/735df638e209c6e3af4390db53492a9d.pdf",
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: Anil Contractors Private Limited",
-   "link": "https://ibbi.gov.in/uploads/announcement/897ab38b1b088c78e23a12e94e36ce6f.pdf",
-   "published_ist": "2026-12-15T00:00:00+05:30",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SHREE SWAMI ENTERPRISE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/729eb92635eaf3063b6ce26c5b832faa.pdf",
+   "published_ist": "2026-12-17T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
    ],
@@ -1057,6 +1057,28 @@
    "reason": "no universe name in text"
   },
   {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BERRYS AUTO ANCILLARIES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/735df638e209c6e3af4390db53492a9d.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: Anil Contractors Private Limited",
+   "link": "https://ibbi.gov.in/uploads/announcement/897ab38b1b088c78e23a12e94e36ce6f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
    "source": "sebi_rss",
    "source_kind": "official",
    "title": "Settlement order in the matter of Aavishkaar India Micro Venture Capital Fund",
@@ -1607,6 +1629,38 @@
    "reason": "2B resolver: UNRESOLVED (no clear match (best 0.68, runner-up 0.55))"
   },
   {
+   "source": "Financial Express",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "paper": "FE",
+   "page": 3,
+   "page_label": "p.3 (printed)",
+   "printed_page": 3,
+   "edition_date": "2026-12-24",
+   "source_ref": "FE 2026-12-24 p.3 (printed)",
+   "id": "FE-p3-flag-1",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.65, runner-up 0.62))"
+  },
+  {
+   "source": "Financial Express",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "paper": "FE",
+   "page": 10,
+   "page_label": "p.10 (printed)",
+   "printed_page": 10,
+   "edition_date": "2026-12-24",
+   "source_ref": "FE 2026-12-24 p.10 (printed)",
+   "id": "FE-p10-flag-1",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.62, runner-up 0.53))"
+  },
+  {
    "source": "Business Standard",
    "source_kind": "newspaper",
    "published_ist": "2026-12-24T00:00:00+05:30",
@@ -2044,6 +2098,56 @@
   {
    "source": "newspaper",
    "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 6,
+   "edition_date": "2026-12-24",
+   "source_ref": "FE 2026-12-24 p.6 (printed)",
+   "id": "FE-p6-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 6,
+   "edition_date": "2026-12-24",
+   "source_ref": "FE 2026-12-24 p.6 (printed)",
+   "id": "FE-p6-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 14,
+   "edition_date": "2026-12-24",
+   "source_ref": "FE 2026-12-24 p.14 (printed)",
+   "id": "FE-p14-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 14,
+   "edition_date": "2026-12-24",
+   "source_ref": "Mint 2026-12-24 p.11 (printed)",
+   "id": "Mint-p14-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 14,
+   "edition_date": "2026-12-24",
+   "source_ref": "Mint 2026-12-24 p.11 (printed)",
+   "id": "Mint-p14-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
    "paper": "BS",
    "page": 3,
    "edition_date": "2026-12-24",
@@ -2396,6 +2500,14 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: OAK HILLS HOTELS AND RESORTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f427456ff45061e77f690010f4b70e39.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
    "title": "Public Announcement of Voluntary Liquidation Process: STELLARPLAY GAMES PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/6d52bc0ad6279eeeb04073d75c42d66b.pdf",
    "published_ist": "2026-12-18T00:00:00+05:30",
@@ -2412,16 +2524,16 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: SCFS FINANCE PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-17-173056-5dpw3-1c22533254c72a9497dfb373feb3c330.pdf",
+   "title": "Public Announcement of Voluntary Liquidation Process: WATCO TECHNICS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/1b9f66e665ad5a034d115e99d493d77e.pdf",
    "published_ist": "2026-12-17T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: WATCO TECHNICS PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/1b9f66e665ad5a034d115e99d493d77e.pdf",
+   "title": "Public Announcement of Voluntary Liquidation Process: SCFS FINANCE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-17-173056-5dpw3-1c22533254c72a9497dfb373feb3c330.pdf",
    "published_ist": "2026-12-17T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
@@ -2431,14 +2543,6 @@
    "title": "Public Announcement of Voluntary Liquidation Process: BANSAL ASSOCIATES PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/2026-12-17-144231-bihls-12589fe765080f144a0cf433d38673dc.pdf",
    "published_ist": "2026-12-16T00:00:00+05:30",
-   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: METAPHOR TRADELINKS PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/4e14e0bd0708e7ca6a8a83bcc5c8b46f.pdf",
-   "published_ist": "2026-12-15T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
   {
@@ -3010,6 +3114,14 @@
    "reason": "not a company red flag: market operation"
   },
   {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: METAPHOR TRADELINKS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/4e14e0bd0708e7ca6a8a83bcc5c8b46f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
    "source": "sebi_rss",
    "source_kind": "official",
    "title": "Notice of Attachment of Bank and Post Office Accounts 15933 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Proprietor of C...",
@@ -3303,54 +3415,6 @@
    "title": "Money Market Operations as on December 18, 2026",
    "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64226",
    "published_ist": "2026-12-21T09:00:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Result of the 28-day Variable Rate Repo (VRR) auction held on December 21, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64227",
-   "published_ist": "2026-12-21T10:30:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Money Market Operations as on December 19, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64228",
-   "published_ist": "2026-12-21T12:05:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Money Market Operations as on December 20, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64229",
-   "published_ist": "2026-12-21T12:10:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Auction of Government of India Dated Securities",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64231",
-   "published_ist": "2026-12-21T17:55:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "RBI to conduct 28-day Variable Rate Repo (VRR) auction under LAF on December 22, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64232",
-   "published_ist": "2026-12-21T19:10:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Money Market Operations as on December 21, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64234",
-   "published_ist": "2026-12-22T09:00:00+05:30",
    "reason": "not a company red flag: market operation"
   }
  ],
