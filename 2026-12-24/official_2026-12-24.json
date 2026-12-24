@@ -2,14 +2,55 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-24",
- "updated_at_ist": "2026-12-24T10:23:01+05:30",
+ "updated_at_ist": "2026-12-24T19:23:09+05:30",
  "counts": {
-  "items": 2,
+  "items": 12,
   "by_source": {
-   "rbi_press_releases": 2
+   "ibbi_public_announcements": 2,
+   "rbi_press_releases": 9,
+   "sebi_rss": 1
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: GOLFGREEN RESIDENCY PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-24-120509-n1ye7-e5ccee87b9e884971bfb67d4b0c9074c.pdf",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: GOLFGREEN RESIDENCY PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "GOLFGREEN RESIDENCY PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: GENSOL ELECTRIC VEHICLES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/de587e01bf9bf8148f1382c567d68bad.pdf",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: GENSOL ELECTRIC VEHICLES PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "GENSOL ELECTRIC VEHICLES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Completion of Recovery Certificate No. RC9331 of 2026 in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-rc9331-of-2026-in-respect-of-vck-share-and-stock-broking-services-ltd-pan-panremoved-in-the-matter-of-vck-share-and-stock-broking-services-ltd-_106484.html",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Completion of Recovery Certificate No. RC9331 of 2026 in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -35,6 +76,97 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-24T10:23:01+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Government Stock - Auction Results: Cut-off",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64249",
+   "published_ist": "2026-12-24T14:15:00+05:30",
+   "date_only": false,
+   "raw_text": "6.20% GS 2029* 6.57% GS 2033 7.63% GS 2056 7.50% GOI SGrB 2056 I. Notified Amount ₹9,000 crore ₹12,000 crore ₹9,000 crore ₹3,000 crore II. Cut off Price (₹) / Implicit Yield at cut-off 98.23/6.9419% 96.59/7.2236% 98.86/7.7269% 97.69/7.6982% III. Amount accepted in the auction ₹2,619.957 crore ₹12...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Government Stock - Full Auction Results",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64250",
+   "published_ist": "2026-12-24T15:25:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ Crore) Auction Results 6.20% GS 2029* 6.57% GS 2033 7.63% GS 2056 7.50% GOI SGrB 2056 I. Notified Amount 9,000 12,000 9,000 3,000 II. Competitive Bids Received (i) Number 78 163 235 68 (ii) Amount 14,298.000 22,276.000 22,500.000 7,916.605 III. Cut-off price (₹) / Yield 98.23 96.59 9...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Scheme for writing books originally in Hindi on Economics/Banking/Financial subjects - Year 2025-26 - Declaration of Result",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64251",
+   "published_ist": "2026-12-24T16:25:00+05:30",
+   "date_only": false,
+   "raw_text": "Reserve Bank of India had invited entries under the captioned scheme vide Press Release dated August 04, 2026 . On evaluation of the entries received, it has been decided to award the book ‘लोक वित्त (सिद्धांत, व्यवहार और समकालीन परिप्रेक्ष्य)’, co-authored by Dr. Sagar Sanwariya, Dr. Kanhaiya La...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Money and Money Supply for the fortnight ended on December 15, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64252",
+   "published_ist": "2026-12-24T17:05:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank has today released data on Reserve Money and Money Supply for the fortnight ended on December 15, 2026. Ajit Prasad Deputy General Manager (Communications) Press Release: 2026-2027/1774",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of 91-Day, 182-Day and 364-Day Treasury Bills",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64253",
+   "published_ist": "2026-12-24T17:15:00+05:30",
+   "date_only": false,
+   "raw_text": "Reserve Bank of India announces the auction of Government of India Treasury Bills as per the following details: Sr. No. Treasury Bill Notified Amount (₹ crore) Auction Date Settlement Date 1 91-Day 8,000 December 30, 2026 (Wednesday) December 31, 2026 (Thursday) 2 182-Day 8,000 3 364-Day 7,000 To...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI Bulletin – December 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64254",
+   "published_ist": "2026-12-24T18:20:00+05:30",
+   "date_only": false,
+   "raw_text": "Today, the Reserve Bank released the December 2026 issue of its monthly Bulletin. The Bulletin includes three speeches, four articles and current statistics. The four articles are: I. State of the Economy; II. Monetary Indicators and Their Information Content for Policy: Evidence from Pre- and Po...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64255",
+   "published_ist": "2026-12-24T18:45:00+05:30",
+   "date_only": false,
+   "raw_text": "The following State Governments have offered to sell stock by way of auction, for an aggregate amount of ₹24,800 Crore (Face Value). Sr No State/UT Amount to be raised (₹ Crore) Additional Borrowing (Greenshoe) Option (₹ Crore) Tenor (Year) Type of Auction 1. Delhi 500 - Re-issue of 7.95% Delhi S...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."

@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-23",
- "updated_at_ist": "2026-12-24T11:40:42+05:30",
+ "updated_at_ist": "2026-12-24T19:23:09+05:30",
  "counts": {
-  "items": 12,
+  "items": 13,
   "by_source": {
    "ibbi_public_announcements": 1,
    "rbi_press_releases": 7,
-   "sebi_rss": 4
+   "sebi_rss": 5
   }
  },
  "items": [
@@ -63,6 +63,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank Accounts and Demat Accounts with AP No. 15939 & 15940 of 2026 dated December 23, 2026 against Saket Jalan (PAN: [PAN removed]) [Defaulter] In the matter of Orange Rich Financials and its proprietor Mr. Saket...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-accounts-and-demat-accounts-with-ap-no-15939-and-15940-of-2026-dated-december-23-2026-against-saket-jalan-pan-panremoved-defaulter-in-the-matter-of-orange-rich-finan-_106486.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank Accounts and Demat Accounts with AP No. 15939 & 15940 of 2026 dated December 23, 2026 against Saket Jalan (PAN: [PAN removed]) [Defaulter] In the matter of Orange Rich Financials and its proprietor Mr. Saket Jalan. under Recovery Certificate No. 9329 of 2026",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-24T19:23:09+05:30"
   },
   {
    "source": "sebi_rss",
