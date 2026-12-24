@@ -1,0 +1,473 @@
+reader check run 47779131629 2026-12-07T08:21:04Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 40 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: missing (0 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "not_adverse": 2, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 40, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.92}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-07T12:55:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.04}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.46}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub on 7 Dec 2026 (spec 2.0). Re-tested by the 2D probe; stays disabled unless the probe shows it working on 2+ runs.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "Same host as the blocked announcements feed. Re-tested by the 2D probe.", "items": 0}
+
+reader check run 47779703847 2026-12-07T08:23:41Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 40 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: missing (0 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "not_adverse": 2, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 40, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.23}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-07T12:55:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.1}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.44}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub on 7 Dec 2026 (spec 2.0). Re-tested by the 2D probe; stays disabled unless the probe shows it working on 2+ runs.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "Same host as the blocked announcements feed. Re-tested by the 2D probe.", "items": 0}
+
+reader check run 47780058630 2026-12-07T08:26:02Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 40 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: missing (0 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "not_adverse": 2, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 40, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.36}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-07T12:55:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.11}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-04T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.71}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 47988393132 2026-12-08T04:42:18Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 22 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: missing (0 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "not_adverse": 2, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 22, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-07T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.11}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-08T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.93}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-05T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.54}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 47988604007 2026-12-08T04:43:58Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 22 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: missing (0 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "not_adverse": 2, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 22, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-07T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.32}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-08T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.81}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-05T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.36}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48233400725 2026-12-09T05:07:27Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 24 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 24, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-08T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.18}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.68}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-06T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.67}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48234167211 2026-12-09T05:13:31Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 24 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 24, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-08T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.96}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.08}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-06T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.79}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48237664498 2026-12-09T05:41:01Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 24 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 24, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-08T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.1}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.97}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-06T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.44}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48321344795 2026-12-09T14:15:37Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 25 unresolved, 26 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 9, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 25, "ignored": 26, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.07}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T18:30:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.11}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.44}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48352950103 2026-12-09T16:46:28Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 25 unresolved, 26 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 9, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 25, "ignored": 26, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.08}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T18:30:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.87}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.32}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48400944156 2026-12-09T20:45:04Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 25 unresolved, 26 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 9, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 25, "ignored": 26, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.24}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-09T18:30:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.78}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.44}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48483307421 2026-12-10T05:57:34Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 24 unresolved, 27 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 9, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 24, "ignored": 27, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.46}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-10T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.87}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-09T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.92}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 48822580308 2026-12-11T16:15:30Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 21 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 21, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-11T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.27}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-11T19:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.75}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.61}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49032203302 2026-12-12T22:07:09Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 21 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 21, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-11T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.99}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-11T19:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.06}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.88}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49150662160 2026-12-13T19:04:37Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 21 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 21, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-11T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.97}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-11T19:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.13}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.35}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49150896128 2026-12-13T19:06:43Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 21 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 21, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-11T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.06}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-11T19:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.63}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.43}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49153973595 2026-12-13T19:35:09Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 21 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 21, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-11T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.94}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-11T19:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.04}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.77}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49333556885 2026-12-14T16:22:31Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 20 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 20, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-14T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.99}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-14T19:15:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.06}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-10T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.13}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49713502904 2026-12-16T03:53:18Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 19 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 19, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.11}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-16T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.05}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-13T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.68}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49713816499 2026-12-16T03:55:42Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 19 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 19, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.51}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-16T09:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.02}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-13T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.51}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49725369274 2026-12-16T05:20:20Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 19 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 19, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.01}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-16T10:30:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.22}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-13T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.39}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49769952756 2026-12-16T10:01:40Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 31 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=failed, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 50, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 1, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 31, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.84}
+source rbi_press_releases {"status": "failed", "error": "https://rbi.org.in/pressreleases_rss.xml: HTTP 403", "items": 0, "elapsed_s": 0.09}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.45}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49947149713 2026-12-17T01:05:14Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 7, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-16T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.34}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-16T17:40:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.99}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.5}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 49948838167 2026-12-17T01:16:12Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 18 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 7, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 18, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-16T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.89}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-16T17:40:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.09}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-15T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.86}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50189747589 2026-12-18T00:11:41Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 22 unresolved, 34 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 22, "ignored": 34, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.92}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-17T19:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.84}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.45}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50318741056 2026-12-18T14:47:36Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 16 unresolved, 37 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 7, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 16, "ignored": 37, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 13.44}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-18T19:05:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.26}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.72}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50324825558 2026-12-18T15:19:33Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 16 unresolved, 37 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 7, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 16, "ignored": 37, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.95}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-18T19:05:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.06}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.99}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50541543440 2026-12-19T21:25:47Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 17 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 17, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.8}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-19T17:25:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.68}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.41}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50544646553 2026-12-19T21:57:15Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 17 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 17, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.83}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-19T17:25:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.05}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.61}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50545523278 2026-12-19T22:06:12Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 17 unresolved, 33 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=failed, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 50, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 0, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 17, "ignored": 33, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.7}
+source rbi_press_releases {"status": "failed", "error": "https://rbi.org.in/pressreleases_rss.xml: HTTP 418", "items": 0, "elapsed_s": 0.77}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.82}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50547083035 2026-12-19T22:21:29Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 17 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 17, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.89}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-19T17:25:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.7}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.56}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50697704577 2026-12-20T23:59:16Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 17 unresolved, 35 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 17, "ignored": 35, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.38}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-19T17:25:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.75}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-17T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.74}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50754825463 2026-12-21T07:53:34Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 15 unresolved, 41 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 15, "ignored": 41, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-18T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.02}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-21T12:10:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.98}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-19T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.75}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50978265255 2026-12-22T05:10:38Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 15 unresolved, 41 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 15, "ignored": 41, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-21T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.22}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-22T10:20:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.13}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-19T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.05}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 50980147279 2026-12-22T05:22:46Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 15 unresolved, 41 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 15, "ignored": 41, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-21T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.06}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-22T10:20:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.08}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-19T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.6}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51024292158 2026-12-22T09:39:47Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 14 unresolved, 41 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 5, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 14, "ignored": 41, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-21T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.62}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-22T10:20:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.07}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-22T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.5}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51029958526 2026-12-22T10:08:42Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 14 unresolved, 40 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 6, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 14, "ignored": 40, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-21T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.85}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-22T15:35:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.05}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-22T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.69}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51278735534 2026-12-23T07:44:47Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 14 unresolved, 39 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 7, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 14, "ignored": 39, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-22T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.29}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-23T12:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 3.02}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-22T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.68}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51526033801 2026-12-24T06:25:12Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 16 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 16, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-23T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.04}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-24T10:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.06}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-23T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.69}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51533946144 2026-12-24T07:17:13Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 12 unresolved, 14 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=failed, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 30, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 4, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 12, "ignored": 14, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "failed", "error": "https://www.sebi.gov.in/sebirss.xml: failed after 2 attempts (URLError: <urlopen error _ssl.c:1001: The handshake operation timed out>)", "items": 0, "elapsed_s": 63.78}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-24T10:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.07}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-23T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 4.25}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51548398186 2026-12-24T08:47:03Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 16 unresolved, 36 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 8, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 16, "ignored": 36, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-23T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.12}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-24T10:00:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.09}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-23T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.35}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51640374791 2026-12-24T18:07:24Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 19 unresolved, 29 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 12, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 19, "ignored": 29, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-24T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.43}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-24T18:45:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.09}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-24T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 2.03}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
+reader check run 51643688944 2026-12-24T18:28:30Z exit=0
+red flags: 0 item(s) (0 CONFIRMED, 0 SUSPECTED), 0 newspaper-only, 19 unresolved, 29 ignored -> /tmp/rf_candidate.json
+sources: sebi_rss=ok, rbi_press_releases=ok, ibbi_public_announcements=ok, nse_rss_announcements=disabled, nse_rss_encumbrance=disabled
+universe: ok (500 symbols)
+counts {"official_items": 60, "newspaper_facts": 0, "filing_items": 0, "headlines": 0, "not_adverse": 12, "evidence": 0, "duplicates_merged": 0, "flags": 0, "confirmed": 0, "suspected": 0, "unresolved": 19, "ignored": 29, "items": 0, "newspaper_only": 0}
+source sebi_rss {"status": "ok", "error": null, "items": 30, "newest_ist": "2026-12-24T00:00:00+05:30", "items_total": 30, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.94}
+source rbi_press_releases {"status": "ok", "error": null, "items": 10, "newest_ist": "2026-12-24T18:45:00+05:30", "items_total": 10, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 0.99}
+source ibbi_public_announcements {"status": "ok", "error": null, "items": 20, "newest_ist": "2026-12-24T00:00:00+05:30", "items_total": 20, "bad_date": 0, "bad_link": 0, "no_title": 0, "elapsed_s": 1.22}
+source nse_rss_announcements {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+source nse_rss_encumbrance {"status": "disabled", "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it.", "items": 0}
+
