@@ -35,7 +35,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Jay's ten answers (22 Dec 2026; register D159-D167):** seven rows closed (G054, G069, G243, G290-G293), then G219 and G228; open rows 82 (section 17).
 * **Manual checks of the backtest report (22 Dec 2026; register D158, D169):** G297 closed; open rows 81 (section 17).
 * **AI Studio audit #1 (22 Dec 2026; register D170; `plan/Audit_report.md` section 14):** 43 new rows G302-G344, one per finding to fix (batches B1-B8), and G345 for the 14 low findings closed without a fix; open rows 124 (section 17).
-* **Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows G363-G373; G363-G367 closed by UI-1 (#258); G374 from the BL-1 test; open rows 70 (section 17).
+* **Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows G363-G373; G363-G367 closed by UI-1 (#258), G368 by UI-2 (#259); G374 from the BL-1 test; open rows 69 (section 17).
 * **AI Studio audit #2 (25 Dec 2026, #256; register D188; `plan/Audit_report.md` section 15):** one row G362 for its 63 real findings, all fixed in the same pull request, so it is closed from the start; open rows 63 (section 17).
 * **Small items, job 5 (24 Dec 2026, #255; register D183-D187):** G138, G142, G144, G223, G296 closed; G285 closed with the first real paper through the hand route; open rows 63 (section 17).
 * **Batch L, job 4 (24 Dec 2026, #254; register D181, D182):** G286 closed; G285 built, it closes when one real paper has gone through the hand route; open rows 69 (section 17).
@@ -338,7 +338,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G365 | The 8 check labels and the "i" show after a tap; nothing is deleted (D191). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Both are in the first view. | Too much in the first view. | closed | low | `website/assets/app.js`, `help.js` | D191, D38-5, D29 | - |
 | G366 | Four things are never behind a tap (D192). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). They are in view today; the new screens must keep them so. | A hidden SELL or warning would be harmful. | closed | medium | `website/assets/app.js` | D192, D26, AB5-3 | - |
 | G367 | "Buy" has one meaning (D193). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Rankings and Algo Lab use BUY too. | Three meanings of one word. | closed | low | `website/assets/app.js` | D193 | - |
-| G368 | The site remembers the holdings file and "Money for stocks" on Jay's device, when he switches it on (D194). | NEW 25 Dec 2026 (Jay's plan change). Nothing is stored; the file is loaded again on every visit; the stock money comes only from the profile file. | The box, the switch, the clear button and the new storage rule are not built. | not built | medium | `website/assets/app.js` `stockModelAmount`; `engine/tests/test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py` | D194, D179 | - |
+| G368 | The site remembers the holdings file and "Money for stocks" on Jay's device, when he switches it on (D194). | **CLOSED 25 Dec 2026 (UI-2, #259; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Nothing is stored; the file is loaded again on every visit; the stock money comes only from the profile file. | The box, the switch, the clear button and the new storage rule are not built. | closed | medium | `website/assets/app.js` `stockModelAmount`; `engine/tests/test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py` | D194, D179 | - |
 | G371 | A plain "Buy" on a stock Jay owns while there is room under 5% (D197). | NEW 25 Dec 2026 (Jay's plan change). `holdingVerdict` cannot answer BUY. | A held stock with room shows only HOLD. | not built | medium | `website/assets/wealth_core.js` `holdingVerdict` | D197, AB5-5 | - |
 
 ## 7. Operations, workflows, schedules, security
@@ -888,6 +888,8 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **UI-1, four simple screens (25 Dec 2026, #258; register D189-D193):** five rows closed - G363, G364, G366 (medium), G365, G367 (low): 70 open (high 8, medium 36, low 26), counted by script (75 - 5).
 
+**UI-2, two things remembered (25 Dec 2026, #259; register D194):** one row closed - G368 (medium): 69 open (high 8, medium 35, low 26), counted by script (70 - 1).
+
 **AI Studio audit #2 (25 Dec 2026, #256; register D188):** one new row G362, closed in the same pull request. 63 open, unchanged (high 8, medium 31, low 24).
 
 **Small items, job 5 (24 Dec 2026, #255; register D183-D187):** five rows closed - G138 (medium), G142, G144, G223, G296 (low); G285 (high) closed the same evening: the ET paper of 24 Dec 2026 went through the hand route. 63 open (high 8, medium 31, low 24), counted by script (69 - 6).
@@ -896,15 +898,15 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 |---|---|
 | critical | 0 |
 | high | 8 |
-| medium | 36 |
+| medium | 35 |
 | low | 26 |
-| **Total** | **70** |
+| **Total** | **69** |
 
 | Type | Gap rows |
 |---|---|
 | audit issue | 15 |
 | partly built | 27 |
-| not built | 14 |
+| not built | 13 |
 | unacted decision | 12 |
 | my choice needed | 1 |
 | wrong build | 1 |
