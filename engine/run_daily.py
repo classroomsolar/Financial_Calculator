@@ -100,9 +100,9 @@ def _summary(doc) -> list[str]:
         top = ", ".join(f"{r['symbol']}:{(r.get('checks') or {}).get('passed')}/{(r.get('checks') or {}).get('total')}"
                         for r in t["buy"][:10])
         lines.append(f"todays_list {t['status']} ({t['built_by_mode']}): BUY {len(t['buy'])} "
-                     f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] (checks passed) | weekly check "
-                     f"{'yes' if t.get('weekly_check') else 'no'} | WATCH {len(t['watch'])} "
-                     f"(NEXT_WEEKLY_CHECK {t['counts'].get('watch_next_weekly_check', 0)}, SURVEILLANCE_SERIES "
+                     f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] (checks passed) | paper portfolio buys on "
+                     f"this close (weekly check) {'yes' if t.get('weekly_check') else 'no'} | WATCH {len(t['watch'])} "
+                     f"(not good enough {t['counts'].get('watch_not_good_enough', 0)}, SURVEILLANCE_SERIES "
                      f"{t['counts'].get('watch_surveillance_series', 0)}) | buy_status "
                      f"{t['buy_status']} {' '.join(t['buy_blocked_reasons'])}".rstrip()
                      + f" | news {ns['overall']} (" + " ".join(f"{x['source']}={x['status']}" for x in ns["sources"])

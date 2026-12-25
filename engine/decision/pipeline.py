@@ -1035,7 +1035,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
 def _tag_grade_orders(doc, events, ledger, side, status):
     """DH-4 (G167, S17 scorecard): each new BUY ORDER of this run carries the setup grade of its row on today's list
-    (additive field `setup_grade` = setup_grade.ledger_tag; the FILL copies it, rules.process_fills). The order itself -
+    (additive field `setup_grade` = setup_grade.ledger_tag; the FILL copies it, rules.process_fills). D198 (7): the row is
+    read from buy[] and from the "not good enough" rows of watch[] - the paper portfolio does not follow the stricter rule
+    of D196, so its order of such a stock carries the same tag as before. The order itself -
     symbol, value, dates - is never changed (D85 paper-first). The tag changes the events' hashes, so the anchor of
     this run (status paper_ledger events / head_sha and ledger_anchor.json) is worked out again. A BUY with no row on
     today's list (or a list that failed) gets no tag (counted UNGRADED). Never stops the run: on a fault every tag of
@@ -1043,7 +1045,9 @@ def _tag_grade_orders(doc, events, ledger, side, status):
     from decision import setup_grade
     done = []
     try:
-        grades = {r.get("symbol"): r.get("setup_grade") for r in (doc.get("todays_list") or {}).get("buy") or []
+        t = doc.get("todays_list") or {}
+        grades = {r.get("symbol"): r.get("setup_grade") for r in (t.get("buy") or [])
+                  + [r for r in t.get("watch") or [] if isinstance(r, dict) and r.get("not_good_enough")]
                   if isinstance(r, dict)}
         for e in events or []:
             if e.get("event") == "ORDER" and e.get("side") == "BUY" and "setup_grade" not in e:

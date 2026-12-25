@@ -1,0 +1,447 @@
+"""BL-2 (D195, D196, D198; G369, G370): the Buy list of every trading day, "New" against the list of the trading day
+before, and a Buy that has no "but". The paper portfolio stays weekly and its events stay the same. SYNTHETIC data only."""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+
+import pytest
+
+import decision_helpers as H
+import run_daily
+import validate_latest_json as V
+from decision import case_against as ca
+from decision import ledger as led
+from decision import todays_list as tl
+
+NOON = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)          # Monday morning on Friday's close: a weekly check
+SIX = ("RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MOMENTUM_ONLY")
+NEXT5 = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
+
+
+@pytest.fixture(scope="module")
+def env(tmp_path_factory):
+    return H.env(tmp_path_factory.mktemp("bl2_env"), now=NOON)
+
+
+@pytest.fixture(scope="module")
+def base(env):
+    doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
+    assert V.validate(doc, "2.1") == []
+    return doc
+
+
+def midweek(doc):
+    """The same day as a list that is not a weekly check (the paper portfolio then buys nothing either)."""
+    d = copy.deepcopy(doc)
+    d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
+    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]
+    return d
+
+
+def passing(doc):
+    """Every stock that passes the hard rules, by rank: the Buy rows and the ones a point against took off."""
+    t = doc["todays_list"]
+    return [r["symbol"] for r in sorted(t["buy"] + [r for r in t["watch"] if r.get("not_good_enough")], key=lambda r: r["rank"])]
+
+
+def clear(doc, **over):
+    """Inputs of the list under which no point applies to any stock (each test then switches one on)."""
+    syms = [w["symbol"] for w in doc["watchlist"]]
+    asof = doc["data_asof"]
+    sectors = {w["sector"] for w in doc["watchlist"] if w.get("sector")}
+    view = {"state": "UP", "kind": "INDEX", "index": "Nifty Test", "basis": "test", "members": None, "close": 110.0,
+            "average": 105.0, "average_prev": 100.0, "sessions": 300, "date": asof, "source": "test index", "reason": None}
+    stats = {"asof": asof, "source": "market-data store (test)", "atr_cut_pct": 4.0, "atr_n": 100, "atr_reason": None,
+             "symbols": {s: {"stretch": {"pct": 2.0, "p95": 11.0, "sma50": 90.0, "n": 1200, "from": "2022-01-03"},
+                             "atr": {"atr": 2.0, "pct": 2.0, "close": 100.0},
+                             "trend": {"state": "NEUTRAL", "close": 100.0, "sma200": 90.0, "months": 60, "n": 1200}} for s in syms}}
+    kw = dict(case_stats=stats, case_events={}, case_sessions=list(NEXT5),
+              sector_trends={"asof": asof, "settings": {}, "sectors": {s: dict(view) for s in sectors}})
+    kw.update(over)
+    return kw
+
+
+def quality(doc, value=0.5):
+    for w in doc["watchlist"]:
+        w["components"]["quality_score"] = value
+    return doc
+
+
+def rebuild(doc, **kw):
+    t = doc["todays_list"]
+    new = tl.build(doc, mode=t["built_by_mode"], finished_ist=t["published_ist"], stock_news=kw.pop("stock_news", doc.get("stock_news")),
+                   themes_by_symbol={}, news=t["news_status"], verdict=tl.load_verdict(), **kw)
+    out = copy.deepcopy(doc)
+    out["todays_list"] = new
+    return out
+
+
+@pytest.fixture()
+def clean(base):
+    """A valid list on which no point against applies to any stock: every passing stock is a Buy row."""
+    d = quality(copy.deepcopy(base))
+    d = rebuild(d, **clear(d))
+    assert V.validate(d, "2.1") == []
+    assert [r["symbol"] for r in d["todays_list"]["buy"]] == passing(base)
+    return d
+
+
+def apply_point(doc, sym, code, kw):
+    """Switch one point on for one stock. SECTOR_AGAINST belongs to a sector, so it takes the stock's own sector."""
+    if code == "RESULTS_SOON":
+        kw["case_events"] = {**kw["case_events"], sym: [{"kind": "RESULTS", "date": NEXT5[2], "source": "NSE Board Meetings feed"}]}
+    elif code == "STRETCHED":
+        kw["case_stats"]["symbols"][sym]["stretch"].update(pct=14.2)
+    elif code == "HIGH_VOLATILITY":
+        kw["case_stats"]["symbols"][sym]["atr"].update(pct=5.2, atr=5.2)
+    elif code == "NEGATIVE_NEWS":
+        doc["stock_news"]["symbols"].setdefault(sym, {"expert_calls": [], "company_news": [], "red_flags": [], "filings": [],
+                                                      "news_balance": {}, "counts": {}})
+        doc["stock_news"]["symbols"][sym]["company_news"] = [
+            {"id": "n1", "category": "RESULTS", "polarity": "NEGATIVE", "rule": "N1", "paper": "ET", "paper_name": "ET", "page": 8,
+             "page_label": "p.8", "date": doc["todays_list"]["news_status"]["edition"], "summary": "Profit fell on higher costs."}]
+        doc["stock_news"]["symbols"][sym]["news_balance"] = {"POSITIVE": 0, "NEGATIVE": 1, "NEUTRAL": 0}
+    elif code == "SECTOR_AGAINST":
+        sec = next(w["sector"] for w in doc["watchlist"] if w["symbol"] == sym)
+        kw["sector_trends"]["sectors"][sec].update(state="FALLING", close=90.0, average=95.0, average_prev=100.0)
+    elif code == "MOMENTUM_ONLY":
+        next(w for w in doc["watchlist"] if w["symbol"] == sym)["components"]["quality_score"] = 0
+    else:
+        raise AssertionError(code)
+
+
+def with_points(doc, sym, codes):
+    d = copy.deepcopy(doc)
+    kw = clear(d)
+    for c in codes:
+        apply_point(d, sym, c, kw)
+    return rebuild(d, **kw)
+
+
+def sectors_to(doc, name):
+    for r in doc["watchlist"] + doc["actions"]:
+        r["sector"] = name(r["symbol"])
+
+
+def row_of(doc, sym, where):
+    return next((r for r in doc["todays_list"][where] if r["symbol"] == sym), None)
+
+
+# ================================================================ 1. the list of every trading day (D195)
+def test_a_midweek_list_has_buy_rows_and_the_paper_portfolio_line_says_weekly(clean):
+    d = midweek(clean)
+    d = rebuild(d, **clear(d))
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in clean["todays_list"]["buy"]] and t["buy"]
+    assert t["weekly_check"] is False and t["buy_status"] == "OPEN"
+    assert "paper portfolio" in t["weekly_check_text"] and "every trading day" in t["weekly_check_text"]
+    assert V.validate(d, "2.1") == []
+
+
+def test_the_old_weekly_code_is_gone_from_the_engine(clean):
+    d = midweek(clean)
+    d = rebuild(d, **clear(d))
+    for doc in (clean, d):
+        s = json.dumps(doc["todays_list"])
+        assert "NEXT_WEEKLY_CHECK" not in s and "watch_next_weekly_check" not in s and "Monday candidate" not in s
+    assert not any(r.startswith("WEEKLY_CHECK:") for r in tl.HARD_RULES) and any(r.startswith("NOT_GOOD_ENOUGH:") for r in tl.HARD_RULES)
+    assert "paper portfolio" in tl.WEEKLY_CHECK_RULE and "every trading day" in tl.WEEKLY_CHECK_RULE
+
+
+def test_no_paper_buy_order_on_a_midweek_close(tmp_path):
+    thu = dt.datetime(2026, 12, 3, 20, 10, tzinfo=H.IST)
+    e = H.env(tmp_path, now=thu, asof=dt.date(2026, 12, 3))
+    r = H.run(e, now=thu, mode="evening", clock=lambda: thu, persist=True)
+    doc = r["doc"]
+    assert doc["todays_list"]["weekly_check"] is False and doc["todays_list"]["buy"], "Buy rows on a Thursday close"
+    assert not [a for a in doc["actions"] if a["action"] == "BUY"]
+    assert not [x for x in r["ledger_events"] if x["event"] == "ORDER" and x["side"] == "BUY"]
+    assert not [x for x in doc["todays_list"]["buy"] if x.get("paper_ledger_action")]
+    assert V.validate(doc, "2.1") == []
+
+
+# ================================================================ 2. Buy means no "but" (D196)
+def test_the_six_points_are_the_registers_six_in_the_fixed_order():
+    assert ca.BUY_BLOCKERS == SIX
+    checks = [ca.CHECK_OF[c] for c in ca.BUY_BLOCKERS]
+    assert checks == sorted(checks) and ca.SETTINGS["stretch_top_share"] == 0.05
+
+
+@pytest.mark.parametrize("code", SIX)
+def test_each_of_the_six_takes_the_buy_away_with_its_reason(clean, code):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = with_points(clean, sym, [code])
+    r = row_of(d, sym, "watch")
+    assert r is not None and row_of(d, sym, "buy") is None
+    assert r["label"] == "WATCH" and r["blocked_by"] == [code]
+    assert [set(x) for x in r["not_good_enough"]] == [{"code", "check", "text", "number", "source", "asof"}]
+    x = r["not_good_enough"][0]
+    assert x["code"] == code and x["check"] == ca.CHECK_OF[code] and x["text"] and x["source"] and x["asof"] and x["number"] is not None
+    assert r["reason"].startswith("Not good enough: ") and code in r["reason"]
+    assert not {"case_against", "position", "lows_10", "atr14", "nse_tick", "order_helper_skipped", "is_new"} & set(r)
+    assert r["sector_trend"]["state"] and r["setup_grade"]["grade"]
+    assert d["todays_list"]["counts"]["watch_not_good_enough"] == sum(1 for w in d["todays_list"]["watch"] if w.get("not_good_enough"))
+    assert V.validate(d, "2.1") == []
+
+
+def test_momentum_only_as_the_third_point_still_takes_the_buy_away(clean):
+    """The row of a Buy shows two lines; the last check in the order would be missed there (D198 (4))."""
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = copy.deepcopy(clean)
+    d["regime"].update(close=round(d["regime"]["ema200"] * 1.01, 2))
+    kw = clear(d)
+    d["stock_news"]["symbols"].setdefault(sym, {"company_news": [], "red_flags": [], "filings": [], "news_balance": {}, "counts": {}})
+    d["stock_news"]["symbols"][sym]["expert_calls"] = [
+        {"id": "c1", "call": "SELL", "action": "SELL", "expert": "A Analyst", "firm": "Synth Sec", "paper": "FE", "paper_name": "FE", "page": 5,
+         "page_label": "p.5", "date": d["todays_list"]["news_status"]["edition"], "summary": "Sees weak demand.", "target": None, "stop_loss": None,
+         "scorecard": None}]
+    apply_point(d, sym, "MOMENTUM_ONLY", kw)
+    d = rebuild(d, **kw)
+    assert row_of(d, sym, "watch")["blocked_by"] == ["MOMENTUM_ONLY"]
+    other = d["todays_list"]["buy"][0]                          # a warning that is not one of the six stays a note
+    assert [x["code"] for x in other["case_against"]][0] == "REGIME_NEAR"
+    assert V.validate(d, "2.1") == []
+
+
+def test_every_point_that_applied_is_listed_in_the_fixed_order(clean):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = with_points(clean, sym, list(reversed(SIX)))
+    r = row_of(d, sym, "watch")
+    assert r["blocked_by"] == list(SIX) == [x["code"] for x in r["not_good_enough"]]
+    assert V.validate(d, "2.1") == []
+
+
+def test_a_check_that_could_not_be_made_does_not_block_and_is_named(clean):
+    d = copy.deepcopy(clean)
+    d = rebuild(d, **clear(d, case_stats=None, case_events=None, case_sessions=None, sector_trends=None))
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in clean["todays_list"]["buy"]]
+    for r in t["buy"]:
+        assert {"RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "SECTOR_AGAINST"} <= {x["code"] for x in r["case_against_skipped"]}
+    assert V.validate(d, "2.1") == []
+    # a stock held off by another point keeps the names of its missing checks
+    sym = t["buy"][0]["symbol"]
+    d2 = copy.deepcopy(d)
+    kw = clear(d2, case_stats=None, case_events=None, case_sessions=None, sector_trends=None)
+    apply_point(d2, sym, "MOMENTUM_ONLY", kw)
+    d2 = rebuild(d2, **kw)
+    assert {x["code"] for x in row_of(d2, sym, "watch")["case_against_skipped"]} >= {"STRETCHED", "RESULTS_SOON"}
+    assert V.validate(d2, "2.1") == []
+
+
+def test_the_other_points_stay_notes(clean):
+    """EXPERT_SELL, REGIME_NEAR and SECTOR_CROWDED never take a Buy away (D196)."""
+    d = copy.deepcopy(clean)
+    d["regime"].update(close=round(d["regime"]["ema200"] * 1.01, 2))
+    sym = d["todays_list"]["buy"][0]["symbol"]
+    sectors_to(d, lambda s: "Capital Goods")
+    d["stock_news"]["symbols"][sym] = {"expert_calls": [
+        {"id": "c1", "call": "SELL", "action": "SELL", "expert": None, "firm": None, "paper": "FE", "paper_name": "FE", "page": 5, "page_label": "p.5",
+         "date": d["todays_list"]["news_status"]["edition"], "summary": "Weak.", "target": None, "stop_loss": None, "scorecard": None}],
+        "company_news": [], "red_flags": [], "filings": [], "news_balance": {}, "counts": {}}
+    d = rebuild(d, **clear(d))
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in clean["todays_list"]["buy"]]
+    assert [x["code"] for x in t["buy"][0]["case_against"]] == ["EXPERT_SELL", "REGIME_NEAR"]
+    assert V.validate(d, "2.1") == []
+
+
+def test_the_crowded_line_counts_the_buy_rows_that_are_left(clean):
+    d = copy.deepcopy(clean)
+    syms = [r["symbol"] for r in d["todays_list"]["buy"]]
+    sectors_to(d, lambda s: "Chemicals" if s in syms[:4] else "Sector " + s)
+    kw = clear(d)
+    apply_point(d, syms[0], "STRETCHED", kw)
+    out = rebuild(d, **kw)
+    lines = {r["symbol"]: [(x["code"], x["number"]) for x in r["case_against"]] for r in out["todays_list"]["buy"]}
+    assert all(lines[s] == [("SECTOR_CROWDED", 3)] for s in syms[1:4])
+    assert V.validate(out, "2.1") == []
+    kw2 = clear(d)
+    for s in syms[:2]:
+        apply_point(d, s, "STRETCHED", kw2)
+    out = rebuild(d, **kw2)                                    # two are left: not crowded any more
+    assert all(r["case_against"][0]["code"] == "MARKET_FALL" for r in out["todays_list"]["buy"] if r["sector"] == "Chemicals")
+    assert V.validate(out, "2.1") == []
+
+
+def test_a_fault_of_the_step_never_blocks_and_never_stops_the_list(clean, monkeypatch):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = copy.deepcopy(clean)
+    kw = clear(d)
+    apply_point(d, sym, "MOMENTUM_ONLY", kw)
+    real = ca.case_against_detail
+    monkeypatch.setattr(ca, "context", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+    out = rebuild(d, **kw)
+    assert row_of(out, sym, "buy") and out["todays_list"]["case_against_fault"]["reason"] == "CONTEXT_FAILED"
+    assert V.validate(out, "2.1") == []
+    monkeypatch.undo()
+
+    def one_row(r, c, max_lines=2):
+        if r["symbol"] == sym:
+            raise KeyError("boom")
+        return real(r, c, max_lines)
+    monkeypatch.setattr(ca, "case_against_detail", one_row)
+    out = rebuild(d, **kw)
+    f = out["todays_list"]["case_against_fault"]
+    assert row_of(out, sym, "buy") and f["reason"] == "ROW_FAILED" and f["symbols"] == [sym]
+    assert V.validate(out, "2.1") == []
+
+
+def test_a_row_that_fails_a_hard_rule_keeps_todays_codes_only(clean):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = copy.deepcopy(clean)
+    next(w for w in d["watchlist"] if w["symbol"] == sym).update(decision="HOLD", reasons=["BELOW_OWN_EMA200"])
+    kw = clear(d)
+    apply_point(d, sym, "MOMENTUM_ONLY", kw)
+    r = row_of(rebuild(d, **kw), sym, "watch")
+    assert r["blocked_by"] == ["BELOW_OWN_EMA200"] and "not_good_enough" not in r and "setup_grade" not in r
+    paused = copy.deepcopy(clean)
+    paused["paused"] = True
+    kw = clear(paused)
+    apply_point(paused, sym, "MOMENTUM_ONLY", kw)
+    t = rebuild(paused, **kw)["todays_list"]
+    assert t["buy"] == [] and t["counts"]["watch_not_good_enough"] == 0 and not any("not_good_enough" in r for r in t["watch"])
+
+
+def test_nothing_to_buy_is_a_right_answer(clean):
+    d = quality(copy.deepcopy(clean), 0)
+    d = rebuild(d, **clear(d))
+    t = d["todays_list"]
+    assert t["buy"] == [] and t["buy_status"] == "OPEN" and t["buy_blocked_reasons"] == [] and t["counts"]["buy"] == 0
+    assert t["counts"]["watch_not_good_enough"] == len(clean["todays_list"]["buy"])
+    assert V.validate(d, "2.1") == []
+
+
+# ================================================================ 3. the paper portfolio does not move (D196, D198 (7))
+FRIDAY = dt.datetime(2026, 12, 4, 20, 10, tzinfo=H.IST)
+
+
+def _paper_run(folder, monkeypatch, blockers, mode, now, before=None):
+    """One persisted run into its own ledger folder (kept for the next run) -> its result."""
+    monkeypatch.setattr(ca, "BUY_BLOCKERS", blockers)
+    e = before or H.env(folder, now=FRIDAY, asof=H.ASOF, evening_ran=mode == "evening")
+    r = H.run(e, now=now, mode=mode, clock=lambda: now, persist=True)
+    if r["ledger_events"]:
+        led.Ledger(e["ledger"], allow_synthetic=True).append(r["ledger_events"])
+    for rel, obj in r["side_files"].items():
+        run_daily._write_json(e["ledger"] / rel, obj)
+    return e, r
+
+
+@pytest.mark.parametrize("mode", ["evening", "morning"])
+def test_the_paper_events_are_the_same_with_and_without_the_stricter_rule(tmp_path, monkeypatch, mode):
+    """Weekly close, the evening run and the Monday-morning catch-up: every event with its setup-grade tag, and the anchor's
+    head hash, byte for byte."""
+    now = FRIDAY if mode == "evening" else NOON
+    _, a = _paper_run(tmp_path / "with", monkeypatch, SIX, mode, now)
+    _, b = _paper_run(tmp_path / "without", monkeypatch, (), mode, now)
+    ta, tb = a["doc"]["todays_list"], b["doc"]["todays_list"]
+    assert ta["weekly_check"] is True and len(tb["buy"]) > len(ta["buy"]) and ta["counts"]["watch_not_good_enough"]
+    text = lambda r: json.dumps(r["ledger_events"], sort_keys=True)      # noqa: E731
+    assert text(a) == text(b)
+    buys = [x for x in a["ledger_events"] if x["event"] == "ORDER" and x["side"] == "BUY"]
+    off = {r["symbol"] for r in ta["watch"] if r.get("not_good_enough")}
+    assert buys and all(x.get("setup_grade") for x in buys) and off & {x["symbol"] for x in buys}, "an order of a stock that left the list"
+    assert a["doc"]["pipeline_status"]["sources"]["paper_ledger"]["head_sha"] == b["doc"]["pipeline_status"]["sources"]["paper_ledger"]["head_sha"]
+    grades = lambda t: {r["symbol"]: r["setup_grade"] for r in t["buy"] + t["watch"] if "setup_grade" in r}    # noqa: E731
+    assert grades(ta) == grades(tb)
+    assert [r["symbol"] for r in ta["watch"] if r.get("not_good_enough") and r.get("paper_ledger_action")]
+
+
+# ================================================================ 4. the validator refuses a Buy with a "but"
+def _as_a_wrong_engine_would_publish_it(doc, codes, sym, monkeypatch):
+    """The list of an engine without the stricter rule: the stock with its points is still a BUY row."""
+    d = copy.deepcopy(doc)
+    kw = clear(d)
+    for c in codes:
+        apply_point(d, sym, c, kw)
+    with monkeypatch.context() as m:
+        m.setattr(ca, "BUY_BLOCKERS", ())
+        d = rebuild(d, **kw)
+    assert row_of(d, sym, "buy")
+    return d
+
+
+@pytest.mark.parametrize("code", SIX)
+def test_the_validator_refuses_a_buy_with_a_point_against_it(clean, code, monkeypatch):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = _as_a_wrong_engine_would_publish_it(clean, [code], sym, monkeypatch)
+    row_of(d, sym, "buy")["case_against"] = [{**d["todays_list"]["buy"][1]["case_against"][0],
+                                             "number": row_of(d, sym, "buy")["stop_reference"]}]     # its line is hidden
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    errs = [e for e in V.validate(d, "2.1") if "(D196)" in e]
+    sector = d["todays_list"]["buy"][0]["sector"]        # a falling sector is a point against every stock in it
+    n = sum(1 for r in d["todays_list"]["buy"] if r["sector"] == sector) if code == "SECTOR_AGAINST" else 1
+    assert len(errs) == n and all(code in e for e in errs) and sym in errs[0], errs
+    assert run_daily.display_field_of(errs[0]) is None, "a core error: the gate must not drop a field and publish"
+    left, _ = run_daily.publish_gate(copy.deepcopy(d))
+    assert any(code in e and "(D196)" in e for e in left)
+
+
+def test_the_validator_reads_a_point_from_the_line_alone(clean, monkeypatch):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = _as_a_wrong_engine_would_publish_it(clean, ["STRETCHED"], sym, monkeypatch)
+    row_of(d, sym, "buy").pop("setup_grade")
+    d["todays_list"]["rules"].pop("setup_grade")
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    assert [e for e in V.validate(d, "2.1") if "STRETCHED" in e and "(D196)" in e]
+
+
+def _tamper(doc, fn):
+    d = copy.deepcopy(doc)
+    fn(d["todays_list"])
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    return V.validate(d, "2.1")
+
+
+def test_the_validator_checks_a_not_good_enough_row(clean):
+    sym = clean["todays_list"]["buy"][0]["symbol"]
+    d = with_points(clean, sym, SIX)
+    off = lambda t: next(r for r in t["watch"] if r["symbol"] == sym)       # noqa: E731
+    cases = [
+        ("exactly blocked_by", lambda t: off(t)["blocked_by"].pop()),
+        ("fixed order", lambda t: (off(t)["not_good_enough"].reverse(), off(t)["blocked_by"].reverse())),
+        ("known points", lambda t: (off(t)["not_good_enough"][0].update(code="REGIME_NEAR", check=5), off(t)["blocked_by"].__setitem__(0, "REGIME_NEAR"))),
+        ("raw sections show ['MOMENTUM_ONLY']", lambda t: (off(t)["not_good_enough"].pop(), off(t)["blocked_by"].pop())),
+        ("without its reasons", lambda t: off(t).pop("not_good_enough")),
+        ("needs its check number, text", lambda t: off(t)["not_good_enough"][1].update(source="")),
+        ("STRETCHED 3.3 but", lambda t: off(t)["not_good_enough"][1].update(number=3.3)),
+        ("HIGH_VOLATILITY 3.3 but", lambda t: off(t)["not_good_enough"][2].update(number=3.3)),
+        ("NEGATIVE_NEWS 4 but", lambda t: off(t)["not_good_enough"][3].update(number=4)),
+        ("SECTOR_AGAINST -1 but", lambda t: off(t)["not_good_enough"][4].update(number=-1)),
+        ("RESULTS_SOON 9 is not", lambda t: off(t)["not_good_enough"][0].update(number=9)),
+        ("counts.watch_not_good_enough", lambda t: t["counts"].update(watch_not_good_enough=0)),
+    ]
+    for words, fn in cases:
+        errs = _tamper(d, fn)
+        assert any(words in e for e in errs), (words, errs[:4])
+        assert any(run_daily.display_field_of(e) is None for e in errs), words
+    # a stock that fails a hard rule is never called "not good enough" only
+    d2 = copy.deepcopy(d)
+    next(w for w in d2["watchlist"] if w["symbol"] == sym)["reasons"] = ["LIQUIDITY_BOTTOM_10PCT"]
+    assert any("passes every hard rule" in e for e in V.validate(d2, "2.1"))
+
+
+def test_a_stock_held_off_by_news_stays_off_when_the_papers_contradict_themselves(clean):
+    """The publish gate takes the news out of the file (audit 02-12); it never lifts a row back to BUY."""
+    a, b = (clean["todays_list"]["buy"][i]["symbol"] for i in (0, 1))
+    d = copy.deepcopy(clean)
+    kw = clear(d)
+    apply_point(d, a, "NEGATIVE_NEWS", kw)
+    for c in ("NEGATIVE_NEWS", "MOMENTUM_ONLY"):
+        apply_point(d, b, c, kw)
+    d = rebuild(d, **kw)
+    assert V.validate(d, "2.1") == []
+    d["newspapers"]["papers"][0].update(status="READ", pages_read=0, pages_total=27)
+    before = [r["symbol"] for r in d["todays_list"]["buy"]]
+    errs, lines = run_daily.publish_gate(d)
+    assert errs == [] and any("news_basis" in x for x in lines)
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"]] == before and a not in before
+    r = row_of(d, a, "watch")
+    assert r["blocked_by"] == ["NEGATIVE_NEWS"] and "could not be trusted" in r["not_good_enough"][0]["text"]
+    assert "Profit fell" not in json.dumps(r) and "ET p.8" not in json.dumps(r)
+    assert row_of(d, b, "watch")["blocked_by"] == ["NEGATIVE_NEWS", "MOMENTUM_ONLY"] and r["reason"].startswith("Not good enough: ")
+
