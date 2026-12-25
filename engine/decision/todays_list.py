@@ -809,9 +809,11 @@ def guard_status(states: list[str]) -> str:
     return "CHECKED" if all(s != "NOT_CHECKED" for s in states) else "PARTIAL"
 
 
-def list_counts(buy: list[dict], watch: list[dict]) -> dict:
+def list_counts(buy: list[dict], watch: list[dict], previous: dict | None = None) -> dict:
+    """previous = the previous_list block: buy_new = how many BUY rows are New, None when nothing could be compared."""
     rows_all = buy + watch
     return {"buy": len(buy), "watch": len(watch),
+            "buy_new": sum(1 for r in buy if r.get("is_new") is True) if (previous or {}).get("state") == "OK" else None,
             "watch_not_good_enough": sum(1 for r in watch if r.get("not_good_enough")),
             "watch_surveillance_series": sum(1 for r in watch if "SURVEILLANCE_SERIES" in r["blocked_by"]),
             "watch_price_moved": sum(1 for r in watch if PRICE_MOVED_CODE in r["blocked_by"]),
@@ -819,6 +821,94 @@ def list_counts(buy: list[dict], watch: list[dict]) -> dict:
             "checks": {cid: {st: sum(1 for r in rows_all for p in r["checks"]["pills"]
                                      if p["id"] == cid and p["state"] == st) for st in CHECK_STATES}
                        for cid in CHECK_IDS}}
+
+
+# ---------------------------------------------------------------- "New" (BL-2, D195)
+PREVIOUS_STATES = ("OK", "FIRST_LIST", "MISSING")
+PREVIOUS_FIELDS = ("state", "session", "signal_close", "status", "symbols", "note")
+FIRST_LIST_NOTE = "No New marks: this is the first daily list."
+
+
+def _no_previous(state: str, note: str) -> dict:
+    return {"state": state, "session": None, "signal_close": None, "status": None, "symbols": [], "note": note}
+
+
+def previous_missing(why: str = "") -> dict:
+    return _no_previous("MISSING", "No New marks: the list of the trading day before is missing" + (f" ({why})" if why else "") + ".")
+
+
+def previous_ok(session: str, signal_close, status, symbols) -> dict:
+    return {"state": "OK", "session": session, "signal_close": signal_close, "status": status, "symbols": sorted(symbols),
+            "note": f"New = not on the list of {session}."}
+
+
+def previous_list_problem(p, asof=None) -> str | None:
+    """What is wrong with a previous_list block, or None. asof = the signal close of the list that carries it: the day
+    before is the list that was for that session (its valid_from), so an OK block has session == asof."""
+    if not isinstance(p, dict) or set(p) != set(PREVIOUS_FIELDS):
+        return "must have exactly " + ", ".join(PREVIOUS_FIELDS)
+    if p["state"] not in PREVIOUS_STATES:
+        return f"state {p['state']!r} is not one of {', '.join(PREVIOUS_STATES)}"
+    if not isinstance(p["note"], str) or not p["note"].strip():
+        return "needs its note"
+    s = p["symbols"]
+    if not isinstance(s, list) or not all(isinstance(x, str) and x for x in s) or s != sorted(set(s)):
+        return "symbols must be a sorted list of stock names, each once"
+    if p["state"] != "OK":
+        return None if not s and p["session"] is None and p["signal_close"] is None and p["status"] is None else \
+            f"state {p['state']} carries no list"
+    if not _is_date(p["session"]) or not _is_date(p["signal_close"]) or p["status"] not in ("FINAL", "PROVISIONAL"):
+        return "state OK needs the session, the signal close and the status of that list"
+    if asof is not None and p["session"] != asof:
+        return f"session {p['session']} is not the signal close {asof} of this list (the trading day before)"
+    return None
+
+
+def previous_list(prev_doc, asof, valid_from) -> dict:
+    """D195: what the "New" mark compares with -> the previous_list block of THIS list (always there from BL-2 on; it is
+    also the marker of the new format). prev_doc = the latest.json that was live before this run (None = none). The day
+    before = the list whose valid_from equals this list's signal close, the last session with prices - so no holiday list is
+    needed. An earlier run for the same day (evening list, or a second morning run) hands its own block on unchanged, as
+    long as it was built on the same close. symbols = the BUY rows of that list as published, after the live-price guard:
+    a stock that was not good enough, blocked or moved off then is New when it is a BUY today. Pure; anything in doubt is
+    MISSING = no mark (a wrong mark would be a wrong fact)."""
+    d = prev_doc if isinstance(prev_doc, dict) else {}
+    t = d.get("todays_list")
+    if d.get("sample") is True or d.get("synthetic") is True or not isinstance(t, dict) or not isinstance(t.get("buy"), list) \
+            or not all(isinstance(r, dict) and isinstance(r.get("symbol"), str) and r["symbol"] for r in t["buy"]):
+        return previous_missing()
+    if not _is_date(asof) or not _is_date(t.get("valid_from")):
+        return previous_missing()
+    if "previous_list" not in t:
+        return _no_previous("FIRST_LIST", FIRST_LIST_NOTE)
+    if t["valid_from"] == valid_from:
+        mine = t["previous_list"]
+        return copy.deepcopy(mine) if previous_list_problem(mine, asof) is None else previous_missing()
+    if t["valid_from"] == asof:
+        p = previous_ok(asof, t.get("signal_close"), t.get("status"), {r["symbol"] for r in t["buy"]})
+        return p if previous_list_problem(p, asof) is None else previous_missing()
+    return previous_missing(f"the last one is of {t['valid_from']}, needed is {asof}")
+
+
+def mark_new(buy: list[dict], previous: dict) -> None:
+    """is_new on every BUY row when the day before is known (state OK), on none otherwise. In place."""
+    known = set(previous["symbols"]) if previous.get("state") == "OK" else None
+    for r in buy:
+        r.pop("is_new", None)
+        if known is not None:
+            r["is_new"] = r["symbol"] not in known
+
+
+def drop_new_marks(doc: dict) -> None:
+    """The publish gate's answer to a wrong mark (in place): no mark at all and the note that says so, never a lost list."""
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    t["previous_list"] = previous_missing()
+    for r in (t.get("buy") or []) + (t.get("watch") or []):
+        r.pop("is_new", None)
+    if isinstance(t.get("counts"), dict):
+        t["counts"]["buy_new"] = None
 
 
 def _rank_key(r):
@@ -876,6 +966,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
                           + str(q.get("quote_ts")), "asof": asof_day}]
         if q["state"] == "FAIL":
             r.pop("position", None)
+            r.pop("is_new", None)                       # D195: the mark is for BUY rows only
             r["label"], r["blocked_by"] = "WATCH", [PRICE_MOVED_CODE]
             r["reason"] = reason_line("WATCH", r)
             moved.append(r)
@@ -887,7 +978,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
     watch = sorted(list(t.get("watch") or []) + moved, key=_rank_key)
     block["moved"] = sorted(r["symbol"] for r in moved)
     t["buy"], t["watch"] = buy, watch
-    t["counts"] = list_counts(buy, watch)
+    t["counts"] = list_counts(buy, watch, t.get("previous_list"))
     t["list_hash"] = recompute_hash(t)
     return t
 
@@ -1303,7 +1394,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
           case_events_note: str | None = None, sector_trends: dict | None = None,
-          order_data: dict | None = None, grade_config: dict | None = None, weekly_runs: list | None = None) -> dict:
+          order_data: dict | None = None, grade_config: dict | None = None, weekly_runs: list | None = None,
+          prev_doc: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1327,7 +1419,9 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     only; a fault gives that row INCOMPLETE with the reason (fault: true) and a ::warning::, never a stopped
     list. grade_config = setup_grade.load_config() (the published ticket-halving switch, OFF), as
     setup_grade_config.
-    10-6: weekly_runs = the paper-ledger anchor's run list, only for weekly_check_text (a missed weekly check)."""
+    10-6: weekly_runs = the paper-ledger anchor's run list, only for weekly_check_text (a missed weekly check).
+    D195: prev_doc = the latest.json that was live before this run, only for the "New" marks (previous_list); None ->
+    previous_list MISSING, no mark."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1490,8 +1584,14 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             r["setup_grade"] = setup_grade.fault(f"{type(e).__name__}")
 
     v = doc.get("actions_valid_from") or {}
+    try:
+        previous = previous_list(prev_doc, asof, v.get("session_date"))
+    except Exception as e:  # noqa: BLE001 - the mark is information only: never a stopped list
+        print(f"::warning::the New marks failed ({type(e).__name__}); no mark on this list")
+        previous = previous_missing()
+    mark_new(buy, previous)
     status = "FINAL" if mode == "morning" else "PROVISIONAL"
-    counts = list_counts(buy, watch)
+    counts = list_counts(buy, watch, previous)
     rules = {
         "buy_sources": ["QUANT: the watchlist row is decision BUY with a rank inside the buy band (top "
                         f"{top_n}); every rank-model gate passed (AD11, D21)."],
@@ -1581,7 +1681,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "valid_note": v.get("note"), "live_price_note": LIVE_PRICE_NOTE.format(close=asof),
             "news_status": news, "buy_status": "BLOCKED" if gblock else "OPEN",
             "buy_blocked_reasons": gblock, "buy_blocked_text": blocked_text,
-            "weekly_check": weekly, "weekly_check_text": weekly_text,
+            "weekly_check": weekly, "weekly_check_text": weekly_text, "previous_list": previous,
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
             "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
@@ -1611,7 +1711,7 @@ def _refresh_news(doc: dict) -> None:
     for r in t.get("expert_called") or []:
         if "checks" in r:
             r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
-    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [])}
+    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [], t.get("previous_list"))}
     t["list_hash"] = recompute_hash(t)
 
 
@@ -1754,8 +1854,16 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
              "text": "Negative news in the last editions: " + ", ".join(bits) + ". A watch note, never a sale by itself."}]
 
 
-def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
-    """SELL / TRIM / WATCH / HOLD / NOT_RATED from the alerts (wealth_core.holdingVerdict; fault 1 of batch 5).
+def buy_for_lots(verdicts: list[str], room: dict | None) -> dict | None:
+    """wealth_core.buyForLots (D197, D198 (10)): the room of a stock counts only when every lot of it says HOLD."""
+    return room if room and verdicts and all(v == "HOLD" for v in verdicts) else None
+
+
+def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK", buy: dict | None = None) -> dict:
+    """SELL / TRIM / WATCH / BUY / HOLD / NOT_RATED from the alerts (wealth_core.holdingVerdict; fault 1 of batch 5).
+
+    BUY (D197, BL-2) only where it would be HOLD and buy = {"state": "ROOM"} (wealth_core.roomInStock through buyForLots);
+    SELL, TRIM, WATCH and NOT_RATED always win.
 
     SELL only for a code in SELL_RULE_CODES (Jay's D22a-c) or an algo code on a marked algo position. An alert
     with severity SELL and any other code is WATCH (fail closed). With a DEMERGER_CHECK alert the rank exit and
@@ -1794,7 +1902,7 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     elif watch or has_data:
         verdict, basis = "WATCH", watch + [a for a in alerts if a.get("code") in DATA_CODES and a not in watch]
     else:
-        verdict, basis = "HOLD", []
+        verdict, basis = "BUY" if isinstance(buy, dict) and buy.get("state") == "ROOM" else "HOLD", []
     return {"verdict": verdict, "rules": sorted({str(a.get("rule")) for a in basis if a.get("rule")}),
             "basis": [a.get("code") for a in basis], "codes": codes}
 

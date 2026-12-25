@@ -445,3 +445,200 @@ def test_a_stock_held_off_by_news_stays_off_when_the_papers_contradict_themselve
     assert "Profit fell" not in json.dumps(r) and "ET p.8" not in json.dumps(r)
     assert row_of(d, b, "watch")["blocked_by"] == ["NEGATIVE_NEWS", "MOMENTUM_ONLY"] and r["reason"].startswith("Not good enough: ")
 
+
+# ================================================================ 5. "New" against the list of the trading day before (D195)
+def _prev(valid_from, signal_close, buy, **kw):
+    """The latest.json that was live before a run: its list, already in the BL-2 format."""
+    p = {"schema_version": "2.1", "data_asof": signal_close, "todays_list": {
+        "asof": signal_close, "signal_close": signal_close, "valid_from": valid_from, "status": "FINAL",
+        "buy": [{"symbol": s} for s in buy], "watch": [],
+        "previous_list": {"state": "FIRST_LIST", "session": None, "signal_close": None, "status": None, "symbols": [], "note": "x"}}}
+    p["todays_list"].update(kw)
+    return p
+
+
+KEYS = {"state", "session", "signal_close", "status", "symbols", "note"}
+
+
+def test_the_list_of_the_trading_day_before():
+    """This list: close of Fri 4 Dec, for Mon 7 Dec. The day before = the list that was for Friday 4 Dec."""
+    p = tl.previous_list(_prev("2026-12-04", "2026-12-03", ["B", "A"]), "2026-12-04", "2026-12-07")
+    assert p == {"state": "OK", "session": "2026-12-04", "signal_close": "2026-12-03", "status": "FINAL", "symbols": ["A", "B"],
+                 "note": "New = not on the list of 2026-12-04."}
+
+
+@pytest.mark.parametrize("prev", [None, [], "x", {}, {"todays_list": None}, {"todays_list": {"buy": "x", "previous_list": {}}},
+                                  {"todays_list_reason": "failed"}])
+def test_no_file_or_no_list_is_missing(prev):
+    p = tl.previous_list(prev, "2026-12-04", "2026-12-07")
+    assert set(p) == KEYS and p["state"] == "MISSING" and p["symbols"] == []
+    assert p["note"].startswith("No New marks: the list of the trading day before is missing")
+
+
+@pytest.mark.parametrize("mark", ["sample", "synthetic"])
+def test_a_made_up_file_is_never_the_day_before(mark):
+    d = {**_prev("2026-12-04", "2026-12-03", ["A"]), mark: True}
+    assert tl.previous_list(d, "2026-12-04", "2026-12-07")["state"] == "MISSING"
+
+
+def test_an_old_format_list_makes_this_the_first_daily_list():
+    d = _prev("2026-12-04", "2026-12-03", ["A"])
+    d["todays_list"].pop("previous_list")
+    p = tl.previous_list(d, "2026-12-04", "2026-12-07")
+    assert p["state"] == "FIRST_LIST" and p["symbols"] == [] and p["note"] == "No New marks: this is the first daily list."
+
+
+def test_an_older_list_is_missing_and_names_both_dates():
+    p = tl.previous_list(_prev("2026-12-02", "2026-12-01", ["A"]), "2026-12-04", "2026-12-07")
+    assert p["state"] == "MISSING" and "2026-12-02" in p["note"] and "2026-12-04" in p["note"]
+    assert tl.previous_list(_prev("2026-12-04", "2026-12-03", ["A"]), None, None)["state"] == "MISSING"
+
+
+def test_a_rerun_for_the_same_day_keeps_the_block_of_the_run_before():
+    ok = {"state": "OK", "session": "2026-12-04", "signal_close": "2026-12-03", "status": "FINAL", "symbols": ["A"], "note": "New = not on the list of 2026-12-04."}
+    for block in (ok, tl.previous_list(None, "2026-12-04", "2026-12-07")):
+        got = tl.previous_list(_prev("2026-12-07", "2026-12-04", ["Z"], previous_list=block), "2026-12-04", "2026-12-07")
+        assert got == block
+    # the run before used an older close (stale data): its day before is not this list's day before
+    old = {**ok, "session": "2026-12-03"}
+    got = tl.previous_list(_prev("2026-12-07", "2026-12-03", ["Z"], previous_list=old), "2026-12-04", "2026-12-07")
+    assert got["state"] == "MISSING"
+    # a broken block is never carried over
+    for bad in ({**ok, "symbols": None}, {**ok, "state": "FINE"}, {"state": "OK"}, "x"):
+        assert tl.previous_list(_prev("2026-12-07", "2026-12-04", ["Z"], previous_list=bad), "2026-12-04", "2026-12-07")["state"] == "MISSING"
+
+
+def _run_with(clean, buy, state="OK"):
+    prev = _prev("2026-12-04", "2026-12-03", buy)
+    if state == "FIRST_LIST":
+        prev["todays_list"].pop("previous_list")
+    d = copy.deepcopy(clean)
+    return rebuild(d, prev_doc=prev if state != "MISSING" else None, **clear(d))
+
+
+def test_the_new_mark_stands_on_the_new_names_only(clean):
+    syms = [r["symbol"] for r in clean["todays_list"]["buy"]]
+    d = _run_with(clean, syms[2:] + ["GONE"])
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"] if r["is_new"]] == syms[:2] and all(isinstance(r["is_new"], bool) for r in t["buy"])
+    assert t["counts"]["buy_new"] == 2 and t["previous_list"]["state"] == "OK"
+    assert not any("is_new" in r for r in t["watch"])
+    assert V.validate(d, "2.1") == []
+
+
+@pytest.mark.parametrize("state", ["FIRST_LIST", "MISSING"])
+def test_no_mark_on_the_first_list_or_when_the_day_before_is_missing(clean, state):
+    d = _run_with(clean, ["A"], state)
+    t = d["todays_list"]
+    assert t["previous_list"]["state"] == state and t["counts"]["buy_new"] is None
+    assert not any("is_new" in r for r in t["buy"]) and t["previous_list"]["note"].startswith("No New marks: ")
+    assert V.validate(d, "2.1") == []
+
+
+def test_a_name_the_live_price_guard_took_off_is_not_new_and_counts_again(clean):
+    syms = [r["symbol"] for r in clean["todays_list"]["buy"]]
+    d = _run_with(clean, syms[1:])
+    t = d["todays_list"]
+    q = {s: {"ltp": r["close"] * (1.05 if s == syms[0] else 1.001), "prev_close_quote": r["close"], "upper_band": None,
+             "quote_ts": "2026-12-07 10:34:00", "error": None, "tool": "cm_get_stock_quote"} for r in t["buy"] for s in [r["symbol"]]}
+    from decision import live_quotes
+    d["todays_list"] = new = tl.apply_live_guard(d, q, live_quotes.load_cfg(), "2026-12-07T10:35:00+05:30", applies=True)
+    assert new["live_guard"]["moved"] == [syms[0]] and "is_new" not in row_of(d, syms[0], "watch")
+    assert new["counts"]["buy_new"] == 0 and new["counts"]["watch_not_good_enough"] == 0
+    assert V.validate(d, "2.1") == []
+    # tomorrow the stock is back: it was not on the Buy list as published, so it is New
+    nxt = tl.previous_list({k: v for k, v in d.items() if k != "synthetic"}, "2026-12-07", "2026-12-08")
+    assert nxt["state"] == "OK" and syms[0] not in nxt["symbols"] and syms[1] in nxt["symbols"]
+
+
+def test_the_chain_evening_morning_rerun(tmp_path):
+    """Three real runs: Friday's list is live; the evening run, the morning run and a second morning run all compare with it."""
+    live = _prev("2026-12-04", "2026-12-03", ["SYN104"])
+    e = H.env(tmp_path, now=FRIDAY, asof=H.ASOF)
+    want = None
+    for mode, now in (("evening", FRIDAY), ("morning", NOON), ("morning", NOON + dt.timedelta(minutes=32))):
+        d = H.run(e, now=now, mode=mode, clock=lambda: now, prev_doc=live)["doc"]
+        assert V.validate(d, "2.1") == []
+        p = d["todays_list"]["previous_list"]
+        assert p["state"] == "OK" and p["session"] == "2026-12-04" and p["symbols"] == ["SYN104"]
+        assert want in (None, p)
+        assert {r["symbol"] for r in d["todays_list"]["buy"] if not r["is_new"]} == {"SYN104"} & {r["symbol"] for r in d["todays_list"]["buy"]}
+        want = p
+        live = {k: v for k, v in d.items() if k != "synthetic"}
+
+
+def test_the_validator_and_the_gate_drop_a_wrong_mark_and_publish_the_list(clean):
+    syms = [r["symbol"] for r in clean["todays_list"]["buy"]]
+    good = _run_with(clean, syms[1:])
+    t0 = good["todays_list"]
+    cases = [
+        ("is_new", lambda t: t["buy"][0].update(is_new=False)),
+        ("is_new", lambda t: t["buy"][1].pop("is_new")),
+        ("is_new", lambda t: t["watch"][0].update(is_new=True) if t["watch"] else t["buy"][0].pop("is_new")),
+        ("buy_new", lambda t: t["counts"].update(buy_new=7)),
+        ("previous_list", lambda t: t["previous_list"].update(session="2026-12-03")),
+        ("previous_list", lambda t: t["previous_list"].update(state="FINE")),
+        ("previous_list", lambda t: t["previous_list"].update(symbols=["B", "A", "A"])),
+        ("previous_list", lambda t: t.pop("previous_list")),
+        ("previous_list", lambda t: t["previous_list"].update(note="")),
+        ("previous_list", lambda t: t.update(previous_list="x")),
+    ]
+    for words, fn in cases:
+        d = copy.deepcopy(good)
+        fn(d["todays_list"])
+        d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+        errs = V.validate(d, "2.1")
+        assert errs and any(words in e for e in errs), (words, errs[:3])
+        assert {run_daily.display_field_of(e) for e in errs} == {"new_mark"}, errs[:3]
+        left, lines = run_daily.publish_gate(d)
+        assert left == [] and any("new_mark" in x for x in lines), (words, left[:3])
+        t = d["todays_list"]
+        assert t["previous_list"]["state"] == "MISSING" and t["counts"]["buy_new"] is None and not any("is_new" in r for r in t["buy"] + t["watch"])
+        assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in t0["buy"]]
+
+
+# ---------------------------------------------------------------- run_daily: the file is read before it is overwritten
+def test_run_daily_reads_the_live_file_only_in_a_real_run(tmp_path):
+    out = tmp_path / "latest.json"
+    assert run_daily.previous_doc(out, dry_run=False) is None                      # no file
+    out.write_text("{broken", encoding="utf-8")
+    assert run_daily.previous_doc(out, dry_run=False) is None                      # unreadable: never a stopped run
+    out.write_text('{"a": 1}', encoding="utf-8")
+    assert run_daily.previous_doc(out, dry_run=False) == {"a": 1}
+    assert run_daily.previous_doc(out, dry_run=True) is None
+    other = tmp_path / "live_latest.json"
+    other.write_text('{"a": 1}', encoding="utf-8")
+    assert run_daily.previous_doc(other, dry_run=False) is None                    # a check run never compares
+
+
+def test_run_daily_hands_the_file_to_the_run_before_writing(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake(**kw):
+        seen.update(kw)
+        raise run_daily.prices.StoreError("stop here")
+    monkeypatch.setattr(run_daily.pipeline, "run", fake)
+    out = tmp_path / "latest.json"
+    out.write_text('{"todays_list": {}}', encoding="utf-8")
+    assert run_daily.main(["--mode", "morning", "--out", str(out), "--now", "2026-12-07T10:35:00+05:30"]) == 3
+    assert seen["prev_doc"] == {"todays_list": {}}
+
+
+# ================================================================ 6. Buy on a stock he owns: the Python mirror (D197)
+VEC = json.loads((H.ENGINE.parent / "website" / "data" / "test_vectors.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("v", VEC["own_stock_buy"], ids=lambda v: v["id"])
+def test_own_stock_buy_vectors(v):
+    """The same vectors as website/tests/test_wealth_core.mjs: BUY only from HOLD with room, and only when every lot says HOLD."""
+    room = None if v["room"] is None else {"state": v["room"]}
+    first = [tl.holding_verdict(a, holding_type=v["holding_type"])["verdict"] for a in v["lots"]]
+    buy = tl.buy_for_lots(first, room)
+    assert [tl.holding_verdict(a, holding_type=v["holding_type"], buy=buy)["verdict"] for a in v["lots"]] == v["expect"]["verdicts"]
+
+
+def test_the_engine_never_asks_for_a_buy_on_an_owned_stock():
+    """Holdings never reach the engine: the mirror exists for the shared vectors only."""
+    for name in ("todays_list.py", "pipeline.py"):
+        src = (H.ENGINE / "decision" / name).read_text(encoding="utf-8")
+        assert src.count("buy_for_lots(") == (1 if name == "todays_list.py" else 0)

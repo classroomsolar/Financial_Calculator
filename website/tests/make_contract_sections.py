@@ -277,6 +277,8 @@ ROW_PROPS = {
     "label": {"type": "string", "enum": ["BUY", "WATCH"]},
     "blocked_by": arr(STR, "Blocking codes; empty on a BUY row."),
     "reason": STR, "reasons": arr(REASON),
+    "is_new": dict(BOOL, description="BL-2 (D195): BUY rows only, and only when previous_list.state is OK: true = the stock was "
+                                     "not on the Buy list of the trading day before."),
     "position": {"type": "integer"}}
 BUY_ROW = obj({**ROW_PROPS, "label": {"const": "BUY"}, "blocked_by": arr(STR, maxItems=0),
                "sources": dict(SOURCES, minItems=1)},
@@ -344,8 +346,18 @@ TODAYS_LIST = obj({
                                            "(pipeline_status.sources.engine_mode.weekly_check): the paper portfolio "
                                            "buys on this close. The Buy list itself is made every trading day (D195)."),
     "weekly_check_text": STR_N,
+    "previous_list": obj({
+        "state": {"type": "string", "enum": ["OK", "FIRST_LIST", "MISSING"]}, "session": DATE_N, "signal_close": DATE_N,
+        "status": {"type": ["string", "null"], "enum": ["FINAL", "PROVISIONAL", None]}, "symbols": arr(STR), "note": STR},
+        ["state", "session", "signal_close", "status", "symbols", "note"],
+        "BL-2 (D195): what the New marks compare with - the Buy list of the trading day before (the list whose valid_from is "
+        "this list's signal_close), as published after the live-price guard. FIRST_LIST = the file before was in the old "
+        "weekly format; MISSING = no such list: then no row carries is_new. Every list from BL-2 on has this block (a list "
+        "without it is in the old format). note = one plain sentence for the page."),
     "buy": arr(BUY_ROW), "watch": arr(WATCH_ROW),
     "counts": obj({"buy": {"type": "integer"}, "watch": {"type": "integer"},
+                   "buy_new": dict(INT_N, description="BUY rows that are New (is_new, D195); null when previous_list.state "
+                                                      "is not OK."),
                    "watch_not_good_enough": dict({"type": "integer"}, description="WATCH rows that passed every hard "
                                                  "rule but have a point against them (not_good_enough, D196)."),
                    "watch_surveillance_series": dict({"type": "integer"}, description="WATCH rows with the code "

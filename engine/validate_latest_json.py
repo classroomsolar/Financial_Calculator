@@ -1657,6 +1657,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
     errors += _check_points_against(doc, t, buy, watch, rows)
+    errors += _check_new_marks(t, buy, watch)
     errors += _check_case_against(doc, t, buy, watch, rows)
     errors += _check_case_against_fault(t, buy, watch)
     errors += _check_sector_trend(doc, t, buy, watch)
@@ -2122,6 +2123,34 @@ def _check_case_against_fault(t, buy, watch) -> list[str]:
     elif not syms:
         errors.append(f"{p}: ROW_FAILED names no symbol")
     return errors
+
+def _check_new_marks(t, buy, watch) -> list[str]:
+    """BL-2 (D195): previous_list is always there; is_new on every BUY row exactly when its state is OK, worked out again
+    from its symbols, on no WATCH row; counts.buy_new = the number of New rows, null when nothing was compared. Every message
+    names one of the three keys: a wrong mark is dropped by the publish gate (OPTIONAL_DISPLAY_FIELDS new_mark), the list is
+    published."""
+    from decision import todays_list as tl
+    p = t.get("previous_list")
+    if "previous_list" not in t:
+        return ["FAIL todays_list.previous_list is missing (D195: every list says what its New marks compare with)"]
+    why = tl.previous_list_problem(p, t.get("signal_close"))
+    if why:
+        return [f"FAIL todays_list.previous_list {why}"]
+    errors = []
+    known = set(p["symbols"]) if p["state"] == "OK" else None
+    for r in buy:
+        want = None if known is None else r.get("symbol") not in known
+        if r.get("is_new") is not want or ("is_new" in r) != (want is not None):
+            errors.append(f"FAIL todays_list.buy {r.get('symbol')}: is_new {r.get('is_new')!r} but previous_list gives {want}")
+    for r in watch:
+        if "is_new" in r:
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: is_new is for BUY rows only (D195)")
+    n = None if known is None else sum(1 for r in buy if r.get("symbol") not in known)
+    got = (t.get("counts") or {}).get("buy_new", "missing")
+    if got != n or isinstance(got, bool):
+        errors.append(f"FAIL todays_list.counts.buy_new {got} but previous_list gives {n}")
+    return errors
+
 
 def _points_against(r, w, sn) -> dict:
     """D196: {code: the number of the point, or None when the file does not carry it} for every one of the six points that

@@ -4300,6 +4300,62 @@
       "null"
      ]
     },
+    "previous_list": {
+     "type": "object",
+     "description": "BL-2 (D195): what the New marks compare with - the Buy list of the trading day before (the list whose valid_from is this list's signal_close), as published after the live-price guard. FIRST_LIST = the file before was in the old weekly format; MISSING = no such list: then no row carries is_new. Every list from BL-2 on has this block (a list without it is in the old format). note = one plain sentence for the page.",
+     "properties": {
+      "state": {
+       "type": "string",
+       "enum": [
+        "OK",
+        "FIRST_LIST",
+        "MISSING"
+       ]
+      },
+      "session": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "signal_close": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "status": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "enum": [
+        "FINAL",
+        "PROVISIONAL",
+        null
+       ]
+      },
+      "symbols": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "state",
+      "session",
+      "signal_close",
+      "status",
+      "symbols",
+      "note"
+     ]
+    },
     "buy": {
      "type": "array",
      "items": {
@@ -5457,6 +5513,10 @@
           "text"
          ]
         }
+       },
+       "is_new": {
+        "type": "boolean",
+        "description": "BL-2 (D195): BUY rows only, and only when previous_list.state is OK: true = the stock was not on the Buy list of the trading day before."
        },
        "position": {
         "type": "integer"
@@ -6636,6 +6696,10 @@
          ]
         }
        },
+       "is_new": {
+        "type": "boolean",
+        "description": "BL-2 (D195): BUY rows only, and only when previous_list.state is OK: true = the stock was not on the Buy list of the trading day before."
+       },
        "position": {
         "type": "integer"
        }
@@ -6663,6 +6727,13 @@
       },
       "watch": {
        "type": "integer"
+      },
+      "buy_new": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "BUY rows that are New (is_new, D195); null when previous_list.state is not OK."
       },
       "watch_not_good_enough": {
        "type": "integer",

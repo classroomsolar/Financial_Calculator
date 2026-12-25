@@ -4649,9 +4649,9 @@
     "quality_z": -0.934,
     "momentum_z": 1.259,
     "rank_method": "percentile",
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.6923,
-    "composite": 0.7596
+    "composite": 0.7404
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -4762,9 +4762,9 @@
     "quality_z": -0.307,
     "momentum_z": 1.513,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.7692,
-    "composite": 0.5673
+    "composite": 0.5481
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -4819,9 +4819,9 @@
     "quality_z": 0.029,
     "momentum_z": 1.846,
     "rank_method": "percentile",
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.9231,
-    "composite": 0.875
+    "composite": 0.8558
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -4874,9 +4874,9 @@
     "quality_z": 0.654,
     "momentum_z": 1.788,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.8846,
-    "composite": 0.625
+    "composite": 0.6058
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -4970,11 +4970,13 @@
    "flags": [],
    "components": {
     "peer_group": "all",
-    "quality_score": 0.0,
-    "quality_members": [],
+    "quality_score": 0.5,
+    "quality_members": [
+     "nifty200_quality30"
+    ],
     "quality_applicable": [
      "nifty500_quality50",
-     "midcap150_quality50"
+     "nifty200_quality30"
     ],
     "quality_source": "SAMPLE (fictional) membership of NSE Indices quality lists",
     "quality_asof": "2026-11-28",
@@ -4989,9 +4991,9 @@
     "quality_z": 0.605,
     "momentum_z": 0.797,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.5769,
-    "composite": 0.4711
+    "composite": 0.6827
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5025,8 +5027,10 @@
    "flags": [],
    "components": {
     "peer_group": "all",
-    "quality_score": 0.0,
-    "quality_members": [],
+    "quality_score": 0.5,
+    "quality_members": [
+     "nifty500_quality50"
+    ],
     "quality_applicable": [
      "nifty500_quality50",
      "midcap150_quality50"
@@ -5044,9 +5048,9 @@
     "quality_z": -0.584,
     "momentum_z": 1.75,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.8462,
-    "composite": 0.6058
+    "composite": 0.8174
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5099,9 +5103,9 @@
     "quality_z": 0.326,
     "momentum_z": 1.947,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 1.0,
-    "composite": 0.6827
+    "composite": 0.6634
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5160,9 +5164,9 @@
     "quality_z": 1.798,
     "momentum_z": 0.634,
     "rank_method": "percentile",
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.5,
-    "composite": 0.6634
+    "composite": 0.6442
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5219,9 +5223,9 @@
     "quality_z": 0.265,
     "momentum_z": 0.938,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.6154,
-    "composite": 0.4904
+    "composite": 0.4711
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5278,9 +5282,9 @@
     "quality_z": -0.531,
     "momentum_z": 1.084,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.6538,
-    "composite": 0.5096
+    "composite": 0.4904
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5333,9 +5337,9 @@
     "quality_z": -0.821,
     "momentum_z": -0.143,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.1154,
-    "composite": 0.2404
+    "composite": 0.2212
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5390,9 +5394,9 @@
     "quality_z": 0.331,
     "momentum_z": -0.049,
     "rank_method": "percentile",
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.1538,
-    "composite": 0.4903
+    "composite": 0.4711
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5451,9 +5455,9 @@
     "quality_z": -0.399,
     "momentum_z": 0.654,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.5385,
-    "composite": 0.4519
+    "composite": 0.4327
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5506,9 +5510,9 @@
     "quality_z": -0.197,
     "momentum_z": 0.06,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.2692,
-    "composite": 0.3173
+    "composite": 0.2981
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5561,9 +5565,9 @@
     "quality_z": -0.142,
     "momentum_z": 0.283,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.4615,
-    "composite": 0.4134
+    "composite": 0.3942
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5616,9 +5620,9 @@
     "quality_z": 0.605,
     "momentum_z": 0.234,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.3846,
-    "composite": 0.375
+    "composite": 0.3558
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5671,9 +5675,9 @@
     "quality_z": 0.041,
     "momentum_z": 0.118,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.3462,
-    "composite": 0.3558
+    "composite": 0.3366
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5726,9 +5730,9 @@
     "quality_z": -1.089,
     "momentum_z": 0.055,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.2308,
-    "composite": 0.2981
+    "composite": 0.2789
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5781,9 +5785,9 @@
     "quality_z": -0.631,
     "momentum_z": -0.045,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.1923,
-    "composite": 0.2788
+    "composite": 0.2596
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5836,9 +5840,9 @@
     "quality_z": -0.55,
     "momentum_z": -0.676,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.0385,
-    "composite": 0.2019
+    "composite": 0.1827
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5893,9 +5897,9 @@
     "quality_z": -1.272,
     "momentum_z": 0.103,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.3077,
-    "composite": 0.3366
+    "composite": 0.3173
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -5950,9 +5954,9 @@
     "quality_z": 0.347,
     "momentum_z": -0.472,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.0769,
-    "composite": 0.2212
+    "composite": 0.2019
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -6005,9 +6009,9 @@
     "quality_z": -1.068,
     "momentum_z": 0.268,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.4231,
-    "composite": 0.3942
+    "composite": 0.375
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -6062,9 +6066,9 @@
     "quality_z": -0.305,
     "momentum_z": -0.99,
     "rank_method": "percentile",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.0,
-    "composite": 0.1827
+    "composite": 0.1635
    },
    "real_trading_authorized": false,
    "triage_inputs": {
@@ -14794,7 +14798,7 @@
     "engine": {
      "rank": 52,
      "decision": "AVOID",
-     "quality_pct": 0.3654,
+     "quality_pct": 0.3269,
      "momentum_pct": 0.0769,
      "algo": []
     }
@@ -14860,7 +14864,7 @@
     "engine": {
      "rank": 75,
      "decision": "AVOID",
-     "quality_pct": 0.3654,
+     "quality_pct": 0.3269,
      "momentum_pct": 0.0,
      "algo": []
     }
@@ -14893,7 +14897,7 @@
     "engine": {
      "rank": 25,
      "decision": "HOLD",
-     "quality_pct": 0.8269,
+     "quality_pct": 0.7885,
      "momentum_pct": 0.1538,
      "algo": []
     }
@@ -15061,6 +15065,18 @@
   "buy_blocked_text": null,
   "weekly_check": true,
   "weekly_check_text": null,
+  "previous_list": {
+   "state": "OK",
+   "session": "2026-12-04",
+   "signal_close": "2026-12-03",
+   "status": "FINAL",
+   "symbols": [
+    "SMPL_ALPHA",
+    "SMPL_TAU",
+    "SMPL_ZETA"
+   ],
+   "note": "New = not on the list of 2026-12-04."
+  },
   "buy": [
    {
     "symbol": "SMPL_ALPHA",
@@ -15173,7 +15189,6 @@
       "asof": "2026-12-04"
      }
     ],
-    "position": 1,
     "sector_trend": {
      "state": "UP",
      "kind": "INDEX",
@@ -15189,6 +15204,17 @@
      "reason": null,
      "tag": null
     },
+    "position": 1,
+    "case_against": [
+     {
+      "code": "MARKET_FALL",
+      "check": 0,
+      "text": "Main risk: a broad market fall; stop-loss at Rs 1,508.80 (D22b, 18% below the last close).",
+      "number": 1508.8,
+      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
+      "asof": "2026-12-04"
+     }
+    ],
     "lows_10": [
      1822.54,
      1824.77,
@@ -15211,16 +15237,6 @@
      "effective_from": "2025-04-15",
      "for_month": "2026-12"
     },
-    "case_against": [
-     {
-      "code": "MARKET_FALL",
-      "check": 0,
-      "text": "Main risk: a broad market fall; stop-loss at Rs 1,508.80 (D22b, 18% below the last close).",
-      "number": 1508.8,
-      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
-      "asof": "2026-12-04"
-     }
-    ],
     "setup_grade": {
      "grade": "A+",
      "checks": {
@@ -15259,7 +15275,8 @@
      "text": "A+ - all five checks pass",
      "display_only": true,
      "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
+    },
+    "is_new": false
    },
    {
     "symbol": "SMPL_BETA",
@@ -15267,7 +15284,7 @@
     "sector": "Capital Goods",
     "rank": 2,
     "score": 97.8,
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.6923,
     "decision": "BUY",
     "close": 612.5,
@@ -15359,12 +15376,11 @@
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 2 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.69; quant label BUY; every rank gate passed.",
+      "text": "Quant rank 2 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.79), momentum percentile 0.69; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      }
     ],
-    "position": 2,
     "sector_trend": {
      "state": "UP",
      "kind": "INDEX",
@@ -15380,6 +15396,17 @@
      "reason": null,
      "tag": null
     },
+    "position": 2,
+    "case_against": [
+     {
+      "code": "MARKET_FALL",
+      "check": 0,
+      "text": "Main risk: a broad market fall; stop-loss at Rs 502.25 (D22b, 18% below the last close).",
+      "number": 502.25,
+      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
+      "asof": "2026-12-04"
+     }
+    ],
     "lows_10": [
      594.72,
      593.26,
@@ -15402,16 +15429,6 @@
      "effective_from": "2025-04-15",
      "for_month": "2026-12"
     },
-    "case_against": [
-     {
-      "code": "MARKET_FALL",
-      "check": 0,
-      "text": "Main risk: a broad market fall; stop-loss at Rs 502.25 (D22b, 18% below the last close).",
-      "number": 502.25,
-      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
-      "asof": "2026-12-04"
-     }
-    ],
     "setup_grade": {
      "grade": "A+",
      "checks": {
@@ -15450,8 +15467,428 @@
      "text": "A+ - all five checks pass",
      "display_only": true,
      "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
+    },
+    "is_new": true
    },
+   {
+    "symbol": "SMPL_EPSILON",
+    "name": "Sample Epsilon Ltd (fictional)",
+    "sector": "Power",
+    "rank": 12,
+    "score": 86.8,
+    "quality_pct": 0.7885,
+    "momentum_pct": 0.5769,
+    "decision": "BUY",
+    "close": 188.4,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": [
+      {
+       "label": "Copper",
+       "direction": "BULLISH",
+       "paper": "Mint",
+       "page_label": "p.12",
+       "date": "2026-12-07"
+      }
+     ]
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #12 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 154.49,
+    "label": "BUY",
+    "blocked_by": [],
+    "reason": "BUY candidate: quant rank 12 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 12 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.79), momentum percentile 0.58; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "sector_trend": {
+     "state": "SHORT_HISTORY",
+     "kind": "INDEX",
+     "index": "SAMPLE Power index",
+     "basis": "SAMPLE DATA - not real",
+     "members": null,
+     "close": null,
+     "average": null,
+     "average_prev": null,
+     "sessions": 30,
+     "date": "2026-12-04",
+     "source": "SAMPLE DATA - not real (made-up index levels)",
+     "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
+     "tag": null
+    },
+    "position": 3,
+    "case_against": [
+     {
+      "code": "MARKET_FALL",
+      "check": 0,
+      "text": "Main risk: a broad market fall; stop-loss at Rs 154.49 (D22b, 18% below the last close).",
+      "number": 154.49,
+      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
+      "asof": "2026-12-04"
+     }
+    ],
+    "case_against_skipped": [
+     {
+      "code": "SECTOR_AGAINST",
+      "check": 7,
+      "reason": "SAMPLE Power index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
+     }
+    ],
+    "lows_10": [
+     185.82,
+     185.01,
+     181.62,
+     183.99,
+     182.41,
+     184.22,
+     182.25,
+     184.54,
+     183.21,
+     186.14
+    ],
+    "atr14": 5.12,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.01,
+     "basis_close": 186.46,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
+    "setup_grade": {
+     "grade": "INCOMPLETE",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "WEAK",
+       "trend_state": "LONG_DOWNTREND",
+       "close": 188.4,
+       "sma200": 201.09
+      },
+      "sector": {
+       "check": 2,
+       "state": "MISSING",
+       "sector_state": "SHORT_HISTORY",
+       "reason": "SAMPLE DATA - not real: shows how a list-wide sector-data outage looks",
+       "outage": true
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -6.91,
+       "p95": 6.95
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.72,
+       "cut": 2.93
+      }
+     },
+     "weak": [
+      "trend"
+     ],
+     "missing": [
+      "sector"
+     ],
+     "incomplete": [
+      "sector"
+     ],
+     "text": "INCOMPLETE - sector data missing",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    },
+    "is_new": true
+   },
+   {
+    "symbol": "SMPL_COVE",
+    "name": "Sample Cove Ltd (fictional)",
+    "sector": "Financial Services",
+    "rank": 14,
+    "score": 84.6,
+    "quality_pct": 0.7885,
+    "momentum_pct": 0.8462,
+    "decision": "BUY",
+    "close": 765.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": [
+      {
+       "label": "IT services exports",
+       "direction": "BULLISH",
+       "paper": "ET",
+       "page_label": "p.9",
+       "date": "2026-12-07"
+      }
+     ]
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #14 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 627.3,
+    "label": "BUY",
+    "blocked_by": [],
+    "reason": "BUY candidate: quant rank 14 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 14 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.79), momentum percentile 0.85; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "sector_trend": {
+     "state": "SHORT_HISTORY",
+     "kind": "INDEX",
+     "index": "SAMPLE Financial Services index",
+     "basis": "SAMPLE DATA - not real",
+     "members": null,
+     "close": null,
+     "average": null,
+     "average_prev": null,
+     "sessions": 30,
+     "date": "2026-12-04",
+     "source": "SAMPLE DATA - not real (made-up index levels)",
+     "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
+     "tag": null
+    },
+    "position": 4,
+    "case_against": [
+     {
+      "code": "MARKET_FALL",
+      "check": 0,
+      "text": "Main risk: a broad market fall; stop-loss at Rs 627.30 (D22b, 18% below the last close).",
+      "number": 627.3,
+      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
+      "asof": "2026-12-04"
+     }
+    ],
+    "case_against_skipped": [
+     {
+      "code": "SECTOR_AGAINST",
+      "check": 7,
+      "reason": "SAMPLE Financial Services index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
+     }
+    ],
+    "lows_10": [
+     748.63,
+     741.95,
+     754.79,
+     756.34,
+     759.08,
+     769.41,
+     776.53,
+     770.59,
+     774.2,
+     755.82
+    ],
+    "atr14": 19.53,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.05,
+     "basis_close": 778.76,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
+    "setup_grade": {
+     "grade": "B",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 765.0,
+       "sma200": 628.47
+      },
+      "sector": {
+       "check": 2,
+       "state": "MISSING",
+       "sector_state": "SHORT_HISTORY",
+       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 6.61,
+       "p95": 9.92
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.55,
+       "cut": 2.93
+      }
+     },
+     "weak": [],
+     "missing": [
+      "sector"
+     ],
+     "incomplete": [],
+     "text": "B - one check not passing (missing: sector)",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    },
+    "is_new": true
+   }
+  ],
+  "watch": [
    {
     "symbol": "SMPL_GAMMA",
     "name": "Sample Gamma Ltd (fictional)",
@@ -15543,10 +15980,12 @@
     },
     "real_trading_authorized": false,
     "stop_reference": 783.1,
-    "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 3 in the buy band; news NEUTRAL (1 item(s)); checks passed 5 of 8; every hard rule passed.",
+    "paper_ledger_action": "BUY at the weekly check (paper portfolio, S5)",
+    "label": "WATCH",
+    "blocked_by": [
+     "SECTOR_AGAINST"
+    ],
+    "reason": "Not good enough: quant rank 3 in the buy band; news NEUTRAL (1 item(s)); checks passed 5 of 8; point(s) against it: SECTOR_AGAINST.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -15556,7 +15995,6 @@
       "asof": "2026-12-04"
      }
     ],
-    "position": 3,
     "sector_trend": {
      "state": "FALLING",
      "kind": "INDEX",
@@ -15572,29 +16010,7 @@
      "reason": null,
      "tag": "against"
     },
-    "lows_10": [
-     955.34,
-     959.26,
-     966.79,
-     965.66,
-     957.49,
-     957.74,
-     939.6,
-     951.72,
-     942.82,
-     943.54
-    ],
-    "atr14": 24.77,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.05,
-     "basis_close": 969.37,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
+    "not_good_enough": [
      {
       "code": "SECTOR_AGAINST",
       "check": 7,
@@ -15652,7 +16068,7 @@
     "sector": "Automobile and Auto Components",
     "rank": 5,
     "score": 94.5,
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.7692,
     "decision": "BUY",
     "close": 410.2,
@@ -15726,14 +16142,17 @@
     },
     "real_trading_authorized": false,
     "stop_reference": 336.36,
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 5 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
+    "label": "WATCH",
+    "blocked_by": [
+     "SECTOR_AGAINST",
+     "MOMENTUM_ONLY"
+    ],
+    "reason": "Not good enough: quant rank 5 in the buy band; news NEUTRAL; checks passed 5 of 8; point(s) against it: SECTOR_AGAINST, MOMENTUM_ONLY.",
     "reasons": [
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 5 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.77; quant label BUY; every rank gate passed.",
+      "text": "Quant rank 5 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.33), momentum percentile 0.77; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
@@ -15745,7 +16164,6 @@
       "asof": "2026-12-07"
      }
     ],
-    "position": 4,
     "sector_trend": {
      "state": "FALLING",
      "kind": "INDEX",
@@ -15761,29 +16179,7 @@
      "reason": null,
      "tag": "against"
     },
-    "lows_10": [
-     425.75,
-     422.11,
-     418.47,
-     420.72,
-     416.67,
-     412.26,
-     409.67,
-     412.82,
-     402.55,
-     405.28
-    ],
-    "atr14": 11.49,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.05,
-     "basis_close": 417.27,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
+    "not_good_enough": [
      {
       "code": "SECTOR_AGAINST",
       "check": 7,
@@ -15849,7 +16245,7 @@
     "sector": "Financial Services",
     "rank": 7,
     "score": 92.3,
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.9231,
     "decision": "BUY",
     "close": 1222.0,
@@ -15934,20 +16330,21 @@
     },
     "real_trading_authorized": false,
     "stop_reference": 1002.04,
-    "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 7 in the buy band; news NEGATIVE (1 item(s)); checks passed 5 of 8; every hard rule passed.",
+    "paper_ledger_action": "BUY at the weekly check (paper portfolio, S5)",
+    "label": "WATCH",
+    "blocked_by": [
+     "NEGATIVE_NEWS"
+    ],
+    "reason": "Not good enough: quant rank 7 in the buy band; news NEGATIVE (1 item(s)); checks passed 5 of 8; point(s) against it: NEGATIVE_NEWS.",
     "reasons": [
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 7 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.92; quant label BUY; every rank gate passed.",
+      "text": "Quant rank 7 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.79), momentum percentile 0.92; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      }
     ],
-    "position": 5,
     "sector_trend": {
      "state": "SHORT_HISTORY",
      "kind": "INDEX",
@@ -15963,29 +16360,7 @@
      "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
      "tag": null
     },
-    "lows_10": [
-     1136.75,
-     1118.2,
-     1109.92,
-     1138.32,
-     1170.85,
-     1177.03,
-     1204.12,
-     1174.82,
-     1195.56,
-     1207.34
-    ],
-    "atr14": 32.58,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.1,
-     "basis_close": 1191.33,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
+    "not_good_enough": [
      {
       "code": "NEGATIVE_NEWS",
       "check": 6,
@@ -16003,7 +16378,7 @@
      }
     ],
     "setup_grade": {
-     "grade": "INCOMPLETE",
+     "grade": "B",
      "checks": {
       "trend": {
        "check": 1,
@@ -16016,8 +16391,7 @@
        "check": 2,
        "state": "MISSING",
        "sector_state": "SHORT_HISTORY",
-       "reason": "SAMPLE DATA - not real: shows how a list-wide sector-data outage looks",
-       "outage": true
+       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
       },
       "stretch": {
        "check": 3,
@@ -16040,610 +16414,6 @@
      "missing": [
       "sector"
      ],
-     "incomplete": [
-      "sector"
-     ],
-     "text": "INCOMPLETE - sector data missing",
-     "display_only": true,
-     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
-   },
-   {
-    "symbol": "SMPL_BAY",
-    "name": "Sample Bay Ltd (fictional)",
-    "sector": "Fast Moving Consumer Goods",
-    "rank": 11,
-    "score": 87.9,
-    "quality_pct": 0.9615,
-    "momentum_pct": 0.7308,
-    "decision": "BUY",
-    "close": 2210.0,
-    "close_asof": "2026-12-04",
-    "candidate_from": [
-     "QUANT"
-    ],
-    "sources": [
-     "QUANT"
-    ],
-    "news": {
-     "status": "NEUTRAL",
-     "mentions": 0,
-     "score": 0,
-     "items": [],
-     "themes": []
-    },
-    "checks": {
-     "pills": [
-      {
-       "id": "RANK",
-       "state": "PASS",
-       "text": "Rank #11 (buy band: top 20)"
-      },
-      {
-       "id": "REGIME",
-       "state": "PASS",
-       "text": "Regime: NIFTY 50 above its 200-day EMA"
-      },
-      {
-       "id": "RED_FLAGS",
-       "state": "PASS",
-       "text": "Red flags: none found (NSE filings not checked today)"
-      },
-      {
-       "id": "DATA",
-       "state": "PASS",
-       "text": "Data: fresh"
-      },
-      {
-       "id": "LIQUIDITY_SERIES",
-       "state": "PASS",
-       "text": "Liquidity & series: OK"
-      },
-      {
-       "id": "LIVE_PRICE",
-       "state": "NOT_CHECKED",
-       "text": "Live price guard: not checked - check the live price yourself"
-      },
-      {
-       "id": "NEWSPAPERS",
-       "state": "WARN",
-       "text": "Newspapers: partly read today"
-      },
-      {
-       "id": "NSE_FILINGS",
-       "state": "NOT_CHECKED",
-       "text": "NSE filings: not checked today"
-      }
-     ],
-     "passed": 5,
-     "total": 8,
-     "failed": [],
-     "warned": [
-      "NEWSPAPERS"
-     ],
-     "not_checked": [
-      "LIVE_PRICE",
-      "NSE_FILINGS"
-     ]
-    },
-    "real_trading_authorized": false,
-    "stop_reference": 1812.2,
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 11 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
-    "reasons": [
-     {
-      "layer": "QUANT",
-      "rule": "AD11, D21",
-      "text": "Quant rank 11 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.73; quant label BUY; every rank gate passed.",
-      "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "NEWS",
-      "rule": "W6",
-      "text": "No news item on this stock in the editions read.",
-      "source": "branch news-facts",
-      "asof": "2026-12-07"
-     }
-    ],
-    "position": 6,
-    "sector_trend": {
-     "state": "UP",
-     "kind": "INDEX",
-     "index": "SAMPLE Fast Moving Consumer Goods index",
-     "basis": "SAMPLE DATA - not real",
-     "members": null,
-     "close": 110.0,
-     "average": 100.2,
-     "average_prev": 92.0,
-     "sessions": 70,
-     "date": "2026-12-04",
-     "source": "SAMPLE DATA - not real (made-up index levels)",
-     "reason": null,
-     "tag": null
-    },
-    "lows_10": [
-     2375.23,
-     2304.58,
-     2348.57,
-     2322.71,
-     2266.47,
-     2243.47,
-     2175.14,
-     2162.51,
-     2198.19,
-     2183.48
-    ],
-    "atr14": 67.62,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.1,
-     "basis_close": 2270.72,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "text": "High volatility: ATR(14) Rs 67.62 = 3.06% of the close, in the top fifth of the universe (cut-off 2.93%, 30 stocks); the D22b stop Rs 1,812.20 is Rs 397.80 below the close, about 5.9 days' average range.",
-      "number": 3.06,
-      "source": "SAMPLE DATA - not real (sample closes + 120 made-up flat sessions)",
-      "asof": "2026-12-04"
-     }
-    ],
-    "setup_grade": {
-     "grade": "WATCH",
-     "checks": {
-      "trend": {
-       "check": 1,
-       "state": "WEAK",
-       "trend_state": "LONG_DOWNTREND",
-       "close": 2210.0,
-       "sma200": 2360.91
-      },
-      "sector": {
-       "check": 2,
-       "state": "PASS",
-       "sector_state": "UP"
-      },
-      "stretch": {
-       "check": 3,
-       "state": "PASS",
-       "pct": -7.37,
-       "p95": 6.72
-      },
-      "results": {
-       "check": 4,
-       "state": "PASS"
-      },
-      "volatility": {
-       "check": 5,
-       "state": "WEAK",
-       "pct": 3.06,
-       "cut": 2.93
-      }
-     },
-     "weak": [
-      "trend",
-      "volatility"
-     ],
-     "missing": [],
-     "incomplete": [],
-     "text": "WATCH - 2 checks not passing (weak: trend, volatility); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
-     "display_only": true,
-     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
-   },
-   {
-    "symbol": "SMPL_EPSILON",
-    "name": "Sample Epsilon Ltd (fictional)",
-    "sector": "Power",
-    "rank": 12,
-    "score": 86.8,
-    "quality_pct": 0.3654,
-    "momentum_pct": 0.5769,
-    "decision": "BUY",
-    "close": 188.4,
-    "close_asof": "2026-12-04",
-    "candidate_from": [
-     "QUANT"
-    ],
-    "sources": [
-     "QUANT"
-    ],
-    "news": {
-     "status": "NEUTRAL",
-     "mentions": 0,
-     "score": 0,
-     "items": [],
-     "themes": [
-      {
-       "label": "Copper",
-       "direction": "BULLISH",
-       "paper": "Mint",
-       "page_label": "p.12",
-       "date": "2026-12-07"
-      }
-     ]
-    },
-    "checks": {
-     "pills": [
-      {
-       "id": "RANK",
-       "state": "PASS",
-       "text": "Rank #12 (buy band: top 20)"
-      },
-      {
-       "id": "REGIME",
-       "state": "PASS",
-       "text": "Regime: NIFTY 50 above its 200-day EMA"
-      },
-      {
-       "id": "RED_FLAGS",
-       "state": "PASS",
-       "text": "Red flags: none found (NSE filings not checked today)"
-      },
-      {
-       "id": "DATA",
-       "state": "PASS",
-       "text": "Data: fresh"
-      },
-      {
-       "id": "LIQUIDITY_SERIES",
-       "state": "PASS",
-       "text": "Liquidity & series: OK"
-      },
-      {
-       "id": "LIVE_PRICE",
-       "state": "NOT_CHECKED",
-       "text": "Live price guard: not checked - check the live price yourself"
-      },
-      {
-       "id": "NEWSPAPERS",
-       "state": "WARN",
-       "text": "Newspapers: partly read today"
-      },
-      {
-       "id": "NSE_FILINGS",
-       "state": "NOT_CHECKED",
-       "text": "NSE filings: not checked today"
-      }
-     ],
-     "passed": 5,
-     "total": 8,
-     "failed": [],
-     "warned": [
-      "NEWSPAPERS"
-     ],
-     "not_checked": [
-      "LIVE_PRICE",
-      "NSE_FILINGS"
-     ]
-    },
-    "real_trading_authorized": false,
-    "stop_reference": 154.49,
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 12 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
-    "reasons": [
-     {
-      "layer": "QUANT",
-      "rule": "AD11, D21",
-      "text": "Quant rank 12 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.58; quant label BUY; every rank gate passed.",
-      "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "NEWS",
-      "rule": "W6",
-      "text": "No news item on this stock in the editions read.",
-      "source": "branch news-facts",
-      "asof": "2026-12-07"
-     }
-    ],
-    "position": 7,
-    "sector_trend": {
-     "state": "SHORT_HISTORY",
-     "kind": "INDEX",
-     "index": "SAMPLE Power index",
-     "basis": "SAMPLE DATA - not real",
-     "members": null,
-     "close": null,
-     "average": null,
-     "average_prev": null,
-     "sessions": 30,
-     "date": "2026-12-04",
-     "source": "SAMPLE DATA - not real (made-up index levels)",
-     "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
-     "tag": null
-    },
-    "lows_10": [
-     185.82,
-     185.01,
-     181.62,
-     183.99,
-     182.41,
-     184.22,
-     182.25,
-     184.54,
-     183.21,
-     186.14
-    ],
-    "atr14": 5.12,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.01,
-     "basis_close": 186.46,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
-     {
-      "code": "MOMENTUM_ONLY",
-      "check": 9,
-      "text": "Momentum-only pick: in none of the NSE quality lists that apply (quality score 0 of 1); the rank comes from momentum (percentile 0.58), which can turn fast.",
-      "number": 0.0,
-      "source": "SAMPLE (fictional) membership of NSE Indices quality lists",
-      "asof": "2026-11-28"
-     }
-    ],
-    "case_against_skipped": [
-     {
-      "code": "SECTOR_AGAINST",
-      "check": 7,
-      "reason": "SAMPLE Power index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
-     }
-    ],
-    "setup_grade": {
-     "grade": "WATCH",
-     "checks": {
-      "trend": {
-       "check": 1,
-       "state": "WEAK",
-       "trend_state": "LONG_DOWNTREND",
-       "close": 188.4,
-       "sma200": 201.09
-      },
-      "sector": {
-       "check": 2,
-       "state": "MISSING",
-       "sector_state": "SHORT_HISTORY",
-       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
-      },
-      "stretch": {
-       "check": 3,
-       "state": "PASS",
-       "pct": -6.91,
-       "p95": 6.95
-      },
-      "results": {
-       "check": 4,
-       "state": "PASS"
-      },
-      "volatility": {
-       "check": 5,
-       "state": "PASS",
-       "pct": 2.72,
-       "cut": 2.93
-      }
-     },
-     "weak": [
-      "trend"
-     ],
-     "missing": [
-      "sector"
-     ],
-     "incomplete": [],
-     "text": "WATCH - 2 checks not passing (weak: trend; missing: sector); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
-     "display_only": true,
-     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
-   },
-   {
-    "symbol": "SMPL_COVE",
-    "name": "Sample Cove Ltd (fictional)",
-    "sector": "Financial Services",
-    "rank": 14,
-    "score": 84.6,
-    "quality_pct": 0.3654,
-    "momentum_pct": 0.8462,
-    "decision": "BUY",
-    "close": 765.0,
-    "close_asof": "2026-12-04",
-    "candidate_from": [
-     "QUANT"
-    ],
-    "sources": [
-     "QUANT"
-    ],
-    "news": {
-     "status": "NEUTRAL",
-     "mentions": 0,
-     "score": 0,
-     "items": [],
-     "themes": [
-      {
-       "label": "IT services exports",
-       "direction": "BULLISH",
-       "paper": "ET",
-       "page_label": "p.9",
-       "date": "2026-12-07"
-      }
-     ]
-    },
-    "checks": {
-     "pills": [
-      {
-       "id": "RANK",
-       "state": "PASS",
-       "text": "Rank #14 (buy band: top 20)"
-      },
-      {
-       "id": "REGIME",
-       "state": "PASS",
-       "text": "Regime: NIFTY 50 above its 200-day EMA"
-      },
-      {
-       "id": "RED_FLAGS",
-       "state": "PASS",
-       "text": "Red flags: none found (NSE filings not checked today)"
-      },
-      {
-       "id": "DATA",
-       "state": "PASS",
-       "text": "Data: fresh"
-      },
-      {
-       "id": "LIQUIDITY_SERIES",
-       "state": "PASS",
-       "text": "Liquidity & series: OK"
-      },
-      {
-       "id": "LIVE_PRICE",
-       "state": "NOT_CHECKED",
-       "text": "Live price guard: not checked - check the live price yourself"
-      },
-      {
-       "id": "NEWSPAPERS",
-       "state": "WARN",
-       "text": "Newspapers: partly read today"
-      },
-      {
-       "id": "NSE_FILINGS",
-       "state": "NOT_CHECKED",
-       "text": "NSE filings: not checked today"
-      }
-     ],
-     "passed": 5,
-     "total": 8,
-     "failed": [],
-     "warned": [
-      "NEWSPAPERS"
-     ],
-     "not_checked": [
-      "LIVE_PRICE",
-      "NSE_FILINGS"
-     ]
-    },
-    "real_trading_authorized": false,
-    "stop_reference": 627.3,
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 14 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
-    "reasons": [
-     {
-      "layer": "QUANT",
-      "rule": "AD11, D21",
-      "text": "Quant rank 14 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.85; quant label BUY; every rank gate passed.",
-      "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "NEWS",
-      "rule": "W6",
-      "text": "No news item on this stock in the editions read.",
-      "source": "branch news-facts",
-      "asof": "2026-12-07"
-     }
-    ],
-    "position": 8,
-    "sector_trend": {
-     "state": "SHORT_HISTORY",
-     "kind": "INDEX",
-     "index": "SAMPLE Financial Services index",
-     "basis": "SAMPLE DATA - not real",
-     "members": null,
-     "close": null,
-     "average": null,
-     "average_prev": null,
-     "sessions": 30,
-     "date": "2026-12-04",
-     "source": "SAMPLE DATA - not real (made-up index levels)",
-     "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
-     "tag": null
-    },
-    "lows_10": [
-     748.63,
-     741.95,
-     754.79,
-     756.34,
-     759.08,
-     769.41,
-     776.53,
-     770.59,
-     774.2,
-     755.82
-    ],
-    "atr14": 19.53,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.05,
-     "basis_close": 778.76,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
-     {
-      "code": "MOMENTUM_ONLY",
-      "check": 9,
-      "text": "Momentum-only pick: in none of the NSE quality lists that apply (quality score 0 of 1); the rank comes from momentum (percentile 0.85), which can turn fast.",
-      "number": 0.0,
-      "source": "SAMPLE (fictional) membership of NSE Indices quality lists",
-      "asof": "2026-11-28"
-     }
-    ],
-    "case_against_skipped": [
-     {
-      "code": "SECTOR_AGAINST",
-      "check": 7,
-      "reason": "SAMPLE Financial Services index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
-     }
-    ],
-    "setup_grade": {
-     "grade": "B",
-     "checks": {
-      "trend": {
-       "check": 1,
-       "state": "PASS",
-       "trend_state": "NEAR_HIGH",
-       "close": 765.0,
-       "sma200": 628.47
-      },
-      "sector": {
-       "check": 2,
-       "state": "MISSING",
-       "sector_state": "SHORT_HISTORY",
-       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
-      },
-      "stretch": {
-       "check": 3,
-       "state": "PASS",
-       "pct": 6.61,
-       "p95": 9.92
-      },
-      "results": {
-       "check": 4,
-       "state": "PASS"
-      },
-      "volatility": {
-       "check": 5,
-       "state": "PASS",
-       "pct": 2.55,
-       "cut": 2.93
-      }
-     },
-     "weak": [],
-     "missing": [
-      "sector"
-     ],
      "incomplete": [],
      "text": "B - one check not passing (missing: sector)",
      "display_only": true,
@@ -16651,212 +16421,12 @@
     }
    },
    {
-    "symbol": "SMPL_ETA",
-    "name": "Sample Eta Ltd (fictional)",
-    "sector": "Metals & Mining",
-    "rank": 15,
-    "score": 83.5,
-    "quality_pct": 0.3654,
-    "momentum_pct": 1.0,
-    "decision": "BUY",
-    "close": 142.7,
-    "close_asof": "2026-12-04",
-    "candidate_from": [
-     "QUANT"
-    ],
-    "sources": [
-     "QUANT"
-    ],
-    "news": {
-     "status": "NEUTRAL",
-     "mentions": 0,
-     "score": 0,
-     "items": [],
-     "themes": []
-    },
-    "checks": {
-     "pills": [
-      {
-       "id": "RANK",
-       "state": "PASS",
-       "text": "Rank #15 (buy band: top 20)"
-      },
-      {
-       "id": "REGIME",
-       "state": "PASS",
-       "text": "Regime: NIFTY 50 above its 200-day EMA"
-      },
-      {
-       "id": "RED_FLAGS",
-       "state": "PASS",
-       "text": "Red flags: none found (NSE filings not checked today)"
-      },
-      {
-       "id": "DATA",
-       "state": "PASS",
-       "text": "Data: fresh"
-      },
-      {
-       "id": "LIQUIDITY_SERIES",
-       "state": "PASS",
-       "text": "Liquidity & series: OK"
-      },
-      {
-       "id": "LIVE_PRICE",
-       "state": "NOT_CHECKED",
-       "text": "Live price guard: not checked - check the live price yourself"
-      },
-      {
-       "id": "NEWSPAPERS",
-       "state": "WARN",
-       "text": "Newspapers: partly read today"
-      },
-      {
-       "id": "NSE_FILINGS",
-       "state": "NOT_CHECKED",
-       "text": "NSE filings: not checked today"
-      }
-     ],
-     "passed": 5,
-     "total": 8,
-     "failed": [],
-     "warned": [
-      "NEWSPAPERS"
-     ],
-     "not_checked": [
-      "LIVE_PRICE",
-      "NSE_FILINGS"
-     ]
-    },
-    "real_trading_authorized": false,
-    "stop_reference": 117.01,
-    "label": "BUY",
-    "blocked_by": [],
-    "reason": "BUY candidate: quant rank 15 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
-    "reasons": [
-     {
-      "layer": "QUANT",
-      "rule": "AD11, D21",
-      "text": "Quant rank 15 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 1.00; quant label BUY; every rank gate passed.",
-      "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "NEWS",
-      "rule": "W6",
-      "text": "No news item on this stock in the editions read.",
-      "source": "branch news-facts",
-      "asof": "2026-12-07"
-     }
-    ],
-    "position": 9,
-    "sector_trend": {
-     "state": "FALLING",
-     "kind": "INDEX",
-     "index": "SAMPLE Metals & Mining index",
-     "basis": "SAMPLE DATA - not real",
-     "members": null,
-     "close": 90.0,
-     "average": 99.8,
-     "average_prev": 108.0,
-     "sessions": 70,
-     "date": "2026-12-04",
-     "source": "SAMPLE DATA - not real (made-up index levels)",
-     "reason": null,
-     "tag": "against"
-    },
-    "lows_10": [
-     139.95,
-     143.03,
-     142.26,
-     140.75,
-     140.81,
-     139.35,
-     138.47,
-     138.56,
-     139.69,
-     140.99
-    ],
-    "atr14": 3.7,
-    "store_date": "2026-12-04",
-    "nse_tick": {
-     "tick": 0.01,
-     "basis_close": 141.04,
-     "basis_date": "2026-11-30",
-     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
-     "effective_from": "2025-04-15",
-     "for_month": "2026-12"
-    },
-    "case_against": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "text": "Results on 2026-12-09, 3 session(s) after the signal close: the price can jump either way on the day.",
-      "number": 3,
-      "source": "SAMPLE DATA - not real (made-up notice)",
-      "asof": "2026-12-04"
-     },
-     {
-      "code": "SECTOR_AGAINST",
-      "check": 7,
-      "text": "Sector against: SAMPLE Metals & Mining index below a falling 50-day average - close 90.00 vs average 99.80, which was 108.00 20 sessions earlier; a weak sector can pull the stock down with it.",
-      "number": -9.82,
-      "source": "SAMPLE DATA - not real (made-up index levels)",
-      "asof": "2026-12-04"
-     }
-    ],
-    "setup_grade": {
-     "grade": "WATCH",
-     "checks": {
-      "trend": {
-       "check": 1,
-       "state": "PASS",
-       "trend_state": "NEAR_HIGH",
-       "close": 142.7,
-       "sma200": 135.35
-      },
-      "sector": {
-       "check": 2,
-       "state": "WEAK",
-       "sector_state": "FALLING"
-      },
-      "stretch": {
-       "check": 3,
-       "state": "PASS",
-       "pct": 2.05,
-       "p95": 9.25
-      },
-      "results": {
-       "check": 4,
-       "state": "WEAK"
-      },
-      "volatility": {
-       "check": 5,
-       "state": "PASS",
-       "pct": 2.59,
-       "cut": 2.93
-      }
-     },
-     "weak": [
-      "sector",
-      "results"
-     ],
-     "missing": [],
-     "incomplete": [],
-     "text": "WATCH - 2 checks not passing (weak: sector, results date); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
-     "display_only": true,
-     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
-    }
-   }
-  ],
-  "watch": [
-   {
     "symbol": "SMPL_DELTA",
     "name": "Sample Delta Ltd (fictional)",
     "sector": "Consumer Durables",
     "rank": 9,
     "score": 90.1,
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.8846,
     "decision": "BUY",
     "close": 328.0,
@@ -16939,7 +16509,7 @@
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 9 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.88; quant label BUY; every rank gate passed.",
+      "text": "Quant rank 9 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.33), momentum percentile 0.88; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
@@ -16953,12 +16523,368 @@
     ]
    },
    {
+    "symbol": "SMPL_BAY",
+    "name": "Sample Bay Ltd (fictional)",
+    "sector": "Fast Moving Consumer Goods",
+    "rank": 11,
+    "score": 87.9,
+    "quality_pct": 0.9615,
+    "momentum_pct": 0.7308,
+    "decision": "BUY",
+    "close": 2210.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #11 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1812.2,
+    "label": "WATCH",
+    "blocked_by": [
+     "HIGH_VOLATILITY"
+    ],
+    "reason": "Not good enough: quant rank 11 in the buy band; news NEUTRAL; checks passed 5 of 8; point(s) against it: HIGH_VOLATILITY.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 11 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.73; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "sector_trend": {
+     "state": "UP",
+     "kind": "INDEX",
+     "index": "SAMPLE Fast Moving Consumer Goods index",
+     "basis": "SAMPLE DATA - not real",
+     "members": null,
+     "close": 110.0,
+     "average": 100.2,
+     "average_prev": 92.0,
+     "sessions": 70,
+     "date": "2026-12-04",
+     "source": "SAMPLE DATA - not real (made-up index levels)",
+     "reason": null,
+     "tag": null
+    },
+    "not_good_enough": [
+     {
+      "code": "HIGH_VOLATILITY",
+      "check": 4,
+      "text": "High volatility: ATR(14) Rs 67.62 = 3.06% of the close, in the top fifth of the universe (cut-off 2.93%, 30 stocks); the D22b stop Rs 1,812.20 is Rs 397.80 below the close, about 5.9 days' average range.",
+      "number": 3.06,
+      "source": "SAMPLE DATA - not real (sample closes + 120 made-up flat sessions)",
+      "asof": "2026-12-04"
+     }
+    ],
+    "setup_grade": {
+     "grade": "WATCH",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "WEAK",
+       "trend_state": "LONG_DOWNTREND",
+       "close": 2210.0,
+       "sma200": 2360.91
+      },
+      "sector": {
+       "check": 2,
+       "state": "PASS",
+       "sector_state": "UP"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -7.37,
+       "p95": 6.72
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "WEAK",
+       "pct": 3.06,
+       "cut": 2.93
+      }
+     },
+     "weak": [
+      "trend",
+      "volatility"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "WATCH - 2 checks not passing (weak: trend, volatility); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
+   },
+   {
+    "symbol": "SMPL_ETA",
+    "name": "Sample Eta Ltd (fictional)",
+    "sector": "Metals & Mining",
+    "rank": 15,
+    "score": 83.5,
+    "quality_pct": 0.3269,
+    "momentum_pct": 1.0,
+    "decision": "BUY",
+    "close": 142.7,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #15 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 117.01,
+    "label": "WATCH",
+    "blocked_by": [
+     "RESULTS_SOON",
+     "SECTOR_AGAINST",
+     "MOMENTUM_ONLY"
+    ],
+    "reason": "Not good enough: quant rank 15 in the buy band; news NEUTRAL; checks passed 5 of 8; point(s) against it: RESULTS_SOON, SECTOR_AGAINST, MOMENTUM_ONLY.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 15 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.33), momentum percentile 1.00; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "sector_trend": {
+     "state": "FALLING",
+     "kind": "INDEX",
+     "index": "SAMPLE Metals & Mining index",
+     "basis": "SAMPLE DATA - not real",
+     "members": null,
+     "close": 90.0,
+     "average": 99.8,
+     "average_prev": 108.0,
+     "sessions": 70,
+     "date": "2026-12-04",
+     "source": "SAMPLE DATA - not real (made-up index levels)",
+     "reason": null,
+     "tag": "against"
+    },
+    "not_good_enough": [
+     {
+      "code": "RESULTS_SOON",
+      "check": 2,
+      "text": "Results on 2026-12-09, 3 session(s) after the signal close: the price can jump either way on the day.",
+      "number": 3,
+      "source": "SAMPLE DATA - not real (made-up notice)",
+      "asof": "2026-12-04"
+     },
+     {
+      "code": "SECTOR_AGAINST",
+      "check": 7,
+      "text": "Sector against: SAMPLE Metals & Mining index below a falling 50-day average - close 90.00 vs average 99.80, which was 108.00 20 sessions earlier; a weak sector can pull the stock down with it.",
+      "number": -9.82,
+      "source": "SAMPLE DATA - not real (made-up index levels)",
+      "asof": "2026-12-04"
+     },
+     {
+      "code": "MOMENTUM_ONLY",
+      "check": 9,
+      "text": "Momentum-only pick: in none of the NSE quality lists that apply (quality score 0 of 1); the rank comes from momentum (percentile 1.00), which can turn fast.",
+      "number": 0.0,
+      "source": "SAMPLE (fictional) membership of NSE Indices quality lists",
+      "asof": "2026-11-28"
+     }
+    ],
+    "setup_grade": {
+     "grade": "WATCH",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 142.7,
+       "sma200": 135.35
+      },
+      "sector": {
+       "check": 2,
+       "state": "WEAK",
+       "sector_state": "FALLING"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 2.05,
+       "p95": 9.25
+      },
+      "results": {
+       "check": 4,
+       "state": "WEAK"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.59,
+       "cut": 2.93
+      }
+     },
+     "weak": [
+      "sector",
+      "results"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "WATCH - 2 checks not passing (weak: sector, results date); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
+   },
+   {
     "symbol": "SMPL_DUNE",
     "name": "Sample Dune Ltd (fictional)",
     "sector": "Capital Goods",
     "rank": 17,
     "score": 81.3,
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.5,
     "decision": "HOLD",
     "close": 3120.0,
@@ -17039,7 +16965,7 @@
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 17 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.50; quant label HOLD.",
+      "text": "Quant rank 17 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.79), momentum percentile 0.50; quant label HOLD.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
@@ -17058,7 +16984,7 @@
     "sector": "Oil Gas & Consumable Fuels",
     "rank": 18,
     "score": 80.2,
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.6154,
     "decision": "HOLD",
     "close": 455.0,
@@ -17140,7 +17066,7 @@
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 18 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.62; quant label HOLD.",
+      "text": "Quant rank 18 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.33), momentum percentile 0.62; quant label HOLD.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
@@ -17159,7 +17085,7 @@
     "sector": "Healthcare",
     "rank": 20,
     "score": 78.0,
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.6538,
     "decision": "HOLD",
     "close": 1490.0,
@@ -17242,7 +17168,7 @@
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
-      "text": "Quant rank 20 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.65; quant label HOLD.",
+      "text": "Quant rank 20 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.33), momentum percentile 0.65; quant label HOLD.",
       "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
@@ -17264,9 +17190,10 @@
    }
   ],
   "counts": {
-   "buy": 9,
-   "watch": 4,
-   "watch_next_weekly_check": 0,
+   "buy": 4,
+   "watch": 9,
+   "buy_new": 3,
+   "watch_not_good_enough": 5,
    "watch_surveillance_series": 1,
    "watch_price_moved": 0,
    "news": {
@@ -17330,39 +17257,40 @@
    "buy_sources": [
     "QUANT: the watchlist row is decision BUY with a rank inside the buy band (top 20); every rank-model gate passed (AD11, D21)."
    ],
-   "weekly_check": "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the week's last session. Only one of them is published: the first morning list after the week's last close, normally Monday's, because the site keeps its list over the weekend (D62). On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday candidate): the model's paper ledger buys only at the weekly check, and so does the list.",
+   "weekly_check": "The Buy list is made every trading day (D195). Only the paper portfolio still buys once a week, at the weekly check (S5, D165): on the lists whose signal close is the week's last session. Of these the site shows the first morning list after the week's last close, normally Monday's (D62). weekly_check says whether this list is one of them.",
    "algo": "Algo signals are research only and are not part of this list (review C1 #4, D38): they are on the Algo Lab page with their evidence; 'Passed screen (not proven)' is not proof of an edge. An algo EXIT signal of a strategy that passed its screen still keeps a stock out of BUY (decision 25), and a holding you tagged with algo_strategy still gets its algo exit in your browser (decision 26).",
    "hard_rules": [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
     "PAUSED: kill switch off (D26, S6).",
     "NO_NEW_BUYS: no freshness.no_new_buys reason - stale data, STORE_INCOMPLETE (price store under coverage), red-flag check incomplete, ledger invalid, quality lists stale or missing (D26, S3, S7, audit CODE-01).",
-    "WEEKLY_CHECK: rank-model BUY rows only on a weekly-check list; otherwise NEXT_WEEKLY_CHECK (D40, S5).",
     "LIQUIDITY: the stock passed the liquidity screen (D12).",
     "SERIES: the latest bar is not in a surveillance series BE (trade-to-trade) or BZ (SURVEILLANCE_SERIES, batch 6A.7).",
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
     "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
-    "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25)."
+    "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
+    "NOT_GOOD_ENOUGH: none of the six points that take a Buy away - results or a board meeting within 5 sessions, price stretched, high volatility, negative news, falling sector, in no NSE quality list (D196). A check that could not be made does not block; it is named (D198)."
    ],
    "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
+   "not_good_enough": "Buy means no 'but' (D196): a stock that passes every hard rule but has one of six points against it - results or a board meeting within 5 sessions, price stretched, high volatility, negative news, falling sector, in no NSE quality list - is not a BUY. It is under WATCH as not good enough, with every reason (not_good_enough). A check that could not be made does not block; it is named. The paper portfolio does not follow this stricter rule.",
    "order": "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.",
    "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only when the NSE filings were checked in full today), WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete or SEBI, RBI or IBBI was not read (named). DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or it failed: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, WARN partly checked (the feeds that failed or were cut are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
    "live_price": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
    "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
    "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides.",
    "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount). Nothing about you is in this file.",
-   "paper_ledger": "The model's paper ledger buys only at the weekly check (S5), and so does this list (D40); paper_ledger_action says when the ledger buys the stock.",
+   "paper_ledger": "The paper portfolio buys only at the weekly check (S5, D165); this list is made every trading day (D195). The paper portfolio does not follow the stricter rule of D196 either: paper_ledger_action names the stocks it buys, also one that is not good enough for this list.",
    "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read.",
    "order_helpers": "DH-2b (G149, G150; D119, D116 (6)): display data for the website's order helpers, BUY rows only (a row the live-price guard moved to WATCH keeps it); it never changes a label, a block or the order. lows_10 = the last 10 split/bonus-adjusted daily lows up to store_date (= the signal close), oldest first; atr14 = ATR(14) of the same adjusted bars, Wilder smoothing (engine/algo/indicators.atr, the input of backtest family 3 swing_atr): suggested stop = min(min(lows_10) - atr14, entry - atr14), research only beside the D22b stop. nse_tick = the NSE tick for the order month (for_month = the month of the next NSE session): NSE sets it from the stock's RAW close on the last trading day of the previous month (basis_close, basis_date), with the bands of tax_constants.values.nse_tick_size (NSE/CMTR/67133; a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes the lower band's tick, 250 the upper's). A field that could not be worked out is absent and order_helper_skipped says why - never guessed.",
    "expert_called": "G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[].",
-   "case_against": "Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. Display only: the lines never block, size or change a BUY.",
-   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first.",
+   "case_against": "Case against each BUY (G145, Jay's addition S2, D85; D196): six of the nine checks take the Buy away - (2), (3), (4), (6), (7) and (9); such a stock is under WATCH as not good enough, with every reason. The other checks are display only. A BUY row shows one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed; it does not take the Buy away (D198).",
+   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. A stock with the tag is not a BUY (D196: not good enough); a quantity effect can come only through the S17 setup grade, on paper first.",
    "setup_grade": "Setup grade (G167, Jay's addition S17, D85): five fixed checks per BUY, each PASS / WEAK / MISSING - (1) trend clean: the monthly trend is not a long downtrend and the close is above its 200-day average; (2) sector aligned: the sector trend is UP or FLAT (FALLING = weak; short history or no data = missing); (3) not stretched (case-against check 3); (4) no results or board meeting within 5 sessions (check 2); (5) volatility not in the universe's top fifth (check 4). A+ = all pass; B = exactly one weak or missing; two or more = WATCH. A check missing because its source is down for the whole list gives INCOMPLETE on every pick, never WATCH. Information only: the grade never removes, reorders or resizes a BUY and never changes the paper ledger. Halving a B quantity on a ticket (and no quantity for WATCH) waits for 60+ closed trades per grade and Jay's yes (switch setup_grade.halve_b_on_tickets, OFF)."
   },
   "hard_rules_evidence": {
-   "rule": "AD11, D12, D20, D26, D40, S4, S12, 6A.7",
-   "text": "Checked for every BUY row: regime RISK_ON (NIFTY 50 close 10,000.00 vs 200-day EMA 9,500.00); kill switch off; no-new-buys reasons none; weekly check yes; 3 red-flag row(s) today, none on a BUY row; liquidity screen, series of the latest bar, price-gap and data gates, demerger review and algo exit signals checked per stock.",
+   "rule": "AD11, D12, D20, D26, D195, D196, S4, S12, 6A.7",
+   "text": "Checked for every BUY row: regime RISK_ON (NIFTY 50 close 10,000.00 vs 200-day EMA 9,500.00); kill switch off; no-new-buys reasons none; 3 red-flag row(s) today, none on a BUY row; liquidity screen, series of the latest bar, price-gap and data gates, demerger review, algo exit signals and the six points that take a Buy away checked per stock; a point that could not be checked is named on its row. The paper portfolio buys on this close: yes (weekly check).",
    "source": "SAMPLE (fictional numbers)",
    "asof": "2026-12-04"
   },
@@ -17374,7 +17302,7 @@
     "in_universe": true,
     "rank": 25,
     "decision": "HOLD",
-    "quality_pct": 0.8269,
+    "quality_pct": 0.7885,
     "momentum_pct": 0.1538,
     "close": 2650.0,
     "close_asof": "2026-12-04",
@@ -17481,7 +17409,7 @@
     "in_universe": true,
     "rank": 52,
     "decision": "AVOID",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.0769,
     "close": 118.0,
     "close_asof": "2026-12-04",
@@ -17589,7 +17517,7 @@
     "in_universe": true,
     "rank": 75,
     "decision": "AVOID",
-    "quality_pct": 0.3654,
+    "quality_pct": 0.3269,
     "momentum_pct": 0.0,
     "close": 1320.0,
     "close_asof": "2026-12-04",
@@ -17744,7 +17672,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:jcjhalhneolhmlifdifibkkdkjkdibihmaljgkamkmfakhgdfbhbbcgminipfhon",
+  "list_hash": "sha256:flghcmdjcbemflndfcafdnechhlckmmnmiglabdabaekdankeldfbnjfpeelbhno",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {
@@ -20417,162 +20345,6 @@
     "gaps": [],
     "early": []
    },
-   "SMPL_ARC": {
-    "c": [
-     [
-      "2025-12",
-      307.62,
-      "2025-12-31"
-     ],
-     [
-      "2026-01",
-      300.38,
-      "2026-01-30"
-     ],
-     [
-      "2026-02",
-      336.46,
-      "2026-02-27"
-     ],
-     [
-      "2026-03",
-      365.25,
-      "2026-03-31"
-     ],
-     [
-      "2026-04",
-      386.92,
-      "2026-04-30"
-     ],
-     [
-      "2026-05",
-      429.04,
-      "2026-05-29"
-     ],
-     [
-      "2026-06",
-      396.27,
-      "2026-06-30"
-     ],
-     [
-      "2026-07",
-      406.25,
-      "2026-07-31"
-     ],
-     [
-      "2026-08",
-      407.39,
-      "2026-08-31"
-     ],
-     [
-      "2026-09",
-      417.88,
-      "2026-09-30"
-     ],
-     [
-      "2026-10",
-      448.13,
-      "2026-10-30"
-     ],
-     [
-      "2026-11",
-      417.27,
-      "2026-11-30"
-     ],
-     [
-      "2026-12",
-      410.2,
-      "2026-12-04"
-     ]
-    ],
-    "last_date": "2026-12-04",
-    "last_partial": true,
-    "high_5y": [
-     461.63,
-     "2026-11-10"
-    ],
-    "from": "2025-12-08",
-    "gaps": [],
-    "early": []
-   },
-   "SMPL_BAY": {
-    "c": [
-     [
-      "2025-12",
-      2203.23,
-      "2025-12-31"
-     ],
-     [
-      "2026-01",
-      2341.85,
-      "2026-01-30"
-     ],
-     [
-      "2026-02",
-      2224.83,
-      "2026-02-27"
-     ],
-     [
-      "2026-03",
-      2235.24,
-      "2026-03-31"
-     ],
-     [
-      "2026-04",
-      2133.86,
-      "2026-04-30"
-     ],
-     [
-      "2026-05",
-      2217.5,
-      "2026-05-29"
-     ],
-     [
-      "2026-06",
-      2329.23,
-      "2026-06-30"
-     ],
-     [
-      "2026-07",
-      2461.36,
-      "2026-07-31"
-     ],
-     [
-      "2026-08",
-      2494.94,
-      "2026-08-31"
-     ],
-     [
-      "2026-09",
-      2515.61,
-      "2026-09-30"
-     ],
-     [
-      "2026-10",
-      2358.56,
-      "2026-10-30"
-     ],
-     [
-      "2026-11",
-      2270.72,
-      "2026-11-30"
-     ],
-     [
-      "2026-12",
-      2210.0,
-      "2026-12-04"
-     ]
-    ],
-    "last_date": "2026-12-04",
-    "last_partial": true,
-    "high_5y": [
-     2624.18,
-     "2026-09-07"
-    ],
-    "from": "2025-12-08",
-    "gaps": [],
-    "early": []
-   },
    "SMPL_BETA": {
     "c": [
      [
@@ -20802,240 +20574,6 @@
     "high_5y": [
      226.61,
      "2026-08-07"
-    ],
-    "from": "2025-12-08",
-    "gaps": [],
-    "early": []
-   },
-   "SMPL_ETA": {
-    "c": [
-     [
-      "2025-12",
-      117.69,
-      "2025-12-31"
-     ],
-     [
-      "2026-01",
-      123.08,
-      "2026-01-30"
-     ],
-     [
-      "2026-02",
-      134.54,
-      "2026-02-27"
-     ],
-     [
-      "2026-03",
-      143.2,
-      "2026-03-31"
-     ],
-     [
-      "2026-04",
-      134.97,
-      "2026-04-30"
-     ],
-     [
-      "2026-05",
-      124.08,
-      "2026-05-29"
-     ],
-     [
-      "2026-06",
-      129.0,
-      "2026-06-30"
-     ],
-     [
-      "2026-07",
-      137.64,
-      "2026-07-31"
-     ],
-     [
-      "2026-08",
-      141.03,
-      "2026-08-31"
-     ],
-     [
-      "2026-09",
-      139.72,
-      "2026-09-30"
-     ],
-     [
-      "2026-10",
-      137.39,
-      "2026-10-30"
-     ],
-     [
-      "2026-11",
-      141.04,
-      "2026-11-30"
-     ],
-     [
-      "2026-12",
-      142.7,
-      "2026-12-04"
-     ]
-    ],
-    "last_date": "2026-12-04",
-    "last_partial": true,
-    "high_5y": [
-     146.88,
-     "2026-11-06"
-    ],
-    "from": "2025-12-08",
-    "gaps": [],
-    "early": []
-   },
-   "SMPL_GAMMA": {
-    "c": [
-     [
-      "2025-12",
-      752.86,
-      "2025-12-31"
-     ],
-     [
-      "2026-01",
-      749.96,
-      "2026-01-30"
-     ],
-     [
-      "2026-02",
-      707.53,
-      "2026-02-27"
-     ],
-     [
-      "2026-03",
-      700.44,
-      "2026-03-31"
-     ],
-     [
-      "2026-04",
-      731.6,
-      "2026-04-30"
-     ],
-     [
-      "2026-05",
-      776.85,
-      "2026-05-29"
-     ],
-     [
-      "2026-06",
-      882.18,
-      "2026-06-30"
-     ],
-     [
-      "2026-07",
-      837.33,
-      "2026-07-31"
-     ],
-     [
-      "2026-08",
-      806.17,
-      "2026-08-31"
-     ],
-     [
-      "2026-09",
-      904.33,
-      "2026-09-30"
-     ],
-     [
-      "2026-10",
-      931.99,
-      "2026-10-30"
-     ],
-     [
-      "2026-11",
-      969.37,
-      "2026-11-30"
-     ],
-     [
-      "2026-12",
-      955.0,
-      "2026-12-04"
-     ]
-    ],
-    "last_date": "2026-12-04",
-    "last_partial": true,
-    "high_5y": [
-     978.53,
-     "2026-11-25"
-    ],
-    "from": "2025-12-08",
-    "gaps": [],
-    "early": []
-   },
-   "SMPL_ZETA": {
-    "c": [
-     [
-      "2025-12",
-      872.69,
-      "2025-12-31"
-     ],
-     [
-      "2026-01",
-      941.38,
-      "2026-01-30"
-     ],
-     [
-      "2026-02",
-      1096.11,
-      "2026-02-27"
-     ],
-     [
-      "2026-03",
-      1163.36,
-      "2026-03-31"
-     ],
-     [
-      "2026-04",
-      1214.86,
-      "2026-04-30"
-     ],
-     [
-      "2026-05",
-      1197.95,
-      "2026-05-29"
-     ],
-     [
-      "2026-06",
-      1151.8,
-      "2026-06-30"
-     ],
-     [
-      "2026-07",
-      1170.6,
-      "2026-07-31"
-     ],
-     [
-      "2026-08",
-      1019.67,
-      "2026-08-31"
-     ],
-     [
-      "2026-09",
-      1067.27,
-      "2026-09-30"
-     ],
-     [
-      "2026-10",
-      1031.34,
-      "2026-10-30"
-     ],
-     [
-      "2026-11",
-      1191.33,
-      "2026-11-30"
-     ],
-     [
-      "2026-12",
-      1222.0,
-      "2026-12-04"
-     ]
-    ],
-    "last_date": "2026-12-04",
-    "last_partial": true,
-    "high_5y": [
-     1230.12,
-     "2026-04-27"
     ],
     "from": "2025-12-08",
     "gaps": [],
