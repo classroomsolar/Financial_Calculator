@@ -474,6 +474,9 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                 want(not BAD_TEXT.search(v["text"]) and v["scroll"] <= 0, f"{at} {name}: bad text or {v['scroll']} px of sideways scrolling")
                 want(not v["small"], f"{at} {name}: tap targets under 44 px {v['small']}")
                 want(banner is None or banner in v["text"], f"{at} {name}: the banner {banner!r} is not in view")
+                # a note that names an engine file is for the builder: one closed line on More, nowhere on the other three screens
+                tech = page.evaluate("Array.from(document.querySelectorAll('.techline')).filter(e => e.checkVisibility()).map(e => [e.parentNode.id, e.innerText.trim(), e.textContent.includes('nse_holidays.json')])")
+                want(tech == ([["moreNotes", "A technical note for the builder (blocks nothing)", True]] if name == "more" else []), f"{at} {name}: technical note {tech}")
                 if Axe is not None and state in ("normal", "stale"):
                     ax, _ = axe_findings(Axe().run(page, options=AXE_OPTIONS).response, f"{at} {name} closed")
                     bad.extend(ax)

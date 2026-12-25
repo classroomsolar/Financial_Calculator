@@ -314,14 +314,14 @@
     var extra = fr.o === 'REAL' && fr.v && fr.v.no_new_buys ? (fr.v.no_new_buys_reasons || []).filter(function (x) { return !shown[x]; }) : [];
     if (extra.length) b.push('<div class="banner amber" role="alert" id="noBuysBanner"><b>No new buys today</b> One of the engine\'s own checks failed. Hold what you have; sell rules still apply.' + banMore(tm('no_new_buys_reasons'), codeChips(extra) + ' ' + badge(fr.o)));
     // freshness.notes (2.1, additive; audit batch 3): amber notes from the engine that block nothing, e.g. HOLIDAY_LIST_MISSING_2027. A note
-    // that names one of the engine's files is work for the builder: one closed line. Any other note stays in view, its code behind the tap.
+    // that names one of the engine's files is work for the builder: one closed line, on More only. Any other note stays in view, its code behind the tap.
     var engNotes = (fr.o === 'REAL' && fr.v && Array.isArray(fr.v.notes) ? fr.v.notes : []).filter(function (n) { return n && n.text; });
     var tech = [];
     engNotes.forEach(function (n) {
       if (/\b(?:engine|website|plan)\/[\w./-]+/.test(n.text)) tech.push('<p><b' + tm(codeTerm(n.code) || 'engine_note') + '>Note from the engine</b> ' + esc(n.text) + ' ' + codeChips([n.code]) + '</p>');
       else b.push('<div class="banner amber" role="status"><b>Note from the engine</b> ' + esc(n.text) + banMore(tm(codeTerm(n.code) || 'engine_note'), codeChips([n.code])));
     });
-    if (tech.length) b.push('<div class="techline" role="status"><details class="fold"><summary>' + (tech.length === 1 ? 'A technical note' : tech.length + ' technical notes') + ' for the builder (blocks nothing)</summary>' + tech.join('') + '</details></div>');
+    S.techHtml = !tech.length ? '' : '<div class="techline"><details class="fold"><summary>' + (tech.length === 1 ? 'A technical note' : tech.length + ' technical notes') + ' for the builder (blocks nothing)</summary>' + tech.join('') + '</details></div>';
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
     var missing = S.real ? SECTIONS_21.filter(function (k) { return S.real[k] === undefined || S.real[k] === null; }) : SECTIONS_21;
@@ -3042,6 +3042,7 @@
       ['performance', 'Is the model good enough?', result], ['algo', 'Algo Lab', 'Research only, nothing to act on.'], ['learn', 'Learn', 'How the site works, in short lessons.']].map(function (x) {
       return '<a class="linerow" href="#/' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>';
     }).join('');
+    el('moreNotes').innerHTML = S.techHtml || '';
     el('moreDataLine').textContent = f.sampleOnly ? 'Showing made-up sample data.' : !S.real ? 'The real data did not load.' : (f.stale ? 'Old data: prices of ' : 'Up to date: prices of ') + W.plainDate(asof) + '.';
     el('moreStatus').innerHTML = '<p>' + esc(S.stripText || '') + '</p>';
     el('moreFresh').innerHTML = freshnessHtml();
