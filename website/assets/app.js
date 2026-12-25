@@ -2951,11 +2951,11 @@
   }
   function waitingHtml(t, T) {
     if (!t) return '<p class="ptest">' + esc(T.why || 'Today\'s list is not in the data.') + '</p>';
-    var w = t.watch || [], week = w.filter(function (r) { return W.waitGroup(r) === 'WEEKLY'; }), not = w.filter(function (r) { return W.waitGroup(r) !== 'WEEKLY'; });
+    var w = t.watch || [], day = noNewBuys().concat(t.buy_blocked_reasons || []), of = function (k) { return w.filter(function (r) { return W.waitGroup(r, day) === k; }); }, week = of('WEEKLY'), not = of('NOT_YET'), off = of('NO_BUYS');
     if (!w.length) return '';
     var list = function (rs) { return '<ul class="plist">' + rs.map(function (r) { return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.waitReason(r)) + '</span></li>'; }).join('') + '</ul>'; };
-    return plainLine('tdWait', '<b>Not on the Buy list:</b> ' + [week.length ? week.length + (week.length === 1 ? ' waits' : ' wait') + ' for the weekly check' : '', not.length ? not.length + ' not good enough today' : ''].filter(Boolean).join(', '),
-      (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (not.length ? '<p><b>Not good enough today</b></p>' + list(not) : ''));
+    return plainLine('tdWait', '<b>Not on the Buy list:</b> ' + [week.length ? week.length + (week.length === 1 ? ' waits' : ' wait') + ' for the weekly check' : '', off.length ? off.length + (off.length === 1 ? ' waits' : ' wait') + ' until buying is allowed again' : '', not.length ? not.length + ' not good enough today' : ''].filter(Boolean).join(', '),
+      (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (off.length ? '<p>No reason of their own stops these, but buying is stopped for every stock today.</p>' + list(off) : '') + (not.length ? '<p><b>Not good enough today</b></p>' + list(not) : ''));
   }
   function papersPlainHtml(groups) {
     var np = sec('newspapers').v, sn = sec('stock_news').v, syms = (sn && sn.symbols) || {}, li = [];

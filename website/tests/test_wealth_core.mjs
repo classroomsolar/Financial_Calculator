@@ -2258,6 +2258,9 @@ test('UI-1: the market light and the model test line in plain words (AB5-3)', ()
 });
 test('UI-1: why a stock is not on the Buy list', () => {
   assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'WEEKLY'); assert.equal(W.waitGroup({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'NOT_YET');
+  // a day without new buys: only a stock stopped by a reason of its own is "not good enough"
+  assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK', 'PAUSED'] }, ['PAUSED']), 'NO_BUYS'); assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
+  assert.equal(W.waitGroup({ blocked_by: ['RED_FLAG_SUSPECTED', 'PAUSED'] }, ['PAUSED']), 'NOT_YET'); assert.equal(W.waitGroup({ blocked_by: [] }, ['PAUSED']), 'NOT_YET');
   assert.equal(W.waitReason({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'Its price is below its own 200-day average.');
   assert.equal(W.waitReason({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'Good today. Buying is decided only at the weekly check.');
   for (const b of [['PRICE_GAPS_IN_LOOKBACK'], ['PRICE_GAPS_IN_LOOKBACK', 'NEXT_WEEKLY_CHECK'], [], undefined]) assert.equal(W.waitReason({ blocked_by: b }), 'A check of its data failed.');

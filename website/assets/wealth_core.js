@@ -3541,7 +3541,11 @@
     if (hit && hit[0] === 'NEXT_WEEKLY_CHECK' && b.length > 1) return 'A check of its data failed.';
     return hit ? hit[1] : 'A check of its data failed.';
   }
-  function waitGroup(r) { var b = (r && r.blocked_by) || []; return b.length === 1 && b[0] === 'NEXT_WEEKLY_CHECK' ? 'WEEKLY' : 'NOT_YET'; }
+  // dayCodes = the reasons that stop every buy today: a stock stopped by nothing else is not "not good enough"
+  function waitGroup(r, dayCodes) {
+    var all = ((r && r.blocked_by) || []).map(String), day = (dayCodes || []).map(String), own = all.filter(function (c) { return day.indexOf(c) < 0 && c !== 'NEXT_WEEKLY_CHECK'; });
+    return own.length || !all.length ? 'NOT_YET' : all.some(function (c) { return day.indexOf(c) >= 0; }) ? 'NO_BUYS' : 'WEEKLY';
+  }
   // "better than 96% of the stocks" from a percentile rank (0 to 1); null when it is not in the data
   function betterThan(pct) { var p = num(pct); return p === null || p < 0 || p > 1 ? null : p >= 1 ? 'all other stocks' : Math.floor(p * 100 + 1e-9) + '% of the stocks'; }
   function strengthText(q, m) {
