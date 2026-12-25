@@ -996,7 +996,7 @@
       var base = baseOf(it, 'TRIM'), extra = null, shared = 0;
       if (multi) {
         var lots = W.trimLots(it.groupRows.map(function (j) {
-          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct, sold);
+          var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date, account: o.h.account || null }; }), it.groupWeight, rules.trim_to_weight_pct, sold, pf.tot.cash_counted);
         if (lots.ok && lots.sold > 0 && lots.quantity <= 0) {
           if (lots.sold < lots.total_quantity) sold[0].ticket.notes.unshift(lots.text);
           return;
@@ -1011,7 +1011,7 @@
           shared = Object.keys(accts).length - base.dp_charges;
         }
         extra = lots.ok ? lots.text + (shared && base.dp_charges ? ' ' + shared + ' of these demats already has its DP charge on your SELL ticket.' : '') : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.';
-      } else base.quantity = W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+      } else base.quantity = W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct, pf.tot.cash_counted);
       var tkt = W.orderTicket(base);
       if (extra && tkt.notes) tkt.notes.unshift(extra);
       out.push(tkt);
@@ -1340,8 +1340,9 @@
       it.basis = W.basisAlerts(h, it.row);                     // G352 / G353: why cost and price of this lot are not comparable ([] = they are)
       return it;
     });
-    // WEB-08: weight base = stocks + equity funds; a holding without a price counts at cost (and is flagged).
-    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, id: it.h.id, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value, basis_check: it.basis.length > 0 }; }));
+    // WEB-08: weight base = stocks + equity funds; a holding without a price counts at cost (and is flagged). G376: the weights and
+    // the trim also count the money left of the box, when it is known for sure (W.cashForBase); worked out again on every draw.
+    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, id: it.h.id, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value, basis_check: it.basis.length > 0 }; }), W.cashForBase(boxMoney()));
     // G072: weight and TRIM per instrument (type, id), not per row. The group's first row (file order) carries the summed
     // weight and the TRIM check on the summed share count; any lot with a demerger check keeps the TRIM off for the
     // whole stock (fail closed, per instrument); any lot counted at cost keeps it off too.
@@ -1373,7 +1374,7 @@
         var multi = it.groupRows.length > 1;
         var wTrim = multi ? (it.groupFirst && !it.groupUnpriced && !it.groupDemerger && it.groupWeight !== null ? Math.round(it.groupWeight * 100) / 100 : null)
           : (it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100);
-        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: wTrim, quantity: multi ? it.groupQty : (it.pos.ok ? it.pos.quantity : null), highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
+        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: wTrim, weightExact: multi ? it.groupWeight : it.weight, cashInBase: tot.cash_counted, quantity: multi ? it.groupQty : (it.pos.ok ? it.pos.quantity : null), highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
         if (multi) it.alerts.push({ code: 'TRIM_PER_STOCK', rule: 'D22d', severity: 'INFO', text: it.groupFirst ?
           (it.groupDemerger ? 'TRIM not checked: one of the ' + it.groupRows.length + ' lots of this stock has a demerger check (the weight is per stock).' :
             'Weight and TRIM are per stock: ' + it.groupRows.length + ' lots together' + (it.groupWeight === null ? '' : ' = ' + (Math.round(it.groupWeight * 100) / 100) + '%') + (it.groupUnpriced ? ' (a lot has no price: TRIM not checked)' : '') + '.') :
@@ -1478,8 +1479,8 @@
     el('pfConventions').innerHTML = '<p class="hint"><b' + tm('cost_basis_convention') + '>Cost convention:</b> quantity and average cost are read <b>as your broker shows them today</b> (already adjusted for splits and bonuses) and are never multiplied' +
       (nOrig ? '; ' + nOrig + ' row(s) are marked <code>cost_basis=original</code> (the lot as bought) and have BOTH quantity and cost adjusted by the split/bonus factor' : '. For a lot written as you bought it, add the optional column <code>cost_basis</code> with the word <code>original</code>') +
       '. The same pair is used for value, P&L, weight, both stops, triage and the after-cost check.</p>' +
-      '<p class="hint"><b' + tm('weight_base') + '>Weight base:</b> ' + inr(tot.weight_base) + ' = stocks + equity funds' + (tot.unpriced_count ? ', with ' + tot.unpriced_count + ' holding(s) without a price counted at cost' : '') +
-      '. Cash is not counted' + (tot.outside_base > 0 ? '; debt and liquid funds (' + inr(tot.outside_base) + ') are outside the base' : '') + '. Every weight and the trim rule use this base.</p>' +
+      '<p class="hint"><b' + tm('weight_base') + '>Weight base:</b> ' + inr(tot.full_base) + ' = stocks + equity funds' + (tot.cash_counted ? ' (' + inr(tot.weight_base) + ') + the ' + inr(tot.cash_in_base) + ' left of your Money for stocks' : '') + (tot.unpriced_count ? ', with ' + tot.unpriced_count + ' holding(s) without a price counted at cost' : '') +
+      (tot.cash_counted ? '' : '. Cash is not counted') + (tot.outside_base > 0 ? '; debt and liquid funds (' + inr(tot.outside_base) + ') are outside the base' : '') + '. Every weight and the trim rule use this base.</p>' +
       (tot.unpriced_count ? '<p class="warntxt">' + tot.unpriced_count + ' holding(s) have no usable price or cost basis and are counted at cost: ' + esc(pf.items.filter(function (it) { return it.unpriced; }).map(function (it) { return it.h.id; }).join(', ')) + '. Their P&L is not known.</p>' : '');
     var hv = holdingVerdicts(pf);
     var rows = pf.items.map(function (it) {
@@ -3049,7 +3050,7 @@
     var tot = pf.tot, groups = ownGroups(pf), need = groups.filter(needsMe), says = groups.filter(function (g) { return g.verdict === 'BUY'; }), rest = says.concat(groups.filter(function (g) { return !needsMe(g) && g.verdict !== 'BUY'; }).sort(function (a, b) { return b.money.value - a.money.value; }));
     var row = function (g) {
       return plainRow('own-' + g.type + '-' + g.id, g.name, plainChip(g.verdict), '<b>' + inr(g.money.value) + '</b>' + (g.money.unpriced ? ' <small>(what you paid; no price)</small>' : '') + (g.money.pct === null ? '' : ' <span class="' + sgn(g.money.pct) + '">' + (g.money.pct < 0 ? '-' : '+') + nf(Math.abs(g.money.pct), 1) + '%</span>'),
-        '<p>' + esc(g.reason) + '</p>' + plainFacts([profitWords(g.money) + '.', isNum(g.facts.weight_pct) ? nf(g.facts.weight_pct, 1) + '% of your money in shares and share funds.' : '', g.rows.length > 1 ? g.rows.length + ' lots.' : '']) + (g.type === 'STOCK' ? '<p>' + stockLink(g.id, 'Check this stock') + '</p>' : ''));
+        '<p>' + esc(g.reason) + '</p>' + plainFacts([profitWords(g.money) + '.', esc(W.weightWords(g.facts.weight_pct, tot)), g.rows.length > 1 ? g.rows.length + ' lots.' : '']) + (g.type === 'STOCK' ? '<p>' + stockLink(g.id, 'Check this stock') + '</p>' : ''));
     };
     var show = Math.max(0, 5 - need.length), shown = need.concat(rest.slice(0, show)), more = rest.slice(show);
     var left = tot.unpriced_count + tot.basis_check_count;

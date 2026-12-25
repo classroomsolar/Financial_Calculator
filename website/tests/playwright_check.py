@@ -73,6 +73,9 @@ Added by BL-2 (D195-D197; the daily Buy list):
     owned stock at its full 5%, one to sell and one to watch are not under To buy; an empty box = Keep; the day before missing = no
     mark and one line; nothing to buy; the switch-on rule met = no ticket above the room; a list of the old weekly format still reads
     right; axe, no sideways scrolling, no console error, every request a GET to the test server without any private text.
+  * MONEY LEFT IN THE WEIGHT (G376, D22d), both widths, a file of stocks only: with the box filled a stock bought at under 5% says Buy,
+    although it is above 10% of the holdings alone; the box emptied, or smaller than what was paid = "Sell some", at once on the same
+    page; the only stock of a file; the clear button.
 """
 from __future__ import annotations
 
@@ -633,7 +636,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/portfolio", w_, h_, folds=False)
         page.on("request", lambda r: asked.append((r.method, r.url.startswith(base), r.url, r.post_data)))
         page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": (file or own).encode()})
-        page.wait_for_function("() => window.MM.state().holdings === 6")
+        page.wait_for_function("n => window.MM.state().holdings === n", arg=len((file or own).strip().splitlines()) - 1)
         if money:
             page.fill("#moneyInput", str(box))
             page.press("#moneyInput", "Enter")
@@ -718,6 +721,58 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         want(page.inner_text("#stOwn .chip") == "Keep" and "Add your Money for stocks to see if there is room." in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
         done(srv, ctx, page, errors, at)
 
+        # G376 (D22d): "Sell some" counts the money left. Stocks only, no fund: names[1] was bought at under 5% of the box, but is above
+        # 10% of the holdings alone
+        at = f"money left in the weight {w_}"
+        few = "\n".join(x for x in own.splitlines() if not x.startswith("MF,")) + "\n"
+        worth = [q[i] * px[i] for i in range(6)]
+        alone = worth[1] / sum(worth) * 100
+        want(paid < full and alone > d["sell_rules"]["trim_above_weight_pct"] + 0.5, f"{at}: the made-up file does not show the case ({paid} of {full}, {alone:.1f}% of the holdings)")
+        srv, ctx, page, errors = visit(d, w_, h_, hash_="portfolio", file=few)
+
+        def says(name):
+            return next((r[1] for r in page.evaluate(PROW_JS, "#mmPlain") if r[0] == name), None)
+
+        def type_box(text, button=False):
+            page.fill("#moneyInput", text)
+            page.click("#moneyUse") if button else page.press("#moneyInput", "Enter")
+            page.wait_for_timeout(100)
+        mine_text = lambda: page.locator("#mmPlain .prow", has_text=names[1]).text_content()      # noqa: E731
+        base_text = lambda: page.text_content("#pfConventions")                                    # noqa: E731
+        want(says(names[1]) == "Buy" and f"{worth[1] / (sum(worth) + box - all_paid) * 100:.1f}% of your money in shares and share funds, counting the Rs " in mine_text(), f"{at}: box filled {says(names[1])} {mine_text()!r}")
+        want("left of your Money for stocks" in base_text() and "Cash is not counted" not in base_text(), f"{at}: weight base {base_text()!r}")
+        shot(page, "money_left", w_)
+        go(page, "today")
+        want([r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == names[:2] and [r[:2] for r in page.evaluate(PROW_JS, "#tdNeed")] == [[names[3], "Sell"]], f"{at}: Today {page.evaluate(PROW_JS, '#tdBuy')} {page.evaluate(PROW_JS, '#tdNeed')}")
+        go(page, "portfolio")
+        type_box("")
+        want(says(names[1]) == "Sell some" and f"{round(alone)}% of your money is in this one stock. Your limit is 10%." in mine_text() and "counting the" not in mine_text() and "Cash is not counted" in base_text(), f"{at}: box emptied {says(names[1])} {mine_text()!r}")
+        go(page, "today")
+        want([r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == names[:1] and [names[1], "Sell some"] in [r[:2] for r in page.evaluate(PROW_JS, "#tdNeed")], f"{at}: Today, box emptied {page.evaluate(PROW_JS, '#tdNeed')}")
+        go(page, "portfolio")
+        type_box(str(box), button=True)
+        want(says(names[1]) == "Buy", f"{at}: box filled again {says(names[1])}")
+        type_box("1000", button=True)
+        want(says(names[1]) == "Sell some" and "more than this box says" in page.inner_text("#moneyLeft"), f"{at}: more paid than the box says {says(names[1])}")
+        done(srv, ctx, page, errors, at)
+        # the only stock of the file: nothing to trim with the money left counted, Wait without it (09-7, D157)
+        at = f"the only stock {w_}"
+        srv, ctx, page, errors = visit(d, w_, h_, hash_="portfolio", file="\n".join(few.splitlines()[:2]) + "\n")
+        one = [says(names[1])]
+        type_box("")
+        want(one + [says(names[1])] == ["Buy", "Wait"], f"{at}: {one + [says(names[1])]}")
+        # the clear button takes the money left out of the weights at once (the SAMPLE holdings stay on the page)
+        page.evaluate("document.getElementById('filesBox').open = true")
+        page.click("#loadSample")
+        page.wait_for_function("() => window.MM.state().holdings_origin === 'SAMPLE'")
+        type_box("90000000")
+        page.check("#rememberSwitch")
+        counted = "left of your Money for stocks" in base_text()
+        page.click("#rememberClear")
+        page.wait_for_timeout(100)
+        want(counted and "Cash is not counted" in base_text() and page.evaluate("window.MM.state().holdings") > 0, f"{at}: clear button {counted} {base_text()!r}")
+        done(srv, ctx, page, errors, at)
+
         # no buying date: his own trailing stop cannot be checked, so the stock says Keep with that reason (D198 (10))
         at = f"no buying date {w_}"
         srv, ctx, page, errors = visit(d, w_, h_, file=own.replace(f"{avg[1]},{bought}", f"{avg[1]},"))
@@ -777,7 +832,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
     leaks = [a for a in asked if a[0] != "GET" or not a[1] or a[3] or any(p in a[2] for p in private)]
     want(not leaks, f"a request that is not a plain GET to the test server: {leaks[:2]}")
     problems += [f"daily Buy list: {b}" for b in bad]
-    return [f"daily Buy list (BL-2, D195-D197): New mark, not good enough with every reason, Buy on an owned stock with {inr(room)} left, 7 lists x {len(VIEWPORTS)} widths, axe on {axe_n} views: {'OK' if not bad else 'FAIL'}"]
+    return [f"daily Buy list (BL-2, D195-D197): New mark, not good enough with every reason, Buy on an owned stock with {inr(room)} left, 7 lists x {len(VIEWPORTS)} widths, the money left in the weight of a stock (G376), axe on {axe_n} views: {'OK' if not bad else 'FAIL'}"]
 
 
 ALL_STORAGE_JS = """async () => { let ls = {}; try { ls = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])); } catch (e) { ls = {error: String(e)}; }

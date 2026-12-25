@@ -751,7 +751,7 @@ test('O.4 an expired tax constant is blocked (null), never the stale value', () 
 const SW_MET = { status: 'MET', tests: [{ id: 1, status: 'MET' }, { id: 2, status: 'MET' }, { id: 3, status: 'MET' }] };   // AR-W01: a BUY quantity needs switch_on MET
 // Batch B3 L.3 / L.4: order tickets, limit price (judgement), holdings as-of date, backup file (browser only).
 for (const v of V.safe_limit) test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.safeLimit(v.side, v.prev_close, v.live), v.expect));
-for (const v of V.trim_quantity) test(`${v.id}: trim quantity`, () => assert.equal(W.trimQuantity(v.quantity, v.weight_pct, v.trim_to_pct), v.expect));
+for (const v of V.trim_quantity) test(`${v.id}: trim quantity`, () => assert.equal(W.trimQuantity(v.quantity, v.weight_pct, v.trim_to_pct, v.cash_in_base), v.expect));
 for (const v of V.order_ticket) {
   test(`${v.id}: ${v.note}`, () => {
     const t = W.orderTicket({ ...v.input, tc: V.constants[v.input.constants_date] });
@@ -2439,4 +2439,82 @@ test('BL-2: a ticket for a stock he owns never goes above its room; the others a
   assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 99 }], 1000000, null, null).rows[0].quantity, 0);
   assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 5000 }], 1000000, null, null).rows[0].cut, false);
   assert.deepEqual(W.buyTicketsBudget([rows[0]], 1000, null, null).rows.map((x) => [x.quantity, x.reason]), [[10, 'SUM_OVER_CAPITAL']]);   // the budget may cut further
+});
+
+// ---------- G376 (D22d, D194): "Sell some" counts the money left of the box "Money for stocks", as the paper portfolio does (engine/decision/rules.py) ----------
+// the steps of app.js computePortfolio and ticketRows on one file: the money left, the totals, the alert and the quantity per stock
+function cashBase(v, box = v.box) {
+  const m = W.moneyLeft(box, W.heldStockCost(v.holdings, v.skipped));
+  const rows = v.holdings.map((h) => ({ type: h.type, id: h.id, mf_kind: h.mf_kind, cost: h.quantity * h.avg_cost, value: h.price === null ? null : h.quantity * h.price }));
+  const t = W.portfolioTotals(rows, W.cashForBase(m)), trim = {}, weights = {}, alerts = {}, lots = {};
+  v.holdings.forEach((h, i) => {
+    if (!t.group_first[i]) return;
+    const g = t.group_rows[i], w = t.group_weight[i], q = g.reduce((a, j) => a + v.holdings[j].quantity, 0);
+    weights[h.id] = w === null ? null : Math.round(w * 1e4) / 1e4;
+    if (h.type !== 'STOCK' || t.group_unpriced[i]) return;
+    alerts[h.id] = W.sellAlerts(h, null, h.price, { today: '2026-12-04', weightPct: Math.round(w * 100) / 100, weightExact: w, cashInBase: t.cash_counted, quantity: q, rules: v.rules, tax: {} }).filter((a) => a.rule === 'D22d');
+    if (!alerts[h.id].length) return;
+    lots[h.id] = W.trimLots(g.map((j) => ({ index: j, quantity: v.holdings[j].quantity, buy_date: v.holdings[j].buy_date })), w, v.rules.trim_to_weight_pct, null, t.cash_counted);
+    trim[h.id] = lots[h.id].quantity;
+    assert.equal(W.trimQuantity(q, w, v.rules.trim_to_weight_pct, t.cash_counted), trim[h.id], 'one lot and several lots give one quantity');
+    assert.equal(alerts[h.id][0].code, trim[h.id] > 0 ? 'TRIM' : 'TRIM_BELOW_ONE_SHARE', 'the alert and the ticket use one quantity');
+  });
+  return { m, t, trim, weights, alerts, lots };
+}
+for (const v of V.cash_in_weight_base) {
+  test(`${v.id}: money left in the weight base - ${v.note}`, () => {
+    const r = cashBase(v), e = v.expect;
+    assert.equal(r.m.state, e.state);
+    assert.deepEqual([r.t.cash_counted, r.t.cash_in_base, r.t.weight_base, r.t.full_base], [e.cash_counted, e.cash_in_base, e.weight_base, e.full_base]);
+    for (const k of Object.keys(e.weights)) assert.equal(r.weights[k], e.weights[k], k);
+    assert.deepEqual(r.trim, e.trim);
+  });
+}
+const cwOf = (id) => V.cash_in_weight_base.find((v) => v.id === id);
+test('G376: without a usable money left every number is exactly that of a page without the box', () => {
+  for (const [id, box] of [['CW3', null], ['CW4', 50000], ['CW5', 300000], ['CW12', null]]) {
+    const v = cwOf(id), r = cashBase(v, box), rows = v.holdings.map((h) => ({ type: h.type, id: h.id, mf_kind: h.mf_kind, cost: h.quantity * h.avg_cost, value: h.quantity * h.price }));
+    assert.equal(W.cashForBase(r.m), null, id);
+    assert.equal(JSON.stringify(r.t), JSON.stringify(W.portfolioTotals(rows)), id);
+    assert.deepEqual(r.t.weights, rows.map((x) => x.value / r.t.weight_base * 100), id);
+  }
+  for (const m of [null, undefined, {}, { state: 'NO_FILE', left: null }, { state: 'OVER', left: 0 }, { state: 'NOT_KNOWN', left: null }, { state: 'OK', left: null }]) assert.equal(W.cashForBase(m), null);
+  for (const bad of [null, undefined, -1, NaN, '', 'x']) assert.deepEqual([W.portfolioTotals([], bad).cash_counted, W.portfolioTotals([], bad).cash_in_base, W.portfolioTotals([], bad).full_base], [false, 0, 0]);
+});
+test('G376: the money left changes only the weights; value, profit and the old weight base stay', () => {
+  const v = cwOf('CW7'), a = cashBase(v).t, b = cashBase(v, null).t;
+  for (const k of ['total', 'cost', 'weight_base', 'outside_base', 'priced_value', 'priced_cost', 'unpriced_count', 'unpriced_cost', 'basis_check_count', 'pnl', 'pnl_pct']) assert.equal(a[k], b[k], k);
+});
+test('G376: after the trim the stock is at 10% of the full base or just above, at most one share', () => {
+  for (const w of [10.5, 12, 20, 50, 90, 100]) for (const q of [37, 1000, 9999]) {
+    const n = W.trimQuantity(q, w, 10, true), at = (k) => (q - k) / q * w;
+    assert.ok(at(n) >= 10 - 1e-9 && at(n + 1) < 10 + 1e-9, `${w}% of ${q}: ${n} -> ${at(n)}`);
+  }
+  assert.equal(W.trimQuantity(100, 12.5, 10, 1), 22);          // only an explicit true counts
+});
+test('G376: the only stock of the file says Wait without the money left, nothing at 5% with it, and Sell some above the limit', () => {
+  const say = (id) => { const al = cashBase(cwOf(id)).alerts.SYN_A; return [W.holdingVerdict(al, { holdingType: 'STOCK' }).verdict, al.map((a) => a.text).join(' ')]; };
+  assert.equal(say('CW12')[0], 'WATCH'); assert.match(say('CW12')[1], /only stock or equity fund in your file/);
+  assert.deepEqual(say('CW10'), ['HOLD', '']);
+  assert.deepEqual(say('CW11'), ['TRIM', 'Weight 17.39% is above 10%: trim back to 10%.']);
+  assert.equal(say('CW13')[0], 'TRIM');
+});
+test('G376: the alert and the ticket never disagree at the edge of one share (the alert uses the exact weight, not the rounded one)', () => {
+  const rules = { trim_above_weight_pct: 10, trim_to_weight_pct: 10 }, h = { type: 'STOCK', id: 'S', quantity: 200, avg_cost: 1 };
+  for (const w of [10.0496, 10.0504]) {                        // 200 shares: one share is worth about 0.05 points; both weights print as 10.05%
+    const n = W.trimQuantity(200, w, 10, true), al = W.sellAlerts(h, null, 1, { weightPct: 10.05, weightExact: w, cashInBase: true, quantity: 200, rules }).find((a) => a.rule === 'D22d');
+    assert.equal(al.code, n > 0 ? 'TRIM' : 'TRIM_BELOW_ONE_SHARE', `${w}: ${n}`);
+  }
+});
+test('G376: a SELL of the same stock on the same day counts towards the trim, with the money left counted too', () => {
+  const lots = [{ index: 0, quantity: 60, buy_date: '2026-01-10' }, { index: 1, quantity: 40, buy_date: '2026-03-05' }], cw = 40000 / 325000 * 100;
+  assert.deepEqual(W.trimLots(lots, cw, 10, null, true).lines, [{ index: 0, buy_date: '2026-01-10', quantity: 18 }]);
+  assert.equal(W.trimLots(lots, cw, 10, [{ account: null, quantity: 10 }], true).quantity, 8);
+  assert.equal(W.trimLots(lots, cw, 10).quantity, 20);         // the flag left out: as before
+});
+test('G376: the page names the money that is counted, in one plain sentence', () => {
+  assert.equal(W.weightWords(12.34, cashBase(cwOf('CW2')).t), '12.3% of your money in shares and share funds, counting the Rs 2,25,000 you have left.');
+  assert.equal(W.weightWords(20, cashBase(cwOf('CW3')).t), '20.0% of your money in shares and share funds.');
+  assert.equal(W.weightWords(20, cashBase(cwOf('CW6')).t), '20.0% of your money in shares and share funds, counting the Rs 0 you have left.');
+  assert.equal(W.weightWords(null, cashBase(cwOf('CW2')).t), '');
 });

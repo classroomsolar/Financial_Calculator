@@ -1119,8 +1119,11 @@
     if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT' && !jump) {
       // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
       // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
-      var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
-      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
+      // G376: ctx.cashInBase = the weight counts the money left; ctx.weightExact = the weight before rounding, so this quantity is
+      // the one of the ticket.
+      var cash = ctx.cashInBase === true, wq = cash && num(ctx.weightExact) !== null ? num(ctx.weightExact) : w;
+      var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, wq, trimTo, cash) : null;
+      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 && !cash ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
         'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
       else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     }
@@ -1250,10 +1253,15 @@
    * Weight base (the denominator of every weight and of the TRIM rule) = stocks + equity funds. A holding
    * without a price counts AT COST (and is reported, so the page can warn); debt and liquid funds and cash are
    * not in the base. Before this fix the base was "priced holdings only", so one missing price pushed every other
-   * weight up (a false TRIM at 10.02%). P&L is worked out on priced holdings only. */
+   * weight up (a false TRIM at 10.02%). P&L is worked out on priced holdings only.
+   * G376 (D22d, D194; Jay, 26 Dec 2026): moneyLeftInr = the money left of the box "Money for stocks" (cashForBase), or nothing.
+   * With it every weight is measured on full_base = weight_base + the money left, as the paper portfolio does
+   * (engine/decision/rules.py: the total starts with the cash). weight_base keeps its meaning (stocks + equity funds) for the
+   * triage and the caps. cash_counted says whether the money left is in the base: it can be, and be Rs 0. */
   function inWeightBase(row) { return !!row && (row.type === 'STOCK' || (row.type === 'MF' && !isSlabFund(row))); }
-  function portfolioTotals(rows) {
-    var o = { total: 0, cost: 0, weight_base: 0, outside_base: 0, priced_value: 0, priced_cost: 0, unpriced_count: 0, unpriced_cost: 0, basis_check_count: 0, weights: [] };
+  function portfolioTotals(rows, moneyLeftInr) {
+    var left = num(moneyLeftInr), counts = left !== null && left >= 0;
+    var o = { total: 0, cost: 0, weight_base: 0, cash_counted: counts, cash_in_base: counts ? left : 0, full_base: 0, outside_base: 0, priced_value: 0, priced_cost: 0, unpriced_count: 0, unpriced_cost: 0, basis_check_count: 0, weights: [] };
     (rows || []).forEach(function (r) {
       var cost = num(r.cost) || 0, priced = num(r.value) !== null, counted = priced ? num(r.value) : cost;
       o.total += counted; o.cost += cost;
@@ -1261,10 +1269,11 @@
       else if (priced) { o.priced_value += counted; o.priced_cost += cost; } else { o.unpriced_count++; o.unpriced_cost += cost; }
       if (inWeightBase(r)) o.weight_base += counted; else o.outside_base += counted;
     });
+    o.full_base = o.weight_base + o.cash_in_base;
     o.weights = (rows || []).map(function (r) {
-      if (!inWeightBase(r) || !(o.weight_base > 0)) return null;
+      if (!inWeightBase(r) || !(o.full_base > 0)) return null;
       var counted = num(r.value) !== null ? num(r.value) : (num(r.cost) || 0);
-      return counted / o.weight_base * 100;
+      return counted / o.full_base * 100;
     });
     o.pnl = o.priced_value - o.priced_cost;
     o.pnl_pct = o.priced_cost > 0 ? o.pnl / o.priced_cost * 100 : null;
@@ -1297,13 +1306,14 @@
   // charge; lots in two demats = two sells = two DP charges.
   // soldToday (optional): [{account, quantity}] = the shares of this stock already in today's SELL tickets, per demat. They
   // count towards the trim (needed): quantity is only the rest, taken from the lots that are left after that sale.
-  function trimLots(lots, weightPct, trimToPct, soldToday) {
+  // cashInBase (G376): the weight counts the money left, see trimQuantity.
+  function trimLots(lots, weightPct, trimToPct, soldToday, cashInBase) {
     lots = Array.isArray(lots) ? lots : [];
     if (!lots.length) return { ok: false, reason: 'NO_LOTS', quantity: null, lines: [] };
     var bad = lots.filter(function (l) { return !l || num(l.quantity) === null || num(l.quantity) <= 0 || !isDate(l.buy_date); });
     if (bad.length) return { ok: false, reason: 'LOT_INVALID', quantity: null, lines: [] };
     var total = lots.reduce(function (a, l) { return a + num(l.quantity); }, 0);
-    var needed = trimQuantity(total, weightPct, trimToPct), sold = 0;
+    var needed = trimQuantity(total, weightPct, trimToPct, cashInBase), sold = 0;
     var order = lots.map(function (l, k) { return { l: l, k: k, q: num(l.quantity) }; }).sort(function (x, y) {
       return x.l.buy_date < y.l.buy_date ? -1 : x.l.buy_date > y.l.buy_date ? 1 : x.k - y.k; });
     (soldToday || []).forEach(function (s) {           // the SELL ticket takes the oldest shares of its own demat
@@ -2238,12 +2248,16 @@
     if (!q || (q.state !== 'PASS' && q.state !== 'FAIL') || !isNumW(q.ltp) || !isDate(todayIst) || quoteDay(q.quote_ts) !== todayIst) return null;
     return Object.assign({}, q, { time_text: 'Live price ' + q.ltp.toFixed(2) + ' taken at ' + q.quote_ts + ' IST; it moves - check it in your broker app.' });
   }
-  // Shares to sell so the weight comes back to trimTo (D22d, D125) of what REMAINS, whole shares rounded down. The page's
-  // weight base leaves cash out, so it shrinks by what is sold (09-7; before, the stock stayed above the target and TRIM
-  // came back for days). The engine keeps cash in its base, so its own formula differs. Alone in the base (100%): 0.
-  function trimQuantity(quantity, weightPct, trimToPct) {
+  // Shares to sell so the weight comes back to trimTo (D22d, D125), whole shares rounded down.
+  // cashInBase === true (G376): the weight counts the money left (portfolioTotals cash_counted). The money of the sale stays in
+  // that base, so the base does not change: the engine's own formula (rules.py: 1 - to / weight), also for the only stock of the file.
+  // Otherwise the base leaves cash out and shrinks by what is sold, so the target is one of what REMAINS (09-7; before, the
+  // stock stayed above the target and TRIM came back for days). Alone in that base (100%): 0.
+  function trimQuantity(quantity, weightPct, trimToPct, cashInBase) {
     var q = num(quantity), w = num(weightPct), t = num(trimToPct);
-    if (q === null || q <= 0 || w === null || t === null || w <= t || w >= 100) return 0;
+    if (q === null || q <= 0 || w === null || t === null || w <= t) return 0;
+    if (cashInBase === true) return Math.floor(q * (w - t) / w + 1e-9);
+    if (w >= 100) return 0;
     return Math.floor(q * (w - t) / (w * (1 - t / 100)) + 1e-9);
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
@@ -3710,6 +3724,14 @@
     if (left < 0) return { state: 'OVER', left: 0, paid: paid, missing: [], text: 'Money left: Rs 0. You already paid ' + rupeesUp(paid) + ' for your stocks, ' + rupeesUp(-left) + ' more than this box says. Is the amount still right?' };
     return { state: 'OK', left: left, paid: paid, missing: [], text: 'Money left: ' + rupees(left) + '. You paid ' + rupeesUp(paid) + ' for the stocks you hold.' };
   }
+  // G376: the money left as the weight base may count it: only a figure that is known for sure (state OK, Rs 0 included). Box empty,
+  // no file, a row that could not be read or more paid than the box says -> null: nothing is counted.
+  function cashForBase(money) { return money && money.state === 'OK' ? num(money.left) : null; }
+  // One weight in plain words for My money; the money left is named when it is counted. tot = portfolioTotals(...).
+  function weightWords(weightPct, tot) {
+    var w = num(weightPct);
+    return w === null ? '' : w.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '% of your money in shares and share funds' + (tot && tot.cash_counted ? ', counting the ' + rupees(tot.cash_in_base) + ' you have left' : '') + '.';
+  }
   // The share of one stock in % (D21, published in sell_rules), the only place that reads it for the box.
   function sharePct(rules) { var w = num((rules || {}).position_weight_pct); return w !== null && w > 0 && w <= 100 ? w : STOCK_SHARE_PCT; }
   // The most for ONE stock: position_weight_pct of the box, never above the money left.
@@ -3793,7 +3815,7 @@
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
     betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
-    parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
+    parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     dailyList: dailyList, isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
