@@ -67,8 +67,8 @@ SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, 
             # NR-2 (G173, registered before use): the board-meeting record must cover this many calendar days of
             # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
             "events_cover_days": 30}
-RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): six of the nine checks take the Buy away - (2), (3), "
-        "(4), (6), (7) and (9); such a stock is under WATCH as not good enough, with every reason. The other checks are "
+RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3, 4, 6, 7 and 9 of the nine checks "
+        "take the Buy away; such a stock is under WATCH as not good enough, with every reason. The other checks are "
         "display only. A BUY row shows one or two lines on why the pick could go wrong - the "
         "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "

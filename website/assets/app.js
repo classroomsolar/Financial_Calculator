@@ -33,7 +33,7 @@
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
   var CHECK_TERM = { RANK: 'check_rank', REGIME: 'check_regime', RED_FLAGS: 'check_red_flags', DATA: 'check_data', LIQUIDITY_SERIES: 'check_liquidity_series',
     LIVE_PRICE: 'check_live_price', NEWSPAPERS: 'check_newspapers', NSE_FILINGS: 'check_nse_filings' };
-  var VERDICT_TERM = { SELL: 'verdict_sell', TRIM: 'verdict_trim', WATCH: 'verdict_watch', HOLD: 'verdict_hold', NOT_RATED: 'verdict_not_rated' };
+  var VERDICT_TERM = { SELL: 'verdict_sell', TRIM: 'verdict_trim', WATCH: 'verdict_watch', BUY: 'verdict_buy', HOLD: 'verdict_hold', NOT_RATED: 'verdict_not_rated' };
   var TLSTATUS_TERM = { FINAL: 'final_list', PROVISIONAL: 'provisional_list' };
   var NEWS_TERM = { POSITIVE: 'news_positive', NEGATIVE: 'news_negative', NEUTRAL: 'news_neutral', MISSING: 'news_missing', READ: 'news_status', PARTIAL: 'news_status' };
   var LAYER_TERM = { QUANT: 'layer_quant' };
@@ -57,7 +57,10 @@
     // blocking codes of Today's list (engine/decision/todays_list.py)
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', QUANT_NOT_BUY: 'code_quant_not_buy',
     NOT_IN_UNIVERSE: 'code_not_in_universe', INSUFFICIENT_DATA: 'decision_insufficient', NO_NEW_BUYS: 'no_new_buys', ALGO_EXIT_ACTIVE: 'code_algo_exit_active',
-    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far',
+    // D196 (BL-2): the six points that take a Buy away
+    RESULTS_SOON: 'code_results_soon', STRETCHED: 'code_stretched', HIGH_VOLATILITY: 'code_high_volatility', NEGATIVE_NEWS: 'code_negative_news', SECTOR_AGAINST: 'code_sector_against', MOMENTUM_ONLY: 'code_momentum_only',
+    NEXT_WEEKLY_CHECK: 'code_next_weekly_check',      // only in lists of the old weekly format - delete after gate P10 (G375)
+    SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far',
     // B2-3: G034 residual gate, G141 universe change
     CA_RESIDUAL_REVIEW: 'code_ca_residual_review', UNIVERSE_REMOVED_PENDING_REVIEW: 'code_universe_removed_pending_review' };
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
@@ -408,6 +411,9 @@
     el('freshness').innerHTML = freshnessHtml();
   }
   /* ---------- TODAY'S LIST (W7, audit batch 5; batch 6A): latest.json todays_list + your holdings worked out in this tab ----------
+   * BL-2 (D195-D197): BUY rows on every trading day, "New" marks, the stocks that are not good enough with every reason, and
+   * Buy on a stock you own. Your own stocks stand under "Your holdings" with their own verdict; only one that says BUY is also
+   * in the BUY table.
    * The engine's list is shown as it is: rank-model BUY rows, WATCH rows with their blocking codes, news status and
    * the "Checks passed" pills. Algo signals are research only (Algo Lab page) and are not part of the list.
    * Nothing here changes a row. A real file without the section says "Today's list not published yet" with the
@@ -508,7 +514,8 @@
   function freeCashValue(fc) { return fc && (fc.state === 'OK' || fc.state === 'STALE') ? fc.value : null; }
   /* ---------- DH-5 portfolio check (G152, G180, G205): one plan per render, read by the size cells, the tickets and the
    * Portfolio check card, so all three show the same quantity. Display only (AD8); worked out in this tab. ---------- */
-  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held, halve, tc) {
+  // rooms (D197): {symbol: rupees that still fit} for the stocks you own - such a ticket never goes above its room
+  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today, held, halve, tc, rooms) {
     var rs = Array.isArray(buy) ? buy : [], rl = rules || {}, sz = sizing && typeof sizing === 'object' ? sizing : {}, sw = W.switchOnGate(swBlock);
     var rows = rs.map(function (r) {
       try {
@@ -516,7 +523,7 @@
         var g = W.gttNumbers(pcl, live, null, rl.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, today), W.rowTickNote(r.nse_tick, today));
         var rq = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
           max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash, setup_grade: gradeOf(r), halve_b_on_tickets: halve === true });   // DH-4
-        return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null };
+        return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null, room_inr: rooms && isNum(rooms[r.symbol]) ? rooms[r.symbol] : null };
       } catch (e) { return { symbol: r && r.symbol, sector: r && r.sector || null, quantity: null, buy_limit: null }; }
     });
     var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc, held || W.heldStockCost(null), tc) : null, by = {};   // G241: capital left after the stocks you hold; G277: free cash fit with the buy charges (tax_constants)
@@ -534,7 +541,7 @@
   }
   function buyPlan(t, rules, sm) {
     var today = todayIst();
-    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings, S.holdSkipped), halveOn(t), taxCtx().tc);
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today, W.heldStockCost(S.holdings, S.holdSkipped), halveOn(t), taxCtx().tc, S.ownRooms);
   }
   // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
   function portfolioCheckHtml(d) {
@@ -542,9 +549,10 @@
       d = d || {};
       var plan = d.plan, b = plan.budget, fc = plan.fc || {}, out = [];
       var sumLine = plan.error ? 'The tickets could not be added up (' + plan.error + ').' : !plan.rows.length ? 'No BUY row today: no tickets to add up.' : !plan.sw.met ? W.SWITCH_ON_OFF_TEXT + ': no quantity, so the tickets are not added up.' : b.text;
-      out.push('<li class="' + (b && b.cut ? 'warntxt' : '') + '"><b' + tm('tickets_sum') + '>BUY tickets together</b>: ' + esc(sumLine) +
-        (b && b.cut ? '<ul class="evidence">' + b.rows.filter(function (x) { return x.cut && x.quantity > 0; }).map(function (x) { return '<li>' + esc(x.symbol) + ': ' + esc(x.text) + '</li>'; }).join('') +
-          (function (z) { return z.length ? '<li>No shares left for ' + esc(z.join(', ')) + ': the tickets above them in rank order use the rest of the budget.</li>' : ''; })(b.rows.filter(function (x) { return x.cut && x.quantity === 0; }).map(function (x) { return x.symbol; })) + '</ul>' : '') + '</li>');
+      var cut = b && (b.cut || b.room_cut > 0);
+      out.push('<li class="' + (cut ? 'warntxt' : '') + '"><b' + tm('tickets_sum') + '>BUY tickets together</b>: ' + esc(sumLine) +
+        (cut ? '<ul class="evidence">' + b.rows.filter(function (x) { return x.cut && x.quantity > 0; }).map(function (x) { return '<li>' + esc(x.symbol) + ': ' + esc(x.text) + '</li>'; }).join('') +
+          (function (z) { return z.length ? '<li>No shares left for ' + esc(z.join(', ')) + ': the tickets above them in rank order use the rest of the budget.</li>' : ''; })(b.rows.filter(function (x) { return x.cut && x.quantity === 0 && x.reason !== 'ROOM_IN_STOCK'; }).map(function (x) { return x.symbol; })) + '</ul>' : '') + '</li>');
       out.push('<li class="' + (fc.state === 'INVALID' || fc.state === 'STALE' ? 'warntxt' : '') + '"><b' + tm('free_cash') + '>Free cash</b>: ' + esc(fc.text || 'not known') + '</li>');
       var sized = plan.sw.met && b && b.ok;
       var picks = plan.rows.map(function (r, i) {
@@ -721,8 +729,10 @@
     return safeCall(function () {
       var ls = r.case_against || [], sk = r.case_against_skipped || [];
       if (!Array.isArray(ls) || !Array.isArray(sk)) throw new Error('not a list');
+      var off = Array.isArray(r.not_good_enough) && r.not_good_enough.length ? r.not_good_enough : null;      // D196: every point that took the Buy away
+      if (off) ls = off;
       if (!ls.length) return '';
-      return '<div class="caseagainst"><b' + tm('case_against') + '>Case against</b><ul class="evidence">' + ls.map(function (x) {
+      return '<div class="caseagainst"><b' + (off ? tm('not_good_enough') : tm('case_against')) + '>' + (off ? 'Why it is not good enough' : 'Case against') + '</b><ul class="evidence">' + ls.map(function (x) {
         return '<li>' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
       }).join('') + '</ul>' + (sk.length ? '<small>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</small>' : '') + '</div>';
     }, 'Case against');
@@ -737,7 +747,7 @@
     ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason'], ['My decision', 'decision_journal']];
   var TL_WATCH_HEAD = [['Stock', 'todays_watch'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason'], ['My decision', 'decision_journal']];
   var TL_OWN_HEAD = [['Stock', 'todays_your_stocks'], ['Verdict', 'verdict_hold'], ['Why', 'todays_reason'], ['Rank', 'rank'], ['Checks passed', 'checks_passed'], ['My decision', 'decision_journal']];
-  var VERDICT_ORDER = { SELL: 0, TRIM: 1, WATCH: 2, HOLD: 3, NOT_RATED: 4 };
+  var VERDICT_ORDER = { SELL: 0, TRIM: 1, WATCH: 2, BUY: 3, HOLD: 4, NOT_RATED: 5 };
   // One "i" per kind of item under the table, instead of one in every cell.
   function tlLegend() {
     return '<p class="hint codelegend">In these tables: <span' + tm('rank') + '>rank</span> · <span' + tm('quality_pct') + '>Q = quality percentile</span> · <span' + tm('momentum_pct') + '>M = momentum percentile</span> · ' +
@@ -777,6 +787,24 @@
   function tlGroupHead(id, term, text, n, note) {
     return '<h4 class="tlgroup" id="' + id + '"><span' + tm(term) + '>' + esc(text) + '</span> <small>(' + n + ')</small></h4>' + (note ? '<p class="hint tlgroupnote">' + note + '</p>' : '');
   }
+  // "New" on a BUY row (D195), and one quiet line when there is no mark today. A list in the old format has neither.
+  function newChip(r) { return W.isNewRow(r) ? '<br><span class="pill newmark"' + tm('new_mark') + '>New</span>' : ''; }
+  function newNoteHtml(t, id) { var n = W.newMarkNote(t); return n ? '<p class="hint" id="' + id + '">' + esc(n) + '</p>' : ''; }
+  // The list as the page shows it: with a reason for no new buys (old, paused, red light ...) no row is a BUY (09-2).
+  function shownList() { return W.blockBuyRows(sec('todays_list').v, noNewBuys(), ''); }
+  // D197: the room in one stock you own, on the list as the page shows it. Price = today's live quote of the list, else the row's
+  // close. A list in the old weekly format gives no Buy here: its rows were not checked for the six points (G375).
+  function ownRoom(t, sym) {
+    var row = W.dailyList(t) ? (t.buy || []).filter(function (r) { return r && r.symbol === sym; })[0] : null, q = row ? guardQuote(t, sym) : null;
+    return W.roomInStock({ on_list: !!row, box: S.box, held: W.heldStockCost(S.holdings, S.holdSkipped), cost: W.paidForStock(S.holdings, sym),
+      price: q && isNum(q.ltp) ? q.ltp : row ? row.close : null, rules: sec('sell_rules').v || {} });
+  }
+  function ownVerdicts(hv) {
+    var out = {};
+    W.groupHoldings(hv.filter(function (x) { return x.it.h.type === 'STOCK'; }).map(function (x) { return { id: x.it.h.id, type: 'STOCK', verdict: x.v.verdict }; })).forEach(function (g) { out[g.id] = g.verdict; });
+    return out;
+  }
+  // delete after gate P10 (G375): NEXT_WEEKLY_CHECK stands only in lists of the old weekly format
   function onlyNextWeekly(r) { var b = r.blocked_by || []; return b.length === 1 && b[0] === 'NEXT_WEEKLY_CHECK'; }
   function newsMissing(t) { var ns = t && t.news_status; return !ns || ns.layer === 'FAILED' || (ns.overall !== 'READ' && ns.overall !== 'PARTIAL'); }
   // One verdict per holdings row, in this tab only. Returns [{ it, v, alerts, shown, checks }], SELL first. AS-50: shown = the
@@ -796,7 +824,14 @@
           W.surveillancePositionAlerts(h.id, sec('surveillance_series').v));   // NR-3 (G022)
       }
       var v = W.holdingVerdict(alerts, { holdingType: h.type });
-      return { it: it, v: v, alerts: alerts, shown: W.shownAlerts(alerts, { holdingType: h.type }), checks: h.type === 'STOCK' ? W.checksPassed(W.checkInputs(D, h.id)) : null };
+      return { it: it, v: v, alerts: alerts, room: null, shown: W.shownAlerts(alerts, { holdingType: h.type }), checks: h.type === 'STOCK' ? W.checksPassed(W.checkInputs(D, h.id)) : null };
+    });
+    // D197: Buy on a stock you own, per stock - only when every lot of it says HOLD (buyForLots) and there is room for a share
+    var t = shownList(), lots = {};
+    rows.forEach(function (x) { if (x.it.h.type === 'STOCK') (lots[x.it.h.id] = lots[x.it.h.id] || []).push(x); });
+    Object.keys(lots).forEach(function (sym) {
+      var room = W.buyForLots(lots[sym].map(function (x) { return x.v.verdict; }), ownRoom(t, sym));
+      if (room) lots[sym].forEach(function (x) { x.room = room; x.v = W.holdingVerdict(x.alerts, { holdingType: 'STOCK', buy: room }); });
     });
     rows.sort(function (a, b) { return VERDICT_ORDER[a.v.verdict] - VERDICT_ORDER[b.v.verdict] || (a.it.h.id < b.it.h.id ? -1 : a.it.h.id > b.it.h.id ? 1 : 0); });
     return rows;
@@ -805,9 +840,10 @@
   function holdingWhy(x) {
     var it = x.it, h = it.h, row = it.row, v = x.v;
     var basis = x.shown.filter(function (a) { return v.basis.indexOf(a.code) >= 0; });
-    var rest = x.shown.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || (a.code !== 'PROFIT_ALERT' && a.code !== 'PROFIT_REVIEW') || v.verdict === 'HOLD'); });
+    var rest = x.shown.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || (a.code !== 'PROFIT_ALERT' && a.code !== 'PROFIT_REVIEW') || v.verdict === 'HOLD' || v.verdict === 'BUY'); });
     var line = function (a, strong) { return (strong ? '<b>' : '<small>') + '<span class="rule"' + tm(ALERT_TERM[a.code] || 'sell_alert') + '>' + esc(a.rule) + '</span> ' + esc(a.text) + (strong ? '</b>' : '</small>'); };
-    return basis.map(function (a) { return line(a, true); }).concat(rest.map(function (a) { return line(a, false); })).join('<br>') ||
+    var room = x.room && x.room.state !== 'NOT_ON_LIST' ? ['<b><span class="rule"' + tm('verdict_buy') + '>D197</span> ' + esc(x.room.text) + '</b>'] : [];
+    return room.concat(basis.map(function (a) { return line(a, true); })).concat(rest.map(function (a) { return line(a, false); })).join('<br>') ||
       (h.type !== 'STOCK' ? 'Mutual fund: the stock sell rules do not apply to it; see My money.' : 'No sell, trim or watch rule fired' + (row && isNum(row.rank) ? ' (rank ' + esc(row.rank) + ', ' + esc(W.zoneWord(row.decision)) + ')' : '') + '.');
   }
   function holdingRows(rows) {
@@ -824,7 +860,7 @@
   }
   /* ---------- Batch I (G270, D178): the decision journal - this tab and Jay's own CSV file only ----------
    * Never in a request, never in browser storage, and no rule, rank, size or ticket reads it. */
-  var HELD_JOURNAL = { SELL: 'SELL', TRIM: 'TRIM', WATCH: 'HELD_WATCH' };
+  var HELD_JOURNAL = { SELL: 'SELL', TRIM: 'TRIM', WATCH: 'HELD_WATCH', BUY: 'BUY' };      // a Buy on a stock you own is the same line as its BUY row
   var JOURNAL_WORDS = { BUY: 'BUY row', WATCH: 'WATCH row', EXPERT: 'Expert call', SELL: 'SELL (your stock)', TRIM: 'TRIM (your stock)', HELD_WATCH: 'WATCH (your stock)', taken: 'Taken', skipped: 'Skipped', changed: 'Changed' };
   // the day the list is for (an evening list: the next session); without a list, today
   function journalDay() { var t = sec('todays_list').v || {}; return W.isDate(t.valid_from) ? t.valid_from : W.isDate(String(t.published_ist || '').slice(0, 10)) ? t.published_ist.slice(0, 10) : todayIst(); }
@@ -1038,7 +1074,7 @@
   }
   // the cells of one BUY row, without "My decision" (the list adds it; the opened row of UI-1 does not repeat it)
   function buyCells(t, r, rules, sm, hc) {
-    return [tlStockCell(r.symbol, r.name, r.sector, r.position) + sectorTrendChip(r.sector_trend) + setupGradeChip(r.setup_grade), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
+    return [tlStockCell(r.symbol, r.name, r.sector, r.position) + newChip(r) + sectorTrendChip(r.sector_trend) + setupGradeChip(r.setup_grade), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
       isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)];
   }
   function renderTodaysList(pf) {
@@ -1048,13 +1084,15 @@
     setBadge('tlBadge', T.o);
     var rules = sec('sell_rules').v || {};
     // ---- your holdings: worked out here whether or not the engine published the list
-    var own = el('tlOwn');
+    var own = el('tlOwn'), hv = S.holdings.length ? holdingVerdicts(pf) : [], ownV = ownVerdicts(hv);
+    S.ownRooms = {};
+    hv.forEach(function (x) { if (x.v.verdict === 'BUY' && x.room) S.ownRooms[x.it.h.id] = x.room.room; });
     if (!S.holdings.length) own.innerHTML = '<p class="hint"><span' + tm('holdings_file') + '>Load your holdings.csv on <a href="#/portfolio">My money</a></span> to see SELL / TRIM / HOLD / WATCH for each of your stocks here. It never leaves your device.</p>';
     else {
-      var hv = holdingVerdicts(pf), n = {};
+      var n = {};
       hv.forEach(function (x) { n[x.v.verdict] = (n[x.v.verdict] || 0) + 1; });
-      own.innerHTML = '<p class="hint" id="tlOwnCounts"><b>' + ['SELL', 'TRIM', 'WATCH', 'HOLD', 'NOT_RATED'].filter(function (k) { return n[k]; }).map(function (k) { return n[k] + ' ' + k.replace('_', ' '); }).join(' · ') +
-        '.</b> <span' + tm('verdict_sell') + '>SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked as an algo position</span>; above the trim level is TRIM; everything in doubt is WATCH.' +
+      own.innerHTML = '<p class="hint" id="tlOwnCounts"><b>' + ['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD', 'NOT_RATED'].filter(function (k) { return n[k]; }).map(function (k) { return n[k] + ' ' + k.replace('_', ' '); }).join(' · ') +
+        '.</b> <span' + tm('verdict_sell') + '>SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked as an algo position</span>; above the trim level is TRIM; everything in doubt is WATCH. <span' + tm('verdict_buy') + '>BUY only when the stock is on today\'s Buy list, no other rule speaks and there is room under your share for one stock</span>.' +
         (newsMissing(t) ? ' <span' + tm('check_newspapers') + '>Newspapers were not read today</span>: that is its own pill, not a penalty on the others.' : '') + ' <span' + tm('algo_strategy_column') + '>Mark an algo position</span> with the optional column algo_strategy.</p>' +
         rtable(TL_OWN_HEAD, holdingRows(hv), 'todaystable') + '<p class="tiny"' + tm('research_label') + '>Research labels. You decide and place any order yourself.</p>';
     }
@@ -1070,6 +1108,10 @@
       return;
     }
     el('tlWatchBox').hidden = false; el('tlBuyHead').hidden = false;
+    // D197: the stocks you own leave the BUY table unless their own verdict is BUY; they stand under Your holdings
+    var listed = t.buy || [];
+    t = W.toBuyList(t, ownV);
+    var ownOff = listed.filter(function (r) { return t.buy.indexOf(r) < 0; });
     var ns = t.news_status || {}, vv = T.o === 'REAL' ? W.validFromView(validFrom()) : { kind: 'none' };
     el('tlMeta').innerHTML = '<p><span class="pill"' + tm(TLSTATUS_TERM[t.status] || 'todays_list') + '>' + esc(t.status) + '</span> <small>built by the ' + esc(t.built_by_mode) + ' run · published ' + esc(String(t.published_ist || '').replace('T', ' ').slice(0, 16)) + ' IST · ' +
       (t.buy || []).length + ' BUY · ' + (t.watch || []).length + ' WATCH</small></p>' +
@@ -1088,17 +1130,21 @@
     var buy = t.buy || [], wl = t.watch || [], hon = t.honesty || {};
     var buyRow = function (r) { return buyCells(t, r, rules, sm, helperCtx(t, r, rules, sm)).concat([journalListCell(r, 'BUY')]); };   // DH-2: display-only helpers; a fault shows a note, never breaks the list
     var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r), journalListCell(r, 'WATCH')]; };
-    var wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return !onlyNextWeekly(r); });
+    var wn = wl.filter(function (r) { return Array.isArray(r.not_good_enough) && r.not_good_enough.length; }), wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return wn.indexOf(r) < 0 && wm.indexOf(r) < 0; });
+    var paper = t.weekly_check === false && t.weekly_check_text ? '<p class="hint" role="status" id="tlNotWeekly"><b' + (W.dailyList(t) ? tm('paper_ledger') : tm('code_next_weekly_check')) + '>' + (W.dailyList(t) ? 'Paper portfolio.' : 'Not a weekly-check list.') + '</b> ' + esc(t.weekly_check_text) + '</p>' : '';
     el('tlBuy').innerHTML = caseFaultHtml(t) + (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + (t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text) : '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
-      : t.weekly_check === false ? '<p class="hint" role="status" id="tlNotWeekly"><b' + tm('code_next_weekly_check') + '>Not a weekly-check list.</b> ' + esc(t.weekly_check_text || '') + '</p>'
-      : !buy.length ? '<p class="empty" id="tlNoBuy">No stock passed every rule today. Candidates that were blocked are under WATCH.</p>' : '') +
-      (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, 'Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
+      : paper + (!listed.length && (W.dailyList(t) || t.weekly_check !== false) ? '<p class="empty" id="tlNoBuy">Nothing to buy today: no stock passed every rule without a point against it. The candidates are under WATCH with their reasons.</p>' : '')) +
+      (ownOff.length ? '<p class="hint" id="tlOwnListed"><span' + tm('verdict_buy') + '>On today\'s Buy list, but you own them</span> and your own part below says something else than Buy: ' + ownOff.map(function (r) { return stockLink(r.symbol, r.symbol) + ' (' + esc(W.verdictWord(ownV[r.symbol])) + ')'; }).join(', ') + '.</p>' : '') +
+      newNoteHtml(t, 'tlNewNote') +
+      (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, 'Every rule passed and no point against them. Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
         rtable(TL_BUY_HEAD, buy.map(buyRow), 'todaystable') + tlLegend() : '');
     el('tlWatchN').textContent = String(wl.length);
-    el('tlWatch').innerHTML = !wl.length ? empty('No blocked candidate today.') : !wm.length ? rtable(TL_WATCH_HEAD, wl.map(watchRow), 'todaystable') :
-      tlGroupHead('tlGroupWatchMonday', 'code_next_weekly_check', 'Monday candidates (next weekly check)', wm.length,
-        'Rank-model candidates that pass every other rule today. The model buys only at the weekly check, so they are listed as BUY candidates on the weekly-check lists if they still pass.') + rtable(TL_WATCH_HEAD, wm.map(watchRow), 'todaystable') +
-      (wo.length ? tlGroupHead('tlGroupWatchOther', 'todays_watch', 'Other candidates blocked today', wo.length, '') + rtable(TL_WATCH_HEAD, wo.map(watchRow), 'todaystable') : '');
+    var other = function (some) { return wo.length ? (some ? tlGroupHead('tlGroupWatchOther', 'todays_watch', 'Other candidates, stopped by a rule', wo.length, '') : '') + rtable(TL_WATCH_HEAD, wo.map(watchRow), 'todaystable') : ''; };
+    el('tlWatch').innerHTML = !wl.length ? empty('No blocked candidate today.') : (!wn.length ? '' : tlGroupHead('tlGroupNotGood', 'not_good_enough', 'Not good enough: a point against them', wn.length,
+        'These pass every hard rule, but Buy has no "but": one point of six is enough to take the Buy away. Every point that applied is named.') + rtable(TL_WATCH_HEAD, wn.map(watchRow), 'todaystable')) +
+      // delete after gate P10 (G375): only a list of the old weekly format has Monday candidates
+      (!wm.length ? '' : tlGroupHead('tlGroupWatchMonday', 'code_next_weekly_check', 'Monday candidates (next weekly check)', wm.length,
+        'Rank-model candidates that pass every other rule today. The model buys only at the weekly check, so they are listed as BUY candidates on the weekly-check lists if they still pass.') + rtable(TL_WATCH_HEAD, wm.map(watchRow), 'todaystable')) + other(wn.length + wm.length > 0);
     el('tlWatch').innerHTML += expertCalledHtml(t);       // SW-3c (G016 render; D65)
     var h = hon, ev = t.hard_rules_evidence || {}, ur = t.unresolved_red_flags || {};
     el('tlHonesty').innerHTML = '<ul class="evidence honesty">' +
@@ -2855,7 +2901,7 @@
       weight_pct: it.groupRows && it.groupRows.length > 1 ? it.groupWeight : it.weight, rank: row && isNum(row.rank) ? row.rank : null, pnl_pct: it.tri ? it.tri.pnl_pct : null,
       flags_confirmed: fl.filter(function (f) { return f.level === 'CONFIRMED'; }).map(function (f) { return f.type; }),
       flags_suspected: fl.filter(function (f) { return f.level !== 'CONFIRMED'; }).map(function (f) { return f.type; }).concat(((row && row.triage_inputs) || {}).red_flags || []),
-      days_to_long_term: it.term ? it.term.days_to_long_term : null,
+      room: x.room, days_to_long_term: it.term ? it.term.days_to_long_term : null,
       trail_checked: h.type !== 'STOCK' || !row || !isNum(rules.stop_loss_from_high_pct) || st.trail_stop !== undefined };
   }
   // One entry per stock or fund (all its lots), the most serious verdict first; money = what its lots cost and are worth.
@@ -2919,19 +2965,22 @@
 
   /* ---- Today ---- */
   function renderTodayPlain(pf) {
-    var T = sec('todays_list'), codes = noNewBuys(), t = W.blockBuyRows(T.v, codes, ''), f = freshness(), g = sec('regime').v, rules = sec('sell_rules').v || {}, test = modelTest(t);
+    var T = sec('todays_list'), codes = noNewBuys(), t = shownList(), f = freshness(), g = sec('regime').v, rules = sec('sell_rules').v || {}, test = modelTest(t);
     var groups = S.holdings.length ? ownGroups(pf) : [], need = groups.filter(needsMe), all = groups.filter(function (x) { return x.unchecked === 'ALL'; });
-    var rest = groups.filter(function (x) { return !needsMe(x) && x.unchecked !== 'ALL'; }), buy = (t && t.buy) || [], asof = sec('data_asof').v;
+    var own = {}, ownV = {};
+    groups.forEach(function (x) { if (x.type === 'STOCK') { own[x.id] = x; ownV[x.id] = x.verdict; } });
+    // D197: "To buy" = stocks he does not own and owned ones that say Buy; an owned stock never stands on the page twice
+    var buy = (W.toBuyList(t, ownV) || {}).buy || [], rest = groups.filter(function (x) { return !needsMe(x) && x.verdict !== 'BUY' && x.unchecked !== 'ALL'; }), asof = sec('data_asof').v;
     var first = W.todaySentence({ real: S.mode === 'sample' || !!S.real, list: !!t, status: t && t.status, buys: buy.length, codes: codes, blocked: !!t && t.buy_status === 'BLOCKED', news: newsMissing(t) ? 'MISSING' : 'READ', run_missing: !!f.runMissing,
       loaded: S.holdings.length > 0, stocks: groups.filter(function (x) { return x.type === 'STOCK'; }).length, need: need.length, unchecked: all.length, unread: S.holdNotRead.length, asof: asof });
     el('h-today').textContent = first.text;
     var light = W.marketLight(g), asOfView = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
     el('tdLight').innerHTML = '<p class="plight"><span class="light ' + light.colour + '" aria-hidden="true"></span>' + esc(light.text) + '</p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">Your stocks below are made-up samples. <a href="#/portfolio">Choose your own file</a></p>' :
       S.kept.file && S.filesOrigin === 'USER' && asOfView.state !== 'OK' ? '<p class="hint" id="tdOldFile">Your holdings file was brought from this device: ' + (S.holdingsAsOf ? 'it is of ' + esc(W.plainDate(S.holdingsAsOf)) : 'its date is not set; it was stored on ' + esc(W.plainDate(S.kept.file.stored))) + '. If you bought or sold since, <a href="#/portfolio">load a newer one</a>.</p>' : '');
-    var own = {}, share = W.shareForOne(S.box, boxMoney(), rules); groups.forEach(function (x) { if (x.type === 'STOCK') own[x.id] = x; });
+    var share = W.shareForOne(S.box, boxMoney(), rules), fresh = buy.some(function (r) { return !own[r.symbol]; });
     // on a laptop your own stocks never stand below a long Buy list: they then open the second column (same order on the phone)
     var needHtml = need.length ? '<h2 class="phead">Your stocks that need you</h2><div class="pcard" id="tdNeed">' + need.map(needRow).join('') + '</div>' : '';
-    drawKeep('tdAct', (buy.length ? '<h2 class="phead">To buy</h2>' + (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + (S.box === null ? '<p class="pmoney" id="tdMoney"><a href="#/portfolio">Add your Money for stocks</a> to see how much one stock may get.</p>' : '<p class="pmoney" id="tdMoney">' + esc(share.text) + '</p>') + '<div class="pcard" id="tdBuy">' + buy.map(function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol], share); }, r.symbol); }).join('') + '</div>' : '') +
+    drawKeep('tdAct', (buy.length ? '<h2 class="phead">To buy</h2>' + (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + (S.box === null ? '<p class="pmoney" id="tdMoney"><a href="#/portfolio">Add your Money for stocks</a> to see how much one stock may get.</p>' : fresh ? '<p class="pmoney" id="tdMoney">' + esc(share.text) + '</p>' : '') + newNoteHtml(t, 'tdNewNote') + '<div class="pcard" id="tdBuy">' + buy.map(function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol], share); }, r.symbol); }).join('') + '</div>' : '') +
       (buy.length ? '' : needHtml) +
       (!S.holdings.length ? '<div class="pcard pload"><p>I cannot see your stocks: no holdings file is loaded in this tab.</p><p><a class="btn" href="#/portfolio">Choose your holdings file</a></p></div>' : ''));
     el('tdAct').hidden = !el('tdAct').innerHTML;
@@ -2945,24 +2994,29 @@
   }
   function buyPlainRow(t, r, rules, mine, share) {
     var sm = stockModelAmount(), hc = helperCtx(t, r, rules, sm), top = rules.buy_top_n, ranked = (sec('model').v || {}).ranked_count, ca = Array.isArray(r.case_against) ? r.case_against : [], sk = Array.isArray(r.case_against_skipped) ? r.case_against_skipped : [];
-    var note = mine && needsMe(mine) ? 'You own it, and your own rule says ' + W.verdictWord(mine.verdict) + ': that comes first.' : '';
-    return plainRow('buy-' + r.symbol, r.name || r.symbol, plainChip('BUY'), (isNum(r.rank) ? 'Number ' + esc(r.rank) + ' in the list' + (isNum(ranked) ? ' of ' + esc(ranked) + ' stocks' : '') + '.' : 'Its place in the list is not in the data.') + (note ? ' <b>' + esc(note) + '</b>' : ''),
+    var room = mine && mine.facts.room, note = room ? 'You own it. ' + room.text.replace(/^It passes today's checks\. /, '') : '';      // D197: the rupees left for this one stock, not the general share
+    return plainRow('buy-' + r.symbol, r.name || r.symbol, '<span class="chips">' + plainChip('BUY') + (W.isNewRow(r) ? ' <span class="chip v-new">New</span>' : '') + '</span>', (isNum(r.rank) ? 'Number ' + esc(r.rank) + ' in the list' + (isNum(ranked) ? ' of ' + esc(ranked) + ' stocks' : '') + '.' : 'Its place in the list is not in the data.') + (note ? ' <b>' + esc(note) + '</b>' : ''),
       plainFacts([isNum(r.rank) && isNum(top) ? 'Place in the list: ' + esc(r.rank) + '. The first ' + esc(top) + ' are in the buy zone.' : ''].concat(W.strengthText(r.quality_pct, r.momentum_pct).map(esc)).concat([
         isNum(r.close) ? 'Price on ' + esc(W.plainDate(r.close_asof)) + ': <b>Rs ' + nf(r.close) + '</b>. It has moved since: look at the live price first.' : 'Price: not in the data.',
-        isNum(r.stop_reference) ? 'Sell again if it falls to <b>Rs ' + nf(r.stop_reference) + '</b>' + (isNum(rules.stop_loss_from_entry_pct) ? ' (' + esc(rules.stop_loss_from_entry_pct) + '% below that price)' : '') + '.' : 'The price to sell again: not in the data.', share.state === 'EMPTY' ? '' : esc(share.text)])) +
+        isNum(r.stop_reference) ? 'Sell again if it falls to <b>Rs ' + nf(r.stop_reference) + '</b>' + (isNum(rules.stop_loss_from_entry_pct) ? ' (' + esc(rules.stop_loss_from_entry_pct) + '% below that price)' : '') + '.' : 'The price to sell again: not in the data.', room ? esc(note) : share.state === 'EMPTY' ? '' : esc(share.text)])) +
       (ca.length ? '<p><b>What speaks against it</b></p>' + plainFacts(ca.map(function (x) { return esc(x && x.text); })) :
         !Array.isArray(r.case_against) || W.caseAgainstFaultView(t) ? '<p><b>What speaks against it was not checked today.</b></p>' : '<p>None of the warnings that were checked speaks against it.</p>') +
-      (sk.length ? '<p>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</p>' : '') +
+      (sk.length ? '<p>' + esc(W.notCheckedText(sk)) + '</p>' : '') +
       '<details class="pline" data-k="buydeep-' + esc(r.symbol) + '"><summary>All details, sources and checks</summary><div class="pbody">' +
       rtable(TL_BUY_HEAD.slice(0, 7), [buyCells(t, r, rules, sm, hc)], 'todaystable') + '</div></details><p>' + stockLink(r.symbol, 'Check this stock') + '</p>');
   }
   function waitingHtml(t, T) {
     if (!t) return '<p class="ptest">' + esc(T.why || 'Today\'s list is not in the data.') + '</p>';
-    var w = t.watch || [], day = noNewBuys().concat(t.buy_blocked_reasons || []), of = function (k) { return w.filter(function (r) { return W.waitGroup(r, day) === k; }); }, week = of('WEEKLY'), not = of('NOT_YET'), off = of('NO_BUYS');
+    var w = t.watch || [], day = noNewBuys().concat(t.buy_blocked_reasons || []), of = function (k) { return w.filter(function (r) { return W.waitGroup(r, day) === k; }); }, week = of('WEEKLY'), good = of('NOT_GOOD'), not = of('NOT_YET'), off = of('NO_BUYS');
     if (!w.length) return '';
     var list = function (rs) { return '<ul class="plist">' + rs.map(function (r) { return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.waitReason(r)) + '</span></li>'; }).join('') + '</ul>'; };
-    return plainLine('tdWait', '<b>Not on the Buy list:</b> ' + [week.length ? week.length + (week.length === 1 ? ' waits' : ' wait') + ' for the weekly check' : '', off.length ? off.length + (off.length === 1 ? ' waits' : ' wait') + ' until buying is allowed again' : '', not.length ? not.length + ' not good enough today' : ''].filter(Boolean).join(', '),
-      (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (off.length ? '<p>No reason of their own stops these, but buying is stopped for every stock today.</p>' + list(off) : '') + (not.length ? '<p><b>Not good enough today</b></p>' + list(not) : ''));
+    return plainLine('tdWait', '<b>Not on the Buy list:</b> ' + [week.length ? week.length + (week.length === 1 ? ' waits' : ' wait') + ' for the weekly check' : '', off.length ? off.length + (off.length === 1 ? ' waits' : ' wait') + ' until buying is allowed again' : '', good.length ? good.length + ' not good enough' : '', not.length ? not.length + ' stopped by a rule' : ''].filter(Boolean).join(', '),
+      // D196: every reason of every stock, in plain words; a check that could not be made is named, it takes no Buy away
+      (good.length ? '<p><b>Not good enough</b></p><p>These pass every rule, but something speaks against them. A Buy has no "but".</p><ul class="plist" id="tdNotGood">' + good.map(function (r) {
+        var sk = W.notCheckedText(r.case_against_skipped);
+        return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.notGoodReasons(r).join(' ')) + (sk ? ' <small>' + esc(sk) + '</small>' : '') + '</span></li>';
+      }).join('') + '</ul>' : '') +
+      (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (off.length ? '<p>No reason of their own stops these, but buying is stopped for every stock today.</p>' + list(off) : '') + (not.length ? '<p><b>Stopped by a rule</b></p>' + list(not) : ''));
   }
   function papersPlainHtml(groups) {
     var np = sec('newspapers').v, sn = sec('stock_news').v, syms = (sn && sn.symbols) || {}, li = [];
@@ -2993,7 +3047,7 @@
     placeFiles();
     if (!S.holdings.length) { el('mmPlain').innerHTML = uncheckedHtml([]); el('mmPlain').hidden = !S.holdNotRead.length; return; }
     el('mmPlain').hidden = false;
-    var tot = pf.tot, groups = ownGroups(pf), need = groups.filter(needsMe), rest = groups.filter(function (g) { return !needsMe(g); }).sort(function (a, b) { return b.money.value - a.money.value; });
+    var tot = pf.tot, groups = ownGroups(pf), need = groups.filter(needsMe), says = groups.filter(function (g) { return g.verdict === 'BUY'; }), rest = says.concat(groups.filter(function (g) { return !needsMe(g) && g.verdict !== 'BUY'; }).sort(function (a, b) { return b.money.value - a.money.value; }));
     var row = function (g) {
       return plainRow('own-' + g.type + '-' + g.id, g.name, plainChip(g.verdict), '<b>' + inr(g.money.value) + '</b>' + (g.money.unpriced ? ' <small>(what you paid; no price)</small>' : '') + (g.money.pct === null ? '' : ' <span class="' + sgn(g.money.pct) + '">' + (g.money.pct < 0 ? '-' : '+') + nf(Math.abs(g.money.pct), 1) + '%</span>'),
         '<p>' + esc(g.reason) + '</p>' + plainFacts([profitWords(g.money) + '.', isNum(g.facts.weight_pct) ? nf(g.facts.weight_pct, 1) + '% of your money in shares and share funds.' : '', g.rows.length > 1 ? g.rows.length + ' lots.' : '']) + (g.type === 'STOCK' ? '<p>' + stockLink(g.id, 'Check this stock') + '</p>' : ''));
@@ -3521,7 +3575,7 @@
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
       planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
         c = c || {};
-        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null), c.halve === true, c.tc || null);
+        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null), c.halve === true, c.tc || null, c.rooms || null);
         return JSON.stringify((c.buy || []).map(function (b) {
           var hc = { rules: c.rules, live: null, prev_close: b.close, tc: null, sizing: c.sizing, switch_on: c.switch_on, budget: plan.by[b.symbol] || null, setup_grade: gradeOf(b), halve_b_on_tickets: c.halve === true };
           var tk = W.orderTicket({ side: 'BUY', symbol: b.symbol, rules: c.rules, sizing: c.sizing, budget: plan.by[b.symbol] || null, prev_close: b.close, live: null, switch_on: c.switch_on, today: c.today, setup_grade: gradeOf(b), halve_b_on_tickets: c.halve === true });

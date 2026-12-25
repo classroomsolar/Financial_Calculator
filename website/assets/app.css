@@ -286,7 +286,7 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 /* batch 6A.4: 'Checks passed' pills (they wrap on a phone) */
 .pill.check{white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:1px 0;font-weight:700}.pill.check.st-pass{background:var(--green2);color:var(--green)}.pill.check.st-warn{background:var(--amber2);color:var(--amber)}.pill.check.st-fail{background:var(--red2);color:var(--red)}.pill.check.st-not-checked{background:#eef0f6;color:var(--muted)}
 .pill.verdict-sell{background:var(--red2);color:var(--red)}.pill.verdict-trim{background:var(--amber2);color:var(--amber)}
-.pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
+.pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-buy{background:var(--green);color:#fff}.pill.newmark{background:var(--blue2);color:var(--blue)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
 .pill.news-positive{background:var(--green2);color:var(--green)}.pill.news-negative{background:var(--red2);color:var(--red)}.pill.news-neutral{background:#eef0f6;color:var(--muted)}.pill.news-missing{background:var(--amber2);color:var(--amber)}
 .pill.st-read{background:var(--green2);color:var(--green)}.pill.st-partial{background:var(--amber2);color:var(--amber)}.pill.st-missing{background:#eef0f6;color:var(--muted)}
 .srcpills{line-height:2.1;margin:6px 0}
@@ -341,7 +341,7 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .prow>summary .preason:after{content:' \25BE';color:var(--blue)}.prow[open]>summary .preason:after{content:' \25B4'}
 .chip{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent}
 .chip.v-sell{background:var(--red2);color:var(--red);border-color:#f3b8bf}.chip.v-trim{background:var(--amber2);color:var(--amber);border-color:#f0d58c}
-.chip.v-watch{background:var(--violet2);color:var(--violet)}.chip.v-hold,.chip.v-not_rated{background:#eef0f7;color:#2c3557}.chip.v-buy{background:var(--green2);color:var(--green);border-color:#bfe6d1}
+.chip.v-watch{background:var(--violet2);color:var(--violet)}.chip.v-hold,.chip.v-not_rated{background:#eef0f7;color:#2c3557}.chip.v-buy{background:var(--green2);color:var(--green);border-color:#bfe6d1}.chip.v-new{background:var(--blue2);color:var(--blue);border-color:#c5d1ff}
 .pline>summary{padding:14px 16px;min-height:52px;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
 .pline>summary::marker,.fold.line>summary::marker{color:var(--blue)}
 .pbody{padding:0 16px 14px;overflow-wrap:anywhere}

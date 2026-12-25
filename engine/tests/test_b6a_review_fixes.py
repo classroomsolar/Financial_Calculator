@@ -203,34 +203,30 @@ def _with(doc, t):
     return d
 
 
-# ============================================================================ 6A.2 weekly check (D40)
-def test_a_list_that_is_not_a_weekly_check_has_no_rank_buy_row(base):
+# ============================================================================ 6A.2 weekly check (D40; the list is daily since D195)
+def test_a_list_that_is_not_a_weekly_check_keeps_its_buy_rows(base):
     d = copy.deepcopy(base)
     d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
     d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]        # the model buys only at the check too
     t = _rebuild(d)
-    assert t["buy"] == [] and t["weekly_check"] is False and t["weekly_check_text"].startswith("Not a weekly-check list")
-    n = len(base["todays_list"]["buy"]) + len(base["todays_list"]["watch"])
-    assert len(t["watch"]) == n and all("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in t["watch"])
-    mondays = [r for r in t["watch"] if r["blocked_by"] == ["NEXT_WEEKLY_CHECK"]]
-    assert len(mondays) == len(base["todays_list"]["buy"])
-    assert all(r["reason"].startswith("WATCH (Monday candidate):") for r in mondays)
-    assert t["counts"]["watch_next_weekly_check"] == n and t["buy_status"] == "OPEN"     # not a day-wide block
+    weekly = _rebuild(base)
+    assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in weekly["buy"]] and t["buy"] and t["buy_status"] == "OPEN"
+    assert t["weekly_check"] is False and t["weekly_check_text"].startswith("Not a weekly-check list") and weekly["weekly_check_text"] is None
+    assert not any("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in t["watch"])
     assert V.validate(_with(d, t), "2.1") == []
-    # the validator re-derives the rule: the weekly list's BUY rows on a non-weekly day fail
-    errs = V.validate(_with(d, copy.deepcopy(base["todays_list"])), "2.1")
-    assert any("not a weekly check" in e for e in errs), errs[:4]
-    # ... and a NEXT_WEEKLY_CHECK code on a weekly-check list fails too
+    # the flag itself is still re-derived ...
+    assert any("weekly_check" in e for e in V.validate(_with(d, copy.deepcopy(base["todays_list"])), "2.1"))
+    # ... and the old code is refused on every list
     bad = copy.deepcopy(base["todays_list"])
     bad["watch"][0]["blocked_by"].append("NEXT_WEEKLY_CHECK")
     bad["list_hash"] = tl.recompute_hash(bad)
-    assert any("NEXT_WEEKLY_CHECK on a row" in e for e in V.validate(_with(base, bad), "2.1"))
+    assert any("NEXT_WEEKLY_CHECK is no reason any more" in e for e in V.validate(_with(base, bad), "2.1"))
 
 
 def test_an_unknown_weekly_flag_is_not_a_weekly_check(base):
     d = copy.deepcopy(base)
     d["pipeline_status"]["sources"].pop("engine_mode")
-    assert tl.weekly_check(d) is False and _rebuild(d)["buy"] == []
+    assert tl.weekly_check(d) is False and _rebuild(d)["weekly_check"] is False      # the paper portfolio's flag: unknown = no
 
 
 def test_the_pipeline_weekly_flag_follows_the_weeks_last_session(env):
@@ -244,8 +240,8 @@ def test_the_pipeline_weekly_flag_follows_the_weeks_last_session(env):
     e2 = H.env(env["store"].parent / "thu_env", now=thu, asof=_dt.date(2026, 12, 3))
     doc = H.run(e2, now=thu, mode="evening", clock=lambda: thu)["doc"]
     assert doc["data_asof"] == "2026-12-03"
-    assert doc["todays_list"]["weekly_check"] is False and doc["todays_list"]["buy"] == []
-    assert all("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in doc["todays_list"]["watch"])
+    assert doc["todays_list"]["weekly_check"] is False and doc["todays_list"]["buy"]                    # D195: the list is daily
+    assert not [a for a in doc["actions"] if a["action"] == "BUY"]                                      # S5: the paper portfolio is weekly
     assert V.validate(doc, "2.1") == []
 
 

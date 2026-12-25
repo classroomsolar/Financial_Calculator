@@ -114,7 +114,10 @@ def test_morning_list_is_final_and_every_row_is_traceable(base):
         assert "algo" not in r
     for r in t["watch"]:
         assert r["label"] == "WATCH" and r["blocked_by"] and "confidence" not in r
-        assert r["reason"].startswith("WATCH:") and "blocked by" in r["reason"]
+        if r.get("not_good_enough"):                 # BL-2 (D196): every rule passed, but a point against it
+            assert r["reason"].startswith("Not good enough:") and all(c in r["reason"] for c in r["blocked_by"])
+        else:
+            assert r["reason"].startswith("WATCH:") and "blocked by" in r["reason"]
     assert t["counts"]["buy"] == len(t["buy"]) and t["counts"]["watch"] == len(t["watch"])
     assert t["hard_rules_evidence"]["source"] and t["hard_rules_evidence"]["asof"] == base["data_asof"]
 
@@ -122,7 +125,7 @@ def test_morning_list_is_final_and_every_row_is_traceable(base):
 def test_buy_rows_are_exactly_the_watchlist_buys_and_algo_signals_make_no_row(base):
     t = base["todays_list"]
     quant = {w["symbol"] for w in base["watchlist"] if w["decision"] == "BUY"}
-    assert quant == {r["symbol"] for r in t["buy"]}
+    assert quant == {r["symbol"] for r in t["buy"] + t["watch"] if r["label"] == "BUY" or r.get("not_good_enough")}   # D196
     # every candidate of the raw sections is on one of the two lists - none dropped, none added
     top_n = base["model"]["top_n"]
     cands = {w["symbol"] for w in base["watchlist"] if isinstance(w["rank"], int) and w["rank"] <= top_n}
@@ -398,15 +401,17 @@ def test_text_route_items_are_cited_as_sections_and_marked_pages_as_pages():
 
 def test_unresolved_red_flags_are_shown_but_never_attached_to_a_symbol(base):
     d = copy.deepcopy(base)
+    sym = base["todays_list"]["buy"][0]["symbol"]
     row = base["todays_list"]["buy"][0]
     d["red_flags_unresolved"] = [{"company_text": row["name"], "type": "fraud_or_forensic", "would_be_level": "CONFIRMED",
                                   "papers": ["ET"], "refs": [f"ET {EDITION} p.3"]}]
     d["red_flags_unresolved_total"] = 1
     new = rebuild(d)
-    assert new["buy"][0]["symbol"] == row["symbol"] and new["buy"][0]["blocked_by"] == []
+    got = next(r for r in new["buy"] if r["symbol"] == sym)
+    assert got["blocked_by"] == []
     assert new["unresolved_red_flags"]["shown"] == 1 and new["unresolved_red_flags"]["total"] == 1
     assert "never attached to a symbol" in new["unresolved_red_flags"]["note"]
-    assert row["name"] not in json.dumps(new["buy"][0]["news"]) and "fraud" not in json.dumps(new["buy"][0])
+    assert row["name"] not in json.dumps(got["news"]) and "fraud" not in json.dumps(got)
 
 
 def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(base, tmp_path):
@@ -552,6 +557,10 @@ def test_the_real_file_on_main_still_validates():
     t = doc.get("todays_list")
     if isinstance(t, dict) and not ("weekly_check" in t and all("checks" in r for r in t.get("buy", []) + t.get("watch", []))):
         doc.pop("todays_list")
+    elif isinstance(t, dict) and "previous_list" not in t:
+        # the weekly format from before BL-2 (D195): the first run after the merge rewrites it (live_prices is read against it)
+        doc.pop("todays_list")
+        doc.pop("live_prices", None)
     elif isinstance(t, dict):
         # G297: a reviewed change of backtest_verdict.json (an audit result) comes before the next run writes its line; the
         # publish gate does the same on every run (run_daily: "honesty line is written again from its own config file")
@@ -997,7 +1006,7 @@ def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
     codes = set(tl.LIQUIDITY_GATES) | set(tl.DATA_GATES) | set(tl.BLOCK_TEXT) | {
         "RED_FLAG_SUSPECTED", "RED_FLAG_CONFIRMED", "NOT_IN_UNIVERSE", "INSUFFICIENT_DATA", "ALGO_EXIT_ACTIVE",
         "DEMERGER_UNADJUSTED_REVIEW", "QUANT_NOT_BUY", "BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED",
-        "NEXT_WEEKLY_CHECK", "SURVEILLANCE_SERIES"}
+        "NEXT_WEEKLY_CHECK", "SURVEILLANCE_SERIES", *tl.case_against.BUY_BLOCKERS}
     codes |= {c for r in base["todays_list"]["watch"] for c in r["blocked_by"]}
     for c in sorted(codes):
         k = _code_term(c)
@@ -1029,24 +1038,29 @@ def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
         assert "9.22" not in blob and "10.45" not in blob and "15-55" not in blob, k
 
 
-def test_the_page_shows_monday_candidates_apart_and_the_learn_text_matches_the_rules():
-    """Batch 6A: one kind of BUY row (rank model); WATCH shows the Monday candidates (NEXT_WEEKLY_CHECK) first."""
+def test_the_page_shows_the_not_good_enough_apart_and_the_learn_text_matches_the_rules():
+    """Batch 6A: one kind of BUY row (rank model). BL-2 (D195, D196): WATCH shows the stocks that are not good enough first;
+    the Monday candidates (NEXT_WEEKLY_CHECK) stand only in a list of the old format (delete after gate P10, G375)."""
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert "'todays_group_rank', 'Rank model candidates'" in js
-    assert "'code_next_weekly_check', 'Monday candidates (next weekly check)'" in js
+    assert "'not_good_enough', 'Not good enough: a point against them'" in js
+    assert "'code_next_weekly_check', 'Monday candidates (next weekly check)'" in js and "delete after gate P10 (G375)" in js
     assert "todays_group_algo_only" not in js and "QUANT_AVOID" not in js and "confidence" not in js.lower()
     assert "h.algo.line" in js                                    # the honesty sentence comes from the file, not typed
     assert not re.search(r"15-55|15 ?% ?to ?55", js)
     assert _code_term("NEXT_WEEKLY_CHECK") == "code_next_weekly_check" and _code_term("SURVEILLANCE_SERIES") == "code_surveillance_series"
     learn = html[html.index('id="learn-todays-list"'):html.index('id="learn-ranks"')]
-    for words in ("rank model only", "Monday candidate", "NEXT_WEEKLY_CHECK", "Checks passed", "Algo Lab", "BE or BZ"):
+    for words in ("rank model only", "every trading day", "paper portfolio", "Not good enough", "Buy on a stock you own", "Checks passed", "Algo Lab",
+                  "BE or BZ"):
         assert words in learn, words
+    assert "NEXT_WEEKLY_CHECK" not in learn and "Monday candidate" not in learn and "once a week you" not in learn
     assert "QUANT_AVOID" not in learn and "confidence" not in learn.lower()
     c = json.loads(V.CONTRACT.read_text(encoding="utf-8"))["properties"]["todays_list"]
     rules = c["properties"]["rules"]
     assert {"weekly_check", "checks"} <= set(rules["required"]) and "algo_only_avoid_is_watch" not in rules["properties"]
-    assert "watch_next_weekly_check" in c["properties"]["counts"]["properties"] and "weekly_check" in c["required"]
+    counts = c["properties"]["counts"]["properties"]
+    assert {"watch_not_good_enough", "buy_new"} <= set(counts) and "watch_next_weekly_check" not in counts and "weekly_check" in c["required"]
 
 
 def test_sample_file_has_a_labelled_list_built_by_the_engine():
@@ -1058,7 +1072,8 @@ def test_sample_file_has_a_labelled_list_built_by_the_engine():
     assert t["list_hash"] == tl.recompute_hash(t) and V.validate(s) == []
     assert all(r["sources"] == ["QUANT"] for r in t["buy"]) and any(r["news"]["status"] == "POSITIVE" for r in t["buy"])
     assert any(r["news"]["status"] == "NEGATIVE" and {p["id"]: p["state"] for p in r["checks"]["pills"]}["NEWSPAPERS"] == "WARN"
-               for r in t["buy"])
+               and r["blocked_by"] == ["NEGATIVE_NEWS"] for r in t["watch"])              # D196: bad news takes the Buy away
+    assert any(r["is_new"] for r in t["buy"]) and any(not r["is_new"] for r in t["buy"]) and t["previous_list"]["state"] == "OK"
     blocked = {c for r in t["watch"] for c in r["blocked_by"]}
     assert {"ALGO_EXIT_ACTIVE", "DEMERGER_UNADJUSTED_REVIEW", "RED_FLAG_SUSPECTED", "SURVEILLANCE_SERIES"} <= blocked
     assert s["stock_news"]["status"] == "OK" and s["experts_themes"]["themes"] and s["experts_themes"]["experts"]
@@ -1341,7 +1356,7 @@ def test_tick_basis_holiday_at_month_end_and_first_session_signal():
 def test_validator_refuses_a_wrong_band_tick_at_an_edge_and_a_wrong_basis_month(tick_doc):
     """M1 (b) + M3: basis 1000.00 is in the 0.05 band (upper end inclusive), so 0.10 is refused; a basis two months
     before for_month, and a for_month that is not the data date's month or the next, are refused."""
-    b0 = lambda d: d["todays_list"]["buy"][0]["nse_tick"]                       # noqa: E731
+    b0 = lambda d: next(r for r in d["todays_list"]["buy"] if 400 < r["close"] < 2900)["nse_tick"]     # noqa: E731 (1000 fits its scale)
     assert any("not the NSE band tick" in e for e in _mut(tick_doc, lambda d: b0(d).update(basis_close=1000.0, tick=0.1)))
     assert _mut(tick_doc, lambda d: b0(d).update(basis_close=1000.0, tick=0.05)) == []
     assert any("month just before" in e for e in _mut(tick_doc, lambda d: b0(d).update(basis_date="2026-09-30")))
