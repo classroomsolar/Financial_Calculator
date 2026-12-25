@@ -1,7 +1,7 @@
 {
  "schema_version": "news-run-report-1.0",
  "date": "2026-12-25",
- "generated_at_ist": "2026-12-25T11:17:04+05:30",
+ "generated_at_ist": "2026-12-25T11:23:43+05:30",
  "mode": "gemini_script",
  "synthetic": false,
  "status": "PARTIAL",
@@ -61,13 +61,13 @@
   "views": 37,
   "stock_calls": 3,
   "company_news": 45,
-  "red_flags": 8,
+  "red_flags": 23,
   "macro_figures": 37
  },
  "items_dropped": [],
  "copy_check": {
   "counts": {
-   "NO_PAPER_TEXT": 131
+   "NO_PAPER_TEXT": 146
   },
   "log": []
  },
@@ -75,10 +75,10 @@
   "master_loaded": true,
   "equity_list_loaded": true,
   "counts": {
-   "UNRESOLVED": 19,
-   "EXACT_NAME": 23,
+   "UNRESOLVED": 31,
+   "EXACT_NAME": 25,
    "EXACT_SYMBOL": 2,
-   "ALL_NSE_NAME": 5,
+   "ALL_NSE_NAME": 6,
    "FUZZY": 2,
    "ALL_NSE_SYMBOL": 2,
    "ALIAS": 3
@@ -95,7 +95,7 @@
  "gemini_state": "DONE",
  "script_version": "R8 2026-12-24",
  "gemini_requests": {
-  "used": 8,
+  "used": 11,
   "budget": 36
  },
  "gemini_transient": {
@@ -111,8 +111,8 @@
  },
  "red_flag_look": {
   "blocks": 2,
-  "done": 0,
-  "added": 0
+  "done": 1,
+  "added": 15
  },
  "unread_blocks": [],
  "foreign_dropped": {

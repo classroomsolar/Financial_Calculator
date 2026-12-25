@@ -2,7 +2,7 @@
  "schema_version": "news-facts-1.1",
  "kind": "newspaper_facts",
  "date": "2026-12-25",
- "generated_at_ist": "2026-12-25T11:17:04+05:30",
+ "generated_at_ist": "2026-12-25T11:23:43+05:30",
  "mode": "gemini_script",
  "synthetic": false,
  "status": "PARTIAL",
@@ -3177,6 +3177,561 @@
     "copy_check": {
      "status": "NO_PAPER_TEXT",
      "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p2-flag-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 2,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 2
+    },
+    "fact": {
+     "page": 2,
+     "company_text": "Devyani International",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "CFO resignation",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Chief Financial Officer Anupam Kumar resigned as CFO and key managerial personnel, effective January 8, 2027, stating he is stepping down to pursue other career opportunities outside the organisation."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "DEVYANI",
+      "matched_name": "Devyani International Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Sarvam AI",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Widening net loss",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Net loss widened to ₹366 crore in FY26 from ₹129 crore in FY25, with expenses reaching ₹431.41 crore against operating revenue of ₹30.18 crore due to heavy GPU and infrastructure spending."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.56, runner-up 0.50)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 31,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air Pegasus",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Air Pegasus among 11 airlines that shut operations in the past 10 years, citing 'aircraft taken back by lessor' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.46)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 30,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air Costa",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Air Costa among 11 airlines that shut operations in the past 10 years, citing 'aircraft taken back by lessor' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.53)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 30,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air Carnival",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Air Carnival among 11 airlines that shut operations in the past 10 years, citing 'aircraft taken back by lessor' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.58, runner-up 0.56)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 30,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air Odisha",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Air Odisha among 11 airlines that shut operations in the past 10 years, citing 'aircraft taken back by lessor' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.60, runner-up 0.57)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 30,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "TruJet",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed TruJet among 11 airlines that shut operations in the past 10 years, citing 'aircraft taken back by lessor' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.73, runner-up 0.62)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Jet Airways",
+     "ticker_text": null,
+     "type": "insolvency_or_nclt",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Listed among 11 shuttered airlines in a Rajya Sabha reply; stopped operations in April 2019 and underwent an insolvency resolution process. Its re-issued AOC has seen no flights operated."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.48)"
+     },
+     "hard_event": true,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Jet Lite",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Jet Lite among 11 airlines that shut operations in the past 10 years, citing 'not left with aircraft' as the reason for closure."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.48)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Zoom Air",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Zoom Air among 11 airlines that ceased operations in the past 10 years."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.46)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air Deccan",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed Air Deccan among 11 airlines that ceased operations in the past 10 years."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.50)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Go Air",
+     "ticker_text": null,
+     "type": "insolvency_or_nclt",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Listed among 11 shuttered airlines in a Rajya Sabha reply; suspended flights from May 2, 2023, and underwent an insolvency resolution process with the NCLT."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.56, runner-up 0.44)"
+     },
+     "hard_event": true,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-flag-11",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "FlyBig",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Airline operations shut down",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Government data in Rajya Sabha listed FlyBig among 11 airlines that shut operations in the past 10 years, citing aircraft issues with lessors."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.43, runner-up 0.42)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-flag-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Punjab & Sind Bank",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Suspected cyber incident",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Disclosed detecting a suspected cyber incident a day earlier; preliminary assessment found no financial loss and no material impact on operations or business continuity."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALL_NSE_NAME",
+      "nse_symbol": "PSB",
+      "matched_name": "Punjab & Sind Bank",
+      "in_master": false,
+      "detail": "exact listed name; outside the Nifty 500 (NSE equity list, series EQ)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-25",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 11,
+     "company_text": "Jubilant Ingrevia",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "Customer cancelled agrochemical supply contract",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Announced on December 22 that a customer issued notice cancelling an agrochemical supply contract, expected to lower revenue by $58.5 million through May 2030 and require redirecting plant capacity."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "JUBLINGREA",
+      "matched_name": "Jubilant Ingrevia Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
      "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
     }
    }
