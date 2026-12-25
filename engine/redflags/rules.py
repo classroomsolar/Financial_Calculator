@@ -110,6 +110,8 @@ assert set(LABELS) == set(ADVERSE_EVENT_TYPES), "keep LABELS in step with scorin
 
 _I = re.IGNORECASE
 _CHIEF = r"(?:managing director|md|promoters?|founder|chairman|chairperson|chief executive(?: officer)?|ceo|cfo)"
+_RESTRAINT = (r"\b(?:sebi|rbi|reserve bank|regulator)\b[^.;]{0,80}\brestrain\w*\b[^.;]{0,80}\bfrom\b|"
+              r"\brestrain\w*\b[^.;]{0,80}\bfrom\b[^.;]{0,40}\b(?:securities|capital) market")
 KEYWORDS = {
     "fraud_or_forensic": [
         
@@ -122,6 +124,9 @@ KEYWORDS = {
     "sebi_or_regulator_order": [
         r"\b(?:interim|ad[- ]interim|confirmatory|final|adjudication) order", r"\border (?:in the matter of|against|in respect of)",
         r"show[- ]cause notice", r"\bdebar", r"\brestrain\w* from", r"barred from (?:the )?(?:securities|capital) market",
+        # audit #2 A-F8: "SEBI order restraining X from ..." names the company between the two words. Only a regulator's
+        # restraint: a court order that restrains a rival from using the company's brand is good news
+        _RESTRAINT,
         r"\bimpound", r"\bpenalty\b", r"\bprosecution\b",
         r"(?<!high[- ])(?<!highest[- ])(?<!strong[- ])\bconviction\b(?! (?:ideas?|picks?|buys?|bets?|calls?|list))", r"search and seizure",
         r"enforcement directorate", r"directions? under section 35 ?a\b", r"business restrictions",
@@ -300,7 +305,7 @@ CONTRAST_SPLIT = re.compile(r",?\s+(?=(?:but|while|however|although|whereas|yet(
 MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary penalty", r"\bcompounding\b",
          r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice",
          r"\bfined\b", r"\bfines\b", r"\bfine of\b"]            # a fine is a monetary penalty (audit 9 Dec 2026)
-STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory) order",
+STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory) order",
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
           r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)", r"supersed\w* (?:the )?board",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]
@@ -320,6 +325,24 @@ NOTICEE = (r"\b(?:in the matter of|in respect of|against|by|upon|on|to|vs\.?|ver
 AGAINST_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[^;]{0,80}\bin the matter of\b|@C@\s+against\s+(?!@C@)"
 
 
+# audit #2 A-F2: the title says "in the matter of X", the next sentence against whom the order is. Read on the whole text;
+# an order that is also against the company itself stays one against the company
+_ORDER_ON_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!(?:the )?(?:M/s\.? )?@C@)\S"
+_ORDER_ON_US = r"\b(?:against|in respect of|upon|on)\s+(?:the )?(?:M/s\.? )?@C@"
+
+
+def order_is_on_others(typ: str, text: str, names=()) -> bool:
+    """True when the words say that a regulator's order is against somebody else (a person, another firm) and nothing in
+    the text says that it is against the company too."""
+    if typ not in ("sebi_or_regulator_order", "fraud_or_forensic"):
+        return False
+    marked = subject.mark(text, names)
+    if subject.C not in marked:
+        return False
+    return bool(re.search(PERSON_LEVEL, text, _I) or re.search(AGAINST_OTHERS, marked, _I)
+                or (re.search(_ORDER_ON_OTHERS, marked, _I) and not re.search(_ORDER_ON_US, marked, _I)))
+
+
 def about_a_person_or_matter(typ: str, text: str, names=()) -> bool:
     """True when an official regulator item names the company but not as the party the order is against."""
     if re.search(PERSON_LEVEL, text, _I):
@@ -327,7 +350,7 @@ def about_a_person_or_matter(typ: str, text: str, names=()) -> bool:
     marked = subject.mark(text, names)
     if typ not in ("sebi_or_regulator_order", "fraud_or_forensic") or subject.C not in marked:
         return False
-    return bool(re.search(AGAINST_OTHERS, marked, _I)) or not re.search(NOTICEE, marked, _I)
+    return order_is_on_others(typ, text, names) or not re.search(NOTICEE, marked, _I)
 SCRIP_OF = r"\bin (?:the )?scrips? of\b"
 # Audit 21 Dec 2026 (06-2): "insider trading in the shares of X", "front running trades of big client X" name the
 # stock traded or the victim, not the wrongdoer; read as an order against X they gave a CONFIRMED flag = a SELL.
@@ -406,6 +429,14 @@ def headline_types(title: str, names=()) -> dict:
     return found
 
 _GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
+# audit #2 A-F1: "from CARE BB+" is the OLD grade ("revised from CARE BB+ to CARE A-"): it proves nothing about today
+_OLD_GRADE = re.compile(r"\bfrom\s+['\"\u2018\u201c]?(?:(?:\[icra\]|\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?)\s*)?" + _GRADE, _I)
+
+
+def _without_old_grade(typ: str, text: str) -> str:
+    return _OLD_GRADE.sub("from an earlier grade", text) if typ == "debt_default_or_downgrade" else text
+
+
 HARD_TEXT = {
     "debt_default_or_downgrade": [r"\bdefault", r"below investment grade", r"non[- ]investment grade", r"sub[- ]investment grade",
                                   r"\bjunk\b",
@@ -570,7 +601,7 @@ def is_hard(typ: str, text: str | None, reader_flag: bool = False) -> bool:
         return False
     if not text:
         return bool(reader_flag)
-    if _any(HARD_TEXT[typ], text):
+    if _any(HARD_TEXT[typ], _without_old_grade(typ, text)):
         return True
     cased = HARD_TEXT_CASED.get(typ)
     return bool(cased and re.search(cased, text))
@@ -614,6 +645,17 @@ FILING_NOT_ITS_OWN = (r"\b(?:scheme|merger|amalgamation|demerger|arrangement|sub
 # words that make the whole filing an unproven report (the exchange asks, the company answers or denies)
 FILING_DOUBT = r"\b(?:clarif\w*|rumou?rs?|den(?:y|ies|ied|ying)|news ?(?:item|report|article)s?|media reports?|explanation sought)\b"
 _SOMEONE_ELSE = r"\b(?:against|of|by|in respect of|on) (?!@C@)(?:M/s\.? )?[A-Z][^.;]{0,60}?\b(?:Limited|Ltd|LIMITED|LTD)\b"
+# audit #2 A-F4: a firm written without "Limited" ("downgrade of ABC Finance"): one to four capitalised words that end in a
+# company word. A loan or a rated instrument is no firm ("of Long Term Bank Facilities", "on Working Capital Loan")
+_NOT_A_FIRM = (r"(?:long|short|medium|term|working|fund|non|bank|banks|banking|credit|ratings?|various|certain|existing|proposed|"
+               r"debt|debentures?|loans?|issuer|instruments?|convertible|commercial|corporate|entire|total|its|our|the|all)")
+_FIRM_WITHOUT_LTD = (r"\b(?:against|of|by|in respect of|on) (?!@C@)(?:M/s\.? )?"
+                     rf"(?:(?!(?i:{_NOT_A_FIRM})\b)[A-Z][\w&'-]*\s+){{1,4}}"
+                     r"(?i:finance|finserv|fincorp|financial services|capital|holdings?|industries|enterprises|corporation|corp|"
+                     r"infra|infrastructure|power|steel|bank|pvt|private|llp)\b"
+                     r"(?!\s+(?i:facilit\w*|loans?|limits?|lines?|guarantees?|borrowings?|debt|instruments?|demand))")
+# audit #2 A-F3: the agencies' fixed label "Issuer Not Cooperating" is no "not" about the event
+_ISSUER_LABEL = re.compile(r"\(?\bissuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co[- ]?operat\w+\*?\)?", _I)
 
 
 # a regulator's action confirms only when the company is its object: "restraining the Company", "restrictions on the Bank"
@@ -638,12 +680,14 @@ def filing_confirms(typ: str, text: str, names=()) -> bool:
         return False
     for cl in clauses(subject.mark(text, names)):
         cl = re.sub(r"\bset\w* aside (?:the )?resolution plan\b", "", cl, flags=_I)
+        cl = _without_old_grade(typ, _ISSUER_LABEL.sub("", cl))
         if _any(FILING_CONFIRMS.get(typ, []), cl) is None or re.search(FILING_NOT_ITS_OWN, cl, _I):
             continue
         if typ in ("sebi_or_regulator_order", "fraud_or_forensic"):
             if re.search(_REGULATOR_ON_US, cl, _I):
                 return True
-        elif re.search(r"\b(?:against|of|in respect of|on) @C@", cl) or not re.search(_SOMEONE_ELSE, cl):
+        elif re.search(r"\b(?:against|of|in respect of|on) @C@", cl) or not (
+                re.search(_SOMEONE_ELSE, cl) or re.search(_FIRM_WITHOUT_LTD, cl)):
             return True
     return False
 
@@ -795,7 +839,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
                  "clarification sought or given")
         w_minor = is_minor(summary, found)
         would = {"type": typ, "unverified": w_why is not None, "unverified_why": w_why, "minor": w_minor,
-                 "hard": (w_why is None) and (not w_minor) and is_hard(typ, summary), "person_level": False}
+                 "hard": (w_why is None) and (not w_minor) and (not order_is_on_others(typ, summary, names))
+                 and is_hard(typ, summary), "person_level": order_is_on_others(typ, summary, names)}
         return [], [{**base, "types": [typ], "reason": m["how"], "would_be": would}], []
     # AI proposes, code decides (AD6; audit 9 Dec 2026, OPS-02): the reader's type and hard_event flag count only
     # when the summary's own words show the event. No summary, or a summary without the type's keywords ->
@@ -811,9 +856,10 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         why = copy_check_why(fact)          # B1-2: scanned page or no copy check -> not grounded
     unverified = why is not None
     minor = is_minor(summary, found)          # as for official items
-    hard = (not unverified) and (not minor) and is_hard(typ, summary)
+    person = order_is_on_others(typ, summary, names)     # audit #2 A-F6: the same test as for an official item (D20)
+    hard = (not unverified) and (not minor) and (not person) and is_hard(typ, summary)
     return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if typ in found else None,
-             "minor": minor, "person_level": False, "unverified": unverified, "unverified_why": why,
+             "minor": minor, "person_level": person, "unverified": unverified, "unverified_why": why,
              "hard": hard, "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
@@ -960,7 +1006,7 @@ def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
     small action (Dec13); a pledge is the exception - two reports at most PLEDGE_PAIR_DAYS apart (Dec15). An unverified
     item never counts (OPS-02, B1-2, D96)."""
     ok = [e for e in news if not e.get("unverified")]
-    full = [e for e in ok if not e.get("minor")]
+    full = [e for e in ok if not e.get("minor") and not e.get("person_level")]
     shown = _publications(ok)
     names = sorted(shown[x] for x in {_publication(e) for e in full})
     said = sorted(shown.values())
@@ -976,7 +1022,8 @@ def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
     elif typ not in HARD_ALWAYS | HARD_CONDITIONAL:
         why = "not a serious event type (Dec3)"
     elif len(names) < 2:
-        why = "a small regulatory step (Dec13)"
+        why = ("an order against somebody else in a matter of the company (D20)" if any(e.get("person_level") for e in ok)
+               else "a small regulatory step (Dec13)")
     else:
         return names, None
     return [], f"two papers ({', '.join(said)}), but {why}: blocks buys, no forced sale"

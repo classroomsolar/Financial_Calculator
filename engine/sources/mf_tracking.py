@@ -38,6 +38,7 @@ FILE = "mf_tracking.json"
 YEAR_DAYS = 365
 MAX_GAP_DAYS = 7
 STALE_AFTER_DAYS = 14          # a weekly file older than two weeks is shown as stale
+STALE_TO_DAYS = 21             # index values that end more than three weeks ago too (weekly file + one missed week)
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 NIFTY_TRI = "NIFTY 50"
 REVIEW_SCHEMA = "mf-review-1"
@@ -62,15 +63,20 @@ REVIEW_RULES = {
 SOURCE = "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)"
 
 
-def tri_series(bench_dir, tracks: str) -> tuple[dict | None, dict]:
+def tri_series(bench_dir, tracks: str, today: dt.date | None = None) -> tuple[dict | None, dict]:
     """-> ({date: TRI value}, info) for the index named `tracks` (case and spaces ignored), or (None, info) with
-    info status missing / failed and the reason."""
+    info status missing / failed and the reason. today (audit #2 B9): benchmark files past the manifest's review_by are
+    refused, as paper_clock and latest21 do; None = not checked."""
     info = {"status": "missing", "error": None, "file": None}
     folder = Path(bench_dir)
     try:
         man = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         info["error"] = f"manifest.json not readable ({type(e).__name__})"
+        return None, info
+    end = str(man.get("review_by") or "")[:10]
+    if today is not None and end and today.isoformat() > end:
+        info.update(status="failed", error=f"the benchmark files are out of date since {end}: not used")
         return None, info
     want = mf_nav.norm(tracks)
     hit = next(((n, f) for n, f in sorted((man.get("files") or {}).items())
@@ -145,7 +151,7 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
             continue
         code = w["scheme_code"]
         base = {"tracks": w["tracks"], "computed_on": today, "source": SOURCE, "note": None}
-        tri, info = tri_series(bench_dir, w["tracks"])
+        tri, info = tri_series(bench_dir, w["tracks"], now.date())
         base["tri_file"] = info.get("file")
         try:
             rows, meta = mf_nav.parse_mfapi((get or mf_nav._default_get)(f"{mf_nav.MFAPI_BASE}{code}"), code)
@@ -163,7 +169,7 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
             funds[code] = {**base, "status": "NAME_MISMATCH", "pct": None, "reason": f"MFapi {why}"[:160]}
             continue
         try:                                                              # RN-5 (G155): the same history call
-            base["fund_check"] = fund_check_of(rows, w["tracks"], bench, scheme_ter(code, costs))
+            base["fund_check"] = fund_check_of(rows, w["tracks"], bench, scheme_ter(code, costs, now.date()))
         except Exception as e:                       # noqa: BLE001 - the tracking difference must still be written
             base["note"] = f"fund check not worked out ({type(e).__name__}: {e})"[:160]
         if tri is None:
@@ -193,7 +199,7 @@ def _joined_tri(bench_dir) -> dict:
 COSTS_FILE = Path(__file__).resolve().parents[1] / "config" / "costs_tax.json"
 
 
-def scheme_ter(code, costs: dict | None = None) -> tuple[float | None, str | None]:
+def scheme_ter(code, costs: dict | None = None, today: dt.date | None = None) -> tuple[float | None, str | None]:
     """G231 (MB-1b): (direct-plan TER % a year, source text) of one watch-list fund from costs_tax.json
     index_fund_tax_shadow.scheme_ter (filled from AMFI's TER page, G050); (None, reason) when not sourced."""
     if costs is None:
@@ -205,6 +211,9 @@ def scheme_ter(code, costs: dict | None = None) -> tuple[float | None, str | Non
     v = e.get("value")
     if e.get("status") != "VERIFIED" or isinstance(v, bool) or not isinstance(v, (int, float)):
         return None, e.get("source") or "no TER entry for this scheme in costs_tax.json index_fund_tax_shadow.scheme_ter"
+    end = min((str(e[k])[:10] for k in ("valid_until", "review_by") if e.get(k)), default=None)
+    if end and (today or dt.datetime.now(IST).date()).isoformat() > end:          # audit #2 B3 (O.4): never an old charge
+        return None, f"the TER in costs_tax.json is out of date since {end}: not used"
     return float(v), f"{e.get('source')} (in force from {e.get('effective_from')})"[:400]
 
 
@@ -354,6 +363,8 @@ def attach(navs: list[dict], doc: dict | None, *, today: dt.date) -> None:
         t = {k: f.get(k) for k in keep}
         try:
             t["stale"] = (today - dt.date.fromisoformat(f["computed_on"])).days > STALE_AFTER_DAYS
+            if f.get("status") == "OK" and f.get("to"):       # audit #2 B9: computed today from old index values is stale too
+                t["stale"] = t["stale"] or (today - dt.date.fromisoformat(f["to"])).days > STALE_TO_DAYS
         except (KeyError, TypeError, ValueError):
             t["stale"] = True
         n["tracking_diff_1y"] = t

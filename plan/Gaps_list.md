@@ -35,6 +35,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Jay's ten answers (22 Dec 2026; register D159-D167):** seven rows closed (G054, G069, G243, G290-G293), then G219 and G228; open rows 82 (section 17).
 * **Manual checks of the backtest report (22 Dec 2026; register D158, D169):** G297 closed; open rows 81 (section 17).
 * **AI Studio audit #1 (22 Dec 2026; register D170; `plan/Audit_report.md` section 14):** 43 new rows G302-G344, one per finding to fix (batches B1-B8), and G345 for the 14 low findings closed without a fix; open rows 124 (section 17).
+* **AI Studio audit #2 (25 Dec 2026, #256; register D188; `plan/Audit_report.md` section 15):** one row G362 for its 63 real findings, all fixed in the same pull request, so it is closed from the start; open rows 63 (section 17).
 * **Small items, job 5 (24 Dec 2026, #255; register D183-D187):** G138, G142, G144, G223, G296 closed; G285 closed with the first real paper through the hand route; open rows 63 (section 17).
 * **Batch L, job 4 (24 Dec 2026, #254; register D181, D182):** G286 closed; G285 built, it closes when one real paper has gone through the hand route; open rows 69 (section 17).
 * **Batch I, job 3 (24 Dec 2026, #253; register D178-D180):** G268, G269, G270 closed; G287 built, it closes with gate H1; with Jay's paste of R7 and his clean-up G348, G350, G357, G358 and G295 closed; open rows 70 (section 17).
@@ -452,6 +453,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G359 | The page says why (D31). | **CLOSED 24 Dec 2026 (#252; tests: `test_algo_subledger.py` (g359), `test_website_v4.py`, `other_fixes_scenario`).** latest.json `algo.subledgers[].frozen_positions` names each frozen paper position with DATA_CHECK, the reason and the day of its price; the Algo Lab shows it. None is frozen on 24 Dec 2026 (98 positions). Was: NEW 24 Dec 2026 (seen while fixing the AI Studio findings, `plan/Audit_report.md` 14.4 no. 9). The page does not say that a paper position is frozen (demerger or unexplained jump). | None. Kept so the gap IDs stay stable; not counted. | closed | low | website, algo section | D170, D177 | 14.4 no. 9 |
 | G360 | The cache is made again when its inputs change (D109). | **CLOSED 24 Dec 2026 (#252; tests: `test_algo.py` (g360)).** The key holds the name and sha256 of every benchmark file the run uses; a refused file gives another key too. The next weekly run makes the placebos once again. Was: NEW 24 Dec 2026 (seen while fixing the AI Studio findings, `plan/Audit_report.md` 14.4 no. 10). The key of the placebo cache leaves out the benchmark files. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `engine/algo/algo_backtest.py` | D170, D177 | 14.4 no. 10 |
 | G361 | No personal data in latest.json (rule 5). | **CLOSED 24 Dec 2026 (#252; tests: `test_news_feeds_engine.py` (as45, g361)).** The %XX codes are read before the check, also when encoded twice; e-mail, PAN and UPI id. The cleaner before it does the same, so one such link never stops the list. 0 of the 55 stored texts with such codes is refused. Was: NEW 24 Dec 2026 (seen while fixing the AI Studio findings, `plan/Audit_report.md` 14.4 no. 11). An e-mail address written with `%40` inside a link is not seen by the privacy check. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `engine/validate_latest_json.py` | D170, D177 | 14.4 no. 11 |
+| G362 | The tool does what the decisions say (D148, audit #2). | **CLOSED 25 Dec 2026 (#256; tests: `test_audit2_findings.py`, `test_gemini_backup_model.py`, `audit2_scenario`).** The 63 real findings of AI Studio audit #2 (10 high, 27 medium, 26 low), fixed the day they were found; 6 more are no fault. The list with every result is `plan/Audit_report.md` section 15. | None. Kept so the gap IDs stay stable; not counted. | closed | high | `plan/Audit_report.md` 15.2 | D148, D188 | section 15 |
 
 ## 9. Gaps from register rows that no audit issue names
 
@@ -869,6 +871,8 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **Batch L, job 4 (24 Dec 2026, #254; register D181, D182):** one row closed - G286 (high). G285 (high) built: not built -> partly built, it closes with the first real paper through the hand route. 69 open (high 9, medium 32, low 28), counted by script (70 - 1).
 
+**AI Studio audit #2 (25 Dec 2026, #256; register D188):** one new row G362, closed in the same pull request. 63 open, unchanged (high 8, medium 31, low 24).
+
 **Small items, job 5 (24 Dec 2026, #255; register D183-D187):** five rows closed - G138 (medium), G142, G144, G223, G296 (low); G285 (high) closed the same evening: the ET paper of 24 Dec 2026 went through the hand route. 63 open (high 8, medium 31, low 24), counted by script (69 - 6).
 
 | Severity | Gap rows |
@@ -1256,6 +1260,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G359 | **DONE 24 Dec 2026 (#252).** Was: One line with the reason (DATA_CHECK). | website, algo section | the row shows the reason | S | - | job 2 | 3x job 2 | D170, D175, D177 | Audit report 14.4 | [High - reproduced on `72421a8`] | - |
 | G360 | **DONE 24 Dec 2026 (#252).** Was: Add their hashes to the key. | `engine/algo/algo_backtest.py` | another benchmark file gives another key | S | - | job 2 | 3x job 2 | D170, D175, D177 | Audit report 14.4 | [High - reproduced on `72421a8`] | - |
 | G361 | **DONE 24 Dec 2026 (#252).** Was: Decode the link before the check. | `engine/validate_latest_json.py` | such a link is refused | S | - | job 2 | 3x job 2 | D170, D175, D177 | Audit report 14.4 | [High - reproduced on `72421a8`] | - |
+| G362 | **DONE 25 Dec 2026 (#256).** One fix and one test per finding | see `plan/Audit_report.md` 15.2 | the new tests fail on the old code and pass on the new | M | - | step 6 of 3x | 3x step 6 | D188 | Audit report 15 | [High - each reproduced or read on `b5cc7bf`] | - |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 

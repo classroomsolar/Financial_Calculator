@@ -192,7 +192,8 @@ def check(m: dict, rows: list[dict], fetch, known: dict | None = None, *, today:
                        verdict=("-> PROXY candidate" if share is not None and share < PROXY_SHARE else
                                 "keep the index" if share is not None else "no Nifty 500 member in the group"))
         out_groups.append(row)
-    return {"schema": "sector-map-check-1.0", "checked_on": today or dt.date.today().isoformat(),
+    return {"schema": "sector-map-check-1.0", "checked_on": today or dt.datetime.now(
+                dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat(),      # audit #2 B13: the IST day
             "rule": f"share = the group's Nifty 500 stocks inside the mapped index / the group's Nifty 500 stocks; under "
                     f"{PROXY_SHARE:g} -> PROXY candidate. purity = the index's Nifty 500 constituents in the group / the "
                     "index's Nifty 500 constituents. The map is NOT edited here: the lead makes a reviewed change (G182).",

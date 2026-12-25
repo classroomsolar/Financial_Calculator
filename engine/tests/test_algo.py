@@ -303,7 +303,8 @@ def test_s4_gap_gate_and_demerger_window_exclude_a_stock(fx, tmp_path):
     d = data_for(tmp_path / "g", fx)
     assert "SYN001" not in d.eligible(cal[310]) and d.gaps_in_lookback("SYN001", cal[310]) == 7
     assert "SYN002" not in d.eligible(cal[330 - 20]) and "SYN002" not in d.eligible(cal[330 + 20])
-    assert "SYN002" in d.eligible(cal[330 + 21]) and "SYN002" in d.eligible(cal[330 - 21])
+    assert "SYN002" in d.eligible(cal[330 - 21])
+    assert "SYN002" not in d.eligible(cal[330 + 21]) and "SYN002" not in d.eligible(cal[419])   # audit #2 B1: 253 sessions
 
 
 def test_a_buy_into_a_session_without_a_bar_is_cancelled(fx, tmp_path):

@@ -43,6 +43,9 @@ def is_extra_code(code) -> bool:
 
 _MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 _SEP = r"[-_. ]?"
+# audit #2 D14: a real month name only ("12 Market 26" is no date in March); the same list runs in gemini_reader.gs
+_MONTH_NAME = (r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|"
+               r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])")
 
 
 def _mk(y, m, d):
@@ -62,11 +65,11 @@ def dates_in_name(name: str) -> set[dt.date]:
         found.add(_mk(y, m, d))
     for d, m, y in re.findall(rf"(?<!\d)(\d\d){_SEP}(\d\d){_SEP}(20\d\d)(?!\d)", n):
         found.add(_mk(y, m, d))
-    mon = "(" + "|".join(_MONTHS) + ")[a-z]*"
+    mon = _MONTH_NAME
     for d, m, y in re.findall(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?{_SEP}{mon}[-_., ]*(20\d\d|\d\d)(?!\d)", n):
-        found.add(_mk(y, _MONTHS[m], d))
+        found.add(_mk(y, _MONTHS[m[:3]], d))
     for m, d, y in re.findall(rf"(?<![a-z]){mon}{_SEP}(\d{{1,2}})(?:st|nd|rd|th)?[-_., ]*(20\d\d)(?!\d)", n):
-        found.add(_mk(y, _MONTHS[m], d))
+        found.add(_mk(y, _MONTHS[m[:3]], d))
     found.discard(None)
     return found
 
@@ -80,8 +83,7 @@ def edition_dates(name: str, today: dt.date) -> set[dt.date]:
     if ds:
         return ds
     pairs = [(d, m) for d, m in re.findall(r"(?<!\d)(\d\d)-(\d\d)(?!-?\d)", n)]
-    pairs += [(d, _MONTHS[m]) for d, m in re.findall(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?-?(" + "|".join(_MONTHS)
-                                                    + r")[a-z]*(?!-?\d)", n)]
+    pairs += [(d, _MONTHS[m[:3]]) for d, m in re.findall(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?-?" + _MONTH_NAME + r"(?!-?\d)", n)]
     out = set()
     for d, m in pairs:
         near = [x for y in (today.year - 1, today.year, today.year + 1) if (x := _mk(y, m, d))]

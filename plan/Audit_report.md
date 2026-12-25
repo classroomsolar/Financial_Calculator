@@ -914,3 +914,91 @@ In the gaps list since 24 Dec 2026: number 1 = G351 ... number 11 = G361, in thi
 | 9 | **DONE 24 Dec 2026 (#252, G359).** The page does not say that a paper position is frozen (demerger or unexplained jump) | algo section | low |
 | 10 | **DONE 24 Dec 2026 (#252, G360).** The key of the placebo cache leaves out the benchmark files | `engine/algo/algo_backtest.py` | low |
 | 11 | **DONE 24 Dec 2026 (#252, G361).** An e-mail address written with `%40` inside a link is not seen by the privacy check | `engine/validate_latest_json.py` | low |
+
+## 15. AI Studio audit #2 of 25 Dec 2026, checked and fixed by Claude the same day (register D188)
+
+Jay ran it in four Google AI Studio chats (files "Audit 2A" to "Audit 2D" in his Drive; the code of `main` `b5cc7bf`). Claude checked every finding on the real code, fixed the real ones in one pull request (#256) and wrote a test for each: `engine/tests/test_audit2_findings.py`, `test_gemini_backup_model.py` (audit2) and the browser scenario `audit2_scenario` in `website/tests/playwright_check.py`. The new tests fail on the old code and pass on the new.
+
+### 15.1 Counts
+
+| Result | Part A | Part B | Part C | Part D | Total |
+|---|---|---|---|---|---|
+| real, fixed | 15 | 12 | 13 | 23 | 63 (high 10, medium 27, low 26) |
+| no fault | 1 | 1 | 1 | 3 | 6 |
+| **Total** | **16** | **13** | **14** | **26** | **69** |
+
+Critical: 0. A-F5 = B2 and A-F7 = C5, so 61 different faults. The old and the new red-flag rules give the same answer on all 11,963 stored texts of `redflag-archive`, `filings-facts`, `news-feeds` and `news-facts`: no flag of these days was wrong, the faults wait for such a text.
+
+### 15.2 Every finding
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| A-F1 | high | The old grade in "revised from CARE BB+ to CARE A-" counts as a hard downgrade (`redflags/rules.py`) | fixed: the grade after "from" is left out |
+| A-F2 | high | "Final Order in the matter of X" + "against Mr. John Doe" became CONFIRMED (`redflags/rules.py`) | fixed: an order against somebody else stays SUSPECTED (D20) |
+| A-F3 | high | "(Issuer Not Cooperating)" was read as a "not": a real CARE D was not confirmed (`redflags/rules.py`) | fixed: the agencies' label is left out |
+| A-F4 | high | Another firm written without "Limited" ("ABC Finance") was not seen as another firm (`redflags/rules.py`) | fixed: D188 (1) |
+| A-F5 | high | A SELL cancelled in an earlier run let a sixth stock into a full sector (`decision/rules.py`) | fixed: a full sector is full; same as B2 |
+| A-F6 | high | A newspaper flag had no test for an order against a person (`redflags/rules.py`) | fixed: the same test as for an official item |
+| A-F7 | medium | A live SEBI link with a PAN in small letters could be published (`decision/redfeed.py`, `validate_latest_json.py`) | fixed: D188 (2); same as C5 |
+| A-F8 | medium | "SEBI order restraining X from ..." was not seen (`redflags/rules.py`) | fixed: only a regulator's restraint counts |
+| A-F9 | medium | A filings feed that is empty once forgot its ids: old filings came back as new (`news/filings_build.py`) | fixed |
+| A-F10 | medium | The algo backtest leaves out BUY signals with an exit rule that was screened on the whole window (`algo/algo_backtest.py`) | fixed as a label: D188 (3) |
+| A-F11 | medium | A backup model that refuses the answer schema was closed for the day (`gemini_reader.gs`) | fixed: asked without the schema (script R9) |
+| A-F12 | medium | A day limit during the second price reading did not close that model (`gemini_reader.gs`) | fixed (script R9) |
+| A-F13 | medium | The last-resort step can drop a page number or a rank field (`run_daily.py`) | no fault: without the rank field the gate stays closed; without the page number only the page is not shown |
+| A-F14 | low | "X moves NCLT seeking liquidation of vendor ABC" was a red flag on X (`redflags/subject.py`) | fixed |
+| A-F15 | low | The 100-minute gate also stopped the spare late filings run (`filings_fetch.yml`) | fixed: 60 minutes, D188 (4) |
+| A-F16 | low | The health mail said "no failure banner" while the website showed one (`ops/health_report.py`) | fixed: the website's own rule |
+| B1 | high | After the 20-session window an unadjusted demerger stayed in the algo averages (`algo/data.py`) | fixed: out for 253 sessions, as in the rank model |
+| B2 | medium | The same as A-F5 in the backtest (`backtest.py`) | fixed |
+| B3 | medium | Index-fund charges past their review date were still used (`backtest.py`, `sources/mf_tracking.py`) | fixed: missing with the reason; new row in the expiry mail (31 Jan 2027) |
+| B4 | medium | The wait for the lower tax rate used a fixed 12 months, also past the date of the rule (`backtest.py`) | fixed: read from `costs_tax.json`; no wait when it is out of date |
+| B5 | medium | A missing model value on the start session stopped the paper clock (`decision/paper_clock.py`) | fixed: NOT_COMPUTED with a reason |
+| B6 | low | A waiting BUY takes the first open with a free place, not the best rank (`backtest.py`) | no fault: Jay's rule D152 (1) |
+| B7 | low | The quantity in the tax row of a sale was not in that day's shares (`backtest.py`) | fixed; the money was right before too |
+| B8 | low | The benchmark job used the merge code of an older branch (`benchmarks_probe.yml`) | fixed |
+| B9 | low | A tracking difference from old index values was not marked old (`sources/mf_tracking.py`) | fixed: old after 21 days; files past their date are refused |
+| B10 | low | The run id left out the T-bill history file (`backtest.py`) | fixed: its sha256 is an input |
+| B11 | low | "Lowest width in 126 sessions" also counted empty bars (`algo/strategies.py`) | fixed |
+| B12 | low | A run without a number crashed the verdict (`backtest.py`) | fixed: no number = not passed |
+| B13 | low | The sector-map check wrote the UTC day (`research/sector_map_check.py`) | fixed: the IST day |
+| C1 | high | A block-deal or bond row of the same date could replace the share price (`universe/store.py`) | fixed; 0 such bars in the store of 24 Dec |
+| C2 | high | Without the raw bar the split factor counted twice in the entry price of a call (`decision/scorecard.py`) | fixed: the typical price is used |
+| C3 | medium | "@ Rs 10/- + Premium Rs 190/-" was read as an issue price of Rs 10 (`universe/store.py`) | fixed: not read, so the row waits for a review; 0 cases in the store |
+| C4 | medium | A payout as large as the price divided by 0 and stopped the job (`universe/store.py`) | fixed |
+| C5 | medium | The secret scan skipped every link (`ops/secret_scan.py`) | fixed: SEBI, RBI and IBBI links are read, D188 (2) |
+| C6 | medium | A wrong price from before a rename was asked under the new symbol only (`universe/backfill.py`) | fixed; 0 cases in the store |
+| C7 | medium | A past member without adjusted prices was called OK (`universe/past_members.py`) | fixed: PARTIAL and asked again; 0 cases in the store |
+| C8 | medium | A spare spot check did not make up for the one it replaced (`universe/backfill.py`) | fixed |
+| C9 | medium | The repair from NSE's daily files wrote "no dividends" for a lookup that never worked (`universe/pc_backfill.py`) | fixed; 0 cases in the store |
+| C10 | low | A failed second walk wiped the manifest row of a past member (`universe/past_members.py`) | fixed |
+| C11 | low | A missing SELL factor was written as 0 (`decision/live_quotes.py`) | fixed: empty |
+| C12 | low | The price of a SELL outside the watch list was asked and thrown away (`decision/live_quotes.py`) | fixed: published and counted |
+| C13 | low | The help text of the setup grade can be read in two ways (`decision/setup_grade.py`) | no fault: the code does what its definition says |
+| C14 | low | A changed ISIN was shown without its old and new value (`ops/weekly_chain.py`) | fixed |
+| D1 | high | "HDFC Bank faces RBI penalty" and "ICICI Bank faces RBI penalty" became one story without a flag (`news_dedupe.py`) | fixed: two companies are two stories |
+| D2 | medium | A merged story could show the old title with the new flag (`news/feeds.py`) | fixed: the title that carries the flag is shown |
+| D3 | medium | A web article joined a company with another firm's penalty (`news/web_articles.py`; not scheduled) | fixed: only in one sentence |
+| D4 | medium | On an old list the Algo Lab still showed actionable BUYs with a quantity (`app.js`) | fixed: the rule of Today's list |
+| D5 | medium | "No red flags today" in green although the check had failed (`app.js`) | fixed: "not complete today" |
+| D6 | medium | 8 of 9 failed headline feeds showed no note (`app.js`) | fixed |
+| D7 | medium | A target or stop of 0 passed the number check (`news/number_checks.py`) | fixed: refused |
+| D8 | medium | A SELL call with the target above the entry passed (`news/number_checks.py`) | fixed: refused |
+| D9 | medium | Only the lower end of a price range was checked (`news/number_checks.py`) | fixed: both ends |
+| D10 | medium | "Coal India / Eastern Coalfields" with ticker TCS still gave COALINDIA (`news/resolver.py`) | fixed: not resolved |
+| D11 | medium | A failed day would have been skipped for ever by the web-article job (`web_articles.yml`; not scheduled) | fixed |
+| D12 | low | Missing algo counts showed as 0 (`app.js`) | fixed: n/a |
+| D13 | low | Two checks of one headline had different skip lists (`news/feeds.py`) | fixed |
+| D14 | low | "ET 12 Market 2026" was read as 12 March (`news/papers.py`, `gemini_reader.gs`) | fixed: real month names only (script R9) |
+| D15 | low | "Subsidiary of Infosys (Infosys)" gave INFY (`news/resolver.py`) | fixed: not resolved |
+| D16 | low | A quarter's oil price could clash with the day's price (`news/number_checks.py`) | fixed |
+| D17 | low | "Reliance Enterprises" matched a RELIANCE holding (`app.js`, `redflags/subject.py`) | fixed; "Reliance" alone still is RELIANCE (AS-65) |
+| D18 | low | The difference to the index could be worked out without Jay's own rate (`app.js`) | no fault: the index rate is only there after his own rate is ok |
+| D19 | low | "fund younger than undefined years" (`app.js`) | no fault: the engine never writes that status |
+| D20 | low | A score without its number of calls was shown (`app.js`) | fixed: no result shown |
+| D21 | low | A damaged headline file crashed the check (`news/feeds.py`) | fixed: refused with a reason |
+| D22 | low | The same story of two runs under two links stays twice (`news/feeds.py`) | no fault: the rule OPS-11, one item per link |
+| D23 | low | "2026-12-22 10:00:00 IST" was not read as a date (`news/feeds.py`) | fixed |
+| D24 | low | An unrelated facts file counted as "no red flags" (`redflags/run.py`) | fixed: refused |
+| D25 | low | "profit < Rs 100 cr & debt > Rs 50 cr" lost its middle (`news/feeds.py`) | fixed |
+| D26 | low | A pull request could overwrite the probe log branch (`redflag_probe.yml`) | fixed |

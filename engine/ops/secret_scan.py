@@ -56,9 +56,9 @@ RULES_DATA = {
 GROUPED_SHA = re.compile(r"(?<![0-9A-Za-z-])(?:[0-9a-f]{4}-){15}[0-9a-f]{4}(?![0-9A-Za-z-])")
 # The same accident in a news link: a complete UUID (FT article ids) whose three middle groups are all digits.
 UUID = re.compile(r"(?<![0-9A-Za-z-])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![0-9A-Za-z-])")
-# AS-81: taken out for PAN_ANY_CASE only. Links, as in validate_latest_json.py (SEBI's recovery links hold a PAN in small
-# letters, and latest.json has cited them), and the 10-hex-digit part of a backtest report name.
-NOT_PAN = re.compile(r"https?://[^\s\"'<>,]+|backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}")
+# AS-81: taken out for PAN_ANY_CASE only. News links, as in validate_latest_json.py, and the 10-hex-digit part of a backtest
+# report name. Audit #2 C5: a regulator's link is searched like any other text (SEBI's recovery links hold a PAN, D174).
+NOT_PAN = re.compile(r"https?://(?!(?:[\w-]+\.)*(?:sebi\.gov\.in|rbi\.org\.in|ibbi\.gov\.in)[:/?#])[^\s\"'<>,]+|backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}")
 RULE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 # (path glob, rule, reason) - reviewed exceptions only

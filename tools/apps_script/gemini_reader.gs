@@ -37,7 +37,7 @@
 //    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R8, 24 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R9, 25 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -90,7 +90,7 @@
 //   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R8 2026-12-24';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R9 2026-12-25';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -187,6 +187,10 @@ function classifyPaper_(name) {
 // table). Any signs may stand between the numbers; without a full date, day and month alone count for the year that
 // brings them nearest to today.
 var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// audit #2 D14: a real month name only ("12 Market 26" is no date in March); = papers.py _MONTH_NAME. monthNo_('sept') = 9
+var MONTH_NAME = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|' +
+                 'nov(?:ember)?|dec(?:ember)?)(?![a-z])';
+function monthNo_(name) { return MONTHS.indexOf(String(name).slice(0, 3)) + 1; }
 function isoDate_(y, m, d) {
   y = Number(y); m = Number(m); d = Number(d);
   if (y < 100) y += 2000;
@@ -208,8 +212,8 @@ function nearestDate_(today, mm, dd) {
 // G358: does the date range in a file name ('21-27 Dec', '28 Dec - 3 Jan 2027', 'Dec 21-27, 2026', two full dates) hold this day?
 function rangeCovers_(name, date) {
   var n = String(name || '').toLowerCase().replace(/\.pdf$/, '').replace(/[^a-z0-9]+/g, '-');
-  var mon = '(' + MONTHS.join('|') + ')[a-z]*', day = '(\\d{1,2})(?:st|nd|rd|th)?', yr = '(?:-*(20\\d\\d))?', to = '-(?:to-|till-)?';
-  var at = function (x) { return MONTHS.indexOf(x) + 1; };
+  var mon = MONTH_NAME, day = '(\\d{1,2})(?:st|nd|rd|th)?', yr = '(?:-*(20\\d\\d))?', to = '-(?:to-|till-)?';
+  var at = monthNo_;
   var forms = [      // [pattern, -> [start month, day, year, end month, day, year]]
     ['(?<!\\d)' + day + to + day + '-?' + mon + yr, function (m) { return [at(m[3]), m[1], null, at(m[3]), m[2], m[4]]; }],
     ['(?<!\\d)' + day + '-?' + mon + yr + to + day + '-?' + mon + yr, function (m) { return [at(m[2]), m[1], m[3], at(m[5]), m[4], m[6]]; }],
@@ -232,18 +236,18 @@ function rangeCovers_(name, date) {
 function editionDates_(name, today) {
   var n = String(name || '').toLowerCase().replace(/\.pdf$/, '').replace(/[^a-z0-9]+/g, '-'), out = [], m, re;
   var put = function (x) { if (x && out.indexOf(x) < 0) out.push(x); };
-  var mon = '(' + MONTHS.join('|') + ')';
+  var mon = MONTH_NAME;
   re = /(?<!\d)(20\d\d)-?(\d\d)-?(\d\d)(?!\d)/g; while ((m = re.exec(n))) put(isoDate_(m[1], m[2], m[3]));
   re = /(?<!\d)(\d\d)-?(\d\d)-?(20\d\d)(?!\d)/g; while ((m = re.exec(n))) put(isoDate_(m[3], m[2], m[1]));
-  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '[a-z]*-*(20\\d\\d|\\d\\d)(?!\\d)', 'g');
-  while ((m = re.exec(n))) put(isoDate_(m[3], MONTHS.indexOf(m[2]) + 1, m[1]));
-  re = new RegExp('(?<![a-z])' + mon + '[a-z]*-?(\\d{1,2})(?:st|nd|rd|th)?-*(20\\d\\d)(?!\\d)', 'g');
-  while ((m = re.exec(n))) put(isoDate_(m[3], MONTHS.indexOf(m[1]) + 1, m[2]));
+  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '-*(20\\d\\d|\\d\\d)(?!\\d)', 'g');
+  while ((m = re.exec(n))) put(isoDate_(m[3], monthNo_(m[2]), m[1]));
+  re = new RegExp('(?<![a-z])' + mon + '-?(\\d{1,2})(?:st|nd|rd|th)?-*(20\\d\\d)(?!\\d)', 'g');
+  while ((m = re.exec(n))) put(isoDate_(m[3], monthNo_(m[1]), m[2]));
   if (out.length) return out.sort();
   var near = function (mm, dd) { put(nearestDate_(today, mm, dd)); };
   re = /(?<!\d)(\d\d)-(\d\d)(?!-?\d)/g; while ((m = re.exec(n))) near(m[2], m[1]);
-  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '[a-z]*(?!-?\\d)', 'g');
-  while ((m = re.exec(n))) near(MONTHS.indexOf(m[2]) + 1, m[1]);
+  re = new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?-?' + mon + '(?!-?\\d)', 'g');
+  while ((m = re.exec(n))) near(monthNo_(m[2]), m[1]);
   return out.sort();
 }
 
@@ -778,6 +782,9 @@ function countRequest_(s, cfg, name) {
 
 // D171: the settings for the next request: the backup model after the first one was busy, else the first one. G350: a
 // model with nothing left is not asked; the other one is.
+// audit #2 A-F11: a backup that refuses the answer schema is asked without it from then on; the first model keeps it.
+function withSchema_(s, onBackup) { return s.schema_mode !== 'prompt' && !(onBackup && s.backup_schema_off); }
+
 function nextModel_(s, cfg) {
   var backup = !!s.on_backup;
   if (backup ? !modelLeft_(s, cfg, cfg.backup) : !modelLeft_(s, cfg, cfg.model)) backup = !backup;
@@ -1155,10 +1162,9 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   var localFirst = block.first - part.offset, localLast = block.last - part.offset;
   var remaining = Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000);
   var timeoutS = Math.max(30, Math.min(175, remaining - 10));
-  var useSchema = s.schema_mode !== 'prompt';
   block.attempts = (block.attempts || 0) + 1;
   block.at = stamp_();
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model;
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // the request is counted even if this run is stopped
   block.model = ask.model;
@@ -1210,6 +1216,13 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   if (onBackup) {
     s.on_backup = false;                             // whatever it is, the first model is asked next
     var fileGone = /file/i.test(msg) && /not exist|not found/i.test(msg);
+    if (r.code === 400 && useSchema && /schema/i.test(msg)) {
+      block.attempts -= 1;                           // it can still read, without the schema (withSchema_)
+      s.backup_schema_off = true;
+      note_(s, 'the backup model ' + ask.model + ' refused the answer schema: asked without it from now on today');
+      out.busy = true;
+      return out;
+    }
     if (r.code >= 400 && r.code < 500 && !fileGone && (r.code !== 429 || isPerDayQuota_(msg))) {
       block.attempts -= 1;                           // the backup's own fault: it costs the paper nothing
       s.backup_off = true;
@@ -1264,17 +1277,23 @@ function recheckBlock_(folder, s, w, cfg, t0) {
   var paper = s.papers[w.paperIndex], block = paper.blocks[w.blockIndex], part = paper.parts[block.part];
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.recheck = 'ASKED';
-  var ask = nextModel_(s, cfg);
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model;
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // counted before it is sent, as every request
   var r = generate_(ask, part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
-                    s.schema_mode !== 'prompt', timeoutS, recheckSchema_());
+                    withSchema_(s, onBackup), timeoutS, recheckSchema_());
   var data = r.code === 200 ? parseJsonText_(r.text) : null, limits = TEXT_MAX.stock_calls;
   if (!data || !Array.isArray(data.calls)) {
     block.recheck = 'FAILED';
     note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': no second reading of the stock calls (' +
              String(r.error || 'unreadable answer').slice(0, 80) + ')');
-    return { perDay: r.code === 429 && isPerDayQuota_(r.error), busy: r.code !== 200 };
+    if (r.code === 429 && isPerDayQuota_(r.error)) {          // audit #2 A-F12: this model's day is over (as in flagLook_)
+      if (onBackup) s.backup_off = true; else s.main_off = true;
+      setBudget_(s, cfg);
+      return {};
+    }
+    if (r.code !== 200 && modelLeft_(s, cfg, onBackup ? cfg.model : cfg.backup) > 0) s.on_backup = !onBackup;
+    return { busy: r.code !== 200 };
   }
   var calls = [];
   data.calls.forEach(function (c) {
@@ -1321,7 +1340,7 @@ function flagLook_(folder, s, w, cfg, t0) {
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);
   var r = generate_(ask, part.gemini_uri, flagPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
-                    s.schema_mode !== 'prompt', timeoutS, flagSchema_());
+                    withSchema_(s, onBackup), timeoutS, flagSchema_());
   var data = r.code === 200 ? parseJsonText_(r.text) : null;
   if (!data || !Array.isArray(data.red_flags)) {
     note_(s, where + ': no second look for red flags (' + String(r.error || 'unreadable answer').slice(0, 80) + ')');

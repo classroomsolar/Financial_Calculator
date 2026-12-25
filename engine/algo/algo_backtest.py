@@ -1049,6 +1049,10 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
         if exit_recs[st["id"]]["status"] == "ACTIVE":
             for day, hs in sigs[st["id"]].items():
                 avoid.setdefault(day, set()).update(h["symbol"] for h in hs)
+    if avoid:             # audit #2 A-F10: said, not hidden - the exit rule's screen saw the whole window
+        labels.append("BUY signals on a stock with an exit signal of a rule that passed its screen are left out for the whole "
+                      "window (04-5); that screen itself uses the whole window, so this part is judged with hindsight "
+                      "(signals_blocked_by_active_exit gives the number)")
     blocked_n = {}
     for st in buy:
         rows_ = sigs[st["id"]]

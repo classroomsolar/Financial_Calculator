@@ -200,7 +200,7 @@ def http_get(url: str, *, user_agent: str, timeout: float, retries: int = 1, sle
 
 
 # ------------------------------------------------------------------ parse
-_TAG = re.compile(r"<[^>]+>")
+_TAG = re.compile(r"</?[A-Za-z!][^>]*>")      # audit #2 D25: "< Rs 100 cr ... >" is text, not a tag
 _WS = re.compile(r"\s+")
 
 
@@ -268,7 +268,8 @@ def parse_pubdate(s: str) -> dt.datetime | None:
         t = None
     if t is None:
         try:
-            t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+            # audit #2 D23: "2026-12-22 10:00:00 IST" - without the name the date reads, and IST is put on below
+            t = dt.datetime.fromisoformat(re.sub(r"\s*\bIST\b", "", s).replace("Z", "+00:00"))
         except ValueError:
             return None
     if t.tzinfo is None:
@@ -583,7 +584,8 @@ def redflag_type(title: str, symbol: str | None = None) -> str | None:
 def redflag_type_holds(title: str, typ: str, symbol: str | None = None) -> bool:
     """Does the headline still carry this un-negated red-flag type under today's rules? (A stored file may have
     been written by older rules; rules.headline_evidence makes the same re-check for the red flags.)"""
-    if rules.about_trading_by_others(title or ""):
+    if rules.about_trading_by_others(title or "") or any(
+            re.search(pat, title or "", re.IGNORECASE) for pat, _why in rules.SKIP_TITLES):      # audit #2 D13
         return False
     found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
     return typ in found and not found[typ]["negated"]
@@ -645,10 +647,12 @@ def merge(items: list[dict]) -> list[dict]:
               next((g["redflag_type"] for g in group if g.get("redflag_type")), None))
         syms = {g["symbol"] for g in group if g.get("symbol")}
         if len(syms) > 1:
-            sym = None                                # copies disagree on the company: not mapped
-        out.append({"source": head["source"], "sources": sorted({g["source"] for g in group}),
-                    "feed_id": head["feed_id"], "feed_ids": sorted({g["feed_id"] for g in group}),
-                    "title": head["title"], "link": head["link"], "published_ist": head["published_ist"],
+            sym = rf = None                           # copies disagree on the company: not mapped, and no flag of either
+        # audit #2 D2: the headline shown is the one that carries the flag, so the title and the red flag always agree
+        show = named if sym and rf else head
+        out.append({"source": show["source"], "sources": sorted({g["source"] for g in group}),
+                    "feed_id": show["feed_id"], "feed_ids": sorted({g["feed_id"] for g in group}),
+                    "title": show["title"], "link": show["link"], "published_ist": show["published_ist"],
                     "symbol": sym, "redflag_type": rf})
     return out
 
@@ -699,6 +703,11 @@ def validate_doc(doc) -> list[str]:
         return [f"not a {SCHEMA} {KIND} document"]
     if doc.get("status") not in ("ok", "partial", "MISSING"):
         errs.append(f"bad status {doc.get('status')!r}")
+    for k in ("feeds", "items"):                 # audit #2 D21: a damaged file is refused with a reason, never a crash
+        if not isinstance(doc.get(k) or [], list) or any(not isinstance(x, dict) for x in doc.get(k) or []):
+            errs.append(f"{k}: not a list of objects")
+    if errs:
+        return errs
     for f in doc.get("feeds") or []:
         if f.get("status") not in FEED_STATES:
             errs.append(f"feed {f.get('id')}: bad status {f.get('status')!r}")

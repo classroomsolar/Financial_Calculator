@@ -128,15 +128,18 @@ def extract_facts(html: str, url: str, mapper, *, site: str = "", title: str = "
     text = page_text(html)
     symbols: list[str] = []
     events: list[str] = []
+    flags: list[dict] = []                     # audit #2 D3: {symbol, type} only when one sentence names both
     numbers: list[dict] = []
     calls: list[dict] = []
     for sent in _SENT.split(text):
         if not sent:
             continue
         sym, _why = mapper.map(sent) if mapper else (None, "")
-        typ = feeds.redflag_type(sent)
+        typ = feeds.redflag_type(sent, sym)
         if typ and typ not in events:
             events.append(typ)
+        if sym and typ and {"symbol": sym, "type": typ} not in flags:
+            flags.append({"symbol": sym, "type": typ})
         if sym:
             if sym not in symbols:
                 symbols.append(sym)
@@ -147,7 +150,7 @@ def extract_facts(html: str, url: str, mapper, *, site: str = "", title: str = "
             for m in _CALL.finditer(sent):
                 if len(calls) < 10:
                     calls.append({"symbol": sym, "action": m.group(1).upper(), "target": m.group(2).strip()})
-    return {**base, "status": "OK", "symbols": symbols, "redflag_types": events, "expert_calls": calls,
+    return {**base, "status": "OK", "symbols": symbols, "redflag_types": events, "red_flags": flags, "expert_calls": calls,
             "numbers": numbers}
 
 
@@ -166,10 +169,10 @@ def red_flags(doc: dict) -> list[dict]:
     out = []
     for site in doc.get("sites", []):
         for it in site.get("items", []):
-            if it.get("status") != "OK" or not it.get("redflag_types"):
+            if it.get("status") != "OK":
                 continue
-            for sym in it.get("symbols", []):
-                out.append({"symbol": sym, "redflag_type": it["redflag_types"][0], "level": "SUSPECTED",
+            for f in it.get("red_flags") or []:
+                out.append({"symbol": f["symbol"], "redflag_type": f["type"], "level": "SUSPECTED",
                             "source": f"web:{site['id']}", "url": it["url"], "published": it.get("published")})
     return out
 

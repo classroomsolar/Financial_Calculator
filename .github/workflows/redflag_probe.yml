@@ -56,6 +56,7 @@ jobs:
           cat /tmp/reader_block.txt >> /tmp/probe_out/reader_checks.txt
           { echo '### Engine reader check'; echo '```'; cat /tmp/reader_block.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to redflag-probe-log branch
+        if: github.event_name != 'pull_request'      # audit #2 D26: a pull request's run shows its result, it writes no branch
         run: |
           # One orphan commit each time (force push, like ci-log): the history of runs lives inside
           # probe_history.json, so no old sample ever stays in the branch history.

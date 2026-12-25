@@ -122,6 +122,10 @@ _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaa
 # (backtest_2026-12-08_8000129623_8356ac04.json); the exact name format is not a private number. Only that format is
 # taken out before the value patterns run; any other digit run is still reported.
 REPORT_NAME = re.compile(r"backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}\.json")
+# audit #2 A-F7: a news link may hold a slug of the PAN shape by chance, a regulator's link holds a real one (SEBI's recovery
+# notices, D174): there the small-letter PAN is refused as well. redfeed.clean_doc takes such a link out before the check (every
+# SEBI / RBI / IBBI link of the list comes through it; NSE's file names hold no PAN and come by other ways too, so not here).
+REGULATOR_LINK = re.compile(r"^https?://(?:[\w-]+\.)*(?:sebi\.gov\.in|rbi\.org\.in|ibbi\.gov\.in)(?:[:/?#]|$)", re.I)
 MAX_SUMMARY_WORDS = 60
 
 # OH-4 A (G082 part 1, 9 Dec 2026 audit WEB-20): latest.json is public and must name no folder of the machine that
@@ -235,7 +239,8 @@ def _walk(node, path, errors):
         node = REPORT_NAME.sub("backtest_report.json", node)
         plain = percent_decoded(node)
         for name, rx in PATTERNS.items():
-            in_link = name.startswith(_NOT_IN_LINKS)
+            in_link = name.startswith(_NOT_IN_LINKS) and not (
+                name.startswith("PAN-like (any") and REGULATOR_LINK.match(node))
             # G361: an e-mail address (or PAN, UPI id) written with %40 is one too, in a link and in a text that holds a link
             if plain != node and not in_link and rx.search(plain):
                 errors.append(f"FAIL {name} value at {path}")

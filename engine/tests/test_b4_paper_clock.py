@@ -12,6 +12,11 @@ import validate_latest_json as vlj
 
 ENGINE = Path(__file__).resolve().parents[1]
 COSTS = json.loads((ENGINE / "config" / "costs_tax.json").read_text(encoding="utf-8"))
+# the clock below runs into 2027: the fund charges are taken as renewed by then (audit #2 B3: past review_by they are missing)
+for _f in [*COSTS["index_fund_tax_shadow"]["funds"].values(), COSTS["index_fund_tax_shadow"].get("scheme_ter") or {}]:
+    for _e in _f.values():
+        if isinstance(_e, dict) and _e.get("review_by"):
+            _e["review_by"] = "2030-12-31"
 CFG = pc.load_config()
 CAL = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
 N50, MOM, QUAL = pc.N50_KEY, pc.MOM_KEY, pc.QUAL_KEY

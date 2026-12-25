@@ -273,6 +273,8 @@
     if (fr.o === 'REAL' && fr.v && fr.v.no_new_buys) (fr.v.no_new_buys_reasons || []).forEach(function (x) { if (r.indexOf(x) < 0) r.push(x); });
     return r;
   }
+  // audit #2 D4: with any no-new-buys reason (an old list too) no algo BUY is actionable, sized or counted, as on Today's list
+  function algoActionable(sg) { return !!sg.actionable && !noNewBuys().length; }
   function taxCtx() {
     var t = sec('tax_constants');
     return { tc: t.v || null, o: t.o, tax: W.taxFromConstants(t.v) };
@@ -1135,7 +1137,13 @@
   }
   function flagsHtml(v, r) {
     if (!v) return notAvailable(r, 'Red-flag list');
-    if (!v.length) return '<p class="good">No red flags today.</p>';
+    if (!v.length) {
+      // audit #2 D5: an empty list is good news only when the check really ran
+      var ld = ((sec('pipeline_status').v || {}).sources || {}).red_flags_loader;
+      if (noNewBuys().indexOf('RED_FLAG_CHECK_INCOMPLETE') >= 0 || (ld && ld.status !== 'ok'))
+        return '<p class="warntxt">The red-flag check is not complete today: no flag in the list does not mean all clear.' + (ld && ld.error ? ' (' + esc(ld.error) + ')' : '') + '</p>';
+      return '<p class="good">No red flags today.</p>';
+    }
     return '<ul class="flaglist">' + v.map(function (f) {
       // A row without a level is treated as SUSPECTED (contract C3), and never crashes the list (WEB-21).
       var known = f.level === 'CONFIRMED' || f.level === 'SUSPECTED', lv = known ? f.level : 'SUSPECTED';
@@ -1179,18 +1187,21 @@
   function normName(x) { return String(x || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+(ltd|limited)$/, '').trim(); }
   // AS-65: only the named company matches - the same name, or the same name without its company-form words; a group, place
   // or common word is never enough alone (the list of engine/redflags/subject.py _NOT_ALONE; a test keeps the two equal).
-  var NOT_ALONE = ' adani aditya bajaj bank bharat birla central general godrej great hdfc hindustan icici india indian jindal life mahindra national new north oil power state south tata union united shipping steel housing one yes ';
+  var NOT_ALONE = ' adani aditya bajaj bank bharat birla central general godrej great hdfc hindustan icici india indian jindal life mahindra national new north oil power reliance state south tata union united shipping steel housing one yes ';
   function bareName(n) {
     for (var was = ''; n !== was;) { was = n; n = n.replace(/ (?:limited|ltd|india|corporation|company|co|industries|enterprises|of)$/, ''); }
     return n;
   }
   function heldByName(company) {
     var c = normName(company), alone = function (n) { return NOT_ALONE.indexOf(' ' + n + ' ') >= 0; };
-    if (c.length < 4 || alone(c)) return null;
+    if (c.length < 4) return null;
+    // audit #2 D17: a printed name that IS the symbol is the company ("Reliance" = RELIANCE); "Reliance Enterprises" is another firm
+    for (var k = 0; k < S.holdings.length; k++) if (normName(S.holdings[k].id) === c.replace(/ /g, '')) return S.holdings[k];
+    if (alone(c)) return null;
     var b = bareName(c);
     for (var i = 0; i < S.holdings.length; i++) {
-      var h = S.holdings[i], n = normName(h.name), id = normName(h.id);
-      if ((n && (n === c || (bareName(n) === b && !alone(b)))) || (id && id === c.replace(/ /g, ''))) return h;
+      var h = S.holdings[i], n = normName(h.name);
+      if (n && (n === c || (bareName(n) === b && !alone(b)))) return h;
     }
     return null;
   }
@@ -2015,7 +2026,7 @@
     var shownHeads = all ? heads : withSym;
     setBadge('headlinesBadge', nw.o);
     el('headlineCount').textContent = heads.length ? 'Showing ' + shownHeads.length + ' of ' + heads.length + ' headlines (' + withSym.length + ' name one NSE stock).' : '';
-    el('headlines').innerHTML = (feedSt && feedSt.status !== 'ok' ? '<p class="empty">Headline feeds: ' + esc(feedSt.error || feedSt.status) + '</p>' : '') +
+    el('headlines').innerHTML = (feedSt && (feedSt.status !== 'ok' || feedSt.error) ? '<p class="' + (feedSt.status !== 'ok' ? 'empty' : 'hint warntxt') + '">Headline feeds: ' + esc(feedSt.error || feedSt.status) + '</p>' : '') +
       (!nw.v ? notAvailable(nw, 'Headlines') : !heads.length ? empty('No headlines in the data.') : !shownHeads.length ? empty('No headline names a single NSE stock today. Choose "All headlines" to see the other ' + heads.length + '.') :
         '<ul class="evidence">' + shownHeads.map(function (h) {
           var t = /^https:\/\//.test(h.link || '') ? '<a href="' + esc(h.link) + '" rel="noopener noreferrer" target="_blank">' + esc(h.title) + '</a>' : esc(h.title);
@@ -2073,7 +2084,8 @@
     var cell = function (h) {
       if (!h || typeof h !== 'object') return pill('MISSING', true);
       var n = isNum(h.calls) ? h.calls : null;
-      if (min !== null && n !== null && n < min) return '<small>' + esc(h.note || 'too few calls (' + n + ' of ' + min + ')') + '</small>';
+      if (min !== null && n === null) return '<small>number of calls missing: no result shown</small>';      // audit #2 D20
+      if (min !== null && n < min) return '<small>' + esc(h.note || 'too few calls (' + n + ' of ' + min + ')') + '</small>';
       if (!isNum(h.mean_excess_vs_tri_pct)) return '<small>' + esc(h.note || 'no number in this file') + '</small>';
       return '<b>' + spc(h.mean_excess_vs_tri_pct) + '</b><br><small>' + esc(n === null ? '?' : n) + ' calls</small>';
     };
@@ -2530,6 +2542,7 @@
   }
   function algoQtyCell(sg, cap) {
     if (sg.side !== 'BUY') return '-';
+    if (noNewBuys().length) return '<span class="hint">no new buys</span>';
     if (!cap) return '<span class="hint">set capital</span>';
     var q = W.algoQuantity(cap.capital, cap.risk_pct, sg.risk_per_share, cap.max_weight_pct, sg.reference_close);
     if (!q) return 'n/a';
@@ -2550,7 +2563,7 @@
         td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>' + (sg.outside_screen === true ? '<br><small' + tm('algo_outside_screen') + '>outside the liquidity screen</small>' : ''), 'algo_page') +
         td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>' + algoResearchTag(st), 'algo_strategy', 'wrap') +
         td('<span' + tm(algoTerm(ALGO_SIDE_TERM, sg.side, 'algo_side_exit')) + '>' + esc(sg.side) + '</span>', 'algo_side_exit') +
-        td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (sg.actionable ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
+        td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (algoActionable(sg) ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
         td(esc(sg.entry_rule) + (isNum(sg.reference_close) ? '<br><small>close ' + nf(sg.reference_close) + '</small>' : ''), 'algo_entry_rule') +
         td(isNum(sg.stop_loss) ? nf(sg.stop_loss) : '-', 'algo_stop_loss', 'num') +
         td(esc(exitTxt || '-'), 'algo_trailing_rule', 'wrap') +
@@ -2712,14 +2725,15 @@
     }
     var strat = {}; (a.strategies || []).forEach(function (r) { strat[r.id] = r; });
     var sz = algoSizing(a), f = el('algoFilter').value, sigs = a.signals || [];
-    var c = a.counts || {};
+    // audit #2 D12: a count that is not in the file is n/a, never 0
+    var c = a.counts || {}, cnt = function (x) { return isNum(x) ? String(x) : 'n/a'; }, stop = noNewBuys();
     el('algoKpis').innerHTML = kpi('Algo engine', 'algo_page', esc(a.status), a.reason ? esc(a.reason) : 'signals at the close of ' + esc(a.asof || 'n/a')) +
-      kpi('Passed screen (not proven)', 'algo_status_active', String(c.active_strategies || 0), 'of ' + (a.strategies || []).length + ' · stats run ' + esc(a.stats_run_date || 'n/a')) +
-      kpi('Actionable BUY', 'algo_actionable', String(c.actionable_buy || 0), (c.buy || 0) + ' BUY · ' + (c.exit || 0) + ' EXIT signals') +
-      kpi('Open signals', 'algo_open_signals', String(c.open_valid || 0), 'VALID, tracked from the evening run');
+      kpi('Passed screen (not proven)', 'algo_status_active', cnt(c.active_strategies), 'of ' + (a.strategies || []).length + ' · stats run ' + esc(a.stats_run_date || 'n/a')) +
+      kpi('Actionable BUY', 'algo_actionable', stop.length && isNum(c.actionable_buy) ? '0' : cnt(c.actionable_buy), cnt(c.buy) + ' BUY · ' + cnt(c.exit) + ' EXIT signals' + (stop.length ? ' · no new buys (' + esc(stop.join(', ')) + ')' : '')) +
+      kpi('Open signals', 'algo_open_signals', cnt(c.open_valid), 'VALID, tracked from the evening run');
     el('algoCapitalNote').textContent = sz.note + ' ' + (a.note || '');
     var shown = sigs.filter(function (s) {
-      return f === 'all' || (f === 'actionable' && s.side === 'BUY' && s.actionable) || (f === 'active' && s.status === 'ACTIVE') ||
+      return f === 'all' || (f === 'actionable' && s.side === 'BUY' && algoActionable(s)) || (f === 'active' && s.status === 'ACTIVE') ||
         (f === 'buy' && s.side === 'BUY') || (f === 'exit' && s.side !== 'BUY');
     });
     el('algoExposure').innerHTML = algoExposureHtml(shown, sz.cap);
@@ -2760,7 +2774,7 @@
   function algoExposureHtml(shown, cap) {
     if (!cap) return '';
     // AS-70: only an actionable BUY is a ticket; the quantity on a blocked or information-only row is not added
-    var buys = shown.filter(function (sg) { return sg.side === 'BUY'; }), act = buys.filter(function (sg) { return sg.actionable; }), rest = buys.length - act.length;
+    var buys = shown.filter(function (sg) { return sg.side === 'BUY'; }), act = buys.filter(algoActionable), rest = buys.length - act.length;
     var restTxt = rest ? rest + ' other BUY row(s) on screen are blocked or information only: no tickets, not counted.' : '';
     var tickets = act.map(function (sg) { return W.algoQuantity(cap.capital, cap.risk_pct, sg.risk_per_share, cap.max_weight_pct, sg.reference_close); })
       .filter(function (q) { return q && q.quantity > 0; });

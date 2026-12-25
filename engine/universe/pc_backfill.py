@@ -404,7 +404,13 @@ def backfill_symbol(st: Path, stage: Path, man: dict, sym: str, days: dict[str, 
     target = e.get("ca_checked_through") or merged[-1]["date"]
     ca_base = {k: ca_old[k] for k in ("checked_from", "checked_to", "source", "also_checked_old_symbol")
                if k in ca_old}
-    backfill._adjusted(stage, sym, merged, _actions_from_manifest(ca_old), e, ca_base, target)
+    actions = _actions_from_manifest(ca_old)
+    if actions is None:                  # audit #2 C9: the lookup never worked: its state and saved dividends stay
+        ca_base.update({k: ca_old[k] for k in ("status", "error", "dividend_events", "dividend_lookup") if k in ca_old})
+    backfill._adjusted(stage, sym, merged, actions, e, ca_base, target)
+    if actions is not None and "dividend_events" not in ca_old:      # never read: MISSING, not "no dividends"
+        for k in ("dividend_events", "dividend_lookup"):
+            e["corporate_actions"].pop(k, None)
     if ca_old.get("status") == "ok" and e["corporate_actions"].get("status") != "ok":
         res["problems"].append("FACTOR_CHECK_FAILED: " + str(e["corporate_actions"].get("error"))[:300])
         res["status"] = "REFUSED"

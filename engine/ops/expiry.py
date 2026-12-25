@@ -4,6 +4,7 @@ Families (each date lives in its own config file, next to the value; values are 
   trading_fees    engine/config/costs_tax.json trading_costs_equity_delivery_nse   review_by (judgement) / STT valid_until
   tax_rates       engine/config/costs_tax.json capital_gains_listed_equity_and_equity_mf   valid_until = FY end
   other_rates     engine/config/costs_tax.json other_instruments (PPF quarter end, FD TDS threshold FY end)
+  fund_charges    engine/config/costs_tax.json index_fund_tax_shadow (TER, exit loads): one row, the earliest end
   cash_yield      engine/config/costs_tax.json risk_free_and_cash_yield (91-day T-bill: 91 days)
   holiday_list    engine/config/nse_holidays.json valid_until per year (31 Dec of that year). Only the CURRENT
                   calendar year counts (B4-7): a list of a year that is over is history (never expired); the
@@ -70,6 +71,15 @@ def costs_rows(costs: dict, day: dt.date) -> list[dict]:
             e = inforce[-1]
             end, kind = _end(e)
             rows.append(_row(family, key, end, kind, day, "engine/config/costs_tax.json", e.get("expiry_basis")))
+    # audit #2 B3: the index funds' charges carry one entry per fund; the earliest end counts, so the reminder comes in time
+    sh = costs.get("index_fund_tax_shadow") or {}
+    used = [e for f in (sh.get("funds") or {}).values() if isinstance(f, dict) for e in f.values()]
+    used += list((sh.get("scheme_ter") or {}).values())
+    ends = [x for x in (_end(e) for e in used if isinstance(e, dict) and e.get("status") == "VERIFIED") if x[0]]
+    if ends:
+        end, kind = min(ends)
+        rows.append(_row("fund_charges", "index_fund_charges", end, kind, day, "engine/config/costs_tax.json",
+                         "TER and exit load of the index funds (index_fund_tax_shadow); the earliest end of all entries"))
     return rows
 
 
@@ -146,7 +156,7 @@ def note_code(row: dict) -> str:
 
 def note_text(row: dict) -> str:
     what = {"trading_fees": "trading cost", "tax_rates": "tax rule", "other_rates": "rate",
-            "cash_yield": "idle-cash yield", "holiday_list": "NSE holiday list", "benchmarks": "benchmark files",
+            "cash_yield": "idle-cash yield", "fund_charges": "index-fund charges", "holiday_list": "NSE holiday list", "benchmarks": "benchmark files",
             "quality_lists": "quality-list snapshot"}.get(row["family"], "constant")
     return (f"{row['key']} ({what}, {row['source_file']}): out of date since {row['out_of_date_since']} "
             f"({row['kind']}). Every number it feeds is shown as missing until a new dated entry is added from the "

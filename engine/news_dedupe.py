@@ -67,7 +67,9 @@ def dedupe(items, *, threshold=0.6, window_hours=36):
             if url == c["canonical_url"]:
                 home = c
                 break
-            if abs((t - _time(head)).total_seconds()) <= window_hours * 3600 and \
+            # audit #2 D1: "HDFC Bank faces RBI penalty" and "ICICI Bank faces RBI penalty" are two stories
+            named = {x["symbol"] for x in [head, it, *c["duplicates"]] if x.get("symbol")}
+            if len(named) <= 1 and abs((t - _time(head)).total_seconds()) <= window_hours * 3600 and \
                     jaccard(it.get("title", ""), head.get("title", "")) >= threshold:
                 home = c
                 break

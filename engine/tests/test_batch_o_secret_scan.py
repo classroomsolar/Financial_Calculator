@@ -55,10 +55,10 @@ def test_as81_a_pan_in_lower_or_mixed_case_is_found(tmp_path):
 
 
 def test_as81_no_new_false_alarm(tmp_path):
-    """Not a PAN: a longer id, and the hash part of a backtest report name. Inside a link only capitals count, as in
-    validate_latest_json.py: SEBI's own recovery links carry one, and latest.json cites them."""
+    """Not a PAN: a longer id, and the hash part of a backtest report name. Inside a news link only capitals count, as in
+    validate_latest_json.py; a regulator's link is searched like any text (D174, audit #2 C5)."""
     low = "abcde" + "1234" + "f"
-    for text in ("x%s", "%s0", "https://www.sebi.gov.in/x/defaulter-pan-%s-in-the-matter_1.html",
+    for text in ("x%s", "%s0", "https://news.example/x/defaulter-%s-in-the-matter_1.html",
                  "backtest_2026-12-11_%s_84e73b67_g252.json"):
         rel = plant(tmp_path, "website/data/l.json", '{"v": "%s"}\n' % (text % low))
         assert sc.scan_paths([rel], tmp_path) == [], text

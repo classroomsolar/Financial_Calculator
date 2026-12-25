@@ -15,7 +15,8 @@ Eligibility on day T uses only data up to T (same rules as engine/backtest.py an
   253-session lookback (CA_RESIDUAL_ABOVE_12PCT, UNEXPLAINED_MOVE; G034, 07-2, as the live gate; from the jump's own
   close on, never before) -> S4 price-gap gate (more than max_price_gap_sessions_12m
   sessions without a bar in the last 253 store sessions = out) -> not inside a demerger window (W3.4,
-  backtest.json demerger_window: 20 sessions before to 20 after each DEMERGER_UNADJUSTED ex-date).
+  backtest.json demerger_window: 20 sessions before to 20 after each DEMERGER_UNADJUSTED ex-date) and no such ex-date
+  inside the 253-session lookback (rule S12).
 """
 from __future__ import annotations
 
@@ -165,7 +166,9 @@ class AlgoData:
                     hi_k = k + self.dem_after
                     hi = self.calendar[hi_k] if hi_k < len(self.calendar) else "9999-12-31"
                     self.demerger_windows.setdefault(s, []).append({"ex_date": ex, "from": lo, "to": hi})
-        self.jump_dates = {s: prices.residual_dates(x.entry) for s, x in series.items()}
+        # audit #2 B1 (rule S12): an unadjusted demerger date is such a jump too - past its 20-session window the averages and
+        # returns still held the prices from before it for 232 sessions; the rank model leaves the stock out for all 253
+        self.jump_dates = {s: sorted({*prices.residual_dates(x.entry), *prices.demerger_dates(x.entry)}) for s, x in series.items()}
         self.past_members_skipped: list[dict] = []
         self._liq_cache: dict[str, dict] = {}
         self._elig_cache: dict[str, dict] = {}

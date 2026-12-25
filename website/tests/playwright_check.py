@@ -432,6 +432,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += own_money_and_journal_scenario(browser, base_doc, problems)
     out += algo_not_checked_scenario(browser, base_doc, problems)
     out += unverified_prices_scenario(browser, base_doc, problems)
+    out += audit2_scenario(browser, base_doc, problems)
     out += check_b8_pages(browser, own_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
@@ -923,6 +924,55 @@ def algo_not_checked_scenario(browser, base_doc: dict, problems: list[str]) -> l
     return [f"Algo exits not checked / outside the screen are shown: {'OK' if not bad else 'FAIL'}"]
 
 
+def audit2_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """AI Studio audit #2 (25 Dec 2026), part D: D4 an actionable algo BUY is neither sized nor counted on a day without new
+    buys; D5 an empty red-flag list is "good" only when the check ran; D6 a headline error shows with status ok; D12 a missing
+    count is n/a; D20 a score without its number of calls shows no result."""
+    bad, asof = [], base_doc["data_asof"]
+    prof = {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps({"algo": {"capital_inr": 1000000}}).encode()}
+    for stop in (False, True):
+        d = json.loads(json.dumps(base_doc))
+        d.update(price_history=None, red_flags=[], paused=False, regime=dict(d["regime"], state="RISK_ON"))
+        d["freshness"] = dict(d["freshness"], no_new_buys=stop, no_new_buys_reasons=["RED_FLAG_CHECK_INCOMPLETE"] if stop else [])
+        src = d["pipeline_status"]["sources"]
+        src["red_flags_loader"] = dict(src.get("red_flags_loader") or {}, status="ok", error=None)
+        src["news_feeds"] = dict(src.get("news_feeds") or {}, status="ok", error="one feed failed" if stop else None)
+        a = d["algo"]
+        a.update(status="OK", open_signals=[], signals=[{"symbol": d["watchlist"][0]["symbol"], "strategy": a["strategies"][0]["id"], "side": "BUY",
+            "status": "ACTIVE", "actionable": True, "blocked_by": [], "signal_at": asof, "reference_close": 100.0, "entry_rule": "at next open",
+            "entry_price": None, "stop_loss": 90.0, "risk_per_share": 10.0, "reasons": ["SYNTHETIC"], "stats_ref": "x", "source": "SYNTHETIC",
+            "real_trading_authorized": False}], counts={"buy": 1, "actionable_buy": 1, "active_strategies": 1})     # exit, open_valid missing
+        srv, base = serve(json.dumps(d).encode("utf-8"))
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof}#/planner")
+        page.set_input_files("#profileFile", prof)
+        page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+        show(page, "algo")
+        page.select_option("#algoFilter", "all")
+        rows, kpis = page.inner_text("#algoSignals"), page.inner_text("#algoKpis")
+        page.select_option("#algoFilter", "actionable")
+        only = page.locator("#algoSignals tbody tr").count()
+        if ("no new buys" in rows) is not stop or only != (0 if stop else 1) or ("RED_FLAG_CHECK_INCOMPLETE" in kpis) is not stop:
+            bad.append(f"D4 stop={stop}: {only} actionable row(s), {rows[-260:]!r}, {kpis!r}")
+        if kpis.count("n/a") < 2:
+            bad.append(f"D12: {kpis!r}")
+        show(page, "today")
+        flags = page.inner_text("#redFlags")
+        if ("No red flags today" in flags) is stop or ("not complete today" in flags) is not stop:
+            bad.append(f"D5 stop={stop}: {flags[:200]!r}")
+        show(page, "experts")
+        if ("one feed failed" in page.inner_text("#headlines")) is not stop:
+            bad.append(f"D6 stop={stop}")
+        t = page.evaluate("""() => window.MM.experts.triRelativeHtml([{expert: 'E', tri_relative: {'1m': {mean_excess_vs_tri_pct: 7.5}, '3m': {calls: 12, mean_excess_vs_tri_pct: 3.5}}}],
+            {tri_relative: {status: 'ok', min_calls: 5, horizons_sessions: {'1m': 21, '3m': 63}}})""")
+        if "number of calls missing" not in t or "7.5" in t or "3.5" not in t:
+            bad.append(f"D20: {t[-500:]!r}")
+        if errors:
+            bad.append(f"errors {errors[:2]}")
+        ctx.close(); srv.shutdown()
+    problems += [f"audit #2: {b}" for b in bad]
+    return [f"Audit #2 website fixes (D4, D5, D6, D12, D20): {'OK' if not bad else 'FAIL'}"]
+
+
 def unverified_prices_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """Gemini call prices (price_status UNVERIFIED): "unverified" beside every entry / target / stop on Experts & Market, in
     Today's list and on Stock detail; a call without the field shows nothing."""
@@ -1188,7 +1238,7 @@ def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
              triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
     fund = next(n for n in d["mf_navs"] if n.get("nav"))
     d["red_flags_unresolved"] = [{"company_text": x, "type": "fraud", "would_be_level": "SUSPECTED", "refs": ["SYNTHETIC p.1"], "summary": "SYNTHETIC"}
-                                 for x in ("Tata", "Tata Motors Finance", "Tata Motors Ltd", "Bajaj Finance Services", "Oil India Limited", "Reliance", "Reliance Power", "Hindustan")]
+                                 for x in ("Tata", "Tata Motors Finance", "Tata Motors Ltd", "Bajaj Finance Services", "Oil India Limited", "Reliance", "Reliance Power", "Reliance Enterprises Ltd", "Reliance Industries Limited", "Hindustan")]
     d["surveillance_series"] = [{"symbol": "ZZOUT", "series": "BZ"}]
     d["red_flags"] = [{"symbol": "ZZOUT", "level": "CONFIRMED", "type": "fraud", "summary": "SYNTHETIC confirmed flag", "evidence": [], "effect": "SELL at the next open"}]
     sig = {"strategy": "donchian_55", "strategy_name": "SYNTHETIC", "side": "BUY", "signal_at": asof.isoformat(), "reference_close": 100.0, "entry_rule": "at next open",
@@ -1267,9 +1317,9 @@ def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
 
     # AS-65: only the named company, never a group name
     names = ("Tata Motors", "Tata Consultancy Services", "Bajaj Finance", "Oil India", "Reliance Industries Ltd", "Hindustan Unilever")
-    ctx, page, errors = visit("today", [("STOCK", f"SYNH{i}", n, 1, 100, old, "") for i, n in enumerate(names)])
+    ctx, page, errors = visit("today", [("STOCK", "RELIANCE" if n.startswith("Reliance") else f"SYNH{i}", n, 1, 100, old, "") for i, n in enumerate(names)])
     got = dict(page.evaluate("""Array.from(document.querySelectorAll('#page-today table.data tbody tr')).map(r => [r.querySelector('b').innerText, (r.querySelector('.flag-confirmed') || {innerText: ''}).innerText])"""))
-    exp = {"Tata": "", "Tata Motors Finance": "", "Tata Motors Ltd": "SYNH0", "Bajaj Finance Services": "", "Oil India Limited": "SYNH3", "Reliance": "SYNH4", "Reliance Power": "", "Hindustan": ""}
+    exp = {"Tata": "", "Tata Motors Finance": "", "Tata Motors Ltd": "SYNH0", "Bajaj Finance Services": "", "Oil India Limited": "SYNH3", "Reliance": "RELIANCE", "Reliance Power": "", "Reliance Enterprises Ltd": "", "Reliance Industries Limited": "RELIANCE", "Hindustan": ""}
     for k, v in exp.items():
         want(k in got and (got[k].endswith(v) if v else got[k] == ""), f"AS-65: {k!r} -> {got.get(k)!r}, wanted {v or 'no match'!r}")
     ctx.close()

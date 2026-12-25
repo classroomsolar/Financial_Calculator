@@ -47,8 +47,8 @@ jobs:
       - name: Read web articles (facts only)
         if: steps.guard.outputs.scheduled == 'true'
         run: |
-          # window = since the last successful run (the newest file's window end); none -> the previous weekday
-          LAST=$(python -c "import json,glob,sys; f=sorted(glob.glob('.data/web-facts/*/web_facts_*.json')); print(json.load(open(f[-1]))['window']['until'] if f else '')")
+          # window = since the last successful run (the newest file whose status is not MISSING; audit #2 D11); none -> the previous weekday
+          LAST=$(python -c "import json,glob,sys; f=sorted(glob.glob('.data/web-facts/*/web_facts_*.json')); d=[x for x in (json.load(open(p)) for p in f) if x.get('status')!='MISSING']; print(d[-1]['window']['until'] if d else '')")
           python engine/news/web_articles.py --out .data/web-facts ${LAST:+--last-success "$LAST"}
       - name: Push facts to web-facts branch (never deploys)
         if: steps.guard.outputs.scheduled == 'true'

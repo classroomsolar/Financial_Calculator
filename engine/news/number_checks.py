@@ -49,29 +49,43 @@ def last_bar(store, name: str, before: str, folder: str = "raw") -> dict | None:
 
 
 # ---------------------------------------------------------------- stock calls
-def _low(parsed: dict | None) -> float | None:
-    return None if not parsed else parsed["value"] if parsed["parse"] == "SINGLE" else \
-        parsed["low"] if parsed["parse"] == "RANGE" else None
+def _ends(parsed: dict | None) -> list[float]:
+    """[value] or [low, high]; [] when nothing was read (audit #2 D7, D9: 0 is a value, and both ends of a range count)."""
+    if not parsed:
+        return []
+    got = [parsed["value"]] if parsed["parse"] == "SINGLE" else \
+        [parsed["low"], parsed["high"]] if parsed["parse"] == "RANGE" else []
+    return [x for x in got if x is not None]
 
 
 def check_call(fact: dict, derived: dict, bar: dict | None) -> list[str]:
     """-> the reasons why this call's prices cannot be right ([] = nothing contradicts them)."""
-    e, t, s = (_low(derived.get(k)) for k, _ in PRICE_FIELDS)
+    es, ts, ss = (_ends(derived.get(k)) for k, _ in PRICE_FIELDS)
     a, out = fact.get("action"), []
+    for word, vals in (("entry", es), ("target", ts), ("stop", ss)):
+        if any(x <= 0 for x in vals):
+            out.append(f"{word} {min(vals):g} is no price")
+    if out:
+        return out
+    e = es[0] if es else None                  # the lower end of an entry range is where a BUY starts
     if bar:
         c, h, lo = bar["close"], bar["high"], bar["low"]
         if e and _CMP.search(fact.get("entry_text") or "") and not lo * (1 - CMP_TOL) <= e <= h * (1 + CMP_TOL):
             out.append(f"printed CMP {e:g} against {lo:g}-{h:g} on {bar['date']}")
-        if a in BUY_SIDE and s and s >= c:
-            out.append(f"BUY stop {s:g} at or above the close {c:g}")
-        if a in SELL_SIDE and s and s <= c:
-            out.append(f"SELL stop {s:g} at or below the close {c:g}")
-        if t and not TARGET_LOW * c <= t <= TARGET_HIGH * c:
-            out.append(f"target {t:g} against the close {c:g}")
-    if a in BUY_SIDE and e and t and t <= e:
-        out.append(f"BUY target {t:g} not above the entry {e:g}")
-    if a in BUY_SIDE and e and s and s >= e:
-        out.append(f"BUY stop {s:g} not below the entry {e:g}")
+        if a in BUY_SIDE and ss and max(ss) >= c:
+            out.append(f"BUY stop {max(ss):g} at or above the close {c:g}")
+        if a in SELL_SIDE and ss and min(ss) <= c:
+            out.append(f"SELL stop {min(ss):g} at or below the close {c:g}")
+        out += [f"target {t:g} against the close {c:g}" for t in ts if not TARGET_LOW * c <= t <= TARGET_HIGH * c]
+    if a in BUY_SIDE and es and ts and min(ts) <= e:
+        out.append(f"BUY target {min(ts):g} not above the entry {e:g}")
+    if a in BUY_SIDE and es and ss and min(ss) >= e:
+        out.append(f"BUY stop {min(ss):g} not below the entry {e:g}")
+    # audit #2 D8: the same for a SELL call, the other way round
+    if a in SELL_SIDE and es and ts and max(ts) >= max(es):
+        out.append(f"SELL target {max(ts):g} not below the entry {max(es):g}")
+    if a in SELL_SIDE and es and ss and max(ss) <= max(es):
+        out.append(f"SELL stop {max(ss):g} not above the entry {max(es):g}")
     return out
 
 
@@ -136,7 +150,7 @@ _FIGURES = {
 PCT = {"pct": 0.02, "pct5": 0.05}
 # a month, a quarter, a year or a forecast is another figure, not the day's quote
 _NOT_A_DAY = re.compile(r"^(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? )?(?:20\d\d(?:-\d\d)?|fy ?\d+)$|"
-                        r"quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
+                        r"\bq[1-4]\b|\bh[12]\b|\bfy ?\d\d|quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
 
 
 def figure_key(fact: dict) -> str | None:

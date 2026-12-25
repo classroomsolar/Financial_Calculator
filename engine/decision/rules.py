@@ -228,7 +228,6 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
         return (o["execute_date"], SIDE_ORDER[o["side"]], (o.get("rank") or 10 ** 6) if buy else 0,
                 place[o["order_id"]] if buy else 0, o["symbol"])
     max_pos, max_sector = order_size.position_limits(sell_rules)
-    sells = {o["order_id"]: o for o in events if o["event"] == "ORDER" and o["side"] == "SELL"}
 
     def has_slot(o, day):
         """01-9: is there room for this BUY at the open of `day`? An exit filled after that day still held its slot."""
@@ -238,12 +237,9 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
             return False
         sec = o.get("sector")
         full = [s for s, p in st["positions"].items() if sec and p.get("sector") == sec]
-        # a SELL cancelled in this same run still counts as leaving: otherwise the BUY would fill at once, dated back to
-        # an open days ago, on top of the full sector
-        closed = {e["order_id"] for e in done if e["event"] == "FILL"} | \
-            {e["order_id"] for e in events if e["event"] == "CANCEL"}
-        leaving = {x["symbol"] for i, x in sells.items() if i not in closed and x["execute_date"] <= day}
-        return len(full) < max_sector or not leaving & set(full)
+        # audit #2 A-F5: a full sector is full, whether its SELL still waits or was cancelled days ago (a sixth stock was
+        # bought the run after the cancel); a SELL that filled is no position any more
+        return len(full) < max_sector
 
     def fill_day(start):
         if calendar is not None:

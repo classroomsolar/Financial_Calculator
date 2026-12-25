@@ -214,6 +214,7 @@ jobs:
           json.dump(log, open("/tmp/bm/out/" + __import__("os").environ["LOG"], "w"), indent=1)
           EOF
           git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
+          cp -r engine /tmp/engine_now     # audit #2 B8: an older branch brings its old merge-long; this run's own code is used
           if git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1; then
             git fetch -q --depth 1 origin "$b" && git checkout -q -B "$b" FETCH_HEAD
           else
@@ -222,7 +223,7 @@ jobs:
           mkdir -p engine/config/benchmarks
           if [ -n "$START" ]; then
             # long history: ADD the <key>_long.csv files to the committed manifest (exit 5 = refused, nothing written)
-            python engine/benchmarks.py merge-long --stored engine/config/benchmarks --fetched /tmp/bm/out \
+            python /tmp/engine_now/benchmarks.py merge-long --stored engine/config/benchmarks --fetched /tmp/bm/out \
               --validation validate.txt --run-id "$GITHUB_RUN_ID" || { echo "::error::merge-long refused"; exit 1; }
             cp "/tmp/bm/out/$LOG" engine/config/benchmarks/
           else

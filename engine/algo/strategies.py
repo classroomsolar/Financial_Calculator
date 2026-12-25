@@ -39,12 +39,15 @@ def build_indicators(x) -> dict:
     c, h, lo, v = x.c, x.h, x.l, x.v
     mid, up, low_b, bw = I.bollinger(c, 20, 2.0)
     bw_filled = [float("inf") if b is None else b for b in bw]
+    # audit #2 B11: "lowest in 126 sessions" needs 126 real values, not the empty first bars of a young stock
+    first_bw = next((k for k, b in enumerate(bw) if b is not None), len(bw))
+    bw_min = [m if k - 126 >= first_bw else None for k, m in enumerate(I.prior_min(bw_filled, 126))]
     return {
         "sma5": I.sma(c, 5), "sma20": I.sma(c, 20), "sma50": I.sma(c, 50), "sma200": I.sma(c, 200),
         "ema50": I.ema(c, 50), "ema200": I.ema(c, 200),
         "rsi2": I.rsi(c, 2), "rsi14": I.rsi(c, 14), "atr14": I.atr(h, lo, c, 14),
         "bb_mid": mid, "bb_up": up, "bb_low": low_b, "bb_bw": bw,
-        "bw_prior_min126": I.prior_min(bw_filled, 126),
+        "bw_prior_min126": bw_min,
         "don_high55": I.prior_max(h, 55), "don_high50": I.prior_max(h, 50), "don_low20": I.prior_min(lo, 20),
         "close_prior_max252": I.prior_max(c, 252), "close_prior_min252": I.prior_min(c, 252),
         "vol_avg20": I.prior_mean(v, 20), "vol_avg50": I.prior_mean(v, 50),
