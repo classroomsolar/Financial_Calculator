@@ -83,6 +83,18 @@ def _fmt(v) -> str:
     return str(v)
 
 
+def series_rank(bar: dict) -> int:
+    """EQ (or no series given) 2, another normal-market series 1, a block deal, bond or T0 row 0."""
+    s = bar.get("series")
+    return 2 if s in (None, "", "EQ") else 1 if s in NORMAL_SERIES else 0
+
+
+def _lost_row(new: dict, old: dict | None) -> bool:
+    """audit #2 C1: NSE's MCP keeps one row per symbol and date; when it now holds only the block-deal / bond / T0 row of a
+    date whose normal-market bar is stored, that is no new price of the share: the stored bar stays."""
+    return old is not None and series_rank(new) == 0 < series_rank(old)
+
+
 def bars_from_mcp(rows: list[dict], fields: dict = MCP_STOCK_FIELDS) -> list[dict]:
     """MCP rows -> store bars (one per date; a normal-market series row wins over another series,
     EQ over any other). Sorted."""
@@ -93,8 +105,7 @@ def bars_from_mcp(rows: list[dict], fields: dict = MCP_STOCK_FIELDS) -> list[dic
             continue
         b = {col: (r.get(src) if col in ("date", "series") else _num(r.get(src))) for src, col in fields.items()}
         old = by_date.get(d)
-        rank = lambda x: 2 if x.get("series") in (None, "EQ") else 1 if x.get("series") in NORMAL_SERIES else 0  # noqa: E731
-        if old is None or rank(b) > rank(old):
+        if old is None or series_rank(b) > series_rank(old):
             by_date[d] = b
     return [by_date[d] for d in sorted(by_date)]
 
@@ -202,7 +213,8 @@ def merge_bars(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str]]
     have = {b["date"]: b for b in old}
     last = old[-1]["date"]
     revisions = [f"{b['date']}: stored close {have[b['date']]['close']} vs new {b['close']}"
-                 for b in new if b["date"] in have and _num(have[b["date"]]["close"]) != _num(b["close"])]
+                 for b in new if b["date"] in have and not _lost_row(b, have[b["date"]])
+                 and _num(have[b["date"]]["close"]) != _num(b["close"])]
     late = set(late_dates(old, new))
     out = list(old) + [b for b in new if b["date"] > last or b["date"] in late]
     return sorted(out, key=lambda b: b["date"]) if late else out, revisions
@@ -213,9 +225,11 @@ def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
 
     NSE's MCP keeps a rolling window (its cache started 2021-12-09 while the store already holds 2021-12-07), so a
     refetch can no longer return the oldest stored sessions. The refetched bar wins on every date it has; a stored
-    date the refetch does not return is kept as it was. -> (bars sorted by date, stored bars kept)."""
-    got = {b["date"] for b in new}
+    date the refetch does not return, or returns only as a row of another series (_lost_row), is kept as it was.
+    -> (bars sorted by date, stored bars kept)."""
     by = {b["date"]: b for b in old}
+    new = [b for b in new if not _lost_row(b, by.get(b["date"]))]
+    got = {b["date"] for b in new}
     by.update({b["date"]: b for b in new})
     return [by[d] for d in sorted(by)], sum(1 for b in old if b["date"] not in got)
 
@@ -494,6 +508,8 @@ def unexplained_moves(raw: list[dict], adj: list[dict], known=(), dividend_share
         if rp is None or rc is None or abs(rp - rc) > tol:
             continue
         base = a * (1 - ((dividend_shares or {}).get(c["date"]) or 0.0))
+        if base <= 0:          # audit #2 C4: a payout of the whole price or more is a misread amount: nothing is taken out
+            base = a
         mo, mk = o / base, k / base
         if max(mo, mk) < UNEXPLAINED_LOW or min(mo, mk) > UNEXPLAINED_HIGH:
             out.append({"date": c["date"], "prev_date": p["date"], "prev_close": round(a, 4), "open": round(o, 4),
@@ -538,12 +554,24 @@ def dividend_amount(purpose: str | None) -> float | None:
     return round(total, 6)
 
 
+def _rights_price(purpose: str | None):
+    """The match of RIGHTS_PRICE_RE, or None when the text gives the price in two parts (audit #2 C3): "@ Rs 10/- + Premium
+    Rs 190/-" prints the face value first, and Rs 10 alone is not the issue price. "Rs 200 (incl. premium of Rs 190)" is."""
+    text = purpose or ""
+    pm = RIGHTS_PRICE_RE.search(text)
+    if pm and not pm.group(1):
+        rest = re.search(r"\bpremium\b", text[pm.end():], re.IGNORECASE)
+        if rest and not re.search(r"\bincl", text[pm.end():pm.end() + rest.start()], re.IGNORECASE):
+            return None
+    return pm
+
+
 def rights_price_effect(purpose: str | None, t1_close: float) -> float | None:
     """The largest share of the T-1 close a rights issue can take off the price at the ex-date (theoretical
     ex-rights price, TERP = (N x P + R x S) / (N + R), effect = 1 - TERP / P = R x (P - S) / ((N + R) x P)), from
     NSE's text 'Rights R:N @ [Premium] Rs S'. A premium is a lower bound of the issue price S, so the effect is an
     upper bound. None when the ratio or price cannot be read (the caller flags it: fail closed)."""
-    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), RIGHTS_PRICE_RE.search(purpose or "")
+    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), _rights_price(purpose)
     if not m or not pm or not t1_close or t1_close <= 0:
         return None
     r, n, s = int(m.group(1)), int(m.group(2)), float(pm.group(2))
@@ -556,7 +584,7 @@ def rights_issue_exact(purpose: str | None) -> bool:
     """G158 (AR-E17): NSE's rights text gives the ratio R:N AND the issue price itself (not only a premium, whose face
     value is not printed), e.g. 'Rights 1:4 @ Rs 20/-'. Only then is the TERP factor exact enough to adjust the
     stop-loss automatically; any other rights text is left unread (WATCH DATA for a limited time)."""
-    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), RIGHTS_PRICE_RE.search(purpose or "")
+    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), _rights_price(purpose)
     return bool(m and pm and not pm.group(1))
 
 
@@ -609,7 +637,7 @@ def rights_terms(purpose: str | None) -> dict | None:
     text = purpose or ""
     if not is_rights_text(text):
         return None
-    m, pm, fv = RIGHTS_RATIO_RE.search(text), RIGHTS_PRICE_RE.search(text), RIGHTS_FACE_VALUE_RE.search(text)
+    m, pm, fv = RIGHTS_RATIO_RE.search(text), _rights_price(text), RIGHTS_FACE_VALUE_RE.search(text)
     fvs = {float(x) for x in RIGHTS_FACE_VALUE_RE.findall(text)}
     out = {"new": None, "held": None, "issue_price": None, "price_basis": None, "missing": []}
     if m and int(m.group(1)) > 0 and int(m.group(2)) > 0:

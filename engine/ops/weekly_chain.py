@@ -226,7 +226,7 @@ def _changes(new: dict, old: dict) -> dict:
         a, b = set(mem), set(old.get(key) or [])
         if a != b:
             out[key] = {"added": sorted(s for s, _ in a - b), "removed": sorted(s for s, _ in b - a)}
-            if not out[key]["added"] and not out[key]["removed"]:     # same symbols, an ISIN changed
+            if out[key]["added"] == out[key]["removed"]:              # same symbols, an ISIN changed (audit #2 C14)
                 out[key] = {"added": sorted(f"{s} ({i})" for s, i in a - b),
                             "removed": sorted(f"{s} ({i})" for s, i in b - a)}
     return out

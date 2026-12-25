@@ -62,6 +62,8 @@ import json
 import re
 from pathlib import Path
 
+from redflags.company_map import RELATION_CUE
+
 _SUFFIX = re.compile(r"\s+(limited|ltd)$")
 
 
@@ -248,7 +250,8 @@ class Resolver:
     def resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
         rec = self._listed(self._resolve(company_text, ticker_text))
         parts = [p for p in re.split(r"\s+/\s+", company_text or "") if p.strip()]
-        if not rec.get("nse_symbol") and len(parts) > 1:
+        # audit #2 D10: a printed ticker that contradicts the name stays a contradiction
+        if not rec.get("nse_symbol") and len(parts) > 1 and not str(rec.get("detail") or "").startswith("printed ticker"):
             # G265: "Coal India / Eastern Coalfields" - the company and its unit; used only when every part names one symbol
             recs = [self._listed(self._resolve(p)) for p in parts]
             if len({r.get("nse_symbol") for r in recs}) == 1 and recs[0].get("nse_symbol"):
@@ -335,6 +338,9 @@ class Resolver:
             # 05-24: 'GAIL and Oil and Natural Gas Corporation (ONGC)' names two companies; only the bracket resolves
             if len(got) == 1 and got[0][0] == parts[1] and re.search(r",|/|&|\band\b", parts[0], re.I):
                 return self._rec("UNRESOLVED", None, "the printed text may name more than one company")
+            # audit #2 D15: 'Subsidiary of Infosys (Infosys)' is about another firm than the one in the bracket
+            if len(got) == 1 and got[0][0] == parts[1] and RELATION_CUE.search(parts[0]):
+                return self._rec("UNRESOLVED", None, "the printed text names a related firm, not the company itself")
             syms = {r["nse_symbol"] for _, r in got}
             if len(syms) == 1:
                 p, r = got[0]

@@ -210,7 +210,7 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
              "config": {"basis": cfg.get("basis") if cfg.get("basis") == "judgement" else "judgement",
                         "as_of": cfg.get("as_of"), "review_by": cfg.get("review_by"),
                         "max_quote_age_s": _num(cfg.get("max_quote_age_s"))},
-             "sell_limit": {"basis": "judgement", "sell_live_factor": _num(lp.get("sell_live_factor")) or 0.0,
+             "sell_limit": {"basis": "judgement", "sell_live_factor": _num(lp.get("sell_live_factor")),
                             "rule": str(lp.get("sell_rule") or "limit not set - check the live price")},
              "prices": {},
              "note": "Live prices at the time of the morning run, for Jay's SELL / TRIM tickets in the browser. "
@@ -246,6 +246,9 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
         prio = _uniq([r.get("symbol") for r in t.get("buy") or [] if isinstance(r, dict)]
                      + [a.get("symbol") for a in doc.get("actions") or []
                         if isinstance(a, dict) and a.get("action") in ("SELL", "TRIM")])
+        # audit #2 C12: a SELL / TRIM of a stock outside the watch list is published and counted too, not asked and thrown away
+        syms = _uniq(syms + prio)
+        block["asked"] = len(syms)
         need = [s for s in prio if not usable(raw.get(s))]
         cap = int(_num(cfg.get("max_symbols")) or 0)
         need = need[:cap] if cap else need

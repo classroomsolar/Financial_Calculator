@@ -440,8 +440,11 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 7. the run_status banner (O-5)
     rs = run_status if isinstance(run_status, dict) else {}
-    showing = rs.get("status") == "FAILED" and str(rs.get("failed_at_ist") or "")[:10] == today.isoformat() and not (
-        checks.get("morning_run", {}).get("list_published"))
+    # audit #2 A-F16: the website's own rule (wealth_core.js runStatusView): the banner goes only when a list newer than the
+    # failure is there, not because an earlier run of the day had published one
+    failed_at = str(rs.get("failed_at_ist") or "")
+    made_at = str(latest.get("generated_at_ist") or "") if isinstance(latest, dict) else ""
+    showing = rs.get("status") == "FAILED" and failed_at[:10] == today.isoformat() and not made_at[:16] > failed_at[:16]
     checks["run_status"] = {"status": rs.get("status"), "failed_step": rs.get("failed_step"),
                             "failed_at_ist": rs.get("failed_at_ist"), "banner_showing": showing}
 

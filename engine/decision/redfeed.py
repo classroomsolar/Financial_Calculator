@@ -33,6 +33,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 from pathlib import Path
+from urllib.parse import unquote
 
 from decision import latest21
 from redflags import archive as rf_archive
@@ -376,7 +377,8 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
         if obj.get("link") is not None:
             good = _https(obj["link"])
             # AS-45: private-looking text in the link; G354: a link the archive took a PAN out of. The flag stays
-            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in good):
+            # audit #2 A-F7: a live link that still holds a PAN, in small letters too, is taken out like the archived one
+            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in rf_archive.without_pan(unquote(good))):
                 good = None
             if good != obj["link"]:
                 counts["links_fixed" if good else "links_removed"] += 1

@@ -663,7 +663,8 @@ def next_state(raw: dict, prev: dict | None, slot: str) -> dict:
     for name, ids in (raw.get("seen") or {}).items():
         st = (raw.get("feeds") or {}).get(name)
         has_undated = any(i.get("feed") == name and i.get("date_kind") == "fetched" for i in raw.get("items") or [])
-        if st == "undated" or has_undated or (st == "failed" and prev_seen.get(name)):
+        # audit #2 A-F9: a feed that is empty once ("quiet") keeps its ids too, else its old filings come back as new ones
+        if st == "undated" or has_undated or (st in ("failed", "quiet") and prev_seen.get(name)):
             seen[name] = list(ids)
     return {"schema_version": STATE_SCHEMA, "last_fetch_ist": raw.get("fetched_at_ist"), "last_slot": slot,
             "seen": dict(sorted(seen.items()))}

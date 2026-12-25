@@ -227,7 +227,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
         return _stitch_symbol(st, man, f, sym, target, start, old, entry, ren)
     if entry.get("quarantine") and old:                            # 07-1: every bar is asked again, once per job run
         notes = [f"QUARANTINE_REFETCH: {entry['quarantine'].get('date')} not confirmed; refetched in full"]
-        merged = _full_refetch(f, sym, target, start, old, entry, notes)
+        merged = _full_refetch(f, sym, target, start, old, entry, notes, entry["quarantine"].get("date"))
         merged, repairs = _repair_series(f, sym, [b for b in merged if b["date"] <= target], entry)
         return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
     if old and old[-1]["date"] >= target and _dividends_pending(entry, target):
@@ -264,10 +264,20 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
 
 
-def _full_refetch(f: Fetcher, sym: str, target: str, start: str, old: list[dict], entry: dict, notes: list) -> list[dict]:
-    """The whole 60-month window asked again and merged over the stored bars (the new answer wins on every date)."""
+def _full_refetch(f: Fetcher, sym: str, target: str, start: str, old: list[dict], entry: dict, notes: list,
+                  wrong_date: str | None = None) -> list[dict]:
+    """The whole 60-month window asked again and merged over the stored bars (the new answer wins on every date).
+    wrong_date (audit #2 C6): the bar to repair; before a rename NSE has it under the OLD symbol only, so that one is asked
+    as well for the sessions up to the rename."""
     rows, n2 = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
     notes += n2
+    sf = entry.get("stitched_from") or {}
+    last_old = sf.get("last_old_session")
+    if wrong_date and sf.get("old") and last_old and wrong_date <= last_old:
+        orows, n3 = f.chunks("get_stock_history", "symbol", sf["old"], 3, last_old, start)
+        rows = [r for r in rows if str(r.get("date") or "") > last_old] + \
+            [r for r in orows if start <= str(r.get("date") or "") <= last_old]
+        notes += n3 + [f"OLD_SYMBOL_REFETCH: {sf['old']} asked again up to {last_old} for the close of {wrong_date}"]
     # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
     merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
     if kept:
@@ -1221,7 +1231,8 @@ def resolve_mismatches(st: Path, man: dict, f: Fetcher, rows: list[dict], n: int
         start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
         notes = [f"VERIFY_REFETCH: stored close of {r['date']} was wrong"]
         try:
-            merged = [b for b in _full_refetch(f, sym, target, start, old, e, notes) if b["date"] <= target]
+            merged = [b for b in _full_refetch(f, sym, target, start, old, e, notes, r["date"])
+                      if b["date"] <= target]
             merged, repairs = _repair_series(f, sym, merged, e)
             _store_and_adjust(st, man, f, sym, target, start, merged, e, notes, repairs)
             new = next((b["close"] for b in merged if b["date"] == r["date"]), None)
@@ -1242,6 +1253,10 @@ def spot_check_summary(rows: list[dict], n: int) -> dict:
     rows = [r for r in rows if not r.get("confirm")]
     planned = min(n, sum(1 for r in rows if not r.get("replaces")))
     window_from = next((r["window_from"] for r in rows if r.get("window_from")), None)
+    # audit #2 C8: the confirming checks are counted as the primary ones: a replacement that got its answer makes up for the
+    # draw it replaced
+    c_planned = sum(1 for r in confirm if not r.get("replaces"))
+    c_open = max(c_planned - sum(1 for r in confirm if r.get("status") != "UNVERIFIABLE"), 0)
     verified = sum(1 for r in rows if r.get("status", "MATCH" if r.get("match") else "MISMATCH") != "UNVERIFIABLE")
     return {"n": planned, "matches": sum(1 for r in rows if r.get("match")), "verified": verified,
             "unverifiable": [f"{r.get('symbol')} {r.get('date')}" for r in rows if r.get("status") == "UNVERIFIABLE"],
@@ -1257,9 +1272,8 @@ def spot_check_summary(rows: list[dict], n: int) -> dict:
                     f"more wrong or unconfirmed stored closes, on more than "
                     f"{SPOT_CHECK_MAX_LOOKUP_DISAGREES_SHARE:.0%} lookups that contradict NSE's history, or when more "
                     f"than {SPOT_CHECK_MAX_UNVERIFIABLE_SHARE:.0%} of the planned checks end unverifiable",
-            **({"confirm": {"n": len(confirm), "matches": sum(1 for r in confirm if r.get("match")),
-                            "unverifiable": sum(1 for r in confirm if r.get("status") == "UNVERIFIABLE"),
-                            "max_unverifiable": int(SPOT_CHECK_MAX_UNVERIFIABLE_SHARE * len(confirm))}}
+            **({"confirm": {"n": c_planned, "matches": sum(1 for r in confirm if r.get("match")), "unverifiable": c_open,
+                            "max_unverifiable": int(SPOT_CHECK_MAX_UNVERIFIABLE_SHARE * c_planned)}}
                if confirm else {}),
             "rows": rows_all}
 

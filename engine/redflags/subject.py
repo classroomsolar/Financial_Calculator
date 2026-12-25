@@ -23,7 +23,7 @@ _CORP = re.compile(r"[\s,]+(?:limited|ltd\.?|india|\(india\)|corporation|company
 # a first word that is a group, a place or a common word: never used alone as the company's name
 _NOT_ALONE = {"adani", "aditya", "bajaj", "bank", "bharat", "birla", "central", "general", "godrej", "great", "hdfc",
               "hindustan", "icici", "india", "indian", "jindal", "life", "mahindra", "national", "new", "north", "oil",
-              "power", "state", "south", "tata", "union", "united", "shipping", "steel", "housing", "one", "yes"}
+              "power", "reliance", "state", "south", "tata", "union", "united", "shipping", "steel", "housing", "one", "yes"}
 _LENDER = re.compile(r"\b(?:bank|financ\w*|housing|capital|insurance|credit|lic|lici|sbi|nbfc|loans?)\b", _I)
 
 
@@ -160,6 +160,11 @@ _CLAUSE_CUES = [
     (_LEGAL, rf"@C@'s\s+(?:[^\s;:]+\s+){{0,6}}?{_CLAIM}\s+(?:filed )?against\s+{_AGAINST_US}", None),
     (_LEGAL, rf"\b{_CLAIM}\s+(?:moved |filed |initiated |brought |lodged )?by\s+@C@\s+against\s+{_AGAINST_US}", None),
     (_LEGAL, rf"\b(?:filing|filed|moved|initiat\w+|lodged)\b[^.;:]{{0,60}}\bagainst\s+(?:the )?{_THIRD}\b", r"against @C@"),
+    # audit #2 A-F14: "moves NCLT seeking liquidation of vendor ABC": the claim is named by what is asked for, without "against"
+    ({"insolvency_or_nclt"}, rf"@C@(?:'s)?\s+(?:has |have |had |also )?{_SUES}\b[^.;:]{{0,60}}?\b(?:seeking|for|to (?:start|initiate|begin))\s+"
+                             r"(?:the )?(?:corporate )?(?:insolvency|cirp|liquidation|bankruptcy|winding[- ]up)(?:\s+(?:proceedings|"
+                             r"resolution process|process))?\s+(?:of|against)\s+(?!(?:the |its |a |an )?(?:@C@|company|firm|promoters?|"
+                             r"itself|own|subsidiar\w*|unit|arm)\b)", r"against @C@"),
     (_LEGAL, r"@C@ is (?:the |a )?(?:complainant|petitioner|informant|not a party)\b", None),
     (_LEGAL, r"\bon a complaint (?:filed |lodged |made )?by @C@", None),
     # the company won, or the order is a purchase order

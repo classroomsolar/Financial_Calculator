@@ -188,6 +188,9 @@ def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list,
         problems.append({"series_unresolved_dates": len(repairs["series_unresolved_dates"])})
     if repairs.get("series_repair_pending"):
         problems.append({"series_repair_pending": len(repairs["series_repair_pending"])})
+    ca_status = (e.get("corporate_actions") or {}).get("status")
+    if ca_status != "ok":                              # audit #2 C7: without an adjusted series the member is not OK
+        problems.append({"corporate_actions": ca_status or "missing"})
     e.update(status="PARTIAL" if problems else "OK", problems=problems, calls=f.calls - calls0, walk_rev=WALK_REV)
     man["symbols"][sym] = e
     return e
@@ -256,8 +259,10 @@ WALK_REV = 2     # 2 = batch 6C walker (DATA-05): no early stop before the membe
 
 
 def _rewalk(e: dict) -> bool:
-    """A PARTIAL entry written by the old walker (rev < 2) gets ONE new walk (KENNAMET, KIRLFER ...)."""
-    return e.get("status") == "PARTIAL" and int(e.get("walk_rev") or 1) < WALK_REV
+    """A PARTIAL entry written by the old walker (rev < 2) gets ONE new walk (KENNAMET, KIRLFER ...). One whose corporate
+    actions could not be read or checked is asked again in every run (audit #2 C7): it has no adjusted prices."""
+    return e.get("status") == "PARTIAL" and (int(e.get("walk_rev") or 1) < WALK_REV or any(
+        "corporate_actions" in p for p in e.get("problems") or [] if isinstance(p, dict)))
 
 
 def new_manifest(listing: dict) -> dict:
@@ -330,8 +335,9 @@ def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None 
             log(f"{sym}: {e['status']} {e.get('first_date')}..{e.get('last_date')} rows {e.get('rows')} "
                 f"non-normal rows {e.get('non_normal_rows_returned')} calls {e.get('calls')}")
         except (McpError, net.HttpError) as ex:
-            man["symbols"][sym] = {"symbol": sym, "status": "FAILED", "error": str(ex)[:300],
-                                   "member_spans": spans.get(sym, []), "updated_at_ist": backfill.now_ist()}
+            # audit #2 C10: what was stored before (dates, sha256, corporate actions) stays in the manifest
+            man["symbols"].setdefault(sym, {}).update(symbol=sym, status="FAILED", error=str(ex)[:300],
+                                                      member_spans=spans.get(sym, []), updated_at_ist=backfill.now_ist())
             log(f"{sym}: FAILED {ex}")
         done += 1
         man["summary"] = summary(man, symbols)

@@ -2836,6 +2836,12 @@ PASS). Jay's holdings verdicts, triage and tickets are computed in the browser o
 * **Decided without code:** "retail" stays NSE's own industry (G223); the T-bill yield is renewed by hand with the runbook (G296).
 * Tests: `test_job5_small_items.py` 21, one more in `test_runbook_rb1.py`, three shared vectors (606 node tests), one browser scenario.
 
+### 3C.15 AI Studio audit #2 (25 Dec 2026, #256; register D188)
+
+* 63 real findings fixed: red-flag wording, a full sector stays full, a PAN in a regulator's link, demerger stocks in the algo engine, price-store repairs, headline merging, call-price checks, Algo Lab on an old list. Every one is in `plan/Audit_report.md` 15.2.
+* **Script R9 of the Gemini reader. State: BUILT-NOT-USED** until Jay pastes it.
+* Tests: `test_audit2_findings.py` 71, three more for the reader script, browser scenario `audit2_scenario`.
+
 ## 4. Live operation so far
 
 ### 4.1 Day by day, 9 to 12 Dec 2026 (every real run)

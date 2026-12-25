@@ -83,10 +83,15 @@ def typical_price(bar: dict) -> float | None:
 
 
 def entry_vwap(adj_bar: dict, raw_bar: dict | None) -> tuple[float | None, str, str | None]:
-    """-> (adjusted entry price, basis VWAP | TYPICAL_PRICE, note). VWAP = traded value / RAW volume x adj_factor."""
+    """-> (adjusted entry price, basis VWAP | TYPICAL_PRICE, note). VWAP = traded value / RAW volume x adj_factor.
+    Without the raw bar the adjusted volume stands in only when nothing was adjusted (audit #2 C2: else the factor would
+    count twice); an adjusted bar then gives its typical price."""
+    f = _pos(adj_bar.get("adj_factor")) or 1.0
+    if raw_bar is None and f != 1.0:
+        return typical_price(adj_bar), "TYPICAL_PRICE", ("no raw bar for the entry session: typical price "
+                                                         "(high + low + close) / 3 used")
     raw = raw_bar if raw_bar is not None else adj_bar
     tv, vol = _pos(raw.get("traded_value")), _pos(raw.get("volume"))
-    f = _pos(adj_bar.get("adj_factor")) or 1.0
     if tv is not None and vol is not None:
         return tv / vol * f, "VWAP", None
     tp = typical_price(adj_bar)

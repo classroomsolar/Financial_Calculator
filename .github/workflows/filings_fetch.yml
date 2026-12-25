@@ -10,7 +10,8 @@
 # (Mon-Fri) and 23:15 IST (every day); GitHub's crons 21:53 and 23:37 IST as the fallback; and, because GitHub
 # delivers crons hours late (the old 23:43 slot came at 03:29-05:35, when the day's filings were gone), seven more crons
 # three hours apart: whatever the delay, if it is the same for all, one arrives between 21:00 and midnight. A cron
-# run skips outside 21:00-24:00 IST and when a timer run succeeded in the last 100 minutes (step gate). So a day has three
+# run skips outside 21:00-24:00 IST and when a timer run succeeded in the last 60 minutes (step gate; it was 100, and an
+# evening run of 21:45 then also stopped a 23:20 cron that stood in for a failed late slot, audit #2 A-F15). So a day has three
 # fetches; a cron that happens to land just before the timer's slot can add one, which is merged, never doubled.
 # Slot: a fetch that starts 15:30-22:30 IST is "evening", any other "late". Gate P4 counts neither after midnight.
 name: filings-fetch
@@ -48,7 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Outside 21:00-24:00 IST: skip (too early, or NSE has already dropped the evening's filings; the morning
-          # fetch follows). Inside: skip when a run titled "... trigger timer" of this workflow succeeded in the last 100
+          # fetch follows). Inside: skip when a run titled "... trigger timer" of this workflow succeeded in the last 60
           # minutes. Any fault here = fail open (skip=no: the fetch runs; a second one is merged, never doubled).
           python3 - <<'PY'
           import datetime as d, json, os, urllib.request
@@ -69,7 +70,7 @@ jobs:
               for r in runs:
                   t = d.datetime.fromisoformat(str(r.get("created_at")).replace("Z", "+00:00"))
                   if ("trigger timer" in (r.get("display_title") or "") and r.get("conclusion") == "success"
-                          and now - t <= d.timedelta(minutes=100)):
+                          and now - t <= d.timedelta(minutes=60)):
                       ans = "yes"
                       print(f"timer run {r.get('id')} succeeded at {r.get('created_at')}: this cron run skips")
                       break

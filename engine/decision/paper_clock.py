@@ -433,7 +433,9 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
     # MB-3: every shadow is worked out on the model's own start value (its NAV on the start session, else the
     # notional start value), so the yearly LTCG exemption has its real weight (on 100 it swallowed every LT gain)
     v0 = first["model_nav_inr"]
-    shadow_start = float(v0 if isinstance(v0, (int, float)) and v0 > 0 else (start_value or 100.0))
+    v0_ok = isinstance(v0, (int, float)) and v0 > 0
+    shadow_start = float(v0 if v0_ok else (start_value or 100.0))
+    no_v0 = None if v0_ok else "model value missing on the start session"      # audit #2 B5: a reason, never a crash
     at_cache: dict = {}
 
     def at_value(day):
@@ -604,12 +606,14 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
             mk["test3"] = test3_block(hit)
             if int(months) == int(sw.get("early_warning_months", 12)):
                 m, sv, why = gap_at(hit)
+                why = why or no_v0
                 mk["early_warning"] = {"state": "MISSING", "reason": why} if why else {
                     "state": "AHEAD" if m / v0 >= sv / shadow_start else "BEHIND",
                     "gap_pct_points": round(100 * (m / v0 - sv / shadow_start), 4),
                     "rule": "model after-tax return since the start minus the 50/50 shadow's (D39 12-month line)"}
             if int(months) == int(sw.get("sunset_months", 24)):
                 m, sv, why = gap_at(hit)
+                why = why or no_v0
                 mk["sunset"] = {"status": "NOT_COMPUTED", "reason": why} if why else {
                     "status": "RETIRE_RECOMMENDED" if m / v0 < sv / shadow_start else "NOT_TRIGGERED",
                     "rule": "after 24 months the model still trails the index-fund shadow after simulated tax -> "

@@ -84,7 +84,7 @@ return {before: before, p: m.papers[0], blocks: d.blocks.map(b => [b.first, b.la
     assert r["sent"] == 1 and r["asked"] == 0 and r["trig"] == 0
     assert r["kind"] == ["gemini_paper_facts", "gemini", "ET", "2026-12-16"] and r["printed"] == 22
     assert r["names"] == ["ET 16-12-2026.pdf.gemini.json"] and r["shared"] == ["ANYONE_WITH_LINK", "VIEW"]
-    assert r["version"].startswith("R8 ") and "TAKEN" in r["log"] and "gemini-import" in r["log"]
+    assert r["version"].startswith("R9 ") and "TAKEN" in r["log"] and "gemini-import" in r["log"]
 
 
 def test_the_import_reads_it_and_the_red_flag_stays_suspected(tmp_path):
@@ -359,7 +359,7 @@ ctx.sendHandAnswer(); return [before === JSON.stringify(paper(env)), sent(env), 
 def test_the_script_says_it_is_r8_and_needs_no_new_permission(tmp_path):
     from test_gemini_reader_script import GS
     r = go(tmp_path, "const env = H.makeEnv({}); H.load(GS, env).checkSetup(); return env.logs;")
-    assert "script version: R8 2026-12-24" in r
+    assert "script version: R9 2026-12-25" in r
     assert "sendHandAnswer" in GS.split("var SCRIPT_VERSION")[0]
     for service in ("DocumentApp", "GmailApp", "SpreadsheetApp", "Drive.Files"):
         assert service not in GS

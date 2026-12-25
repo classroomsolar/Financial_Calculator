@@ -60,8 +60,8 @@ def read_newspaper_facts(raw) -> tuple[list, list]:
     -> (flat facts, items already ignored). ValueError for any other shape."""
     if news_adapter.is_facts_file(raw):
         return news_adapter.from_news_facts(raw)
-    if isinstance(raw, dict) and isinstance(raw.get("red_flags", []), list):
-        return list(raw.get("red_flags", [])), []
+    if isinstance(raw, dict) and isinstance(raw.get("red_flags"), list):    # audit #2 D24: an unrelated file is refused
+        return list(raw["red_flags"]), []
     if isinstance(raw, list):
         return raw, []
     raise ValueError("expected a 2B facts_file, a JSON list or {'red_flags': [...]}")

@@ -1036,9 +1036,12 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             rk = rank.get(s)
             listed = rk is not None or s in rows["insuff"] or s in rows["avoid"]
             if not listed or (s not in rows["insuff"] and (rk is None or rk > hold)):
-                lt_from = costs_tax.add_months(dt.date.fromisoformat(p["entry_date"]), 12) + dt.timedelta(days=1)
+                months = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"][
+                    "long_term_if_held_more_than_months"], dt.date.fromisoformat(nxt))[0]
+                lt_from = costs_tax.add_months(dt.date.fromisoformat(p["entry_date"]), months) + dt.timedelta(days=1)
                 lt, lt_flags = costs_tax.is_long_term_info(p["entry_date"], nxt, costs)
-                short = not lt
+                # audit #2 B4: no delay on an out-of-date holding period, as in the live rule (AUD-B-09)
+                short = not lt and not any(f.startswith("EXPIRED_RATE:") for f in lt_flags)
                 if rate_flags is not None:
                     rate_flags.update(lt_flags)
                 days_lt = (lt_from - dt.date.fromisoformat(nxt)).days
@@ -1650,11 +1653,10 @@ class Engine:
                 bar = d_.adj_by_date[s].get(day)
                 px = fill_price(d_, s, day, execution)
                 if o["kind"] == "buy" and s not in pos and (o["waited"] or px is not None):
-                    # 01-9: one of the N positions free, and not a full sector that a waiting SELL is to leave
+                    # 01-9: one of the N positions free, and room in its sector (audit #2 B2: a full sector stays full
+                    # after its waiting SELL expired, as in rules.process_fills)
                     full = [q for q in pos if o["sector"] and pos[q]["sector"] == o["sector"]]
-                    out_ = {q["symbol"] for q in keep if q["kind"] == "sell"} | \
-                        {q["symbol"] for q in expired if q["kind"] == "sell" and q["last_try"] == day}
-                    slot = len(pos) < n_pos and (len(full) < cap_n or not out_ & set(full))
+                    slot = len(pos) < n_pos and len(full) < cap_n
                     if not slot or px is None:                # once waiting, it takes the first open with a free slot
                         o["waited"] += 1
                         if o["waited"] < wait_max:
@@ -1724,7 +1726,7 @@ class Engine:
                     if record_trades:
                         trades.append({"symbol": s, "side": "sell", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4),
-                                       "quantity": round(p["qty"] * p["fraction"] * frac, 6),
+                                       "quantity": round(value / raw_open, 6),    # audit #2 B7: shares of that day
                                        "value_inr": round(value, 2), "cost_inr": round(c, 4),
                                        "liquidity_bucket": o["bucket"], "fundamentals_asof": o.get("qasof"),
                                        "buy_date": p["entry_date"], "realised_gain_inr": round(gain, 2),
@@ -2318,7 +2320,9 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     missing, never zero and never guessed. G267: a config value counts only when its entry's status is VERIFIED
     (read from a dated primary document); a number with any other status is treated as missing (fail closed)."""
     cfg = shadow_config(index_key, costs)
-    vals, unverified = {}, []
+    vals, unverified, expired = {}, [], []
+    # audit #2 B3: a charge past its review_by / valid_until on the curve's last day is missing, never used (O.4)
+    last_day = max((dt.date.fromisoformat(str(d)[:10]) for d, _ in tri_curve or []), default=None)
     for k in SHADOW_FIELDS:
         if fund is not None and k in fund:
             v = fund.get(k)
@@ -2327,6 +2331,10 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
             v = entry.get("value")
             if v is not None and entry.get("status") != "VERIFIED":
                 unverified.append(k)
+                v = None
+            end = costs_tax.entry_end(entry)
+            if v is not None and end and last_day and last_day > end:
+                expired.append(f"{k} (out of date since {end.isoformat()})")
                 v = None
         vals[k] = v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
     src = {k: ("test input" if fund is not None and k in fund else (cfg.get(k) or {}).get("source")) for k in SHADOW_FIELDS}
@@ -2340,7 +2348,8 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
         out["reason"] = ("not computed: " + ", ".join(missing) + " missing in engine/config/costs_tax.json "
                          "index_fund_tax_shadow (to fill at step 6.9: TER from AMFI's TER page, exit load from the "
                          "scheme's SID)"
-                         + (" - " + ", ".join(unverified) + " has a value that is not VERIFIED" if unverified else ""))
+                         + (" - " + ", ".join(unverified) + " has a value that is not VERIFIED" if unverified else "")
+                         + (" - " + ", ".join(expired) if expired else ""))
         return out
     pts = [(str(d), float(v)) for d, v in tri_curve or [] if isinstance(v, (int, float)) and v > 0]
     if len(pts) < 2:
@@ -2447,12 +2456,12 @@ def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
         why = {str(c): "BENCHMARKS_MISSING" for c in (1, 2, 3, 4)}
     else:
         n50, mom, qual = (bench[k] for k in BENCH_KEYS)
-        c = d0["post_tax"]["cagr"]
-        if not c >= n50["cagr"] + 0.02:
+        c, dd = d0["post_tax"]["cagr"], d0["post_tax"]["max_drawdown"]      # audit #2 B12: no number = not passed
+        if c is None or not c >= n50["cagr"] + 0.02:
             failed.append(1)
-        if not c >= max(mom["cagr"], qual["cagr"]) - 0.01:
+        if c is None or not c >= max(mom["cagr"], qual["cagr"]) - 0.01:
             failed.append(2)
-        if not d0["post_tax"]["max_drawdown"] >= n50["max_drawdown"] - 0.10:
+        if dd is None or not dd >= n50["max_drawdown"] - 0.10:
             failed.append(3)
         share = d0.get("rolling_1y_excess_positive_share")
         if share is None or share < 0.5:
@@ -3187,6 +3196,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "nifty500_list_sha256": _sha_file(index_history.NIFTY500_TODAY),
               "membership_history_sha256": _sha_file(history_path or index_history.HISTORY),
               "costs_file_sha256": _sha_file(COSTS), "backtest_config_sha256": _sha_file(CONFIG),
+              # audit #2 B10: the weekly T-bill yields sit in their own file; another file = another run id
+              "cash_yield_history_sha256": _sha_file(COSTS.parent / str(eng.costs["risk_free_and_cash_yield"].get("_history_file") or "-")),
               "model_config_sha256": _sha_file(MODEL), "universe_csv_sha256": _sha_file(UNIVERSE_CSV),
               "benchmarks_manifest_sha256": eng.bench.get("manifest_sha256"),
               "past_members_manifest_sha256": eng.d.past_manifest_sha, "grid": grid,
