@@ -62,6 +62,11 @@ Added by UI-1 (D189-D193; four simple screens):
     address still working; no check pill, no "i" button and no rule code in the first views; a SELL, the stale and the paused
     banner, a holding that could not be checked and the model's test line are in view without a tap in every state; an opened
     row has the pills and the "i"; tap targets of 44 px; axe on the closed views; the word Buy is no label on Rankings and Algo Lab.
+Added by UI-2 (D194; the site remembers two things):
+  * MEMORY: switch off = nothing in any browser storage after loading a file and typing an amount; on = exactly two entries, both back
+    after a reload with their dates; a broken entry and a storage that throws or is full give a plain sentence and a working page;
+    clear and switch-off = empty; SAMPLE files, the profile and the journal are never stored; a newer file asks once if the amount is
+    still right; every request is a GET to the test server without any private text.
 """
 from __future__ import annotations
 
@@ -399,7 +404,7 @@ FIRST_VIEW_JS = """(name) => {
   // checkVisibility: the content of a closed <details> still has client rects in Chromium (content-visibility: hidden)
   const seen = (e) => e.checkVisibility() && e.getClientRects().length > 0, all = (q) => Array.from(document.querySelectorAll(q)).filter(seen);
   const small = all('#page-' + name + ' summary, #page-' + name + ' button, #page-' + name + ' a.linerow, #page-' + name + ' a.btn, #page-' + name + ' input, .mobile-nav button, .topbar button, #banners summary')
-    .filter(e => e.type !== 'file').map(e => [e.innerText.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(x => x[1] < 44);
+    .filter(e => e.type !== 'file').map(e => e.type === 'checkbox' ? e.closest('label') : e).map(e => [e.innerText.trim().slice(0, 30), Math.round(e.getBoundingClientRect().height)]).filter(x => x[1] < 44);
   return {text: ['#banners', '#sampleStrip', '#page-' + name, '.sidebar', '.topbar', '.footer'].map(q => { const e = document.querySelector(q); return e && seen(e) ? e.innerText : ''; }).join(' | '),
     i: all('.ibtn').length, pills: all('.pill').length, menu: all('[data-go]').map(b => (b.getAttribute('aria-label') || Array.from(b.childNodes).filter(n => n.nodeType === 3).map(n => n.data).join('')).trim()),
     small, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }"""
@@ -560,6 +565,204 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
     srv.shutdown()
     problems += [f"simple screens: {b}" for b in bad]
     return [f"four simple screens, nothing opened (UI-1, D189-D193): {len(states)} states x {len(VIEWPORTS)} widths, axe on {axe_n} closed views: {'OK' if not bad else 'FAIL'}"]
+
+
+ALL_STORAGE_JS = """async () => { let ls = {}; try { ls = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])); } catch (e) { ls = {error: String(e)}; }
+  return {local: ls, session: sessionStorage.length, cookie: document.cookie, idb: indexedDB.databases ? (await indexedDB.databases()).length : 0, caches: window.caches ? (await caches.keys()).length : 0}; }"""
+KEPT = ["marketmind.holdings", "marketmind.money"]
+
+
+def remember_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """UI-2 (D194, D198 (2), (5); G368) at both widths, as Jay sees it (nothing opened). SYNTHETIC holdings on the served file's own prices."""
+    bad: list[str] = []
+    want = lambda ok, what: None if ok else bad.append(what)         # noqa: E731
+    day = base_doc["data_asof"]
+    d = json.loads(json.dumps(base_doc))
+    d["paused"], d["synthetic"], d["generated_at_ist"] = False, False, f"{day}T20:00:00+05:30"
+    d["regime"] = dict(d.get("regime") or {}, state="RISK_ON")
+    d["freshness"] = dict(d.get("freshness") or {}, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[], notes=[])
+    w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float)))
+    sym, buy = w["symbol"], json.loads(json.dumps(SAMPLE_DOC["todays_list"]["buy"][0]))
+    d["todays_list"] = dict(json.loads(json.dumps(SAMPLE_DOC["todays_list"])), asof=day, signal_close=day, status="FINAL", buy_status="OPEN", weekly_check=True, buy=[dict(buy, symbol="SYNBUY", name="Synthetic Buy")])
+    d["switch_on"] = {"status": "NOT_MET", "tests": []}
+    share = d["sell_rules"]["position_weight_pct"]
+    head = "type,id,name,quantity,avg_cost,buy_date\n"
+    first = head + f"STOCK,{sym},Private Alpha,10,1234.50,2026-01-05\n"
+    newer = head + f"STOCK,{sym},Private Alpha,10,1234.50,2026-01-05\nSTOCK,ZZPRIV,Private Beta,100,2000,2026-02-05\n"
+    broker = "Stock Name,ISIN,Quantity,Average buy price\nPrivate Gamma,INE000000000,5,100\n"
+    isin = next(iter(json.loads((SITE / "data" / "isin_map.json").read_text(encoding="utf-8"))["map"]))
+    broker += f"Private Delta,{isin},7,300\n"
+    private = ("Private", "1234.5", "ZZPRIV", "300000", "3,00,000", "SYNPROFILE")
+    srv, base = serve(json.dumps(d).encode("utf-8"))
+    url = f"{base}/index.html?today={day}#/portfolio"
+
+    for w_, h_ in VIEWPORTS:
+        at = f"{w_}"
+        ctx, asked, errors = browser.new_context(viewport={"width": w_, "height": h_}), [], []
+        ctx.on("request", lambda r: asked.append((r.method, r.url, r.post_data)))      # noqa: B023
+
+        def tab():
+            pg = ctx.new_page()                                                          # noqa: B023
+            pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)   # noqa: B023
+            pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))          # noqa: B023
+            pg.goto(url)
+            pg.wait_for_selector("body[data-ready='1']", timeout=15000)
+            return pg
+
+        def load(pg, text, n, sel="#holdingsFile", name="my_file.csv"):
+            pg.set_input_files(sel, {"name": name, "mimeType": "text/csv", "buffer": text.encode()})
+            pg.wait_for_function(f"() => window.MM.state().holdings === {n}")
+
+        def go(pg, name):
+            pg.evaluate("h => { location.hash = h; }", f"#/{name}")
+            pg.wait_for_function(f"() => document.querySelector('#page-{name}').classList.contains('active')")
+
+        def store(pg):
+            return pg.evaluate(ALL_STORAGE_JS)
+        nothing = {"local": {}, "session": 0, "cookie": "", "idb": 0, "caches": 0}
+        page = tab()
+        # ---- off (the default): the box works, nothing is stored; an empty box shows the names and no rupees
+        want(page.is_checked("#rememberSwitch") is False and not page.locator("#rememberClear").is_visible() and "Off: nothing is stored" in page.inner_text("#rememberNote"), f"{at}: not off by default")
+        go(page, "today")
+        want("Synthetic Buy" in page.inner_text("#tdBuy") and "Add your Money for stocks" in page.inner_text("#tdMoney") and "Rs" not in page.inner_text("#tdMoney"), f"{at}: empty box {page.inner_text('#tdMoney')!r}")
+        go(page, "portfolio")
+        load(page, first, 1)
+        want(page.locator("#moneyAsk").inner_text() == "", f"{at}: the question on the first load")
+        for text, words in (("0", "cannot be zero"), ("-5", "below zero"), ("abc", "cannot read"), ("99999999999", "too large")):
+            page.fill("#moneyInput", text)
+            page.click("#moneyUse")
+            want(words in page.inner_text("#moneyNote") and "Money left" not in page.inner_text("#moneyNote"), f"{at}: amount {text!r}: {page.inner_text('#moneyNote')!r}")
+        page.fill("#moneyInput", "Rs 3,00,000")
+        page.press("#moneyInput", "Enter")
+        want("Money left: Rs 2,87,655. You paid Rs 12,345 for the stocks you hold." in page.inner_text("#moneyNote"), f"{at}: money left {page.inner_text('#moneyNote')!r}")
+        want(page.input_value("#moneyInput") == "3,00,000" and store(page) == nothing, f"{at}: off, but stored: {store(page)}")
+        go(page, "today")
+        line = f"Up to Rs {300000 * share / 100:,.0f} for one stock ({share}% of your Money for stocks). Rs 2,87,655 left in total."
+        want(page.inner_text("#tdMoney") == line and "Practice only" in page.inner_text("#tdPractice"), f"{at}: Today {page.inner_text('#tdMoney')!r}")
+        page.locator("#tdBuy .prow > summary").first.click()
+        want(line in page.inner_text("#tdBuy") and not re.search(r"\d+ share", page.inner_text("#tdBuy")), f"{at}: opened Buy row {page.inner_text('#tdBuy')[:400]!r}")
+        go(page, "portfolio")
+        page.reload()
+        page.wait_for_selector("body[data-ready='1']", timeout=15000)
+        want(page.evaluate("window.MM.state().holdings") == 0 and page.input_value("#moneyInput") == "", f"{at}: off, but back after a reload")
+        # ---- on: exactly two entries, brought back with both dates; a newer amount and a date replace the copy
+        load(page, first, 1)
+        page.fill("#moneyInput", "3,00,000")
+        page.check("#rememberSwitch")                                                     # the typed amount is taken without pressing the button
+        st = store(page)
+        want(sorted(st["local"]) == KEPT and {**st, "local": {}} == nothing, f"{at}: on: {list(st['local'])} {st['session']}")
+        money, kept = (json.loads(st["local"].get(k, "{}")) for k in reversed(KEPT))
+        want(money == {"v": 1, "amount": 300000, "typed": day} and kept.get("text") == first and kept.get("name") == "my_file.csv" and kept.get("asof") is None and kept.get("stored") == day, f"{at}: entries {money} {kept}")
+        page.evaluate("document.querySelector('#filesBox').open = true; document.querySelector('#filesMore').open = true;")
+        page.fill("#holdingsAsOf", day)
+        page.wait_for_function(f"() => JSON.parse(localStorage.getItem('marketmind.holdings')).asof === '{day}'")
+        page.reload()
+        page.wait_for_selector("body[data-ready='1']", timeout=15000)
+        plain = f"{dt.date.fromisoformat(day).day} {dt.date.fromisoformat(day):%b %Y}"
+        note = page.inner_text("#rememberNote")
+        want(page.evaluate("window.MM.state().holdings") == 1 and page.input_value("#moneyInput") == "3,00,000" and page.is_checked("#rememberSwitch"), f"{at}: not back after a reload")
+        want("Brought back from this device." in note and f"Money for stocks: Rs 3,00,000, typed on {plain}." in note and f"Holdings file: my_file.csv, holdings of {plain}, stored on {plain}." in note, f"{at}: the two dates {note!r}")
+        want(page.inner_text("#moneyAsk") == "", f"{at}: the question after bringing back")
+        page.fill("#moneyInput", "4,00,000")
+        page.click("#moneyUse")
+        want(json.loads(store(page)["local"]["marketmind.money"])["amount"] == 400000, f"{at}: a new amount does not replace the copy")
+        # ---- a newer file asks once; the same file again does not; Yes and Change
+        load(page, newer, 2)
+        want("Brought back" not in page.inner_text("#rememberNote"), f"{at}: a newly loaded file is still called brought back")
+        want("Is your Money for stocks still right?" in page.inner_text("#moneyAsk") and json.loads(store(page)["local"]["marketmind.holdings"])["text"] == newer, f"{at}: a newer file: {page.inner_text('#moneyAsk')!r}")
+        v = page.evaluate(FIRST_VIEW_JS, "portfolio")
+        want(v["i"] == 0 and v["pills"] == 0 and not v["small"] and v["scroll"] <= 0 and not RULE_CODE.search(v["text"].replace(sym, "")), f"{at}: first view of My money: {v['i']} i, {v['pills']} pills, small {v['small']}, scroll {v['scroll']}")
+        if Axe is not None:
+            bad.extend(axe_findings(Axe().run(page, options=AXE_OPTIONS).response, f"{at} My money with the box, closed")[0])
+        page.click("#moneyAsk [data-ask='yes']")
+        want(page.inner_text("#moneyAsk") == "", f"{at}: the question stays after Yes")
+        load(page, newer, 2)
+        page.wait_for_timeout(150)
+        want(page.inner_text("#moneyAsk") == "", f"{at}: the question for the same file")
+        load(page, first, 1)
+        page.click("#moneyAsk [data-ask='change']")
+        want(page.inner_text("#moneyAsk") == "" and page.evaluate("document.activeElement.id") == "moneyInput", f"{at}: Change does not lead to the box")
+        # ---- more paid than the box says: 0 left
+        page.fill("#moneyInput", "10,000")
+        page.click("#moneyUse")
+        want("Money left: Rs 0." in page.inner_text("#moneyNote") and "more than this box says" in page.inner_text("#moneyNote"), f"{at}: over {page.inner_text('#moneyNote')!r}")
+        # ---- SAMPLE files, the profile and the journal are never stored; the own copy stays
+        page.evaluate("document.querySelector('#filesBox').open = true; document.querySelector('#filesMore').open = true;")
+        page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps({"note": "SYNPROFILE", "allocation": {}}).encode()})
+        page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+        page.evaluate("document.querySelector('#filesBox').open = true;")
+        page.click("#loadSample")
+        page.wait_for_function("() => window.MM.state().holdings_origin === 'SAMPLE'")
+        st = store(page)
+        want(sorted(st["local"]) == KEPT and json.loads(st["local"]["marketmind.holdings"])["text"] == first and not re.search("SMPL_|SAMPLE|SYNPROFILE|journal", json.dumps(st["local"])), f"{at}: SAMPLE or profile stored: {st['local']}")
+        # ---- a broker export: the converted rows are kept, with the row that did not come in
+        page.evaluate("document.querySelector('#filesBox').open = true;")
+        page.set_input_files("#brokerFile", {"name": "export.csv", "mimeType": "text/csv", "buffer": broker.encode()})
+        page.wait_for_function("() => window.MM.state().holdings_origin === 'USER' && window.MM.state().holdings === 1")
+        kept = json.loads(store(page)["local"]["marketmind.holdings"])
+        want(kept["text"].startswith("type,id,name") and "Average buy price" not in kept["text"] and len(kept["not_read"]) == 1, f"{at}: broker import kept {kept}")
+        page.reload()
+        page.wait_for_selector("body[data-ready='1']", timeout=15000)
+        want("1 row of your file could not be read" in page.inner_text("#mmPlain") and "Money left: not known" in page.inner_text("#moneyNote"), f"{at}: a brought-back broker file looks complete: {page.inner_text('#moneyNote')!r}")
+        # ---- clear: empty here and on the page
+        page.click("#rememberClear")
+        want(store(page) == nothing and page.evaluate("window.MM.state().holdings") == 0 and page.input_value("#moneyInput") == "" and not page.is_checked("#rememberSwitch"), f"{at}: not empty after Clear: {store(page)}")
+        want("gone from this device" in page.inner_text("#rememberNote"), f"{at}: {page.inner_text('#rememberNote')!r}")
+        # ---- switching off removes both, what is on screen stays
+        load(page, first, 1)
+        page.fill("#moneyInput", "3,00,000")
+        page.click("#moneyUse")
+        page.check("#rememberSwitch")
+        want(sorted(store(page)["local"]) == KEPT, f"{at}: on again")
+        # another tab clears: this tab does not store it again by itself
+        other = tab()
+        want(other.evaluate("window.MM.state().holdings") == 1, f"{at}: a second tab does not bring the file back")
+        other.click("#rememberClear")
+        page.wait_for_function("() => !document.querySelector('#rememberSwitch').checked")
+        page.fill("#moneyInput", "3,50,000")
+        page.click("#moneyUse")
+        want(store(page) == nothing, f"{at}: stored again after another tab cleared it")
+        other.close()
+        page.check("#rememberSwitch")
+        page.uncheck("#rememberSwitch")
+        want(store(page) == nothing and page.evaluate("window.MM.state().holdings") == 1 and page.input_value("#moneyInput") == "3,50,000", f"{at}: switched off: {store(page)}")
+        # ---- broken entries: named, not used, the page works
+        for money_raw, file_raw, words in (("{broken", json.dumps({"v": 1, "text": first, "name": "f.csv", "asof": None, "stored": day, "skipped": [], "not_read": []}), "Your Money for stocks could not be read"),
+                                           (json.dumps({"v": 1, "amount": 300000, "typed": day}), '{"v": 9}', "Your holdings file could not be read"),
+                                           ('[1]', json.dumps({"v": 1, "text": "nonsense", "name": "f.csv", "asof": None, "stored": day, "skipped": [], "not_read": []}), "Your holdings file could not be read")):
+            page.evaluate("v => { localStorage.setItem('marketmind.money', v[0]); localStorage.setItem('marketmind.holdings', v[1]); }", [money_raw, file_raw])
+            page.reload()
+            page.wait_for_selector("body[data-ready='1']", timeout=15000)
+            want(words in page.inner_text("#rememberNote") and page.locator("#rememberClear").is_visible(), f"{at}: broken entry: {page.inner_text('#rememberNote')!r}")
+            good_file, good_money = "could not be read" not in words or words.startswith("Your Money"), words.startswith("Your holdings") and money_raw.startswith("{")
+            want(page.evaluate("window.MM.state().holdings") == (1 if good_file else 0) and page.input_value("#moneyInput") == ("3,00,000" if good_money else ""), f"{at}: a broken entry is used, or a good one is not ({words})")
+        page.click("#rememberClear")
+        want(store(page) == nothing, f"{at}: broken entries are not cleared")
+        want(not errors, f"{at}: errors {errors[:2]}")
+        want(asked and all(m == "GET" and u.startswith(base) and not body for m, u, body in asked) and not any(x in u for _, u, _ in asked for x in private), f"{at}: a request that is no plain GET to the test server: {[a for a in asked if a[0] != 'GET' or not a[1].startswith(base)][:2]}")
+        ctx.close()
+
+        # ---- a storage that throws (blocked), and one that is full for the file only
+        for how, init in (("blocked", "Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('blocked', 'SecurityError'); }});"),
+                          ("full", "Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };"),
+                          ("full for the file", "(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'marketmind.holdings') throw new DOMException('full', 'QuotaExceededError'); set.call(this, k, v); }; })();")):
+            ctx = browser.new_context(viewport={"width": w_, "height": h_})
+            ctx.add_init_script(init)
+            errors.clear()
+            page = tab()
+            load(page, first, 1)
+            page.fill("#moneyInput", "3,00,000")
+            page.click("#moneyUse")
+            page.locator("#rememberSwitch").click()
+            note = page.inner_text("#rememberNote")
+            want("could not be stored on this device" in note if how.endswith("file") else "does not let the site remember anything" in note and not page.is_checked("#rememberSwitch"), f"{at}: storage {how}: {note!r}")
+            want("Money left: Rs 2,87,655" in page.inner_text("#moneyNote") and not errors, f"{at}: storage {how}: the page does not work as without memory; errors {errors[:2]}")
+            if how == "full for the file":
+                want(list(store(page)["local"]) == ["marketmind.money"], f"{at}: {how}: {store(page)['local']}")
+            ctx.close()
+    srv.shutdown()
+    problems += [f"remember: {b}" for b in bad]
+    return [f"Money for stocks and the memory switch (UI-2, D194): off, on, reload, broken, blocked, full, clear, SAMPLE, the question; {len(VIEWPORTS)} widths: {'OK' if not bad else 'FAIL'}"]
 
 
 def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
@@ -1397,7 +1600,7 @@ def own_money_and_journal_scenario(browser, base_doc: dict, problems: list[str])
     csv_text = Path(dl.value.path()).read_text(encoding="utf-8")
     want(dl.value.suggested_filename == "decision_journal.csv" and csv_text.count("\n") == 3 and '"good trend, ""small"" size"' in csv_text, f"G270: {csv_text!r}")
     want("not saved" not in page.inner_text("#journalStatus"), "G270: still 'not saved' after saving")
-    want(page.evaluate("localStorage.length + sessionStorage.length + document.cookie.length") == 0, "G270: something is stored in the browser")
+    want(page.evaluate("localStorage.length + sessionStorage.length + document.cookie.length") == 0, "G270: something is stored in the browser (the memory switch is off)")
     # a new tab starts empty; the file brings the decisions back; older ones are compared with the closes
     page2, errors2 = tab()
     show(page2, "performance")
@@ -2251,6 +2454,7 @@ def main() -> int:
             print(f"  requests: {local}")
             ctx.close()
         scenario_lines = simple_screens_scenario(browser, latest_doc, problems)
+        scenario_lines += remember_scenario(browser, latest_doc, problems)
         scenario_lines += extra_scenarios(browser, latest_doc, problems)
         scenario_lines += check_b8_core(browser, latest_doc, problems)
         scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")

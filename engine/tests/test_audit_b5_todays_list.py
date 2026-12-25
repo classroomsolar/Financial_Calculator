@@ -969,8 +969,11 @@ def test_holdings_verdicts_are_worked_out_in_the_browser_only():
     import re
     urls = set(re.findall(r"get(?:Json|Text)\('([^']+)'", APP))
     assert urls and all(u.startswith("data/") for u in urls), urls
-    for bad in ("localStorage", "sessionStorage", "indexedDB", "sendBeacon", "XMLHttpRequest", "WebSocket"):
+    for bad in ("sessionStorage", "indexedDB", "sendBeacon", "XMLHttpRequest", "WebSocket"):
         assert bad not in APP and bad not in CORE, bad
+    # D194: the browser may keep two things (his holdings file, Money for stocks) in one block of app.js; no verdict is one of them
+    from test_website_v4 import site_scripts, storage_faults
+    assert storage_faults(site_scripts()) == [] and "localStorage" not in CORE
 
 
 def test_no_order_button_and_no_broker_link_on_the_site():

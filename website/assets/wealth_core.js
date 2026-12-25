@@ -3299,7 +3299,7 @@
 
   /* ---------- Batch I (G270, D143): the decision journal ----------
    * What Jay did with a row of Today's list (taken / skipped / changed + a reason). It lives in the tab and in the CSV file he
-   * saves himself: no browser storage (site rule), no request, and no rule, rank or ticket reads it. */
+   * saves himself: never in the browser's memory (D194 allows two other things only), no request, and no rule, rank or ticket reads it. */
   var JOURNAL_COLUMNS = ['list_date', 'symbol', 'action', 'decision', 'reason', 'list_close', 'close_date', 'saved_ist'], JOURNAL_NEEDED = 4;
   var JOURNAL_ACTIONS = ['BUY', 'WATCH', 'EXPERT', 'SELL', 'TRIM', 'HELD_WATCH'], JOURNAL_DECISIONS = ['taken', 'skipped', 'changed'], JOURNAL_REASON_MAX = 200;
   function journalKey(e) { return e.list_date + '|' + e.symbol + '|' + e.action; }
@@ -3610,6 +3610,73 @@
     }).filter(function (h) { return h.k < 9; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).slice(0, num(max) || 8).map(function (h) { return h.x; });
   }
 
+  /* ---------- UI-2 (D194, G368): "Money for stocks" and what the site may remember ----------
+   * The box is one total that Jay types: all the money he set aside for stocks, including what is already in them. It wins over
+   * the amount of his profile (the planner's advice does not change). Money left = the box - what he paid for the stocks he holds
+   * (heldStockCost, D129 (4)); when that is not known, the money left is not known either - never a guess. Rupees for one stock
+   * are information, not an order size: no share quantity here (D198 (2)). The saving itself is done in app.js; this file only
+   * checks the shape of the two entries. */
+  var STOCK_SHARE_PCT = 5;                   // S9 / D21: 20 positions of 5% each; used only when latest.json sell_rules.position_weight_pct is missing
+  var MONEY_RANGE = [1000, 1000000000];      // outside Rs 1,000 to Rs 100 crore a typed total is taken for a typing mistake (judgement, D83)
+  function rupees(x) { return 'Rs ' + Math.floor(num(x) + 1e-6).toLocaleString('en-IN'); }
+  function rupeesUp(x) { return rupees(Math.ceil(num(x) - 1e-6)); }      // what was paid is rounded up, what is left down: together they give the box
+  function parseMoney(text) {
+    var bad = function (why) { return { ok: false, value: null, text: why }; }, t = String(text === null || text === undefined ? '' : text).trim();
+    if (!t) return { ok: true, value: null, text: '' };                                                    // an empty box is allowed
+    t = t.replace(/^(?:rs\.?(?=[\s\d-])|inr\b|\u20b9)\s*/i, '').replace(/\s*\/-$/, '').trim();
+    if (/^-/.test(t)) return bad('The amount cannot be below zero.');
+    var n = csvNumber(t);
+    if (n === null) return bad('I cannot read this amount. Write the full number in rupees, for example 3,00,000.');
+    if (n === 0) return bad('The amount cannot be zero. Leave the box empty if you do not want to use it.');
+    if (n < MONEY_RANGE[0]) return bad('This looks too small for a total. Write the full number in rupees, for example 3,00,000.');
+    if (n > MONEY_RANGE[1]) return bad('This looks too large. Check the number of zeros.');
+    return { ok: true, value: round2(n), text: '' };
+  }
+  // Which amount is the capital of the BUY budget: the box when it is filled, else the profile's (planner) amount.
+  function stockCapital(boxInr, fromProfile) {
+    var b = num(boxInr), p = fromProfile || { amount: null, why: 'no amount given' }, pa = num(p.amount);
+    if (b === null || !(b > 0)) return Object.assign({}, p, { source: pa === null ? null : 'PROFILE', note: '' });
+    return { amount: b, why: null, source: 'BOX', note: pa === null ? '' : 'Your profile file gives ' + rupees(pa) + ' for stocks. This box wins: ' + rupees(b) + ' is used. The Planner keeps its own advice.' };
+  }
+  // held = heldStockCost(...). state: EMPTY (no box) | NO_FILE | NOT_KNOWN (a row or a cost could not be read) | OVER | OK
+  function moneyLeft(boxInr, held) {
+    var b = num(boxInr), h = held || {};
+    if (b === null || !(b > 0)) return { state: 'EMPTY', left: null, paid: null, missing: [], text: 'Add your Money for stocks to see how much one stock may get.' };
+    if (h.state === 'NOT_VALUED') return { state: 'NOT_KNOWN', left: null, paid: null, missing: (h.missing || []).slice(),
+      text: 'Money left: not known, because I cannot read what you paid for ' + (h.missing || []).map(function (x) { return String(x).split(': ')[0]; }).join(', ') + '. Correct this in your file and load it again.' };
+    if (h.state !== 'OK' || num(h.value) === null) return { state: 'NO_FILE', left: null, paid: null, missing: [], text: 'Money left: not known, because no holdings file is loaded.' };
+    var paid = num(h.value), left = round2(b - paid);
+    if (left < 0) return { state: 'OVER', left: 0, paid: paid, missing: [], text: 'Money left: Rs 0. You already paid ' + rupeesUp(paid) + ' for your stocks, ' + rupeesUp(-left) + ' more than this box says. Is the amount still right?' };
+    return { state: 'OK', left: left, paid: paid, missing: [], text: 'Money left: ' + rupees(left) + '. You paid ' + rupeesUp(paid) + ' for the stocks you hold.' };
+  }
+  // The most for ONE stock: position_weight_pct of the box, never above the money left.
+  function shareForOne(boxInr, money, rules) {
+    var b = num(boxInr), m = money || {}, w = num((rules || {}).position_weight_pct), pct = w !== null && w > 0 && w <= 100 ? w : STOCK_SHARE_PCT;
+    if (b === null || !(b > 0)) return { state: 'EMPTY', pct: pct, amount: null, text: 'Add your Money for stocks' };
+    var full = b * pct / 100, known = num(m.left) !== null, amount = Math.floor((known ? Math.min(full, m.left) : full) + 1e-6);
+    if (known && !(amount > 0)) return { state: 'NONE_LEFT', pct: pct, amount: 0, text: 'No money left for a new stock: Rs 0 of your Money for stocks is left.' };
+    return { state: known ? 'OK' : 'LEFT_NOT_KNOWN', pct: pct, amount: amount, text: 'Up to ' + rupees(amount) + ' for one stock (' + (known && amount < Math.floor(full + 1e-6) ? 'all that is left; ' : '') + pct + '% of your Money for stocks' +
+      (known && amount < Math.floor(full + 1e-6) ? ' would be ' + rupees(full) : '') + '). ' + (known ? rupees(m.left) + ' left in total.' : 'How much is left in total is not known' + (m.state === 'NO_FILE' ? ': no holdings file is loaded.' : ': a row of your holdings file could not be read.')) };
+  }
+  // The two entries. Read back only in exactly this shape; anything else is null (= not used).
+  function keepMoney(boxInr, typed) { return { v: 1, amount: num(boxInr), typed: isDate(typed) ? typed : null }; }
+  function readMoney(raw) {
+    var o = readEntry(raw);
+    if (!o || !('amount' in o) || (o.amount !== null && (typeof o.amount !== 'number' || !(o.amount >= MONEY_RANGE[0]) || !(o.amount <= MONEY_RANGE[1])))) return null;
+    if (o.amount !== null && !isDate(o.typed)) return null;
+    return { amount: o.amount, typed: o.amount === null ? null : o.typed };
+  }
+  // f = {text (holdings.csv rows), name, asof, stored, skipped, not_read}: the last two are the rows of a broker export that did not come in
+  function keepFile(f) { return { v: 1, text: String(f.text), name: String(f.name || 'holdings.csv').slice(0, 200), asof: isDate(f.asof) ? f.asof : null, stored: f.stored, skipped: (f.skipped || []).map(String), not_read: (f.not_read || []).map(String) }; }
+  function readFileEntry(raw) {
+    var o = readEntry(raw), texts = function (l) { return Array.isArray(l) && l.every(function (x) { return typeof x === 'string'; }); };
+    if (!o || typeof o.text !== 'string' || typeof o.name !== 'string' || !isDate(o.stored) || !(o.asof === null || isDate(o.asof)) || !texts(o.skipped) || !texts(o.not_read)) return null;
+    return { text: o.text, name: o.name, asof: o.asof, stored: o.stored, skipped: o.skipped, not_read: o.not_read };
+  }
+  function readEntry(raw) {
+    try { var o = JSON.parse(raw); return o && typeof o === 'object' && !Array.isArray(o) && o.v === 1 ? o : null; } catch (e) { return null; }
+  }
+
   var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, needDays: needDays, allocate: allocate, triage: triage,
     monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -3631,6 +3698,7 @@
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
     betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
+    parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, shareForOne: shareForOne, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

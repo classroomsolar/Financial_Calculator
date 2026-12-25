@@ -10,12 +10,13 @@
  * the price history is a separate file, data/price_history.json, paired with latest.json by data_asof and
  * generated_at_ist (WealthCore.priceHistoryPair); it is read only on My money and Check a stock.
  * Private files (holdings.csv, user_profile.json) enter only via <input type=file> + FileReader
- * and live in the closure below; no storage, no upload. Maths lives in wealth_core.js.
+ * and live in the closure below; no upload. Two things only, the holdings file and "Money for stocks", may also be kept in this
+ * browser when Jay switches it on (D194): every read and write of that is in the one MEMORY block. Maths lives in wealth_core.js.
  */
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], holdNotRead: [], mfPortfolios: {}, journal: [], journalRows: {}, journalUnsaved: 0, journalNote: '', ownMoney: null, ownMoneyErr: null, terGrowth: '', profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], holdSkipped: [], holdNotRead: [], mfPortfolios: {}, journal: [], journalRows: {}, journalUnsaved: 0, journalNote: '', ownMoney: null, ownMoneyErr: null, terGrowth: '', profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily', box: null, boxDate: null, boxErr: '', boxTyping: false, askMoney: false, remember: false, memNote: null, kept: { file: null, money: null }, own: null, hadFile: false,
     refreshErr: null, filesOrigin: null, profileOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My money'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Check a stock'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn'], ['more', 'More']];
@@ -437,8 +438,10 @@
       }).join(' ');
   }
   function currentDoc() { return useReal() ? S.real : (S.sample || {}); }
-  // The planner's stock-model amount from YOUR profile (already under the planner cap), for the size hint. In this tab only.
-  function stockModelAmount() {
+  // The capital of the BUY budget and the size hint: the box "Money for stocks" when it is filled (D194), else the planner's amount.
+  function stockModelAmount() { return W.stockCapital(S.box, plannerStockAmount()); }
+  // The planner's stock-model amount from YOUR profile (already under the planner cap).
+  function plannerStockAmount() {
     if (!S.profile) return { amount: null, why: 'no profile loaded' };
     var T = taxCtx(), a = W.allocate(S.profile.allocation || {}, S.profile.rates || {}, plannerTax(T, S.profile), { today: todayIst(), switch_on: sec('switch_on').v });
     var b = (a.buckets || []).filter(function (x) { return x.bucket === 'EQUITY_SATELLITE_STOCK_MODEL'; })[0];
@@ -491,7 +494,7 @@
   }
   /* ---------- DH-2 order helpers on each BUY row (G146, G149 info line, G150, G151 / S15) ----------
    * Display only, worked out in this tab; the site never places an order and never links to a broker (AD8). */
-  // Sizing inputs for a model BUY ticket: capital = the planner stock-model amount (your profile); risk % = your
+  // Sizing inputs for a model BUY ticket: capital = stockModelAmount() (the box "Money for stocks", else your profile); risk % = your
   // profile's algo.risk_per_trade_pct, else the default latest.json algo.sizing carries (engine/config/algo.json);
   // your per-stock cap = profile caps.max_stock_pct (optional); the D22d trim level from sell_rules.
   function modelSizing(sm, rules) {
@@ -627,7 +630,7 @@
           inr(Math.round(cq * q.risk_per_share * 100) / 100, 2) + '. Alone it would be ' + esc(q.quantity) + ' shares (' + esc(q.text) + ').</small>';
       }
       if (q.quantity === null) return '<small' + tm('position_size_hint') + '>No quantity: ' + (q.missing.indexOf('CAPITAL') >= 0 ?
-        (S.profile ? esc(sz.why || 'no stock-model amount in your profile') + '.' : 'load your profile on the Planner page (the stock-model amount is the capital).') :
+        (S.profile ? esc(sz.why || 'no stock-model amount in your profile') + '.' : 'add your Money for stocks on My money (it is the capital).') :
         q.missing.indexOf('MAX_STOCK_PCT_INVALID') >= 0 ? esc(q.text.replace(/^No quantity: /, '')) :      // AR-W21: the reason
         esc(q.missing.join(', ').toLowerCase().replace(/_/g, ' ')) + ' missing.') + '</small>';
       var bind = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + sz.max_stock_pct + '%', D22D_10PCT: 'the D22d ' + q.cap_pct + '% trim level', FREE_CASH: 'your free cash' }[q.binding];
@@ -700,7 +703,7 @@
     var h = W.positionSizeHint(rules, sm.amount);
     if (!h.ok) return '<small>size rule not in the data</small>';
     if (h.amount !== null) return '<b>' + inr(h.amount) + '</b><br><small>' + nf(h.weight_pct, 0) + '% of your stock-model amount ' + inr(sm.amount) + (isNum(r.close) && r.close > 0 ? '; about ' + Math.floor(h.amount / r.close) + ' share(s) at the last close' : '') + '</small>';
-    return '<small>' + nf(h.weight_pct, 0) + '% of the amount you assign to the stock model' + (isNum(h.positions) ? ' (' + h.positions + ' positions, equal weight)' : '') + '. ' + (S.profile ? esc(sm.why) + '.' : 'Load your profile on the Planner page to see rupees.') + '</small>';
+    return '<small>' + nf(h.weight_pct, 0) + '% of the amount you assign to the stock model' + (isNum(h.positions) ? ' (' + h.positions + ' positions, equal weight)' : '') + '. ' + (S.profile ? esc(sm.why) + '.' : 'Add your Money for stocks on My money to see rupees.') + '</small>';
   }
   function tlNewsCell(n) {
     if (!n) return '-';
@@ -1046,7 +1049,7 @@
     var rules = sec('sell_rules').v || {};
     // ---- your holdings: worked out here whether or not the engine published the list
     var own = el('tlOwn');
-    if (!S.holdings.length) own.innerHTML = '<p class="hint"><span' + tm('holdings_file') + '>Load your holdings.csv on <a href="#/portfolio">My money</a></span> to see SELL / TRIM / HOLD / WATCH for each of your stocks here. It is read in this tab only and never leaves it.</p>';
+    if (!S.holdings.length) own.innerHTML = '<p class="hint"><span' + tm('holdings_file') + '>Load your holdings.csv on <a href="#/portfolio">My money</a></span> to see SELL / TRIM / HOLD / WATCH for each of your stocks here. It never leaves your device.</p>';
     else {
       var hv = holdingVerdicts(pf), n = {};
       hv.forEach(function (x) { n[x.v.verdict] = (n[x.v.verdict] || 0) + 1; });
@@ -1398,6 +1401,7 @@
   function renderPortfolio() {
     var pf = computePortfolio(), T = pf.T;
     renderMoneyPlain(pf);
+    renderMoneyBox();
     renderOwnMoney(pf);
     var errs = S.holdErrors.length ? '<p class="bad pad">Rows skipped (never guessed): ' + esc(S.holdErrors.join('; ')) + '</p>' : '';
     if (!S.holdings.length) {
@@ -2921,12 +2925,13 @@
     var first = W.todaySentence({ real: S.mode === 'sample' || !!S.real, list: !!t, status: t && t.status, buys: buy.length, codes: codes, blocked: !!t && t.buy_status === 'BLOCKED', news: newsMissing(t) ? 'MISSING' : 'READ', run_missing: !!f.runMissing,
       loaded: S.holdings.length > 0, stocks: groups.filter(function (x) { return x.type === 'STOCK'; }).length, need: need.length, unchecked: all.length, unread: S.holdNotRead.length, asof: asof });
     el('h-today').textContent = first.text;
-    var light = W.marketLight(g);
-    el('tdLight').innerHTML = '<p class="plight"><span class="light ' + light.colour + '" aria-hidden="true"></span>' + esc(light.text) + '</p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">Your stocks below are made-up samples. <a href="#/portfolio">Choose your own file</a></p>' : '');
-    var own = {}; groups.forEach(function (x) { if (x.type === 'STOCK') own[x.id] = x; });
+    var light = W.marketLight(g), asOfView = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
+    el('tdLight').innerHTML = '<p class="plight"><span class="light ' + light.colour + '" aria-hidden="true"></span>' + esc(light.text) + '</p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">Your stocks below are made-up samples. <a href="#/portfolio">Choose your own file</a></p>' :
+      S.kept.file && S.filesOrigin === 'USER' && asOfView.state !== 'OK' ? '<p class="hint" id="tdOldFile">Your holdings file was brought from this device: ' + (S.holdingsAsOf ? 'it is of ' + esc(W.plainDate(S.holdingsAsOf)) : 'its date is not set; it was stored on ' + esc(W.plainDate(S.kept.file.stored))) + '. If you bought or sold since, <a href="#/portfolio">load a newer one</a>.</p>' : '');
+    var own = {}, share = W.shareForOne(S.box, boxMoney(), rules); groups.forEach(function (x) { if (x.type === 'STOCK') own[x.id] = x; });
     // on a laptop your own stocks never stand below a long Buy list: they then open the second column (same order on the phone)
     var needHtml = need.length ? '<h2 class="phead">Your stocks that need you</h2><div class="pcard" id="tdNeed">' + need.map(needRow).join('') + '</div>' : '';
-    drawKeep('tdAct', (buy.length ? '<h2 class="phead">To buy</h2>' + (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + '<div class="pcard" id="tdBuy">' + buy.map(function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol]); }, r.symbol); }).join('') + '</div>' : '') +
+    drawKeep('tdAct', (buy.length ? '<h2 class="phead">To buy</h2>' + (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + (S.box === null ? '<p class="pmoney" id="tdMoney"><a href="#/portfolio">Add your Money for stocks</a> to see how much one stock may get.</p>' : '<p class="pmoney" id="tdMoney">' + esc(share.text) + '</p>') + '<div class="pcard" id="tdBuy">' + buy.map(function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol], share); }, r.symbol); }).join('') + '</div>' : '') +
       (buy.length ? '' : needHtml) +
       (!S.holdings.length ? '<div class="pcard pload"><p>I cannot see your stocks: no holdings file is loaded in this tab.</p><p><a class="btn" href="#/portfolio">Choose your holdings file</a></p></div>' : ''));
     el('tdAct').hidden = !el('tdAct').innerHTML;
@@ -2938,13 +2943,13 @@
       '<p class="ptest" id="tdTest">' + esc(test.text) + ' <a href="#/performance">See the test</a></p>' +
       waitingHtml(t, T) + papersPlainHtml(groups) + '</div>');
   }
-  function buyPlainRow(t, r, rules, mine) {
+  function buyPlainRow(t, r, rules, mine, share) {
     var sm = stockModelAmount(), hc = helperCtx(t, r, rules, sm), top = rules.buy_top_n, ranked = (sec('model').v || {}).ranked_count, ca = Array.isArray(r.case_against) ? r.case_against : [], sk = Array.isArray(r.case_against_skipped) ? r.case_against_skipped : [];
     var note = mine && needsMe(mine) ? 'You own it, and your own rule says ' + W.verdictWord(mine.verdict) + ': that comes first.' : '';
     return plainRow('buy-' + r.symbol, r.name || r.symbol, plainChip('BUY'), (isNum(r.rank) ? 'Number ' + esc(r.rank) + ' in the list' + (isNum(ranked) ? ' of ' + esc(ranked) + ' stocks' : '') + '.' : 'Its place in the list is not in the data.') + (note ? ' <b>' + esc(note) + '</b>' : ''),
       plainFacts([isNum(r.rank) && isNum(top) ? 'Place in the list: ' + esc(r.rank) + '. The first ' + esc(top) + ' are in the buy zone.' : ''].concat(W.strengthText(r.quality_pct, r.momentum_pct).map(esc)).concat([
         isNum(r.close) ? 'Price on ' + esc(W.plainDate(r.close_asof)) + ': <b>Rs ' + nf(r.close) + '</b>. It has moved since: look at the live price first.' : 'Price: not in the data.',
-        isNum(r.stop_reference) ? 'Sell again if it falls to <b>Rs ' + nf(r.stop_reference) + '</b>' + (isNum(rules.stop_loss_from_entry_pct) ? ' (' + esc(rules.stop_loss_from_entry_pct) + '% below that price)' : '') + '.' : 'The price to sell again: not in the data.'])) +
+        isNum(r.stop_reference) ? 'Sell again if it falls to <b>Rs ' + nf(r.stop_reference) + '</b>' + (isNum(rules.stop_loss_from_entry_pct) ? ' (' + esc(rules.stop_loss_from_entry_pct) + '% below that price)' : '') + '.' : 'The price to sell again: not in the data.', share.state === 'EMPTY' ? '' : esc(share.text)])) +
       (ca.length ? '<p><b>What speaks against it</b></p>' + plainFacts(ca.map(function (x) { return esc(x && x.text); })) :
         !Array.isArray(r.case_against) || W.caseAgainstFaultView(t) ? '<p><b>What speaks against it was not checked today.</b></p>' : '<p>None of the warnings that were checked speaks against it.</p>') +
       (sk.length ? '<p>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</p>' : '') +
@@ -2975,7 +2980,7 @@
   function filesLine() {
     if (!S.holdings.length) return 'Choose your holdings file';
     var v = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
-    return (S.filesOrigin === 'SAMPLE' ? 'Sample file: ' : 'Your file: ') + S.holdings.length + ' holdings' + (S.filesOrigin === 'SAMPLE' ? ' (not yours)' : v.state === 'OK' ? ' of ' + W.plainDate(S.holdingsAsOf) : S.holdingsAsOf ? ' of ' + W.plainDate(S.holdingsAsOf) + ', check the date' : ', date not set') + '. Change';
+    return (S.filesOrigin === 'SAMPLE' ? 'Sample file: ' : 'Your file: ') + S.holdings.length + ' holdings' + (S.filesOrigin === 'SAMPLE' ? ' (not yours)' : v.state === 'OK' ? ' of ' + W.plainDate(S.holdingsAsOf) : S.holdingsAsOf ? ' of ' + W.plainDate(S.holdingsAsOf) + ', check the date' : ', date not set') + (S.kept.file && S.own ? ', remembered' : '') + '. Change';
   }
   // The file part stands first and open while nothing is loaded; once a file is in, it is one line under the plain part.
   function placeFiles() {
@@ -3059,6 +3064,7 @@
 
   /* ---------- routing ---------- */
   function route() {
+    if (S.boxTyping) applyMoney();                     // an amount typed but not confirmed is not lost when you go to another page
     var h = location.hash.replace(/^#\/?/, '').split('/');
     var page = PAGES.some(function (p) { return p[0] === h[0]; }) ? h[0] : 'today';
     if (page === 'stock' && h[1]) {
@@ -3093,6 +3099,102 @@
   }
   function go(page) { location.hash = '#/' + page; }
 
+  /* ========== MEMORY (D194, D198 (5)): the only lines of this site that touch the browser's storage ==========
+   * Exactly two entries, only in this browser, only after Jay switched it on: his own holdings file and "Money for stocks".
+   * Never the profile, the journal, a fund file or a SAMPLE file. Nothing here is sent anywhere. A blocked or full storage gives
+   * false, never an error. The entries are checked by wealth_core.js (readFileEntry, readMoney) before they are used. */
+  var KEEP = (function () {
+    var KEYS = { file: 'marketmind.holdings', money: 'marketmind.money' };
+    return {
+      read: function (k) { try { return { ok: true, raw: window.localStorage.getItem(KEYS[k]) }; } catch (e) { return { ok: false, raw: null }; } },
+      write: function (k, entry) { try { window.localStorage.setItem(KEYS[k], JSON.stringify(entry)); return true; } catch (e) { return false; } },
+      remove: function (k) { try { window.localStorage.removeItem(KEYS[k]); return true; } catch (e) { return false; } },
+      onCleared: function (cb) { window.addEventListener('storage', function (e) { if (e.key === null || (e.key === KEYS.money && e.newValue === null)) cb(); }); }     // another tab pressed "Clear both"
+    };
+  })();
+  /* ========== END OF MEMORY ========== */
+  function say(text, bad) { S.memNote = { text: text, bad: !!bad }; }
+  var BLOCKED_TEXT = 'This browser does not let the site remember anything (its storage is blocked or full). Everything works as before, in this tab only.';
+  function saveMoney() {
+    if (!S.remember) return true;
+    var ok = KEEP.write('money', W.keepMoney(S.box, S.boxDate));
+    if (ok) { S.kept.money = { amount: S.box, typed: S.boxDate }; return true; }
+    KEEP.remove('money'); S.kept.money = null;                       // an old amount must not come back as if it were the new one
+    say('Your Money for stocks could not be stored on this device (its storage is blocked or full), so it is not remembered.', true);
+    return false;
+  }
+  function saveFile() {
+    if (!S.remember || !S.own || S.filesOrigin !== 'USER' || !S.holdings.length) return true;
+    var f = Object.assign({}, S.own, { asof: S.holdingsAsOf, stored: todayIst() });
+    if (KEEP.write('file', W.keepFile(f))) { S.kept.file = { name: f.name, asof: f.asof, stored: f.stored }; return true; }
+    KEEP.remove('file'); S.kept.file = null;
+    say('Your holdings file could not be stored on this device (its storage is blocked or full), so it is not remembered.', true);
+    return false;
+  }
+  function setRemember(on) {
+    S.memNote = null;
+    if (!on) { removeKept('Switched off: both copies are removed from this device. What you see stays in this tab until you close it.'); return; }
+    S.remember = true;
+    if (!saveMoney()) { S.remember = false; KEEP.remove('file'); say(BLOCKED_TEXT, true); return; }
+    saveFile();
+  }
+  function removeKept(text) {
+    var a = KEEP.remove('file'), b = KEEP.remove('money');
+    S.remember = !(a && b);
+    if (a && b) { S.kept = { file: null, money: null }; say(text, false); } else say('The copies could not be removed: this browser blocks the storage. Clear the data of this site in the settings of your browser.', true);
+  }
+  function clearKept() {
+    if (S.filesOrigin === 'USER') { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.holdNotRead = []; S.filesOrigin = null; S.holdingsAsOf = null; el('holdingsAsOf').value = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; status('', false, 'h'); }
+    S.own = null; S.hadFile = false; S.box = null; S.boxDate = null; S.boxErr = ''; S.boxTyping = false; S.askMoney = false; el('moneyInput').value = '';
+    removeKept('Cleared: your holdings file and your Money for stocks are gone from this device and from this page.');
+  }
+  // At the start of the page: bring both back. An entry that cannot be read, or has another shape, is named and not used.
+  function restoreKept() {
+    var f = KEEP.read('file'), m = KEEP.read('money'), bad = [];
+    if (!f.ok || !m.ok) { say(BLOCKED_TEXT, true); return; }
+    if (f.raw === null && m.raw === null) return;
+    S.remember = true;
+    var em = m.raw === null ? null : W.readMoney(m.raw), ef = f.raw === null ? null : W.readFileEntry(f.raw);
+    if (em) { S.box = em.amount; S.boxDate = em.typed; S.kept.money = em; el('moneyInput').value = em.amount === null ? '' : em.amount.toLocaleString('en-IN'); }
+    else if (m.raw !== null) bad.push('Your Money for stocks could not be read, so it is not used: type it again.');
+    if (ef) {
+      setHoldings(ef.text, 'USER');
+      if (S.holdings.length) {
+        S.holdSkipped = S.holdSkipped.concat(ef.skipped); S.holdNotRead = S.holdNotRead.concat(ef.not_read);
+        S.holdingsAsOf = ef.asof; el('holdingsAsOf').value = ef.asof || '';
+        S.own = { text: ef.text, name: ef.name, skipped: ef.skipped, not_read: ef.not_read }; S.hadFile = true; S.kept.file = ef;
+        status(S.holdings.length + ' holdings brought back from this device.', false, 'h');
+      } else { S.filesOrigin = null; S.holdNotRead = []; S.holdSkipped = []; S.holdErrors = []; status('', false, 'h'); ef = null; }
+    }
+    if (!ef && f.raw !== null) bad.push('Your holdings file could not be read, so it is not used: load it again.');
+    if (bad.length) say('Something remembered on this device is broken. ' + bad.join(' '), true);
+    else say('Brought back from this device.', false);
+  }
+  // The box: an amount that cannot be read is refused with the reason; the amount before it stays in use.
+  function applyMoney() {
+    var r = W.parseMoney(el('moneyInput').value);
+    S.boxTyping = false; S.memNote = null;
+    if (!r.ok) { S.boxErr = r.text + (S.box === null ? '' : ' Until then ' + inr(S.box) + ' stays in use.'); return; }
+    S.boxErr = ''; S.box = r.value; S.boxDate = r.value === null ? null : todayIst(); S.askMoney = false;
+    el('moneyInput').value = r.value === null ? '' : r.value.toLocaleString('en-IN');
+    saveMoney();
+  }
+  function boxMoney() { return W.moneyLeft(S.box, W.heldStockCost(S.holdings, S.holdSkipped)); }
+  function renderMoneyBox() {
+    var rules = sec('sell_rules').v || {}, m = boxMoney(), cap = stockModelAmount(), k = S.kept, note = S.memNote;
+    el('moneyInput').setAttribute('aria-invalid', S.boxErr ? 'true' : 'false');
+    el('moneyNote').innerHTML = (S.boxErr ? '<p class="bad">' + esc(S.boxErr) + '</p>' : '') + (S.box === null ? '<p>' + esc(m.text) + '</p>' :
+      '<p id="moneyLeft"' + (m.state === 'OK' ? '' : ' class="warntxt"') + '><b>' + esc(m.text) + '</b></p><p id="moneyShare">' + esc(W.shareForOne(S.box, m, rules).text) + '</p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">Worked out with the made-up sample holdings, not yours.</p>' : '') +
+        (cap.note ? '<p class="hint" id="moneyWins">' + esc(S.profileOrigin === 'SAMPLE' ? cap.note.replace('Your profile file', 'The SAMPLE profile') : cap.note) + '</p>' : ''));
+    el('moneyAsk').innerHTML = S.askMoney && S.box !== null ? '<div class="askbox" role="alert"><p><b>Is your Money for stocks still right?</b> You loaded another holdings file. The box says ' + inr(S.box) + ', typed on ' + esc(W.plainDate(S.boxDate)) + '.</p><p class="btnrow"><button type="button" class="btn" data-ask="yes">Yes</button> <button type="button" class="btn ghost" data-ask="change">Change</button></p></div>' : '';
+    el('rememberSwitch').checked = S.remember;
+    var lines = [];
+    if (k.money && k.money.amount !== null) lines.push('Money for stocks: ' + inr(k.money.amount) + ', typed on ' + W.plainDate(k.money.typed) + '.');
+    if (k.file) lines.push('Holdings file: ' + k.file.name + (k.file.asof ? ', holdings of ' + W.plainDate(k.file.asof) : ', date of the holdings not set') + ', stored on ' + W.plainDate(k.file.stored) + '.');
+    el('rememberNote').innerHTML = (note ? '<p class="' + (note.bad ? 'bad' : 'good') + '" id="rememberSaid">' + esc(note.text) + '</p>' : '') +
+      (S.remember ? (lines.length ? '<p><b>Remembered on this device:</b></p><ul class="pfacts" id="rememberKept">' + lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p>Switched on. ' + (note && note.bad ? 'Nothing usable is stored yet.' : 'Nothing to remember yet: type an amount or load your file.') + '</p>') : '<p>Off: nothing is stored. Closing the tab forgets your file and this amount.</p>');
+    el('rememberClear').hidden = !S.remember;
+  }
   /* ---------- private files (FileReader only) ---------- */
   function readFile(input, cb) {
     var f = input.files && input.files[0];
@@ -3116,9 +3218,20 @@
     if (origin === 'USER' && S.profileOrigin === 'SAMPLE') { S.profile = null; S.profileOrigin = null; status('The SAMPLE profile was removed. Load your own user_profile.json to see tax, planner and BUY sizes.', false, 'p'); }
     if (!fromBroker && el('brokerImport')) { S.brokerCsv = null; el('brokerImport').innerHTML = ''; }   // PF-2: a new holdings file replaces the import
     S.holdings = r.rows; S.holdErrors = r.errors; S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); S.filesOrigin = origin;
-    status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
+    status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' + (S.kept.file ? '. Your own file stays remembered on this device: reload the page to see it again' : '') : ' from your file' + (S.remember ? '' : ', in this tab only')) + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
       (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
     S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
+    if (origin !== 'USER') S.own = null;
+  }
+  // UI-2: a holdings file of your own is in. A different file than the one before asks once if the box is still right (D194 (4)).
+  // extra = the rows of a broker export that did not come in: they belong to the file, or a restored file would look complete.
+  function ownFileLoaded(text, name, extra) {
+    S.memNote = null;
+    if (!S.holdings.length) { S.own = null; if (S.kept.file) say('This file has no holding that can be read, so the copy on this device was not changed.', true); return; }
+    if (S.hadFile && S.box !== null && !(S.own && S.own.text === text)) S.askMoney = true;      // the same file again is no newer file
+    S.hadFile = true;
+    S.own = { text: text, name: name || 'holdings.csv', skipped: extra ? S.holdSkipped : [], not_read: extra ? S.holdNotRead : [] };
+    saveFile();
   }
   // PF-2 (G080): Jay's broker holdings export (plan item PF-2), saved as CSV, read here with FileReader and turned into
   // holdings.csv rows in this tab. The public ISIN -> NSE symbol list (data/isin_map.json, no query, nothing of Jay's
@@ -3135,10 +3248,10 @@
   function showBrokerImport(r, name) {
     S.brokerCsv = r.ok ? r.csv : null;
     var box = el('brokerImport'), parts = [];
-    if (r.ok) { setHoldings(r.csv, 'USER', true); S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); }      // G355: rows of the export that did not come in
+    if (r.ok) { setHoldings(r.csv, 'USER', true); S.holdSkipped = W.skippedHoldings(r); S.holdNotRead = W.skippedHoldings(r, true); ownFileLoaded(r.csv, name, true); }      // G355: rows of the export that did not come in
     var fileErr = r.errors.filter(function (e) { return !/^LINE_/.test(e); }), rowErr = r.errors.filter(function (e) { return /^LINE_/.test(e); });
     parts.push('<p class="' + (r.ok ? 'good' : 'bad') + '"><span' + (r.ok ? '' : ' data-noi') + tm('broker_export_file') + '>' + esc(name) + ': ' +
-      (r.ok ? r.rows.length + ' holding(s) read from the broker export (header on line ' + r.header_line + '), in this tab only' : 'not imported - ' + esc(fileErr.join('; ') || 'no holding found')) + '.</span></p>');
+      (r.ok ? r.rows.length + ' holding(s) read from the broker export (header on line ' + r.header_line + ')' + (S.remember ? '' : ', in this tab only') : 'not imported - ' + esc(fileErr.join('; ') || 'no holding found')) + '.</span></p>');
     if (r.ok) parts.push('<p class="hint">Columns used: ' + Object.keys(r.columns).map(function (k) { return esc(k) + ' = "' + esc(r.columns[k]) + '"'; }).join(', ') +
       '. Check them once against your file: the broker column layout is not verified yet.</p>');
     if (r.warnings.indexOf('NO_BUY_DATE_COLUMN') >= 0) parts.push('<p class="warntxt">The export has no buy date: the tax term and the stop-loss from entry cannot be worked out until you add buy dates (Download as holdings.csv, fill <code>buy_date</code>, load it above).</p>');
@@ -3211,7 +3324,7 @@
   function bind() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
     el('dataMode').addEventListener('change', function () { S.mode = el('dataMode').value; S.stock = null; renderPage(S.page); });
-    el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
+    el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t, name) { setHoldings(t, 'USER'); ownFileLoaded(t, name); renderPage(S.page); }); });
     el('brokerFile').addEventListener('change', function (e) {   // PF-2 (G080)
       var f = e.target.files && e.target.files[0];
       if (f && f.size > BROKER_FILE_MAX_BYTES) { el('brokerImport').innerHTML = '<p class="bad">' + esc(f.name) + ' is larger than 2 MB: not read (a holdings export is a few kB).</p>'; e.target.value = ''; return; }
@@ -3225,15 +3338,29 @@
       if (f && f.size > MF_FILE_MAX_BYTES) { el('mfReviewStatus').innerHTML = '<p class="bad">' + esc(f.name) + ' is larger than 2 MB: not read (a fund\'s monthly portfolio CSV is a few kB).</p>'; e.target.value = ''; return; }
       readFile(e.target, function (t, name) { setMfPortfolio(t, name); renderMfReview(); });
     });
-    el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; renderPage(S.page); });
+    el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; saveFile(); renderPage(S.page); });
     el('backupFiles').addEventListener('click', downloadBackup);
+    // UI-2 (D194): Money for stocks and the memory switch
+    el('moneyInput').addEventListener('input', function () { S.boxTyping = true; });
+    el('moneyInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyMoney(); renderPage(S.page); } });
+    el('moneyUse').addEventListener('click', function () { applyMoney(); renderPage(S.page); });
+    el('moneyAsk').addEventListener('click', function (e) {
+      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-ask');
+      if (!a) return;
+      S.askMoney = false; renderPage(S.page);
+      el('moneyInput').focus(); if (a === 'change') el('moneyInput').select();
+    });
+    el('rememberSwitch').addEventListener('change', function () { if (S.boxTyping) applyMoney(); setRemember(el('rememberSwitch').checked); renderPage(S.page); });
+    el('rememberClear').addEventListener('click', function () { clearKept(); renderPage(S.page); el('rememberSwitch').focus(); });
+    KEEP.onCleared(function () { S.remember = false; S.kept = { file: null, money: null }; say('Cleared in another tab: nothing is stored on this device now.', false); if (S.page === 'portfolio') renderMoneyBox(); });
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
     el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.holdSkipped = []; S.profile = null; S.filesOrigin = null; S.profileOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; S.brokerCsv = null; el('brokerImport').innerHTML = ''; S.holdNotRead = []; S.terGrowth = ''; el('terGrowth').value = '';
       var keep = S.journalUnsaved > 0;                 // G270: a decision that is only in this tab is never thrown away by this button
       if (!keep) { S.journal = []; S.journalNote = ''; }
-      status('Forgotten. Nothing was stored.' + (keep ? ' Your decision journal stays, because it is not saved yet: save it on Today, then press this again.' : '')); renderPage(S.page); });
+      S.own = null; S.askMoney = false;
+      status((S.kept.file ? 'Forgotten in this tab. The copy on this device stays: to remove it, press "Clear both from this device".' : 'Forgotten. Your files are not stored on this device.') + (keep ? ' Your decision journal stays, because it is not saved yet: save it on Today, then press this again.' : '')); renderPage(S.page); });
     el('terGrowth').addEventListener('input', function () { S.terGrowth = el('terGrowth').value; renderTerCost(); });
     // G270: the journal buttons sit in the rows of Today's list
     el('todaysList').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-jd]'); if (b) journalPress(b); });
@@ -3310,6 +3437,7 @@
     Promise.all([help, live, sample]).then(function () {
       S.load.ready_ms = Math.round(now() - t0);
       afterLoad();
+      restoreKept();
       route();
       document.body.setAttribute('data-ready', '1');
     });
