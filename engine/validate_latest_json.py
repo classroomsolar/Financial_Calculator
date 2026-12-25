@@ -2175,8 +2175,9 @@ def _points_against(r, w, sn) -> dict:
     if neg:
         out["NEGATIVE_NEWS"] = len(neg)
     tr = r.get("sector_trend") if isinstance(r.get("sector_trend"), dict) else {}
-    if tr.get("tag") == st_.TAG or tr.get("state") == "FALLING":
-        out["SECTOR_AGAINST"] = st_.gap_pct(tr.get("close"), tr.get("average"))
+    c, a, pa = (_num(tr.get(k)) for k in ("close", "average", "average_prev"))
+    if tr.get("tag") == st_.TAG or tr.get("state") == "FALLING" or (None not in (c, a, pa) and st_.state_of(c, a, pa) == "FALLING"):
+        out["SECTOR_AGAINST"] = st_.gap_pct(c, a)
     if _num(((w or {}).get("components") or {}).get("quality_score")) == 0:
         out["MOMENTUM_ONLY"] = 0
     return out

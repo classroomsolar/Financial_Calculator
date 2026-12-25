@@ -9,7 +9,8 @@ in the last safety check, so each one must end in one of three ways:
 
 Fixtures: the evening list of 21 Dec 2026 and a weekly list on the close of 18 Dec 2026 built by the auditor from the
 real store (public data; long lists shortened). Their rules, tax rates and verdict are refreshed from today's config
-files first, so a reviewed config change never breaks this test."""
+files first, so a reviewed config change never breaks this test. Both were written before BL-2 (D195, D196): _daily() builds
+their list again in the daily format from the numbers the file itself carries."""
 from __future__ import annotations
 
 import copy
@@ -35,10 +36,39 @@ def _load(name):
     d["sell_rules"] = latest21.sell_rules(H.MODEL)
     nxt = d["tax_constants"]["values"]["nse_tick_size"].get("resolved_for")
     d["tax_constants"] = latest21.tax_constants_for(d["data_asof"], costs_tax.load_constants(), order_day=nxt)
-    t = d["todays_list"]
-    t["honesty"] = tl.honesty_block(tl.load_verdict())
-    t["list_hash"] = tl.recompute_hash(t)
+    _daily(d)
     return d
+
+
+def _daily(d):
+    """The list again by the real builder, in the format of BL-2, with the inputs read back from the old rows: the price
+    statistics from the published grade, the sector views, the order-helper data and the reasons of the checks not made."""
+    t = d["todays_list"]
+    rows = t["buy"] + t["watch"]
+    stats, views, orders, why = {}, {}, {}, None
+    cut = None
+    for r in rows:
+        ck = (r.get("setup_grade") or {}).get("checks") or {}
+        if not ck:
+            continue
+        tr, st, vo = ck["trend"], ck["stretch"], ck["volatility"]
+        stats[r["symbol"]] = {
+            "trend": {"skip": tr["reason"]} if tr["state"] == "MISSING" else {"state": tr["trend_state"], "close": tr["close"], "sma200": tr["sma200"]},
+            "stretch": {"pct": st["pct"], "p95": st["p95"], "sma50": None, "n": 1260, "from": "x"} if "p95" in st else {"skip": st.get("reason") or "x"},
+            "atr": {"pct": vo["pct"], "atr": r.get("atr14") or 1.0} if "cut" in vo else {"skip": vo.get("reason") or "x"}}
+        cut = vo.get("cut", cut)
+        views[r["symbol"]] = {k: v for k, v in r["sector_trend"].items() if k != "tag"} if "sector_trend" in r else None
+        orders[r["symbol"]] = {**{k: r[k] for k in ("lows_10", "atr14", "store_date", "nse_tick") if k in r}, "skipped": r.get("order_helper_skipped") or {}}
+        why = why or next((x["reason"] for x in r.get("case_against_skipped") or [] if x["code"] == "RESULTS_SOON"), None)
+    views = {s: v for s, v in views.items() if v}
+    sectors = {r["sector"]: views[r["symbol"]] for r in rows if r["symbol"] in views}
+    d["todays_list"] = tl.build(
+        d, mode=t["built_by_mode"], finished_ist=t["published_ist"], stock_news=d.get("stock_news"), themes_by_symbol={}, news=t["news_status"],
+        verdict=tl.load_verdict(), case_events={} if why else None, case_events_note=why,
+        case_sessions=["x"] * 5, order_data=orders or None,
+        case_stats={"asof": d["data_asof"], "source": "the fixture's own numbers", "symbols": stats, "atr_cut_pct": cut, "atr_n": 450} if stats else None,
+        sector_trends={"asof": d["data_asof"], "sectors": sectors, "groups": views, "symbol_group": {s: s for s in views}} if views else None)
+    SRC(d)["todays_list"].update(buy=d["todays_list"]["counts"]["buy"], watch=d["todays_list"]["counts"]["watch"], list_hash=d["todays_list"]["list_hash"])
 
 
 @pytest.fixture(scope="module")

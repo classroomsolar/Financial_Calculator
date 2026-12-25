@@ -446,6 +446,29 @@ def test_a_stock_held_off_by_news_stays_off_when_the_papers_contradict_themselve
     assert row_of(d, b, "watch")["blocked_by"] == ["NEGATIVE_NEWS", "MOMENTUM_ONLY"] and r["reason"].startswith("Not good enough: ")
 
 
+def test_a_dropped_display_field_never_brings_a_stock_back(clean):
+    """The sector field of one row is broken: the gate drops it everywhere; the stock of the falling sector stays off the list."""
+    first = clean["todays_list"]["buy"][0]
+    d = with_points(clean, first["symbol"], ["SECTOR_AGAINST"])
+    off = [r["symbol"] for r in d["todays_list"]["watch"] if r.get("not_good_enough")]
+    before = [r["symbol"] for r in d["todays_list"]["buy"]]
+    assert first["symbol"] in off and before
+    d["todays_list"]["buy"][0]["sector_trend"]["average_prev"] = 107.0           # state UP on numbers that give FLAT
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    left, lines = run_daily.publish_gate(d)
+    assert left == [] and any("sector_trend dropped" in x for x in lines)
+    t = d["todays_list"]
+    assert [r["symbol"] for r in t["buy"]] == before and [r["symbol"] for r in t["watch"] if r.get("not_good_enough")] == off
+
+
+def test_a_falling_sector_hidden_behind_another_state_is_still_refused(clean):
+    d = copy.deepcopy(clean)
+    d["todays_list"]["buy"][0]["sector_trend"].update(close=90.0, average=95.0, average_prev=100.0)        # says UP
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    left, _ = run_daily.publish_gate(d)
+    assert any("SECTOR_AGAINST" in e and "(D196)" in e for e in left)
+
+
 # ================================================================ 5. "New" against the list of the trading day before (D195)
 def _prev(valid_from, signal_close, buy, **kw):
     """The latest.json that was live before a run: its list, already in the BL-2 format."""

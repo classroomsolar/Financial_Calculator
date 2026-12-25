@@ -36,9 +36,10 @@ def _rehash(doc):
 
 
 def _bad_sector_trend(doc):
-    """A published sector_trend whose state disagrees with its own numbers (the AR-E19 symptom)."""
+    """A published sector_trend whose state disagrees with its own numbers (the AR-E19 symptom). UP, not FALLING: since BL-2
+    (D196) a BUY row with a falling sector is a core error, never only a display error."""
     r = doc["todays_list"]["buy"][0]
-    r["sector_trend"] = {"state": "FALLING", "tag": "against", "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
+    r["sector_trend"] = {"state": "UP", "tag": None, "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
                          "close": 100.0, "average": 100.0, "average_prev": 100.0, "sessions": 70,
                          "date": doc["data_asof"], "source": "SYNTHETIC store", "reason": None}
     return _rehash(doc)
@@ -115,25 +116,21 @@ def test_a_core_error_mixed_with_a_display_error_still_fails(res, tmp_path, monk
 
 
 def test_drop_display_fields_cascades_and_recomputes_the_hash(res):
-    """Dropping sector_trend can leave a SECTOR_AGAINST line without its tag: that is a case_against error, so the
-    next round drops case_against too (display only); the final doc passes the full validator."""
+    """Dropping sector_trend leaves a grade whose sector check has no trend behind it: that is a setup_grade error, so the
+    next round drops the grade too (display only); the final doc passes the full validator."""
     doc = copy.deepcopy(res["doc"])
     r = doc["todays_list"]["buy"][0]
     asof = doc["data_asof"]
-    r["sector_trend"] = {"state": "FALLING", "tag": "against", "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
-                         "close": 90.0, "average": 99.8, "average_prev": 107.0, "sessions": 70, "date": asof,
-                         "source": "SYNTHETIC store", "reason": None}
-    r["case_against"] = [{"code": "SECTOR_AGAINST", "check": tl.case_against.CHECK_OF["SECTOR_AGAINST"],
-                          "number": -9.82, "text": "x", "source": "s", "asof": asof}]
-    r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "SECTOR_AGAINST"]
-    r["sector_trend"]["average_prev"] = 99.0           # state FALLING on numbers that give FLAT
+    assert r["sector_trend"]["state"] == "UP" and r["setup_grade"]["checks"]["sector"]["state"] == "PASS"
+    r["sector_trend"] = {"state": "UP", "tag": None, "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
+                         "close": 110.0, "average": 99.8, "average_prev": 107.0, "sessions": 70, "date": asof,
+                         "source": "SYNTHETIC store", "reason": None}       # state UP on numbers that give FLAT
     _rehash(doc)
     errors, lines = run_daily.publish_gate(doc)
     assert errors == []
-    assert any("sector_trend dropped" in ln for ln in lines) and any("case_against dropped" in ln for ln in lines)
+    assert any("sector_trend dropped" in ln for ln in lines) and not any("case_against dropped" in ln for ln in lines)
     t = doc["todays_list"]
-    assert all("case_against" not in x and "case_against_skipped" not in x for x in t["buy"] + t["watch"])
-    assert "case_against" not in t["rules"]
+    assert all("sector_trend" not in x for x in t["buy"] + t["watch"]) and all("case_against" in x for x in t["buy"])
     # DH-4: the grade re-derived from the dropped fields is dropped too (display only), never a core error
     assert any("setup_grade dropped" in ln for ln in lines)
     assert all("setup_grade" not in x for x in t["buy"] + t["watch"]) and "setup_grade" not in t["rules"]
@@ -165,6 +162,7 @@ def test_optional_display_fields_constant_cites_the_audit():
     assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
                                                       "nse_tick_size", "order_helpers", "month_end_closes", "mf_review",
                                                       "setup_grade",      # DH-4 (G167)
+                                                      "new_mark",         # BL-2 (D195)
                                                       "market_context",   # MG-2 (G114)
                                                       # audit 02-9 / 02-12: facts next to the list (each one is
                                                       # exercised in test_validator_mutations.py)
