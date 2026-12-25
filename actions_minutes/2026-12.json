@@ -6028,6 +6028,22 @@
   "51815052058": {
    "milli_usd": 12,
    "minutes": 2
+  },
+  "51815157414": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "51815157582": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "51815196165": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "51815196235": {
+   "milli_usd": 0,
+   "minutes": 0
   }
  },
  "schema": "actions_minutes 1"
