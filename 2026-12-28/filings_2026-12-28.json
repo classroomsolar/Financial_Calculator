@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-24T23:09:27+05:30",
+ "generated_at_ist": "2026-12-25T21:32:33+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -16,18 +16,7 @@
  },
  "coverage": {
   "evening": {
-   "fetched_at_ist": "2026-12-24T21:32:33+05:30",
-   "feeds": {
-    "Announcements": "ok",
-    "Board Meetings": "ok",
-    "Corporate Actions": "quiet",
-    "Financial Results": "stale_source",
-    "Insider Trading": "ok",
-    "Reason For Encumbrance": "undated"
-   }
-  },
-  "late": {
-   "fetched_at_ist": "2026-12-24T23:09:27+05:30",
+   "fetched_at_ist": "2026-12-25T21:32:33+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
@@ -36,19 +25,70 @@
     "Reason For Encumbrance": "undated",
     "Insider Trading": "ok"
    }
+  },
+  "late": {
+   "fetched_at_ist": "2026-12-24T23:09:27+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
   }
  },
  "coverage_gaps": [
   "morning fetch"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 123; truncated 2020>2000: only the first 2000 items read",
+  "Announcements": "duplicates dropped: 38",
   "Corporate Actions": "newest item 2026-12-24T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 26",
+  "Insider Trading": "duplicates dropped: 40",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
- "items": [],
+ "items": [
+  {
+   "symbol": "ACUTAAS",
+   "company": "Acutaas Chemicals Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Acutaas Chemicals Limited - Acutaas Chemicals Limited has informed the Exchange about Action(s) initiated or orders passed - Receipt of Show Cause Notice from the CGST & CE, Surat |SUBJECT: Action(...",
+   "link": "https://nsearchives.nseindia.in/corporate/AMIORG_25122026140752_Intimation_SCNswSigned.pdf",
+   "published_ist": "2026-12-25T14:08:12+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Show Cause Notice\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  },
+  {
+   "symbol": "JSFB",
+   "company": "Jana Small Finance Bank Limited",
+   "type": "debt_default_or_downgrade",
+   "title": "Jana Small Finance Bank Limited - Jana Small Finance Bank Limited regarding the update on Credit Rating received by India Ratings and Research Private Limited. Rating watch with negative implicatio...",
+   "link": "https://nsearchives.nseindia.in/corporate/JSFBNSE_25122026141817_STX_CRA.pdf",
+   "published_ist": "2026-12-25T14:19:55+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a debt default or rating downgrade (keyword \"watch with negative\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  },
+  {
+   "symbol": "ASIANPAINT",
+   "company": "Asian Paints Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Asian Paints Limited - ...ns of the Punjab Goods and Services Tax Act, 2017 ( Acts ) for FY 2022-23 confirming demand of tax amounting to Rs. 4,79,19,948/- alongwith applicable interest and penalty...",
+   "link": "https://nsearchives.nseindia.in/corporate/ASIANPAINT_25122026152138_Reg30IntimationPenaltyOrderSigned.pdf",
+   "published_ist": "2026-12-25T15:22:13+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"penalty\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  }
+ ],
  "events": [
   {
    "symbol": "HDBFS",
@@ -216,6 +256,28 @@
    "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-23. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
   },
   {
+   "symbol": "MEDPLUS",
+   "company": "Medplus Health Services Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_19887_WebXMLFile_20261225_165028405.xml",
+   "feed_date": "2026-12-25T16:50:30+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "MEDPLUS",
+   "company": "Medplus Health Services Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-28",
+   "date_text": "28-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/MEDPLUS_25122026163903_BM_Intimation.pdf",
+   "feed_date": "2026-12-25T16:42:54+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-28. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
    "symbol": "LALPATHLAB",
    "company": "Dr. Lal Path Labs Ltd.",
    "kind": "BOARD_MEETING",
@@ -258,6 +320,50 @@
    "feed_date": "2026-12-24T13:21:06+05:30",
    "source": "NSE-RSS Board Meetings",
    "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-03. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ARE&M",
+   "company": "Amara Raja Energy & Mobility Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-02-05",
+   "date_text": "05-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_421_WebXMLFile_20261225_175312724.xml",
+   "feed_date": "2026-12-25T17:53:14+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-02-05. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ARE&M",
+   "company": "Amara Raja Energy & Mobility Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-02-05",
+   "date_text": "05-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/AMARARAJA_25122026174816_Trading_Window_Closure_and_Prior_intimation_-_Q3FY27.pdf",
+   "feed_date": "2026-12-25T17:48:47+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-05. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ENDURANCE",
+   "company": "Endurance Technologies Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-02-10",
+   "date_text": "10-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_14314_WebXMLFile_20261225_145419954.xml",
+   "feed_date": "2026-12-25T14:54:21+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-02-10. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ENDURANCE",
+   "company": "Endurance Technologies Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-02-10",
+   "date_text": "10-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/ENDURANCE_25122026145004_2026_12_25_-_Intimation_to_SE_-_TWC_and_BM_signed.pdf",
+   "feed_date": "2026-12-25T14:51:04+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-10. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
   }
  ],
  "events_skipped": [
@@ -357,6 +463,76 @@
    "company": "Moneyboxx Finance Limited",
    "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_26305_WebXMLFile_20261224_221452816.xml",
    "feed_date": "2026-12-24T22:14:55+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Spunweb Nonwoven Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SPUNWEB_25122026135621_BM_Intimation.pdf",
+   "feed_date": "2026-12-25T13:57:12+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Spunweb Nonwoven Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_25321_WebXMLFile_20261225_135859642.xml",
+   "feed_date": "2026-12-25T13:59:01+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "BASF India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_203_WebXMLFile_20261225_145304515.xml",
+   "feed_date": "2026-12-25T14:53:07+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Monomark Engineering (India) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/MONOMARK_25122026150330_Intimation_of_Board_Meeting.pdf",
+   "feed_date": "2026-12-25T15:04:50+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Monomark Engineering (India) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_28278_WebXMLFile_20261225_150756289.xml",
+   "feed_date": "2026-12-25T15:07:58+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "BASF India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/BASFIL_25122026151002_BMIsigned.pdf",
+   "feed_date": "2026-12-25T15:12:00+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Mono Pharmacare Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/MONO_25122026152834_Intimation.pdf",
+   "feed_date": "2026-12-25T15:29:21+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Mono Pharmacare Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_21893_WebXMLFile_20261225_162658165.xml",
+   "feed_date": "2026-12-25T16:27:00+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "G-TEC JAINX EDUCATION LIMITED",
+   "link": "https://nsearchives.nseindia.com/corporate/KEERTI_25122026182929_Letter_to_NSE_G-TEC__Intimation_of_BM__2___1_.pdf",
+   "feed_date": "2026-12-25T18:29:37+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "G-TEC JAINX EDUCATION LIMITED",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_15394_WebXMLFile_20261225_183925470.xml",
+   "feed_date": "2026-12-25T18:39:27+05:30",
    "reason": "UNRESOLVED"
   }
  ],
