@@ -2939,13 +2939,15 @@
       waitingHtml(t, T) + papersPlainHtml(groups) + '</div>');
   }
   function buyPlainRow(t, r, rules, mine) {
-    var sm = stockModelAmount(), hc = helperCtx(t, r, rules, sm), top = rules.buy_top_n, ranked = (sec('model').v || {}).ranked_count, ca = Array.isArray(r.case_against) ? r.case_against : [];
+    var sm = stockModelAmount(), hc = helperCtx(t, r, rules, sm), top = rules.buy_top_n, ranked = (sec('model').v || {}).ranked_count, ca = Array.isArray(r.case_against) ? r.case_against : [], sk = Array.isArray(r.case_against_skipped) ? r.case_against_skipped : [];
     var note = mine && needsMe(mine) ? 'You own it, and your own rule says ' + W.verdictWord(mine.verdict) + ': that comes first.' : '';
     return plainRow('buy-' + r.symbol, r.name || r.symbol, plainChip('BUY'), (isNum(r.rank) ? 'Number ' + esc(r.rank) + ' in the list' + (isNum(ranked) ? ' of ' + esc(ranked) + ' stocks' : '') + '.' : 'Its place in the list is not in the data.') + (note ? ' <b>' + esc(note) + '</b>' : ''),
       plainFacts([isNum(r.rank) && isNum(top) ? 'Place in the list: ' + esc(r.rank) + '. The first ' + esc(top) + ' are in the buy zone.' : ''].concat(W.strengthText(r.quality_pct, r.momentum_pct).map(esc)).concat([
         isNum(r.close) ? 'Price on ' + esc(W.plainDate(r.close_asof)) + ': <b>Rs ' + nf(r.close) + '</b>. It has moved since: look at the live price first.' : 'Price: not in the data.',
         isNum(r.stop_reference) ? 'Sell again if it falls to <b>Rs ' + nf(r.stop_reference) + '</b>' + (isNum(rules.stop_loss_from_entry_pct) ? ' (' + esc(rules.stop_loss_from_entry_pct) + '% below that price)' : '') + '.' : 'The price to sell again: not in the data.'])) +
-      (ca.length ? '<p><b>What speaks against it</b></p>' + plainFacts(ca.map(function (x) { return esc(x && x.text); })) : '<p>Nothing on the list of warnings speaks against it.</p>') +
+      (ca.length ? '<p><b>What speaks against it</b></p>' + plainFacts(ca.map(function (x) { return esc(x && x.text); })) :
+        !Array.isArray(r.case_against) || W.caseAgainstFaultView(t) ? '<p><b>What speaks against it was not checked today.</b></p>' : '<p>None of the warnings that were checked speaks against it.</p>') +
+      (sk.length ? '<p>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</p>' : '') +
       '<details class="pline" data-k="buydeep-' + esc(r.symbol) + '"><summary>All details, sources and checks</summary><div class="pbody">' +
       rtable(TL_BUY_HEAD.slice(0, 7), [buyCells(t, r, rules, sm, hc)], 'todaystable') + '</div></details><p>' + stockLink(r.symbol, 'Check this stock') + '</p>');
   }
