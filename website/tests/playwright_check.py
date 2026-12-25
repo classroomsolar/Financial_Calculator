@@ -613,7 +613,8 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
                             weekly_check_text="Not a weekly-check list: the paper portfolio buys nothing on it.", buy=buy, watch=off + ruled,
                             previous_list={"state": "OK", "session": day, "signal_close": before, "status": "FINAL", "symbols": sorted(sym[1:5]), "note": f"New = not on the list of {day}."})
     d["todays_list"]["counts"] = dict(sample["counts"], buy=5, buy_new=1, watch=len(off + ruled))
-    d["switch_on"], d["price_history"], d["peak_staircase"] = {"status": "NOT_MET", "tests": []}, None, {"schema": "peak-staircase-1", "asof": day}
+    d["switch_on"], d["price_history"], d["peak_staircase"] = {"status": "NOT_MET", "tests": []}, None, {
+        "schema": "peak-staircase-1", "asof": day, "cash_factors_applied": True, "dates": [day], "symbols": {s: {"from": "2026-01-01", "last": day, "p": [[0, p]]} for s, p in zip(sym, px)}}
     box, pct = 300000, d["sell_rules"]["position_weight_pct"]
     full = box * pct / 100
     bought = (dt.date.fromisoformat(day) - dt.timedelta(days=20)).isoformat()
@@ -627,11 +628,11 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
     asked: list = []
     axe_n = 0
 
-    def visit(doc, w_, h_, money=True, hash_="today"):
+    def visit(doc, w_, h_, money=True, hash_="today", file=None):
         srv, base = serve(json.dumps(doc).encode("utf-8"))
         ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/portfolio", w_, h_, folds=False)
         page.on("request", lambda r: asked.append((r.method, r.url.startswith(base), r.url, r.post_data)))
-        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": own.encode()})
+        page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": (file or own).encode()})
         page.wait_for_function("() => window.MM.state().holdings === 6")
         if money:
             page.fill("#moneyInput", str(box))
@@ -715,6 +716,14 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         want(page.inner_text("#h-today").startswith("1 stock to buy.") and [r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == [names[0]], f"{at}: {page.inner_text('#h-today')!r}")
         go(page, f"stock/{sym[1]}")
         want(page.inner_text("#stOwn .chip") == "Keep" and "Add your Money for stocks to see if there is room." in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
+        done(srv, ctx, page, errors, at)
+
+        # no buying date: his own trailing stop cannot be checked, so the stock says Keep with that reason (D198 (10))
+        at = f"no buying date {w_}"
+        srv, ctx, page, errors = visit(d, w_, h_, file=own.replace(f"{avg[1]},{bought}", f"{avg[1]},"))
+        want([r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == [names[0]], f"{at}: To buy {page.evaluate(PROW_JS, '#tdBuy')}")
+        go(page, f"stock/{sym[1]}")
+        want(page.inner_text("#stOwn .chip") == "Keep" and "your own sell rule could not be checked" in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
         done(srv, ctx, page, errors, at)
 
         # the day before is missing: no mark, one line that says so

@@ -830,7 +830,7 @@
     var t = shownList(), lots = {};
     rows.forEach(function (x) { if (x.it.h.type === 'STOCK') (lots[x.it.h.id] = lots[x.it.h.id] || []).push(x); });
     Object.keys(lots).forEach(function (sym) {
-      var room = W.buyForLots(lots[sym].map(function (x) { return x.v.verdict; }), ownRoom(t, sym));
+      var room = W.buyForLots(lots[sym].map(function (x) { return x.v.verdict; }), ownRoom(t, sym), lots[sym].map(function (x) { return holdingFacts(x).trail_checked; }));
       if (room) lots[sym].forEach(function (x) { x.room = room; x.v = W.holdingVerdict(x.alerts, { holdingType: 'STOCK', buy: room }); });
     });
     rows.sort(function (a, b) { return VERDICT_ORDER[a.v.verdict] - VERDICT_ORDER[b.v.verdict] || (a.it.h.id < b.it.h.id ? -1 : a.it.h.id > b.it.h.id ? 1 : 0); });
@@ -1136,7 +1136,7 @@
       : paper + (!listed.length && (W.dailyList(t) || t.weekly_check !== false) ? '<p class="empty" id="tlNoBuy">Nothing to buy today: no stock passed every rule without a point against it. The candidates are under WATCH with their reasons.</p>' : '')) +
       (ownOff.length ? '<p class="hint" id="tlOwnListed"><span' + tm('verdict_buy') + '>On today\'s Buy list, but you own them</span> and your own part below says something else than Buy: ' + ownOff.map(function (r) { return stockLink(r.symbol, r.symbol) + ' (' + esc(W.verdictWord(ownV[r.symbol])) + ')'; }).join(', ') + '.</p>' : '') +
       newNoteHtml(t, 'tlNewNote') +
-      (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, 'Every rule passed and no point against them. Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
+      (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, (W.dailyList(t) ? 'Every rule passed and no point against them. ' : '') + 'Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
         rtable(TL_BUY_HEAD, buy.map(buyRow), 'todaystable') + tlLegend() : '');
     el('tlWatchN').textContent = String(wl.length);
     var other = function (some) { return wo.length ? (some ? tlGroupHead('tlGroupWatchOther', 'todays_watch', 'Other candidates, stopped by a rule', wo.length, '') : '') + rtable(TL_WATCH_HEAD, wo.map(watchRow), 'todaystable') : ''; };
@@ -3011,10 +3011,9 @@
     if (!w.length) return '';
     var list = function (rs) { return '<ul class="plist">' + rs.map(function (r) { return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.waitReason(r)) + '</span></li>'; }).join('') + '</ul>'; };
     return plainLine('tdWait', '<b>Not on the Buy list:</b> ' + [week.length ? week.length + (week.length === 1 ? ' waits' : ' wait') + ' for the weekly check' : '', off.length ? off.length + (off.length === 1 ? ' waits' : ' wait') + ' until buying is allowed again' : '', good.length ? good.length + ' not good enough' : '', not.length ? not.length + ' stopped by a rule' : ''].filter(Boolean).join(', '),
-      // D196: every reason of every stock, in plain words; a check that could not be made is named, it takes no Buy away
+      // D196: every reason of every stock, in plain words. A check that could not be made is named on a Buy row and in the full list
       (good.length ? '<p><b>Not good enough</b></p><p>These pass every rule, but something speaks against them. A Buy has no "but".</p><ul class="plist" id="tdNotGood">' + good.map(function (r) {
-        var sk = W.notCheckedText(r.case_against_skipped);
-        return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.notGoodReasons(r).join(' ')) + (sk ? ' <small>' + esc(sk) + '</small>' : '') + '</span></li>';
+        return '<li><span class="pname">' + stockLink(r.symbol, r.name || r.symbol) + '</span><span class="preason">' + (isNum(r.rank) ? 'Number ' + esc(r.rank) + '. ' : '') + esc(W.notGoodReasons(r).join(' ')) + '</span></li>';
       }).join('') + '</ul>' : '') +
       (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (off.length ? '<p>No reason of their own stops these, but buying is stopped for every stock today.</p>' + list(off) : '') + (not.length ? '<p><b>Stopped by a rule</b></p>' + list(not) : ''));
   }

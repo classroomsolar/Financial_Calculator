@@ -2361,7 +2361,7 @@ for (const v of V.room_in_stock) test(`BL-2 room in a stock he owns ${v.id}: ${v
   assert.deepEqual(r, v.expect); assert.doesNotMatch(r.text, RULE_CODE); assert.doesNotMatch(r.text, /buy more/i);
 });
 for (const v of V.own_stock_buy) test(`BL-2 verdict of a stock he owns ${v.id}: ${v.note}`, () => {
-  const room = v.room === null ? null : { state: v.room }, first = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type }).verdict), buy = W.buyForLots(first, room);
+  const room = v.room === null ? null : { state: v.room }, first = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type }).verdict), buy = W.buyForLots(first, room, v.checked);
   const got = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type, buy }).verdict);
   assert.deepEqual(got, v.expect.verdicts);
   assert.equal(W.groupHoldings(got.map((verdict) => ({ id: 'A', type: v.holding_type, verdict })))[0].verdict, v.expect.stock);
@@ -2371,6 +2371,15 @@ test('BL-2: Buy stands between Wait and Keep, and nothing but ROOM gives it', ()
   assert.deepEqual(g.map((x) => x.verdict), ['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD', 'NOT_RATED']);
   for (const buy of [undefined, null, {}, true, 'ROOM', { state: 'FULL' }, { state: 'room' }]) assert.equal(W.holdingVerdict([], { buy }).verdict, 'HOLD');
   assert.deepEqual(W.holdingVerdict([], { buy: { state: 'ROOM' } }), { verdict: 'BUY', rules: [], basis: [], codes: [] });
+});
+test('BL-2: an own sell rule that could not be checked is a "but" too: Keep, with the reason (D198 (10))', () => {
+  const holdings = [{ type: 'STOCK', id: 'A', quantity: 10, avg_cost: 1000 }];
+  const at = (box) => W.roomInStock({ on_list: true, box, held: W.heldStockCost(holdings), cost: W.paidForStock(holdings, 'A'), price: 500, rules: { position_weight_pct: 5 } });
+  const r = W.buyForLots(['HOLD'], at(300000), [false]);
+  assert.deepEqual([r.state, r.text], ['RULE_NOT_CHECKED', 'On today\'s Buy list, but how far it fell from its highest price is not known, so your own sell rule could not be checked.']);
+  assert.equal(W.holdingVerdict([], { buy: r }).verdict, 'HOLD');
+  assert.equal(W.buyForLots(['HOLD'], at(null), [false]).state, 'NO_BOX');          // what is missing first keeps its own words
+  assert.equal(W.buyForLots(['HOLD'], at(300000), [true]).state, 'ROOM'); assert.equal(W.buyForLots(['HOLD'], at(300000)).state, 'ROOM');
 });
 test('BL-2: the reason of a Buy and of a Keep on a listed stock is the sentence about the room', () => {
   const run = (over, alerts = []) => {

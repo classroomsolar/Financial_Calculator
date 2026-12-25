@@ -1854,9 +1854,12 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
              "text": "Negative news in the last editions: " + ", ".join(bits) + ". A watch note, never a sale by itself."}]
 
 
-def buy_for_lots(verdicts: list[str], room: dict | None) -> dict | None:
-    """wealth_core.buyForLots (D197, D198 (10)): the room of a stock counts only when every lot of it says HOLD."""
-    return room if room and verdicts and all(v == "HOLD" for v in verdicts) else None
+def buy_for_lots(verdicts: list[str], room: dict | None, checked: list | None = None) -> dict | None:
+    """wealth_core.buyForLots (D197, D198 (10)): the room of a stock counts only when every lot of it says HOLD, and never
+    when the trailing-stop rule of a lot could not be checked (checked: False = missing data, a "but" too)."""
+    if not room or not verdicts or any(v != "HOLD" for v in verdicts):
+        return None
+    return {**room, "state": "RULE_NOT_CHECKED"} if room.get("state") == "ROOM" and False in (checked or []) else room
 
 
 def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK", buy: dict | None = None) -> dict:

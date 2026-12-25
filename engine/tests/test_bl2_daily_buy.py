@@ -656,7 +656,7 @@ def test_own_stock_buy_vectors(v):
     """The same vectors as website/tests/test_wealth_core.mjs: BUY only from HOLD with room, and only when every lot says HOLD."""
     room = None if v["room"] is None else {"state": v["room"]}
     first = [tl.holding_verdict(a, holding_type=v["holding_type"])["verdict"] for a in v["lots"]]
-    buy = tl.buy_for_lots(first, room)
+    buy = tl.buy_for_lots(first, room, v.get("checked"))
     assert [tl.holding_verdict(a, holding_type=v["holding_type"], buy=buy)["verdict"] for a in v["lots"]] == v["expect"]["verdicts"]
 
 

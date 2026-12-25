@@ -2100,8 +2100,12 @@
   }
   // D197, D198 (10): Buy is said per stock, not per lot. verdicts = the verdict of every lot of ONE stock, worked out without
   // ctx.buy; the room is passed on only when all of them are HOLD - one lot to sell, to trim or to watch is a "but" for the stock.
-  function buyForLots(verdicts, room) {
-    return room && Array.isArray(verdicts) && verdicts.length && verdicts.every(function (v) { return v === 'HOLD'; }) ? room : null;
+  // checked = per lot: could its fall from the highest price be checked (holdingFacts.trail_checked)? A sell rule of his own that could
+  // not be checked is missing data, so a "but" too (D198 (10)): the room is known, but the stock says Keep with that reason.
+  function buyForLots(verdicts, room, checked) {
+    if (!room || !Array.isArray(verdicts) || !verdicts.length || !verdicts.every(function (v) { return v === 'HOLD'; })) return null;
+    return room.state === 'ROOM' && (checked || []).some(function (x) { return x === false; }) ?
+      Object.assign({}, room, { state: 'RULE_NOT_CHECKED', text: 'On today\'s Buy list, but how far it fell from its highest price is not known, so your own sell rule could not be checked.' }) : room;
   }
   // AS-50: the same alerts as the page shows them (Today's list, both alert cards), from the split above - never a second rule.
   // An alert that is switched off for this lot (D153 (3), D157 (6), G001) is WATCH "Not applied"; every SELL that counts stays

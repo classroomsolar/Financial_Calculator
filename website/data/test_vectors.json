@@ -24044,6 +24044,45 @@
     ],
     "stock": "NOT_RATED"
    }
+  },
+  {
+   "id": "OB19",
+   "note": "room, but the fall from its highest price is not known (no buying date): Keep, never Buy (D198 (10))",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   },
+   "checked": [
+    false
+   ]
+  },
+  {
+   "id": "OB20",
+   "note": "two lots, one without a buying date: no lot says Buy",
+   "lots": [
+    [],
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "HOLD",
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   },
+   "checked": [
+    true,
+    false
+   ]
   }
  ]
 }
