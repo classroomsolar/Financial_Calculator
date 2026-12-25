@@ -6093,6 +6093,10 @@
    "milli_usd": 6,
    "minutes": 1
   },
+  "51836789022": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
   "51836789157": {
    "milli_usd": 0,
    "minutes": 0
@@ -6100,6 +6104,26 @@
   "51836789345": {
    "milli_usd": 0,
    "minutes": 0
+  },
+  "51838820734": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "51838820745": {
+   "milli_usd": 130,
+   "minutes": 23
+  },
+  "51838998025": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "51849943097": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "51853059641": {
+   "milli_usd": 12,
+   "minutes": 2
   }
  },
  "schema": "actions_minutes 1"
