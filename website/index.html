@@ -17,7 +17,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <div class="sample-strip" id="sampleStrip" role="note">
-  <span class="badge sample" data-term="sample_data">SAMPLE DATA - not real</span>
+  <span class="badge sample" data-term="sample_data" data-noi>SAMPLE DATA - not real</span>
   <span class="strip-text" id="sampleStripText">Loading. SAMPLE data uses fictional companies (SMPL_...) and is shown only in Sample only mode or when the real file does not load. Research labels only; no orders are ever placed.</span>
 </div>
 
@@ -29,29 +29,17 @@
     </div>
     <nav aria-label="Pages">
       <button type="button" class="navbtn" data-go="today"><span class="ni" aria-hidden="true">&#9673;</span>Today</button>
-      <button type="button" class="navbtn" data-go="portfolio"><span class="ni" aria-hidden="true">&#9707;</span>My Portfolio</button>
-      <button type="button" class="navbtn" data-go="planner"><span class="ni" aria-hidden="true">&#8984;</span>Planner</button>
-      <button type="button" class="navbtn" data-go="rankings"><span class="ni" aria-hidden="true">&#8645;</span>Rankings</button>
-      <button type="button" class="navbtn" data-go="algo"><span class="ni" aria-hidden="true">&#8623;</span>Algo Lab</button>
-      <button type="button" class="navbtn" data-go="stock"><span class="ni" aria-hidden="true">&#9671;</span>Stock detail</button>
-      <button type="button" class="navbtn" data-go="experts"><span class="ni" aria-hidden="true">&#9998;</span>Experts &amp; Market</button>
-      <button type="button" class="navbtn" data-go="performance"><span class="ni" aria-hidden="true">&#8599;</span>Performance</button>
-      <button type="button" class="navbtn" data-go="learn"><span class="ni" aria-hidden="true">&#9776;</span>Learn</button>
+      <button type="button" class="navbtn" data-go="portfolio"><span class="ni" aria-hidden="true">&#9707;</span>My money</button>
+      <button type="button" class="navbtn" data-go="stock"><span class="ni" aria-hidden="true">&#8981;</span>Check a stock</button>
+      <button type="button" class="navbtn" data-go="more"><span class="ni" aria-hidden="true">&#8943;</span>More</button>
     </nav>
     <div class="sidestatus" id="sideStatus" aria-live="polite">Loading data...</div>
   </aside>
 
   <div class="main">
     <header class="topbar">
-      <button type="button" class="iconbtn menutoggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">&#9776;</button>
       <div class="crumb" id="crumb" aria-live="polite">Today</div>
       <div class="topright">
-        <label class="modepick"><span class="modelabel">Data</span>
-          <select id="dataMode" data-term="data_mode" aria-label="Data mode">
-            <option value="auto" data-term="data_mode_auto">Auto (real data)</option>
-            <option value="sample" data-term="data_mode_sample">Sample only</option>
-          </select>
-        </label>
         <button type="button" class="btn ghost" id="paletteOpen" aria-haspopup="dialog" aria-controls="palette"><span aria-hidden="true">&#8981;</span> Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="btn ghost" id="drawerOpen" aria-haspopup="dialog" aria-controls="drawer" aria-label="Help: how to use this site"><span class="helpq" aria-hidden="true">?</span><span class="helpword">Help</span></button>
       </div>
@@ -63,13 +51,17 @@
 
       <!-- ===================== TODAY ===================== -->
       <section class="page" id="page-today" aria-labelledby="h-today">
-        <div class="intro">
-          <div>
-            <div class="eyebrow" id="todayDate">Published about 10:40 IST on market days</div>
-            <h1 id="h-today"><span data-term="today_page">Today</span></h1>
-            <p class="sub">Today's list first: which NSE stocks to consider buying, what to do with your own holdings, and why. Then the market light, the model's paper actions and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
+        <div class="plain">
+          <p class="pdate" id="todayDate">Published about 10:40 IST on market days</p>
+          <h1 class="bigline" id="h-today">Today</h1>
+          <div id="tdLight"></div>
+          <div class="pcols">
+            <div id="tdAct"></div>
+            <div id="tdRest"></div>
           </div>
         </div>
+        <details class="fold line behind" id="todayBehind"><summary>Everything behind this list</summary>
+        <p class="sub"><b data-term="today_page">The full Today page.</b> Today's list first: which NSE stocks to consider buying, what to do with your own holdings, and why. Then the market light, the model's paper actions and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
         <div class="card todays" id="todaysList">
           <div class="section-title"><h2><span data-term="todays_list">Today's list</span> <small>BUY candidates · WATCH · your holdings</small></h2><span id="tlBadge"></span></div>
           <div id="tlMeta"></div>
@@ -134,39 +126,57 @@
             <div id="freshness"></div>
           </div>
         </div>
+        </details>
       </section>
 
       <!-- ===================== MY PORTFOLIO ===================== -->
       <section class="page" id="page-portfolio" aria-labelledby="h-portfolio">
-        <div class="intro">
-          <div>
-            <div class="eyebrow">Private · read in this browser tab only</div>
-            <h1 id="h-portfolio"><span data-term="portfolio_page">My Portfolio</span></h1>
-            <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
-            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat) and <span data-term="dividends_column"><code>dividends</code></span> (what this lot paid you, as <code>2026-07-15:120.50;2026-11-20:80</code>; used only in your yearly return).</p>
-          </div>
-        </div>
-        <div class="card">
-          <div class="section-title"><h2><span data-term="privacy">Your files</span></h2><span class="badge private">PRIVATE</span></div>
+        <h1 class="bigline" id="h-portfolio">My money</h1>
+        <div id="filesTop">
+        <details class="files" id="filesBox" open><summary id="filesLine">Choose your holdings file</summary>
+          <p class="hint">Your file is read in this browser tab only. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
           <div class="filegrid">
-            <label class="field"><span data-term="holdings_file">holdings.csv</span>
-              <input type="file" id="holdingsFile" accept=".csv,text/csv" data-term="holdings_file"></label>
-            <label class="field"><span data-term="broker_export_file">Or: your broker's holdings export, saved as CSV</span>
-              <input type="file" id="brokerFile" accept=".csv,text/csv" data-term="broker_export_file"></label>
-            <label class="field"><span data-term="profile_file">user_profile.json (optional here)</span>
-              <input type="file" id="profileFile" accept=".json,application/json" data-term="profile_file"></label>
-            <label class="field"><span data-term="holdings_asof">Holdings as of (the date you downloaded holdings.csv)</span>
-              <input type="date" id="holdingsAsOf" data-term="holdings_asof"></label>
+            <label class="field"><span data-noi data-term="holdings_file">Your holdings file (holdings.csv)</span>
+              <input type="file" id="holdingsFile" accept=".csv,text/csv" data-noi data-term="holdings_file"></label>
+            <label class="field"><span data-noi data-term="broker_export_file">Or: your broker's holdings export, saved as CSV</span>
+              <input type="file" id="brokerFile" accept=".csv,text/csv" data-noi data-term="broker_export_file"></label>
           </div>
-          <div id="holdingsAsOfNote" aria-live="polite"></div>
           <div class="btnrow">
-            <button type="button" class="btn" id="loadSample" data-term="load_sample_files">Load SAMPLE files</button>
-            <button type="button" class="btn ghost" id="backupFiles" data-term="backup_file">Download backup</button>
-            <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
+            <button type="button" class="btn ghost" id="loadSample" data-noi data-term="load_sample_files">Load SAMPLE files</button>
           </div>
           <div id="loadStatus" class="loadstatus" aria-live="polite"></div>
           <div id="brokerImport" class="loadstatus" aria-live="polite"></div>
+          <details class="fold" id="filesMore"><summary>Date of the file, profile, backup and help</summary>
+          <div class="filegrid">
+            <label class="field"><span data-term="holdings_asof">Holdings as of (the date you downloaded holdings.csv)</span>
+              <input type="date" id="holdingsAsOf" data-term="holdings_asof"></label>
+            <label class="field"><span data-term="profile_file">user_profile.json (optional here)</span>
+              <input type="file" id="profileFile" accept=".json,application/json" data-term="profile_file"></label>
+          </div>
+          <div id="holdingsAsOfNote" aria-live="polite"></div>
+          <div class="btnrow">
+            <button type="button" class="btn ghost" id="backupFiles" data-term="backup_file">Download backup</button>
+            <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
+          </div>
+          <p class="hint"><span data-term="holdings_file">holdings.csv</span> · <span data-term="broker_export_file">your broker's export</span> · <span data-term="load_sample_files">SAMPLE files</span> · <span data-term="privacy">privacy</span></p>
+          <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat) and <span data-term="dividends_column"><code>dividends</code></span> (what this lot paid you, as <code>2026-07-15:120.50;2026-11-20:80</code>; used only in your yearly return).</p>
+          </details>
+        </details>
         </div>
+        <div class="plain" id="mmPlain"></div>
+        <div id="filesLow"></div>
+        <details class="fold line" id="mmTax"><summary>Tax</summary>
+        <div class="card flat" id="taxLotsCard">
+          <div class="section-title pad"><h2><span data-term="harvest_preview">Tax lots per demat and Feb-Mar harvest preview</span></h2><span class="badge private">PRIVATE</span></div>
+          <p class="sub pad">Estimates from your own files and the dated tax constants - information only, never an order and not tax advice. Optional profile fields: <code>tax.realised_this_fy</code> (<code>stcg</code>, <code>ltcg</code>, <code>stcl</code>, <code>ltcl</code> booked this FY, from your broker's tax P&amp;L), <code>tax.carried_forward</code> (<code>stcl</code>, <code>ltcl</code>) and <code>tax.surchargePct</code>.</p>
+          <div id="taxLotsOut"></div>
+        </div>
+        <p class="footnote" id="pfTaxNote"></p>
+        </details>
+        <a class="linerow" href="#/planner">Where to put spare cash</a>
+        <details class="fold line behind" id="pfDetails"><summary>All the details</summary>
+        <h2 class="lens"><span data-term="portfolio_page">My Portfolio</span></h2>
+        <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
         <div class="kpis" id="pfKpis"></div>
         <div class="card" id="ownMoneyCard">
           <div class="section-title"><h2><span data-term="own_money_return">Yearly return of my own money</span> <small>beside the same rupees in the NIFTY 50</small></h2><span class="badge private">PRIVATE · this tab only</span></div>
@@ -191,12 +201,7 @@
           <div class="kpis" id="goalKpis"></div>
           <div id="goalTable"></div>
         </div>
-        <div class="card flat" id="taxLotsCard">
-          <div class="section-title pad"><h2><span data-term="harvest_preview">Tax lots per demat and Feb-Mar harvest preview</span></h2><span class="badge private">PRIVATE</span></div>
-          <p class="sub pad">Estimates from your own files and the dated tax constants - information only, never an order and not tax advice. Optional profile fields: <code>tax.realised_this_fy</code> (<code>stcg</code>, <code>ltcg</code>, <code>stcl</code>, <code>ltcl</code> booked this FY, from your broker's tax P&amp;L), <code>tax.carried_forward</code> (<code>stcl</code>, <code>ltcl</code>) and <code>tax.surchargePct</code>.</p>
-          <div id="taxLotsOut"></div>
-        </div>
-        <p class="footnote" id="pfTaxNote"></p>
+        </details>
       </section>
 
       <!-- ===================== PLANNER ===================== -->
@@ -305,7 +310,7 @@
           <div>
             <div class="eyebrow">Whole universe · sortable</div>
             <h1 id="h-rankings"><span data-term="rankings_page">Rankings</span></h1>
-            <p class="sub">50% quality + 50% volatility-adjusted momentum. Buy zone: top 20. Hold while 40 or better.</p>
+            <p class="sub">50% quality + 50% volatility-adjusted momentum. Buy zone: the first 20. Hold zone: up to 40. A zone is a place in the ranking, not advice to act: what to do is on <a href="#/today">Today</a>.</p>
           </div>
         </div>
         <div class="kpis" id="rankKpis"></div>
@@ -313,13 +318,13 @@
           <div class="toolbar">
             <label class="field grow"><span data-term="search_symbol">Search</span><input class="input" id="rankSearch" type="search" placeholder="Symbol or name" data-term="search_symbol"></label>
             <label class="field"><span data-term="filter_sector">Sector</span><select id="rankSector" data-term="filter_sector"><option value="">All sectors</option></select></label>
-            <label class="field"><span data-term="filter_decision">Decision</span>
+            <label class="field"><span data-term="filter_decision">Zone</span>
               <select id="rankDecision" data-term="filter_decision">
-                <option value="">All decisions</option>
-                <option value="BUY" data-term="decision_buy">BUY</option>
-                <option value="HOLD" data-term="decision_hold">HOLD</option>
-                <option value="AVOID" data-term="decision_avoid">AVOID</option>
-                <option value="INSUFFICIENT_DATA" data-term="decision_insufficient">INSUFFICIENT_DATA</option>
+                <option value="">All zones</option>
+                <option value="BUY" data-term="decision_buy">Buy zone</option>
+                <option value="HOLD" data-term="decision_hold">Hold zone</option>
+                <option value="AVOID" data-term="decision_avoid">Outside the zones</option>
+                <option value="INSUFFICIENT_DATA" data-term="decision_insufficient">Not enough data</option>
               </select></label>
           </div>
           <div id="rankTable"></div>
@@ -332,15 +337,15 @@
           <div>
             <div class="eyebrow">Research only · not part of Today's list · you place every order yourself</div>
             <h1 id="h-algo"><span data-term="algo_page">Algo Lab - research only (not proven)</span></h1>
-            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest, every number labelled pre-tax or post-tax. "Passed screen (not proven)" first; information-only strategies on grey rows. None of these signals is a BUY candidate on Today's list.</p>
+            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest, every number labelled pre-tax or post-tax. "Passed screen (not proven)" first; information-only strategies on grey rows. None of these signals puts a stock on Today's list.</p>
           </div>
           <label class="field"><span data-term="algo_strategy">Show</span>
             <select id="algoFilter" data-term="algo_strategy">
               <option value="all">Everything (passed screen first)</option>
-              <option value="actionable" data-term="algo_actionable">Actionable BUY (research)</option>
+              <option value="actionable" data-term="algo_actionable">Actionable entry signals (research)</option>
               <option value="active" data-term="algo_status_active">Passed screen (not proven)</option>
-              <option value="buy">All BUY signals</option>
-              <option value="exit" data-term="algo_side_exit">EXIT signals</option>
+              <option value="buy" data-term="algo_side_entry">All entry signals</option>
+              <option value="exit" data-term="algo_side_exit">All exit signals</option>
             </select></label>
         </div>
         <div id="algoAlarms"></div>
@@ -364,15 +369,42 @@
 
       <!-- ===================== STOCK DETAIL ===================== -->
       <section class="page" id="page-stock" aria-labelledby="h-stock">
+        <h1 class="bigline" id="h-stock">Check a stock</h1>
+        <div class="plain">
+          <label class="field findbox"><span data-noi data-term="search_symbol">Type a name or a symbol</span>
+            <input class="input wide" id="stockFind" type="search" autocomplete="off" spellcheck="false" data-noi data-term="search_symbol" aria-describedby="stockFoundNote"></label>
+          <p class="hint" id="stockFoundNote" role="status"></p>
+          <div id="stockFound" class="found"></div>
+          <div id="stockPlain"></div>
+        </div>
+        <details class="fold line behind" id="stockDetails"><summary>All the details</summary>
         <div class="intro">
           <div>
-            <div class="eyebrow">One stock, end to end</div>
-            <h1 id="h-stock"><span data-term="stock_detail">Stock detail</span></h1>
+            <h2 class="lens"><span data-term="stock_detail">Stock detail</span></h2>
             <p class="sub" id="stockSub">Pick a stock from Rankings or below.</p>
           </div>
           <label class="field"><span data-term="search_symbol">Symbol</span><select id="stockPick" data-term="search_symbol"></select></label>
         </div>
         <div id="stockBody"></div>
+        </details>
+      </section>
+
+      <!-- ===================== MORE (UI-1, D189) ===================== -->
+      <section class="page" id="page-more" aria-labelledby="h-more">
+        <h1 class="bigline" id="h-more">More</h1>
+        <div class="plain">
+          <div class="pcard linklist" id="moreLinks"></div>
+          <details class="fold line" id="moreData"><summary><b>How the site is doing</b><small id="moreDataLine"></small></summary>
+            <div id="moreStatus"></div>
+            <div id="moreFresh"></div>
+            <label class="modepick"><span class="modelabel">Data on the site</span>
+              <select id="dataMode" data-term="data_mode" aria-label="Data mode">
+                <option value="auto" data-term="data_mode_auto">Auto (real data)</option>
+                <option value="sample" data-term="data_mode_sample">Sample only</option>
+              </select>
+            </label>
+          </details>
+        </div>
       </section>
 
       <!-- ===================== EXPERTS & MARKET ===================== -->
@@ -478,7 +510,7 @@
           <div>
             <div class="eyebrow">Plain English · no jargon without an "i"</div>
             <h1 id="h-learn"><span data-term="learn_page">Learn</span></h1>
-            <p class="sub">Short modules on how the site works. Every term also has an "i" button wherever it appears.</p>
+            <p class="sub">Short modules on how the site works. Inside every opened line and on every full page, a term has an "i" button.</p>
           </div>
         </div>
         <div class="learn-grid">
@@ -486,7 +518,7 @@
             <h2><span data-term="morning_guide">Your morning in 5 steps</span></h2>
             <ol>
               <li><b>Open the Today page</b> after about 10:40 IST on a market day. The list is published once in the morning; before that you see the last one.</li>
-              <li><b>Read the list</b> from the top: what to sell or trim, then the BUY candidates and the WATCH rows with their reasons. Read the line that says the signals use the close of a date: the list was worked out from that day's closing prices.</li>
+              <li><b>Read the first sentence</b>: it says if there is something to buy and how many of your stocks need you. Tap a line to see why, about how much money comes back and the order details. The signals use the close of the day named on top: the list was worked out from that day's closing prices.</li>
               <li><b>Check the live price</b> before every order. Prices have moved since that close; if a stock has run far past its entry or fallen through its stop, think again.</li>
               <li><b>Place any order yourself</b> in your broker app. The site never places, changes or cancels an order and never asks for your broker password or keys.</li>
               <li><b>Read the banners</b> at the top of the page. What each one means is listed below; most of them mean: hold what you have and buy nothing new today.</li>
@@ -499,7 +531,7 @@
               <li><b>No real data loaded</b> - the day's file did not load; everything shown is fictional SAMPLE data.</li>
               <li><b>Stale data - no new buys</b> - the prices are too old; hold, act only on sell rules.</li>
               <li><b>Paused: hold, no new buys</b> - the kill switch is on.</li>
-              <li><b>NIFTY 50 regime</b> RISK_OFF or UNKNOWN - no new buys; holdings are not force-sold.</li>
+              <li><b>Market light</b> red or not known - the NIFTY 50 is below its 200-day average, or the average is missing: no new buys; holdings are not force-sold.</li>
               <li><b>No new buys today</b> - another engine rule blocks buys today; its codes say which.</li>
               <li><b>Note from the engine</b> - a reminder that blocks nothing.</li>
               <li><b>Losing streak</b> (Algo Lab) - an algo strategy's paper book has lost more trades in a row than its backtest says is normal; watch only.</li>
@@ -511,8 +543,10 @@
               <li>The list is published about 10:30-10:40 IST on market days. Its signals use the previous close; prices have moved since, so check the live price before ordering.</li>
               <li>Check the banners first. "Stale data - no new buys" or "paused" means: hold what you have, buy nothing new today.</li>
               <li>Look at the market light. Green (RISK_ON) means NIFTY 50 is above its 200-day average; red means no new buys.</li>
-              <li>Read the action cards. Each has a one-line reason; open "Evidence" to see the rank change, prices, newspaper items and the rule.</li>
-              <li>Check which papers were read (FE, ET, Mint, BS; magazines you upload are read too). A paper that is missing or only partly read means today's views are incomplete.</li>
+              <li>Each of your stocks has one word: <b>Sell</b>, <b>Sell some</b> (too much money in one stock), <b>Wait</b> (something is not clear yet) or <b>Keep</b> (no rule has fired). Beside it stands one reason with its number and your limit. Tap the line for the rest: when, how much money comes back, tax, every other reason and the 8 checks.</li>
+              <li>"Not checked" names the stocks no rule could judge today. It does not mean all is well.</li>
+              <li>"What did the papers say?" tells how many papers were read (FE, ET, Mint, BS; magazines you upload are read too). A paper that is missing or only partly read means today's views are incomplete.</li>
+              <li>"Everything behind this list" opens the full page: every row, code, card and source.</li>
               <li>Decide yourself and place any order yourself. The site never trades.</li>
             </ol>
           </article>
@@ -581,11 +615,11 @@
             </ol>
           </article>
           <article class="card learn" id="learn-portfolio">
-            <h2><span data-term="portfolio_page">7. Your portfolio page</span></h2>
+            <h2><span data-term="portfolio_page">7. My money</span></h2>
             <ol>
               <li>Prepare holdings.csv with: type,id,name,quantity,avg_cost,buy_date (one row per lot). Write quantity and average cost as your broker shows them today (already adjusted for splits and bonuses).</li>
               <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt or liquid for a fund that is not an equity fund; algo_strategy = the strategy name for a stock you hold as an algo position; account = your label of the demat account; cost_basis_checked = yes once you have checked a lot's cost after a demerger.</li>
-              <li>Pick the file on My Portfolio. It is read in this tab only.</li>
+              <li>Pick the file on My money. It is read in this tab only.</li>
               <li>Weights use stocks + equity funds; a holding without a price counts at cost and is flagged; cash is not counted.</li>
               <li>Prices come from the engine file; a stock not in the engine universe shows NEEDS_DATA.</li>
               <li>Read the sell alerts, the triage and the goal monitor. Close the tab and everything is forgotten.</li>
@@ -657,7 +691,10 @@
       </section>
 
       <footer class="footer">
-        <span data-term="not_advice">Research output only. Not investment advice.</span> No orders are placed. NSE data is used for information and learning; AMFI and MFapi.in for NAVs. <span data-term="csp">Strict privacy policy: no outside requests.</span>
+        <p>Research output only. Not investment advice. No orders are placed.</p>
+        <details class="fold"><summary>About this site</summary>
+          <p><span data-term="not_advice">Not investment advice.</span> NSE data is used for information and learning; AMFI and MFapi.in for NAVs. <span data-term="csp">Strict privacy policy: no outside requests.</span></p>
+        </details>
       </footer>
     </main>
   </div>
@@ -665,11 +702,9 @@
 
 <nav class="mobile-nav" aria-label="Quick pages">
   <button type="button" data-go="today"><span aria-hidden="true">&#9673;</span>Today</button>
-  <button type="button" data-go="portfolio"><span aria-hidden="true">&#9707;</span>Portfolio</button>
-  <button type="button" data-go="rankings"><span aria-hidden="true">&#8645;</span>Ranks</button>
-  <button type="button" data-go="algo"><span aria-hidden="true">&#8623;</span>Algo</button>
-  <button type="button" data-go="experts"><span aria-hidden="true">&#9998;</span>Experts</button>
-  <button type="button" id="mobileMore" aria-controls="sidebar"><span aria-hidden="true">&#8943;</span>More</button>
+  <button type="button" data-go="portfolio"><span aria-hidden="true">&#9707;</span>My money</button>
+  <button type="button" data-go="stock" aria-label="Check a stock"><span aria-hidden="true">&#8981;</span>Check</button>
+  <button type="button" data-go="more"><span aria-hidden="true">&#8943;</span>More</button>
 </nav>
 
 <div class="overlay" id="palette" hidden role="dialog" aria-modal="true" aria-labelledby="paletteTitle">
@@ -684,10 +719,10 @@
   <div class="sheet side">
     <div class="sheethead"><h2 id="drawerTitle">How to use this site</h2><button type="button" class="iconbtn" id="drawerClose" aria-label="Close help">&#10005;</button></div>
     <ol class="steps">
-      <li>Open <b>Today</b> after about 10:40 IST on a market day: banners, market light, action cards with reasons. Signals use the previous close; check the live price before ordering.</li>
-      <li>On <b>My Portfolio</b>, pick your holdings.csv: sell alerts, triage and the daily goal, all in this tab only.</li>
-      <li>On <b>Planner</b>, pick user_profile.json to see where idle cash should go after tax.</li>
-      <li>Press any <span class="ibtn-demo" aria-hidden="true">i</span> button for a plain-English explanation. Esc closes it.</li>
+      <li>Open <b>Today</b> after about 10:40 IST on a market day. The first sentence says if there is something to do. Tap a line to see why. Signals use the previous close; check the live price before ordering.</li>
+      <li>On <b>My money</b>, choose your holdings file: total, profit and one line per holding, all in this tab only. Tax and spare cash (the Planner) open from there.</li>
+      <li>On <b>Check a stock</b>, type a name to get one answer. <b>More</b> holds every other page.</li>
+      <li>Inside an opened line, press any <span class="ibtn-demo" aria-hidden="true">i</span> button for a plain-English explanation. Esc closes it.</li>
       <li>Press <kbd>Ctrl K</kbd> (or <kbd>Cmd K</kbd>) to jump to any page or term.</li>
     </ol>
     <p class="hint">Everything marked SAMPLE is fictional. A section the day's file does not have says "not available today". Research labels only; no orders are ever placed.</p>

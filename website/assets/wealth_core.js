@@ -972,7 +972,7 @@
   // G158: the factor Jay's entry is multiplied by for the stop-loss from entry - the read payouts after the buy date up to
   // the row date. Review I1: with NO buy date only the payouts of the last 365 days before the row date (no row date:
   // none) - every payout in the store's span would weaken the only price stop such a lot has, silently; sellAlerts
-  // adds the INFO note CASH_FACTOR_NO_BUY_DATE. sellAlerts and My Portfolio's stop distance both use this factor.
+  // adds the INFO note CASH_FACTOR_NO_BUY_DATE. sellAlerts and the stop distance on My money both use this factor.
   function cashEntryFactor(holding, row) {
     var asof = row && isDate(row.asof) ? row.asof : null, buy = holding && holding.buy_date;
     if (isDate(buy)) return factorProduct(cashEventFactors(row), buy, asof);
@@ -1088,7 +1088,7 @@
     if (jump) alerts.push(jump);
     else if (row && cb.status === 'FILE_BEFORE_SPLIT') alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'WATCH', text: 'Check cost basis: a split or bonus on ' +
       cb.events.map(function (e) { return e.ex_date; }).join(', ') + (cb.file_asof ? ' came after the date of your holdings file (' + cb.file_asof + '), so the quantity and cost in it are the old ones. Load a new file from your broker.' :
-        ' may be missing in your holdings file, because the file has no date. Set the date of the file on My Portfolio; if it is older than the split, load a new file from your broker.') +
+        ' may be missing in your holdings file, because the file has no date. Set the date of the file on My money; if it is older than the split, load a new file from your broker.') +
       ' Until then the stop-losses and trim are off for this stock, and its value and P&L are not worked out.' });
     else if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
@@ -2055,7 +2055,7 @@
   function triageAlert(tri) {
     if (!tri || tri.decision !== 'EXIT_HARVEST' || tri.step === 1) return null;
     return { code: 'TRIAGE_REVIEW', rule: 'D14', severity: 'WATCH',
-      text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My Portfolio.' };
+      text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My money.' };
   }
   // The alerts of one lot, sorted into what counts: live = still applied, and of those sell / trim / watch.
   function splitAlerts(alerts) {
@@ -3373,6 +3373,239 @@
     return { rows: rows, groups: groups, last_close: dates.length ? dates[dates.length - 1] : null };
   }
 
+  /* ---------- UI-1 (D189-D193, G363-G367): the plain words of the four simple screens ----------
+   * Words only. No rule is worked out here: the verdict and the codes behind it come from holdingVerdict() above, the
+   * numbers from stopDistance / portfolioTotals / latest.json, and every limit from latest.json sell_rules (never typed).
+   * A number that is missing is left out or named as missing, never filled in. None of these texts holds a rule code. */
+  var VERDICT_WORDS = { SELL: 'Sell', TRIM: 'Sell some', WATCH: 'Wait', BUY: 'Buy', HOLD: 'Keep', NOT_RATED: 'Fund' };
+  function verdictWord(v) { return VERDICT_WORDS[v] || 'Wait'; }
+  // D193: "Buy" has one meaning. The label of a ranked stock is a zone, the side of an algo rule is a signal.
+  var ZONE_WORDS = { BUY: 'Buy zone', HOLD: 'Hold zone', AVOID: 'Outside the zones', INSUFFICIENT_DATA: 'Not enough data' };
+  function zoneWord(decision) { return ZONE_WORDS[decision] || 'No label'; }
+  var SIGNAL_WORDS = { BUY: 'Entry signal', EXIT: 'Exit signal', SELL: 'Exit signal' };
+  function signalWord(side) { return SIGNAL_WORDS[side] || 'Signal'; }
+  var FLAG_WORDS = { auditor_resignation: 'the auditor resigned', debt_default_or_downgrade: 'missed debt payment or rating cut', fraud_or_forensic: 'fraud or a forensic audit',
+    guidance_cut: 'the company lowered its own forecast', insolvency_or_nclt: 'insolvency case', plant_shutdown_or_major_accident: 'plant shut down or major accident',
+    pledge_increase: 'the owners pledged more of their shares', promoter_exit_or_large_sale: 'the owners sold a large part', qualified_audit_opinion: 'the auditor has doubts about the accounts',
+    sebi_or_regulator_order: 'order from SEBI or another regulator' };
+  function flagWords(types) {
+    var out = [];
+    (types || []).forEach(function (t) { var w = FLAG_WORDS[t] || String(t || '').replace(/_/g, ' ').toLowerCase(); if (w && out.indexOf(w) < 0) out.push(w); });
+    return out.join(', ');
+  }
+  var MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function plainDate(d) { if (!isDate(d)) return 'an unknown date'; var p = parseDate(d); return p.d + ' ' + MONTH_WORDS[p.m - 1] + ' ' + p.y; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // A percentage without decimals; one or two decimals only when the short form would look as if the limit is not passed.
+  function plainPct(x, limit) {
+    var n = num(x), l = num(limit);
+    if (n === null) return null;
+    n = Math.abs(n);
+    var s = Math.round(n);
+    if (l !== null && n > l && s <= l) { s = Math.round(n * 10) / 10; if (s <= l) return 'Just over ' + round2(l) + '%'; }
+    return s + '%';
+  }
+  function limitText(limit) { return num(limit) === null ? '' : ' Your limit is ' + round2(num(limit)) + '%.'; }
+  function rankText(rank) { return num(rank) === null ? null : 'Number ' + num(rank) + ' in the list'; }
+
+  // One sentence per alert code. f = the numbers of this holding (see plainFacts in app.js), r = latest.json sell_rules.
+  function plainPart(code, f, r) {
+    f = f || {}; r = r || {};
+    var p, hold = num(r.hold_rank), flags;
+    switch (code) {
+      case 'RED_FLAG_CONFIRMED': flags = flagWords(f.flags_confirmed); return 'Bad news, confirmed' + (flags ? ': ' + flags : '') + '. Your rule is to sell.';
+      case 'STOP_LOSS_ENTRY': p = plainPct(f.below_entry_pct, r.stop_loss_from_entry_pct);
+        return (p === null ? 'It fell too far below your buying price.' : p + ' below your buying price' + (f.entry_adjusted ? ', dividends counted' : '') + '.') + limitText(r.stop_loss_from_entry_pct);
+      case 'STOP_LOSS_TRAIL': p = plainPct(f.below_high_pct, r.stop_loss_from_high_pct);
+        return (p === null ? 'It fell too far below its highest price.' : (f.high_partial ? 'At least ' : '') + p + ' below its highest price.') + limitText(r.stop_loss_from_high_pct);
+      case 'TRIM': p = plainPct(f.weight_pct, r.trim_above_weight_pct);
+        return (p === null ? 'Too much of your money is in this one stock.' : p + ' of your money is in this one stock.') + limitText(r.trim_above_weight_pct);
+      case 'RANK_EXIT': return (rankText(f.rank) || 'It no longer has a place in the list') + ' at the weekly check.' + (hold === null ? '' : ' Your limit is number ' + hold + '.');
+      case 'ALGO_EXIT': return 'The algo rule you bought it on now says exit.';
+      case 'ALGO_STOPPED': return 'The algo rule you bought it on has hit its stop price.';
+      case 'ALGO_TARGET_HIT': return 'The algo rule you bought it on has reached its target.';
+      case 'ALGO_EXITED': return 'The algo rule you bought it on has ended.';
+      case 'ALGO_EXPIRED': return 'The time of the algo rule you bought it on is over.';
+      case 'RED_FLAG_SUSPECTED': flags = flagWords(f.flags_suspected); return 'Possible bad news, not proven' + (flags ? ': ' + flags : '') + '. Read it before you decide.';
+      case 'PRICE_MISSING': return 'No price for it in today\'s data.';
+      case 'NOT_IN_MODEL_DATA': return 'It is not in the list of stocks this site follows.';
+      case 'NEEDS_DATA': return 'Some of its figures are missing, so it has no place in the list.';
+      case 'COST_BASIS_CHECK': return 'A split or bonus may be missing in your file, so your buying price may be wrong.';
+      case 'DEMERGER_CHECK': return 'The company was split up, so its old and new prices cannot be compared.';
+      case 'PRICE_JUMP_CHECK': return 'Its price jumped without a known reason: a split or bonus may be missing.';
+      case 'CASH_EVENT_CHECK': return 'It paid a dividend or gave rights of an unknown amount, so its price fall cannot be judged.';
+      case 'RANK_EXIT_PENDING': return (rankText(f.rank) || 'No place in the list') + ' today' + (hold === null ? '.' : '; your limit is number ' + hold + '.') + ' It counts only at the weekly check.';
+      case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(f.rank) || 'No place in the list') + (hold === null ? '' : '; your limit is number ' + hold) + '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.';
+      case 'TRIM_BELOW_ONE_SHARE': return 'More than your limit is in this one stock, but the part to sell is less than one share.';
+      case 'SURVEILLANCE_SERIES_OUTSIDE': return 'NSE keeps this stock under special watch.';
+      case 'NEWS_NEGATIVE': return 'Bad news in the papers. A reason to look, not to sell.';
+      case 'TRIAGE_REVIEW': p = plainPct(f.pnl_pct); return (p === null ? 'A large loss.' : 'You are ' + p + ' down on it.') + ' Worth a second look; no sell rule has fired.';
+      case 'ALGO_EXIT_NOT_CHECKED': return 'Its algo exit rule could not be checked.';
+      default: return /^ALGO_/.test(String(code)) ? 'An algo signal says exit, but you did not buy it on that signal.' : 'One of the checks needs a look.';
+    }
+  }
+  // The one reason on the row: the most serious alert that holdingVerdict() counted (its basis), in this order.
+  var PLAIN_ORDER = ['RED_FLAG_CONFIRMED', 'STOP_LOSS_ENTRY', 'STOP_LOSS_TRAIL', 'RANK_EXIT', 'ALGO_EXIT', 'ALGO_STOPPED', 'ALGO_TARGET_HIT', 'ALGO_EXITED', 'ALGO_EXPIRED', 'TRIM',
+    'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
+    'TRIM_BELOW_ONE_SHARE', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
+  function plainLead(v) {
+    var b = (v && v.basis) || [];
+    return PLAIN_ORDER.filter(function (c) { return b.indexOf(c) >= 0; })[0] || b[0] || null;
+  }
+  function plainReason(v, f, r) {
+    if (!v || v.verdict === 'NOT_RATED') return 'A fund: the stock rules do not apply to it.';
+    var lead = plainLead(v);
+    if (lead) return plainPart(lead, f, r);
+    return 'No sell rule has fired.' + (f && rankText(f.rank) ? ' ' + rankText(f.rank) + '.' : '');
+  }
+  // D192: what a stock could not be checked for. 'ALL' = a data alert stands on it and no rule asks for a sale; 'PART' = only the
+  // fall from the highest price is unknown; null = checked. A Sell or Sell some is on the page already, so it is never listed here.
+  function uncheckedState(v, f) {
+    if (!v || v.verdict === 'SELL' || v.verdict === 'TRIM' || v.verdict === 'NOT_RATED') return null;
+    if ((v.codes || []).some(function (c) { return DATA_CODES[c]; })) return 'ALL';
+    return f && f.trail_checked === false ? 'PART' : null;
+  }
+  // One entry per stock or fund: its lots together, the most serious verdict first (the verdict of each lot is not changed).
+  // rows: [{ id, type, verdict, ... }] in any order -> [{ id, type, verdict, lead, rows, same }], same = the lots with that verdict.
+  var PLAIN_VERDICT_ORDER = { SELL: 0, TRIM: 1, WATCH: 2, HOLD: 3, NOT_RATED: 4 };
+  function groupHoldings(rows) {
+    var by = {}, out = [];
+    (rows || []).forEach(function (x) {
+      var k = x.type + '|' + x.id;
+      if (!by[k]) { by[k] = { id: x.id, type: x.type, rows: [] }; out.push(by[k]); }
+      by[k].rows.push(x);
+    });
+    out.forEach(function (g) {
+      g.lead = g.rows.slice().sort(function (a, b) { return PLAIN_VERDICT_ORDER[a.verdict] - PLAIN_VERDICT_ORDER[b.verdict]; })[0];
+      g.verdict = g.lead.verdict;
+      g.same = g.rows.filter(function (x) { return x.verdict === g.verdict; }).length;
+    });
+    return out.map(function (g, i) { return { g: g, i: i }; }).sort(function (a, b) { return PLAIN_VERDICT_ORDER[a.g.verdict] - PLAIN_VERDICT_ORDER[b.g.verdict] || a.i - b.i; }).map(function (x) { return x.g; });
+  }
+
+  // The first sentence of Today. o: { real (false = no real file, the page shows SAMPLE), list, status, buys, codes (every no-new-buys
+  // reason), blocked (the list itself is BLOCKED), news, run_missing, loaded (a holdings file is in the tab), stocks, need, unchecked,
+  // unread (rows of the file that were not read), asof }. Returns { text, state }: the text is true in every state, also without a file.
+  function todaySentence(o) {
+    o = o || {};
+    var codes = o.codes || [], has = function (c) { return codes.indexOf(c) >= 0; }, s, state = 'NONE', n = num(o.buys) || 0;
+    if (!o.list) { s = 'There is no Buy list today.'; state = 'NO_LIST'; }
+    else if (has('STALE_DATA')) { s = 'This list is old, so nothing to buy.'; state = 'STALE'; }
+    else if (has('PAUSED')) { s = 'Buying is paused, so nothing to buy.'; state = 'PAUSED'; }
+    else if (has('REGIME_RISK_OFF')) { s = 'The market light is red, so nothing to buy.'; state = 'RED'; }
+    else if (has('REGIME_UNKNOWN')) { s = 'The market light is not known, so nothing to buy.'; state = 'BLOCKED'; }
+    else if (codes.length || o.blocked) { s = 'A check failed, so nothing to buy today.'; state = 'BLOCKED'; }
+    else {
+      state = n ? 'BUY' : 'NONE';
+      s = n ? plural(n, 'stock', 'stocks') + ' to buy' : 'Nothing to buy';
+      if (o.status !== 'FINAL') { s += ' so far: this is the early list, before the morning check.'; state += '_EARLY'; }
+      else if (o.news === 'MISSING' || o.run_missing) { s += ' today, but the papers were not read.'; state += '_NO_NEWS'; }
+      else s += n ? '.' : ' today.';
+    }
+    if (o.real === false) s = 'The real data did not load: this is a made-up sample.';
+    var unread = num(o.unread) || 0, unsure = (num(o.unchecked) || 0) + unread, old = has('STALE_DATA') && isDate(o.asof) ? 'On the prices of ' + plainDate(o.asof) + ', ' : '', own;
+    if (!o.loaded) own = 'Load your holdings file to see which of your stocks need you.';
+    else if (o.need > 0) own = old + o.need + ' of your stocks ' + (o.need === 1 ? 'needs' : 'need') + ' you.';
+    else if (!o.stocks && !unread) own = 'Your file holds no stocks, only funds.';
+    else if (unsure) own = (old ? old + 'none' : 'None') + ' of the stocks I could check needs you.';
+    else own = (old ? old + 'none' : 'None') + ' of your stocks needs you.';
+    return { text: s + ' ' + own, state: state };
+  }
+  function marketLight(regime) {
+    var s = regime && regime.state;
+    if (s === 'RISK_ON') return { colour: 'green', text: 'Market light: green. The Nifty 50 is above its 200-day average.' };
+    if (s === 'RISK_OFF') return { colour: 'red', text: 'Market light: red. The Nifty 50 is below its 200-day average: buy nothing new, keep what you have.' };
+    return { colour: 'unknown', text: 'Market light: not known today: buy nothing new, keep what you have.' };
+  }
+  // AB5-3 in plain words, from the data: h = todays_list.honesty.rank_model, sw = latest.json switch_on.
+  function modelTestLine(h, sw) {
+    var met = switchOnGate(sw).met, v = h && h.available === true && typeof h.verdict === 'string' ? h.verdict.toUpperCase() : null;
+    if (v === 'FAIL') return { state: 'NOT_PASSED', met: met, text: 'The model has not passed its test. Its picks are practice with pretend money only.' };
+    if (v === 'PASS') return met ? { state: 'PASSED', met: true, text: 'The model has passed its test and all three start checks.' }
+      : { state: 'PASSED_NOT_STARTED', met: false, text: 'The model has passed its test on old prices, but not all of its start checks. Pretend money only.' };
+    return { state: 'UNKNOWN', met: met, text: 'No clear test result of the model in today\'s data. Treat it as not passed: pretend money only.' };
+  }
+  function practiceText(test) {
+    return test && test.met ? '' : test && test.state === 'PASSED_NOT_STARTED' ? 'Practice only: the model has not passed all of its start checks yet.' : 'Practice only: the model has not passed its test yet.';
+  }
+  // Why a candidate waits: the first code with plain words; the weekly check only when nothing else stops it.
+  var WAIT_WORDS = [['RED_FLAG_CONFIRMED', 'Bad news, confirmed.'], ['RED_FLAG_SUSPECTED', 'Possible bad news, not proven.'], ['NEWS_VETO_REVIEW_REQUIRED', 'Possible bad news, not proven.'],
+    ['ALGO_EXIT_ACTIVE', 'An exit signal is on it.'], ['SURVEILLANCE_SERIES', 'NSE keeps it under special watch.'], ['PRICE_MOVED_TOO_FAR', 'Its price has moved too far since the list was made.'],
+    ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
+    ['DEMERGER_UNADJUSTED_REVIEW', 'The company was split up, so its old prices do not compare.'], ['CA_RESIDUAL_REVIEW', 'Its price history has a jump that is not explained.'], ['UNIVERSE_REMOVED_PENDING_REVIEW', 'It has left the Nifty 500.'],
+    ['NOT_IN_UNIVERSE', 'It is not in the list of stocks this site follows.'], ['INSUFFICIENT_DATA', 'Some of its figures are missing.'], ['PLEDGE_GATE', 'The owners pledged more of their shares.'], ['QUANT_NOT_BUY', 'Not strong enough for the buy zone.'],
+    ['STALE_DATA', 'This list is old.'], ['PAUSED', 'Buying is paused.'], ['REGIME_RISK_OFF', 'The market light is red.'], ['REGIME_UNKNOWN', 'The market light is not known.'], ['RED_FLAG_CHECK_INCOMPLETE', 'The bad-news check is not complete.'],
+    ['NEXT_WEEKLY_CHECK', 'Good today. Buying is decided only at the weekly check.']];
+  function waitReason(r) {
+    var b = ((r && r.blocked_by) || []).map(String), hit = WAIT_WORDS.filter(function (w) { return b.indexOf(w[0]) >= 0; })[0];
+    if (hit && hit[0] === 'NEXT_WEEKLY_CHECK' && b.length > 1) return 'A check of its data failed.';
+    return hit ? hit[1] : 'A check of its data failed.';
+  }
+  function waitGroup(r) { var b = (r && r.blocked_by) || []; return b.length === 1 && b[0] === 'NEXT_WEEKLY_CHECK' ? 'WEEKLY' : 'NOT_YET'; }
+  // "better than 96% of the stocks" from a percentile rank (0 to 1); null when it is not in the data
+  function betterThan(pct) { var p = num(pct); return p === null || p < 0 || p > 1 ? null : p >= 1 ? 'all other stocks' : Math.floor(p * 100 + 1e-9) + '% of the stocks'; }
+  function strengthText(q, m) {
+    var a = betterThan(q), b = betterThan(m);
+    return [a ? 'Quality: better than ' + a + '.' : 'Quality: not in the data.', b ? 'Price rise: stronger than ' + b + '.' : 'Price rise: not in the data.'];
+  }
+  function papersPlain(papers) {
+    var p = papersSummary(papers);
+    if (!p.total) return 'No news about the papers in today\'s data.';
+    return p.read + ' of ' + p.total + ' papers read in full' + (p.partial ? ', ' + p.partial + ' in part' : '') + (p.not_read ? ', ' + p.not_read + ' not read' : '') + '.';
+  }
+  // My money: r = ownMoneyReturn(...)
+  function earnLine(r) {
+    if (!r || !r.ok || num(r.rate_pct) === null) {
+      return r && r.reason === 'TOO_SHORT' ? 'Your yearly return cannot be worked out yet: your first buy is less than ' + OWN_MONEY_MIN_DAYS + ' days old.' :
+        r && r.reason === 'NO_LOT_TO_COUNT' ? 'Your yearly return cannot be worked out: no holding has both a buying date and a price.' : 'Your yearly return cannot be worked out today.';
+    }
+    var say = function (x) { return round2(Math.abs(x)).toFixed(1) + '%'; };
+    var a = (r.rate_pct < 0 ? 'You lose ' : 'You earn ') + say(r.rate_pct) + ' a year.', x = r.index;
+    var out = (r.left_out || []).length, note = (r.under_a_year ? ' Your first buy is less than a year old, so this stretches a short time to a whole year.' : '') + (out ? ' ' + plural(out, 'lot is', 'lots are') + ' not counted.' : '');
+    if (!x || !x.ok) return a + ' The Nifty 50 figure to compare it with is missing today.' + note;
+    return a + ' The same money in Nifty 50 would ' + (x.rate_pct < 0 ? 'lose ' : 'earn ') + say(x.rate_pct) + '.' + note;
+  }
+  // goals: [{ ok, meets_compound }] one per holding (afterCostCheck)
+  function goalLine(goals) {
+    var g = goals || [], ok = g.filter(function (x) { return x && x.ok; }), out = g.length - ok.length;
+    if (!ok.length) return 'Your ' + GOAL_DAILY_PCT + '% a day goal cannot be checked on any holding.';
+    return ok.filter(function (x) { return x.meets_compound; }).length + ' of ' + g.length + ' holdings meet your ' + GOAL_DAILY_PCT + '% a day goal.' + (out ? ' ' + out + ' could not be checked.' : '');
+  }
+  // Check a stock: one answer from the ranking zone. It never says Buy (D193): a zone is not a decision.
+  function stockAnswer(row) {
+    if (!row) return { zone: 'NOT_LISTED', word: 'Not in the list.', text: 'This site does not follow this stock, so it cannot say if it is strong or weak.' };
+    var rank = num(row.rank), place = rank === null ? '' : 'Number ' + rank + ' in the list.', held = (row.reasons || []).length > 0;
+    if (row.decision === 'BUY') return { zone: 'BUY', word: 'Strong.', text: place };
+    if (row.decision === 'HOLD') return { zone: 'HOLD', word: 'Fair.', text: place + (held ? ' One of its checks failed.' : '') };
+    if (row.decision === 'INSUFFICIENT_DATA') return { zone: 'INSUFFICIENT_DATA', word: 'Cannot say.', text: 'Some of its figures are missing.' };
+    if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
+    return { zone: 'AVOID', word: 'Weak.', text: place };
+  }
+  // The bad-news line of Check a stock: flags = latest.json red_flags[] of this stock, inp = checkInputs(latest, symbol).
+  function badNewsLine(flags, inp) {
+    flags = flags || []; inp = inp || {};
+    var of = function (lvl) { return flags.filter(function (f) { return (f.level === 'CONFIRMED') === lvl; }).map(function (f) { return f.type; }); }, w;
+    if (of(true).length) { w = flagWords(of(true)); return { level: 'BAD', text: 'Bad news, confirmed' + (w ? ': ' + w : '') + '.' }; }
+    if (flags.length || inp.red_flag === 'SUSPECTED') { w = flagWords(of(false)); return { level: 'CHECK', text: 'Possible bad news, not proven' + (w ? ': ' + w : '') + '. Read it before you decide.' }; }
+    var gaps = [];
+    if (inp.newspapers === 'PARTIAL') gaps.push('the papers were read only in part'); else if (inp.newspapers !== 'READ') gaps.push('the papers were not read');
+    if (inp.red_flag_check_complete === false || (inp.official_failed || []).length) gaps.push('an official source did not answer');
+    if (inp.filings !== 'OK') gaps.push('the company notices at NSE were ' + (inp.filings === 'PARTIAL' ? 'read only in part' : 'not read'));
+    var tail = gaps.length ? ' But ' + (gaps.length > 1 ? gaps.slice(0, -1).join(', ') + ' and ' + gaps[gaps.length - 1] : gaps[0]) + '.' : '';
+    if (inp.news === 'NEGATIVE') return { level: 'CHECK', text: 'The papers had bad news on it. No warning sign beyond that.' + tail };
+    return { level: gaps.length ? 'PART' : 'CLEAR', text: 'No bad news found.' + tail };
+  }
+  // Find a stock by symbol or name: exact symbol first, then a symbol or word that starts with the text, then any match.
+  function findStocks(list, query, max) {
+    var q = String(query || '').trim().toLowerCase();
+    if (!q) return [];
+    return (list || []).map(function (x, i) {
+      var s = String(x.symbol || '').toLowerCase(), n = String(x.name || '').toLowerCase();
+      var k = s === q || n === q ? 0 : s.indexOf(q) === 0 ? 1 : n.indexOf(q) === 0 ? 2 : (' ' + n).indexOf(' ' + q) >= 0 ? 3 : (s + ' ' + n).indexOf(q) >= 0 ? 4 : 9;
+      return { x: x, k: k, i: i };
+    }).filter(function (h) { return h.k < 9; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).slice(0, num(max) || 8).map(function (h) { return h.x; });
+  }
+
   var api = { csvRows: csvRows, csvCell: csvCell, importBrokerHoldings: importBrokerHoldings, BROKER_COLS: BROKER_COLS, BROKER_WARNING: BROKER_WARNING, parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, MF_LAG_LIMIT_PP: MF_LAG_LIMIT_PP, postTaxYield: postTaxYield, needDays: needDays, allocate: allocate, triage: triage,
     monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -3391,6 +3624,9 @@
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     xirr: xirr, ownMoneyReturn: ownMoneyReturn, terGapCost: terGapCost, growthInput: growthInput, GROWTH_RANGE: GROWTH_RANGE,
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
+    verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
+    uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
+    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
