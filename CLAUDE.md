@@ -7,7 +7,7 @@ MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from t
 batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers are read by a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4). Since the evening of Wed 23 Dec 2026 (GR-4, RU-3) it is the only reader, the NSE filings come from the GitHub runner, and the Claude 09:30 task is gone (D142, D160). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
-**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check.
+**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check. **25 Dec 2026 (D189-D198):** simple website (UI-1, UI-2) and daily Buy list (BL-1, BL-2); from Mon 28 to Wed 30 Dec no change to engine files, workflows, the reader or the format of `latest.json`.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
@@ -48,8 +48,9 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
-5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only; never commit
-   personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
+5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only (from plan item UI-2 on
+   the site may remember two things on Jay's own device when he switches it on: the holdings file and "Money for stocks",
+   D194; nothing else is ever stored); never commit personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
    the MODEL portfolio only.
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
