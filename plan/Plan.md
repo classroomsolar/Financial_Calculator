@@ -117,7 +117,7 @@ rule); the next batch is ready to start at once, the same day.
 | Job 3 (was 5) | Batch I: item 18 (MG-4 follow-ups G268-G270, display only) **+ HS-1** (G287; separate files; gate H1 starts with the first 11:50 IST run after its paste) (D178-D180) | **DONE 24 Dec 2026** (#253); `health_summary.gs` pasted the same evening; left: gate H1 |
 | Job 4 (was 7) | Batch L (was Check 4, now development and records only): **BR-1 (G285) + RB-1 (G286)** (D181, D182) | **DONE 24 Dec 2026** (#254); script R8 pasted and the real paper by hand done the same evening (ET of 24 Dec) |
 | Job 5 | **Small items** from LE-1: G296, G138, G142, G144, G223 (D183-D187) | **DONE 24 Dec 2026** (#255); no paste |
-| 6 | **DONE 25 Dec 2026** - AI Studio audit #2 (four parts, Jay) checked and fixed: 69 findings = 63 fixed, 6 no fault (`plan/Audit_report.md` section 15, D188, #256); left: Jay pastes script R9 (section 4) | done, one day early |
+| 6 | **DONE 25 Dec 2026** - AI Studio audit #2 (four parts, Jay) checked and fixed: 69 findings = 63 fixed, 6 no fault (`plan/Audit_report.md` section 15, D188, #256); script R9 pasted by Jay the same evening | done, one day early |
 | 8 | Batch M (was Check 5, now development and records only) | Sun 27 Dec |
 | 8a | **BL-1**: the stricter Buy rule and the STRETCHED number tested against the present rule, after costs and tax (D196, G372). On a branch; nothing merges | **TESTED 25 Dec 2026** (result in D196: no difference that can be told from chance); left: Jay fixes the STRETCHED number before Wed 30 Dec |
 | 9 | Gate P5: 3 NSE weekdays | Mon 28, Tue 29, Wed 30 Dec |
@@ -242,7 +242,7 @@ the days lost; nothing else moves.
 
 | When (IST) | Task | Time | Gap |
 |---|---|---|---|
-| **Before Mon 28 Dec 2026 09:30 IST; not between 09:30 and 13:00 IST** | Paste the Gemini reader (R9: a backup model that refuses the answer form is asked again without it; a day limit closes only its own model; "12 Market 26" is no date): script.google.com -> "MarketMind Gemini reader" -> Code.gs -> select all -> delete -> paste the whole `tools/apps_script/gemini_reader.gs` from `main` -> Save -> run `checkSetup`. The log must show `script version: R9 2026-12-25`. No new permission, trigger or setting; `health_summary` is not touched | 2 min, PC | G362, D188 |
+| **DONE 25 Dec 2026, 19:37 IST** (R9, Jay) | Paste the Gemini reader (R9: a backup model that refuses the answer form is asked again without it; a day limit closes only its own model; "12 Market 26" is no date): script.google.com -> "MarketMind Gemini reader" -> Code.gs -> select all -> delete -> paste the whole `tools/apps_script/gemini_reader.gs` from `main` -> Save -> run `checkSetup`. The log must show `script version: R9 2026-12-25`. No new permission, trigger or setting; `health_summary` is not touched | 2 min, PC | G362, D188 |
 | **Sat 26 and Sun 27 Dec 2026** (D199; else Mon 28 and Tue 29 Dec) | Look at the new screens on phone and laptop with the sample holdings and say what is wrong (UI-1, UI-2). After UI-2 is merged: switch "remember on this device" on, load your holdings file and type your "Money for stocks" | 10 min | G363-G368 |
 | **Before Wed 30 Dec 2026** | Fix the STRETCHED number: 10%, 5% (today's warning line) or 2.5%. The test does not pick one (D196) | 1 min, phone | G372 |
 | When UI-2 is merged | Project instructions: change "Holdings and profile only in the browser." to "Holdings and profile only in the browser; the holdings file and 'Money for stocks' may be remembered on my own device (D194)." | 1 min | G368 |
