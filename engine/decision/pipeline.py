@@ -301,7 +301,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
         redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None,
-        market_context_call="default", store_check: dict | None = None) -> dict:
+        market_context_call="default", store_check: dict | None = None, prev_doc: dict | None = None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -332,6 +332,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     read only) for the SW-2 switch_on block (G070); missing -> test 1 NOT_COMPUTED, status NOT_MET.
     market_context_call: MG-2 (G114) - "default" = the live NSE MCP endpoint for a real run (synthetic False and no
     injected redflag_http), not asked otherwise (block MISSING); a test passes its own call(tool, arguments).
+    prev_doc: the latest.json that was live before this run (run_daily reads it before it is overwritten), only for the
+    "New" marks of Today's list (D195; todays_list.previous_list); None -> previous_list MISSING, no mark.
     verdict_file: the dated backtest verdict the list quotes (default engine/config/backtest_verdict.json);
     missing -> the list says "verdict not available", never a typed number.
     Today's list (W7, audit batch 5): step 10 adds the additive 2.1 sections stock_news, experts_themes and
@@ -1022,7 +1024,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_sessions=_case_sessions(asof, holidays),
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status),
-                 weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None)    # 10-6: a missed weekly check
+                 weekly_runs=(ledger.anchor or {}).get("runs") if ledger is not None else None,    # 10-6: a missed weekly check
+                 prev_doc=prev_doc)                       # D195: the New marks
     _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
     _market_context(doc, status, market_context_call if market_context_call != "default" else
                     (None if synthetic or redflag_http is not None else "live"), now)    # MG-2 (G114): display only
@@ -1035,7 +1038,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
 def _tag_grade_orders(doc, events, ledger, side, status):
     """DH-4 (G167, S17 scorecard): each new BUY ORDER of this run carries the setup grade of its row on today's list
-    (additive field `setup_grade` = setup_grade.ledger_tag; the FILL copies it, rules.process_fills). The order itself -
+    (additive field `setup_grade` = setup_grade.ledger_tag; the FILL copies it, rules.process_fills). D198 (7): the row is
+    read from buy[] and from the "not good enough" rows of watch[] - the paper portfolio does not follow the stricter rule
+    of D196, so its order of such a stock carries the same tag as before. The order itself -
     symbol, value, dates - is never changed (D85 paper-first). The tag changes the events' hashes, so the anchor of
     this run (status paper_ledger events / head_sha and ledger_anchor.json) is worked out again. A BUY with no row on
     today's list (or a list that failed) gets no tag (counted UNGRADED). Never stops the run: on a fault every tag of
@@ -1043,7 +1048,9 @@ def _tag_grade_orders(doc, events, ledger, side, status):
     from decision import setup_grade
     done = []
     try:
-        grades = {r.get("symbol"): r.get("setup_grade") for r in (doc.get("todays_list") or {}).get("buy") or []
+        t = doc.get("todays_list") or {}
+        grades = {r.get("symbol"): r.get("setup_grade") for r in (t.get("buy") or [])
+                  + [r for r in t.get("watch") or [] if isinstance(r, dict) and r.get("not_good_enough")]
                   if isinstance(r, dict)}
         for e in events or []:
             if e.get("event") == "ORDER" and e.get("side") == "BUY" and "setup_grade" not in e:
@@ -1342,7 +1349,7 @@ def _filing_items_for_link(rf_summary: dict, now, lookback) -> tuple[list[dict] 
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
                  filings_root, lookback, status, verdict, case_stats=None, link_items=None, link_latest=None,
                  linker_failed=False, case_events=(None, None), case_sessions=None, sector_trends=None,
-                 order_data=None, weekly_runs=None) -> None:
+                 order_data=None, weekly_runs=None, prev_doc=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -1401,7 +1408,8 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
                                            stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
                                            case_stats=case_stats, case_events=case_events[0],
                                            case_events_note=case_events[1], case_sessions=case_sessions,
-                                           sector_trends=sector_trends, order_data=order_data, weekly_runs=weekly_runs))
+                                           sector_trends=sector_trends, order_data=order_data, weekly_runs=weekly_runs,
+                                           prev_doc=prev_doc))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],

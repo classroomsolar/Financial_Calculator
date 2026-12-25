@@ -45,11 +45,13 @@ def test_wrong_chips_fail():
 
 
 def test_sample_rows_cover_all_four_grades():
-    """The browser scenario needs every grade on a SAMPLE BUY row, or a broken chip for that grade goes unseen."""
+    """The browser scenario needs every grade on a SAMPLE row, or a broken chip for that grade goes unseen. Since BL-2 (D196) a
+    stock with two weak checks is no BUY: the grade WATCH stands on a "not good enough" row and the scenario puts it on a BUY row."""
     p = _pwc()
     sample = json.loads((ROOT / "website" / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
     seen = {(r.get("setup_grade") or {}).get("grade") for r in sample["todays_list"]["buy"]}
-    assert set(p.GRADE_CHIP) <= seen
+    off = {(r.get("setup_grade") or {}).get("grade") for r in sample["todays_list"]["watch"]}
+    assert set(p.GRADE_CHIP) <= seen | {"WATCH"} and "WATCH" in off
 
 
 def test_scenario_uses_the_chip_check():

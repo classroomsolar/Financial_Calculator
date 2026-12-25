@@ -10503,6 +10503,33 @@
    "weight_pct": 100,
    "trim_to_pct": 10,
    "expect": 0
+  },
+  {
+   "id": "TQ8",
+   "note": "G376: the money left is in the base, so a sale does not shrink the base: floor(100 x 2.5 / 12.5) = 20 (TQ1 without it: 22), the same as engine/decision/rules.py 1 - to / weight",
+   "quantity": 100,
+   "weight_pct": 12.5,
+   "trim_to_pct": 10,
+   "cash_in_base": true,
+   "expect": 20
+  },
+  {
+   "id": "TQ9",
+   "note": "G376: the only holding, money left counted: a normal trim (TQ7 without it: 0)",
+   "quantity": 100,
+   "weight_pct": 100,
+   "trim_to_pct": 10,
+   "cash_in_base": true,
+   "expect": 90
+  },
+  {
+   "id": "TQ10",
+   "note": "G376: at the target nothing is sold",
+   "quantity": 100,
+   "weight_pct": 10,
+   "trim_to_pct": 10,
+   "cash_in_base": true,
+   "expect": 0
   }
  ],
  "order_ticket": [
@@ -22968,6 +22995,1874 @@
       0,
       null
      ]
+    }
+   }
+  }
+ ],
+ "room_in_stock": [
+  {
+   "id": "RS1",
+   "note": "D197: 5% of the box is 15,000, 10,000 is paid: 5,000 more fits",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid)."
+   }
+  },
+  {
+   "id": "RS2",
+   "note": "not on today's Buy list",
+   "input": {
+    "on_list": false,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "NOT_ON_LIST",
+    "room": null,
+    "full": null,
+    "cost": 10000,
+    "text": "Not on today's Buy list."
+   }
+  },
+  {
+   "id": "RS3",
+   "note": "the box is empty",
+   "input": {
+    "on_list": true,
+    "box": null,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "NO_BOX",
+    "room": null,
+    "full": null,
+    "cost": 10000,
+    "text": "Add your Money for stocks to see if there is room."
+   }
+  },
+  {
+   "id": "RS4",
+   "note": "exactly the full 5% is paid",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 15,
+      "avg_cost": 1000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "FULL",
+    "room": 0,
+    "full": 15000,
+    "cost": 15000,
+    "text": "On today's Buy list, but you already hold your full 5% of it."
+   }
+  },
+  {
+   "id": "RS5",
+   "note": "more than the full 5% is paid",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 40,
+      "avg_cost": 1000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "FULL",
+    "room": 0,
+    "full": 15000,
+    "cost": 40000,
+    "text": "On today's Buy list, but you already hold your full 5% of it."
+   }
+  },
+  {
+   "id": "RS6",
+   "note": "all money is in stocks already",
+   "input": {
+    "on_list": true,
+    "box": 20000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 1,
+      "avg_cost": 500
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 10,
+      "avg_cost": 1950
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "NONE_LEFT",
+    "room": 0,
+    "full": 1000,
+    "cost": 500,
+    "text": "On today's Buy list, but nothing is left of your Money for stocks."
+   }
+  },
+  {
+   "id": "RS7",
+   "note": "more is paid than the box says",
+   "input": {
+    "on_list": true,
+    "box": 20000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 1,
+      "avg_cost": 500
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 10,
+      "avg_cost": 2950
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "NONE_LEFT",
+    "room": 0,
+    "full": 1000,
+    "cost": 500,
+    "text": "On today's Buy list, but nothing is left of your Money for stocks."
+   }
+  },
+  {
+   "id": "RS8",
+   "note": "another lot of the file has no cost: the money left is not known",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     },
+     {
+      "type": "STOCK",
+      "id": "CCC",
+      "quantity": 5,
+      "avg_cost": null
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "LEFT_NOT_KNOWN",
+    "room": null,
+    "full": 15000,
+    "cost": 10000,
+    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+   }
+  },
+  {
+   "id": "RS9",
+   "note": "a row of the file was not read",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [
+     "line 7 (ZZBAD): quantity"
+    ],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "LEFT_NOT_KNOWN",
+    "room": null,
+    "full": 15000,
+    "cost": 10000,
+    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+   }
+  },
+  {
+   "id": "RS10",
+   "note": "the cost of a lot of this stock is missing",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 3,
+      "avg_cost": null
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "LEFT_NOT_KNOWN",
+    "room": null,
+    "full": 15000,
+    "cost": null,
+    "text": "On today's Buy list, but how much money is left is not known: your holdings file could not be read in full."
+   }
+  },
+  {
+   "id": "RS11",
+   "note": "a row was not read, but the full 5% is paid without it: full stays full",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 16,
+      "avg_cost": 1000
+     }
+    ],
+    "skipped": [
+     "line 7 (ZZBAD): quantity"
+    ],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "FULL",
+    "room": 0,
+    "full": 15000,
+    "cost": 16000,
+    "text": "On today's Buy list, but you already hold your full 5% of it."
+   }
+  },
+  {
+   "id": "RS12",
+   "note": "5,000 fits, one share costs 5,000.5",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 5000.5,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "LESS_THAN_ONE_SHARE",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "On today's Buy list, but the Rs 5,000 that still fits is less than one share."
+   }
+  },
+  {
+   "id": "RS13",
+   "note": "5,000 fits, one share costs exactly 5,000",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 5000,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid)."
+   }
+  },
+  {
+   "id": "RS14",
+   "note": "no price",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": null,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "NO_PRICE",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "On today's Buy list, but there is no price today to see if one more share fits."
+   }
+  },
+  {
+   "id": "RS15",
+   "note": "the money left (2,000) is smaller than the room under 5% (5,000)",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 10,
+      "avg_cost": 28800
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 2000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 2,000 more fits: that is all that is left of your Money for stocks (Rs 10,000 already paid for this one)."
+   }
+  },
+  {
+   "id": "RS16",
+   "note": "all lots and accounts of the stock count together",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 6,
+      "avg_cost": 1000,
+      "account": "A1"
+     },
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 4,
+      "avg_cost": 1500,
+      "account": "A2"
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 1,
+      "avg_cost": 100
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 3000,
+    "full": 15000,
+    "cost": 12000,
+    "text": "It passes today's checks. Rs 3,000 more fits under your 5% (Rs 12,000 already paid)."
+   }
+  },
+  {
+   "id": "RS17",
+   "note": "a fund of the same id never counts",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "MF",
+      "id": "AAA",
+      "quantity": 100,
+      "avg_cost": 50
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid)."
+   }
+  },
+  {
+   "id": "RS18",
+   "note": "the price fell from 1,000 to 100: at cost no new room opens (D21)",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 100,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 5000,
+    "full": 15000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid)."
+   }
+  },
+  {
+   "id": "RS19",
+   "note": "the full 5% is paid and the price fell by 90%: still full",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 15,
+      "avg_cost": 1000
+     }
+    ],
+    "skipped": [],
+    "price": 100,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "FULL",
+    "room": 0,
+    "full": 15000,
+    "cost": 15000,
+    "text": "On today's Buy list, but you already hold your full 5% of it."
+   }
+  },
+  {
+   "id": "RS20",
+   "note": "paise: what still fits is rounded down, what was paid is rounded up",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 1,
+      "avg_cost": 10000.55
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 4999,
+    "full": 15000,
+    "cost": 10000.55,
+    "text": "It passes today's checks. Rs 4,999 more fits under your 5% (Rs 10,001 already paid)."
+   }
+  },
+  {
+   "id": "RS21",
+   "note": "less than one rupee under the 5% is full",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 1,
+      "avg_cost": 14999.5
+     }
+    ],
+    "skipped": [],
+    "price": 0.2,
+    "rules": {
+     "position_weight_pct": 5
+    }
+   },
+   "expect": {
+    "state": "FULL",
+    "room": 0,
+    "full": 15000,
+    "cost": 14999.5,
+    "text": "On today's Buy list, but you already hold your full 5% of it."
+   }
+  },
+  {
+   "id": "RS22",
+   "note": "the published weight is used, not a typed 5%",
+   "input": {
+    "on_list": true,
+    "box": 300000,
+    "symbol": "AAA",
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "AAA",
+      "quantity": 10,
+      "avg_cost": 1000
+     },
+     {
+      "type": "STOCK",
+      "id": "BBB",
+      "quantity": 5,
+      "avg_cost": 2000
+     }
+    ],
+    "skipped": [],
+    "price": 500,
+    "rules": {
+     "position_weight_pct": 4
+    }
+   },
+   "expect": {
+    "state": "ROOM",
+    "room": 2000,
+    "full": 12000,
+    "cost": 10000,
+    "text": "It passes today's checks. Rs 2,000 more fits under your 4% (Rs 10,000 already paid)."
+   }
+  }
+ ],
+ "own_stock_buy": [
+  {
+   "id": "OB1",
+   "note": "no rule fired and there is room: Buy",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "BUY"
+    ],
+    "stock": "BUY"
+   }
+  },
+  {
+   "id": "OB2",
+   "note": "no rule fired, room state NOT_ON_LIST: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "NOT_ON_LIST",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB3",
+   "note": "no rule fired, room state NO_BOX: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "NO_BOX",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB4",
+   "note": "no rule fired, room state FULL: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "FULL",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB5",
+   "note": "no rule fired, room state NONE_LEFT: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "NONE_LEFT",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB6",
+   "note": "no rule fired, room state LEFT_NOT_KNOWN: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "LEFT_NOT_KNOWN",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB7",
+   "note": "no rule fired, room state LESS_THAN_ONE_SHARE: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "LESS_THAN_ONE_SHARE",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB8",
+   "note": "no rule fired, room state NO_PRICE: Keep",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "NO_PRICE",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB9",
+   "note": "a stop-loss always wins",
+   "lots": [
+    [
+     {
+      "code": "STOP_LOSS_ENTRY",
+      "rule": "D22b",
+      "severity": "SELL"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "SELL"
+    ],
+    "stock": "SELL"
+   }
+  },
+  {
+   "id": "OB10",
+   "note": "a trim always wins",
+   "lots": [
+    [
+     {
+      "code": "TRIM",
+      "rule": "D22d",
+      "severity": "TRIM"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "TRIM"
+    ],
+    "stock": "TRIM"
+   }
+  },
+  {
+   "id": "OB11",
+   "note": "a warning wins too (D198 (10))",
+   "lots": [
+    [
+     {
+      "code": "RED_FLAG_SUSPECTED",
+      "rule": "D20",
+      "severity": "WATCH"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "WATCH"
+    ],
+    "stock": "WATCH"
+   }
+  },
+  {
+   "id": "OB12",
+   "note": "missing data wins too",
+   "lots": [
+    [
+     {
+      "code": "PRICE_MISSING",
+      "rule": "DATA",
+      "severity": "INFO"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "WATCH"
+    ],
+    "stock": "WATCH"
+   }
+  },
+  {
+   "id": "OB13",
+   "note": "an information alert changes nothing",
+   "lots": [
+    [
+     {
+      "code": "PROFIT_ALERT",
+      "rule": "D22e",
+      "severity": "INFO"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "BUY"
+    ],
+    "stock": "BUY"
+   }
+  },
+  {
+   "id": "OB14",
+   "note": "two quiet lots: both Buy",
+   "lots": [
+    [],
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "BUY",
+     "BUY"
+    ],
+    "stock": "BUY"
+   }
+  },
+  {
+   "id": "OB15",
+   "note": "one lot must be watched: no lot of the stock says Buy",
+   "lots": [
+    [],
+    [
+     {
+      "code": "DEMERGER_CHECK",
+      "rule": "DATA",
+      "severity": "WATCH"
+     }
+    ]
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "HOLD",
+     "WATCH"
+    ],
+    "stock": "WATCH"
+   }
+  },
+  {
+   "id": "OB16",
+   "note": "one lot is sold: no lot of the stock says Buy",
+   "lots": [
+    [
+     {
+      "code": "STOP_LOSS_TRAIL",
+      "rule": "D22b",
+      "severity": "SELL"
+     }
+    ],
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "SELL",
+     "HOLD"
+    ],
+    "stock": "SELL"
+   }
+  },
+  {
+   "id": "OB17",
+   "note": "no room known at all",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": null,
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   }
+  },
+  {
+   "id": "OB18",
+   "note": "a fund is never Buy",
+   "lots": [
+    []
+   ],
+   "holding_type": "MF",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "NOT_RATED"
+    ],
+    "stock": "NOT_RATED"
+   }
+  },
+  {
+   "id": "OB19",
+   "note": "room, but the fall from its highest price is not known (no buying date): Keep, never Buy (D198 (10))",
+   "lots": [
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   },
+   "checked": [
+    false
+   ]
+  },
+  {
+   "id": "OB20",
+   "note": "two lots, one without a buying date: no lot says Buy",
+   "lots": [
+    [],
+    []
+   ],
+   "holding_type": "STOCK",
+   "room": "ROOM",
+   "expect": {
+    "verdicts": [
+     "HOLD",
+     "HOLD"
+    ],
+    "stock": "HOLD"
+   },
+   "checked": [
+    true,
+    false
+   ]
+  }
+ ],
+ "cash_in_weight_base": [
+  {
+   "id": "CW1",
+   "note": "G376: five stocks bought at 5% of Rs 3,00,000 each: 15,000 / (75,000 + 2,25,000 left) = 5%, no trim (of the holdings alone each is 20%)",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 225000,
+    "weight_base": 75000,
+    "full_base": 300000,
+    "weights": {
+     "SYN_A": 5,
+     "SYN_B": 5,
+     "SYN_C": 5,
+     "SYN_D": 5,
+     "SYN_E": 5
+    },
+    "trim": {}
+   }
+  },
+  {
+   "id": "CW2",
+   "note": "one of the five grew from 150 to 400: 40,000 / 3,25,000 = 12.3077%; the sale stays in the base, so floor(100 x (1 - 10 / 12.3077)) = 18 shares; 82 left = 10.09%, 81 would be 9.97%",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 400,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 225000,
+    "weight_base": 100000,
+    "full_base": 325000,
+    "weights": {
+     "SYN_A": 12.3077,
+     "SYN_B": 4.6154
+    },
+    "trim": {
+     "SYN_A": 18
+    }
+   }
+  },
+  {
+   "id": "CW3",
+   "note": "box empty: exactly as before, each stock is 20% of the holdings; floor(100 x 10 / (20 x 0.9)) = 55",
+   "box": null,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "EMPTY",
+    "cash_counted": false,
+    "cash_in_base": 0,
+    "weight_base": 75000,
+    "full_base": 75000,
+    "weights": {
+     "SYN_A": 20
+    },
+    "trim": {
+     "SYN_A": 55,
+     "SYN_B": 55,
+     "SYN_C": 55,
+     "SYN_D": 55,
+     "SYN_E": 55
+    }
+   }
+  },
+  {
+   "id": "CW4",
+   "note": "more paid than the box says (OVER): nothing is counted, as with an empty box",
+   "box": 50000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OVER",
+    "cash_counted": false,
+    "cash_in_base": 0,
+    "weight_base": 75000,
+    "full_base": 75000,
+    "weights": {
+     "SYN_A": 20
+    },
+    "trim": {
+     "SYN_A": 55,
+     "SYN_B": 55,
+     "SYN_C": 55,
+     "SYN_D": 55,
+     "SYN_E": 55
+    }
+   }
+  },
+  {
+   "id": "CW5",
+   "note": "a row of the file could not be read (NOT_KNOWN): nothing is counted, never a guess",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "skipped": [
+    "line 7 (ZZBAD): quantity"
+   ],
+   "expect": {
+    "state": "NOT_KNOWN",
+    "cash_counted": false,
+    "cash_in_base": 0,
+    "weight_base": 75000,
+    "full_base": 75000,
+    "weights": {
+     "SYN_A": 20
+    },
+    "trim": {
+     "SYN_A": 55,
+     "SYN_B": 55,
+     "SYN_C": 55,
+     "SYN_D": 55,
+     "SYN_E": 55
+    }
+   }
+  },
+  {
+   "id": "CW6",
+   "note": "the box is spent to the last rupee (OK, Rs 0 left): the cash is counted, as 0; the money of a sale stays in the base: floor(100 x (1 - 10 / 20)) = 50, not 55",
+   "box": 75000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 0,
+    "weight_base": 75000,
+    "full_base": 75000,
+    "weights": {
+     "SYN_A": 20
+    },
+    "trim": {
+     "SYN_A": 50,
+     "SYN_B": 50,
+     "SYN_C": 50,
+     "SYN_D": 50,
+     "SYN_E": 50
+    }
+   }
+  },
+  {
+   "id": "CW7",
+   "note": "an equity fund of 1,00,000 is in the base, a debt fund is not: 50,000 / (1,10,000 + 1,00,000 + 2,25,000) = 11.4943% -> floor(100 x (1 - 43,500 / 50,000)) = 13",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 500,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "MF",
+     "mf_kind": "equity",
+     "id": "100001",
+     "quantity": 100,
+     "avg_cost": 900,
+     "price": 1000,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "MF",
+     "mf_kind": "debt",
+     "id": "100002",
+     "quantity": 50,
+     "avg_cost": 1000,
+     "price": 1000,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 225000,
+    "weight_base": 210000,
+    "full_base": 435000,
+    "weights": {
+     "SYN_A": 11.4943,
+     "100001": 22.9885,
+     "100002": null
+    },
+    "trim": {
+     "SYN_A": 13
+    }
+   }
+  },
+  {
+   "id": "CW8",
+   "note": "the grown stock in two lots: one weight and one trim of 18 shares, as in CW2",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 60,
+     "avg_cost": 150,
+     "price": 400,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 40,
+     "avg_cost": 150,
+     "price": 400,
+     "buy_date": "2026-03-05"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 225000,
+    "weight_base": 100000,
+    "full_base": 325000,
+    "weights": {
+     "SYN_A": 12.3077
+    },
+    "trim": {
+     "SYN_A": 18
+    }
+   }
+  },
+  {
+   "id": "CW9",
+   "note": "a stock without a price counts at cost and is not checked itself; the base and the trim of the other stay those of CW2",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 400,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": null,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_C",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_D",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_E",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 225000,
+    "weight_base": 100000,
+    "full_base": 325000,
+    "weights": {
+     "SYN_A": 12.3077,
+     "SYN_B": 4.6154
+    },
+    "trim": {
+     "SYN_A": 18
+    }
+   }
+  },
+  {
+   "id": "CW10",
+   "note": "the only stock of the file, bought at 5% of the box: 5%, no trim alert at all",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 285000,
+    "weight_base": 15000,
+    "full_base": 300000,
+    "weights": {
+     "SYN_A": 5
+    },
+    "trim": {}
+   }
+  },
+  {
+   "id": "CW11",
+   "note": "the only stock of the file, above 10% of the full base: a normal trim. 60,000 / 3,45,000 = 17.3913% -> floor(100 x (1 - 34,500 / 60,000)) = 42",
+   "box": 300000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 600,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 285000,
+    "weight_base": 60000,
+    "full_base": 345000,
+    "weights": {
+     "SYN_A": 17.3913
+    },
+    "trim": {
+     "SYN_A": 42
+    }
+   }
+  },
+  {
+   "id": "CW12",
+   "note": "the only stock of the file and the box empty: as before (09-7, D157), 100% and no order",
+   "box": null,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "EMPTY",
+    "cash_counted": false,
+    "cash_in_base": 0,
+    "weight_base": 15000,
+    "full_base": 15000,
+    "weights": {
+     "SYN_A": 100
+    },
+    "trim": {
+     "SYN_A": 0
+    }
+   }
+  },
+  {
+   "id": "CW13",
+   "note": "the only stock of the file and no money left (Rs 0, OK): 100% of a base that keeps the money of the sale -> 90 of 100 shares",
+   "box": 15000,
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "quantity": 100,
+     "avg_cost": 150,
+     "price": 150,
+     "buy_date": "2026-01-10"
+    }
+   ],
+   "rules": {
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 10
+   },
+   "expect": {
+    "state": "OK",
+    "cash_counted": true,
+    "cash_in_base": 0,
+    "weight_base": 15000,
+    "full_base": 15000,
+    "weights": {
+     "SYN_A": 100
+    },
+    "trim": {
+     "SYN_A": 90
     }
    }
   }

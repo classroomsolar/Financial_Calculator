@@ -241,7 +241,8 @@ def test_every_buy_row_carries_its_case_against_and_watch_rows_do_not(base):
     assert V.validate(base, "2.1") == []
 
 
-def test_case_against_never_changes_a_label_a_block_or_the_order(base):
+def test_only_the_six_points_change_the_list_and_only_for_the_stock_they_are_on(base):
+    """D111 (display only) until BL-2; since D196 STRETCHED and HIGH_VOLATILITY take the Buy away from exactly one stock here."""
     t = base["todays_list"]
     themes = {r["symbol"]: [] for r in t["buy"] + t["watch"]}
     kw = dict(mode="morning", finished_ist=t["published_ist"], stock_news=base.get("stock_news"),
@@ -249,11 +250,14 @@ def test_case_against_never_changes_a_label_a_block_or_the_order(base):
     plain = tl.build(base, **kw)
     loud = tl.build(base, case_stats=stats(sym=t["buy"][0]["symbol"], stretch=STRETCHED, atr=VOLATILE), **kw)
 
+    sym = t["buy"][0]["symbol"]
+
     def view(x):
-        return [(r["symbol"], r["label"], r["blocked_by"], r.get("position"), r["reason"]) for r in x["buy"] + x["watch"]]
-    assert view(plain) == view(loud)
-    assert plain["counts"] == loud["counts"] and plain["buy_status"] == loud["buy_status"]
-    assert codes(loud["buy"][0]["case_against"])[0] == "STRETCHED"
+        return [(r["symbol"], r["label"], r["blocked_by"], r["reason"]) for r in x["buy"] + x["watch"] if r["symbol"] != sym]
+    assert sorted(view(plain)) == sorted(view(loud)) and plain["buy_status"] == loud["buy_status"]
+    assert sym in [r["symbol"] for r in plain["buy"]] and sym not in [r["symbol"] for r in loud["buy"]]
+    off = next(r for r in loud["watch"] if r["symbol"] == sym)
+    assert off["blocked_by"] == codes(off["not_good_enough"]) == ["STRETCHED", "HIGH_VOLATILITY"]
 
 
 def test_build_attaches_the_price_lines_when_statistics_are_passed(base):
@@ -263,8 +267,8 @@ def test_build_attaches_the_price_lines_when_statistics_are_passed(base):
     new = tl.build(base, mode="morning", finished_ist=t["published_ist"], stock_news=base.get("stock_news"),
                    themes_by_symbol=themes, news=t["news_status"], verdict=tl.load_verdict(),
                    case_stats=stats(sym=sym, atr=VOLATILE, cut=4.0))
-    r = next(x for x in new["buy"] if x["symbol"] == sym)
-    assert "HIGH_VOLATILITY" in codes(r["case_against"])
+    r = next(x for x in new["watch"] if x["symbol"] == sym)
+    assert codes(r["not_good_enough"]) == ["HIGH_VOLATILITY"] and "D22b stop" in r["not_good_enough"][0]["text"]
     d = copy.deepcopy(base)
     d["todays_list"] = new
     assert V.validate(d, "2.1") == []
@@ -278,15 +282,15 @@ def test_today_row_renders_the_case_against_with_its_help_entry_and_the_sample_s
     assert "function tlCaseAgainst(r)" in js and "tlCaseAgainst(r)" in js.split("function tlWhyCell(r)")[1][:400]
     assert "r.case_against_skipped" in js and "tm('case_against')" in js
     gl = json.loads((site / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
-    assert "case_against" in gl and "never" in gl["case_against"]["plain"]
+    assert "case_against" in gl and "take the Buy away" in gl["case_against"]["plain"]
     sample = json.loads((site / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
     buy = sample["todays_list"]["buy"]
     assert buy and all(1 <= len(r["case_against"]) <= 2 for r in buy)
 
 
 def test_a_fault_in_case_against_never_stops_the_list(base, monkeypatch, capsys):
-    """Lead review (DH-1): the case against is display only - an exception inside it publishes the row without the
-    optional field and a warning, never a failed list."""
+    """Lead review (DH-1), D198 (3): an exception inside the case against publishes the row as a BUY without the optional
+    field and a warning, never a failed list and never a blocked Buy."""
     t = base["todays_list"]
     themes = {r["symbol"]: [] for r in t["buy"] + t["watch"]}
     kw = dict(mode="morning", finished_ist=t["published_ist"], stock_news=base.get("stock_news"),
@@ -496,7 +500,7 @@ def test_case_sessions_are_the_next_five_listed_sessions():
 
 def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
     """G173 acceptance: a Board Meetings event with a meeting date 3 sessions after the signal
-    close gives a RESULTS_SOON line on that BUY row; a notice without a date gives a skip with its reason."""
+    close takes the Buy away with a RESULTS_SOON line (D196); a notice without a date gives a skip with its reason."""
     base_doc = H.run(H.env(tmp_path / "a", now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV)["doc"]
     buys = [r["symbol"] for r in base_doc["todays_list"]["buy"]]
     assert len(buys) >= 2
@@ -507,7 +511,8 @@ def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
     doc = H.run(H.env(tmp_path / "b", now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV, filings_dir=fdir)["doc"]
     assert V.validate(doc, require_version="2.1") == []
     rows = {r["symbol"]: r for r in doc["todays_list"]["buy"]}
-    line = next(x for x in rows[buys[0]]["case_against"] if x["code"] == "RESULTS_SOON")
+    off = next(r for r in doc["todays_list"]["watch"] if r["symbol"] == buys[0])
+    line = next(x for x in off["not_good_enough"] if x["code"] == "RESULTS_SOON")
     assert line["number"] == 3 and "2026-12-09" in line["text"] and line["text"].startswith("Results")
     sk = {x["code"]: x["reason"] for x in rows[buys[1]].get("case_against_skipped") or []}
     assert "no meeting date" in sk["RESULTS_SOON"]
@@ -516,11 +521,11 @@ def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
     # the validator re-checks the line's number: a session count inside the 5-session window
     import copy as _copy
     bad = _copy.deepcopy(doc)
-    b = next(r for r in bad["todays_list"]["buy"] if r["symbol"] == buys[0])
-    next(x for x in b["case_against"] if x["code"] == "RESULTS_SOON")["number"] = 9
+    b = next(r for r in bad["todays_list"]["watch"] if r["symbol"] == buys[0])
+    next(x for x in b["not_good_enough"] if x["code"] == "RESULTS_SOON")["number"] = 9
     assert any("RESULTS_SOON 9" in e for e in V.validate(bad, require_version="2.1"))
-    # same order, labels and blocks as without the events: display only
-    assert [r["symbol"] for r in doc["todays_list"]["buy"]] == buys
+    # every other stock: same order, labels and blocks as without the events
+    assert [r["symbol"] for r in doc["todays_list"]["buy"]] == buys[1:]
 
 
 def test_pipeline_events_fault_is_a_status_never_a_crash(tmp_path, monkeypatch):

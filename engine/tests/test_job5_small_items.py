@@ -133,7 +133,7 @@ def _published(ns_cut, src_cut, state="OK"):
     t["news_status"].update(filings_state=state, filings_failed_feeds=[], filings_truncated_feeds=ns_cut)
     for r in t["buy"] + t["watch"]:
         r["checks"] = tl.checks_passed(tl.check_inputs(d, r["symbol"], t["news_status"]))
-    t["counts"] = tl.list_counts(t["buy"], t["watch"])
+    t["counts"] = tl.list_counts(t["buy"], t["watch"], t["previous_list"])
     t["list_hash"] = tl.recompute_hash(t)
     return d
 

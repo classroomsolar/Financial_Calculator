@@ -21,11 +21,16 @@ BUY candidates (batch 6A):
   shown on the "Algo Lab - research only (not proven)" page. An algo EXIT of a strategy that passed its screen
   still keeps a stock out of BUY (decision 25, fail closed), and a holding Jay tagged with algo_strategy still gets
   its algo exit in the browser (decision 26).
-Weekly check (D40, S5): rank-model BUY rows appear only on the lists that belong to a weekly check - the lists whose
-signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check: of these the site
-publishes only the first morning list after that close, normally Monday's, D62). On any other list a candidate is
-WATCH with the code NEXT_WEEKLY_CHECK ("Monday candidate"); an unknown weekly flag is not a weekly check (fail
-closed).
+Every trading day (BL-2; D195, Jay, 25 Dec 2026; replaces the weekly list of D40): a candidate that passes every rule of
+today is a BUY row on EVERY list. weekly_check (pipeline_status.sources.engine_mode.weekly_check) now says only that the
+paper portfolio buys on this close (S5, D165): its orders come from decision/rules.py, never from this list.
+"New" (D195): buy[].is_new = the stock was not on the Buy list of the trading day before (previous_list below); no mark
+at all on the first daily list or when that list is missing, and the page says so.
+Buy means no "but" (D196, D198): a candidate that passes every rule but has one of the six points of
+case_against.BUY_BLOCKERS (MOMENTUM_ONLY, NEGATIVE_NEWS, SECTOR_AGAINST, RESULTS_SOON, HIGH_VOLATILITY, STRETCHED) is a
+WATCH row with those codes in blocked_by and every reason in not_good_enough. Every point that applied is read, not the
+two lines of a row; a check that could not be made never blocks, it is named. The paper portfolio does not follow this
+stricter rule, so such a row keeps its setup grade (the paper order carries it) and its paper_ledger_action.
 Every candidate must pass the HARD RULES (HARD_RULES below; the validator re-checks them from the raw sections):
 regime RISK_ON, not paused, no freshness.no_new_buys reason (stale data, STORE_INCOMPLETE, red-flag check
 incomplete, ledger invalid, quality lists stale or missing), the liquidity screen, a normal-market series on the
@@ -121,17 +126,20 @@ CHECKS_RULE = (
     "today, WARN partly checked (the feeds that failed or were cut are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill "
     "is also a hard rule, so a BUY row has none. Expert calls are information only (D18).")
 WEEKLY_CHECK_RULE = (
-    "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the "
-    "week's last session. Only one of them is published: the first morning list after the week's last close, normally "
-    "Monday's, because the site keeps its list over the weekend (D62). On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday "
-    "candidate): the model's paper ledger buys only at the weekly check, and so does the list.")
+    "The Buy list is made every trading day (D195). Only the paper portfolio still buys once a week, at the weekly check "
+    "(S5, D165): on the lists whose signal close is the week's last session. Of these the site shows the first morning "
+    "list after the week's last close, normally Monday's (D62). weekly_check says whether this list is one of them.")
+NOT_GOOD_ENOUGH_RULE = (
+    "Buy means no 'but' (D196): a stock that passes every hard rule but has one of six points against it - results or a "
+    "board meeting within 5 sessions, price stretched, high volatility, negative news, falling sector, in no NSE quality "
+    "list - is not a BUY. It is under WATCH as not good enough, with every reason (not_good_enough). A check that could "
+    "not be made does not block; it is named. The paper portfolio does not follow this stricter rule.")
 ORDER_RULE = "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol."
 HARD_RULES = [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
     "PAUSED: kill switch off (D26, S6).",
     "NO_NEW_BUYS: no freshness.no_new_buys reason - stale data, STORE_INCOMPLETE (price store under coverage), "
     "red-flag check incomplete, ledger invalid, quality lists stale or missing (D26, S3, S7, audit CODE-01).",
-    "WEEKLY_CHECK: rank-model BUY rows only on a weekly-check list; otherwise NEXT_WEEKLY_CHECK (D40, S5).",
     "LIQUIDITY: the stock passed the liquidity screen (D12).",
     "SERIES: the latest bar is not in a surveillance series BE (trade-to-trade) or BZ (SURVEILLANCE_SERIES, batch 6A.7).",
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
@@ -140,6 +148,9 @@ HARD_RULES = [
     "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, "
     "UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
+    "NOT_GOOD_ENOUGH: none of the six points that take a Buy away - results or a board meeting within 5 sessions, price "
+    "stretched, high volatility, negative news, falling sector, in no NSE quality list (D196). A check that could not be "
+    "made does not block; it is named (D198).",
 ]
 BLOCK_TEXT = {
     "PAUSED": "the kill switch is on (hold, no new buys)",
@@ -798,16 +809,106 @@ def guard_status(states: list[str]) -> str:
     return "CHECKED" if all(s != "NOT_CHECKED" for s in states) else "PARTIAL"
 
 
-def list_counts(buy: list[dict], watch: list[dict]) -> dict:
+def list_counts(buy: list[dict], watch: list[dict], previous: dict | None = None) -> dict:
+    """previous = the previous_list block: buy_new = how many BUY rows are New, None when nothing could be compared."""
     rows_all = buy + watch
     return {"buy": len(buy), "watch": len(watch),
-            "watch_next_weekly_check": sum(1 for r in watch if "NEXT_WEEKLY_CHECK" in r["blocked_by"]),
+            "buy_new": sum(1 for r in buy if r.get("is_new") is True) if (previous or {}).get("state") == "OK" else None,
+            "watch_not_good_enough": sum(1 for r in watch if r.get("not_good_enough")),
             "watch_surveillance_series": sum(1 for r in watch if "SURVEILLANCE_SERIES" in r["blocked_by"]),
             "watch_price_moved": sum(1 for r in watch if PRICE_MOVED_CODE in r["blocked_by"]),
             "news": {k: sum(1 for r in rows_all if r["news"]["status"] == k) for k in NEWS_STATES},
             "checks": {cid: {st: sum(1 for r in rows_all for p in r["checks"]["pills"]
                                      if p["id"] == cid and p["state"] == st) for st in CHECK_STATES}
                        for cid in CHECK_IDS}}
+
+
+# ---------------------------------------------------------------- "New" (BL-2, D195)
+PREVIOUS_STATES = ("OK", "FIRST_LIST", "MISSING")
+PREVIOUS_FIELDS = ("state", "session", "signal_close", "status", "symbols", "note")
+FIRST_LIST_NOTE = "No New marks: this is the first daily list."
+
+
+def _no_previous(state: str, note: str) -> dict:
+    return {"state": state, "session": None, "signal_close": None, "status": None, "symbols": [], "note": note}
+
+
+def previous_missing(why: str = "") -> dict:
+    return _no_previous("MISSING", "No New marks: the list of the trading day before is missing" + (f" ({why})" if why else "") + ".")
+
+
+def previous_ok(session: str, signal_close, status, symbols) -> dict:
+    return {"state": "OK", "session": session, "signal_close": signal_close, "status": status, "symbols": sorted(symbols),
+            "note": f"New = not on the list of {session}."}
+
+
+def previous_list_problem(p, asof=None) -> str | None:
+    """What is wrong with a previous_list block, or None. asof = the signal close of the list that carries it: the day
+    before is the list that was for that session (its valid_from), so an OK block has session == asof."""
+    if not isinstance(p, dict) or set(p) != set(PREVIOUS_FIELDS):
+        return "must have exactly " + ", ".join(PREVIOUS_FIELDS)
+    if p["state"] not in PREVIOUS_STATES:
+        return f"state {p['state']!r} is not one of {', '.join(PREVIOUS_STATES)}"
+    if not isinstance(p["note"], str) or not p["note"].strip():
+        return "needs its note"
+    s = p["symbols"]
+    if not isinstance(s, list) or not all(isinstance(x, str) and x for x in s) or s != sorted(set(s)):
+        return "symbols must be a sorted list of stock names, each once"
+    if p["state"] != "OK":
+        return None if not s and p["session"] is None and p["signal_close"] is None and p["status"] is None else \
+            f"state {p['state']} carries no list"
+    if not _is_date(p["session"]) or not _is_date(p["signal_close"]) or p["status"] not in ("FINAL", "PROVISIONAL"):
+        return "state OK needs the session, the signal close and the status of that list"
+    if asof is not None and p["session"] != asof:
+        return f"session {p['session']} is not the signal close {asof} of this list (the trading day before)"
+    return None
+
+
+def previous_list(prev_doc, asof, valid_from) -> dict:
+    """D195: what the "New" mark compares with -> the previous_list block of THIS list (always there from BL-2 on; it is
+    also the marker of the new format). prev_doc = the latest.json that was live before this run (None = none). The day
+    before = the list whose valid_from equals this list's signal close, the last session with prices - so no holiday list is
+    needed. An earlier run for the same day (evening list, or a second morning run) hands its own block on unchanged, as
+    long as it was built on the same close. symbols = the BUY rows of that list as published, after the live-price guard:
+    a stock that was not good enough, blocked or moved off then is New when it is a BUY today. Pure; anything in doubt is
+    MISSING = no mark (a wrong mark would be a wrong fact)."""
+    d = prev_doc if isinstance(prev_doc, dict) else {}
+    t = d.get("todays_list")
+    if d.get("sample") is True or d.get("synthetic") is True or not isinstance(t, dict) or not isinstance(t.get("buy"), list) \
+            or not all(isinstance(r, dict) and isinstance(r.get("symbol"), str) and r["symbol"] for r in t["buy"]):
+        return previous_missing()
+    if not _is_date(asof) or not _is_date(t.get("valid_from")):
+        return previous_missing()
+    if "previous_list" not in t:
+        return _no_previous("FIRST_LIST", FIRST_LIST_NOTE)
+    if t["valid_from"] == valid_from:
+        mine = t["previous_list"]
+        return copy.deepcopy(mine) if previous_list_problem(mine, asof) is None else previous_missing()
+    if t["valid_from"] == asof:
+        p = previous_ok(asof, t.get("signal_close"), t.get("status"), {r["symbol"] for r in t["buy"]})
+        return p if previous_list_problem(p, asof) is None else previous_missing()
+    return previous_missing(f"the last one is of {t['valid_from']}, needed is {asof}")
+
+
+def mark_new(buy: list[dict], previous: dict) -> None:
+    """is_new on every BUY row when the day before is known (state OK), on none otherwise. In place."""
+    known = set(previous["symbols"]) if previous.get("state") == "OK" else None
+    for r in buy:
+        r.pop("is_new", None)
+        if known is not None:
+            r["is_new"] = r["symbol"] not in known
+
+
+def drop_new_marks(doc: dict) -> None:
+    """The publish gate's answer to a wrong mark (in place): no mark at all and the note that says so, never a lost list."""
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return
+    t["previous_list"] = previous_missing()
+    for r in (t.get("buy") or []) + (t.get("watch") or []):
+        r.pop("is_new", None)
+    if isinstance(t.get("counts"), dict):
+        t["counts"]["buy_new"] = None
 
 
 def _rank_key(r):
@@ -865,6 +966,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
                           + str(q.get("quote_ts")), "asof": asof_day}]
         if q["state"] == "FAIL":
             r.pop("position", None)
+            r.pop("is_new", None)                       # D195: the mark is for BUY rows only
             r["label"], r["blocked_by"] = "WATCH", [PRICE_MOVED_CODE]
             r["reason"] = reason_line("WATCH", r)
             moved.append(r)
@@ -876,7 +978,7 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
     watch = sorted(list(t.get("watch") or []) + moved, key=_rank_key)
     block["moved"] = sorted(r["symbol"] for r in moved)
     t["buy"], t["watch"] = buy, watch
-    t["counts"] = list_counts(buy, watch)
+    t["counts"] = list_counts(buy, watch, t.get("previous_list"))
     t["list_hash"] = recompute_hash(t)
     return t
 
@@ -964,32 +1066,33 @@ def global_blocks(doc: dict) -> list[str]:
 
 
 def weekly_check(doc: dict) -> bool:
-    """True only when the run says its signal close is the week's last session (D40); unknown = False (fail
-    closed: no rank-model BUY row)."""
+    """True only when the run says its signal close is the week's last session: the paper portfolio buys on this close
+    (S5); unknown = False. The Buy list itself does not depend on it (D195)."""
     return (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check") is True
 
 
 def weekly_check_text(asof, session, runs=None) -> str:
-    """Why this list has no rank-model BUY row and when the next ones come (10-6). BUY rows are published once a week, on
-    the first morning list after the week's last close (D40, D62). session = the session this list is for
-    (actions_valid_from.session_date): when the last week-end close before it is newer than this list's own close, that
-    weekly check is missing from the list, and the text says so. runs = the paper-ledger anchor's run list (rows {data_asof,
-    mode}, one per persisted run): on a later list of the week it shows whether a morning run ever used that close. No run
-    list, or one that does not reach back before that close = not known, and nothing is claimed."""
-    text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the rank model's "
-            "candidates are Monday candidates (WATCH, NEXT_WEEKLY_CHECK). BUY rows appear once a week, on the first "
-            "morning list after the week's last close (normally Monday).")
+    """Why the paper portfolio buys nothing on this list's close (10-6; D195: the Buy list itself is made every trading
+    day). session = the session this list is for (actions_valid_from.session_date): when the last week-end close before it
+    is newer than this list's own close, that weekly check is missing, and the text says so. runs = the paper-ledger
+    anchor's run list (rows {data_asof, mode, weekly_check}, one per persisted run): on a later list of the week it shows
+    whether a run that records the weekly buys (evening, or the morning catch-up) ever used that close. No run list, or one
+    that does not reach back before that close = not known, and nothing is claimed."""
+    text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the paper portfolio "
+            "buys nothing on it. It buys only once a week, at the weekly check. The Buy list itself is made every trading "
+            "day.")
     try:
         last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
-            text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so there is no BUY list "
-                     "for that week unless a later list of today brings it.")
+            text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so the paper portfolio "
+                     "makes no buys for that week unless a later run of today brings that close.")
         else:
             rows = [r for r in runs or [] if isinstance(r, dict) and isinstance(r.get("data_asof"), str)]
             if any(r["data_asof"] < last for r in rows) and not any(
-                    r["data_asof"] == last and r.get("mode") == "morning" for r in rows):
-                text += (f" The weekly check of {last} was missed: no morning list was made on that close, so there is no BUY "
-                         "list this week.")
+                    r["data_asof"] == last and r.get("mode") in ("evening", "morning") and r.get("weekly_check") is not False
+                    for r in rows):
+                text += (f" The weekly check of {last} was missed: no run of the paper portfolio was made on that close, so it "
+                         "makes no buys this week.")
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1083,8 +1186,7 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
 
 
 def _reasons(row: dict, w: dict | None, doc: dict, edition: str | None) -> list[dict]:
-    """source / date / number / rule for the QUANT statement of the row, the weekly-check and series statements and
-    a news layer with no item (CLAUDE.md rule 2). Each news item carries its own paper, page label and date in
+    """source / date / number / rule for the QUANT statement of the row, the series statement and a news layer with no item (CLAUDE.md rule 2). Each news item carries its own paper, page label and date in
     news.items[]; the hard-rule evidence that is the same for every row is given once, in hard_rules_evidence."""
     out = []
     asof = doc.get("data_asof")
@@ -1101,11 +1203,6 @@ def _reasons(row: dict, w: dict | None, doc: dict, edition: str | None) -> list[
         out.append({"layer": "QUANT", "rule": "AD11", "text": "Not ranked by the quant model ("
                     + (", ".join(str(x) for x in (w.get("reasons") or [])) or "no rank") + ").",
                     "source": w.get("source"), "asof": w.get("asof") or asof})
-    if "NEXT_WEEKLY_CHECK" in (row.get("blocked_by") or []):
-        out.append({"layer": "QUANT", "rule": "D40, S5",
-                    "text": f"Signal close {asof} is not the week's last session: a Monday candidate, listed as a BUY "
-                            "candidate only at the next weekly check if it still passes every rule.",
-                    "source": "pipeline_status.sources.engine_mode.weekly_check", "asof": asof})
     ser = series_of(w)
     if ser:
         out.append({"layer": "QUANT", "rule": "6A.7 SURVEILLANCE_SERIES",
@@ -1137,8 +1234,8 @@ def reason_line(kind: str, r: dict) -> str:
         parts.append(f"checks passed {ch['passed']} of {ch.get('total')}")
     if kind == "BUY":
         return "BUY candidate: " + "; ".join(parts) + "; every hard rule passed."
-    if (r.get("blocked_by") or []) == ["NEXT_WEEKLY_CHECK"]:
-        return "WATCH (Monday candidate): " + "; ".join(parts) + "; rank-model buys are listed only at the weekly check."
+    if r.get("not_good_enough"):                 # D196: every hard rule passed, but a point against takes the Buy away
+        return "Not good enough: " + "; ".join(parts) + "; point(s) against it: " + ", ".join(r.get("blocked_by") or ["-"]) + "."
     return "WATCH: " + "; ".join(parts) + "; blocked by " + ", ".join(r.get("blocked_by") or ["-"]) + "."
 
 
@@ -1266,6 +1363,20 @@ def attach_order_data(r: dict, d: dict | None) -> None:
 
 
 
+def not_good_enough(r: dict, detail: dict) -> bool:
+    """D196: turn a row that passed every hard rule into the WATCH row "not good enough" when one of the six points applied
+    (case_against.blockers over EVERY check that applied, D198 (4)); in place. blocked_by = exactly those codes in their
+    fixed order, not_good_enough = their full lines; a skipped check stays named. False = the Buy stays."""
+    lines = case_against.blockers(detail["applied_lines"])
+    if not lines:
+        return False
+    r.update(label="WATCH", blocked_by=[x["code"] for x in lines], not_good_enough=[dict(x) for x in lines])
+    if detail["skipped"]:
+        r["case_against_skipped"] = detail["skipped"]
+    r["reason"] = reason_line("WATCH", r)
+    return True
+
+
 CASE_AGAINST_FAULT_NOTE = {
     "CONTEXT_FAILED": "Case against: not checked today - the step faulted before any BUY row was checked "
                       "(the list itself is unchanged; G221).",
@@ -1283,26 +1394,34 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
           case_events_note: str | None = None, sector_trends: dict | None = None,
-          order_data: dict | None = None, grade_config: dict | None = None, weekly_runs: list | None = None) -> dict:
+          order_data: dict | None = None, grade_config: dict | None = None, weekly_runs: list | None = None,
+          prev_doc: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
     not part of the hash).
-    DH-1 (G145): every BUY row gets case_against (engine/decision/case_against.py) AFTER the list is decided - display
-    only, it changes no label, block, order or count. case_stats = case_against.price_stats of the store (checks 3
+    BL-2 (D195): every stock that passes today's rules is a BUY row on every list; weekly_check says only whether the
+    paper portfolio buys on this close.
+    DH-1 (G145), D196: the case against (engine/decision/case_against.py) is worked out for every stock that passes the
+    hard rules. One of the six points of BUY_BLOCKERS, read from every check that applied, makes the row WATCH "not good
+    enough" (not_good_enough below); a skipped check or a fault never does. The BUY rows that are left get their one or two
+    lines, with the crowded-sector count over exactly these rows. case_stats = case_against.price_stats of the store (checks 3
     and 4), case_events / case_sessions = dated results / board-meeting events and the next NSE sessions (check 2);
     each None -> those checks are skipped with their reason (case_against_skipped), never guessed.
-    DH-3 (G166): sector_trends = sector_trend.build of the run; every BUY row gets sector_trend (tag 'against' when its
-    sector is FALLING) and case-against check 7 (SECTOR_AGAINST since DH-3b, D121 (1); AR-E20) - display only, after
-    the list is decided; None -> no field, check 7 skipped with its reason.
+    DH-3 (G166): sector_trends = sector_trend.build of the run; every stock that passes the hard rules gets
+    sector_trend (tag 'against' when its sector is FALLING) and case-against check 7 (SECTOR_AGAINST since DH-3b, D121 (1);
+    AR-E20); None -> no field, check 7 skipped with its reason.
     DH-2b (G149, G150): order_data = prices.order_helper_data of the run ({symbol: {lows_10, atr14, store_date,
     nse_tick, skipped}}); every BUY row gets the fields it has and order_helper_skipped {field: reason} for the rest
     - display only, after the list is decided; None -> no field and no rules.order_helpers.
-    DH-4 (G167): every BUY row gets setup_grade (engine/decision/setup_grade.py) after case_against and sector_trend -
-    display only; a fault gives that row INCOMPLETE with the reason (fault: true) and a ::warning::, never a stopped
+    DH-4 (G167): every BUY row, and every row that only the six points took off (D198 (7): the paper order of that stock
+    carries the grade), gets setup_grade (engine/decision/setup_grade.py) after case_against and sector_trend - display
+    only; a fault gives that row INCOMPLETE with the reason (fault: true) and a ::warning::, never a stopped
     list. grade_config = setup_grade.load_config() (the published ticket-halving switch, OFF), as
     setup_grade_config.
-    10-6: weekly_runs = the paper-ledger anchor's run list, only for weekly_check_text (a missed weekly check)."""
+    10-6: weekly_runs = the paper-ledger anchor's run list, only for weekly_check_text (a missed weekly check).
+    D195: prev_doc = the latest.json that was live before this run, only for the "New" marks (previous_list); None ->
+    previous_list MISSING, no mark."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1319,7 +1438,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     stop_pct = _num(sr.get("stop_loss_from_entry_pct"))
     doc_news = {**doc, "stock_news": stock_news} if stock_news is not None else doc
 
-    buy, watch = [], []
+    passed, watch = [], []                       # passed = every hard rule passed, before the six points of D196
     for sym in sorted(s for s, w in rows_by.items() if _in_band(w, top_n)):
         w = rows_by[sym]
         comp = w.get("components") or {}
@@ -1341,13 +1460,13 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             # D22b reference only: the stop-loss rule applied to the last close (Jay's own entry price decides)
             row["stop_reference"] = round(close * (1 - stop_pct / 100), 2)
         if sym in model_buy:
-            row["paper_ledger_action"] = "BUY at the weekly check (model paper ledger, S5)"
-        if quant_ok and not blocks and weekly:
+            row["paper_ledger_action"] = "BUY at the weekly check (paper portfolio, S5)"
+        if quant_ok and not blocks:
             row["label"] = "BUY"
             row["blocked_by"] = []
             row["reason"] = reason_line("BUY", row)
             row["reasons"] = _reasons(row, w, doc, edition)
-            buy.append(row)
+            passed.append(row)
         else:
             why = []
             if not quant_ok:
@@ -1355,28 +1474,23 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                 # listed (PAUSED_NO_NEW_BUYS next to PAUSED ...) is left out; QUANT_NOT_BUY only when it gave none
                 own = [str(x) for x in (w.get("reasons") or [])]
                 why += [x for x in own if x not in blocks and not _repeats(x, blocks)] or ([] if own else ["QUANT_NOT_BUY"])
-            if not weekly:
-                why.append("NEXT_WEEKLY_CHECK")
             row["label"] = "WATCH"
             row["blocked_by"] = _uniq(blocks + why)
             row["reason"] = reason_line("WATCH", row)
             row["reasons"] = _reasons(row, w, doc, edition)
             watch.append(row)
-    if gblock or not weekly:      # belt and braces: a global block, or a day that is not a weekly check, empties BUY
-        for r in buy:
-            r.update(label="WATCH", blocked_by=_uniq(list(gblock) + ([] if weekly else ["NEXT_WEEKLY_CHECK"])))
+    if gblock:                    # belt and braces: a global block empties BUY
+        for r in passed:
+            r.update(label="WATCH", blocked_by=_uniq(list(gblock)))
             r["reason"] = reason_line("WATCH", r)
-        watch += buy
-        buy = []
+        watch += passed
+        passed = []
 
     def rank_key(r):
         return (r["rank"] is None, r["rank"] or 0, r["symbol"])
-    buy.sort(key=rank_key)
-    for i, r in enumerate(buy, start=1):
-        r["position"] = i
-    watch.sort(key=rank_key)
-    # DH-3 (G166): the sector trend of each BUY, after the list is decided (display only; a fault never stops the list)
-    for r in buy if sector_trends is not None else []:
+    passed.sort(key=rank_key)
+    # DH-3 (G166): the sector trend of each stock that passed the hard rules (a fault never stops the list)
+    for r in passed if sector_trends is not None else []:
         try:
             v = sector_trend.row_view(r.get("sector"), sector_trends, r.get("symbol"))   # DH-3b: banks by sub-class
         except Exception as e:  # noqa: BLE001
@@ -1384,6 +1498,58 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             continue
         if v is not None:
             r["sector_trend"] = v
+    # DH-1 (G145), D196: the case against each stock that passed. Pass 1 decides the Buy rows: one of the six points takes
+    # the Buy away (none of the six depends on the crowded-sector count). A fault in this step never stops the list and
+    # never blocks: the row stays a BUY, published without the lines, and case_against_fault names it.
+    try:
+        cctx = case_against.context(doc, buy_rows=passed, stock_news=stock_news, news=news, case_stats=case_stats,
+                                    events=case_events, next_sessions=case_sessions, events_note=case_events_note,
+                                    sector_trends=sector_trends)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
+        cctx = None
+        ca_fault = case_against_fault("CONTEXT_FAILED", type(e).__name__, [r.get("symbol") for r in passed])
+    else:
+        ca_fault = None
+    ca_details: dict = {}
+
+    def ca_row_fault(r, e):
+        nonlocal ca_fault
+        print(f"::warning::case_against failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+        if ca_fault is None:
+            ca_fault = case_against_fault("ROW_FAILED", type(e).__name__, [])
+        ca_fault["symbols"].append(r.get("symbol"))
+    buy = []
+    for r in passed:
+        try:
+            if cctx is not None:
+                d = case_against.case_against_detail(r, cctx)
+                off = not_good_enough(r, d)
+                ca_details[r["symbol"]] = d
+                if off:
+                    watch.append(r)
+                    continue
+        except Exception as e:  # noqa: BLE001
+            ca_row_fault(r, e)
+        buy.append(r)
+    for i, r in enumerate(buy, start=1):
+        r["position"] = i
+    watch.sort(key=rank_key)
+    # Pass 2: the one or two lines of each BUY row; the crowded-sector check counts the BUY rows that are left
+    if cctx is not None:
+        cctx = {**cctx, "sector_counts": case_against.sector_counts(buy)}
+    for r in buy:
+        if r["symbol"] not in ca_details:
+            continue
+        try:
+            d = case_against.case_against_detail(r, cctx)
+        except Exception as e:  # noqa: BLE001
+            ca_details.pop(r["symbol"])
+            ca_row_fault(r, e)
+            continue
+        r["case_against"] = d["lines"]
+        if d["skipped"]:
+            r["case_against_skipped"] = d["skipped"]
     # DH-2b (G149, G150): the order-helper data of each BUY, after the list is decided (display only)
     for r in buy if order_data is not None else []:
         try:
@@ -1393,35 +1559,10 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             for k in ("lows_10", "atr14", "store_date", "nse_tick"):
                 r.pop(k, None)
             r["order_helper_skipped"] = {f: ORDER_DATA_MISSING for f in ORDER_FIELDS}
-    # DH-1 (G145): the case against each BUY, after the list is decided (display only)
-    # A fault in this display-only step must never stop the list: the row is published without the optional field.
-    try:
-        cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
-                                    events=case_events, next_sessions=case_sessions, events_note=case_events_note,
-                                    sector_trends=sector_trends)
-    except Exception as e:  # noqa: BLE001
-        print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
-        cctx = None
-        ca_fault = case_against_fault("CONTEXT_FAILED", type(e).__name__, [r.get("symbol") for r in buy])
-    else:
-        ca_fault = None
-    ca_details: dict = {}
-    for r in buy if cctx is not None else []:
-        try:
-            d = case_against.case_against_detail(r, cctx)
-        except Exception as e:  # noqa: BLE001
-            print(f"::warning::case_against failed for {r.get('symbol')} ({type(e).__name__}: {e})")
-            if ca_fault is None:
-                ca_fault = case_against_fault("ROW_FAILED", type(e).__name__, [])
-            ca_fault["symbols"].append(r.get("symbol"))
-            continue
-        ca_details[r["symbol"]] = d
-        r["case_against"] = d["lines"]
-        if d["skipped"]:
-            r["case_against_skipped"] = d["skipped"]
-    # DH-4 (G167, S17): the setup grade of each BUY, after the case against and the sector trend (display only, D85
-    # paper-first: it never removes, reorders or resizes a row and never changes a count, a label or the ledger). It
-    # reads each check's own result (ca_details: applied / skipped), never the two-line display list.
+    # DH-4 (G167, S17): the setup grade, after the case against and the sector trend (display only, D85 paper-first: it
+    # never removes, reorders or resizes a row and never changes a count, a label or the ledger). It reads each check's
+    # own result (ca_details: applied / skipped), never the two-line display list. D198 (7): worked out for every stock
+    # that passed the hard rules, also for one that a point against took off the list - its paper order carries the grade.
     grade_cfg = grade_config if grade_config is not None else setup_grade.load_config()
     try:
         g_out = setup_grade.outages(ctx=cctx, sector_trends=sector_trends,
@@ -1429,7 +1570,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     except Exception as e:  # noqa: BLE001
         print(f"::warning::setup grade outages failed ({type(e).__name__}: {e}); every BUY row is INCOMPLETE")
         g_out = None
-    for r in buy:
+    for r in passed:
         try:
             if g_out is None:
                 raise RuntimeError("the list-wide outage check faulted")
@@ -1443,8 +1584,14 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             r["setup_grade"] = setup_grade.fault(f"{type(e).__name__}")
 
     v = doc.get("actions_valid_from") or {}
+    try:
+        previous = previous_list(prev_doc, asof, v.get("session_date"))
+    except Exception as e:  # noqa: BLE001 - the mark is information only: never a stopped list
+        print(f"::warning::the New marks failed ({type(e).__name__}); no mark on this list")
+        previous = previous_missing()
+    mark_new(buy, previous)
     status = "FINAL" if mode == "morning" else "PROVISIONAL"
-    counts = list_counts(buy, watch)
+    counts = list_counts(buy, watch, previous)
     rules = {
         "buy_sources": ["QUANT: the watchlist row is decision BUY with a rank inside the buy band (top "
                         f"{top_n}); every rank-model gate passed (AD11, D21)."],
@@ -1456,6 +1603,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         "hard_rules": list(HARD_RULES),
         "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock "
                  "that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
+        "not_good_enough": NOT_GOOD_ENOUGH_RULE,
         "order": ORDER_RULE, "checks": CHECKS_RULE, "live_price": LIVE_GUARD_RULE,
         "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
         "stop_loss": (f"Rank-model stop-loss (D22b): sell when the close is {sr.get('stop_loss_from_entry_pct')}% or "
@@ -1466,8 +1614,9 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                           f"{sr.get('position_weight_pct')}% each at cost, at most {sr.get('sector_cap_pct')}% in "
                           "one sector. Your browser turns this into rupees from your private profile (the "
                           "planner's stock-model amount). Nothing about you is in this file."),
-        "paper_ledger": "The model's paper ledger buys only at the weekly check (S5), and so does this list (D40); "
-                        "paper_ledger_action says when the ledger buys the stock.",
+        "paper_ledger": "The paper portfolio buys only at the weekly check (S5, D165); this list is made every trading day "
+                        "(D195). The paper portfolio does not follow the stricter rule of D196 either: paper_ledger_action "
+                        "names the stocks it buys, also one that is not good enough for this list.",
         "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening "
                   "or weekly run on the same close, before the next newspapers are read."}
     if order_data is not None:
@@ -1501,14 +1650,15 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                           "red_flags_unresolved[]. They are never attached to a symbol here and block nothing; "
                           "check them yourself if you hold the company."}
     reg = doc.get("regime") or {}
-    hard_ev = {"rule": "AD11, D12, D20, D26, D40, S4, S12, 6A.7",
+    hard_ev = {"rule": "AD11, D12, D20, D26, D195, D196, S4, S12, 6A.7",
                "text": (f"Checked for every BUY row: regime {reg.get('state')} (NIFTY 50 close {_fmt(reg.get('close'))} "
                         f"vs 200-day EMA {_fmt(reg.get('ema200'))}); kill switch "
                         f"{'ON' if doc.get('paused') is True else 'off'}; no-new-buys reasons "
-                        f"{', '.join(gblock) or 'none'}; weekly check {'yes' if weekly else 'no'}; "
+                        f"{', '.join(gblock) or 'none'}; "
                         f"{len(doc.get('red_flags') or [])} red-flag row(s) today, none on a BUY row; liquidity screen, "
-                        "series of the latest bar, price-gap and data gates, demerger review and algo exit signals "
-                        "checked per stock."),
+                        "series of the latest bar, price-gap and data gates, demerger review, algo exit signals and the six "
+                        "points that take a Buy away checked per stock; a point that could not be checked is named on its "
+                        f"row. The paper portfolio buys on this close: {'yes' if weekly else 'no'} (weekly check)."),
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
     rules["expert_called"] = EXPERT_CALLED_RULE
     # G212 (D111, D123): the rule line only when the case against worked - the context was built and every BUY row
@@ -1519,7 +1669,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         rules["case_against"] = case_against.RULE
     if sector_trends is not None:
         rules["sector_trend"] = sector_trend.RULE
-    if buy:
+    if passed:
         rules["setup_grade"] = setup_grade.RULE
     ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
                                            news_syms=news_syms, themes_by_symbol=themes_by_symbol, overall=overall,
@@ -1531,7 +1681,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "valid_note": v.get("note"), "live_price_note": LIVE_PRICE_NOTE.format(close=asof),
             "news_status": news, "buy_status": "BLOCKED" if gblock else "OPEN",
             "buy_blocked_reasons": gblock, "buy_blocked_text": blocked_text,
-            "weekly_check": weekly, "weekly_check_text": weekly_text,
+            "weekly_check": weekly, "weekly_check_text": weekly_text, "previous_list": previous,
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
             "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
@@ -1561,14 +1711,20 @@ def _refresh_news(doc: dict) -> None:
     for r in t.get("expert_called") or []:
         if "checks" in r:
             r["checks"] = checks_passed(check_inputs(doc, r["symbol"], ns))
-    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [])}
+    t["counts"] = {**(t.get("counts") or {}), **list_counts(t.get("buy") or [], t.get("watch") or [], t.get("previous_list"))}
     t["list_hash"] = recompute_hash(t)
+
+
+NEWS_NOT_TRUSTED_TEXT = ("Negative news was found on the stock, but today's papers could not be trusted (their reading record "
+                         "contradicts itself), so it stays off the Buy list.")
+NEWS_NOT_TRUSTED_SOURCE = "newspapers, not trusted today"             # wealth_core.js notGoodReasons reads these words
 
 
 def without_news(doc: dict, edition: str, why: str) -> None:
     """Audit 02-12: the publish gate's answer to a newspaper section that contradicts itself (in place): no paper counts
     as read, every row says 'Newspapers: not read today', the news sections are left out with the reason. The rank,
-    the blocks and the labels are untouched; rule S7 still counts the papers as not read."""
+    the blocks and the labels are untouched; rule S7 still counts the papers as not read. BL-2 (D196): a stock held off
+    the Buy list by NEGATIVE_NEWS stays off (the gate never lifts a row); its line then cites no paper and says why."""
     note = f"Newspapers not shown: the reading record contradicted itself ({why})."[:300]
     np_ = doc.get("newspapers") if isinstance(doc.get("newspapers"), dict) else {}
     np_["date"] = edition
@@ -1590,6 +1746,10 @@ def without_news(doc: dict, edition: str, why: str) -> None:
             s_.update(status="MISSING", reader_status="FAILED", pages_read=0)
     ns.update(overall="MISSING", layer="FAILED", edition=edition, note=note)
     t.update(expert_called=[], expert_called_total=0)
+    for r in t.get("watch") or []:
+        for x in r.get("not_good_enough") or []:
+            if x.get("code") == "NEGATIVE_NEWS":
+                x.update(text=NEWS_NOT_TRUSTED_TEXT, source=NEWS_NOT_TRUSTED_SOURCE, asof=edition)
     _refresh_news(doc)
 
 
@@ -1694,8 +1854,19 @@ def news_position_alerts(symbol: str, stock_news: dict | None) -> list[dict]:
              "text": "Negative news in the last editions: " + ", ".join(bits) + ". A watch note, never a sale by itself."}]
 
 
-def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
-    """SELL / TRIM / WATCH / HOLD / NOT_RATED from the alerts (wealth_core.holdingVerdict; fault 1 of batch 5).
+def buy_for_lots(verdicts: list[str], room: dict | None, checked: list | None = None) -> dict | None:
+    """wealth_core.buyForLots (D197, D198 (10)): the room of a stock counts only when every lot of it says HOLD, and never
+    when the trailing-stop rule of a lot could not be checked (checked: False = missing data, a "but" too)."""
+    if not room or not verdicts or any(v != "HOLD" for v in verdicts):
+        return None
+    return {**room, "state": "RULE_NOT_CHECKED"} if room.get("state") == "ROOM" and False in (checked or []) else room
+
+
+def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK", buy: dict | None = None) -> dict:
+    """SELL / TRIM / WATCH / BUY / HOLD / NOT_RATED from the alerts (wealth_core.holdingVerdict; fault 1 of batch 5).
+
+    BUY (D197, BL-2) only where it would be HOLD and buy = {"state": "ROOM"} (wealth_core.roomInStock through buyForLots);
+    SELL, TRIM, WATCH and NOT_RATED always win.
 
     SELL only for a code in SELL_RULE_CODES (Jay's D22a-c) or an algo code on a marked algo position. An alert
     with severity SELL and any other code is WATCH (fail closed). With a DEMERGER_CHECK alert the rank exit and
@@ -1734,7 +1905,7 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     elif watch or has_data:
         verdict, basis = "WATCH", watch + [a for a in alerts if a.get("code") in DATA_CODES and a not in watch]
     else:
-        verdict, basis = "HOLD", []
+        verdict, basis = "BUY" if isinstance(buy, dict) and buy.get("state") == "ROOM" else "HOLD", []
     return {"verdict": verdict, "rules": sorted({str(a.get("rule")) for a in basis if a.get("rule")}),
             "basis": [a.get("code") for a in basis], "codes": codes}
 

@@ -17,8 +17,8 @@ from the raw sections, never trusted (_check_todays_list): every row is a rank-m
 inside the buy band; algo signals are research only since batch 6A); a BUY row needs a watchlist BUY, no red flag
 of either level, no liquidity, surveillance-series (BE / BZ, 6A.7), price-gap, data or demerger gate, no global block
 (regime not RISK_ON, paused, any no-new-buys reason, stale data, the price store not complete, too few ranked
-stocks), no algo EXIT signal of a strategy that passed its screen, and a weekly-check list (D40:
-engine_mode.weekly_check true; otherwise every candidate is WATCH with NEXT_WEEKLY_CHECK); the "Checks passed"
+stocks), no algo EXIT signal of a strategy that passed its screen, and none of the six points that take a Buy away
+(BL-2, D196, _check_points_against); BUY rows stand on the list of every trading day (D195); the "Checks passed"
 pills of every row are re-derived from the raw sections (todays_list.check_inputs + checks_passed) and a BUY row
 has no FAIL pill; the order, the news status, the live-price line and the list hash are recomputed; every candidate
 of the raw sections is on the list (BUY or WATCH), none dropped. The batch 1 cross-checks (_check_decision_gaps)
@@ -1452,13 +1452,10 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     mode = (sources.get("engine_mode") or {}).get("mode")
     if mode is not None and t.get("built_by_mode") != mode:
         errors.append(f"FAIL todays_list.built_by_mode {t.get('built_by_mode')} != engine_mode.mode {mode}")
-    # ---- D40: rank-model BUY rows only on a weekly-check list (unknown = not a weekly check: fail closed)
+    # ---- D195: BUY rows on every trading day; the flag says only whether the paper portfolio buys on this close
     weekly = tl.weekly_check(doc)
     if t.get("weekly_check") is not weekly:
         errors.append(f"FAIL todays_list.weekly_check {t.get('weekly_check')} != engine_mode.weekly_check {weekly}")
-    if buy and not weekly:
-        errors.append(f"FAIL todays_list: {len(buy)} BUY row(s) on a list that is not a weekly check (D40: they must "
-                      "be WATCH with NEXT_WEEKLY_CHECK)")
     # ---- global blocks: any of them means an empty BUY list with the reasons
     ranked, min_u = _num(model.get("ranked_count")), _num(model.get("min_universe_for_buy"))
     why_blocked = []
@@ -1627,9 +1624,8 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         if r.get("label") != "WATCH" or not r.get("blocked_by"):
             errors.append(f"FAIL {p}: a WATCH row needs label WATCH and its blocking codes")
         codes = r.get("blocked_by") if isinstance(r.get("blocked_by"), list) else []
-        if ("NEXT_WEEKLY_CHECK" in codes) == weekly:
-            errors.append(f"FAIL {p}: NEXT_WEEKLY_CHECK {'on' if weekly else 'missing from'} a row of a list whose "
-                          f"weekly check is {weekly} (D40)")
+        if "NEXT_WEEKLY_CHECK" in codes:
+            errors.append(f"FAIL {p}: NEXT_WEEKLY_CHECK is no reason any more (D195: the list is made every trading day)")
         w = rows.get(sym)
         if w is not None and tl.series_of(w) and "SURVEILLANCE_SERIES" not in codes:
             errors.append(f"FAIL {p}: the latest bar is in series {tl.series_of(w)}: SURVEILLANCE_SERIES is missing")
@@ -1648,9 +1644,9 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     c = t.get("counts") if isinstance(t.get("counts"), dict) else {}
     if c.get("buy") != len(buy) or c.get("watch") != len(watch):
         errors.append("FAIL todays_list.counts do not match the lists")
-    n_week = sum(1 for r in watch if "NEXT_WEEKLY_CHECK" in (r.get("blocked_by") or []))
-    if c.get("watch_next_weekly_check") != n_week:
-        errors.append(f"FAIL todays_list.counts.watch_next_weekly_check {c.get('watch_next_weekly_check')} != {n_week}")
+    n_off = sum(1 for r in watch if "not_good_enough" in r)
+    if c.get("watch_not_good_enough") != n_off:
+        errors.append(f"FAIL todays_list.counts.watch_not_good_enough {c.get('watch_not_good_enough')} != {n_off}")
     ur = t.get("unresolved_red_flags")
     if isinstance(ur, dict) and isinstance(doc.get("red_flags_unresolved"), list) \
             and ur.get("shown") != len(doc["red_flags_unresolved"]):
@@ -1660,6 +1656,8 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         errors.append("FAIL todays_list.counts.watch_price_moved does not match the WATCH rows")
     errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
+    errors += _check_points_against(doc, t, buy, watch, rows)
+    errors += _check_new_marks(t, buy, watch)
     errors += _check_case_against(doc, t, buy, watch, rows)
     errors += _check_case_against_fault(t, buy, watch)
     errors += _check_sector_trend(doc, t, buy, watch)
@@ -2126,6 +2124,134 @@ def _check_case_against_fault(t, buy, watch) -> list[str]:
         errors.append(f"{p}: ROW_FAILED names no symbol")
     return errors
 
+def _check_new_marks(t, buy, watch) -> list[str]:
+    """BL-2 (D195): previous_list is always there; is_new on every BUY row exactly when its state is OK, worked out again
+    from its symbols, on no WATCH row; counts.buy_new = the number of New rows, null when nothing was compared. Every message
+    names one of the three keys: a wrong mark is dropped by the publish gate (OPTIONAL_DISPLAY_FIELDS new_mark), the list is
+    published."""
+    from decision import todays_list as tl
+    p = t.get("previous_list")
+    if "previous_list" not in t:
+        return ["FAIL todays_list.previous_list is missing (D195: every list says what its New marks compare with)"]
+    why = tl.previous_list_problem(p, t.get("signal_close"))
+    if why:
+        return [f"FAIL todays_list.previous_list {why}"]
+    errors = []
+    known = set(p["symbols"]) if p["state"] == "OK" else None
+    for r in buy:
+        want = None if known is None else r.get("symbol") not in known
+        if r.get("is_new") is not want or ("is_new" in r) != (want is not None):
+            errors.append(f"FAIL todays_list.buy {r.get('symbol')}: is_new {r.get('is_new')!r} but previous_list gives {want}")
+    for r in watch:
+        if "is_new" in r:
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: is_new is for BUY rows only (D195)")
+    n = None if known is None else sum(1 for r in buy if r.get("symbol") not in known)
+    got = (t.get("counts") or {}).get("buy_new", "missing")
+    if got != n or isinstance(got, bool):
+        errors.append(f"FAIL todays_list.counts.buy_new {got} but previous_list gives {n}")
+    return errors
+
+
+def _points_against(r, w, sn) -> dict:
+    """D196: {code: the number of the point, or None when the file does not carry it} for every one of the six points that
+    the raw sections of the file show on one stock: the quality score of its watchlist row, the cited negative items of
+    stock_news, its falling-sector tag, and the numbers its grade publishes. A check that was not made shows nothing."""
+    from decision import case_against as ca
+    from decision import sector_trend as st_
+    out = {}
+    g = r.get("setup_grade") if isinstance(r.get("setup_grade"), dict) else {}
+    ck = {k: v for k, v in (g.get("checks") or {}).items() if isinstance(v, dict)} if isinstance(g.get("checks"), dict) else {}
+    if (ck.get("results") or {}).get("state") == "WEAK":
+        out["RESULTS_SOON"] = None
+    s, v = ck.get("stretch") or {}, ck.get("volatility") or {}
+    pct, p95 = _num(s.get("pct")), _num(s.get("p95"))
+    if s.get("state") == "WEAK" or (pct is not None and p95 is not None and pct > 0 and pct >= p95):
+        out["STRETCHED"] = pct
+    atr, cut = _num(v.get("pct")), _num(v.get("cut"))
+    if v.get("state") == "WEAK" or (atr is not None and cut is not None and atr >= cut):
+        out["HIGH_VOLATILITY"] = atr
+    neg = [x for x in ((sn or {}).get(r.get("symbol")) or {}).get("company_news") or []
+           if isinstance(x, dict) and x.get("polarity") == "NEGATIVE" and ca._cited(x)]
+    if neg:
+        out["NEGATIVE_NEWS"] = len(neg)
+    tr = r.get("sector_trend") if isinstance(r.get("sector_trend"), dict) else {}
+    c, a, pa = (_num(tr.get(k)) for k in ("close", "average", "average_prev"))
+    if tr.get("tag") == st_.TAG or tr.get("state") == "FALLING" or (None not in (c, a, pa) and st_.state_of(c, a, pa) == "FALLING"):
+        out["SECTOR_AGAINST"] = st_.gap_pct(c, a)
+    if _num(((w or {}).get("components") or {}).get("quality_score")) == 0:
+        out["MOMENTUM_ONLY"] = 0
+    return out
+
+
+def _check_points_against(doc, t, buy, watch, rows) -> list[str]:
+    """BL-2 (D196, D198): Buy means no "but". The six points are worked out again from the raw sections (_points_against)
+    and from the lines on the row: a BUY row with any of them is refused, except a row whose check faulted (named by the
+    fault note; all rows when the step itself faulted) - that check could not be made. A "not good enough" row (WATCH,
+    not_good_enough) passed every hard rule, carries known codes in the fixed order, exactly its blocked_by, each with
+    text, number, source and date, and the numbers of the raw sections. CORE errors on purpose: the wording names no
+    optional display field, so the publish gate can never drop something and publish a wrong Buy."""
+    from decision import case_against as ca
+    from decision import todays_list as tl
+    errors = []
+    f = t.get("case_against_fault") if isinstance(t.get("case_against_fault"), dict) else {}
+    faulted = {r.get("symbol") for r in buy + watch} if f.get("reason") == "CONTEXT_FAILED" else \
+        {s for s in f.get("symbols") or [] if isinstance(s, str)}
+    sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
+    syms = (sn or {}).get("symbols") if isinstance((sn or {}).get("symbols"), dict) else {}
+    flags, exits = tl.red_flag_levels(doc.get("red_flags") or []), tl.algo_exits(doc)
+    top_n = (doc.get("model") or {}).get("top_n")
+    for r in buy:
+        sym = r.get("symbol")
+        if sym in faulted:
+            continue
+        found = set(_points_against(r, rows.get(sym), syms))
+        found |= {x.get("code") for x in r.get("case_against") or [] if isinstance(x, dict)}
+        bad = [c for c in ca.BUY_BLOCKERS if c in found]
+        if bad or "not_good_enough" in r:
+            errors.append(f"FAIL todays_list.buy {sym}: a Buy with a point against it ({', '.join(bad) or 'not_good_enough'}): "
+                          "it is not good enough and belongs under WATCH (D196)")
+    for r in watch:
+        sym, codes = r.get("symbol"), r.get("blocked_by") if isinstance(r.get("blocked_by"), list) else []
+        p = f"todays_list.watch {sym}"
+        if "not_good_enough" not in r:
+            if set(codes) & set(ca.BUY_BLOCKERS):
+                errors.append(f"FAIL {p}: blocked by {codes} without its reasons (not_good_enough, D196)")
+            continue
+        lines = r["not_good_enough"]
+        if not isinstance(lines, list) or not lines or not all(isinstance(x, dict) for x in lines):
+            errors.append(f"FAIL {p}: not_good_enough must list the points against the stock (D196)")
+            continue
+        got = [x.get("code") for x in lines]
+        if got != [c for c in ca.BUY_BLOCKERS if c in got] or got != codes:
+            errors.append(f"FAIL {p}: not_good_enough {got} must be known points in their fixed order and exactly blocked_by "
+                          f"{codes} (D196)")
+            continue
+        if sym in faulted:
+            errors.append(f"FAIL {p}: not good enough, but the fault note says its points could not be checked")
+        if not tl._quant_ok(rows.get(sym), top_n) or tl.stock_blocks(sym, rows.get(sym), flags, exits) or t.get("buy_blocked_reasons"):
+            errors.append(f"FAIL {p}: not good enough is only for a stock that passes every hard rule (its own codes come first)")
+        for x in lines:
+            if x.get("check") != ca.CHECK_OF[x["code"]] or not x.get("text") or not x.get("source") or not x.get("asof") \
+                    or _num(x.get("number")) is None:
+                errors.append(f"FAIL {p}: the point {x['code']} needs its check number, text, number, source and date")
+        want = _points_against(r, rows.get(sym), syms)
+        more = [c for c in ca.BUY_BLOCKERS if c in want and c not in got]
+        if more:
+            errors.append(f"FAIL {p}: the raw sections show {more} too, but the row does not list it")
+        for x in lines:
+            code, num = x["code"], _num(x.get("number"))
+            if code == "RESULTS_SOON" and not (isinstance(num, int) and 1 <= num <= ca.SETTINGS["results_sessions"]):
+                errors.append(f"FAIL {p}: RESULTS_SOON {num} is not a session count 1-{ca.SETTINGS['results_sessions']}")
+            elif code == "MOMENTUM_ONLY" and (code not in want or num != 0):
+                errors.append(f"FAIL {p}: MOMENTUM_ONLY {num} on a stock whose quality score is not 0")
+            elif code == "NEGATIVE_NEWS" and (sn is not None or (t.get("news_status") or {}).get("layer") != "FAILED") \
+                    and num != want.get(code):
+                errors.append(f"FAIL {p}: NEGATIVE_NEWS {num} but stock_news has {want.get(code) or 0} cited negative item(s)")
+            elif want.get(code) is not None and num != want[code]:
+                errors.append(f"FAIL {p}: {code} {num} but the file's own number is {want[code]}")
+    return errors
+
+
 def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     """DH-1 (G145): todays_list.buy[].case_against is optional; when present it is checked. 1 or 2 lines, known codes
     in the fixed check order of case_against.CHECK_OF (DH-3b, 16 Dec 2026: 1 RED_FLAG / EXPERT_SELL, 2 RESULTS_SOON,
@@ -2135,7 +2261,7 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = quality score 0,
     SECTOR_CROWDED = BUY candidates in the sector); a skipped check is never also a line. Only BUY candidates carry
     it (a WATCH row moved by the live-price guard keeps its lines). rules.case_against present -> every BUY row has
-    it. Display only: nothing here can change a label (the other checks of the list already re-derive them)."""
+    it. What takes a Buy away is checked apart, as a core rule (_check_points_against, D196)."""
     from decision import case_against as ca
     from decision import todays_list as tl
     errors = []
@@ -2146,8 +2272,8 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
             if "case_against" not in r:
                 errors.append(f"FAIL todays_list.buy {r.get('symbol')}: no case_against while rules.case_against "
                               "is set (G145: every BUY row carries it)")
-    for r in watch:
-        if r not in moved and ("case_against" in r or "case_against_skipped" in r):
+    for r in watch:                        # a "not good enough" row keeps the names of its missing checks (D198 (3))
+        if r not in moved and ("case_against" in r or ("case_against_skipped" in r and "not_good_enough" not in r)):
             errors.append(f"FAIL todays_list.watch {r.get('symbol')}: case_against only on BUY candidates (G145)")
     sectors: dict = {}
     for r in cands:
@@ -2212,6 +2338,13 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
             errors.append(f"FAIL {p}_skipped: each entry needs a known code and its reason")
         elif {k["code"] for k in sk} & {x.get("code") for x in lines if isinstance(x, dict)}:
             errors.append(f"FAIL {p}: a check is both skipped and shown")
+    for r in watch:
+        sk = r.get("case_against_skipped") if "not_good_enough" in r else None
+        if sk is not None and (not isinstance(sk, list) or any(
+                not isinstance(k, dict) or k.get("code") not in ca.CODES or not k.get("reason")
+                or k.get("code") in (r.get("blocked_by") or []) for k in sk)):
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: case_against_skipped needs a known code and its reason, "
+                          "and never a point that applied")
     return errors
 
 
@@ -2219,12 +2352,13 @@ def _check_sector_trend(doc, t, buy, watch) -> list[str]:
     """DH-3 (G166): todays_list.buy[].sector_trend is optional; when present it is checked: a known state; tag
     'against' exactly when FALLING; INDEX names its index, PROXY names none; a source; SHORT_HISTORY / NO_DATA carry a
     reason and no numbers; UP / FLAT / FALLING carry close, average and the average 20 sessions earlier, dated the
-    signal close, and the state is re-derived from those three numbers. Only BUY candidates carry it (a WATCH row moved
-    by the live-price guard keeps it). Display only: nothing here can change a label."""
+    signal close, and the state is re-derived from those three numbers. Only a stock that passed the hard rules carries it
+    (a BUY row, a row moved by the live-price guard, a "not good enough" row of D196)."""
     from decision import sector_trend as st_
     from decision import todays_list as tl
     errors = []
     moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    moved += [r for r in watch if "not_good_enough" in r and r not in moved]        # D196: it passed the hard rules too
     for r in watch:
         if r not in moved and "sector_trend" in r:
             errors.append(f"FAIL todays_list.watch {r.get('symbol')}: sector_trend only on BUY candidates (G166)")
@@ -2273,12 +2407,14 @@ def _check_setup_grade(t, buy, watch) -> list[str]:
     weak / missing / incomplete lists match the states; the grade = setup_grade.grade_of (A+ / B / WATCH, INCOMPLETE
     when a check is MISSING for a list-wide outage); a faulted row is INCOMPLETE with fault true and its reason.
     rules.setup_grade present -> every BUY row has it; only BUY candidates carry it (a WATCH row moved by the
-    live-price guard keeps it). The grade changes nothing else: the label / counts / hash checks above are unchanged
+    live-price guard keeps it, and since BL-2 a "not good enough" row has it - D198 (7): the paper order of the stock
+    carries it; there WEAK is read from its not_good_enough lines, which are never capped). The grade changes nothing else: the label / counts / hash checks above are unchanged
     and a graded row carries no quantity."""
     from decision import setup_grade as sg
     from decision import todays_list as tl
     errors = []
     moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    moved += [r for r in watch if "not_good_enough" in r and r not in moved]
     for r in watch:
         if r not in moved and "setup_grade" in r:
             errors.append(f"FAIL todays_list.watch {r.get('symbol')}: setup_grade only on BUY candidates (G167)")
@@ -2325,12 +2461,13 @@ def _check_setup_grade(t, buy, watch) -> list[str]:
         if states["sector"] != want:
             errors.append(f"FAIL {p} sector: {states['sector']} but the row's sector_trend gives {want}")
         # (3) (4) (5): the row's own case against
-        lines = [x.get("code") for x in r.get("case_against") or [] if isinstance(x, dict)]
+        own = "not_good_enough" if "not_good_enough" in r else "case_against"
+        lines = [x.get("code") for x in r.get(own) or [] if isinstance(x, dict)]
         skipped = {x.get("code") for x in r.get("case_against_skipped") or [] if isinstance(x, dict)}
-        capped = len(lines) >= 2
+        capped = own == "case_against" and len(lines) >= 2
         for k in ("stretch", "results", "volatility"):
             code, st = sg.CA_CODE[k], states[k]
-            if "case_against" not in r:
+            if own not in r:
                 ok = st == "MISSING"
             elif code in lines:
                 ok = st == "WEAK"

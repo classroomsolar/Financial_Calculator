@@ -1,8 +1,8 @@
 """Sector trend (plan item DH-3; gap G166; Jay's addition S16, register D85). Stdlib only, pure.
 
-Before a BUY, look at the trend of the stock's sector: a FALLING sector marks the pick "sector against". DISPLAY ONLY
-(D85): the tag never blocks, sizes or reorders a BUY - the quantity effect comes only through S17's setup grade
-(DH-4), on paper first.
+Before a BUY, look at the trend of the stock's sector: a FALLING sector marks the pick "sector against". Since
+BL-2 (D196, Jay, 25 Dec 2026) that takes the Buy away: the stock is "not good enough" (case_against.BUY_BLOCKERS). The
+trend itself sizes nothing; a quantity effect can come only through S17's setup grade (DH-4), on paper first.
 
   sector_trend(closes, ma=50, slope_sessions=20) -> UP | FLAT | FALLING | SHORT_HISTORY
     FALLING = the last close is below its 50-session average AND that average is below its own value 20 sessions
@@ -43,8 +43,8 @@ RULE = ("Sector against (G166, Jay's addition S16, D85): a BUY whose sector inde
         "Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial "
         "Services view, and the basis line says why); an industry without an index uses the average daily return of its member stocks, "
         "labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against "
-        "check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a "
-        "BUY; a quantity effect can come only through the S17 setup grade, on paper first.")
+        "check is listed as not checked with the reason. A stock with the tag is not a BUY "
+        "(D196: not good enough); a quantity effect can come only through the S17 setup grade, on paper first.")
 
 
 def _num(x):

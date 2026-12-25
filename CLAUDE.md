@@ -48,7 +48,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
-5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only (from plan item UI-2 on
+5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only (since UI-2
    the site may remember two things on Jay's own device when he switches it on: the holdings file and "Money for stocks",
    D194; nothing else is ever stored); never commit personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
