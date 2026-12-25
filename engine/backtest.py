@@ -959,7 +959,8 @@ def _bucket(rank):
 
 
 def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None,
-           excluded=None, cash=None, rate_flags=None, trend_of=None, against_of=None, against_hits=None) -> list:
+           excluded=None, cash=None, rate_flags=None, trend_of=None, against_of=None, against_hits=None,
+           block_of=None, buy_log=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
     view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
@@ -977,7 +978,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     trim_check_only (family 7, 6.10f), winner half_at_1r (view scaled / trail, S14), trend skip_downtrend /
     prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6); sector_against half / skip
     with against_of(symbol, day) -> True when the stock's sector view is FALLING on `day` (family 8, DH-4; every buy it
-    touched is appended to against_hits); "ignore" (default) never calls it."""
+    touched is appended to against_hits); "ignore" (default) never calls it.
+    BL-1 (D196, research branch): block_of(symbol, day) -> the case-against points that take the BUY away (empty = buy);
+    the slot goes to the next candidate of the same top N. buy_log gets one row per call that may buy. None = the model."""
     n_pos = int(st["positions"])
     stop_mode = st.get("stop_mode", "fixed")
     winner = st.get("winner", "today")
@@ -1064,6 +1067,7 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         held_after = [s for s in view if s not in selling]
         pend_buys = [o for o in pending if o["kind"] == "buy"]
         free = n_pos - len(held_after) - len(pend_buys)
+        free_before, blocked = max(0, free), []             # BL-1 (research): only read when block_of / buy_log is given
         sectors = {}
         for s in held_after:
             sectors[view[s]["sector"]] = sectors.get(view[s]["sector"], 0) + 1
@@ -1101,9 +1105,17 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                     if mode == "skip":
                         continue
                     v_ = round(value / 2.0, 2)
+            if block_of is not None:
+                points = block_of(s, day)
+                if points:
+                    blocked.append([s, list(points)])
+                    continue
             order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"])
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
+        if buy_log is not None:
+            buy_log.append({"day": day, "free": free_before, "blocked": blocked,
+                            "bought": [o["symbol"] for o in out if o["kind"] == "buy"]})
     return out
 
 
@@ -1560,6 +1572,10 @@ class Engine:
                 from research import grade_replay
                 self._sector_replay = grade_replay.SectorReplay.from_data(d_)
             against_of = self._sector_replay.against
+        strict, block_of, buy_log, cash_log = st.get("strict_buy"), None, None, None
+        if strict is not None:                                   # BL-1 (D196): research/strict_buy.py; no key = the model
+            from research import strict_buy
+            block_of, buy_log, cash_log = strict_buy.blocker(self, strict), [], []
         interest = overdraft_interest = 0.0
         income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
@@ -1761,6 +1777,8 @@ class Engine:
                 pay_fy(fy, day)                  # last, partial FY: accrued at the end date
                 total = nav(day)
             curve.append([day, round(total, 2)])
+            if cash_log is not None:
+                cash_log.append([day, round(cash, 2)])
             if nxt is None:
                 break
             # 4. signals at the close of `day`
@@ -1805,7 +1823,7 @@ class Engine:
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
                               today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
                               cash=cash, rate_flags=rate_flags, trend_of=trend_of, against_of=against_of,
-                              against_hits=against_hits)
+                              against_hits=against_hits, block_of=block_of, buy_log=buy_log)
         held_gaps += list(gap_open.values())
         st_g = lt_g = 0.0                                   # RN-2 family 2: STCG / LTCG of the realised sales
         for r in realised:
@@ -1829,7 +1847,8 @@ class Engine:
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
                 "member_share_series": member_share,
                 "tax_shortfalls": tax_shortfalls, "open_positions": len(pos),
-                **({"sector_against_buys": len(against_hits)} if st.get("sector_against", "ignore") != "ignore" else {})}
+                **({"sector_against_buys": len(against_hits)} if st.get("sector_against", "ignore") != "ignore" else {}),
+                **({"strict_buy": {"buy_log": buy_log, "cash": cash_log}} if strict is not None else {})}
 
 
 # =====================================================================================  regime series (G079)
