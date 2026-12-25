@@ -2354,3 +2354,80 @@ test('UI-2 the two entries come back only in exactly their shape', () => {
     assert.equal(W.readMoney(raw), null, String(raw));
   for (const o of [{ ...f, v: 2 }, { ...f, v: 1, text: 5 }, { ...f, v: 1, stored: 'x' }, { ...f, v: 1, asof: '31-12-2026' }, { ...f, v: 1, not_read: 'x' }, { ...f, v: 1, skipped: undefined }]) assert.equal(W.readFileEntry(JSON.stringify(o)), null);
 });
+
+// ---------- BL-2 (D195-D197, G369-G371): Buy on a stock he owns, "not good enough", New, and the old list format (SYNTHETIC numbers) ----------
+for (const v of V.room_in_stock) test(`BL-2 room in a stock he owns ${v.id}: ${v.note}`, () => {
+  const i = v.input, r = W.roomInStock({ on_list: i.on_list, box: i.box, held: W.heldStockCost(i.holdings, i.skipped), cost: W.paidForStock(i.holdings, i.symbol), price: i.price, rules: i.rules });
+  assert.deepEqual(r, v.expect); assert.doesNotMatch(r.text, RULE_CODE); assert.doesNotMatch(r.text, /buy more/i);
+});
+for (const v of V.own_stock_buy) test(`BL-2 verdict of a stock he owns ${v.id}: ${v.note}`, () => {
+  const room = v.room === null ? null : { state: v.room }, first = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type }).verdict), buy = W.buyForLots(first, room);
+  const got = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type, buy }).verdict);
+  assert.deepEqual(got, v.expect.verdicts);
+  assert.equal(W.groupHoldings(got.map((verdict) => ({ id: 'A', type: v.holding_type, verdict })))[0].verdict, v.expect.stock);
+});
+test('BL-2: Buy stands between Wait and Keep, and nothing but ROOM gives it', () => {
+  const g = W.groupHoldings(['HOLD', 'BUY', 'NOT_RATED', 'WATCH', 'TRIM', 'SELL'].map((verdict, i) => ({ id: 'S' + i, type: 'STOCK', verdict })));
+  assert.deepEqual(g.map((x) => x.verdict), ['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD', 'NOT_RATED']);
+  for (const buy of [undefined, null, {}, true, 'ROOM', { state: 'FULL' }, { state: 'room' }]) assert.equal(W.holdingVerdict([], { buy }).verdict, 'HOLD');
+  assert.deepEqual(W.holdingVerdict([], { buy: { state: 'ROOM' } }), { verdict: 'BUY', rules: [], basis: [], codes: [] });
+});
+test('BL-2: the reason of a Buy and of a Keep on a listed stock is the sentence about the room', () => {
+  const run = (over, alerts = []) => {
+    const holdings = [{ type: 'STOCK', id: 'A', quantity: 10, avg_cost: 1000 }];
+    const room = W.roomInStock({ on_list: true, box: 300000, held: W.heldStockCost(holdings), cost: W.paidForStock(holdings, 'A'), price: 500, rules: { position_weight_pct: 5 }, ...over });
+    const v = W.holdingVerdict(alerts, { buy: room }); return [v.verdict, W.plainReason(v, { rank: 3, room }, LIMITS)];
+  };
+  assert.deepEqual(run({}), ['BUY', 'It passes today\'s checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid).']);
+  assert.deepEqual(run({ box: null }), ['HOLD', 'On today\'s Buy list. Add your Money for stocks to see if there is room.']);
+  assert.deepEqual(run({ cost: 15000 }), ['HOLD', 'On today\'s Buy list, but you already hold your full 5% of it.']);
+  assert.deepEqual(run({ on_list: false }), ['HOLD', 'No sell rule has fired. Number 3 in the list.']);
+  assert.deepEqual(run({}, [alert('NEWS_NEGATIVE', 'WATCH')]), ['WATCH', 'Bad news in the papers. A reason to look, not to sell.']);
+  assert.equal(W.verdictWord('BUY'), 'Buy');
+});
+const point = (code, number, more) => ({ code, check: 1, text: 't', number, source: 's', asof: '2026-12-23', ...more });
+test('BL-2: every point that takes a Buy away has its own sentence with its number', () => {
+  const row = { blocked_by: [], not_good_enough: [point('RESULTS_SOON', 3), point('STRETCHED', 14.2), point('HIGH_VOLATILITY', 5.25), point('NEGATIVE_NEWS', 1), point('SECTOR_AGAINST', -1.2), point('MOMENTUM_ONLY', 0)] };
+  assert.deepEqual(W.notGoodReasons(row), ['Results or a board meeting in 3 trading days.', 'Its price has run far ahead: 14.2% above its 50-day average.', 'Its price swings more than most: about 5.3% a day.',
+    'Bad news in the papers.', 'Its sector is falling.', 'It is in none of NSE\'s quality lists: only its price rise put it here.']);
+  for (const s of W.notGoodReasons(row)) assert.doesNotMatch(s, RULE_CODE);
+  assert.deepEqual(W.notGoodReasons({ not_good_enough: [point('RESULTS_SOON', 1), point('STRETCHED', null), point('HIGH_VOLATILITY', undefined), point('RESULTS_SOON', null)] }),
+    ['Results or a board meeting in 1 trading day.', 'Its price has run far ahead of its 50-day average.', 'Its price swings more than most.', 'Results or a board meeting come soon.']);
+  assert.deepEqual(W.notGoodReasons({ not_good_enough: [point('NEGATIVE_NEWS', 1, { source: 'newspapers, not trusted today' }), point('SOMETHING_NEW', 1), null] }),
+    ['Bad news in the papers, but today\'s papers could not be trusted.', 'One of the checks speaks against it.']);
+  for (const r of [null, undefined, {}, { not_good_enough: 'x' }]) assert.deepEqual(W.notGoodReasons(r), []);
+});
+test('BL-2: "not good enough", "stopped by a rule" and "buying is stopped today" are three groups', () => {
+  const off = { blocked_by: ['STRETCHED'], not_good_enough: [point('STRETCHED', 14.2)] };
+  assert.equal(W.waitGroup(off), 'NOT_GOOD'); assert.equal(W.waitGroup({ ...off, blocked_by: ['STRETCHED', 'PAUSED'] }, ['PAUSED']), 'NOT_GOOD');
+  assert.equal(W.waitGroup({ blocked_by: ['RED_FLAG_SUSPECTED'] }), 'NOT_YET'); assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
+});
+test('BL-2: a check that could not be made is named in plain words', () => {
+  assert.equal(W.notCheckedText([{ code: 'RESULTS_SOON', reason: 'x' }, { code: 'SECTOR_AGAINST', reason: 'y' }]), 'Not checked today: if results or a board meeting come soon, and if its sector is falling.');
+  assert.equal(W.notCheckedText([{ code: 'STRETCHED', reason: 'x' }]), 'Not checked today: if its price has run far ahead.');
+  for (const c of ['EXPERT_SELL', 'RESULTS_SOON', 'STRETCHED', 'HIGH_VOLATILITY', 'REGIME_NEAR', 'NEGATIVE_NEWS', 'SECTOR_AGAINST', 'SECTOR_CROWDED', 'MOMENTUM_ONLY']) {
+    const s = W.notCheckedText([{ code: c }]); assert.doesNotMatch(s, RULE_CODE); assert.doesNotMatch(s, /one more check/, c); }
+  assert.equal(W.notCheckedText([{ code: 'NEW_ONE' }]), 'Not checked today: one more check.');
+  for (const x of [null, undefined, [], 'x']) assert.equal(W.notCheckedText(x), '');
+});
+test('BL-2: the New marks and their note; a list in the old format has neither', () => {
+  const t = (state, buy) => ({ buy: buy || [], previous_list: { state, note: 'No New marks: the list of the trading day before is missing (the last one is of 2026-12-02, needed is 2026-12-04).' } });
+  assert.deepEqual([W.isNewRow({ is_new: true }), W.isNewRow({ is_new: false }), W.isNewRow({}), W.isNewRow(null), W.isNewRow({ is_new: 'yes' })], [true, false, false, false, false]);
+  assert.equal(W.newMarkNote(t('OK')), ''); assert.equal(W.newMarkNote({ buy: [] }), ''); assert.equal(W.newMarkNote(null), '');
+  assert.equal(W.newMarkNote(t('MISSING')), 'No New marks: the list of the trading day before is missing (the last one is of 2 Dec 2026, needed is 4 Dec 2026).');
+  assert.deepEqual([W.dailyList(t('OK')), W.dailyList({ buy: [] }), W.dailyList(null)], [true, false, false]);
+});
+test('BL-2: "To buy" holds the stocks he does not own and the owned ones that say Buy; Sell, Sell some, Wait and Keep leave it', () => {
+  const buy = ['A', 'B', 'C', 'D', 'E', 'F'].map((symbol) => ({ symbol })), own = { B: 'BUY', C: 'SELL', D: 'TRIM', E: 'WATCH', F: 'HOLD' };
+  const t = { buy, watch: [{ symbol: 'W' }], buy_status: 'OPEN' }, r = W.toBuyList(t, own);
+  assert.deepEqual(r.buy.map((x) => x.symbol), ['A', 'B']); assert.equal(r.watch, t.watch); assert.equal(t.buy.length, 6);
+  assert.deepEqual(W.toBuyList(t, {}).buy, buy); assert.deepEqual(W.toBuyList(t, null).buy, buy); assert.equal(W.toBuyList(null, own), null);
+});
+test('BL-2: a ticket for a stock he owns never goes above its room; the others are not touched', () => {
+  const rows = [{ symbol: 'OWN', quantity: 40, buy_limit: 100, room_inr: 1250 }, { symbol: 'NEW', quantity: 40, buy_limit: 100 }], b = W.buyTicketsBudget(rows, 1000000, null, null);
+  assert.deepEqual(b.rows.map((x) => [x.symbol, x.quantity, x.cut, x.reason]), [['OWN', 12, true, 'ROOM_IN_STOCK'], ['NEW', 40, false, null]]);
+  assert.match(b.rows[0].text, /Cut from 40 to 12 shares: you own this stock and Rs 1,250 more fits/); assert.equal(b.room_cut, 1); assert.equal(b.cut, false); assert.equal(b.total_inr, 5200);
+  assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 99 }], 1000000, null, null).rows[0].quantity, 0);
+  assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 5000 }], 1000000, null, null).rows[0].cut, false);
+  assert.deepEqual(W.buyTicketsBudget([rows[0]], 1000, null, null).rows.map((x) => [x.quantity, x.reason]), [[10, 'SUM_OVER_CAPITAL']]);   // the budget may cut further
+});
