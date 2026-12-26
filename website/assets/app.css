@@ -34,7 +34,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 28px;background:rgba(255,255,255,.95);border-bottom:1px solid var(--line);min-height:60px}
 .crumb{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topright{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.modepick{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.modepick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:12px 0}
 select,.input{border:1px solid #cfd6ea;border-radius:9px;padding:8px 10px;background:#fff;min-width:0;max-width:100%}
 .input.wide{width:100%}
 .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}
@@ -42,7 +42,6 @@ select,.input{border:1px solid #cfd6ea;border-radius:9px;padding:8px 10px;backgr
 .btn.ghost{background:#fff;color:var(--blue);border:1px solid #cfd6ea}
 .btn.ghost:hover{background:var(--blue2)}
 .iconbtn{border:1px solid var(--line);background:#fff;border-radius:9px;min-width:34px;height:34px;cursor:pointer}
-.menutoggle{display:none}
 .content{max-width:1440px;margin:0 auto;padding:24px 28px 80px}
 .content:focus{outline:none}
 .page{display:none}.page.active{display:block}
@@ -234,25 +233,22 @@ details>summary+.ibtn-sum{display:grid;margin:4px 0 6px 0}
 @media (max-width:900px){.twocol,.learn-grid,.glosslist{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:780px){
   body{padding-bottom:70px}
-  .sidebar{position:fixed;z-index:55;left:-270px;width:260px;height:100dvh;transition:left .2s;box-shadow:12px 0 50px rgba(20,26,51,.2)}
-  .sidebar.open{left:0}
-  .menutoggle{display:inline-block}
+  .sidebar{display:none}
   .topbar{padding:8px 12px;gap:8px}
   .topright .btn kbd,#drawerOpen .helpword{display:none}
   #drawerOpen .helpq{display:inline}
   #drawerOpen{padding:8px 11px;min-width:34px}
-  .modelabel{display:none}
   .content{padding:16px 12px 60px}
   .banners{padding:0 12px}
   h1{font-size:25px}
   .filegrid,.formgrid,.statusgrid{grid-template-columns:minmax(0,1fr)}
   .metric strong{font-size:20px}
   .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  .mobile-nav button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px 0}
+  .mobile-nav button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px 0;min-height:48px;justify-content:center}
   .mobile-nav button.active{color:var(--blue)}
   .mobile-nav button span{font-size:17px}
 }
-@media (max-width:420px){.sample-strip{font-size:11px;padding:6px 10px}.metric strong{font-size:18px}.papergrid{grid-template-columns:repeat(2,minmax(0,1fr))}#dataMode{max-width:120px}.topright{gap:6px}#paletteOpen{padding:8px 10px}}
+@media (max-width:420px){.sample-strip{font-size:11px;padding:6px 10px}.metric strong{font-size:18px}.papergrid{grid-template-columns:repeat(2,minmax(0,1fr))}.topright{gap:6px}#paletteOpen{padding:8px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 /* Step 3C: engine reason/flag codes as chips, each with its own "i" */
 .pill.code{white-space:normal;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:10.5px;margin:1px 0}
@@ -315,3 +311,87 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 #mfReviewCard .loadstatus p,#mfReviewCard table.rt td,#mfReviewCard li{overflow-wrap:anywhere}
 /* DH-5 portfolio check: long sector / fund names and rupee sums wrap on a 390 px phone */
 #portfolioCheckCard ul.pcheck{padding-left:18px;margin:6px 0}#portfolioCheckCard li{overflow-wrap:anywhere;margin:4px 0}
+/* ---------- UI-1 (D189-D193): four simple screens. Same colours and fonts; larger text, thin lines, one question per screen.
+   .plain = the first view, .pcard = a group of rows, .prow / .pline = a row or a line that opens, .fold = an old page part behind a tap */
+.sample-strip[hidden]{display:none}
+.crumb a{font-weight:600}
+.topright .btn{min-height:44px}
+.plain{font-size:16px;line-height:1.5;max-width:1080px}
+.bigline{font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.2px;margin:0 0 12px;max-width:760px;overflow-wrap:anywhere}
+.pdate{margin:0 0 4px;color:var(--muted);font-size:15px}
+.plight{margin:0 0 4px;color:#2c3557}.plight .light{margin-right:10px;margin-left:4px}
+.light.unknown{background:var(--amber);box-shadow:0 0 0 4px var(--amber2)}
+.pcols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 24px;align-items:start}
+.pcols>[hidden]{display:none}
+.phead{font-size:16px;margin:20px 0 8px}
+.practice{margin:0 0 8px;color:var(--amber);font-weight:700}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:16px;overflow:hidden}
+.phead+.pcard,.practice+.pcard{margin-top:0}
+.pload{padding:14px 16px}.pload p{margin:0 0 12px}.pload p:last-child{margin:4px 0}
+.pload .btn{display:inline-block;text-decoration:none;padding:12px 18px}
+.plain details{margin-top:0}
+.prow,.pline,.pcard>.ptest,.pown{border-top:1px solid var(--line)}
+.pcard>:first-child{border-top:0}
+.prow>summary,.pown,.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:14px 16px;min-height:52px;color:var(--ink);font-weight:400}
+.prow>summary{list-style:none;cursor:pointer}.prow>summary::-webkit-details-marker{display:none}
+.prow>summary:hover,.pline>summary:hover,.linerow:hover{background:#f7f8fd}
+.pname{font-weight:700;overflow-wrap:anywhere}
+.preason{grid-column:1/-1;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.preason b{color:var(--ink)}
+.prow>summary .preason:after{content:' \25BE';color:var(--blue)}.prow[open]>summary .preason:after{content:' \25B4'}
+.chip{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.chip.v-sell{background:var(--red2);color:var(--red);border-color:#f3b8bf}.chip.v-trim{background:var(--amber2);color:var(--amber);border-color:#f0d58c}
+.chip.v-watch{background:var(--violet2);color:var(--violet)}.chip.v-hold,.chip.v-not_rated{background:#eef0f7;color:#2c3557}.chip.v-buy{background:var(--green2);color:var(--green);border-color:#bfe6d1}
+.pline>summary{padding:14px 16px;min-height:52px;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
+.pline>summary::marker,.fold.line>summary::marker{color:var(--blue)}
+.pbody{padding:0 16px 14px;overflow-wrap:anywhere}
+.pbody h3{margin:16px 0 6px;font-size:15px}
+.pbody .pline{border:1px solid var(--line);border-radius:12px;margin:10px 0}.pbody .pline>summary{font-weight:700;color:var(--blue);padding:11px 14px;min-height:44px}
+.pfacts{margin:4px 0 10px;padding-left:20px}.pfacts li{margin:6px 0}
+.plist{list-style:none;margin:0 -16px;padding:0}.plist li{border-top:1px solid var(--line);padding:11px 16px;min-height:44px}
+.ptest{margin:0;padding:14px 16px}
+.pbody>p:last-child>a,.ptest a,.plight+.hint a{display:inline-block;padding:11px 0;margin:-8px 0}
+.bigmoney{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:4px 0 0;line-height:1.2}
+.pprofit,.pearn{margin:4px 0}.pearn{max-width:640px}
+.fold.line{border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:14px;max-width:1080px}
+.fold.line>summary{padding:14px 16px;font-size:16px;min-height:52px}
+.fold.line[open]{background:transparent;padding:0 0 4px;border-color:transparent;max-width:none}
+.fold.line[open]>summary{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.fold.line>summary small{display:block;font-weight:400;color:var(--muted);font-size:15px}
+.files{border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 16px;max-width:1080px;margin-top:14px;font-size:15px}
+.files[open]{padding-bottom:16px}
+.files>summary{padding:14px 0;min-height:52px;font-size:16px;overflow-wrap:anywhere}
+.files .fold{margin-top:12px}.files .fold>summary{padding:10px 0;min-height:44px}
+.files .field,.findbox{font-size:15px}
+.files input[type=file],.files .btn{min-height:44px}
+.linerow{display:block;padding:14px 16px;min-height:52px;text-decoration:none;font-size:16px;color:var(--blue);border-top:1px solid var(--line)}
+.linerow b{display:block}.linerow small{display:block;color:var(--muted);font-size:15px}
+.linklist .linerow:first-child{border-top:0}
+#page-portfolio>.linerow{border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:14px;max-width:1080px;font-weight:700}
+.findbox{max-width:560px}.findbox .input{font-size:17px;padding:12px 14px;min-height:48px;color:var(--ink);font-weight:400}
+.found{display:flex;flex-direction:column;gap:6px;max-width:560px}
+.fitem{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 14px;min-height:44px;text-align:left;cursor:pointer;overflow-wrap:anywhere}.fitem:hover{background:var(--blue2)}.fitem small{color:var(--muted)}
+.pstock{font-size:18px;margin:18px 0 0}.panswer{font-size:22px;margin:4px 0;line-height:1.35}
+.bn-bad{color:var(--red);font-weight:700}.bn-check{color:var(--amber);font-weight:700}
+.banner details{margin:-6px 0 -10px}.banmore summary{color:inherit;text-decoration:underline;font-weight:600;padding:11px 0;min-height:44px}
+.techline{margin-top:10px;font-size:13px;color:var(--muted)}.techline summary{color:var(--muted);font-weight:400;padding:12px 0;min-height:44px}
+.footer p{margin:0 0 4px}.footer summary{padding:13px 0;min-height:44px;font-weight:600}
+@media (min-width:1000px){
+  .pcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .pcols>[hidden]+div,.pcols>div:only-child{grid-column:1/-1;max-width:760px}
+}
+@media (max-width:780px){
+  .bigmoney{font-size:30px}
+}
+/* ---------- UI-2 (D194): Money for stocks and the memory switch ---------- */
+.moneybox{max-width:1080px;font-size:16px}
+.moneybox>div+div{border-top:1px solid var(--line)}
+.moneybox .field{font-size:16px;color:var(--ink);max-width:420px}
+.moneybox .input{font-size:18px;font-weight:400;min-height:48px}
+.moneybox p{margin:8px 0}.moneybox .btn{min-height:44px;margin-top:8px}.moneybox .hint{font-size:15px}
+.moneybox .fold>summary{padding:10px 0;min-height:44px}
+.switchline{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
+.switchline input{width:24px;height:24px;accent-color:var(--blue);flex:none}
+.askbox{background:var(--violet2);border:1px solid #d7c8fb;border-radius:12px;padding:4px 14px 12px;margin:10px 0}
+.pmoney{margin:0 0 8px}.pmoney+.pcard{margin-top:0}
+@media (min-width:1000px){.moneybox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.moneybox>div+div{border-top:0;border-left:1px solid var(--line)}}
