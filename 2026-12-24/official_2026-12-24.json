@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-24",
- "updated_at_ist": "2026-12-24T19:23:09+05:30",
+ "updated_at_ist": "2026-12-26T09:05:11+05:30",
  "counts": {
-  "items": 12,
+  "items": 14,
   "by_source": {
    "ibbi_public_announcements": 2,
    "rbi_press_releases": 9,
-   "sebi_rss": 1
+   "sebi_rss": 3
   }
  },
  "items": [
@@ -42,6 +42,19 @@
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
    "source_kind": "official",
+   "title": "Final Order in respect of Mr. Jyotiranjan Panda in the matter of Magnox Infraprojects Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/final-order-in-respect-of-mr-jyotiranjan-panda-in-the-matter-of-magnox-infraprojects-limited_106490.html",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Final Order in respect of Mr. Jyotiranjan Panda in the matter of Magnox Infraprojects Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-26T09:05:11+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
    "title": "Completion of Recovery Certificate No. RC9331 of 2026 in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
    "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-rc9331-of-2026-in-respect-of-vck-share-and-stock-broking-services-ltd-pan-panremoved-in-the-matter-of-vck-share-and-stock-broking-services-ltd-_106484.html",
    "published_ist": "2026-12-24T00:00:00+05:30",
@@ -50,6 +63,19 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Fingravy Wealth Creation Services Private Limited (PAN: [PAN removed]), Sumit Kumar (PAN: [PAN removed]), Hemanchal Singh (PAN: [PAN removed]), Ravindra Singh (PAN: [PAN removed]) and Ashutosh Sharma (P...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-fingravy-wealth-creation-services-private-limited-pan-panremoved-sumit-kumar-pan-panremoved-hemanchal-singh-pan-panremoved-ravindra-singh-pan-foips5131-_106489.html",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Advice against: Fingravy Wealth Creation Services Private Limited (PAN: [PAN removed]), Sumit Kumar (PAN: [PAN removed]), Hemanchal Singh (PAN: [PAN removed]), Ravindra Singh (PAN: [PAN removed]) and Ashutosh Sharma (PAN: [PAN removed]), jointly & severally, [Defaulters], in th...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-26T09:05:11+05:30"
   },
   {
    "source": "rbi_press_releases",
