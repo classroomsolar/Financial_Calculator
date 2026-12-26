@@ -35,7 +35,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Jay's ten answers (22 Dec 2026; register D159-D167):** seven rows closed (G054, G069, G243, G290-G293), then G219 and G228; open rows 82 (section 17).
 * **Manual checks of the backtest report (22 Dec 2026; register D158, D169):** G297 closed; open rows 81 (section 17).
 * **AI Studio audit #1 (22 Dec 2026; register D170; `plan/Audit_report.md` section 14):** 43 new rows G302-G344, one per finding to fix (batches B1-B8), and G345 for the 14 low findings closed without a fix; open rows 124 (section 17).
-* **Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows G363-G373, none built yet; open rows 74 (section 17).
+* **Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows G363-G373; G363-G367 closed by UI-1 (#258), G368 by UI-2 (#259); G372 closed (STRETCHED = 5%); G374 from the BL-1 test; open rows 68 (section 17).
 * **AI Studio audit #2 (25 Dec 2026, #256; register D188; `plan/Audit_report.md` section 15):** one row G362 for its 63 real findings, all fixed in the same pull request, so it is closed from the start; open rows 63 (section 17).
 * **Small items, job 5 (24 Dec 2026, #255; register D183-D187):** G138, G142, G144, G223, G296 closed; G285 closed with the first real paper through the hand route; open rows 63 (section 17).
 * **Batch L, job 4 (24 Dec 2026, #254; register D181, D182):** G286 closed; G285 built, it closes when one real paper has gone through the hand route; open rows 69 (section 17).
@@ -186,8 +186,9 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G306 | No long account-like number is published (rule 5). | **CLOSED 23 Dec 2026 (B2, #240 `02fa939`; test in `test_batch_o_secret_scan.py`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-34). A number of 19 or more digits passes the privacy check. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `engine/validate_latest_json.py:85` | D170 | AS-34 |
 | G369 | A Buy list every trading day with a "New" mark; the paper portfolio stays weekly (D195). | NEW 25 Dec 2026 (Jay's plan change). Outside the weekly check every candidate is WATCH `NEXT_WEEKLY_CHECK`. On the list of Thu 24 Dec 2026, 17 of 20 candidates waited only for that. | Buy names show once a week. | not built | medium | `engine/decision/todays_list.py` `build`; `engine/validate_latest_json.py` | D195, D40 | - |
 | G370 | Buy means no "but": six points take the Buy away (D196). | NEW 25 Dec 2026 (Jay's plan change). The case against is display only and shows at most two lines a row. | A stock with a warning is still called BUY. | not built | medium | `engine/decision/case_against.py`, `todays_list.py` | D196, D111 | - |
-| G372 | The stricter rule and the STRETCHED number are tested before the paper portfolio follows (D196). | NEW 25 Dec 2026 (Jay's plan change). STRETCHED is a warning at the top 5% of the stock's own history; no test of it as a block exists. | No test result for Jay to decide on. | not built | medium | `engine/research/` | D196, D85 | - |
+| G372 | The stricter rule and the STRETCHED number are tested before the paper portfolio follows (D196). | **CLOSED 25 Dec 2026 (BL-1, result in D196: no difference that can be told from chance; Jay fixed the STRETCHED number at 5%, the paper portfolio does not follow).** Was: NEW 25 Dec 2026 (Jay's plan change). STRETCHED is a warning at the top 5% of the stock's own history; no test of it as a block exists. | No test result for Jay to decide on. | closed | medium | `engine/research/` | D196, D85 | - |
 | G373 | Buying on fresh daily ranks is tested before the paper portfolio does it (D195). | NEW 25 Dec 2026 (Jay's plan change). The paper portfolio buys weekly (S5, D165). | The test has no date; until it is done the paper portfolio stays weekly. | not built | low | `engine/backtest.py` | D195, S5 | - |
+| G374 | A replay of the live points uses the live definitions (G145, G167). | NEW 25 Dec 2026 (found by BL-1). `engine/research/grade_replay.py` takes the volatility cut over the ranked stocks only (live: every index member) and treats the past members without a known industry as one sector (live: the members of the day). | The setup-grade split on the Performance page can differ a little from the live rule; the live list is right. | partly built | low | `engine/research/grade_replay.py`; `engine/research/strict_buy.py` on `research/bl1-strict-buy` has the live version | D111, D131 | - |
 | G307 | One bad item never stops the whole list (D31, D41). | **CLOSED 23 Dec 2026 (B2, #240 `02fa939`; test in `test_news_feeds_engine.py`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-45). E-mail or PAN-like text in one news link blocks the whole list (0 of 7,947 old links had it). | None. Kept so the gap IDs stay stable; not counted. | closed | medium | `engine/decision/latest21.py:281` | D170 | AS-45 |
 
 ## 4. Data store, backtest, paper ledger, paper clock, costs and tax
@@ -332,12 +333,12 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G342 | Every mark on the page has a style. | **CLOSED 23 Dec 2026 (B8, #243 `e84b806`; test in `playwright_check.py`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-71). `.dot` and `.dot.partial` have no CSS. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `website/assets/app.css` | D170 | AS-71 |
 | G343 | Every shared vector runs in the browser too. | **CLOSED 23 Dec 2026 (B8, #243 `e84b806`; test in `test_wealth_core.mjs`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-72). The browser test skips 43 of 70 vector groups. | None. Kept so the gap IDs stay stable; not counted. | closed | low | `website/tests/` | D170 | AS-72 |
 | G344 | Help texts match the rules. | **CLOSED 23 Dec 2026 (B8, #243 `e84b806`; test in `test_website_r1.py`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-85). A few stale help texts, e.g. "unknown pledge". | None. Kept so the gap IDs stay stable; not counted. | closed | low | `website/data/glossary.json` | D170 | AS-85 |
-| G363 | Four screens: Today, My money, Check a stock, More (D189). | NEW 25 Dec 2026 (Jay's plan change). Nine pages in the menu, six on the phone bar. | The site shows too much at once. | not built | medium | `website/index.html`, `website/assets/app.js` `PAGES` | D189, D29 | - |
-| G364 | One plain reason with its number beside the limit; plain words, no rule codes in view (D190). | NEW 25 Dec 2026 (Jay's plan change). Rows show rule codes (D22b) and several reasons. | Jay cannot see at once what to do. | not built | medium | `website/assets/app.js` `holdingRows`, `tlRankCell` | D190 | - |
-| G365 | The 8 check labels and the "i" show after a tap; nothing is deleted (D191). | NEW 25 Dec 2026 (Jay's plan change). Both are in the first view. | Too much in the first view. | not built | low | `website/assets/app.js`, `help.js` | D191, D38-5, D29 | - |
-| G366 | Four things are never behind a tap (D192). | NEW 25 Dec 2026 (Jay's plan change). They are in view today; the new screens must keep them so. | A hidden SELL or warning would be harmful. | not built | medium | `website/assets/app.js` | D192, D26, AB5-3 | - |
-| G367 | "Buy" has one meaning (D193). | NEW 25 Dec 2026 (Jay's plan change). Rankings and Algo Lab use BUY too. | Three meanings of one word. | not built | low | `website/assets/app.js` | D193 | - |
-| G368 | The site remembers the holdings file and "Money for stocks" on Jay's device, when he switches it on (D194). | NEW 25 Dec 2026 (Jay's plan change). Nothing is stored; the file is loaded again on every visit; the stock money comes only from the profile file. | The box, the switch, the clear button and the new storage rule are not built. | not built | medium | `website/assets/app.js` `stockModelAmount`; `engine/tests/test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py` | D194, D179 | - |
+| G363 | Four screens: Today, My money, Check a stock, More (D189). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Nine pages in the menu, six on the phone bar. | The site shows too much at once. | closed | medium | `website/index.html`, `website/assets/app.js` `PAGES` | D189, D29 | - |
+| G364 | One plain reason with its number beside the limit; plain words, no rule codes in view (D190). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Rows show rule codes (D22b) and several reasons. | Jay cannot see at once what to do. | closed | medium | `website/assets/app.js` `holdingRows`, `tlRankCell` | D190 | - |
+| G365 | The 8 check labels and the "i" show after a tap; nothing is deleted (D191). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Both are in the first view. | Too much in the first view. | closed | low | `website/assets/app.js`, `help.js` | D191, D38-5, D29 | - |
+| G366 | Four things are never behind a tap (D192). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). They are in view today; the new screens must keep them so. | A hidden SELL or warning would be harmful. | closed | medium | `website/assets/app.js` | D192, D26, AB5-3 | - |
+| G367 | "Buy" has one meaning (D193). | **CLOSED 25 Dec 2026 (UI-1, #258; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Rankings and Algo Lab use BUY too. | Three meanings of one word. | closed | low | `website/assets/app.js` | D193 | - |
+| G368 | The site remembers the holdings file and "Money for stocks" on Jay's device, when he switches it on (D194). | **CLOSED 25 Dec 2026 (UI-2, #259; tests: `playwright_check.py`, `test_wealth_core.mjs`, `test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py`).** Was: NEW 25 Dec 2026 (Jay's plan change). Nothing is stored; the file is loaded again on every visit; the stock money comes only from the profile file. | The box, the switch, the clear button and the new storage rule are not built. | closed | medium | `website/assets/app.js` `stockModelAmount`; `engine/tests/test_website_v4.py`, `test_batch_i_own_money.py`, `test_audit_b5_todays_list.py` | D194, D179 | - |
 | G371 | A plain "Buy" on a stock Jay owns while there is room under 5% (D197). | NEW 25 Dec 2026 (Jay's plan change). `holdingVerdict` cannot answer BUY. | A held stock with room shows only HOLD. | not built | medium | `website/assets/wealth_core.js` `holdingVerdict` | D197, AB5-5 | - |
 
 ## 7. Operations, workflows, schedules, security
@@ -883,7 +884,11 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **Batch L, job 4 (24 Dec 2026, #254; register D181, D182):** one row closed - G286 (high). G285 (high) built: not built -> partly built, it closes with the first real paper through the hand route. 69 open (high 9, medium 32, low 28), counted by script (70 - 1).
 
-**Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows, all "not built" - G363, G364, G366, G368-G372 (medium), G365, G367, G373 (low). 74 open (high 8, medium 39, low 27), counted by script (63 + 11).
+**Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows, all "not built" - G363, G364, G366, G368-G372 (medium), G365, G367, G373 (low). 74 open (high 8, medium 39, low 27), counted by script (63 + 11). **The same evening (BL-1):** G374 new (low), G372 tested: 75 open (high 8, medium 39, low 28).
+
+**UI-1, four simple screens (25 Dec 2026, #258; register D189-D193):** five rows closed - G363, G364, G366 (medium), G365, G367 (low): 70 open (high 8, medium 36, low 26), counted by script (75 - 5).
+
+**UI-2, two things remembered (25 Dec 2026, #259; register D194):** one row closed - G368 (medium): 69 open (high 8, medium 35, low 26), counted by script (70 - 1). **The same evening:** G372 (medium) closed, Jay fixed STRETCHED at 5%: 68 open (high 8, medium 34, low 26).
 
 **AI Studio audit #2 (25 Dec 2026, #256; register D188):** one new row G362, closed in the same pull request. 63 open, unchanged (high 8, medium 31, low 24).
 
@@ -893,15 +898,15 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 |---|---|
 | critical | 0 |
 | high | 8 |
-| medium | 39 |
-| low | 27 |
-| **Total** | **74** |
+| medium | 34 |
+| low | 26 |
+| **Total** | **68** |
 
 | Type | Gap rows |
 |---|---|
 | audit issue | 15 |
-| partly built | 25 |
-| not built | 20 |
+| partly built | 26 |
+| not built | 13 |
 | unacted decision | 12 |
 | my choice needed | 1 |
 | wrong build | 1 |
@@ -1282,10 +1287,11 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G367 | Other words on the two pages; the values in latest.json stay. | `website/assets/app.js`, `website/tests/make_glossary.py` | the two pages never call a stock "Buy" | S | - | UI-1 | 3x | D193 | Jay's plan change, 25 Dec 2026 | [High] | - |
 | G368 | One small storage module in `app.js` with exactly two entries, each with its date; off by default; one clear button. The box gives the capital of the BUY budget; `heldStockCost` gives what is used. | `website/assets/app.js`, `website/index.html`, `website/tests/make_glossary.py`, the three tests of D198 (5), `playwright_check.py` | off = nothing stored; on = both back after a reload; cleared = empty; a third entry fails the test; empty box = no rupees | M | UI-1 (same files) | UI-2 | 3x | D194 | Jay's plan change, 25 Dec 2026 | [High] | G371 |
 | G369 | The weekly flag no longer blocks the list; "New" is worked out against the list of the trading day before; first list or missing file = no mark, said so. | `engine/decision/todays_list.py`, `latest21.py`, `engine/validate_latest_json.py`, contract, SAMPLE, glossary | midweek list with BUY rows; no paper BUY order that day; the mark on a new name only | M | gate P5 | BL-2 | 3x | D195 | Jay's plan change, 25 Dec 2026 | [High] | G370 |
-| G370 | Read `applied` of `case_against_detail` for every candidate, not the two lines; keep the grade tag of the paper order. | `engine/decision/todays_list.py`, `case_against.py`, `pipeline.py`, `engine/validate_latest_json.py` | each of the six takes the Buy away with its reason; MOMENTUM_ONLY as third point too; a skipped check does not | M | G372 for the STRETCHED number; gate P5 | BL-2 | 3x | D196, D198 | Jay's plan change, 25 Dec 2026 | [High] | G145, G249 |
+| G370 | Read `applied` of `case_against_detail` for every candidate, not the two lines; keep the grade tag of the paper order. | `engine/decision/todays_list.py`, `case_against.py`, `pipeline.py`, `engine/validate_latest_json.py` | each of the six takes the Buy away with its reason; MOMENTUM_ONLY as third point too; a skipped check does not | M | gate P5 (the STRETCHED number is fixed: 5%, D196) | BL-2 | 3x | D196, D198 | Jay's plan change, 25 Dec 2026 | [High] | G145, G249 |
 | G371 | One more answer in `holdingVerdict` after SELL, TRIM and WATCH; room = 5% of the box minus cost, never above the money left. | `website/assets/wealth_core.js`, `website/data/test_vectors.json` | a vector for each condition of D197 | M | G368, G370 | BL-2 | 3x | D197 | Jay's plan change, 25 Dec 2026 | [High] | G241 |
 | G372 | Backtest of the stricter rule against the present one, after costs and tax, with a few STRETCHED numbers written down before the run; news and results dates cannot be tested (no history). | `engine/research/` on a branch; report on `backtest-log` | the present rule gives the known base number again | M | - | BL-1 | 3x | D196 | Jay's plan change, 25 Dec 2026 | [Medium - one 4-year window] | G247 |
 | G373 | Backtest: buy on each day's ranks against the weekly check. | `engine/backtest.py` | weekly gives the known base number again | M | - | LE-1 research | LE-1 | D195 | Jay's plan change, 25 Dec 2026 | [Medium] | G372 |
+| G374 | Take the two live definitions over from `strict_buy.py`; make the split again. | `engine/research/grade_replay.py` | both files give the same reading for a sample of stock-days | S | - | LE-1 research | LE-1 | D131 | [High] | BL-1, 25 Dec 2026 | G249 |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 

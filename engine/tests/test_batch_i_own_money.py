@@ -212,8 +212,14 @@ def test_the_journal_is_read_by_no_rule_rank_or_request():
 
 
 def test_the_journal_uses_no_browser_storage_and_is_saved_only_as_a_file():
-    for text in (APP, CORE, TOOLS):
+    # D194 allows two other things (the holdings file, Money for stocks) in one block of app.js; the journal is not one of them
+    from test_website_v4 import MEMORY_END, MEMORY_START, code_only, site_scripts, storage_faults
+    assert storage_faults(site_scripts()) == []
+    for text in (CORE, TOOLS):
         assert not re.search(r"\b(localStorage|sessionStorage|indexedDB)\b", text)
+    assert "journal" not in code_only(APP[APP.index(MEMORY_START):APP.index(MEMORY_END)]).lower()
+    for name in ("saveFile", "saveMoney", "setRemember", "restoreKept"):
+        assert "journal" not in re.split(r"\n  function ", APP.split(f"\n  function {name}(")[1])[0].lower(), name
     assert "a.download = 'decision_journal.csv'" in APP
     ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "decision_journal" in ignored
