@@ -2162,3 +2162,143 @@ test('G270: loading a file adds its rows; what is already in the tab stays', () 
 test('G270: the reason is cut to its limit and to one line', () => {
   assert.equal(W.journalReason('  two\nlines\t here '), 'two lines here'); assert.equal(W.journalReason('x'.repeat(500)).length, W.JOURNAL_REASON_MAX);
 });
+
+// ---------- UI-1 (D189-D193, G363-G367): the plain words of the four simple screens (SYNTHETIC numbers) ----------
+const LIMITS = { hold_rank: 40, buy_top_n: 20, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10 };
+// a rule code (D22b, NEXT_WEEKLY_CHECK) or an engine word never stands in a plain sentence
+const RULE_CODE = /\b[A-Z]{1,2}\d{1,3}[a-z]?\b|\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b|\b(?:SELL|TRIM|WATCH|HOLD|AVOID|BUY)\b|undefined|NaN|null/;
+const alert = (code, severity, more) => ({ code, rule: 'X', severity, text: 't', ...more });
+const say = (alerts, facts, type = 'STOCK', rules = LIMITS) => W.plainReason(W.holdingVerdict(alerts, { holdingType: type }), facts, rules);
+for (const [name, alerts, facts, want] of [
+  ['stop from the buying price', [alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 20.96 }, '21% below your buying price. Your limit is 18%.'],
+  ['stop, dividends counted', [alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 25, entry_adjusted: true }, '25% below your buying price, dividends counted. Your limit is 18%.'],
+  ['stop just past the limit keeps a decimal', [alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 18.3 }, '18.3% below your buying price. Your limit is 18%.'],
+  ['stop a hair past the limit', [alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 18.02 }, 'Just over 18% below your buying price. Your limit is 18%.'],
+  ['fall from the highest price', [alert('STOP_LOSS_TRAIL', 'SELL')], { below_high_pct: 48.1 }, '48% below its highest price. Your limit is 20%.'],
+  ['fall from the highest price, history too short', [alert('STOP_LOSS_TRAIL', 'SELL')], { below_high_pct: 48.1, high_partial: true }, 'At least 48% below its highest price. Your limit is 20%.'],
+  ['weight', [alert('TRIM', 'TRIM')], { weight_pct: 37.4 }, '37% of your money is in this one stock. Your limit is 10%.'],
+  ['weight just past the limit', [alert('TRIM', 'TRIM')], { weight_pct: 10.2 }, '10.2% of your money is in this one stock. Your limit is 10%.'],
+  ['confirmed red flag', [alert('RED_FLAG_CONFIRMED', 'SELL'), alert('STOP_LOSS_ENTRY', 'SELL')], { flags_confirmed: ['fraud_or_forensic'], below_entry_pct: 30 }, 'Bad news, confirmed: fraud or a forensic audit. Your rule is to sell.'],
+  ['suspected red flag', [alert('RED_FLAG_SUSPECTED', 'WATCH')], { flags_suspected: ['pledge_increase', 'pledge_increase'] }, 'Possible bad news, not proven: the owners pledged more of their shares. Read it before you decide.'],
+  ['rank exit at the weekly check', [alert('RANK_EXIT', 'SELL')], { rank: 57 }, 'Number 57 in the list at the weekly check. Your limit is number 40.'],
+  ['rank exit without a rank', [alert('RANK_EXIT', 'SELL')], { rank: null }, 'It no longer has a place in the list at the weekly check. Your limit is number 40.'],
+  ['weak rank on another day', [alert('RANK_EXIT_PENDING', 'WATCH')], { rank: 57 }, 'Number 57 in the list today; your limit is number 40. It counts only at the weekly check.'],
+  ['rank exit waits for the lower tax', [alert('RANK_EXIT_DELAYED_FOR_LTCG', 'WATCH')], { rank: 45, days_to_long_term: 1 }, 'Number 45 in the list; your limit is number 40. The sale waits 1 day for the lower tax.'],
+  ['algo exit on a marked row', [alert('ALGO_EXIT', 'SELL', { algo_position: true })], {}, 'The algo rule you bought it on now says exit.'],
+  ['algo exit on an unmarked row', [alert('ALGO_EXIT_INFO', 'WATCH')], {}, 'An algo signal says exit, but you did not buy it on that signal.'],
+  ['missing price', [alert('PRICE_MISSING', 'WATCH')], {}, 'No price for it in today\'s data.'],
+  ['not in the list', [alert('NOT_IN_MODEL_DATA', 'INFO')], {}, 'It is not in the list of stocks this site follows.'],
+  ['missing figures', [alert('NEEDS_DATA', 'INFO')], {}, 'Some of its figures are missing, so it has no place in the list.'],
+  ['demerger check', [alert('DEMERGER_CHECK', 'WATCH'), alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 60 }, 'The company was split up, so its old and new prices cannot be compared.'],
+  ['price jump', [alert('PRICE_JUMP_CHECK', 'WATCH')], {}, 'Its price jumped without a known reason: a split or bonus may be missing.'],
+  ['cost basis', [alert('COST_BASIS_CHECK', 'WATCH')], {}, 'A split or bonus may be missing in your file, so your buying price may be wrong.'],
+  ['bad news in the papers', [alert('NEWS_NEGATIVE', 'WATCH')], {}, 'Bad news in the papers. A reason to look, not to sell.'],
+  ['no rule fired', [], { rank: 12 }, 'No sell rule has fired. Number 12 in the list.'],
+]) test(`UI-1 plain sentence: ${name}`, () => { const s = say(alerts, facts); assert.equal(s, want); assert.doesNotMatch(s, RULE_CODE); });
+test('UI-1: a mutual fund says that the stock rules do not apply', () => assert.equal(say([], {}, 'MF'), 'A fund: the stock rules do not apply to it.'));
+test('UI-1: the limit comes from sell_rules; a missing limit or number is left out, never typed', () => {
+  assert.equal(say([alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 21 }, 'STOCK', { stop_loss_from_entry_pct: 15 }), '21% below your buying price. Your limit is 15%.');
+  assert.equal(say([alert('STOP_LOSS_ENTRY', 'SELL')], { below_entry_pct: 21 }, 'STOCK', {}), '21% below your buying price.');
+  assert.equal(say([alert('STOP_LOSS_TRAIL', 'SELL')], {}), 'It fell too far below its highest price. Your limit is 20%.');
+});
+test('UI-1: every alert code of the verdict has its own sentence, without a rule code', () => {
+  for (const c of W.PLAIN_ORDER) { const s = W.plainPart(c, {}, {}); assert.ok(s.length > 10 && s !== 'One of the checks needs a look.', c); assert.doesNotMatch(s, RULE_CODE, c); }
+  assert.equal(W.plainPart('SOMETHING_NEW', {}, LIMITS), 'One of the checks needs a look.');
+});
+test('UI-1: the words of a verdict, a zone and a signal; Buy has one meaning (D193)', () => {
+  assert.deepEqual(['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD'].map(W.verdictWord), ['Sell', 'Sell some', 'Wait', 'Buy', 'Keep']);
+  assert.deepEqual(['BUY', 'HOLD', 'AVOID', 'INSUFFICIENT_DATA', 'x'].map(W.zoneWord), ['Buy zone', 'Hold zone', 'Outside the zones', 'Not enough data', 'No label']);
+  assert.deepEqual(['BUY', 'EXIT', 'SELL'].map(W.signalWord), ['Entry signal', 'Exit signal', 'Exit signal']);
+});
+test('UI-1: what could not be checked is named; a Sell is never called unchecked', () => {
+  const v = (a) => W.holdingVerdict(a, { holdingType: 'STOCK' });
+  assert.equal(W.uncheckedState(v([alert('PRICE_MISSING', 'WATCH')]), {}), 'ALL');
+  assert.equal(W.uncheckedState(v([alert('NOT_IN_MODEL_DATA', 'INFO')]), {}), 'ALL');
+  assert.equal(W.uncheckedState(v([alert('RED_FLAG_CONFIRMED', 'SELL'), alert('PRICE_MISSING', 'WATCH')]), {}), null);
+  assert.equal(W.uncheckedState(v([]), { trail_checked: false }), 'PART'); assert.equal(W.uncheckedState(v([]), { trail_checked: true }), null);
+  assert.equal(W.uncheckedState(W.holdingVerdict([], { holdingType: 'MF' }), {}), null);
+});
+test('UI-1: lots of one stock are one row with the most serious verdict; no verdict is changed', () => {
+  const g = W.groupHoldings([{ id: 'A', type: 'STOCK', verdict: 'HOLD' }, { id: 'M', type: 'MF', verdict: 'NOT_RATED' }, { id: 'B', type: 'STOCK', verdict: 'TRIM' }, { id: 'A', type: 'STOCK', verdict: 'SELL' }]);
+  assert.deepEqual(g.map((x) => [x.id, x.verdict, x.rows.length, x.same]), [['A', 'SELL', 2, 1], ['B', 'TRIM', 1, 1], ['M', 'NOT_RATED', 1, 1]]);
+  assert.deepEqual(g[0].rows.map((x) => x.verdict), ['HOLD', 'SELL']);
+});
+const DAY = { real: true, list: true, status: 'FINAL', buys: 0, codes: [], news: 'READ', loaded: true, stocks: 5, need: 0, unchecked: 0, unread: 0, asof: '2026-12-23' };
+for (const [name, o, want] of [
+  ['nothing to buy, four need him', { need: 4 }, 'Nothing to buy today. 4 of your stocks need you.'],
+  ['one to buy, one needs him', { buys: 1, need: 1 }, '1 stock to buy. 1 of your stocks needs you.'],
+  ['all quiet', {}, 'Nothing to buy today. None of your stocks needs you.'],
+  ['quiet, but one stock could not be checked', { unchecked: 1 }, 'Nothing to buy today. None of the stocks I could check needs you.'],
+  ['quiet, but a row of the file was not read', { unread: 2 }, 'Nothing to buy today. None of the stocks I could check needs you.'],
+  ['no file', { loaded: false, stocks: 0 }, 'Nothing to buy today. Load your holdings file to see which of your stocks need you.'],
+  ['only funds', { stocks: 0 }, 'Nothing to buy today. Your file holds no stocks, only funds.'],
+  ['stale file', { buys: 3, codes: ['STALE_DATA'], need: 2 }, 'This list is old, so nothing to buy. On the prices of 23 Dec 2026, 2 of your stocks need you.'],
+  ['paused', { codes: ['PAUSED'] }, 'Buying is paused, so nothing to buy. None of your stocks needs you.'],
+  ['market light red', { codes: ['REGIME_RISK_OFF'] }, 'The market light is red, so nothing to buy. None of your stocks needs you.'],
+  ['market light not known', { codes: ['REGIME_UNKNOWN'] }, 'The market light is not known, so nothing to buy. None of your stocks needs you.'],
+  ['another reason of the engine', { codes: ['LEDGER_INVALID'] }, 'A check failed, so nothing to buy today. None of your stocks needs you.'],
+  ['blocked by the list itself', { blocked: true }, 'A check failed, so nothing to buy today. None of your stocks needs you.'],
+  ['no list', { list: false }, 'There is no Buy list today. None of your stocks needs you.'],
+  ['early list', { status: 'PROVISIONAL', buys: 2 }, '2 stocks to buy so far: this is the early list, before the morning check. None of your stocks needs you.'],
+  ['papers not read', { news: 'MISSING', buys: 2 }, '2 stocks to buy today, but the papers were not read. None of your stocks needs you.'],
+  ['the morning run did not come', { run_missing: true }, 'Nothing to buy today, but the papers were not read. None of your stocks needs you.'],
+  ['no real file at all', { real: false, loaded: false }, 'The real data did not load: this is a made-up sample. Load your holdings file to see which of your stocks need you.'],
+]) test(`UI-1 first sentence: ${name}`, () => { const s = W.todaySentence({ ...DAY, ...o }).text; assert.equal(s, want); assert.doesNotMatch(s, RULE_CODE); });
+test('UI-1: with a reason for no new buys the first sentence never offers a stock to buy', () => {
+  for (const c of ['STALE_DATA', 'PAUSED', 'REGIME_RISK_OFF', 'REGIME_UNKNOWN', 'RED_FLAG_CHECK_INCOMPLETE']) assert.match(W.todaySentence({ ...DAY, buys: 5, codes: [c] }).text, /nothing to buy/);
+});
+test('UI-1: the market light and the model test line in plain words (AB5-3)', () => {
+  assert.deepEqual(['RISK_ON', 'RISK_OFF', 'UNKNOWN'].map((s) => W.marketLight({ state: s }).colour), ['green', 'red', 'unknown']); assert.equal(W.marketLight(undefined).colour, 'unknown');
+  const met = { status: 'MET', tests: [1, 2, 3].map((id) => ({ id, status: 'MET' })) }, h = (verdict) => ({ available: true, verdict, line: 'x' });
+  assert.equal(W.modelTestLine(h('FAIL'), { status: 'NOT_MET' }).state, 'NOT_PASSED'); assert.match(W.modelTestLine(h('FAIL'), {}).text, /has not passed its test.*pretend money only/);
+  assert.equal(W.modelTestLine(h('PASS'), { status: 'NOT_MET' }).state, 'PASSED_NOT_STARTED'); assert.match(W.modelTestLine(h('PASS'), {}).text, /Pretend money only/);
+  assert.equal(W.modelTestLine(h('PASS'), met).state, 'PASSED');
+  for (const x of [undefined, { available: false, verdict: null, line: '' }, h('MAYBE')]) assert.match(W.modelTestLine(x, {}).text, /Treat it as not passed/);
+  assert.equal(W.practiceText(W.modelTestLine(h('PASS'), met)), ''); assert.match(W.practiceText(W.modelTestLine(h('FAIL'), {})), /^Practice only: the model has not passed its test yet\.$/);
+});
+test('UI-1: why a stock is not on the Buy list', () => {
+  assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'WEEKLY'); assert.equal(W.waitGroup({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'NOT_YET');
+  // a day without new buys: only a stock stopped by a reason of its own is "not good enough"
+  assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK', 'PAUSED'] }, ['PAUSED']), 'NO_BUYS'); assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
+  assert.equal(W.waitGroup({ blocked_by: ['RED_FLAG_SUSPECTED', 'PAUSED'] }, ['PAUSED']), 'NOT_YET'); assert.equal(W.waitGroup({ blocked_by: [] }, ['PAUSED']), 'NOT_YET');
+  assert.equal(W.waitReason({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'Its price is below its own 200-day average.');
+  assert.equal(W.waitReason({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'Good today. Buying is decided only at the weekly check.');
+  for (const b of [['PRICE_GAPS_IN_LOOKBACK'], ['PRICE_GAPS_IN_LOOKBACK', 'NEXT_WEEKLY_CHECK'], [], undefined]) assert.equal(W.waitReason({ blocked_by: b }), 'A check of its data failed.');
+});
+test('UI-1: place in the ranking in words, papers, dates', () => {
+  assert.deepEqual([0.9669, 1, 0, 1.2, null].map(W.betterThan), ['96% of the stocks', 'all other stocks', '0% of the stocks', null, null]);
+  assert.deepEqual(W.strengthText(0.5, null), ['Quality: better than 50% of the stocks.', 'Price rise: not in the data.']);
+  assert.equal(W.papersPlain([{ status: 'READ' }, { status: 'PARTIAL' }, { status: 'FAILED' }]), '1 of 3 papers read in full, 1 in part, 1 not read.');
+  assert.equal(W.papersPlain(null), 'No news about the papers in today\'s data.'); assert.equal(W.plainDate('2026-12-05'), '5 Dec 2026'); assert.equal(W.plainDate(null), 'an unknown date');
+});
+test('UI-1 My money: the yearly return beside the Nifty 50, and the goal', () => {
+  const r = (mine, idx) => ({ ok: true, rate_pct: mine, left_out: [], index: idx === null ? { ok: false } : { ok: true, rate_pct: idx } });
+  assert.equal(W.earnLine(r(14.24, 11)), 'You earn 14.2% a year. The same money in Nifty 50 would earn 11.0%.');
+  assert.equal(W.earnLine(r(-3, -1.5)), 'You lose 3.0% a year. The same money in Nifty 50 would lose 1.5%.');
+  assert.match(W.earnLine(r(5, null)), /^You earn 5\.0% a year\. The Nifty 50 figure .* missing today\.$/);
+  assert.match(W.earnLine({ ok: false, reason: 'TOO_SHORT' }), /cannot be worked out yet/); assert.match(W.earnLine(null), /cannot be worked out/);
+  assert.match(W.earnLine({ ...r(40, 11), under_a_year: true, left_out: [{ id: 'A' }] }), /less than a year.* 1 lot is not counted\.$/);
+  assert.equal(W.goalLine([{ ok: true, meets_compound: true }, { ok: true, meets_compound: false }, { ok: false }]), '1 of 3 holdings meet your 0.033% a day goal. 1 could not be checked.');
+  assert.equal(W.goalLine([{ ok: false }]), 'Your 0.033% a day goal cannot be checked on any holding.');
+});
+test('UI-1 Check a stock: one answer by zone, and it never says Buy (D193)', () => {
+  const a = (decision, rank, reasons) => { const x = W.stockAnswer({ decision, rank, reasons }); return (x.word + ' ' + x.text).trim(); };
+  assert.equal(a('BUY', 3), 'Strong. Number 3 in the list.'); assert.equal(a('HOLD', 28), 'Fair. Number 28 in the list.'); assert.equal(a('AVOID', 287), 'Weak. Number 287 in the list.');
+  assert.equal(a('HOLD', 17, ['X']), 'Fair. Number 17 in the list. One of its checks failed.'); assert.match(a('AVOID', null, ['LIQUIDITY_BOTTOM_10PCT']), /too little of it is traded/);
+  assert.match(a('INSUFFICIENT_DATA', null), /^Cannot say\./); assert.equal(W.stockAnswer(null).zone, 'NOT_LISTED');
+  for (const d of ['BUY', 'HOLD', 'AVOID', 'INSUFFICIENT_DATA']) assert.doesNotMatch(a(d, 1), /buy/i);
+});
+test('UI-1 Check a stock: the bad-news line never says all clear for a check that did not run', () => {
+  const ok = { newspapers: 'READ', filings: 'OK', red_flag_check_complete: true, red_flag: null, news: 'NEUTRAL' };
+  assert.deepEqual(W.badNewsLine([], ok), { level: 'CLEAR', text: 'No bad news found.' });
+  assert.equal(W.badNewsLine([{ level: 'CONFIRMED', type: 'insolvency_or_nclt' }], ok).text, 'Bad news, confirmed: insolvency case.');
+  assert.equal(W.badNewsLine([{ level: 'SUSPECTED', type: 'guidance_cut' }], ok).level, 'CHECK'); assert.equal(W.badNewsLine([], { ...ok, red_flag: 'SUSPECTED' }).level, 'CHECK');
+  assert.match(W.badNewsLine([], { ...ok, news: 'NEGATIVE' }).text, /^The papers had bad news on it/);
+  assert.equal(W.badNewsLine([], { ...ok, newspapers: 'MISSING', filings: 'MISSING' }).text, 'No bad news found. But the papers were not read and the company notices at NSE were not read.');
+  assert.equal(W.badNewsLine([], undefined).level, 'PART');
+});
+test('UI-1 Check a stock: find by symbol or name, exact symbol first', () => {
+  const l = [{ symbol: 'SYNBA', name: 'Alpha Bank' }, { symbol: 'SYNB', name: 'Beta' }, { symbol: 'ZED', name: 'New Synb Works' }];
+  assert.deepEqual(W.findStocks(l, 'synb').map((x) => x.symbol), ['SYNB', 'SYNBA', 'ZED']); assert.deepEqual(W.findStocks(l, 'bank').map((x) => x.symbol), ['SYNBA']);
+  assert.deepEqual(W.findStocks(l, '  '), []); assert.deepEqual(W.findStocks(l, 'nothing'), []); assert.equal(W.findStocks(l, 's', 1).length, 1);
+});

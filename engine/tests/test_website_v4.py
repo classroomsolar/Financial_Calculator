@@ -1162,12 +1162,21 @@ def test_market_outlook_is_always_in_the_contract_and_the_dry_run(tmp_path):
 
 
 def test_phone_and_accessibility_fixes():
-    """WEB-18: Help reachable on the phone, Algo in the bottom navigation, 24 px+ tap area for "i", no faded rows."""
+    """WEB-18: Help reachable on the phone, Algo Lab reachable from the bottom navigation, 24 px+ tap area for "i", no faded rows.
+    D189 (UI-1): the bottom bar and the side menu hold the same four entries; Algo Lab and the other pages are links on More."""
     css = (SITE / "assets" / "app.css").read_text(encoding="utf-8")
     assert "#drawerOpen{display:none}" not in css.replace(" ", "") and ",#drawerOpen{display:none}" not in css
     assert "#drawerOpen .helpq{display:inline}" in css
     nav = INDEX_HTML.split('<nav class="mobile-nav"')[1].split("</nav>")[0]
-    assert 'data-go="algo"' in nav
+    side = INDEX_HTML.split('<nav aria-label="Pages">')[1].split("</nav>")[0]
+    for menu in (nav, side):
+        assert re.findall(r'data-go="(\w+)"', menu) == ["today", "portfolio", "stock", "more"]
+    more = APP.split("  function renderMore() {")[1].split("\n  }\n")[0]
+    assert re.findall(r"\['(\w+)', (?:'|n )", more) == ["experts", "rankings", "performance", "algo", "learn"]
+    assert "['algo', 'Algo Lab', 'Research only, nothing to act on.']" in more
+    assert 'href="#/planner"' in INDEX_HTML.split('id="page-portfolio"')[1].split("</section>")[0]
+    pages = set(re.findall(r'<section class="page" id="page-(\w+)"', INDEX_HTML))
+    assert pages == {"today", "portfolio", "planner", "rankings", "algo", "stock", "experts", "performance", "learn", "more"}
     assert ".ibtn:after{content:'';position:absolute;left:-5px;top:-5px;width:26px;height:26px" in css       # 26 x 26 px tap area
     assert ".algo-info{opacity" not in css and ".algo-info td{background:" in css
 

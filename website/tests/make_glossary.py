@@ -49,7 +49,7 @@ t("real_data", "Real data", "data", "learn-data",
 t("data_mode", "Data mode", "data", "learn-data",
   "Choose the real data, or sample data only.",
   "Auto shows the real latest.json everywhere; a section it lacks says 'not available today'. If the real file does not load at all, the SAMPLE file is shown with a banner that says so. Sample only shows the SAMPLE file everywhere, to see the full design.",
-  "Illustration: in Auto mode the Rankings page shows the real ranked universe; in Sample only mode it shows 30 fictional companies.",
+  "Illustration: in Auto mode Rankings shows the real ranked universe; in Sample only mode it shows 30 fictional companies.",
   "Lets you see the finished design without confusing it with today's real data.")
 t("data_mode_auto", "Auto (real data)", "data", "learn-data",
   "The real file everywhere; what it lacks is shown as not available.",
@@ -116,9 +116,9 @@ t("synthetic_banner", "SYNTHETIC test data", "data", "learn-data",
 
 # ---------------- Today ----------------
 t("today_page", "Today", "today", "learn-today",
-  "The daily page: market mood, what the model would do, and why.",
-  "Published about 10:30-10:40 IST on market days from the previous close. It shows the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
-  "Illustration: two SELLs, one TRIM, two BUYs, two WATCH cards; BS was not uploaded.",
+  "The daily page: is there something to buy, and which of your stocks need you.",
+  "Published about 10:30-10:40 IST on market days from the previous close. The first view gives one sentence, one line per stock that needs action, the stocks that could not be checked and the model's test result. 'Everything behind this list' opens the full page: the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
+  "Illustration: 'Nothing to buy today. 2 of your stocks need you.' and under it two lines, each with one reason.",
   "One screen with the day's list. Prices have moved since the close, so check the live price before ordering.")
 t("regime", "Market regime (NIFTY 50 vs 200-day EMA)", "today", "learn-ranks",
   "A traffic light for the whole market: green when NIFTY 50 is above its 200-day average.",
@@ -320,27 +320,27 @@ t("score", "Score", "rankings", "learn-ranks",
   "Illustration: two stocks with scores 96.7 and 95.6 rank 1 and 2.",
   "Shows how close neighbours are.",
   formula="composite = 0.5 x quality_pct + 0.5 x momentum_pct (percentile); 0.5 x quality_z + 0.5 x momentum_z (z-score variant)")
-t("decision", "Decision", "rankings", "learn-ranks",
-  "The model's label for new money: BUY, HOLD, AVOID or INSUFFICIENT_DATA.",
-  "Top 20 BUY, 21-40 HOLD, worse than 40 AVOID; missing inputs = INSUFFICIENT_DATA.",
-  "Illustration: rank 25 = HOLD: keep it if you own it, do not add new money.",
+t("decision", "Zone (the model's label)", "rankings", "learn-ranks",
+  "Where the stock stands in the ranking: buy zone, hold zone, outside the zones, or not enough data. A zone is not advice to act.",
+  "The data file calls the zones BUY (top 20), HOLD (21-40), AVOID (worse than 40) and INSUFFICIENT_DATA (missing inputs). What to do with a stock is only on Today.",
+  "Illustration: rank 25 = hold zone: keep it if you own it, do not add new money.",
   "One word that summarises the rank and the gates.")
-t("decision_buy", "BUY (decision)", "rankings", "learn-ranks",
+t("decision_buy", "Buy zone", "rankings", "learn-ranks",
   "Rank 1-20 and every gate passes.",
-  "decision BUY in latest.json; never with missing data or a non-RISK_ON regime (validator).",
+  "decision BUY in latest.json; never with missing data or a non-RISK_ON regime (validator). A place in the ranking only: a stock to buy stands on Today's Buy list.",
   "Illustration: rank 7, data complete, above 200-EMA.",
   "Candidates for fresh money.")
-t("decision_hold", "HOLD (decision)", "rankings", "learn-ranks",
+t("decision_hold", "Hold zone", "rankings", "learn-ranks",
   "Ranks 21-40: keep if owned, do not buy more.",
   "decision HOLD.",
   "Illustration: rank 34.",
   "Inside the buffer zone.")
-t("decision_avoid", "AVOID (decision)", "rankings", "learn-ranks",
+t("decision_avoid", "Outside the zones", "rankings", "learn-ranks",
   "Worse than rank 40, or left out because it is traded too little.",
   "decision AVOID: a rank worse than {rule:hold_rank}, or no rank because the stock is in the bottom 10% by traded value (LIQUIDITY_BOTTOM_10PCT). A red flag does not give AVOID: it blocks a new buy, and only a CONFIRMED one is a sell signal.",
   "Illustration: rank 52, or no rank because the stock is among the 10% least traded.",
   "Not for new money; if held, a rank exit applies.")
-t("decision_insufficient", "INSUFFICIENT_DATA", "rankings", "learn-ranks",
+t("decision_insufficient", "Not enough data (INSUFFICIENT_DATA)", "rankings", "learn-ranks",
   "The model does not have enough inputs to rank this stock.",
   "No current quality score, fewer than 253 sessions of prices, or a data check that failed (e.g. too many days without a price, or corporate actions not verified). The code beside it says which. Never treated as a sell signal.",
   "Illustration: a stock listed 8 months ago has too little price history -> INSUFFICIENT_DATA.",
@@ -460,10 +460,10 @@ t("search_symbol", "Search", "rankings", "learn-ranks",
   "Quick lookup.")
 
 # ---------------- Stock detail ----------------
-t("stock_detail", "Stock detail", "stock", "learn-ranks",
+t("stock_detail", "Check a stock", "stock", "learn-ranks",
   "Everything the model knows about one stock on one page.",
   "Rank, decision, quality and momentum parts, missing inputs, triage inputs, price chart, actions, newspaper views and red flags for the symbol.",
-  "Illustration: open SMPL_GAMMA from the Rankings table.",
+  "Illustration: type 'gam' on Check a stock and choose SMPL_GAMMA.",
   "Lets you check a decision end to end.")
 t("price_chart", "Price chart", "stock", "learn-data",
   "Closing prices for about a year, oldest on the left. Each BUY row on Today links here ('chart').",
@@ -477,7 +477,7 @@ t("triage_inputs", "Triage inputs", "stock", "learn-triage",
   "Your private holding data meets these only in your browser.")
 
 # ---------------- Portfolio ----------------
-t("portfolio_page", "My Portfolio", "portfolio", "learn-portfolio",
+t("portfolio_page", "My money", "portfolio", "learn-portfolio",
   "Your own holdings, read only inside this browser tab.",
   "holdings.csv is read with FileReader; nothing is uploaded or saved. Prices come from latest.json.",
   "Illustration: load the SAMPLE files to see how it works with fictional holdings.",
@@ -602,7 +602,7 @@ t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sel
   formula="trail stop = highest close since entry x (1 - 20/100)")
 t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
   "The site cannot tell whether the quantity and cost in your file already include every split and bonus.",
-  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. Fix: set the date of your holdings file on My Portfolio; if the file is older than the split, load a new one from your broker. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
+  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. Fix: set the date of your holdings file on My money; if the file is older than the split, load a new one from your broker. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
   "Illustration: an original lot bought in 2019, while the engine's corporate-action check starts in 2021 -> 'check cost basis'.",
   "Stops a false loss or a false 'sell' caused by a bonus or split, not by a real fall.",
   formula="original lot: quantity / product of factors, cost x product of factors (total cost unchanged)")
@@ -918,7 +918,7 @@ t("position_sizing", "Position sizing calculator", "planner", "learn-planner",
   formula="q = floor(min(F/E, F x c/E, F x r/(E - X)))")
 t("xirr", "XIRR", "planner", "learn-planner",
   "Your yearly return when money went in and out on different dates.",
-  "The rate that makes the present value of all dated cash flows zero, years = days / 365 (as Excel XIRR). One calculation for the whole site (wealth_core.js xirr): Newton, with a bisection when Newton does not settle. The same one gives the yearly return of your own money on My Portfolio.",
+  "The rate that makes the present value of all dated cash flows zero, years = days / 365 (as Excel XIRR). One calculation for the whole site (wealth_core.js xirr): Newton, with a bisection when Newton does not settle. The same one gives the yearly return of your own money on My money.",
   "Illustration: -1,00,000 on 1 Jan, +1,10,000 on 31 Dec -> about 10%.",
   "The right way to measure SIPs and irregular investing.",
   formula="sum(CF_i / (1 + r)^(days_i/365)) = 0")
@@ -1460,8 +1460,8 @@ t("algo_status_info", "Information only", "algo", "learn-algo",
   "Illustration: profit factor 0.96 and a negative expectancy -> information only.",
   "A popular rule is not automatically a profitable one on NSE data.")
 t("algo_actionable", "Actionable", "algo", "learn-algo",
-  "This BUY signal comes from a strategy marked 'Passed screen (not proven)' and no hard rule blocks it today. Research only: it is not on Today's list.",
-  "A BUY is actionable (for research) only when its strategy passed its screen (internal status ACTIVE), the NIFTY 50 regime is RISK_ON, there is no 'no new buys' reason, the model is not paused and the stock has no red flag (SUSPECTED or CONFIRMED). The validator refuses a file that breaks this.",
+  "This entry signal comes from a strategy marked 'Passed screen (not proven)' and no hard rule blocks it today. Research only: it is not on Today's list.",
+  "An entry signal (side BUY in the data) is actionable (for research) only when its strategy passed its screen (internal status ACTIVE), the NIFTY 50 regime is RISK_ON, there is no 'no new buys' reason, the model is not paused and the stock has no red flag (SUSPECTED or CONFIRMED). The validator refuses a file that breaks this.",
   "Illustration: a strategy that passed its screen, RISK_ON, no flag -> actionable (research); the same signal on a stock with a SUSPECTED red flag -> blocked.",
   "Algo evidence never pushes a stock past a hard rule.")
 t("algo_blocked_by", "Blocked by", "algo", "learn-algo",
@@ -1604,9 +1604,15 @@ t("algo_state", "Signal state", "algo", "learn-algo",
   "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. DEMERGER_UNADJUSTED: tracking stopped on an unadjusted demerger ex-date, because the price fall there is not a loss - not a stop and never a sale (G125). Each state is checked on the close; the exit would be at the next open.",
   "Illustration: EXPIRED after 20 sessions for 'Volume surge on an up day'.",
   "Tells you what the strategy would do now with a trade you took.")
-t("algo_side_exit", "EXIT signal", "algo", "learn-algo",
+t("algo_side_entry", "Entry signal", "algo", "learn-algo",
+  "An algo rule says: this is a point to enter. Research only, never advice to buy.",
+  "The side BUY of an algo strategy in latest.json. On this site the word Buy is used only on Today's Buy list, which comes from the rank model; an entry signal never puts a stock there.",
+  "Illustration: a close above the highest close of 55 days -> entry signal of the 55-day breakout strategy.",
+  "Keeps a research signal apart from a stock to buy.",
+  formula="No formula - rule: each strategy has its own entry rule, shown in the column Entry")
+t("algo_side_exit", "Exit signal", "algo", "learn-algo",
   "An exit / avoid signal: if you hold the stock, the strategy would sell at the next open; do not buy it.",
-  "From the exit/avoid strategies (52-week-low breakdown, trend break, gap down that holds). They never create a sale of the model portfolio by themselves; on My Portfolio they are a reason to review a holding.",
+  "From the exit/avoid strategies (52-week-low breakdown, trend break, gap down that holds). They never create a sale of the model portfolio by themselves; on My money they are a reason to review a holding.",
   "Illustration: close below a falling 200-EMA -> EXIT signal on SMPL_DELTA.",
   "Classic warning signs from algo trading, shown with how well they worked here.")
 t("algo_stats_labels", "Backtest labels", "algo", "learn-algo",
@@ -1717,7 +1723,7 @@ t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-se
   "A rank can dip for a day; the rule Jay decided acts only on the weekly list.")
 t("company_news", "Company news", "experts", "learn-experts",
   "News items about one company from today's papers, in the reader's own words.",
-  "newspaper_views rows of kind COMPANY_NEWS. Each shows the paper and page, the NSE symbol when the reader could match the company (a link to its Stock detail), otherwise the company name as printed, and a summary of 40 words or fewer. Items matched to an NSE symbol are listed first. News never creates a buy by itself.",
+  "newspaper_views rows of kind COMPANY_NEWS. Each shows the paper and page, the NSE symbol when the reader could match the company (a link to its page on Check a stock), otherwise the company name as printed, and a summary of 40 words or fewer. Items matched to an NSE symbol are listed first. News never creates a buy by itself.",
   "Illustration: FE p.20 Sample Alpha Ltd (not matched to an NSE symbol) - notice of its annual meeting.",
   "Shows what was written about a company and whether it is one the model ranks.")
 t("newspaper_items", "Other items from today's papers", "experts", "learn-experts",
@@ -1908,7 +1914,7 @@ t("verdict_hold", "Verdict: HOLD", "today", "learn-sells",
   "Most days the right action on most holdings is none.")
 t("verdict_not_rated", "Verdict: NOT RATED", "today", "learn-sells",
   "A mutual fund row: the stock sell rules do not apply to it.",
-  "Ranks, stop-losses, red flags and algo signals are stock rules. A fund row is listed so the table is complete, with no verdict. See My Portfolio for its value and tax status.",
+  "Ranks, stop-losses, red flags and algo signals are stock rules. A fund row is listed so the table is complete, with no verdict. See My money for its value and tax status.",
   "Illustration: an index fund row -> NOT RATED.",
   "The site does not pretend to rate what its rules do not cover.")
 t("algo_strategy_column", "Algo position (algo_strategy)", "portfolio", "learn-algo",
