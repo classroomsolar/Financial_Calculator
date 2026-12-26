@@ -6,8 +6,9 @@ papers FE/ET/Mint/BS and extra sources MAG1..MAG9) and in the NSE filing facts (
                   the expert's existing scorecard record (D18, by source_id; null when none yet). Calls earn
                   rank weight ONLY through the scorecard (engine/decision/scorecard.py, unchanged).
   * company_news  each company-news fact classified POSITIVE / NEGATIVE / NEUTRAL BY RULE from the reader's
-                  two tags (category, sentiment) - the table POLARITY below, nothing else; no free-text
-                  sentiment guessing. Every row names the rule it used.
+                  two tags (category, sentiment) - the table POLARITY below; no free-text sentiment guessing.
+                  One exception reads the summary (G377, rule N3): an OTHER item tagged NEGATIVE whose words tell
+                  only one day's price fall, with no reason, is NEUTRAL. Every row names the rule it used.
   * red_flags     SUSPECTED / CONFIRMED by the unchanged D20 rules: taken from the engine's levelled rows when
                   given (latest.json red_flags / redfeed.rows_for_latest, which also hold the official sources),
                   otherwise levelled here from the same facts with engine/redflags/rules.evaluate.
@@ -18,6 +19,7 @@ fails a hard rule never becomes a BUY because of news).
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 from news import themes
 
@@ -28,8 +30,9 @@ SENTIMENTS = ("POSITIVE", "NEGATIVE", "NEUTRAL")
 # The rule table (W6). Key = (reader category, reader sentiment) -> (class, rule id). The reader tags what the
 # article says about the company; code only maps the two tags. Every category keeps the reader's sentiment,
 # except: a MANAGEMENT_CHANGE or an OTHER item is never POSITIVE by itself (a change of people or an
-# unclassified item is context, so POSITIVE -> NEUTRAL); a NEGATIVE tag is always kept (a negative item must
-# stay visible to Jay). Red flags are not company news: they go through D20.
+# unclassified item is context, so POSITIVE -> NEUTRAL); a NEGATIVE tag is kept in this table (a negative item must
+# stay visible to Jay). The one exception is not in the table, because it needs the summary: rule N3 (G377),
+# price_move_only below. Red flags are not company news: they go through D20.
 POLARITY: dict = {}
 for _c in CATEGORIES:
     for _s in SENTIMENTS:
@@ -39,10 +42,61 @@ for _c in CATEGORIES:
             _cls, _rule = "NEUTRAL", f"N2 {_c} is never positive by itself ({_c}, POSITIVE -> NEUTRAL)"
         POLARITY[(_c, _s)] = (_cls, _rule)
 UNKNOWN_TAGS = ("NEUTRAL", "N0 unknown reader tags -> NEUTRAL")
+PRICE_MOVE_ONLY = ("NEUTRAL", "N3 only one day's price move, no reason given (OTHER, NEGATIVE -> NEUTRAL)")
+
+# G377: the ONLY words a one-day price line may hold (a closed list of allowed words, never a list of bad words: a word
+# that is not here - a reason, a business word, a name, a longer time - keeps the item NEGATIVE).
+_FALL_WORDS = frozenset("fell down dropped slipped declined lost".split())
+_PRICE_WORDS = _FALL_WORDS | frozenset("shares stock scrip closed closing ended settled on at to by bse nse the a its day "
+                                       "today session".split())
+_FIGURE = r"(?:[0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]+)(?:\.[0-9]+)?"
+_NUM = _FIGURE + r"(?![0-9a-z])"
+_DAYS = r"(?:[0-9]{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]day"
+_UP_STREAK = rf"{_DAYS} (?:winning|gaining|rising) streak"
+# An up streak that ENDED tells of this one day; a losing streak or a fall over several days is not here on purpose.
+_STREAK_ENDED = re.compile(rf"\b(?:(?:snapped|ended) (?:a|its|the) {_UP_STREAK}"
+                           rf"|(?:(?:a|its|the) )?{_UP_STREAK} (?:snapped|ended))\b")
+_TOKEN = re.compile(rf"""\s*(?:
+    (?P<percent>(?:(?<![^\s(])-)?{_FIGURE}\s?(?:%|per\ cent\b|percent\b))
+  | (?P<rupees>(?:\brs\b\.?|₹)\s?{_NUM})
+  | (?P<number>{_NUM})
+  | (?P<word>[a-z]+(?![0-9a-z]))
+  | (?P<mark>[,.;:()](?!\.)))""", re.X)
 
 
-def classify_news(category: str | None, sentiment: str | None) -> tuple[str, str]:
-    """(category, sentiment) tags -> (POSITIVE | NEGATIVE | NEUTRAL, rule id). Table lookup only."""
+def price_move_only(summary) -> bool:
+    """G377: True only when the summary tells one day's price fall and nothing else. Every token must be a price-report
+    word of the closed list, a rupee amount, a price after "at" / "to", or the one percent figure; it needs a fall word
+    and exactly one percent figure, which is the size of the fall (after "at" / "to" it would be a level). A year-like
+    number, a cut-off line ("...") and any other word or sign -> False: in doubt the item stays NEGATIVE. No limit on
+    the size of the fall."""
+    if not isinstance(summary, str):
+        return False
+    text = " ".join(summary.lower().replace("\u2212", "-").replace("\u2011", "-").split())
+    text = _STREAK_ENDED.sub(",", text, count=1)
+    pos, before, falls, percents = 0, "", 0, 0
+    while pos < len(text):
+        m = _TOKEN.match(text, pos)
+        if not m:
+            return False
+        kind, tok, pos = m.lastgroup, m.group(m.lastgroup), m.end()
+        if kind == "word" and tok not in _PRICE_WORDS:
+            return False
+        if kind == "percent" and before in ("at", "to"):
+            return False
+        if kind == "number" and (before not in ("at", "to") or re.fullmatch(r"(?:19|20)[0-9]{2}", tok)):
+            return False
+        falls += tok in _FALL_WORDS
+        percents += kind == "percent"
+        before = tok
+    return falls > 0 and percents == 1
+
+
+def classify_news(category: str | None, sentiment: str | None, summary=None) -> tuple[str, str]:
+    """(category, sentiment) tags -> (POSITIVE | NEGATIVE | NEUTRAL, rule id). A table lookup; the summary is read only
+    for (OTHER, NEGATIVE), by rule N3 (price_move_only)."""
+    if category == "OTHER" and sentiment == "NEGATIVE" and price_move_only(summary):
+        return PRICE_MOVE_ONLY
     return POLARITY.get((category, sentiment), UNKNOWN_TAGS)
 
 
@@ -146,7 +200,7 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
                 unresolved["company_news"] += 1
                 continue
             f, s = it.get("fact") or {}, it.get("source") or {}
-            cls, rule = classify_news(f.get("category"), f.get("sentiment"))
+            cls, rule = classify_news(f.get("category"), f.get("sentiment"), f.get("summary"))
             row = slot(sym)
             row["company_news"].append({"id": it.get("id"), "category": f.get("category"),
                                         "reader_sentiment": f.get("sentiment"), "polarity": cls, "rule": rule,
