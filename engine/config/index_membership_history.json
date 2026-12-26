@@ -2722,6 +2722,148 @@
    "kind": "release"
   },
   {
+   "id": "2026-12-11:midcap150_quality50",
+   "index": "midcap150_quality50",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "3MINDIA",
+    "APARINDS",
+    "BSE",
+    "POWERINDIA",
+    "HONAUT",
+    "KPITTECH",
+    "POLYCAB",
+    "TATAELXSI"
+   ],
+   "included": [
+    "HINDCOPPER",
+    "HUDCO",
+    "LUPIN",
+    "MCX",
+    "NATIONALUM",
+    "RADICO",
+    "RECLTD",
+    "UNITDSPR"
+   ],
+   "kind": "release"
+  },
+  {
+   "id": "2026-12-11:nifty200_quality30",
+   "index": "nifty200_quality30",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "KPITTECH",
+    "POLYCAB",
+    "TATAELXSI"
+   ],
+   "included": [
+    "BSE",
+    "MCX",
+    "NATIONALUM"
+   ],
+   "kind": "release"
+  },
+  {
+   "id": "2026-12-11:nifty500",
+   "index": "nifty500",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "HEGAM"
+   ],
+   "included": [
+    "DHOOTTRANS"
+   ],
+   "kind": "release"
+  },
+  {
+   "id": "2026-12-11:nifty500_quality50",
+   "index": "nifty500_quality50",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "CGPOWER",
+    "GILLETTE",
+    "INDIAMART",
+    "JSWDULUX",
+    "KPITTECH",
+    "MOTILALOFS",
+    "NATCOPHARM",
+    "SONATSOFTW",
+    "ZENTEC"
+   ],
+   "included": [
+    "CUMMINSIND",
+    "GLAXO",
+    "GLENMARK",
+    "HBLENGINE",
+    "HEROMOTOCO",
+    "HINDCOPPER",
+    "MCX",
+    "MUTHOOTFIN",
+    "NESTLEIND"
+   ],
+   "kind": "release"
+  },
+  {
+   "id": "2026-12-11:smallcap250",
+   "index": "smallcap250",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "HEGAM"
+   ],
+   "included": [
+    "DHOOTTRANS"
+   ],
+   "kind": "release"
+  },
+  {
+   "id": "2026-12-11:smallcap250_quality50",
+   "index": "smallcap250_quality50",
+   "effective_date": "2026-12-31",
+   "release_date": "2026-12-11",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs11122026.pdf",
+   "excluded": [
+    "AFFLE",
+    "ANANDRATHI",
+    "MAPMYINDIA",
+    "FINCABLES",
+    "GILLETTE",
+    "INDIAMART",
+    "JSWDULUX",
+    "LATENTVIEW",
+    "POLYMED",
+    "RAILTEL",
+    "SAREGAMA",
+    "SONATSOFTW",
+    "TECHNOE"
+   ],
+   "included": [
+    "CAPLIPOINT",
+    "GABRIEL",
+    "GRSE",
+    "GESHIP",
+    "HBLENGINE",
+    "KFINTECH",
+    "KIRLOSBROS",
+    "KPITTECH",
+    "NAVINFLUOR",
+    "NEULANDLAB",
+    "SUMICHEM",
+    "TATAELXSI",
+    "USHAMART"
+   ],
+   "kind": "release"
+  },
+  {
    "id": "inferred:IEX:smallcap250_quality50",
    "index": "smallcap250_quality50",
    "effective_date": "2026-12-08",
