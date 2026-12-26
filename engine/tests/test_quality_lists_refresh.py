@@ -113,6 +113,36 @@ def test_not_due_until_six_days_after_the_last_verification(env):
     assert _refresh(env, "2026-12-16", run_id="11", force=True)["status"] == "UNCHANGED"
 
 
+def test_every_evening_in_the_week_from_an_index_review(env):
+    """G378: NSE's lists change on the last session of March, June, September and December. Verified on Mon 28 Dec 2026, the
+    next check was due on Sun 3 Jan 2027, so the lists of 31 Dec would have come on Mon 4 Jan evening."""
+    changed = {**SYN, "nifty200_quality30": ["CCC"]}                 # SYNTHETIC review of 31 Dec 2026
+    assert _refresh(env, "2026-12-28", run_id="1")["status"] == "UNCHANGED"
+    assert _refresh(env, "2026-12-29", changed, run_id="2")["status"] == "NOT_DUE"        # before the review: as before
+    assert _refresh(env, "2026-12-30", changed, run_id="3")["status"] == "NOT_DUE"
+    assert _refresh(env, "2026-12-31", run_id="4")["status"] == "UNCHANGED"              # the site still shows the old lists
+    assert _refresh(env, "2026-12-31", changed, run_id="5")["status"] == "NOT_DUE"       # one look a day is enough
+    rep = _refresh(env, "2027-01-01", changed, run_id="6")
+    assert rep["status"] == "NEW_SNAPSHOT" and rep["snapshot"] == "store/2027-01-01"
+    assert _refresh(env, "2027-01-04", changed, run_id="7")["status"] == "UNCHANGED"     # a list that came later is seen too
+    assert _refresh(env, "2027-01-07", changed, run_id="8")["status"] == "UNCHANGED"
+    assert _refresh(env, "2027-01-08", changed, run_id="9")["status"] == "NOT_DUE"       # the week is over: 6 days again
+    assert _refresh(env, "2027-01-13", changed, run_id="10")["status"] == "UNCHANGED"
+    _select(env, "2027-01-04")                                       # the engine's choice still works on this store
+
+
+def test_the_review_week_is_the_one_of_the_membership_history():
+    import index_history as ih
+    assert ql.REVIEW_MONTHS == ih.REVIEW_MONTHS
+    for day in ("2026-12-08", "2026-12-31", "2027-03-31"):
+        r = ih.next_review(day)
+        assert ql.in_review_week(dt.date.fromisoformat(r)) and not ql.in_review_week(
+            dt.date.fromisoformat(r) - dt.timedelta(days=1))
+        assert ql.in_review_week(dt.date.fromisoformat(r) + dt.timedelta(days=ql.REVIEW_WEEK_DAYS))
+        assert not ql.in_review_week(dt.date.fromisoformat(r) + dt.timedelta(days=ql.REVIEW_WEEK_DAYS + 1))
+    assert not any(ql.in_review_week(dt.date(2027, m, 1)) for m in (2, 3, 5, 6, 8, 9, 11, 12))
+
+
 def test_changed_bytes_new_dir_old_kept(env):
     _refresh(env, "2026-12-09")
     changed = {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]}      # SYNTHETIC reconstitution
