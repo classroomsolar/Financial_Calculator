@@ -6,6 +6,8 @@ over the universe file of the run - and a stock without a known industry has no 
 shared pseudo sector. SYNTHETIC fixtures only."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 import backtest as bt
@@ -180,3 +182,10 @@ def test_the_model_run_never_builds_a_sector_replay(tmp_path, monkeypatch):
         raise AssertionError("the model run must not read the sector replay")
     monkeypatch.setattr(gr.SectorReplay, "from_data", boom)
     assert eng.simulate(tb.settings(), pay_tax=True)["trades"]
+
+
+def test_family_8_of_the_backtest_uses_the_members_of_the_day():
+    """backtest.Engine.simulate (setting sector_against) hands its own members(day) to the replay; the text is checked
+    because the default run never builds one."""
+    src = (Path(__file__).resolve().parents[1] / "backtest.py").read_text(encoding="utf-8")
+    assert src.count("SectorReplay.from_data(") == src.count("SectorReplay.from_data(d_, members_on=self.members)") == 1
