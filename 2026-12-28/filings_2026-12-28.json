@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-26T22:44:25+05:30",
+ "generated_at_ist": "2026-12-26T23:09:39+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -27,7 +27,7 @@
    }
   },
   "late": {
-   "fetched_at_ist": "2026-12-26T22:44:25+05:30",
+   "fetched_at_ist": "2026-12-26T23:09:39+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
