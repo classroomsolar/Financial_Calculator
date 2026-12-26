@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-25T23:09:19+05:30",
+ "generated_at_ist": "2026-12-26T22:44:25+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -27,7 +27,7 @@
    }
   },
   "late": {
-   "fetched_at_ist": "2026-12-25T23:09:19+05:30",
+   "fetched_at_ist": "2026-12-26T22:44:25+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
@@ -42,10 +42,10 @@
   "morning fetch"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 38",
+  "Announcements": "duplicates dropped: 8",
   "Corporate Actions": "newest item 2026-12-24T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 40",
+  "Insider Trading": "duplicates dropped: 39",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
@@ -533,6 +533,27 @@
    "company": "G-TEC JAINX EDUCATION LIMITED",
    "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_15394_WebXMLFile_20261225_183925470.xml",
    "feed_date": "2026-12-25T18:39:27+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Sabar Flex India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/SABAR_26122026174138_Postponment_of_Board_Meeting_.pdf",
+   "feed_date": "2026-12-26T17:41:49+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Sabar Flex India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_20681_WebXMLFile_20261226_174303412.xml",
+   "feed_date": "2026-12-26T17:43:05+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Goodluck India Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/GOODLUCK_26122026185903_Intimation.pdf",
+   "feed_date": "2026-12-26T18:59:37+05:30",
    "reason": "UNRESOLVED"
   }
  ],
