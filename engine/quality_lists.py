@@ -31,7 +31,8 @@ CLI:
 
 WEEKLY REFRESH (Step 4A, 8 Dec 2026). The market_data job (19:00 IST weekdays) runs `refresh` on its checkout of
 branch market-data. It fetches all 7 lists on the first run where the last successful verification is 6 or more
-days old (robust to late or missed GitHub crons; not tied to a weekday):
+days old (robust to late or missed GitHub crons; not tied to a weekday); in the week from an index review (the last
+session of March, June, September, December; G378) on every evening, so that new lists come on the day they are out:
   * all 7 lists pass check_list and their sha256 equal the newest valid snapshot (store or engine/config)
       -> no new directory; the verification is recorded in <store>/quality_lists/index.json
   * any list's bytes changed -> a new dated snapshot <store>/quality_lists/<IST date>/ (exact bytes +
@@ -75,6 +76,8 @@ STORE_SUBDIR = "quality_lists"        # inside a market-data checkout
 INDEX_FILE = "index.json"
 INDEX_SCHEMA = "quality-lists-index-1.0"
 REFRESH_MIN_AGE_DAYS = 6             # refresh when the last successful verification is this old or older
+REVIEW_MONTHS = (3, 6, 9, 12)        # G378: NSE's index reviews take effect on the last session of these months
+REVIEW_WEEK_DAYS = 7                 # from that day and this many days on, the lists are looked at every evening
 MAX_HISTORY = 60                     # verification history kept per snapshot content in index.json
 MAX_ATTEMPTS = 30                    # refresh attempts kept in index.json (log)
 
@@ -294,6 +297,18 @@ def last_verification(index: dict) -> dt.datetime | None:
     return best
 
 
+def in_review_week(day: dt.date) -> bool:
+    """G378: `day` is the day an index review takes effect or one of the REVIEW_WEEK_DAYS days after it."""
+    from decision import calendar as cal, prices
+    hol = cal.load_holidays()
+    for ym in (day.strftime("%Y-%m"), (day.replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")):
+        if int(ym[5:7]) in REVIEW_MONTHS:
+            review = dt.date.fromisoformat(prices._last_session(ym, hol))
+            if review <= day <= review + dt.timedelta(days=REVIEW_WEEK_DAYS):
+                return True
+    return False
+
+
 def _snapshot_dirs(base: Path | None) -> list[Path]:
     if base is None or not Path(base).is_dir():
         return []
@@ -488,7 +503,8 @@ def refresh(store_ql: Path, *, now: dt.datetime | None = None, run_id=None, conf
     last = last_verification(index)
     rep = {"status": None, "detail": None, "snapshot": None, "fingerprint": None, "now_ist": now.isoformat(timespec="seconds"),
            "last_verified_at_ist": last.isoformat(timespec="seconds") if last else None, "run_id": run_id}
-    if not force and last is not None and (now.date() - last.date()).days < min_age_days:
+    if not force and last is not None and (now.date() - last.date()).days < min_age_days \
+            and not (last.date() < now.date() and in_review_week(now.date())):
         rep.update(status="NOT_DUE", detail=f"last verified {last.date()} ({(now.date() - last.date()).days} days ago, "
                                               f"refresh at {min_age_days}+ days)")
         return rep                                                      # nothing written
