@@ -94,6 +94,8 @@ NOT_PRICE_ONLY = {
     "a question": "Shares fell 2.9 per cent?",
     "per without cent": "Shares fell 2.9% to Rs 100 per.",
     "percentage": "Shares fell 2.9 percentage.",
+    "nothing says it is a price": "Fell 2.9 per cent.",
+    "nothing says it is a price, with a day": "Declined 2.9 per cent on the day, ended the session down.",
 }
 
 

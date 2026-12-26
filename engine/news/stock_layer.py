@@ -49,6 +49,9 @@ PRICE_MOVE_ONLY = ("NEUTRAL", "N3 only one day's price move, no reason given (OT
 _FALL_WORDS = frozenset("fell down dropped slipped declined lost".split())
 _PRICE_WORDS = _FALL_WORDS | frozenset("shares stock scrip closed closing ended settled on at to by bse nse the a its day "
                                        "today session".split())
+# One of these (or a rupee amount, or an up streak that ended) must say that it is the PRICE that fell: a bare "Fell 2.9 per
+# cent" could be sales.
+_PRICE_SUBJECT = frozenset("shares stock scrip closed closing bse nse".split())
 _FIGURE = r"(?:[0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]+)(?:\.[0-9]+)?"
 _NUM = _FIGURE + r"(?![0-9a-z])"
 _DAYS = r"(?:[0-9]{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]day"
@@ -66,15 +69,15 @@ _TOKEN = re.compile(rf"""\s*(?:
 
 def price_move_only(summary) -> bool:
     """G377: True only when the summary tells one day's price fall and nothing else. Every token must be a price-report
-    word of the closed list, a rupee amount, a price after "at" / "to", or the one percent figure; it needs a fall word
-    and exactly one percent figure, which is the size of the fall (after "at" / "to" it would be a level). A year-like
-    number, a cut-off line ("...") and any other word or sign -> False: in doubt the item stays NEGATIVE. No limit on
-    the size of the fall."""
+    word of the closed list, a rupee amount, a price after "at" / "to", or the one percent figure. It needs a fall word,
+    a word that says it is a price (_PRICE_SUBJECT) and exactly one percent figure, which is the size of the fall (after
+    "at" / "to" it would be a level). A year-like number, a cut-off line ("...") and any other word or sign -> False: in
+    doubt the item stays NEGATIVE. No limit on the size of the fall."""
     if not isinstance(summary, str):
         return False
     text = " ".join(summary.lower().replace("\u2212", "-").replace("\u2011", "-").split())
-    text = _STREAK_ENDED.sub(",", text, count=1)
-    pos, before, falls, percents = 0, "", 0, 0
+    text, streaks = _STREAK_ENDED.subn(",", text, count=1)
+    pos, before, falls, percents, of_price = 0, "", 0, 0, streaks > 0
     while pos < len(text):
         m = _TOKEN.match(text, pos)
         if not m:
@@ -88,8 +91,9 @@ def price_move_only(summary) -> bool:
             return False
         falls += tok in _FALL_WORDS
         percents += kind == "percent"
+        of_price = of_price or kind == "rupees" or tok in _PRICE_SUBJECT
         before = tok
-    return falls > 0 and percents == 1
+    return falls > 0 and percents == 1 and of_price
 
 
 def classify_news(category: str | None, sentiment: str | None, summary=None) -> tuple[str, str]:
