@@ -4,7 +4,7 @@ What they prove (PROJECT_MASTER section 7, Step 2C "done when"):
 * every data-term used in the HTML/JS has a glossary entry; the glossary has 60+ complete terms
 * every HTML page has a strict Content-Security-Policy; vercel.json sends the same policy
 * no http(s) URL to any outside host in the site's HTML/JS/CSS; no inline script or style
-* no browser storage; private files are never fetched (FileReader only)
+* browser storage: exactly the two things of D194, in one block of app.js; private files are never fetched (FileReader only)
 * the SAMPLE label is on every page and in the SAMPLE data file
 * the 2.1 data contract is JSON-Schema shaped, keeps every 2.0 key, has no private keys, and the
   SAMPLE file conforms to it and passes the existing 2.0 + privacy validator
@@ -178,10 +178,100 @@ def test_nse_quote_link_is_a_link_never_a_request():
         (a or b).startswith("data/") for a, b in re.findall(r"getJson\('([^']*)'|getText\('([^']*)'", app))
 
 
-def test_no_browser_storage_and_private_files_never_fetched():
+# D194 (UI-2) changed the rule "no browser storage" to: exactly two things, only localStorage, only in the one MEMORY block of
+# app.js. The check is one function, so the three tests that hold the rule (here, test_batch_i_own_money.py and
+# test_audit_b5_todays_list.py) cannot drift apart.
+KEPT_ENTRIES = {"file": "marketmind.holdings", "money": "marketmind.money"}
+STORAGE_WORDS = re.compile(r"\b(?:localStorage|sessionStorage|indexedDB|webkitIndexedDB|openDatabase|cookieStore|serviceWorker|caches|storage|getItem|setItem|removeItem|requestFileSystem|getDirectory)\b(?!')|document\s*\.\s*cookie|\[\s*['\"](?:local|session)")
+MEMORY_START, MEMORY_END = "/* ========== MEMORY (D194, D198 (5))", "/* ========== END OF MEMORY ========== */"
+
+
+def code_only(js: str) -> str:
+    """The code without comments and without the plain sentences on screen (a text may say 'its storage is blocked')."""
+    js = re.sub(r"/\*.*?\*/", " ", js, flags=re.S)
+    js = re.sub(r"(?m)(^|[\s;{}),])//.*$", r"\1", js)
+    return re.sub(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"", lambda m: "' '" if re.search(r"\s", m.group(0)) else m.group(0), js)
+
+
+def storage_faults(files: dict[str, str]) -> list[str]:
+    """Every breach of D194 in {file name: text}: another storage, another place, another entry."""
+    bad = []
+    for name, text in files.items():
+        rest = text
+        if name == "app.js":
+            if text.count(MEMORY_START) != 1 or text.count(MEMORY_END) != 1:
+                bad.append("app.js: not exactly one MEMORY block")
+            else:
+                a, b = text.index(MEMORY_START), text.index(MEMORY_END)
+                block, rest = code_only(text[a:b]), text[:a] + text[b:]
+                keys = dict(re.findall(r"(\w+): '([^']+)'", (re.search(r"var KEYS = \{([^}]*)\}", block) or [None, ""])[1]))
+                if keys != KEPT_ENTRIES:
+                    bad.append(f"app.js: the entries are {keys}")
+                uses = re.findall(r"localStorage\b(.{0,60})", block)
+                if len(uses) != 3 or not all(re.match(r"\.(?:getItem\(KEYS\[k\]\)|setItem\(KEYS\[k\], JSON\.stringify\(entry\)\)|removeItem\(KEYS\[k\]\))", u) for u in uses):
+                    bad.append(f"app.js: localStorage is used in another way {uses}")
+                if re.search(r"KEYS\s*(?:\[[^k]|\.(?!file\b|money\b)|=(?!\s*\{ file))|sessionStorage|indexedDB|cookie|caches", block):
+                    bad.append("app.js: another entry or another storage in the MEMORY block")
+        bad += [f"{name}: {m.group(0)!r} outside the MEMORY block" for m in STORAGE_WORDS.finditer(code_only(rest))]
+    return bad
+
+
+def site_scripts() -> dict[str, str]:
+    return {p.name: p.read_text(encoding="utf-8") for p in JS_FILES}
+
+
+def test_the_browser_keeps_exactly_two_things_in_one_place():
+    """D194 / D198 (5): off by default; the holdings file and Money for stocks; one block of app.js; nothing else anywhere."""
+    files = site_scripts()
+    assert storage_faults(files) == []
+    app = files["app.js"]
+    # the block's four functions are used only by the memory code, with the two names; what is written is the two checked shapes
+    calls = re.findall(r"KEEP\.(\w+)\(([^,)]*)(?:, ([^\n;]*))?", app)
+    assert {(f, a) for f, a, _ in calls if f != "onCleared"} == {(f, k) for f in ("read", "write", "remove") for k in ("'file'", "'money'")}
+    assert sorted(c for f, _, c in calls if f == "write" for c in [c.split("(")[0]]) == ["W.keepFile", "W.keepMoney"]
+    assert "remember: false" in app.split("var S = {")[1].split("};")[0]                     # off until he switches it on
+    save = app.split("  function saveFile() {")[1].split("\n  }\n")[0]
+    assert "if (!S.remember || !S.own || S.filesOrigin !== 'USER'" in save                    # never a SAMPLE file
+    assert "if (!S.remember) return true;" in app.split("  function saveMoney() {")[1].split("\n  }\n")[0]
+    for private in ("S.profile", "S.journal", "S.mfPortfolios", "S.terGrowth", "S.algoMaxPositions"):
+        assert private not in app.split(MEMORY_START)[1].split("  function clearKept() {")[0], private
+
+
+def test_the_storage_check_finds_a_third_entry_and_any_other_place():
+    """The check of the check: each of these must be a fault."""
+    good = site_scripts()
+    app = good["app.js"]
+
+    def faults(**changed):
+        return storage_faults({**good, **{k.replace("_js", ".js"): v for k, v in changed.items()}})
+    third = app.replace("money: 'marketmind.money' }", "money: 'marketmind.money', journal: 'marketmind.journal' }")
+    assert third != app and faults(app_js=third)
+    for line in ("window.localStorage.setItem('x', '1');", "localStorage['x'] = 1;", "sessionStorage.setItem('x', 1);", "indexedDB.open('x');", "document.cookie = 'a=1';", "window['local' + 'Storage'].x = 1;",
+                 "caches.open('x');", "navigator.serviceWorker.register('x');", "navigator.storage.persist();"):
+        assert faults(app_js=app + "\n" + line), line
+        for other in ("wealth_core.js", "help.js", "tools.js"):
+            assert storage_faults({**good, other: good[other] + "\n" + line}), (other, line)
+    inside = app.replace(MEMORY_END, "window.localStorage.setItem('x', '1');\n" + MEMORY_END)
+    assert faults(app_js=inside)
+
+
+def test_the_texts_about_saving_are_true():
+    """D198 (5): no text says that nothing is ever stored; the privacy card names the two things, the risk and the button."""
+    card = INDEX_HTML.split('id="learn-privacy"')[1].split("</article>")[0]
+    for words in ("Remember on this device", "your holdings file and your Money for stocks", "off until you switch it on", "Anyone who uses this browser profile can see it", "Clear both from this device", "never remembered"):
+        assert words in card, words
+    blob = INDEX_HTML + APP + json.dumps(GLOSSARY)
+    for old in ("no local storage", "No cookies, no local storage", "never uploaded, stored", "never uploaded or saved", "Nothing was stored", "nothing was stored", "nothing is uploaded or saved", "no storage, no upload"):
+        assert old not in blob, old
+    for k in ("money_for_stocks", "remember_device"):
+        assert k in GLOSSARY and f'data-term="{k}"' in INDEX_HTML
+    assert "Anyone who uses this browser profile can see them" in GLOSSARY["remember_device"]["definition"]
+
+
+def test_private_files_never_fetched():
     for p in JS_FILES:
         text = p.read_text(encoding="utf-8")
-        for api in ("localStorage", "sessionStorage", "indexedDB", "document.cookie", "XMLHttpRequest", "sendBeacon", "WebSocket"):
+        for api in ("XMLHttpRequest", "sendBeacon", "WebSocket"):
             assert api not in text, f"{p.name} uses {api}"
         for target in re.findall(r"\b(?:fetch|getText|getJson)\(\s*'([^']+)'", text):
             assert target.startswith("data/"), f"{p.name} fetches {target}"

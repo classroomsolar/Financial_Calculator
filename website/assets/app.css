@@ -383,3 +383,15 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 @media (max-width:780px){
   .bigmoney{font-size:30px}
 }
+/* ---------- UI-2 (D194): Money for stocks and the memory switch ---------- */
+.moneybox{max-width:1080px;font-size:16px}
+.moneybox>div+div{border-top:1px solid var(--line)}
+.moneybox .field{font-size:16px;color:var(--ink);max-width:420px}
+.moneybox .input{font-size:18px;font-weight:400;min-height:48px}
+.moneybox p{margin:8px 0}.moneybox .btn{min-height:44px;margin-top:8px}.moneybox .hint{font-size:15px}
+.moneybox .fold>summary{padding:10px 0;min-height:44px}
+.switchline{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
+.switchline input{width:24px;height:24px;accent-color:var(--blue);flex:none}
+.askbox{background:var(--violet2);border:1px solid #d7c8fb;border-radius:12px;padding:4px 14px 12px;margin:10px 0}
+.pmoney{margin:0 0 8px}.pmoney+.pcard{margin-top:0}
+@media (min-width:1000px){.moneybox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.moneybox>div+div{border-top:0;border-left:1px solid var(--line)}}

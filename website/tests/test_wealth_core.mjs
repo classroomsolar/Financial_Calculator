@@ -2302,3 +2302,55 @@ test('UI-1 Check a stock: find by symbol or name, exact symbol first', () => {
   assert.deepEqual(W.findStocks(l, 'synb').map((x) => x.symbol), ['SYNB', 'SYNBA', 'ZED']); assert.deepEqual(W.findStocks(l, 'bank').map((x) => x.symbol), ['SYNBA']);
   assert.deepEqual(W.findStocks(l, '  '), []); assert.deepEqual(W.findStocks(l, 'nothing'), []); assert.equal(W.findStocks(l, 's', 1).length, 1);
 });
+
+// ---------- UI-2 (D194, G368): Money for stocks, what is left, the most for one stock, and the shape of what is kept (SYNTHETIC numbers) ----------
+for (const [text, value] of [['3,00,000', 300000], ['300000', 300000], ['Rs 3,00,000', 300000], ['Rs. 3,00,000', 300000], ['rs3,00,000', 300000], ['\u20b93,00,000', 300000], ['INR 300,000', 300000], [' 3,00,000/- ', 300000], ['1,00,000.50', 100000.5], ['', null], ['   ', null], [null, null]])
+  test(`UI-2 amount ${JSON.stringify(text)} is read`, () => assert.deepEqual(W.parseMoney(text), { ok: true, value, text: '' }));
+for (const [text, why] of [['0', /zero/], ['-5', /below zero/], ['Rs -3,00,000', /below zero/], ['abc', /cannot read/], ['3 lakh', /cannot read/], ['3 00 000', /cannot read/], ['1e6', /cannot read/], ['0x10', /cannot read/], ['3.00.000', /cannot read/], ['30,00', /cannot read/], ['Rs .500', /cannot read/], ['Infinity', /cannot read/], ['999', /too small/], ['1000000001', /too large/]])
+  test(`UI-2 amount ${JSON.stringify(text)} is refused with a plain sentence`, () => { const r = W.parseMoney(text); assert.equal(r.ok, false); assert.equal(r.value, null); assert.match(r.text, why); assert.doesNotMatch(r.text, RULE_CODE); });
+const heldLots = [{ type: 'STOCK', id: 'A', quantity: 10, avg_cost: 1000 }, { type: 'STOCK', id: 'B', quantity: 5, avg_cost: 2000 }, { type: 'MF', id: '1', quantity: 100, avg_cost: 50 }];
+test('UI-2 money left = the box - what was paid for the stocks held; funds are not counted', () => {
+  const m = W.moneyLeft(300000, W.heldStockCost(heldLots));
+  assert.deepEqual([m.state, m.left, m.paid], ['OK', 280000, 20000]); assert.equal(m.text, 'Money left: Rs 2,80,000. You paid Rs 20,000 for the stocks you hold.');
+  const o = W.moneyLeft(15000, W.heldStockCost(heldLots)); assert.deepEqual([o.state, o.left], ['OVER', 0]); assert.match(o.text, /^Money left: Rs 0\. You already paid Rs 20,000 for your stocks, Rs 5,000 more than this box says/);
+  assert.deepEqual([W.moneyLeft(20000, W.heldStockCost(heldLots)).state, W.moneyLeft(20000, W.heldStockCost(heldLots)).left], ['OK', 0]);
+  assert.equal(W.moneyLeft(300000, W.heldStockCost([heldLots[2]])).left, 300000);                          // only funds: nothing paid for stocks
+});
+test('UI-2 the paise are never lost: what is left and what was paid add up to the box', () => assert.equal(W.moneyLeft(300000, { state: 'OK', value: 139417.3 }).text, 'Money left: Rs 1,60,582. You paid Rs 1,39,418 for the stocks you hold.'));
+test('UI-2 money left is never a guess: empty box, no file, a lot or a row that cannot be read', () => {
+  for (const box of [null, undefined, 0, -1]) assert.deepEqual([W.moneyLeft(box, W.heldStockCost(heldLots)).state, W.moneyLeft(box, W.heldStockCost(heldLots)).left], ['EMPTY', null]);
+  assert.deepEqual([W.moneyLeft(300000, W.heldStockCost([])).state, W.moneyLeft(300000, W.heldStockCost([])).left], ['NO_FILE', null]);
+  const lot = W.moneyLeft(300000, W.heldStockCost([...heldLots, { type: 'STOCK', id: 'BADLOT', quantity: 5, avg_cost: null }]));
+  assert.deepEqual([lot.state, lot.left], ['NOT_KNOWN', null]); assert.match(lot.text, /not known, because I cannot read what you paid for BADLOT/);
+  assert.match(W.moneyLeft(300000, W.heldStockCost(heldLots, ['line 7 (ZZBAD): quantity'])).text, /for line 7 \(ZZBAD\)\. Correct this/);
+});
+test('UI-2 the most for one stock: the published 5%, never above what is left', () => {
+  const rules = { position_weight_pct: 5 }, left = (x) => ({ state: 'OK', left: x });
+  assert.equal(W.shareForOne(300000, left(200000), rules).text, 'Up to Rs 15,000 for one stock (5% of your Money for stocks). Rs 2,00,000 left in total.');
+  assert.deepEqual([W.shareForOne(300000, left(9000), rules).amount, W.shareForOne(300000, left(15000), rules).amount, W.shareForOne(300000, left(15000.4), rules).amount], [9000, 15000, 15000]);
+  assert.match(W.shareForOne(300000, left(9000), rules).text, /^Up to Rs 9,000 for one stock \(all that is left; 5% .* would be Rs 15,000\)\. Rs 9,000 left in total\.$/);
+  assert.deepEqual([W.shareForOne(300000, left(0), rules).state, W.shareForOne(300000, left(0), rules).amount], ['NONE_LEFT', 0]);
+  assert.equal(W.shareForOne(300000, left(200000), { position_weight_pct: 4 }).amount, 12000);             // the published weight wins
+  assert.equal(W.STOCK_SHARE_PCT, 5); assert.equal(W.shareForOne(300000, left(200000), {}).amount, 15000);   // S9 / D21 when it is missing
+  assert.deepEqual([W.shareForOne(null, left(1), rules).text, W.shareForOne(null, left(1), rules).amount], ['Add your Money for stocks', null]);
+  assert.match(W.shareForOne(300000, { state: 'NO_FILE', left: null }, rules).text, /How much is left in total is not known: no holdings file is loaded\.$/);
+  for (const m of [left(200000), left(9000), left(0)]) assert.doesNotMatch(W.shareForOne(300000, m, rules).text, /\bshares?\b/);      // rupees, never a number of shares (D198 (2))
+});
+test('UI-2 the box wins over the profile and says so; it is the capital of the BUY budget (D129 (4))', () => {
+  const p = { amount: 200000, why: null };
+  const both = W.stockCapital(300000, p); assert.deepEqual([both.amount, both.source], [300000, 'BOX']); assert.match(both.note, /Rs 2,00,000 for stocks\. This box wins: Rs 3,00,000/);
+  assert.deepEqual([W.stockCapital(300000, { amount: null, why: 'x' }).amount, W.stockCapital(300000, { amount: null, why: 'x' }).note], [300000, '']);
+  assert.deepEqual([W.stockCapital(null, p).amount, W.stockCapital(null, p).source], [200000, 'PROFILE']); assert.deepEqual([W.stockCapital(null, { amount: null, why: 'x' }).amount, W.stockCapital(null, { amount: null, why: 'x' }).why], [null, 'x']);
+  const b = W.buyTicketsBudget([{ symbol: 'N', quantity: 5000, buy_limit: 100 }], W.stockCapital(300000, p).amount, null, W.heldStockCost(heldLots));
+  assert.equal(b.budget, 280000);
+  assert.equal(W.buyTicketsBudget([{ symbol: 'N', quantity: 5000, buy_limit: 100 }], 300000, { state: 'OK', value: 50000, asof: '2026-12-24' }, W.heldStockCost(heldLots)).budget, 50000);
+});
+test('UI-2 the two entries come back only in exactly their shape', () => {
+  assert.deepEqual(W.readMoney(JSON.stringify(W.keepMoney(300000, '2026-12-28'))), { amount: 300000, typed: '2026-12-28' });
+  assert.deepEqual(W.readMoney(JSON.stringify(W.keepMoney(null, null))), { amount: null, typed: null });
+  const f = { text: 'type,id\n', name: 'h.csv', asof: null, stored: '2026-12-28', skipped: [], not_read: ['line 2 (X): quantity'] };
+  assert.deepEqual(W.readFileEntry(JSON.stringify(W.keepFile(f))), f);
+  for (const raw of [null, '', '{', 'null', '[]', '5', '"x"', '{"v":2,"amount":300000,"typed":"2026-12-28"}', '{"v":1}', '{"v":1,"amount":"300000","typed":"2026-12-28"}', '{"v":1,"amount":-5,"typed":"2026-12-28"}', '{"v":1,"amount":300000,"typed":"yesterday"}'])
+    assert.equal(W.readMoney(raw), null, String(raw));
+  for (const o of [{ ...f, v: 2 }, { ...f, v: 1, text: 5 }, { ...f, v: 1, stored: 'x' }, { ...f, v: 1, asof: '31-12-2026' }, { ...f, v: 1, not_read: 'x' }, { ...f, v: 1, skipped: undefined }]) assert.equal(W.readFileEntry(JSON.stringify(o)), null);
+});
