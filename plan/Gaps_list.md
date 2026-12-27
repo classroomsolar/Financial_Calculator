@@ -35,7 +35,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Jay's ten answers (22 Dec 2026; register D159-D167):** seven rows closed (G054, G069, G243, G290-G293), then G219 and G228; open rows 82 (section 17).
 * **Manual checks of the backtest report (22 Dec 2026; register D158, D169):** G297 closed; open rows 81 (section 17).
 * **AI Studio audit #1 (22 Dec 2026; register D170; `plan/Audit_report.md` section 14):** 43 new rows G302-G344, one per finding to fix (batches B1-B8), and G345 for the 14 low findings closed without a fix; open rows 124 (section 17).
-* **27 Dec 2026 (register D207, D208):** G379 new (fair-price test, research only); open rows 69 on this branch (section 17).
+* **27 Dec 2026 (register D207, D208):** G379 (fair-price test) new and closed the same day; open rows 68 on this branch (section 17).
 * **Late evening of 26 Dec 2026 (register D205, D206):** G373 closed (test done, stay weekly); G378 new and built; G300 prepared; open rows 68 on this branch (section 17).
 * **Weekend work (26 Dec 2026; #258, #259, #261; register D199, D202, D203):** G218 closed (2027 holidays), G086 closed (gate P9), G043 closed (past members walked again); open rows 65 (section 17).
 * **Plan change "simple website and daily Buy list" (25 Dec 2026; register D189-D198):** eleven new rows G363-G373; G363-G367 closed by UI-1 (#258), G368 by UI-2 (#259); G372 closed (STRETCHED = 5%); G374 from the BL-1 test; G369-G371 built with BL-2 (draft #260, not merged); G375-G377 new; open rows 71 (section 17).
@@ -196,7 +196,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G376 | "Sell some" measures one stock against all the money for stocks, as the paper portfolio does. | **BUILT 26 Dec 2026, not merged (Jay's yes 00:56 IST, D201; draft #260); closes with the merge.** Was: NEW 26 Dec 2026 (seen while testing BL-2). The engine measures the 10% on the whole paper portfolio, cash included; the website measures it on the holdings only, although the box "Money for stocks" now gives the total. | With fewer than about ten holdings every stock is above 10%, so it says "Sell some", also a stock bought at its right 5%, and that hides its Buy (D197). | not built | medium | `website/assets/wealth_core.js` `portfolioTotals`, `app.js`; `engine/decision/rules.py` | D22d, D194, D197 | - |
 | G377 | A report of one falling day is not "bad news". | **BUILT 26 Dec 2026 (D204), not merged: only after gate P5 and #260.** Before: NEW 26 Dec 2026 (seen while testing BL-2 on real days). On 17 Dec 2026 a line about one day's fall of 2.9% counted as NEGATIVE news on BAJAJ-AUTO. | From BL-2 on such a line takes a Buy away for five editions (D196). | partly built | low | `engine/news/stock_layer.py` rule table | D196, D111 | - |
 | G378 | New index lists reach the engine on the day they are out (G300, S3). | **BUILT 26 Dec 2026 (D205), not merged: only after gate P5, before Thu 31 Dec 19:05 IST.** The quality lists were looked at every 6 days or more: Mon 21 Dec, Mon 28 Dec, then Mon 4 Jan evening. | The lists of 31 Dec would come four days late; the weekly run of Sat 2 Jan would still use the old ones. | partly built | medium | `engine/quality_lists.py` `refresh`, `in_review_week` | S3, D163 | - |
-| G379 | A fair-price check is tested before anybody thinks of it as a rule (D207). | NEW 27 Dec 2026 (Jay). The model asks if a company is good (quality lists) and if its price is rising (momentum), never if the price is fair. | Not known: no test yet. | missing | low | outside the repo; past lists as in `engine/index_history.py` | D207 | - |
+| G379 | A fair-price check is tested (D207). | **CLOSED 27 Dec 2026 (D207): tested, not built, now or later.** | None. Kept so the gap IDs stay stable; not counted. | closed | low | - | D207 | - |
 | G307 | One bad item never stops the whole list (D31, D41). | **CLOSED 23 Dec 2026 (B2, #240 `02fa939`; test in `test_news_feeds_engine.py`).** Was: NEW 22 Dec 2026 (AI Studio audit #1, AS-45). E-mail or PAN-like text in one news link blocks the whole list (0 of 7,947 old links had it). | None. Kept so the gap IDs stay stable; not counted. | closed | medium | `engine/decision/latest21.py:281` | D170 | AS-45 |
 
 ## 4. Data store, backtest, paper ledger, paper clock, costs and tax
@@ -904,7 +904,7 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 
 **Late evening of 26 Dec 2026 (register D205, D206):** one row closed - G373 (low); one new - G378 (medium): 68 open (high 8, medium 34, low 26), counted by script (68 - 1 + 1).
 
-**27 Dec 2026 (register D207):** one new row - G379 (low): 69 open (high 8, medium 34, low 27), counted by script (68 + 1).
+**27 Dec 2026 (register D207):** G379 (low) new and closed the same day: 68 open (high 8, medium 34, low 26), counted by script (68 + 1 - 1).
 
 **AI Studio audit #2 (25 Dec 2026, #256; register D188):** one new row G362, closed in the same pull request. 63 open, unchanged (high 8, medium 31, low 24).
 
@@ -1312,7 +1312,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G376 | When the box is filled, the weight = value of the stock / (what is counted today: stocks and share funds, + the money left of the box). Box empty: as today. With the cash counted a sale does not change the total, so the shares to sell follow the engine's formula. | `website/assets/wealth_core.js`, `app.js`, `website/data/test_vectors.json` | five stocks bought at 5% each: none says "Sell some"; one that doubled past 10% does | S | UI-2 | BL-2 | 3x | D201, D22d, D194 | [High] | BL-2, 26 Dec 2026 | G371 |
 | G377 | **BUILT 26 Dec 2026 (D204).** Look at the NEGATIVE items of the last weeks, then one rule: a line that only tells a day's price move is NEUTRAL. | `engine/news/stock_layer.py` | the BAJAJ-AUTO line of 17 Dec 2026 is NEUTRAL; a results miss stays NEGATIVE | S | gate P5 | LE-1 | LE-1 | D196 | [Medium - one example so far] | BL-2, 26 Dec 2026 | G370 |
 | G378 | In the week from an index review (last session of March, June, September, December) the seven lists are fetched every evening, once a day; otherwise every 6 days as before. | `engine/quality_lists.py` | `test_quality_lists_refresh.py`: 31 Dec 2026 to 7 Jan 2027 every evening, 29 and 30 Dec not | S | gate P5 | LE-1 | LE-1 | D205 | [High] | found while preparing G300, 26 Dec 2026 | G300 |
-| G379 | Rebuild the past Nifty500 Value 50 lists from NSE's review releases, write the test rules down, then run the model with and without the check on the same price store. | none in the repo | the run without the check gives the known base number again (11.54%) | M | - | research | 10f | D207 | Jay, 27 Dec 2026 | [Medium - two of the releases read, the ones between not yet] | - |
+| G379 | **CLOSED 27 Dec 2026 (D207).** Nothing to do. | - | - | - | - | - | - | D207 | Jay, 27 Dec 2026 | - | - |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 
