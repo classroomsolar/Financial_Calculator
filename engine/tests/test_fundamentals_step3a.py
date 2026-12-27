@@ -236,7 +236,9 @@ def test_all_23_lender_types_resolved_with_sourced_reviewed_rows():
     evidence = {e["symbol"]: e for e in json.loads((CFG / "fundamentals_sources.json").read_text(
         encoding="utf-8"))["lender_type_evidence"]}
     for r in ov:
-        assert fm.check_source(r["source"]) is None and r["reviewed_by"] and r["reviewed_on"] == "2026-12-08"
+        assert fm.check_source(r["source"]) is None and r["reviewed_by"]
+        # G103: the 19 lender rows were confirmed by Jay on 27 Dec 2026; the four banks keep their first review
+        assert r["reviewed_on"] == ("2026-12-08" if r["financial_type"] == "bank" else "2026-12-27")
         assert universe[r["symbol"]]["financial_type"] == r["financial_type"]
         assert universe[r["symbol"]]["is_financial"] == "yes"
         assert evidence[r["symbol"]]["financial_type"] == r["financial_type"]
