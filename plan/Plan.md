@@ -299,9 +299,121 @@ purpose: old lots too), so the file grows by about 560 flags (about 27 KB raw, a
 Verdict: acceptable now [High - measured]; the size budget and a compact form of the factor list (if ever needed) go
 into OH-4 (G082, contract size). No change made.
 
+### 4.2 Postponed work - the one tick list (Jay, 27 Dec 2026; register D209)
+
+Everything that was put off until something else happens. Items 1 to 17 are Jay's own list; 18 to 26 were added by reading every open
+row of `plan/Gaps_list.md` (68), every NOT DONE decision and section 4 above. **[ ]** = open, **[x]** = done with its date and proof,
+**[H]** = goes into the handover (section 6). Nobody deletes a line: it is ticked, or it moves to section 6. Re-read on Thu 31 Dec
+(records batch), Mon 4 Jan (nothing-missed check) and Tue 5 Jan (last day). Draft pull requests #260, #263, #264, #265 hold newer
+gap rows (G378, G379, D204-D208) than this file on 27 Dec.
+
+**A. Closes with a batch**
+
+| No | | What | Gaps | When (IST) | Done when |
+|---|---|---|---|---|---|
+| 1 | [ ] | Weekday health e-mail seen (gate H1; the Saturday one came on 26 Dec) | G287 | Mon 28 Dec, about 11:50 | Jay saw it |
+| 1b | [ ] | NSE filings proof (gate P4). **Not Mon 28 Dec:** it stands at 0 of 3, because all six feeds failed in one morning fetch of 24 Dec (10:22; the fetch of 11:40 was good). Blocks nothing (D160) | G013, G119 | sessions Mon 28, Tue 29, Wed 30 Dec -> Wed 30 Dec about 10:40 at the earliest | `proof-check` says 3 of 3 |
+| 2 | [ ] | Live proof of reader, timers, alerts, safety nets | G005, G008, G084, G085, G135, G298 (G168, G169 are proven parts of the reader) | Mon 28 to Wed 30 Dec | gate P5 passed |
+| 3 | [ ] | Merge #260 -> #263 -> #264 -> #265, then make the Performance page numbers again, **once**, after item 7 | G369-G371, G374, G376, G377, G378, G247 | Thu 31 Dec, after the 10:40 list, before 19:05 | all four on `main`; report audited |
+| 4 | [ ] | Old records and statuses; coverage re-run; six skill cards; dead reader rows closed | G104, G106-G109, G111, G136, G137; G110; G093; G002, G003, G004, G007 | Thu 31 Dec | rows closed with evidence |
+| 5 | [ ] | December index lists, then algo statistics once by hand. **First read NSE's equity release of 23 Dec** (in force 31 Dec; not read yet) | G300 | Thu 31 Dec evening or Fri 1 Jan | no MEMBERSHIP_STALE |
+| 5b | [ ] | Jan-Mar 2027 PPF rate, from the official order only (the 2027 holidays are in since 26 Dec) | G052 | by Fri 1 Jan 09:15 if published, else section 6 | dated entry with the order's link |
+| 6 | [ ] | Remove the old weekly-list display code | G375 | after gate P10 (Mon 4 or Tue 5 Jan) | no NEXT_WEEKLY_CHECK in `website/assets/` |
+
+**B. Needs Jay**
+
+| No | | What | Gaps | Best day (IST) | Done when |
+|---|---|---|---|---|---|
+| 7 | [ ] | Old price backfill. `plan` was run on 27 Dec on store `f908846`: **791 files** (615 old format, 176 new), 5,312 symbol-days of 107 stocks (older texts say 7,913, 106 and up to 1,250). Only 27 of these symbol-days are after 10 Dec 2025, so it helps the backtest, hardly today's list. Order: (a) two sample files, Claude makes the dry run in the cloud; (b) the other files; (c) push to `market-data` only after gate P5; (d) review rows and backtest | G042, G236, G046 | (a) Sun 27 or Mon 28 Dec; (b) Mon 28 to Wed 30 Dec; (c) Wed 30 Dec 11:50-18:30, second chance Mon 4 Jan 11:50-18:30 | store verified, `PC_BACKFILL` review row, backtest re-run |
+| 8 | [ ] | 19 lender companies against the RBI list: Jay downloads one file and gives it to Claude, Claude checks the 19 names, Jay says yes | G103 | Tue 29 Dec; merge after gate P5 | no VERIFY row left |
+| 9 | [ ] | Load the broker file and fill "Money for stocks" | G080 | Sun 27 Dec evening | the holdings show; if refused, only the header row goes to Claude |
+| 10 | [ ] | Keyboard and screen-reader check, after the daily Buy list has changed the screens | G076 | Fri 1 Jan after the list | PASS / FAIL lines in `plan/Audit_report.md` |
+| 11 | [ ] | GitHub setting "full-length commit SHA" (the code part G097 is closed). Not during gate P5: a wrong block would stop every job | - | Thu 31 Dec after the 10:40 list | the next `ci` run is green |
+| 11b | [ ] | One line in the Project instructions (D194; G368 is closed) | - | any time | the line is there |
+
+**C. Waits for time or for others: section 6** (items 12 to 16).
+
+**D. Had no batch and no date** (Claude's sorting, 27 Dec 2026)
+
+| No | | What | Gaps | Result |
+|---|---|---|---|---|
+| 17a | [ ] | Look-ahead fix in the sector replay | G247 | **Already built in #265** (a PROXY sector reads the index members of that day); closes with item 3 |
+| 17b | [ ] | Entries on second-hand sources: only the section 87A rule, the loss carry-forward years and the stamp-duty notification number are left (PPF = 5b) | G058 | Fits: reading Mon 28 to Wed 30 Dec, a branch; merge Thu 31 Dec, values unchanged |
+| 17c | [ ] | Fund costs without a source, of 14 funds: 2 yearly charges (UTI Momentum 30, UTI Quality 30) and 3 exit loads (Bandhan Momentum 30, Bandhan Quality 30, SBI Quality 30) | G050, G155 | Fits: same branch as 17b; what is not found stays MISSING and goes to section 6 |
+| 17d | [H] | Government news sources | G139 | Needs a new source, a workflow run and a rule change: section 6 |
+| 17e | [H] | Same-driver map | G239, G152, G145 | Changes the format of `latest.json` or adds a reviewed map: section 6 |
+| 17f | [H] | Rights-issue factor | G232, G233, G211 | Changes prices, stop-loss and website together: section 6 |
+
+**E. Missing in Jay's list, added 27 Dec 2026**
+
+| No | | What | Gaps | When (IST) | Done when |
+|---|---|---|---|---|---|
+| 18 | [ ] | AI Studio audit #3 and its fixes; final audit and its fixes (D208) | D208 | from Sun 27 Dec, fixes on `main` by Thu 31 Dec 19:05; final Fri 1 to Mon 4 Jan | both recorded in `plan/Audit_report.md` |
+| 19 | [ ] | Order helpers on a morning list **with** Buy rows: they were built on 17 Dec, and every morning list from 15 to 24 Dec had 0 Buy rows, so they have never run live | D124 | Mon 28 Dec, the first weekly-check morning since then | the helpers are on the Buy rows |
+| 20 | [ ] | Newspaper facts compared with the papers, 10 facts a paper. Claude reads no papers (D142), so it is one question of the final AI Studio audit: one paper of the test days beside its facts file | G011, G259, PLAN-Z1 | Fri 1 Jan | error count recorded |
+| 21 | [ ] | Six monitoring entries still OPEN in `review/issues.jsonl` on `daily-log` (two of 11 Dec, two of 18 Dec, the PPF rate, the filings of 24 Dec): cause, fix and proof run | G089 | Thu 31 Dec | each closed with `close-issue`, PPF with 5b |
+| 22 | [ ] | Already proven live, only the row is open: names outside our list are matched (24 and 25 Dec); the fund review page is live (`mf_review` OK); the live-price guard (CHECKED, morning list of 14 Dec, `528380f`) and the failure banner with its retry (24 Dec) | G018, G071, G091 | Thu 31 Dec, with item 4 | rows closed |
+| 23 | [ ] | Requirements list: 25 standing rules still marked "Keep" | G115 | Thu 31 Dec, same file as item 4 | rows changed |
+| 24 | [ ] | Decisions whose work is finished or replaced but still say NOT DONE: D52, D64, D93, D106, Dec8, ST12-3, ST12-5, ST12-6, and rows of section 4 above | - | Thu 31 Dec, with item 4 | register recounted |
+| 25 | [ ] | The three final records (D148 (6)), the last branches deleted, finished scheduled tasks removed | - | Mon 4 and Tue 5 Jan | plan step 13 done |
+| 26 | [H] | Not needed or not possible now: job on Jay's PC, sector split of funds, grade B review | G112, G242, G249 | section 6 | - |
+
+**Where the 28 open decisions sit** (27 NOT DONE, 1 INVESTIGATE; newest branch, 27 Dec): D195, D196, D197, D198, D200, D201, D204 in
+item 3; D205 in 3 and 5; PLAN-REN, AUD-B-11 in 5b; D63, D50, REQ-4 in 4; PLAN-PC in 7; PLAN-C3-11 in 8; D208 in 18; PLAN-Z1 in 2, 18
+and 20; PLAN-MON in 21; D85 = the half quantity for grade B, which waits for 60 closed trades a grade (section 6); D70 in 26; the other
+eight in 24.
+
+**Order of the last days, one change at a time:** Wed 30 Dec: list, gate P5 read, then the price backfill (7c) and the evening price job
+proves it. Thu 31 Dec: list, then the four merges, the audit fixes, setting 11, the records; before 19:05 all on `main`. If the
+backfill is not ready on Wed 30 Dec 18:30, the merges go on without it and it takes the second chance.
+
 ## 5. Mapping, old name -> new name
 
 B3-1/2/3 -> NF-1/2/3; B4-1/2/3 -> SW-1/2/3; A2 -> Check 2; B5-1..5 -> MB-1..5; B6-1 -> OH-1, B6-2 -> OH-2, B6-3 -> OH-3,
 B6-4 -> OH-4, B6-5 -> OH-5; A3 -> Check 3; B7-1/2/3 -> RU-1/2/3; B8-1/2/3 -> PF-1/2/3; A4 -> Check 4; F1-1..4 ->
 NR-1..4; F2-1..6 -> RN-1..6; A5 -> Check 5; F3-1..5 -> MG-1..5; F4-1 -> DH-1, F4-2 -> DH-2, F4-5 -> DH-3, F4-6 -> DH-4,
 F4-3 -> DH-5, F4-4 -> DH-6; A6 -> Check 6. "Step 13" = items 2-30 (GR-1..GR-4 added after NF-1 on 16 Dec 2026, D93; B7 moved before B4: RU before SW, Jay 14 Dec 2026, D92); "step 14" = items 31-53. Check 1 = the done A1. GR-1..GR-4 are new (no old name; specs in `plan/Gaps_list.md` section 20).
+
+## 6. Handover: what still waits after Tue 5 Jan 2027 (started 27 Dec 2026, register D209)
+
+The final handover (Tue 5 Jan) takes this section over as it stands that day. How things are done without Claude: the runbook
+(`PROJECT_MASTER.md` 5.2, part C for numbers, part G for code). Dates are the earliest. Nothing here stops the daily list.
+
+**Waits for a date**
+
+| Item | Date | What must be checked | If it is not right |
+|---|---|---|---|
+| Results-date check (item 12, G173, G145) | Mon 18 Jan 2027 | The record of board-meeting notices runs without a gap since 17 Dec; from 30 days on, a Buy row no longer says that results dates were not checked. One missed day starts the 30 days again | See which day is missing in the note of the row; wait 30 days from there |
+| Ten live days of monitoring (item 13, G089) | Thu 31 Dec 2026 is the tenth trading day since 17 Dec | A health record for each day, no open entry without cause, fix and proof run | From 6 Jan the daily health e-mail takes this over |
+| Audit of the first ten days (item 13, G090) | Fri 8 Jan 2027 is the tenth trading day from Mon 28 Dec | List before 10:40, papers read, filings read, on each of the ten days. By Jay in AI Studio with the `health/` files | Runbook part F, line by line |
+| Research variants (item 15, G053) | first look about Tue 16 Mar 2027 (three months after 16 Dec) | All five say RUNNING on the Performance page. Research only: no rule changes from one quarter | A variant that says MISSING shows its reason |
+| Switch-on tests (item 15, G047) | warning line 14 Dec 2027, decision 14 Dec 2028 | After 24 months: the model beats the index-fund pair by 1.5 points a year after tax, ahead in 5 of 8 quarters, no critical bug in the last 90 days | The sunset rule of D39 applies |
+| Grade B review (item 26, G249) | when 60 closed trades a grade exist | With the switch on, does a missing check keep the normal quantity? Jay decides | Stays as it is |
+
+**Numbers and lists that end**
+
+| What | Ends | Where |
+|---|---|---|
+| PPF rate (G052) | 31 Dec 2026, then every quarter | runbook part C |
+| Fund costs, and any of item 17c still MISSING (G050, G155) | check date 31 Jan 2027, no mail comes | runbook part C |
+| 91-day T-bill rate | 17 Mar 2027 | runbook part C |
+| Tax numbers after the Budget | 31 Mar 2027 | runbook part C |
+| Index lists for the algo strategies | next review 31 Mar 2027; until the new lists are in, algo Buys say "Information only" | runbook part C "New index lists" |
+
+**Waits for others**
+
+| Item | Waits for | What must be checked |
+|---|---|---|
+| TMPV cost split (item 14, G044) | the company's letter on the split of the purchase cost (demerger of 14 Oct 2025) | The percentage printed in the letter, one reviewed `DEMERGER_COST_SPLIT` row. Matters only for shares bought before that day; prices are already right |
+| Full web articles (item 16, G015, G256, G257) | a site whose terms allow automatic reading | Six terms pages are unread: ET, CNBC-TV18, BusinessLine, FT, FE, Moneycontrol. Only a clear permission counts; then the connection to the engine is built in the same pull request |
+| Sector split of funds (item 26, G242) | a free, allowed source | Until then the sector limit counts stocks only, and the page says so |
+
+**Needs building (runbook part G), in this order**
+
+| Item | Why not before 5 Jan | What to build, and the test |
+|---|---|---|
+| Rights-issue factor (item 17f, G232, G233, G211) | It moves prices, stop-loss and website at once; the last days are test days | Face value from NSE's list or a reviewed row; then the three conditions of G233, each with a test that fails first. Until then a rights date carries a flag, and the two known cases are left out of the backtest |
+| Same-driver map (item 17e, G239, G152) | It changes the format of the list file | A reviewed `driver_map.json`; two stocks of different sectors with one driver get a warning |
+| Government news (item 17d, G139) | A new source needs a test run and a rule change | Do the Press Information Bureau and Competition Commission pages answer from GitHub, and do their terms allow it? Facts only, never a red flag by itself |
+| Newspaper accuracy (G259) | The pass mark was measured against the Claude reader, which has ended | Prices of newspaper calls stay UNVERIFIED and out of the scorecard until a new count meets the mark of D106 (3) |
+| Daily job on Jay's PC (item 26, G112) | Jay's own timing (D70) | Optional; the cloud stays first |
