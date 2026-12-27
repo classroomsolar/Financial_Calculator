@@ -999,16 +999,16 @@
     "rebate_87a_applies_to_special_rate_gains": {
      "value": false,
      "effective_from": "2025-04-01",
-     "status": "SECONDARY",
-     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+     "status": "VERIFIED",
+     "source": "https://www.incometaxindia.gov.in/w/brief-on-budget",
      "valid_until": "2027-03-31",
      "expired": false
     },
     "loss_carry_forward_years": {
      "value": 8,
      "effective_from": "2000-04-01",
-     "status": "SECONDARY",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+     "status": "VERIFIED",
+     "source": "https://www.incometaxindia.gov.in/w/section-74-64",
      "valid_until": "2027-03-31",
      "expired": false
     },
@@ -1284,9 +1284,9 @@
     },
     "rebate_87a_applies_to_special_rate_gains": {
      "value": false,
-     "effective_from": "2025-04-01",
-     "status": "SECONDARY",
-     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+     "effective_from": "2026-04-01",
+     "status": "VERIFIED",
+     "source": "https://www.incometaxindia.gov.in/w/section-156-88",
      "valid_until": "2027-03-31",
      "expired": false
     },

@@ -316,7 +316,7 @@ gap rows (G378, G379, D204-D208) than this file on 27 Dec.
 | 2 | [ ] | Live proof of reader, timers, alerts, safety nets | G005, G008, G084, G085, G135, G298 (G168, G169 are proven parts of the reader) | Mon 28 to Wed 30 Dec | gate P5 passed |
 | 3 | [ ] | Merge #260 -> #263 -> #264 -> #265, then make the Performance page numbers again, **once** | G369-G371, G374, G376, G377, G378, G247 | Thu 31 Dec, after the 10:40 list, before 19:05 | all four on `main`; report audited |
 | 4 | [ ] | Old records and statuses; coverage re-run; six skill cards; dead reader rows closed | G104, G106-G109, G111, G136, G137; G110; G093; G002, G003, G004, G007 | Thu 31 Dec | rows closed with evidence |
-| 5 | [ ] | December index lists, then algo statistics once by hand. **First read NSE's equity release of 23 Dec** (in force 31 Dec; not read yet) | G300 | Thu 31 Dec evening or Fri 1 Jan | no MEMBERSHIP_STALE |
+| 5 | [ ] | December index lists, then algo statistics once by hand. NSE's equity release of 23 Dec was read on 27 Dec (`ind_prs23122026_1.pdf`): it changes only Nifty AI Catalysts, Nifty50 Shariah and Nifty500 Shariah, none of which the engine uses | G300 | Thu 31 Dec evening or Fri 1 Jan | no MEMBERSHIP_STALE |
 | 5b | [ ] | Jan-Mar 2027 PPF rate, from the official order only (the 2027 holidays are in since 26 Dec) | G052 | by Fri 1 Jan 09:15 if published, else section 6 | dated entry with the order's link |
 | 6 | [ ] | Remove the old weekly-list display code | G375 | after gate P10 (Mon 4 or Tue 5 Jan) | no NEXT_WEEKLY_CHECK in `website/assets/` |
 
@@ -338,8 +338,8 @@ gap rows (G378, G379, D204-D208) than this file on 27 Dec.
 | No | | What | Gaps | Result |
 |---|---|---|---|---|
 | 17a | [ ] | Look-ahead fix in the sector replay | G247 | **Already built in #265** (a PROXY sector reads the index members of that day); closes with item 3 |
-| 17b | [ ] | Entries on second-hand sources: only the section 87A rule, the loss carry-forward years and the stamp-duty notification number are left (PPF = 5b) | G058 | Fits: reading Mon 28 to Wed 30 Dec, a branch; merge Thu 31 Dec, values unchanged |
-| 17c | [ ] | Fund costs without a source, of 14 funds: 2 yearly charges (UTI Momentum 30, UTI Quality 30) and 3 exit loads (Bandhan Momentum 30, Bandhan Quality 30, SBI Quality 30) | G050, G155 | Fits: same branch as 17b; what is not found stays MISSING and goes to section 6 |
+| 17b | [x] | Entries on second-hand sources: the section 87A rule and the loss carry-forward years are read from the Income Tax Department's own pages, the stamp-duty notification number is S.O. 1226(E) of 30 Mar 2020. **Done Sun 27 Dec 2026 on #268**, values unchanged (PPF = 5b) | G058 | merge Thu 31 Dec with item 8 | no second-hand source left except PPF |
+| 17c | [x] | Fund costs without a source, of 14 funds. **Done Sun 27 Dec 2026 on #268:** both yearly charges (UTI Momentum 30 0.71%, UTI Quality 30 0.63%) and two exit loads (Bandhan Momentum 30 nil, Bandhan Quality 30 0.25% within 15 days). **Not found: the exit load of SBI Quality 30**; it stays MISSING and is in section 6 | G050, G155 | merge Thu 31 Dec with item 8 | 27 of 28 numbers have a source |
 | 17d | [H] | Government news sources | G139 | Needs a new source, a workflow run and a rule change: section 6 |
 | 17e | [H] | Same-driver map | G239, G152, G145 | Changes the format of `latest.json` or adds a reviewed map: section 6 |
 | 17f | [H] | Rights-issue factor | G232, G233, G211 | Changes prices, stop-loss and website together: section 6 |
@@ -363,8 +363,8 @@ item 3; D205 in 3 and 5; PLAN-REN, AUD-B-11 in 5b; D63, D50, REQ-4 in 4; PLAN-PC
 and 20; PLAN-MON in 21; D85 = the half quantity for grade B, which waits for 60 closed trades a grade (section 6); D70 in 26; the other
 eight in 24.
 
-**Order of the last days, one change at a time:** Wed 30 Dec: list, gate P5 read, then the 19 lender rows (item 8). Thu 31 Dec: list,
-then the four merges, the audit fixes, setting 11, the records; before 19:05 all on `main`.
+**Order of the last days, one change at a time:** Wed 30 Dec: list, gate P5 read. Thu 31 Dec: list,
+then the four merges, #268 (items 8, 17b, 17c), the audit fixes, setting 11, the records; before 19:05 all on `main`.
 
 ## 5. Mapping, old name -> new name
 
@@ -394,7 +394,7 @@ The final handover (Tue 5 Jan) takes this section over as it stands that day. Ho
 | What | Ends | Where |
 |---|---|---|
 | PPF rate (G052) | 31 Dec 2026, then every quarter | runbook part C |
-| Fund costs, and any of item 17c still MISSING (G050, G155) | check date 31 Jan 2027, no mail comes | runbook part C |
+| Fund costs; the exit load of SBI Nifty200 Quality 30 (153555) is still MISSING: open its Scheme Information Document on sbimf.com by hand (G050, G155) | check date 31 Jan 2027, no mail comes | runbook part C |
 | 91-day T-bill rate | 17 Mar 2027 | runbook part C |
 | Tax numbers after the Budget | 31 Mar 2027 | runbook part C |
 | Index lists for the algo strategies | next review 31 Mar 2027; until the new lists are in, algo Buys say "Information only" | runbook part C "New index lists" |

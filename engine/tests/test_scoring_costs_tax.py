@@ -350,8 +350,6 @@ STATUTORY = {"trading_costs_equity_delivery_nse": ("stt_buy_rate", "stt_sell_rat
                                                            "rebate_87a_applies_to_special_rate_gains")}
 BROKER_OR_NEWS = ("zerodha.com", "freefincal.com", "taxguru.in", "business-standard.com", "taxgarden.in",
                   "economictimes", "livemint.com", "cleartax.in", "groww.in")
-# G058 part still open: the s.87A primary page URL was not recorded (plan/Gaps_list.md 18.1 G058) - nothing guessed
-OPEN_SECONDARY = {("rebate_87a_applies_to_special_rate_gains", "2025-04-01")}
 
 
 def test_no_broker_or_news_domain_in_source_for_statutory_keys():
@@ -362,9 +360,17 @@ def test_no_broker_or_news_domain_in_source_for_statutory_keys():
     for sec, keys in STATUTORY.items():
         for k in keys:
             for e in c[sec][k]:
-                if any(d in str(e.get("source")) for d in BROKER_OR_NEWS) and (k, e["effective_from"]) not in OPEN_SECONDARY:
+                if any(d in str(e.get("source")) for d in BROKER_OR_NEWS):
                     bad.append((k, e["effective_from"], e["source"]))
     assert not bad, bad
-    for k, d in OPEN_SECONDARY:
-        e = next(x for x in c["capital_gains_listed_equity_and_equity_mf"][k] if x["effective_from"] == d)
-        assert e["status"] == "SECONDARY"                               # shown as secondary until re-sourced
+
+
+def test_rebate_and_loss_years_come_from_the_income_tax_department():
+    """G058 (27 Dec 2026): both Acts' entries cite the department's own pages; the values did not change."""
+    cg = load_constants()["capital_gains_listed_equity_and_equity_mf"]
+    for key, value in (("rebate_87a_applies_to_special_rate_gains", False), ("loss_carry_forward_years", 8)):
+        rows = [e for e in cg[key] if e["effective_from"] <= "2026-04-01"]
+        assert len(rows) == 2 and rows[-1]["effective_from"] == "2026-04-01", key
+        for e in rows:
+            assert e["value"] == value and e["status"] == "VERIFIED", key
+            assert e["source"].startswith("https://www.incometaxindia.gov.in/w/") and e["law"] and e["read_on"], key
