@@ -274,3 +274,16 @@ def test_total_market_names_are_used_although_the_list_holds_a_placeholder(tmp_p
     names = symbol_master.load_names([CFG / "nifty500.csv"], [tmp_path])
     assert len(names) >= 749 and names["AARTIPHARM"].startswith("Aarti Pharmalabs") and "DUMMYINXGN" not in names
 
+
+def test_no_verify_rows_left():
+    """G103 (PLAN-C3-11): Jay confirmed the 19 lender rows on 27 Dec 2026 against the RBI list as on 30 Sep 2026. No row
+    of the committed overrides waits for a check, and the 19 rows kept the type they had."""
+    with open(CFG / "classification_overrides.csv", encoding="utf-8", newline="") as fh:
+        rows = {r["symbol"]: r for r in csv.DictReader(fh)}
+    assert [s for s, r in rows.items() if "VERIFY" in r["reviewed_by"]] == []
+    nbfc = ("ABCAPITAL BAJAJHLDNG CHOLAHLDNG CREDITACC HUDCO IFCI IRFC IREDA JIOFIN PFC RECLTD TATAINVEST").split()
+    other = "BAJAJFINSV CHOICEIN CRISIL JMFINANCIL PAYTM PINELABS POLICYBZR".split()
+    for want, syms in (("nbfc", nbfc), ("other_financial", other)):
+        for s in syms:
+            assert (rows[s]["financial_type"], rows[s]["reviewed_on"]) == (want, "2026-12-27"), s
+            assert rows[s]["reviewed_by"].startswith("Jay "), s

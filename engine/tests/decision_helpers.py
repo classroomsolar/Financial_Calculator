@@ -46,3 +46,18 @@ def run(e, now=NOW, mode="morning", model=None, persist=False, fail=(), news=Tru
 
 def by_symbol(actions):
     return {a["symbol"]: a for a in actions}
+
+
+def refresh_resourced_tax_rows(doc: dict) -> dict:
+    """G058: the committed latest.json was written before a constant got a better source in costs_tax.json; the first run
+    after the merge writes the new row. Only a row whose VALUE is the same is refreshed: a changed or wrong number stays
+    in the file and still fails the validator (published_rates)."""
+    import costs_tax
+    from decision import latest21
+    vals = doc["tax_constants"]["values"]
+    order_day = (vals.get("nse_tick_size") or {}).get("resolved_for")
+    now = latest21.tax_constants_for(doc["tax_constants"]["resolved_for"], costs_tax.load_constants(), order_day=order_day)
+    for k, row in now["values"].items():
+        if k in vals and vals[k].get("value") == row.get("value") and k != "nse_tick_size":
+            vals[k] = row
+    return doc

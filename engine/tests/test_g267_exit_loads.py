@@ -1,5 +1,5 @@
 """G267 (G050 rest, D141 (1)): the exit load of each of the 14 index funds of engine/config/mf_watchlist.csv, read
-from the scheme's own SID / KIM in one sourced pass on 20 Dec 2026 (URL, document title and date, the exact words of
+from the scheme's own SID / KIM on 20 and 27 Dec 2026 (URL, document title and date, the exact words of
 the clause). A value is filled only from that document; a fund whose clause could not be read stays null with status
 MISSING and the reason (missing, never zero and never guessed - CLAUDE.md rule 2). The index-fund tax shadow
 (engine/backtest.py index_fund_shadow) computes only when every input of the fund is VERIFIED. SYNTHETIC TRI curves.
@@ -22,7 +22,7 @@ SH = LIVE["index_fund_tax_shadow"]
 WATCH = [l.split(",")[0] for l in (ENGINE / "config" / "mf_watchlist.csv").read_text(encoding="utf-8").splitlines()[1:]
          if l.strip()]
 LOAD_FIELDS = ("exit_load_pct", "exit_load_within_days")
-READ_ON = "2026-12-20"
+READ_ON = ("2026-12-20", "2026-12-27")                                    # the two reading days (G267, G050)
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PRIMARY_HOSTS = ("https://www.sebi.gov.in/sebi_data/", "https://portal.amfiindia.com/spages/",
                  "https://www.barodabnpparibasmf.in/", "https://www.motilaloswalmf.com/", "https://www.icicipruamc.com/")
@@ -44,11 +44,11 @@ def _tri(start="2023-01-02", end="2025-01-02", v0=100.0, v1=121.0, n=12):
 
 
 def _check_sourced(e: dict, where: str) -> None:
-    """A filled exit-load entry: VERIFIED, dated, the document named by URL, read on 20 Dec 2026, the clause quoted."""
+    """A filled exit-load entry: VERIFIED, dated, the document named by URL, read on a reading day, the clause quoted."""
     assert e["status"] == "VERIFIED", where
-    assert ISO.match(str(e["effective_from"])) and e["effective_from"] <= READ_ON, where
-    assert e["checked_on"] == READ_ON, where
-    assert ISO.match(str(e["review_by"])) and e["review_by"] > READ_ON, where
+    assert ISO.match(str(e["effective_from"])) and e["effective_from"] <= e["checked_on"], where
+    assert e["checked_on"] in READ_ON, where
+    assert ISO.match(str(e["review_by"])) and e["review_by"] > e["checked_on"], where
     src = str(e["source"])
     assert any(h in src for h in PRIMARY_HOSTS), where                      # the scheme's own SID / KIM
     assert not any(a in src.lower() for a in AGGREGATORS), where           # never a factsheet or an aggregator
@@ -60,7 +60,7 @@ def _check_sourced(e: dict, where: str) -> None:
 def _check_missing(e: dict, where: str) -> None:
     assert e["status"] == "MISSING", where
     assert len(str(e.get("reason") or "")) > 40, where                     # what was tried
-    assert e["checked_on"] == READ_ON, where
+    assert e["checked_on"] in READ_ON, where
 
 
 def _check_words_match_value(pct, days, quote: str, where: str) -> None:

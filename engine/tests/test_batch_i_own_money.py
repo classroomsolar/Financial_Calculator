@@ -59,7 +59,7 @@ def test_the_ters_are_the_dated_values_of_costs_tax_json():
             assert (f["pct"], f["asof"], f["review_by"]) == (e["value"], e["effective_from"], e["review_by"])
         else:
             assert f["pct"] is None and f["reason"]                      # never a guessed fee
-    assert any(f["pct"] is None for f in ter.values()) and any(f["pct"] for f in ter.values())
+    assert any(f["pct"] for f in ter.values())                           # G050: since 27 Dec 2026 every fund has one
 
 
 def test_a_benchmark_file_that_does_not_match_its_manifest_is_not_used(tmp_path):

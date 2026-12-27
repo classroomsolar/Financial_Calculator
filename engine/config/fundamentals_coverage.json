@@ -266,7 +266,7 @@
    "rbi_classification": "ICC*",
    "layer": "Upper",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "BAJAJHLDNG",
@@ -277,7 +277,7 @@
    "rbi_classification": "ICC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "CHOLAHLDNG",
@@ -288,7 +288,7 @@
    "rbi_classification": "CIC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "CREDITACC",
@@ -299,7 +299,7 @@
    "rbi_classification": "MFI",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "HUDCO",
@@ -310,7 +310,7 @@
    "rbi_classification": "IFC",
    "layer": "Upper",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "IFCI",
@@ -321,7 +321,7 @@
    "rbi_classification": "ICC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "IRFC",
@@ -332,7 +332,7 @@
    "rbi_classification": "IFC",
    "layer": "Upper",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "IREDA",
@@ -343,7 +343,7 @@
    "rbi_classification": "IFC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "JIOFIN",
@@ -354,7 +354,7 @@
    "rbi_classification": "CIC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "PFC",
@@ -365,7 +365,7 @@
    "rbi_classification": "IFC",
    "layer": "Upper",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "RECLTD",
@@ -376,7 +376,7 @@
    "rbi_classification": "IFC",
    "layer": "Upper",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "TATAINVEST",
@@ -387,7 +387,7 @@
    "rbi_classification": "ICC",
    "layer": "Middle",
    "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "BAJAJFINSV",
@@ -395,7 +395,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "holding company of Bajaj Finance and insurers; the listed company itself is not in the NBFC registry",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "CHOICEIN",
@@ -403,7 +403,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "only its subsidiary Choice Finserv Private Limited is an RBI NBFC",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "CRISIL",
@@ -411,7 +411,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "credit rating agency",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "JMFINANCIL",
@@ -419,7 +419,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "only subsidiaries (JM Financial Credit Solutions, JM Financial Products, JM Financial Home Loans, JM Financial ARC) are in the registry",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "PAYTM",
@@ -427,7 +427,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "One 97 Communications: payments / fintech",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "PINELABS",
@@ -435,7 +435,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "payments / fintech",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   },
   {
    "symbol": "POLICYBZR",
@@ -443,7 +443,7 @@
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "PB Fintech: insurance and loan distribution platform",
    "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
-   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Jay confirms these rows in a browser."
+   "verify": "CONFIRMED 27 Dec 2026 (G103): Jay downloaded the RBI XLSX himself (as on 30 Sep 2026; sha256 a4cc08d8da6d5c3c71b71b635d441de4b32b3147add6578747b21ba0af1d19a0); Claude looked up the company by its legal name in it with the same result as on 8 Dec 2026, and Jay said yes. The Firecrawl connector is not used again."
   }
  ]
 }
