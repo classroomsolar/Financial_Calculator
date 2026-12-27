@@ -1002,3 +1002,78 @@ Critical: 0. A-F5 = B2 and A-F7 = C5, so 61 different faults. The old and the ne
 | D24 | low | An unrelated facts file counted as "no red flags" (`redflags/run.py`) | fixed: refused |
 | D25 | low | "profit < Rs 100 cr & debt > Rs 50 cr" lost its middle (`news/feeds.py`) | fixed |
 | D26 | low | A pull request could overwrite the probe log branch (`redflag_probe.yml`) | fixed |
+
+## 16. AI Studio audit #3 of 27 Dec 2026, checked and fixed by Claude the same day (register D211)
+
+Jay ran it in Google AI Studio (files 3A to 3D in his Drive). It read `main` together with the finished changes #260, #263, #264, #265 (D208). Claude checked every finding on that code and fixed the real ones on the branch `fix/audit3-findings`; nothing of it is on `main` before gate P5 has passed. Tests: `engine/tests/test_audit3_findings.py`, `test_gemini_reader_r7.py` (audit3) and two browser cases in `daily_buy_scenario` of `website/tests/playwright_check.py`. Of the 95 tests in the new file 70 fail on the old code; the other 25 fix what must stay as it is.
+
+### 16.1 Counts
+
+| Result | Part A | Part B | Part C | Part D | Total |
+|---|---|---|---|---|---|
+| real, fixed | 14 | 14 | 12 | 12 | 52 (critical 1, high 7, medium 19, low 25) |
+| no fault | 0 | 1 | 1 | 0 | 2 |
+| **Total** | **14** | **15** | **13** | **12** | **54** |
+
+C1, C2 and C6 are one fault in several workflows. Old and new code compared on real data of 27 Dec: the red-flag rules give the same answer on all 12,395 stored texts, the news checks on all 1,390 stored items; the member-based sector trends of five dates move slightly in their numbers, no sector changes its state.
+
+**Numbers that move with it:** three algo strategies held one trade with an unexplained jump (B3); their backtest numbers change a little at the next algo run. No live number changes for the surcharge (0 today).
+
+### 16.2 Every finding
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| A1 | high | "X moves NCLT seeking its own liquidation" was taken for a case about somebody else, so the flag on X was lost (`redflags/subject.py`) | fixed: the test for "its own" now also works after a company name |
+| A2 | high | "Debarring Mr. X", "restraining Mr. X" and "directions against Mr. X" were not seen as orders on a person: the company got the CONFIRMED flag (`redflags/rules.py`) | fixed: D211 (1) |
+| A3 | high | "Director at X", "disclosure by X" next to an order on a person confirmed a flag on X (`redflags/rules.py`) | fixed: who sent the filing is not whom the order is on |
+| A4 | high | After a missed day, a BUY of Monday could be paid with the money of Tuesday's sale (`decision/rules.py`) | fixed: only fills and income up to that day count |
+| A5 | high | With more than 6 news lines a NEGATIVE one could be cut off, and the warning point with it (`decision/todays_list.py`) | fixed: the bad news that counts stays inside the 6 |
+| A6 | medium | One unadjusted demerger or unexplained jump could make a whole sector "falling" (`decision/sector_trend.py`) | fixed: that stock counts not across its jump. Stocks without a verified adjustment were left out before too |
+| A7 | medium | A day with too few members repeated the value of the day before (`decision/sector_trend.py`) | fixed: such a day has no value |
+| A8 | medium | A morning run that did no weekly check was noted as one, so a missed check stayed hidden (`decision/pipeline.py`) | fixed |
+| A9 | medium | The search for a PAN in small letters ran on every link, not only on the regulators' links; a good NSE or news link could be dropped (`decision/redfeed.py`) | fixed: as D188 (2) says |
+| A10 | medium | A waiting BUY whose stock had no row that day was not counted in its sector (`decision/rules.py`) | fixed: the order carries its sector |
+| A11 | low | A coded PAN inside a normal text passed the check of the published file (`validate_latest_json.py`) | fixed: refused |
+| A12 | low | The archive kept a coded PAN of a regulator's link (`redflags/archive.py`) | fixed: taken out |
+| A13 | low | One tax sum of the paper clock left out the surcharge setting (`decision/paper_clock.py`) | fixed; the setting is 0 today, so no number changes |
+| A14 | low | "Revised from BB+ / A4+ to A-": the second old grade counted as a hard downgrade (`redflags/rules.py`) | fixed |
+| B1 | high | A block-deal or trade-to-trade row of the same day could replace the share price (`sources/nse_mcp.py` `stock_history`) | fixed. Only tests call this function; the price store has its own rule (audit #2 C1) |
+| B2 | medium | Index files past their review date were refused in one place and used in another (`sources/mf_tracking.py`) | fixed: refused everywhere |
+| B3 | medium | A stock with an unexplained jump was sold at the close before the jump and without costs (`algo/algo_backtest.py`) | fixed: D211 (2) |
+| B4 | medium | A jump that was reviewed and cleared still cut the price history in the replay (`research/grade_replay.py`) | fixed; 10 such rows exist |
+| B5 | medium | A year with only carried losses read today's tax rates (`costs_tax.py`) | fixed: no sale, no rate |
+| B6 | low | The memory of the random-list test did not follow every input file (`algo/algo_backtest.py`) | fixed: the contents of all inputs are in the key |
+| B7 | low | A waiting trim blocked the full exit of a stock in a demerger window (`backtest.py`) | fixed |
+| B8 | low | Two kinds of membership shared one sector replay (`backtest.py`) | fixed |
+| B9 | low | Half-size BUYs were counted when ordered, not when bought (`backtest.py`) | fixed |
+| B10 | low | A waiting BUY goes on waiting over a day without a price (`backtest.py`) | no fault: D152 (1), it takes the first open with a free place; the live paper portfolio does the same |
+| B11 | low | The interest and dividend tax gave no warning for an old cess and left out the surcharge setting (`backtest.py`) | fixed; the setting is 0 today |
+| B12 | low | The fund review looked only at the day of the sum, not at the age of the index values (`sources/mf_tracking.py`) | fixed: old after 21 days |
+| B13 | low | Exit rules carried the name of the wrong test number (`algo/algo_backtest.py`) | fixed: each names its own |
+| B14 | low | An index file with only its header passed the check (`benchmarks.py`) | fixed: a problem |
+| B15 | low | A newer algo file was silently ignored in the evidence report (`research/backtest_evidence.py`) | fixed |
+| C1 | critical | A network error was read as "the branch does not exist": the price job would have started an empty store and pushed it over the real one (`market_data.yml`) | fixed: `.github/scripts/branch_state.sh`; five tries, then the job stops. It has not happened; the copy `market-data-prev` exists |
+| C2 | high | The same in the daily run: old prices or no news, and the run still green (`daily_run.yml`) | fixed the same way |
+| C3 | medium | With an older target branch the benchmark job used that branch's code (`benchmarks_probe.yml`) | fixed: the run keeps its own code |
+| C4 | medium | A failed fetch of the fund index lists was silent (`benchmarks_weekly.yml`, `ops/weekly_chain.py`) | fixed: D211 (3) |
+| C5 | medium | The secret scan missed capital letters, a dot at the end or escaped slashes in a regulator's host name (`ops/secret_scan.py`) | fixed |
+| C6 | medium | The same as C1 for the history of the red-flag probe (`redflag_probe.yml`) | fixed the same way; also in `web_articles.yml` and `benchmarks_probe.yml` |
+| C7 | medium | A past member with unchecked corporate actions could turn from PARTIAL to OK (`universe/past_members.py`) | fixed in both functions |
+| C8 | low | A changed ISIN was shown only when nothing else changed (`ops/weekly_chain.py`) | fixed |
+| C9 | low | A failed constituents step left the benchmark job green (`benchmarks_probe.yml`) | fixed: red |
+| C10 | low | `web-facts` was missing in the list of branches this job must not write (`benchmarks_probe.yml`) | fixed; `index-lists-refresh` too |
+| C11 | low | A lost price row from before a rename was asked under the new name only (`universe/backfill.py`) | fixed |
+| C12 | low | The Muhurat session of Fri 29 Oct 2027 would count as a missing day (`universe/past_members.py`) | fixed |
+| C13 | low | The review-week check gives the whole holiday file to a function that wants the dates (`quality_lists.py`) | no fault: that function takes both forms; Mon 30 Mar 2026 comes out right (test added) |
+| D1 | medium | A new, harder red flag on the same page of the same company was dropped by the second look (`gemini_reader.gs`) | fixed: D211 (4); script R10 |
+| D2 | medium | A headline file with a number or "false" where a list belongs crashed the check or passed it (`news/feeds.py`) | fixed: refused with a reason |
+| D3 | medium | A cancelled or moved board meeting kept its old date (`news/filings_build.py`) | fixed: cancelled = no date; moved = only the new date |
+| D4 | medium | Only one end of a stop-loss range was compared with the entry (`news/number_checks.py`) | fixed: both ends |
+| D5 | medium | The site said a holding passed the sell rule although its highest price was known only in part (`app.js`) | fixed: "Keep", with "your own sell rule could not be checked"; never "Buy" |
+| D6 | low | "Q2FY27" was not seen as a quarter, so its number could clash with the day's price (`news/number_checks.py`) | fixed |
+| D7 | low | "(... fell 2.9 per cent)." with a bracket or comma before the full stop stayed bad news (`news/stock_layer.py`) | fixed |
+| D8 | low | A filings feed without dates could forget its ids and bring old filings back as new (`news/filings_build.py`) | fixed |
+| D9 | low | A model that refuses the answer form was asked without it only in the first reading (`gemini_reader.gs`) | fixed in the price look and the flag look too; script R10 |
+| D10 | low | A ticket cut to 0 shares for want of room was not named (`app.js`) | fixed: named with its reason |
+| D11 | low | The dot of "Rs." was taken for a decimal point (`news/number_checks.py`) | fixed |
+| D12 | low | A story without a known company could show the title without its flag (`news/feeds.py`) | fixed |
