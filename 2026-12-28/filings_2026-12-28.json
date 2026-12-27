@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-26T23:09:39+05:30",
+ "generated_at_ist": "2026-12-27T23:09:33+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -27,7 +27,7 @@
    }
   },
   "late": {
-   "fetched_at_ist": "2026-12-26T23:09:39+05:30",
+   "fetched_at_ist": "2026-12-27T23:09:33+05:30",
    "feeds": {
     "Announcements": "ok",
     "Financial Results": "stale_source",
@@ -42,10 +42,8 @@
   "morning fetch"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 8",
   "Corporate Actions": "newest item 2026-12-24T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Insider Trading": "duplicates dropped: 39",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
@@ -90,6 +88,17 @@
   }
  ],
  "events": [
+  {
+   "symbol": "YESBANK",
+   "company": "Yes Bank Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2026-12-30",
+   "date_text": "30-Dec-2026",
+   "link": "https://nsearchives.nseindia.com/corporate/YESBANK_27122026152245_SE_Intimation_Reg_29_disclosure.pdf",
+   "feed_date": "2026-12-27T15:24:28+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2026-12-30. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
   {
    "symbol": "HDBFS",
    "company": "HDB Financial Services Limited",
@@ -554,6 +563,20 @@
    "company": "Goodluck India Limited",
    "link": "https://nsearchives.nseindia.com/corporate/GOODLUCK_26122026185903_Intimation.pdf",
    "feed_date": "2026-12-26T18:59:37+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "PAKKA LIMITED",
+   "link": "https://nsearchives.nseindia.com/corporate/yashpakka_27122026223458_2612_Board_Meeting_Intimation.pdf",
+   "feed_date": "2026-12-27T22:35:09+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "PAKKA LIMITED",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_19049_WebXMLFile_20261227_224754206.xml",
+   "feed_date": "2026-12-27T22:47:56+05:30",
    "reason": "UNRESOLVED"
   }
  ],
