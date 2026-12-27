@@ -275,6 +275,7 @@ def _run_store_step(tmp_path, head_subjects, prev_subjects, mode="morning"):
     work = tmp_path / "work"
     (work / "engine").mkdir(parents=True)
     os.symlink(ENGINE / "ops", work / "engine" / "ops")
+    os.symlink(ENGINE.parent / ".github", work / ".github")          # the step asks branch_state.sh (audit #3 C2)
     (work / ".data").mkdir()
     if head_subjects:
         _store(work / ".data" / "market-data", *head_subjects)
