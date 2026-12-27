@@ -89,6 +89,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
+      - name: Keep this run's own code
+        # audit #2 B8, audit #3 C3: both commit steps check out the input branch, and an older branch brings its older engine/.
+        # The copy is made before the first checkout; every later step that runs engine code uses it
+        run: cp -r engine /tmp/engine_now && cp .github/scripts/branch_state.sh /tmp/branch_state.sh
       - name: Discover the Historical Data endpoints (niftyindices.com)
         if: ${{ !inputs.skip_tri }}
         run: |
@@ -153,12 +157,14 @@ jobs:
           [ -n "$b" ] || { echo "no commit_branch input: nothing committed (probe only)"; exit 0; }
           ls /tmp/il/*/manifest.json >/dev/null 2>&1 || { echo "::warning::no checked list: nothing committed"; exit 0; }
           case "$b" in
-            main|master|refs/*|-*|*..*|*" "*|market-data*|news-facts|filings-facts|news-feeds|paper-ledger|redflag-archive|probe-results|samples|*-log)
+            main|master|refs/*|-*|*..*|*" "*|market-data*|news-facts|filings-facts|news-feeds|paper-ledger|redflag-archive|web-facts|index-lists-refresh|probe-results|samples|*-log)
               echo "::error::commit_branch '$b' refused: never main, never a data or log branch"; exit 1;;
           esac
           git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
           git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1; then
+          st=0; bash /tmp/branch_state.sh origin "$b" >/dev/null || st=$?      # audit #3: unreadable is not "no such branch"
+          [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+          if [ "$st" = 0 ]; then
             git fetch -q --depth 1 origin "$b" && git checkout -q -B "$b" FETCH_HEAD
           else
             git checkout -q -b "$b"
@@ -176,9 +182,9 @@ jobs:
         run: |
           TRY=""; [ -n "$TER_TRY" ] && TRY="--try $TER_TRY"
           if [ "$TER_TRY" = "rows" ]; then
-            timeout 600 python engine/sources/amfi_ter.py --rows --log /tmp/amfi_ter_log.json > amfi_ter.txt 2>&1 || true
+            timeout 600 python /tmp/engine_now/sources/amfi_ter.py --rows --log /tmp/amfi_ter_log.json > amfi_ter.txt 2>&1 || true
           else
-            timeout 300 python engine/sources/amfi_ter.py --log /tmp/amfi_ter_log.json $TRY > amfi_ter.txt 2>&1 || true
+            timeout 300 python /tmp/engine_now/sources/amfi_ter.py --log /tmp/amfi_ter_log.json $TRY > amfi_ter.txt 2>&1 || true
           fi
           cat amfi_ter.txt
       - name: Commit to the input branch (never main; only when discover, fetch and validate succeeded)
@@ -189,7 +195,7 @@ jobs:
             echo "::warning::not committed: discover ${DISCOVER_RC:-not run}, fetch ${FETCH_RC:-not run}, validate ${VALIDATE_RC:-not run} (all three must be 0)"; exit 0
           fi
           case "$b" in
-            main|master|refs/*|-*|*..*|*" "*|market-data*|news-facts|filings-facts|news-feeds|paper-ledger|redflag-archive|probe-results|samples|*-log)
+            main|master|refs/*|-*|*..*|*" "*|market-data*|news-facts|filings-facts|news-feeds|paper-ledger|redflag-archive|web-facts|index-lists-refresh|probe-results|samples|*-log)
               echo "::error::commit_branch '$b' refused: never main, never a data or log branch"; exit 1;;
           esac
           git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
@@ -214,8 +220,9 @@ jobs:
           json.dump(log, open("/tmp/bm/out/" + __import__("os").environ["LOG"], "w"), indent=1)
           EOF
           git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
-          cp -r engine /tmp/engine_now     # audit #2 B8: an older branch brings its old merge-long; this run's own code is used
-          if git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1; then
+          st=0; bash /tmp/branch_state.sh origin "$b" >/dev/null || st=$?      # audit #3: unreadable is not "no such branch"
+          [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+          if [ "$st" = 0 ]; then
             git fetch -q --depth 1 origin "$b" && git checkout -q -B "$b" FETCH_HEAD
           else
             git checkout -q -b "$b"
@@ -238,5 +245,7 @@ jobs:
         run: |
           echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run} | constituents ${CONSTITUENTS_RC:-not run}"
           { echo "### benchmarks probe"; echo '```'; cat discover.txt fetch.txt validate.txt constituents.txt 2>/dev/null | tail -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ inputs.skip_tri }}" = "true" ]; then [ "${CONSTITUENTS_RC:-0}" = 0 ]; exit; fi
+          # audit #3 C9: a failed constituent fetch turns the run red with and without the TRI steps
+          if [ "${{ inputs.constituents }}" = "true" ] && [ "${CONSTITUENTS_RC:-1}" != 0 ]; then echo "::error::constituent lists: exit ${CONSTITUENTS_RC:-not run}"; exit 1; fi
+          if [ "${{ inputs.skip_tri }}" = "true" ]; then exit 0; fi
           [ "${DISCOVER_RC:-1}" = 0 ] && [ "${FETCH_RC:-1}" = 0 ] && [ "${VALIDATE_RC:-1}" = 0 ]

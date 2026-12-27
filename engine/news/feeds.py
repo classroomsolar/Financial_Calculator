@@ -649,7 +649,8 @@ def merge(items: list[dict]) -> list[dict]:
         if len(syms) > 1:
             sym = rf = None                           # copies disagree on the company: not mapped, and no flag of either
         # audit #2 D2: the headline shown is the one that carries the flag, so the title and the red flag always agree
-        show = named if sym and rf else head
+        # (audit #3 D12: also when no copy names a company)
+        show = named if sym and rf else next((g for g in group if g.get("redflag_type") == rf), head) if rf else head
         out.append({"source": show["source"], "sources": sorted({g["source"] for g in group}),
                     "feed_id": show["feed_id"], "feed_ids": sorted({g["feed_id"] for g in group}),
                     "title": show["title"], "link": show["link"], "published_ist": show["published_ist"],
@@ -703,8 +704,9 @@ def validate_doc(doc) -> list[str]:
         return [f"not a {SCHEMA} {KIND} document"]
     if doc.get("status") not in ("ok", "partial", "MISSING"):
         errs.append(f"bad status {doc.get('status')!r}")
-    for k in ("feeds", "items"):                 # audit #2 D21: a damaged file is refused with a reason, never a crash
-        if not isinstance(doc.get(k) or [], list) or any(not isinstance(x, dict) for x in doc.get(k) or []):
+    # audit #2 D21, audit #3 D2: a damaged file is refused with a reason, never a crash; false, 0, {} and "" are no list
+    for k in ("feeds", "items"):
+        if not isinstance(doc.get(k), list) or any(not isinstance(x, dict) for x in doc[k]):
             errs.append(f"{k}: not a list of objects")
     if errs:
         return errs
@@ -820,8 +822,9 @@ def load_day(root, date: str, allow_synthetic: bool = False) -> tuple[dict | Non
         doc = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         return None, f"unreadable {p.name}: {type(e).__name__}"
-    if isinstance(doc, dict):                 # a file written before 9 Dec 2026 may still hold http:// links
-        for it in doc.get("items") or []:
+    # a file written before 9 Dec 2026 may still hold http:// links (audit #3 D2: a damaged list is left to validate_doc)
+    if isinstance(doc, dict) and isinstance(doc.get("items"), list):
+        for it in doc["items"]:
             if isinstance(it, dict) and str(it.get("link") or "").lower().startswith("http://"):
                 it["link"] = https_link(it["link"])
     errs = validate_doc(doc)

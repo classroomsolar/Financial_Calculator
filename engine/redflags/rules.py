@@ -327,8 +327,20 @@ AGAINST_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[
 
 # audit #2 A-F2: the title says "in the matter of X", the next sentence against whom the order is. Read on the whole text;
 # an order that is also against the company itself stays one against the company
-_ORDER_ON_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!(?:the )?(?:M/s\.? )?@C@)\S"
-_ORDER_ON_US = r"\b(?:against|in respect of|upon|on)\s+(?:the )?(?:M/s\.? )?@C@"
+# audit #3 A2: also without the word "order": "Restraining Mr. X", "Directions issued against Mr. X". After a sanction verb
+# only a title (Mr.) or a name with a capital letter is somebody else: "debarred from the market" names nobody, and an
+# order on the company's own promoters or directors, not named, stays a flag on the company (AS-30)
+_SANCTION = r"(?:debar\w*|restrain\w*|bar(?:s|red|ring)|prohibit\w*|penali[sz]\w*|supersed\w*)"
+_NOT_US = r"(?!(?:'s)?\s+(?:website|letterhead|portal|platform|behalf|shares?|scrips?|stocks?|securities)\b)"
+_OBJECT_ELSE = (r"(?!(?:the )?(?:M/s\.? )?@C@)(?!(?:from|for|by|in|on|at|to|until|till|with|and|or|under|as|orders?|them|it|its|"
+                r"the|such|any|up|access\w*|deal\w*|trad\w*|buy\w*|sell\w*|notices?|noticees?|entry|directors?|promoters?|"
+                r"promoter[- ]group|officials?|officers?|employees?|executives?|insiders?|md|ceo|cfo|chairman|managing|"
+                r"whole[- ]time|former|ex|key|top|senior|company|firm)\b)(?:(?:mr|ms|mrs|shri|smt|dr)\b|(?-i:[A-Z]))")
+_ORDER_ON_OTHERS = (r"\b(?:orders?|directions?)\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!(?:the )?(?:M/s\.? )?@C@)\S|"
+                    rf"\b{_SANCTION}\s+{_OBJECT_ELSE}")
+_ORDER_ON_US = (rf"\b(?:against|in respect of|upon|on|{_SANCTION})\s+(?:the )?(?:M/s\.? )?@C@{_NOT_US}|"
+                rf"\b(?:against|in respect of|{_SANCTION})\s+(?:[^.;]|\b(?:mr|ms|mrs|smt|dr)\.){{1,80}}?(?:,| and)\s+(?:the )?(?:M/s\.? )?@C@{_NOT_US}|"
+                rf"@C@{_NOT_US} (?:\w+ ){{0,3}}?(?:debarred|restrained|barred)\b")
 
 
 def order_is_on_others(typ: str, text: str, names=()) -> bool:
@@ -430,7 +442,9 @@ def headline_types(title: str, names=()) -> dict:
 
 _GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 # audit #2 A-F1: "from CARE BB+" is the OLD grade ("revised from CARE BB+ to CARE A-"): it proves nothing about today
-_OLD_GRADE = re.compile(r"\bfrom\s+['\"\u2018\u201c]?(?:(?:\[icra\]|\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?)\s*)?" + _GRADE, _I)
+# audit #3 A14: a list of old grades too ("from CARE BB+ / CARE D to CARE A-"); it ends before the word "to"
+_ONE_GRADE = r"['\"\u2018\u201c]?(?:(?:\[icra\]|\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?)\s*)?"
+_OLD_GRADE = re.compile(rf"\bfrom\s+{_ONE_GRADE}{_GRADE}(?:['\"\u2019\u201d]?\s*(?:/|,|&|\band\b)\s*{_ONE_GRADE}{_GRADE})*", _I)
 
 
 def _without_old_grade(typ: str, text: str) -> str:
@@ -659,9 +673,11 @@ _ISSUER_LABEL = re.compile(r"\(?\bissuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co
 
 
 # a regulator's action confirms only when the company is its object: "restraining the Company", "restrictions on the Bank"
-_REGULATOR_ON_US = (r"\b(?:restrain\w*|debar\w*|bar(?:s|red|ring)|supersed\w*|penali[sz]\w*|on|upon|against|by|at|"
-                    r"(?:licen[cs]e|board|properties|assets|accounts?|registration) of) (?:M/s\.? )?@C@|"
-                    r"@C@ (?:\w+ ){0,3}?(?:debarred|restrained|barred)\b")
+# audit #3 A3: "director at X", "disclosure by X", "notice filed by X" name where a person works or who sent the filing,
+# not whom the regulator acts on; "by" and "at" count only for the fraud itself ("fraud by the Company")
+_REGULATOR_ON_US = (r"\b(?:restrain\w*|debar\w*|bar(?:s|red|ring)|supersed\w*|penali[sz]\w*|on|upon|against|"
+                    r"(?:licen[cs]e|board|properties|assets|accounts?|registration) of|fraud\w*(?: [\w-]+){0,3}? (?:by|at)) "
+                    rf"(?:M/s\.? )?@C@{_NOT_US}|@C@{_NOT_US} (?:\w+ ){{0,3}}?(?:debarred|restrained|barred)\b")
 
 
 def filing_text_status(text: str) -> str:
@@ -684,7 +700,7 @@ def filing_confirms(typ: str, text: str, names=()) -> bool:
         if _any(FILING_CONFIRMS.get(typ, []), cl) is None or re.search(FILING_NOT_ITS_OWN, cl, _I):
             continue
         if typ in ("sebi_or_regulator_order", "fraud_or_forensic"):
-            if re.search(_REGULATOR_ON_US, cl, _I):
+            if re.search(_REGULATOR_ON_US, cl, _I) and not order_is_on_others(typ, cl):
                 return True
         elif re.search(r"\b(?:against|of|in respect of|on) @C@", cl) or not (
                 re.search(_SOMEONE_ELSE, cl) or re.search(_FIRM_WITHOUT_LTD, cl)):
@@ -936,7 +952,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
            "the filing title does not show the stated event type (only the reader's summary does)" if typ in found
            else "neither the filing title nor the summary shows the stated event type")
     minor = is_minor(text, found)
-    person = bool(re.search(PERSON_LEVEL, text, _I))
+    person = order_is_on_others(typ, text, names) or bool(re.search(PERSON_LEVEL, text, _I))     # audit #3 A3
     # NF-1 G120: an item with no filing link of its own (the feed URL or a listing page is cited) or with no date in
     # the feed (the fetch time is used) cannot be checked on the filing itself: SUSPECTED only, never a forced sale.
     if item.get("link_kind") == "feed" or item.get("date_kind") == "fetched":

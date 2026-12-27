@@ -89,7 +89,7 @@ class SectorReplay:
     is not known (backtest.UNCLASSIFIED_PAST_MEMBER) belongs to no sector: its check is MISSING."""
 
     def __init__(self, index_bars: dict, members: dict, member_bars: dict, sector_of: dict, m: dict | None = None,
-                 banks: dict | None = None, members_on=None):
+                 banks: dict | None = None, members_on=None, breaks: dict | None = None):
         from backtest import UNCLASSIFIED_PAST_MEMBER as unknown
         from decision import sector_trend
         self.st = sector_trend
@@ -98,6 +98,7 @@ class SectorReplay:
         self.members = {sec: syms for sec, syms in members.items() if sec != unknown}
         self.sector_of = {s: sec for s, sec in sector_of.items() if sec and sec != unknown}
         self.members_on = members_on
+        self.breaks = breaks or {}                              # audit #3 A6: as the live run (prices.break_dates)
         self.membership = MEMBERS_OF_THE_DAY if members_on is not None else MEMBERS_FIXED
         self._day: dict = {}
 
@@ -107,7 +108,7 @@ class SectorReplay:
         members_on = Engine.members for the live rule; without it every stock ever loaded is a member on every day, and a
         warning line says so."""
         from backtest import UNCLASSIFIED_PAST_MEMBER as unknown
-        from decision import sector_trend
+        from decision import prices, sector_trend
         from universe import store
         if members_on is None:
             print("::warning::sector replay without members_on (the index members of the day): PROXY sectors are the "
@@ -130,7 +131,8 @@ class SectorReplay:
         proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
         mb = {s: [{"date": x, "close": c} for x, c in zip(d.adj_dates[s], d.adj_close[s])]
               for sec in proxy for s in members[sec]}
-        return cls(idx, members, mb, dict(d.sector), m, banks, members_on)
+        breaks = {s: prices.break_dates(prices.without_cleared(s, (getattr(d, "entry", None) or {}).get(s))) for s in mb}
+        return cls(idx, members, mb, dict(d.sector), m, banks, members_on, breaks)
 
     def members_by_sector(self, day: str) -> dict:
         if self.members_on is None:
@@ -144,7 +146,8 @@ class SectorReplay:
     def trends(self, day: str) -> dict:
         if day not in self._day:
             self._day[day] = self.st.build(self.idx, self.members_by_sector(day), self.mb, day, self.m,
-                                           source="market-data store index/ (history replay)", banks=self.banks)
+                                           source="market-data store index/ (history replay)", banks=self.banks,
+                                           breaks=self.breaks)
         return self._day[day]
 
     def view(self, sym: str, day: str) -> dict | None:
@@ -175,11 +178,13 @@ class Universe:
         self.S = ca.SETTINGS
         self.sectors = sectors
         self._dist: dict = {}
+        self._entry: dict = {}
 
     def cut(self, s, day):
         from decision import prices
-        entry = (getattr(self.d, "entry", None) or {}).get(s) or {}
-        return prices.series_cut(entry, day)
+        if s not in self._entry:            # audit #3 B4: a jump the review CLEARED cuts nothing, as in the live store
+            self._entry[s] = prices.without_cleared(s, (getattr(self.d, "entry", None) or {}).get(s))
+        return prices.series_cut(self._entry[s], day)
 
     def _dist_series(self, s, start=None):
         key = (s, start)

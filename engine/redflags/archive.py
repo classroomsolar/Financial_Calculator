@@ -34,6 +34,7 @@ from urllib.parse import urlsplit
 
 from decision import latest21
 from redflags import sources as rf_sources
+from validate_latest_json import percent_decoded
 
 BRANCH = "redflag-archive"
 KIND = "official_redflag_items"
@@ -57,7 +58,13 @@ def without_pan(node):
         return {k: without_pan(v) for k, v in node.items()}
     if isinstance(node, list):
         return [without_pan(v) for v in node]
-    return PAN_RE.sub(PAN_MARK, node) if isinstance(node, str) else node
+    if not isinstance(node, str):
+        return node
+    if "%" in node:                                  # audit #3 A12: a PAN written with %XX codes, encoded twice too
+        plain = percent_decoded(node)
+        if PAN_RE.search(plain):
+            node = plain
+    return PAN_RE.sub(PAN_MARK, node)
 
 
 def item_key(it: dict) -> str:

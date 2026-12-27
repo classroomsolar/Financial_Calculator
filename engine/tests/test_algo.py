@@ -1381,9 +1381,10 @@ def test_a_reviewed_jump_is_a_real_move(fx, tmp_path, monkeypatch):
     assert data_for(root, fx).jump_dates["SYN001"] == []
 
 
-def test_simulate_closes_a_position_at_the_last_close_before_an_unexplained_jump(fx):
-    """07-2: no stop is read off the jump and no false 50% loss is booked: closed at the close before it, estimated; an
-    order whose fill day is the jump is cancelled."""
+def test_simulate_sells_at_the_open_after_an_unexplained_jump(fx):
+    """07-2, audit #3 B3: the jump is known only at its own close. No stop is read off it; the position is sold at the next
+    open with costs (as backtest.py, AR-D30), never at the close before the jump. An order whose fill day is the jump fills
+    at that open and is sold at the next one."""
     import costs_tax
     cal = fx["cal"]
     days, day = cal[-12:], cal[-6]
@@ -1395,7 +1396,8 @@ def test_simulate_closes_a_position_at_the_last_close_before_an_unexplained_jump
     sig = lambda q: {q: [{"symbol": "SYN000", "stop": 0.8 * x.c[x.pos[q]], "target": None}]}  # noqa: E731
     r = ab.simulate(SignalEngine(d, CFG), st, days, sig(days[0]), **kw)
     t = r["trades"][0]
-    assert (t["exit_reason"], t["exit_date"]) == ("PRICE_JUMP_UNEXPLAINED", day) and r["open_at_end"] == 0
-    assert t["net_return"] == pytest.approx(x.c[x.pos[day] - 1] / x.o[x.pos[days[1]]] - 1, abs=0.01)
+    after = cal[cal.index(day) + 1]
+    assert (t["exit_reason"], t["exit_date"]) == ("PRICE_JUMP_UNEXPLAINED", after) and r["open_at_end"] == 0
+    assert t["net_return"] == pytest.approx(x.o[x.pos[after]] / x.o[x.pos[days[1]]] - 1, abs=0.01)
     r = ab.simulate(SignalEngine(d, CFG), st, days, sig(cal[-7]), **kw)
-    assert r["trades"] == [] and r["open_at_end"] == 0 and r["cancelled"]["data_check"] == 1
+    assert r["trades"] == [] and r["open_at_end"] == 0 and r["cancelled"]["at_or_below_stop"] == 1

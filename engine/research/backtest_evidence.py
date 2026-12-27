@@ -603,6 +603,29 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
                                             "sharpe_excess_per_month")} for r in rows]}
 
 
+def with_algo_runs(rec: dict, report: dict, algo_stats: dict | None) -> dict:
+    """audit #3 B15: a recorded trial inventory with its algo runs taken from `algo_stats` instead. Without algo_stats, or
+    with a file that has no monthly series, the inventory as recorded."""
+    ar = algo_runs(algo_stats)
+    if not ar:
+        return dict(rec)
+    bc = ((report.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
+    bm = {m: v for m, v in monthly_returns(bc).items() if m in full_months(bc)}
+    cols = ("source", "file", "path", "label", "cagr", "sharpe_annual", "sharpe_excess_per_month")
+    runs = [r for r in rec["runs"] if r.get("source") != "algo_stats"]
+    runs += [{**dict.fromkeys(cols), "source": "algo_stats", "label": a["label"],
+              "sharpe_excess_per_month": excess_sharpe_per_month(a["monthly"], bm)} for a in ar[0]]
+    extra = [dict(t) for t in rec["earlier"]]
+    for t in extra:
+        if t.get("id") == EARLIER_TRIALS[1]["id"]:
+            t.update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2], scale_out_compare_runs=scale_out_compare_runs(algo_stats))
+    srs = [r["sharpe_excess_per_month"] for r in runs if r.get("sharpe_excess_per_month") is not None]
+    more = sum(int(t["runs"]) for t in extra)
+    return {**rec, "n_trials": len(runs) + more, "n_trials_algo": len(ar[0]) + ar[1], "earlier": extra, "runs": runs,
+            "var_trial_sharpe_per_month": statistics.pvariance(srs) if len(srs) > 1 else None,
+            "runs_in_variance": len(srs), "runs_without_monthly_series": len(runs) - len(srs) + more}
+
+
 # ------------------------------------------------------------------ placebo (same engine, random entries)
 def placebo_engine_class():
     import backtest
@@ -751,7 +774,9 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     xs = [x for _, x in ex]
     rec = report.get("trial_inventory")
     if history is None and earlier_report is None and isinstance(rec, dict) and (rec.get("history") or {}).get("given"):
-        trials = dict(rec)          # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report
+        # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report; audit #3 B15: a newer
+        # algo_stats.json given here replaces its algo part (it was left out without a word)
+        trials = with_algo_runs(rec, report, algo_stats)
     else:
         trials = trial_inventory(report, earlier_report, history, algo_stats)
     pl_vals = (placebo or {}).get("values") or []

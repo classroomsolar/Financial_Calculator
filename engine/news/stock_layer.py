@@ -64,7 +64,7 @@ _TOKEN = re.compile(rf"""\s*(?:
   | (?P<rupees>(?:\brs\b\.?|₹)\s?{_NUM})
   | (?P<number>{_NUM})
   | (?P<word>[a-z]+(?![0-9a-z]))
-  | (?P<mark>[,.;:()](?!\.)))""", re.X)
+  | (?P<mark>\.(?!\.)|[,;:()]))""", re.X)          # a full stop alone, never "..." (audit #3 D7: ",." and ")." are fine)
 
 
 def price_move_only(summary) -> bool:

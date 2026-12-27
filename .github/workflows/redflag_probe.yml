@@ -31,9 +31,15 @@ jobs:
           python-version: "3.11"
       - name: Previous probe history
         run: |
-          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
+          # audit #3 C6: this run force-pushes the whole branch, so a history that cannot be read stops the run; only
+          # "no such branch" starts a new one
+          st=0; bash .github/scripts/branch_state.sh origin redflag-probe-log >/dev/null || st=$?
+          [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+          : > /tmp/prev_reader_checks.txt
+          if [ "$st" = 0 ]; then
             git fetch -q origin redflag-probe-log
-            git show FETCH_HEAD:probe_history.json > /tmp/prev_history.json 2>/dev/null || echo '{"runs": []}' > /tmp/prev_history.json
+            git show FETCH_HEAD:probe_history.json > /tmp/prev_history.json
+            git show FETCH_HEAD:reader_checks.txt > /tmp/prev_reader_checks.txt 2>/dev/null || true      # an old head may not have it
           else
             echo '{"runs": []}' > /tmp/prev_history.json
           fi
@@ -50,9 +56,7 @@ jobs:
             python -c "import json; d=json.load(open('/tmp/rf_candidate.json')); print('counts', json.dumps(d['counts'])); [print('source', k, json.dumps(v)) for k, v in d['sources'].items()]" 2>&1
             echo; } > /tmp/reader_block.txt
           cat /tmp/reader_block.txt
-          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
-            git show FETCH_HEAD:reader_checks.txt > /tmp/probe_out/reader_checks.txt 2>/dev/null || true
-          fi
+          cp /tmp/prev_reader_checks.txt /tmp/probe_out/reader_checks.txt
           cat /tmp/reader_block.txt >> /tmp/probe_out/reader_checks.txt
           { echo '### Engine reader check'; echo '```'; cat /tmp/reader_block.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to redflag-probe-log branch

@@ -126,15 +126,23 @@ dividend_amount = dividends.dividend_amount
 dividend_events = dividends.dividend_events
 
 
-def slab_tax_rate(day: str, costs: dict) -> float:
+def investor_surcharge(day: str, costs: dict) -> float:
+    """audit #3 B11: the surcharge of Jay's own setting on `day` (0 today), for the capital-gains tax as well."""
+    rows = (costs.get("investor_income_tax_assumption") or {}).get("surcharge_rate")
+    return float(costs_tax.rate_on(rows, day)[0]) if rows else 0.0
+
+
+def slab_tax_rate(day: str, costs: dict, flags: set | None = None) -> float:
     """04-2 / 03-1: the rate dividends and idle-cash interest are taxed at on `day` = slab x (1 + surcharge) x (1 + cess)
     from costs_tax.json investor_income_tax_assumption (Jay's own setting, ASSUMPTION; the paper clock's rule, G047). A
-    missing slab entry raises: never a silent zero."""
+    missing slab entry raises: never a silent zero. flags (audit #3 B11): a set that collects EXPIRED_RATE of the cess."""
     inv = costs["investor_income_tax_assumption"]
     slab, _ = costs_tax.rate_on(inv["slab_rate"], day)
-    surcharge, _ = costs_tax.rate_on(inv["surcharge_rate"], day)
-    cess, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
-    return float(slab) * (1 + float(surcharge)) * (1 + float(cess))
+    surcharge = investor_surcharge(day, costs)
+    cess, info = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], day)
+    if flags is not None:
+        flags.update(costs_tax._expired_flag("health_education_cess", info))
+    return float(slab) * (1 + surcharge) * (1 + float(cess))
 
 
 AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends and idle-cash interest (costs_tax.json "
@@ -143,7 +151,7 @@ AFTER_ALL_TAX_BASIS = ("after costs, capital-gains tax and slab tax on dividends
                        "the capital-gains-tax figure they were registered on")
 
 
-def after_all_tax(curve: list, income: list, costs: dict) -> dict:
+def after_all_tax(curve: list, income: list, costs: dict, flags: set | None = None) -> dict:
     """03-1: the post-tax curve with the slab tax of its dividends and idle-cash interest taken out too. income =
     [(day, rupees)]. At each FY end the account gives up the share t / value of itself, so later growth on the tax money
     is lost as well."""
@@ -153,7 +161,7 @@ def after_all_tax(curve: list, income: list, costs: dict) -> dict:
     keep, total, by_fy, out, due = 1.0, 0.0, {}, [], {}
     for d, g in income:
         fy = costs_tax.financial_year(d)
-        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs)
+        due[fy] = due.get(fy, 0.0) + g * slab_tax_rate(d, costs, flags)
     for d, v in curve:
         fy = costs_tax.financial_year(d)
         if d == last[fy][0] and due.get(fy):
@@ -977,7 +985,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     trim_check_only (family 7, 6.10f), winner half_at_1r (view scaled / trail, S14), trend skip_downtrend /
     prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6); sector_against half / skip
     with against_of(symbol, day) -> True when the stock's sector view is FALLING on `day` (family 8, DH-4; every buy it
-    touched is appended to against_hits); "ignore" (default) never calls it."""
+    left out is appended to against_hits; a halved order carries halved=True and is counted when it fills); "ignore"
+    (default) never calls it."""
     n_pos = int(st["positions"])
     stop_mode = st.get("stop_mode", "fixed")
     winner = st.get("winner", "today")
@@ -1090,18 +1099,19 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             sec = sector_of(s)
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 continue
-            v_ = value
+            v_, halved = value, False
             mode = st.get("sector_against", "ignore")
             if mode != "ignore":
                 if mode not in SECTOR_AGAINST_MODES:
                     raise ValueError(f"unknown sector_against {mode!r}")
                 if against_of is not None and against_of(s, day):
-                    if against_hits is not None:
-                        against_hits.append((s, day))
                     if mode == "skip":
+                        if against_hits is not None:
+                            against_hits.append((s, day))
                         continue
                     v_ = round(value / 2.0, 2)
-            order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"])
+                    halved = True                # audit #3 B9: counted when it is bought, not when it is ordered
+            order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"], **({"halved": True} if halved else {}))
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
     return out
@@ -1556,10 +1566,12 @@ class Engine:
                 return trend_filter.trend_state(d_.monthly_closes(sym, d), near_pct)
         against_of, against_hits = None, []
         if st.get("sector_against", "ignore") != "ignore":       # DH-4 family 8: the live sector rule, no look-ahead
-            if getattr(self, "_sector_replay", None) is None:
+            past = bool(st.get("past_members", True))       # audit #3 B8: one replay per kind of membership
+            cache = self.__dict__.setdefault("_sector_replays", {})
+            if past not in cache:
                 from research import grade_replay
-                self._sector_replay = grade_replay.SectorReplay.from_data(d_, members_on=self.members)   # G374
-            against_of = self._sector_replay.against
+                cache[past] = grade_replay.SectorReplay.from_data(d_, members_on=lambda day: self.members(day, past))   # G374
+            against_of = cache[past].against
         interest = overdraft_interest = 0.0
         income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
@@ -1586,7 +1598,8 @@ class Engine:
             rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
             if not rows and not cf_st and not cf_lt:
                 return
-            res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+            res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs,
+                                   surcharge_rate=investor_surcharge(day, costs))
             rate_flags.update(f for f in res.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
             cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
             tax_by_fy[fy] = {"tax_inr": res["tax_inr"], "carry_forward_stcl": res["carry_forward_stcl"],
@@ -1701,6 +1714,8 @@ class Engine:
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
                               "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
                               "qty": invest / raw_open, "raw_open": raw_open}
+                    if o.get("halved"):
+                        against_hits.append((s, o["signal"]))
                     if stop_mode == "swing_atr":            # RN-2 / S6: fixed from the fill, bars up to the signal
                         pos[s]["stop_px"] = swing_atr_stop(d_.lows_upto(s, o["signal"]), d_.atr(s, o["signal"]), aopen)
                     if record_trades:
@@ -1790,7 +1805,8 @@ class Engine:
 
             # W3.4: a stock held when its demerger window starts is sold at the window's first open (20 sessions
             # before the ex-date, so the unadjusted ex-date drop never enters the result)
-            pend_sell = {o["symbol"] for o in pending if o["kind"] in ("sell", "trim")}
+            # audit #3 B7: a waiting trim sells a part only; the full exit takes its place
+            pend_sell = {o["symbol"] for o in pending if o["kind"] == "sell"}
             for sym in sorted(pos):
                 w = self.in_demerger_window(sym, nxt)
                 if w and sym not in pend_sell:
@@ -1814,13 +1830,14 @@ class Engine:
                 lt_g += r["gain_inr"]
             else:
                 st_g += r["gain_inr"]
+        all_tax = {"after_all_tax": after_all_tax(curve, income, costs, rate_flags)} if pay_tax and record_trades else {}
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
                 "gains_split": {"short_term_gain_inr": round(st_g, 2), "long_term_gain_inr": round(lt_g, 2)},
                 "cash_interest_inr": round(interest, 2), "overdraft_interest_inr": round(overdraft_interest, 2),
                 "rate_flags": sorted(rate_flags),
                 "held_across_gaps": held_gaps,
                 "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
-                **({"after_all_tax": after_all_tax(curve, income, costs)} if pay_tax and record_trades else {}),
+                **all_tax,
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
                 "buys_cancelled_no_bar": buys_cancelled, "buys_cancelled_no_slot": no_slot, "orders_expired_unfilled": expired,
@@ -2364,7 +2381,7 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     held_days = (dt.date.fromisoformat(d1) - day0).days
     load = end_val * vals["exit_load_pct"] / 100.0 if held_days <= vals["exit_load_within_days"] else 0.0  # SIDs: "on or before N days"
     gain = end_val - load - start
-    tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
+    tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs, surcharge_rate=investor_surcharge(d1, costs))
     lt, lt_flags = costs_tax.is_long_term_info(d0, d1, costs)
     after = end_val - load - tax["tax_inr"]
     yrs = held_days / 365.25

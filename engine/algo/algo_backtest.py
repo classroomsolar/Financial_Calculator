@@ -79,7 +79,8 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 2            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
+PLACEBO_VERSION = 3            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
+#                                3: an unexplained jump is sold at the next open with costs (audit #3 B3)
                                # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
@@ -190,7 +191,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     entries: list[dict] = []
     exits: dict[str, dict] = {}
     curve, trades, realised, tax_by_fy = [], [], [], {}
-    exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0, "data_check": 0}
+    exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
     interest = dividends = overdraft = 0.0
@@ -208,7 +209,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
 
     def pay_fy(fy, day):
         nonlocal cash, cf_st, cf_lt
-        slab = sum(g * bt.slab_tax_rate(d_, costs) for d_, g in income if costs_tax.financial_year(d_) == fy)
+        slab = sum(g * bt.slab_tax_rate(d_, costs, rate_flags) for d_, g in income if costs_tax.financial_year(d_) == fy)
         if slab:
             tax_by_fy[fy] = round(slab, 2)
             if pay_tax:
@@ -216,7 +217,8 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
         rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
         if not rows and not cf_st and not cf_lt:
             return
-        res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+        res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs,
+                               surcharge_rate=bt.investor_surcharge(day, costs))
         rate_flags.update(f for f in res["flags"] if f.startswith("EXPIRED_RATE:"))
         cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
         tax_by_fy[fy] = round(slab + res["tax_inr"], 2)
@@ -236,26 +238,6 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                     income.append((day, gain))
                 else:
                     overdraft += gain
-        # 0a. 07-2: a price jump nothing recorded explains - no stop is read off it and no false loss is booked: closed at
-        #     the last close before it (estimated, no cost); the paper sub-ledger keeps such a position frozen (D154 (1))
-        if k:
-            for sym in [s for s in pos if RB.residual_between(d.series[s], days[k - 1], day)]:
-                p = pos.pop(sym)
-                exits.pop(sym, None)
-                x = d.series[sym]
-                value = p["qty"] * x.c[x.index_on_or_before(days[k - 1])]
-                cash += value
-                realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": value - p["tax_basis"]})
-                gain = p.get("legs_gain", 0.0) + value - p["basis"]
-                trades.append({"symbol": sym, "entry_date": p["entry_date"], "exit_date": day,
-                               "exit_reason": "PRICE_JUMP_UNEXPLAINED", "sessions": p["sessions"], "net_pnl_inr": gain,
-                               "basis_inr": p["basis0"], "tax_gain_inr": p.get("legs_tax_gain", 0.0) + value - p["tax_basis"],
-                               "net_return": gain / p["basis0"],
-                               "r_multiple": p.get("legs_r", 0.0) + p["left"] * (value / p["qty"] - p["entry_price"])
-                               / (p["entry_price"] - p["stop0"]), "scaled_out": bool(p.get("scaled"))})
-            n_e = len(entries)
-            entries = [e for e in entries if not RB.residual_between(d.series[e["symbol"]], e["signal_date"], day)]
-            cancelled["data_check"] += n_e - len(entries)
         # 0b. dividend / rights ex-dates since the previous session, before the fills
         if k:
             for sym, p in pos.items():
@@ -377,9 +359,15 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             break
         # 4. signals at this close for the next fill
         for sym in sorted(pos):
+            p = pos[sym]
+            # 07-2, audit #3 B3: a price jump nothing recorded explains is known only at this close. As in backtest.py (AR-D30,
+            # D122) no stop is read off it and the stock is sold at the next open, with costs; before, it was closed at the
+            # close BEFORE the jump without costs, which nobody could have done. The paper sub-ledger keeps it frozen (D154 (1))
+            if RB.residual_between(d.series[sym], days[k - 1] if k else p["signal_date"], day):
+                exits[sym] = {"state": "PRICE_JUMP_UNEXPLAINED", "signal_date": day, "waited": 0}
+                continue
             if sym in exits:
                 continue
-            p = pos[sym]
             if d.in_demerger_window(sym, nxt):
                 exits[sym] = {"state": "DEMERGER_WINDOW", "signal_date": day, "waited": 0}
                 continue
@@ -801,7 +789,7 @@ def run_placebos(eng, strategies: dict, days, sigs, kw, *, n: int, workers: int,
 
 def strategy_evidence(series: list[tuple[str, float]], span: tuple[str, str] | None, *, n_trials: int,
                       var_trial_sr: float | None, placebo_values: list | None, n50_curve: list,
-                      basis: str) -> dict:
+                      basis: str, placebo_statistic: str = "annualised mean monthly excess (post-tax)") -> dict:
     """R1 bar (register R1, spec 13.5; engine/research/evidence.py) on one strategy's monthly series. Every number
     is shown; the label is information only (EVIDENCE_EFFECT) - it never changes ACTIVE / INFORMATION_ONLY.
     placebo not run / no same-basis trial variance -> that number is None and its test False (never passed by
@@ -839,7 +827,7 @@ def strategy_evidence(series: list[tuple[str, float]], span: tuple[str, str] | N
             "t_stat": r(res["t_stat"], 4), "t_needed": res["t_needed"],
             "sharpe_per_month": r(res["dsr"]["sr"]), "sr0": r(res["dsr"]["sr0"]) if dsr is not None else None,
             "dsr": r(dsr, 4), "deflated_sharpe": r(dsr, 4),
-            "placebo_percentile": r(pp, 2), "placebo_statistic": "annualised mean monthly excess (post-tax)",
+            "placebo_percentile": r(pp, 2), "placebo_statistic": placebo_statistic,
             "mean_excess_annual": r(res["mean_excess_annual"]),
             "bootstrap_range_yearly_excess": {"lo": r(bs["lo"]), "hi": r(bs["hi"]), "level": bs["level"],
                                               "block": res["bootstrap"]["block"]},
@@ -880,12 +868,22 @@ def benchmark_hashes(bench: dict | None) -> dict:
                    for idx, b in ((bench or {}).get(kind) or {}).items()} for kind in ("TRI", "PRICE")}
 
 
-def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict, bench: dict | None) -> str:
-    """Placebos re-run only when algo.json, the window's end month, the store manifest (step 12), costs_tax.json (AS-43:
+def run_input_hashes(store_dir, costs: dict) -> dict:
+    """audit #3 B6: sha256 of the inputs of a placebo run that costs_tax.json and the store manifest only name: the weekly
+    T-bill history (idle cash), the past members' manifest and the index membership history. None = no such file."""
+    hist = str((costs.get("risk_free_and_cash_yield") or {}).get("_history_file") or "")
+    files = {"cash_yield_history": bt.COSTS.parent / hist if hist else None,
+             "past_members_manifest": Path(store_dir) / bt.PAST_MEMBERS_DIR / "manifest.json", "index_membership_history": index_history.HISTORY}
+    return {k: _sha(p) if p is not None and Path(p).is_file() else None for k, p in files.items()}
+
+
+def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict, bench: dict | None,
+                      inputs: dict | None = None) -> str:
+    """Placebos re-run only when algo.json, the window's last day, the files of run_input_hashes, the store manifest (step 12), costs_tax.json (AS-43:
     `costs` = the loaded constants: every placebo pays its costs, slippage and tax) or a benchmark file (G360: the regime
     gate reads NIFTY 50 from them) changes."""
     costs_sha = hashlib.sha256(bt.canon_json(costs).encode()).hexdigest()
-    return hashlib.sha256(bt.canon_json({"algo_config_sha256": cfg_sha, "window_end_month": end[:7],
+    return hashlib.sha256(bt.canon_json({"algo_config_sha256": cfg_sha, "window_end": end, "inputs_sha256": inputs or {},
                                          "store_manifest_sha256": manifest_sha, "costs_tax_sha256": costs_sha, "placebos": n,
                                          "benchmark_files_sha256": benchmark_hashes(bench),
                                          "seed": PLACEBO_SEED, "version": PLACEBO_VERSION}).encode()).hexdigest()
@@ -1120,7 +1118,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                 if v is not None]
     var_buy = statistics.pvariance(srs_buy) if len(srs_buy) > 1 else None
     var_exit = statistics.pvariance(srs_exit) if len(srs_exit) > 1 else None
-    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos), costs, bench)
+    pl_key = placebo_cache_key(cfg_sha, stop_day, man_sha, int(placebos), costs, bench, run_input_hashes(store_dir, costs))
     pl_vals, reused, t0 = {}, False, time.monotonic()
     if placebos > 0:
         cache_from = placebo_cache if placebo_cache is not None else out_path
@@ -1152,7 +1150,9 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                                   var_trial_sr=var_exit, placebo_values=pv, n50_curve=n50,
                                   basis="monthly mean of (universe - stock) 20-session forward return after the exit "
                                         "signal (next open; prices, no costs, no tax): positive = the stock did worse "
-                                        "than the universe")
+                                        "than the universe",
+                                  placebo_statistic="annualised mean monthly edge (universe - stock; prices, no costs, "
+                                                    "no tax)")          # audit #3 B13
         e["placebo_values"] = list(pv) if pv is not None else None
         rec["evidence"] = e
     evidence_doc = {
