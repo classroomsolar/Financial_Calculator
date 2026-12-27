@@ -558,6 +558,7 @@ problem.
 | 11:45 Mon-Fri | `health-check` looks at the whole chain | timer |
 | **11:50 Mon-Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
 | 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |
+| 23:43 Mon-Fri and 06:43 Tue-Sat (GitHub can be hours late; that does no harm) | `own-prices` makes the prices of the My money page: the last close of every NSE share and the NAV of every growth fund (D212). The list does not need it; when it is red, My money shows the older day | GitHub |
 | 21:30 Mon-Fri and 23:15 every day | `filings-fetch` reads the NSE company filings (once more in every morning run) | GitHub |
 | 09:05 Sat | `daily-run` mode weekly: the weekly check for Monday | GitHub |
 | 10:43 and 11:13 Sat | `algo-stats` (strategy statistics) and `benchmarks-weekly` (index files) | GitHub |

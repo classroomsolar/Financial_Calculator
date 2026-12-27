@@ -136,10 +136,10 @@
         <details class="files" id="filesBox" open><summary id="filesLine">Choose your holdings file</summary>
           <p class="hint">Your file is read in this browser only. It is never uploaded or sent anywhere. Closing the tab forgets it, unless you switch on "Remember on this device" below.</p>
           <div class="filegrid">
-            <label class="field"><span data-noi data-term="holdings_file">Your holdings file (holdings.csv)</span>
-              <input type="file" id="holdingsFile" accept=".csv,text/csv" data-noi data-term="holdings_file"></label>
-            <label class="field"><span data-noi data-term="broker_export_file">Or: your broker's holdings export, saved as CSV</span>
-              <input type="file" id="brokerFile" accept=".csv,text/csv" data-noi data-term="broker_export_file"></label>
+            <label class="field"><span data-noi data-term="broker_export_file">Your Groww files, as Groww gives them: stocks, mutual funds, or both at once</span>
+              <input type="file" id="brokerFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple data-noi data-term="broker_export_file"></label>
+            <label class="field"><span data-noi data-term="holdings_file">Or: your own holdings.csv</span>
+              <input type="file" id="holdingsFile" accept=".csv,.xlsx,text/csv" data-noi data-term="holdings_file"></label>
           </div>
           <div class="btnrow">
             <button type="button" class="btn ghost" id="loadSample" data-noi data-term="load_sample_files">Load SAMPLE files</button>
@@ -159,7 +159,7 @@
             <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
           </div>
           <p class="hint"><span data-term="holdings_file">holdings.csv</span> · <span data-term="broker_export_file">your broker's export</span> · <span data-term="load_sample_files">SAMPLE files</span> · <span data-term="privacy">privacy</span></p>
-          <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat) and <span data-term="dividends_column"><code>dividends</code></span> (what this lot paid you, as <code>2026-07-15:120.50;2026-11-20:80</code>; used only in your yearly return).</p>
+          <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code>, <code>liquid</code> or <code>commodity</code> for a fund that is not an equity fund; commodity = gold or silver) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock) and <span data-term="cost_basis_checked_column"><code>cost_basis_checked</code></span> (<code>yes</code> once you have checked a lot's cost basis after a demerger the price history adjusts) and <span data-term="demat_account_column"><code>account</code></span> (your own short label for the demat the lot is in, e.g. <code>Demat-1</code> - never the demat number; blank = one account; capital gains use FIFO per demat) and <span data-term="dividends_column"><code>dividends</code></span> (what this lot paid you, as <code>2026-07-15:120.50;2026-11-20:80</code>; used only in your yearly return).</p>
           </details>
         </details>
         </div>
@@ -638,7 +638,7 @@
             <h2><span data-term="portfolio_page">7. My money</span></h2>
             <ol>
               <li>Prepare holdings.csv with: type,id,name,quantity,avg_cost,buy_date (one row per lot). Write quantity and average cost as your broker shows them today (already adjusted for splits and bonuses).</li>
-              <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt or liquid for a fund that is not an equity fund; algo_strategy = the strategy name for a stock you hold as an algo position; account = your label of the demat account; cost_basis_checked = yes once you have checked a lot's cost after a demerger.</li>
+              <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt, liquid or commodity (gold, silver) for a fund that is not an equity fund; algo_strategy = the strategy name for a stock you hold as an algo position; account = your label of the demat account; cost_basis_checked = yes once you have checked a lot's cost after a demerger.</li>
               <li>Pick the file on My money. It is read in this browser only and never sent anywhere.</li>
               <li>Type your "Money for stocks" there: all the money you set aside for stocks, including what is already in them. Today then says how much one stock may get and how much is left.</li>
               <li>Weights use stocks + equity funds, plus the money left of your "Money for stocks" when you filled that box. A holding without a price counts at cost and is flagged.</li>
@@ -759,6 +759,7 @@
 </div>
 
 <script src="assets/wealth_core.js"></script>
+<script src="assets/groww.js"></script>
 <script src="assets/help.js"></script>
 <script src="assets/tools.js"></script>
 <script src="assets/app.js"></script>

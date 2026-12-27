@@ -1,0 +1,371 @@
+/* Groww's own files, read in this browser (gaps G080, G381, G382; register D212). Three jobs:
+ *   1. xlsx: read the file as Groww gives it (an xlsx is a zip of XML texts; the browser itself unpacks it), no library.
+ *   2. rows: Groww's stocks report (one row per purchase, with its date) and its mutual-fund report -> holdings.csv rows. A share
+ *      gets its NSE symbol by ISIN, a fund its AMFI code by its full name AND its price; what is not certain is never guessed.
+ *   3. prices of what latest.json does not hold: shares outside the Nifty 500 (data/nse_closes.json) and funds
+ *      (data/fund_navs.json). Both files are the whole market; this browser picks its own rows out of them.
+ * Pure: no network, no storage, no page. app.js fetches the public files; nothing of the owner's is ever sent. */
+(function (root) {
+  'use strict';
+  var W = root.WealthCore || (typeof require !== 'undefined' ? require('./wealth_core.js') : null);
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+
+  /* ---------- 1. xlsx ---------- */
+  var MAX_ZIP_BYTES = 5000000, MAX_XML_BYTES = 30000000, MAX_ROWS = 20000, MAX_COLS = 200;
+  function u16(d, o) { return d.getUint16(o, true); }
+  function u32(d, o) { return d.getUint32(o, true); }
+  // the zip's own table of contents -> {name: {method, size, raw, start}}
+  function zipEntries(buf) {
+    var d = new DataView(buf), n = buf.byteLength, at = -1, i, out = {};
+    if (n < 22 || u32(d, 0) !== 0x04034b50) throw new Error('NOT_XLSX');
+    for (i = n - 22; i >= 0 && i > n - 66000; i--) if (u32(d, i) === 0x06054b50) { at = i; break; }
+    if (at < 0) throw new Error('NOT_XLSX');
+    var count = u16(d, at + 10), p = u32(d, at + 16), dec = new TextDecoder();
+    if (count === 0xffff || p === 0xffffffff) throw new Error('XLSX_TOO_LARGE');
+    for (i = 0; i < count; i++) {
+      if (p + 46 > n || u32(d, p) !== 0x02014b50) throw new Error('XLSX_DAMAGED');
+      var nl = u16(d, p + 28), name = dec.decode(new Uint8Array(buf, p + 46, nl)), lo = u32(d, p + 42);
+      if (u16(d, p + 8) & 1) throw new Error('XLSX_PASSWORD');
+      if (lo + 30 > n) throw new Error('XLSX_DAMAGED');
+      out[name] = { method: u16(d, p + 10), size: u32(d, p + 20), raw: u32(d, p + 24), start: lo + 30 + u16(d, lo + 26) + u16(d, lo + 28) };
+      p += 46 + nl + u16(d, p + 30) + u16(d, p + 32);
+    }
+    return out;
+  }
+  function unzip(buf, e) {
+    if (e.raw > MAX_XML_BYTES || e.start + e.size > buf.byteLength) return Promise.reject(new Error(e.raw > MAX_XML_BYTES ? 'XLSX_TOO_LARGE' : 'XLSX_DAMAGED'));
+    var part = new Uint8Array(buf, e.start, e.size);
+    if (e.method === 0) return Promise.resolve(new TextDecoder().decode(part));
+    if (e.method !== 8) return Promise.reject(new Error('XLSX_DAMAGED'));
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('XLSX_BROWSER_TOO_OLD'));
+    var ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(), r = ds.readable.getReader(), got = [], sum = 0;
+    w.write(part).catch(function () {}); w.close().catch(function () {});
+    function next() {
+      return r.read().then(function (x) {
+        if (x.done) { var all = new Uint8Array(sum), o = 0; got.forEach(function (c) { all.set(c, o); o += c.length; }); return new TextDecoder().decode(all); }
+        sum += x.value.length;
+        if (sum > MAX_XML_BYTES) { r.cancel(); throw new Error('XLSX_TOO_LARGE'); }
+        got.push(x.value); return next();
+      });
+    }
+    return next().catch(function (err) { throw /^XLSX_/.test(err && err.message) ? err : new Error('XLSX_DAMAGED'); });
+  }
+  function xmlText(s) {
+    return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|quot|apos|amp));/gi, function (m, h, d, n) {
+      var c = h ? parseInt(h, 16) : d ? parseInt(d, 10) : null;
+      return n ? { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[n.toLowerCase()] : c <= 0x10ffff ? String.fromCodePoint(c) : '';
+    });
+  }
+  function attr(tag, name) { var m = new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')').exec(tag); return m ? xmlText(m[1] !== undefined ? m[1] : m[2]) : null; }
+  // the words of a cell: every <t> in it (a cell may be cut in parts with their own letter type); the reading aid <rPh> is left out
+  function tTexts(x) {
+    var s = '', re = /<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g, m;
+    x = x.replace(/<(?:\w+:)?rPh[\s\S]*?<\/(?:\w+:)?rPh>/g, '');
+    while ((m = re.exec(x))) s += xmlText(m[1]);
+    return s;
+  }
+  function blocks(x, tag) { return x.match(new RegExp('<(?:\\w+:)?' + tag + '(?:\\s[^>]*)?(?:/>|>[\\s\\S]*?</(?:\\w+:)?' + tag + '>)', 'g')) || []; }
+  function colOf(ref) { var c = 0; for (var i = 0; i < ref.length; i++) { var k = ref.charCodeAt(i) - 64; if (k < 1 || k > 26) break; c = c * 26 + k; } return c - 1; }
+  // Excel's day number -> YYYY-MM-DD (1900 system: day 60 is the 29 Feb 1900 that never was; 1904 system: 1462 days later)
+  function serialDate(v, d1904) {
+    var n = Math.floor(v) + (d1904 ? 1462 : 0);
+    if (!(n > 60 && n < 110000)) return null;
+    return new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10);
+  }
+  // which cell styles show a day: Excel's own numbers 14-17 and 22, and every own format with a year or a day in it
+  function dateStyles(xml) {
+    if (!xml) return [];
+    var own = {};
+    blocks(xml, 'numFmt').forEach(function (t) {
+      var code = (attr(t, 'formatCode') || '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '');
+      own[attr(t, 'numFmtId')] = /[yd]/i.test(code);
+    });
+    var xfs = blocks(xml, 'cellXfs')[0] || '';
+    return (xfs.match(/<(?:\w+:)?xf\b[^>]*>/g) || []).map(function (t) { var id = attr(t, 'numFmtId'); return own[id] !== undefined ? own[id] : (id >= 14 && id <= 17) || id === '22'; });
+  }
+  function sheetRows(xml, strings, isDay, d1904) {
+    var out = [], re = /<(?:\w+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g, m, line = 0;
+    while ((m = re.exec(xml))) {
+      line = parseInt(attr(m[1], 'r'), 10) || line + 1;
+      if (out.length >= MAX_ROWS) throw new Error('XLSX_TOO_LARGE');
+      var cells = [], cre = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, j = -1;
+      while ((c = cre.exec(m[2] || ''))) {
+        var ref = attr(c[1], 'r'), t = attr(c[1], 't') || 'n', body = c[2] || '', v = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(body), s = '';
+        j = ref ? colOf(ref) : j + 1;
+        if (j < 0 || j >= MAX_COLS) continue;
+        if (t === 'inlineStr') s = tTexts(body);
+        else if (v) {
+          s = xmlText(v[1]);
+          if (t === 's') s = strings[parseInt(s, 10)] || '';
+          else if (t === 'd') s = s.slice(0, 10);
+          else if (t === 'e') s = '';
+          else if (t === 'n') {
+            var n = Number(s), day = isDay[parseInt(attr(c[1], 's') || '0', 10)] ? serialDate(n, d1904) : null;
+            // 0.1 + 0.2: Excel shows 15 digits; an exponent (1E-3) is written out
+            s = day || (isFinite(n) && s.trim() !== '' ? plainNumber(n) : '');
+          }
+        }
+        cells[j] = s.trim();
+      }
+      for (var k = 0; k < cells.length; k++) if (cells[k] === undefined) cells[k] = '';
+      if (cells.some(function (x) { return x !== ''; })) out.push({ cells: cells, line: line });
+    }
+    return out;
+  }
+  function plainNumber(n) {
+    var s = String(Number(n.toPrecision(15)));
+    return /e/i.test(s) ? n.toFixed(10).replace(/\.?0+$/, '') : s;
+  }
+  // buf = the bytes of the file -> Promise of [{name, rows: [{cells, line}]}], one entry a sheet (hidden ones too), in order
+  function readXlsx(buf) {
+    var z;
+    try {
+      if (buf.byteLength > MAX_ZIP_BYTES) throw new Error('XLSX_TOO_LARGE');
+      z = zipEntries(buf);
+      if (!z['xl/workbook.xml']) throw new Error('NOT_XLSX');
+    } catch (e) { return Promise.reject(/^(NOT_XLSX|XLSX_)/.test(e.message) ? e : new Error('XLSX_DAMAGED')); }
+    var get = function (n) { return z[n] ? unzip(buf, z[n]) : Promise.resolve(''); };
+    return Promise.all([get('xl/workbook.xml'), get('xl/_rels/workbook.xml.rels'), get('xl/sharedStrings.xml'), get('xl/styles.xml')]).then(function (x) {
+      var rel = {}, strings = blocks(x[2], 'si').map(tTexts), days = dateStyles(x[3]), d1904 = /<(?:\w+:)?workbookPr\b[^>]*date1904\s*=\s*["'](1|true)["']/.test(x[0]);
+      (x[1].match(/<(?:\w+:)?Relationship\b[^>]*>/g) || []).forEach(function (t) { rel[attr(t, 'Id')] = attr(t, 'Target'); });
+      var sheets = (x[0].match(/<(?:\w+:)?sheet\b[^>]*>/g) || []).map(function (t) {
+        var target = rel[attr(t, '(?:\\w+:)?id')] || '';
+        return { name: attr(t, 'name') || '', path: target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target };
+      }).filter(function (s) { return z[s.path] && /worksheets\//.test(s.path); });
+      if (!sheets.length) throw new Error('XLSX_DAMAGED');
+      return sheets.reduce(function (p, s) {
+        return p.then(function (out) { return get(s.path).then(function (xml) { out.push({ name: s.name, rows: sheetRows(xml, strings, days, d1904) }); return out; }); });
+      }, Promise.resolve([]));
+    });
+  }
+
+  /* ---------- 2. Groww's rows ---------- */
+  // A header cell: lower case, every run of other characters is one space ("Unrealised P&L" -> "unrealised p l").
+  function key(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ (rs|inr)$/, ''); }
+  var STOCK_COLS = { name: ['stock name'], isin: ['isin'], quantity: ['quantity'], price: ['buy price', 'average buy price', 'avg buy price'], buy_date: ['buy date'],
+    close_date: ['closing date'], close: ['closing price'], sold: ['sell date', 'sell price', 'sell value', 'realised p l', 'realized p l'] };
+  var FUND_COLS = { name: ['scheme name'], units: ['units'], invested: ['invested value'], current: ['current value'], category: ['category'], sub: ['sub category'] };
+  var FUND_KIND = { equity: 'equity', debt: 'debt', commodities: 'commodity', commodity: 'commodity' };
+  function columns(cells, map) {
+    var col = {}, twice = false;
+    cells.forEach(function (h, j) {
+      var k = key(h);
+      Object.keys(map).forEach(function (r) { if (map[r].indexOf(k) >= 0) { if (col[r] !== undefined && r !== 'sold') twice = true; else if (col[r] === undefined) col[r] = j; } });
+    });
+    col.twice = twice;
+    return col;
+  }
+  function headerOf(cells) {
+    var s = columns(cells, STOCK_COLS), f = columns(cells, FUND_COLS);
+    // a table with a code or symbol column is not Groww's: W.importBrokerHoldings reads it, as before D212
+    if (cells.some(function (x) { return /^(scheme code|amfi code|amfi scheme code|symbol|nse symbol|trading symbol|tradingsymbol|ticker|nse code)$/.test(key(x)); })) return null;
+    if (s.name !== undefined && s.isin !== undefined && s.quantity !== undefined && s.price !== undefined) return { kind: 'STOCK', col: s };
+    // the sold part of the profit and loss report may have no buying price column of its own: it is still a sold part
+    if (s.name !== undefined && s.isin !== undefined && s.sold !== undefined) return { kind: 'STOCK', col: s };
+    if (f.name !== undefined && f.units !== undefined && f.invested !== undefined) return { kind: 'MF', col: f };
+    return null;
+  }
+  function number(v) {
+    var t = String(v === undefined || v === null ? '' : v).trim().replace(/^(\u20b9|rs\.?|inr)\s*/i, '');
+    if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d+)?$/.test(t)) return null;
+    return Number(t.replace(/,/g, ''));
+  }
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function ymd(y, m, d) { var s = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); return W.isDate(s) ? s : null; }
+  // How the days of one file are written. Groww writes 29-04-2024 (day first). Excel can turn that into 4/29/2024 when it saves the
+  // file, so the file itself decides: a first number above 12 = day first, a second one above 12 = month first, both = neither.
+  // When nothing decides: with dashes as Groww writes it = day first; with slashes it is not known, and no day is guessed.
+  function dayOrder(values) {
+    var a = false, b = false, slash = false;
+    values.forEach(function (v) {
+      var m = /^(\d{1,2})([-\/.])(\d{1,2})\2(\d{4})$/.exec(String(v || '').trim());
+      if (!m) return;
+      if (+m[1] > 12) a = true;
+      if (+m[3] > 12) b = true;
+      if (m[2] === '/') slash = true;
+    });
+    return a && b ? null : a ? 'DMY' : b ? 'MDY' : slash ? null : 'DMY';
+  }
+  function day(v, order) {
+    var t = String(v || '').trim(), m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(t))) return ymd(m[1], +m[2], +m[3]);
+    if ((m = /^(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]+(\d{4})$/.exec(t))) return MONTHS[m[2].toLowerCase()] ? ymd(m[3], MONTHS[m[2].toLowerCase()], +m[1]) : null;
+    if ((m = /^(\d{1,2})([-\/.])(\d{1,2})\2(\d{4})$/.exec(t)) && order) return order === 'DMY' ? ymd(m[4], +m[3], +m[1]) : ymd(m[4], +m[1], +m[3]);
+    return null;
+  }
+  /* One sheet or CSV file. rows = [{cells, line}] (W.csvRows().rows or a sheet of readXlsx).
+   * opts = { isinMap: {ISIN: symbol}, closes: nse_closes.json, funds: fund_navs.json, symbols: {ISIN: symbol he confirmed now},
+   *          known: {name as Groww writes it: id} from his file before, today }
+   * -> null when it is not one of Groww's two reports, else { kind, rows, ask, skipped, bad, sold, asof }
+   *   rows  = [{type, id, name, quantity, avg_cost, buy_date, mf_kind}]
+   *   ask   = what is not certain: [{line, name, isin, reason, quantity, avg_cost, buy_date, close, suggest}] - never guessed
+   *   bad   = rows with a number or a day that cannot be read; sold = rows of shares he has already sold (never a holding) */
+  function readGroww(rows, opts) {
+    opts = opts || {};
+    var h = null, out = null, dates = [], raw = [];
+    rows.forEach(function (r) {
+      var nh = headerOf(r.cells);
+      if (nh) {
+        h = nh;
+        if (!out) out = { kind: null, kinds: {}, rows: [], ask: [], bad: [], sold: 0, skipped: 0, asof: null, asof_title: null, twice: false };
+        out.twice = out.twice || nh.col.twice;
+        return;
+      }
+      if (!h) { raw.push(r); return; }
+      raw.push(Object.assign({ h: h }, r));
+      if (h.kind === 'STOCK') ['buy_date', 'close_date'].forEach(function (k) { if (h.col[k] !== undefined) dates.push(r.cells[h.col[k]]); });
+    });
+    if (!out) return null;
+    var order = dayOrder(dates), titleDay = null;
+    raw.forEach(function (r) {
+      var c = r.cells, col = r.h && r.h.col, at = function (k) { return col[k] === undefined ? '' : String(c[col[k]] || '').trim(); };
+      if (!r.h) { c.forEach(function (x) { var m = /\bas (?:on|of)\s*:?\s*([0-9A-Za-z\/. -]{8,20})/i.exec(x); if (m) titleDay = titleDay || day(m[1].trim(), dayOrder([m[1].trim()])); }); return; }
+      if (r.h.kind === 'STOCK' && col.sold !== undefined) { if (/^IN[A-Z0-9]{10}$/.test(at('isin').toUpperCase())) out.sold++; return; }
+      if (r.h.kind === 'STOCK') stockRow(r.line, at); else fundRow(r.line, at);
+    });
+    function stockRow(line, at) {
+      var name = at('name').replace(/\s+/g, ' '), isin = at('isin').toUpperCase(), q = number(at('quantity')), p = number(at('price')), rawDay = at('buy_date');
+      if (!/^IN[A-Z0-9]{10}$/.test(isin)) { if (q !== null && p !== null) out.bad.push({ line: line, name: name, columns: ['isin'] }); else out.skipped++; return; }
+      out.kinds.STOCK = 1;
+      var cd = day(at('close_date'), order);
+      if (cd && (!out.asof || cd > out.asof)) out.asof = cd;
+      var buy = rawDay ? day(rawDay, order) : null, bad = [];
+      if (q === null || !(q > 0)) bad.push('quantity');
+      if (p === null || !(p > 0)) bad.push('buy price');
+      if (rawDay && !buy) bad.push('buy date');
+      if (bad.length) { out.bad.push({ line: line, name: name, columns: bad }); return; }
+      var row = { type: 'STOCK', id: null, name: name, quantity: q, avg_cost: p, buy_date: buy, mf_kind: null, line: line };
+      var sym = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || (opts.known || {})[name.toUpperCase()] || null;
+      if (sym) { row.id = String(sym).toUpperCase(); out.rows.push(row); return; }
+      var close = number(at('close'));
+      out.ask.push(Object.assign(row, { isin: isin, close: close, reason: opts.isinMap ? 'OUTSIDE_LIST' : 'MAP_NOT_LOADED', suggest: suggestSymbols(name, close, opts.closes) }));
+    }
+    function fundRow(line, at) {
+      var name = at('name').replace(/\s+/g, ' '), u = number(at('units')), inv = number(at('invested')), cur = number(at('current'));
+      if (!name || (u === null && inv === null)) { out.skipped++; return; }
+      out.kinds.MF = 1;
+      var bad = [];
+      if (u === null || !(u > 0)) bad.push('units');
+      if (inv === null || !(inv > 0)) bad.push('invested value');
+      if (bad.length) { out.bad.push({ line: line, name: name, columns: bad }); return; }
+      var f = findFund(name, opts.funds, cur !== null ? cur / u : null), k = FUND_KIND[key(at('category'))] || (f.fund && f.fund.kind) || 'equity';
+      if (k === 'debt' && /liquid|overnight/.test(key(at('sub')))) k = 'liquid';
+      var row = { type: 'MF', id: f.fund ? f.fund.code : null, name: name, quantity: u, avg_cost: Math.round(inv / u * 1e6) / 1e6, buy_date: null, mf_kind: k, line: line };
+      if (f.fund) out.rows.push(row); else out.ask.push(Object.assign(row, { isin: null, reason: f.reason, suggest: [] }));
+    }
+    out.asof = out.asof || titleDay;
+    if (out.asof && opts.today && out.asof > opts.today) out.asof = null;
+    out.kind = out.kinds.STOCK && out.kinds.MF ? 'BOTH' : out.kinds.STOCK ? 'STOCK' : out.kinds.MF ? 'MF' : null;
+    return out;
+  }
+  /* The NSE symbol of a share that no ISIN list of this site holds: only a suggestion he confirms with one tap. Two things must
+   * both fit: the closing price in Groww's file is this symbol's own last close to the paisa, and the letters of the symbol stand in
+   * the company's name in that order (SMPLEXP: SaMPLe EXPress). */
+  function lettersFit(sym, name) {
+    var s = sym.replace(/[^A-Z0-9]/g, ''), n = String(name).toUpperCase().replace(/[^A-Z0-9]/g, ''), i = 0;
+    if (!s || s[0] !== n[0]) return false;
+    for (var j = 0; j < n.length && i < s.length; j++) if (n[j] === s[i]) i++;
+    return i === s.length;
+  }
+  function suggestSymbols(name, close, doc) {
+    var st = closesOk(doc) ? doc.stocks : null;
+    if (!st || !isNum(close)) return [];
+    return Object.keys(st).filter(function (s) { var p = st[s].p; return Math.abs(p[p.length - 1] - close) < 0.005 && lettersFit(s, name); }).sort();
+  }
+  /* A fund by its name. Both names lose the words that say nothing ("Fund", "Plan", "Growth"), "Fund of Fund" is "FoF", and then
+   * they must be the same letter for letter; the plan (Direct or Regular) must be the same too; and the price in Groww's file
+   * (current value / units) must be within 10% of AMFI's NAV. Two funds left = no answer. */
+  function fundKey(name) {
+    return String(name).toLowerCase().replace(/\([^)]*(formerly|erstwhile)[^)]*\)/g, ' ').replace(/&/g, ' and ').replace(/funds? of funds?|f\.?\s?o\.?\s?f\b\.?/g, ' fof ')
+      .replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return w && !/^(fund|plan|option|scheme|the|growth|direct|regular)$/.test(w); }).join('');
+  }
+  var NAV_TOLERANCE = 0.10;
+  function findFund(name, doc, price) {
+    if (!fundsOk(doc)) return { fund: null, reason: 'FUNDS_NOT_LOADED' };
+    var k = fundKey(name), plan = /\bdirect\b/i.test(name) ? 'D' : /\bregular\b/i.test(name) ? 'R' : null;
+    if (/\b(idcw|dividend)\b/i.test(name)) return { fund: null, reason: 'FUND_NOT_GROWTH' };
+    if (!doc._keys) { var by = {}; doc.funds.forEach(function (f) { var x = fundKey(f[1]); (by[x] = by[x] || []).push(f); }); Object.defineProperty(doc, '_keys', { value: by, enumerable: false }); }
+    var all = (doc._keys[k] || []).filter(function (f) { return !plan || f[2] === plan; });
+    if (!all.length) return { fund: null, reason: 'FUND_NOT_FOUND' };
+    var near = isNum(price) ? all.filter(function (f) { return Math.abs(price / f[4] - 1) <= NAV_TOLERANCE; }) : all;
+    if (!near.length) return { fund: null, reason: 'FUND_PRICE_DIFFERS' };
+    if (near.length > 1) return { fund: null, reason: 'FUND_NOT_CERTAIN' };
+    return { fund: { code: String(near[0][0]), name: near[0][1], kind: near[0][3], nav: near[0][4], nav_date: near[0][5] }, reason: null };
+  }
+
+  /* ---------- holdings.csv from the parts ----------
+   * parts = [{kind, rows}] of one choice of files; old = the holdings.csv text in use (or ''). A stocks report replaces every share
+   * of the old file, a fund report every fund; the other kind stays as it was. A lot that is in both keeps the notes he wrote
+   * himself (cost_basis, algo_strategy, account, cost_basis_checked, dividends). */
+  var NOTES = ['cost_basis', 'algo_strategy', 'cost_basis_checked', 'account', 'dividends'];
+  function mergeHoldings(old, parts) {
+    var t = old ? W.csvRows(old).rows : [], head = t.length ? t[0].cells.map(function (x) { return x.toLowerCase(); }) : [], isNew = {}, seen = {}, keep = [];
+    parts.forEach(function (p) { p.rows.forEach(function (r) { isNew[r.type] = 1; }); });
+    t.slice(1).forEach(function (r) {
+      var o = {}; head.forEach(function (h, j) { o[h] = r.cells[j] === undefined ? '' : r.cells[j]; });
+      if (!isNew[String(o.type).toUpperCase()]) keep.push(o);
+      else { var k = lotKey(o); (seen[k] = seen[k] || []).push(o); }
+    });
+    var fresh = [];
+    parts.forEach(function (p) {
+      p.rows.forEach(function (r) {
+        var o = { type: r.type, id: r.id, name: r.name, quantity: String(r.quantity), avg_cost: String(r.avg_cost), buy_date: r.buy_date || '', mf_kind: r.type === 'MF' && r.mf_kind !== 'equity' ? r.mf_kind : '' };
+        var was = (seen[lotKey(o)] || []).shift();
+        if (was) NOTES.forEach(function (n) { if (was[n]) o[n] = was[n]; });
+        fresh.push(o);
+      });
+    });
+    var stocks = function (o) { return String(o.type).toUpperCase() === 'STOCK'; }, all = fresh.concat(keep);
+    all = all.filter(stocks).concat(all.filter(function (o) { return !stocks(o); }));
+    var cols = W.HOLDINGS_COLUMNS.concat(W.OPTIONAL_HOLDINGS_COLUMNS.filter(function (c) { return all.some(function (o) { return o[c]; }); }));
+    return [cols.join(',')].concat(all.map(function (o) { return cols.map(function (c) { return W.csvCell(o[c] === undefined ? '' : o[c]); }).join(','); })).join('\n') + '\n';
+  }
+  function lotKey(o) { return [String(o.type).toUpperCase(), String(o.id).toUpperCase(), Number(o.quantity), Number(o.avg_cost), o.buy_date || ''].join('|'); }
+  // the names of his file before -> {NAME AS GROWW WRITES IT: symbol}: a share he confirmed once is not asked again
+  function knownNames(text) {
+    var out = {};
+    if (text) W.parseHoldingsCsv(text).rows.forEach(function (r) { if (r.type === 'STOCK' && r.name) { var k = r.name.toUpperCase(); out[k] = out[k] === undefined || out[k] === r.id ? r.id : null; } });
+    return out;
+  }
+
+  /* ---------- 3. prices of what latest.json does not hold ---------- */
+  var MAX_PRICE_AGE_DAYS = 10;       // an older last close = not traded, suspended or a job that stands still: no price
+  function closesOk(d) { return !!d && d.schema === 'nse-closes-1' && Array.isArray(d.dates) && d.dates.length > 0 && !!d.stocks && typeof d.stocks === 'object'; }
+  function fundsOk(d) { return !!d && d.schema === 'fund-navs-1' && Array.isArray(d.funds) && d.funds.length > 0; }
+  function stockOf(d, sym) {
+    var r = closesOk(d) && Object.prototype.hasOwnProperty.call(d.stocks, sym) ? d.stocks[sym] : null, p = r && r.p;
+    if (!Array.isArray(p) || p.length < 2 || p.length % 2) return null;
+    for (var i = 0; i < p.length; i += 2) if (!W.isDate(d.dates[p[i]]) || !isNum(p[i + 1]) || !(p[i + 1] > 0) || (i && (p[i] <= p[i - 2] || p[i + 1] >= p[i - 1]))) return null;
+    return W.isDate(d.dates[r.f]) ? r : null;
+  }
+  // A row in the form of latest.json's watchlist, for the rules in wealth_core.js: price, splits - no rank, no gate, no decision.
+  function outsideRow(d, sym, today) {
+    var r = stockOf(d, sym);
+    if (!r) return null;
+    var n = r.p.length, asof = d.dates[r.p[n - 2]];
+    if (W.isDate(today) && (asof > today || W.daysBetween(asof, today) > MAX_PRICE_AGE_DAYS)) return null;
+    return { symbol: sym, name: null, asof: asof, source: 'NSE closing prices (data/nse_closes.json)', rank: null, decision: 'OUTSIDE_LIST', reasons: [], flags: [],
+      components: { price: { close: r.p[n - 1] } }, outside_since: d.dates[r.f],
+      corporate_actions: { checked_from: d.dates[r.f], checked_to: asof, events: (r.e || []).map(function (e) { return { ex_date: e[0], kind: 'SPLIT', factor: e[1] }; }) } };
+  }
+  // The highest close since the buying day, in the form of W.highestCloseSince. partial = bought before the first close in the file.
+  function outsideHigh(d, sym, buy) {
+    var r = stockOf(d, sym);
+    if (!r || !W.isDate(buy)) return { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
+    var last = d.dates[r.p[r.p.length - 2]], from = d.dates[r.f];
+    for (var i = 0; i < r.p.length; i += 2) if (d.dates[r.p[i]] >= buy) return { value: r.p[i + 1], partial: buy < from, from: buy < from ? from : buy, to: last, source: 'nse_closes', peak_date: d.dates[r.p[i]] };
+    return { value: null, reason: 'NO_CLOSES_SINCE_ENTRY' };
+  }
+  function fundNav(d, code, today) {
+    if (!fundsOk(d)) return null;
+    if (!d._codes) { var by = {}; d.funds.forEach(function (f) { by[String(f[0])] = f; }); Object.defineProperty(d, '_codes', { value: by, enumerable: false }); }
+    var f = d._codes[String(code)];
+    if (!f || !isNum(f[4]) || !(f[4] > 0) || !W.isDate(f[5]) || (W.isDate(today) && (f[5] > today || W.daysBetween(f[5], today) > MAX_PRICE_AGE_DAYS))) return null;
+    return { scheme_code: String(f[0]), scheme_name: f[1], nav: f[4], nav_date: f[5], source: 'AMFI (data/fund_navs.json)' };
+  }
+
+  var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownNames: knownNames, suggestSymbols: suggestSymbols, fundKey: fundKey, findFund: findFund,
+    outsideRow: outsideRow, outsideHigh: outsideHigh, fundNav: fundNav, closesOk: closesOk, fundsOk: fundsOk, dayOrder: dayOrder, MAX_PRICE_AGE_DAYS: MAX_PRICE_AGE_DAYS };
+  root.GrowwFiles = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
