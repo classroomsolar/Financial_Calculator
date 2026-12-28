@@ -6,6 +6,9 @@
 # (NAVs that came late). GitHub delivers crons late; that does no harm, because every number carries its own date and a second
 # run on the same day changes nothing. A pull request that touches this job runs it without writing anything.
 # Reads: branch market-data (nse_equity_symbols.csv only). Writes: main, the two files only (refused otherwise).
+# Two jobs (audit #4 C1, C6; as in benchmarks_weekly.yml): `prices` runs the code with a read-only token and hands the two files
+# over as an artifact; `commit` alone may write, only on main and always on top of main, never on the branch of a manual start.
+# A run in which neither cron came shows as a note in the daily health check (health_report.py own_prices_check, C5).
 name: own-prices
 on:
   schedule:
@@ -26,15 +29,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: write           # only for the two-file commit to main (see the guard in the step)
+      contents: read
+    outputs:
+      rc: ${{ steps.fetch.outputs.rc }}
     steps:
+      - name: Guard - a pull request (writes nothing) or main
+        run: |
+          [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::own-prices runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}      # '' = the pull request's own code
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: The list of NSE shares (from branch market-data)
+        env:
+          TOKEN: ${{ github.token }}
         run: |
-          git fetch -q --depth 1 origin market-data
+          git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" market-data
           git show FETCH_HEAD:nse_equity_symbols.csv > /tmp/nse_equity_symbols.csv
           wc -l /tmp/nse_equity_symbols.csv
       - name: Fetch the closes and the fund NAVs
@@ -44,17 +57,56 @@ jobs:
           cat /tmp/own_prices.txt; cat /tmp/own_prices.txt >> "$GITHUB_STEP_SUMMARY"
           [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-      - name: Commit the two files to main (only these)
-        if: github.event_name != 'pull_request'
+      - name: No price of a session that is not over (a late cron can start in market hours)
         run: |
+          python engine/ops/schedule_guard.py own-closes-check --file website/data/nse_closes.json > /tmp/closes_check.txt || true
+          cat /tmp/closes_check.txt
+          if ! grep -qx 'keep=true' /tmp/closes_check.txt; then
+            echo "::warning::the old file of closes stays: $(grep '^reason=' /tmp/closes_check.txt)"
+            git checkout -q -- website/data/nse_closes.json
+          fi
+      - name: Hand the two files to the commit job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: own-prices
+          path: |
+            website/data/nse_closes.json
+            website/data/fund_navs.json
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+      - name: Red when a source did not answer (pull request; on main the commit job says it)
+        if: github.event_name == 'pull_request' && steps.fetch.outputs.rc == '3'
+        run: echo "::error::own-prices kept an old file, see the summary"; exit 1
+  commit:
+    needs: prices
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write           # only for the two-file commit to main (see the guard in the step)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: own-prices
+          path: /tmp/own
+      - name: Commit the two files to main (only these)
+        env:
+          OWN: /tmp/own
+        run: |
+          for f in nse_closes.json fund_navs.json; do cp "$OWN/$f" "website/data/$f"; done
           git config user.name "own-prices-bot"; git config user.email "own-prices-bot@users.noreply.github.com"
           bad=$(git status --porcelain | grep -vE '^.. website/data/(nse_closes|fund_navs)\.json$' || true)
           if [ -n "$bad" ]; then echo "::error::refused: other files changed: $bad"; exit 1; fi
-          for f in website/data/nse_closes.json website/data/fund_navs.json; do [ ! -f "$f" ] || git add "$f"; done
+          git add website/data/nse_closes.json website/data/fund_navs.json
           git diff --cached --quiet && { echo "both files unchanged"; exit 0; }
           git commit -qm "data: own prices $(date -u +%FT%TZ)"
           for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           echo "::error::push of the two price files failed"; exit 1
       - name: Red when a source did not answer (the old file stays on the site, with its date)
-        if: steps.fetch.outputs.rc == '3'
+        if: needs.prices.outputs.rc == '3'
         run: echo "::error::own-prices kept an old file, see the summary"; exit 1

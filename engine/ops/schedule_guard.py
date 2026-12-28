@@ -57,6 +57,7 @@ CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=val
          [--manifest manifest.json] [--head-subject TEXT] [--now ISO]
   python engine/ops/schedule_guard.py weekly-followup --manifest FILE --store-log FILE --runs runs.json [--now ISO]
          -> dispatch=true|false (07-1: market_data.yml job weekly-followup)
+  python engine/ops/schedule_guard.py own-closes-check --file FILE [--now ISO]   -> keep=true|false (own_prices.yml)
   python engine/ops/schedule_guard.py publish-check --mode M [--now ISO] [--live-latest FILE --new-latest FILE]
          -> publish=true|false (AUD-B-04 market hours, G029 weekend + live FINAL close, G095 morning window; commit time)
   python engine/ops/schedule_guard.py needs-evidence --workflow daily|market-data --event E --schedule S
@@ -660,6 +661,15 @@ def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -
 WEEKLY_SLOTS_DONE = dt.time(9, 30)      # Saturday: the 09:05 timer and the 09:27 cron have had their turn
 
 
+def _weekly_worked(runs, run: dict) -> bool:
+    """audit #4 C2: did this successful weekly run make a list? A timer or cron run ends green too when its gate skipped it because
+    an earlier weekly run of that weekend had succeeded: the gate's own rule is asked again for the moment it was created. When
+    the earlier run ended only after that, this says "skipped" for a run that worked: one harmless repeat, never a missing one."""
+    if "trigger manual" in str(run.get("display_title") or ""):
+        return True
+    return not weekly_already_ran(runs, _t(run.get("created_at")), run.get("id"))[0]
+
+
 def weekly_followup(now: dt.datetime, manifest, store_log: str | None, runs) -> dict:
     """07-1: must market_data.yml start one more weekly daily-run? Asked at the end of every market-data run between the
     week's last close and the next session's 09:00. -> {"dispatch": bool, "reason"}. Yes only when the store is
@@ -683,7 +693,8 @@ def weekly_followup(now: dt.datetime, manifest, store_log: str | None, runs) -> 
         return no("Actions run list not readable")
     verified = _t(store_time_from_log(store_log)[0])
     since = dt.datetime.combine(last, MARKET_GUARD_UNTIL, IST)
-    done = [c for c in (_t(r.get("created_at")) for r in _successful(runs, "weekly", None)) if c and c >= since]
+    done = [c for r in _successful(runs, "weekly", None) for c in [_t(r.get("created_at"))]
+            if c and c >= since and _weekly_worked(runs, r)]
     if verified is None:
         return no("time of the verified store commit not readable")
     if any(c >= verified for c in done):
@@ -706,6 +717,21 @@ def needs_evidence(workflow: str, event: str, schedule: str = "", trigger: str =
         mode = (input_mode or "").strip()
         return skip_check_for(event, schedule, trigger, mode) is not None
     return skip_check_for(event, schedule) is not None
+
+
+def own_closes_check(doc, now: dt.datetime) -> dict:
+    """audit #4 C5 (own_prices.yml): may this file of closes be kept? GitHub delivers a cron hours late, also into market hours,
+    and the file takes the first price of a session and never changes it. So a session of today counts only from
+    data_ready_hour_ist on; last night's closes are fine at any hour. An unreadable file is not kept."""
+    t = now.astimezone(IST)
+    if not isinstance(doc, dict) or "asof" not in doc:
+        return {"keep": False, "reason": "the new file is not readable"}
+    asof = str(doc.get("asof") or "")[:10]
+    ready = int(json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8")).get("data_ready_hour_ist", 18))
+    if asof > t.date().isoformat() or (asof == t.date().isoformat() and t.hour < ready):
+        return {"keep": False, "reason": f"prices of {asof} at {t:%Y-%m-%d %H:%M} IST: that session's closes are final only from "
+                                         f"{ready}:00 IST"}
+    return {"keep": True, "reason": f"closes of {asof or 'no session yet'}"}
 
 
 # ---------------------------------------------------------------- CLI
@@ -757,6 +783,9 @@ def main(argv=None) -> int:
     wf.add_argument("--store-log", help="market-data `git log --format=%%cI%%x09%%s` (newest first)")
     wf.add_argument("--runs", help="JSON of daily_run.yml's successful runs")
     wf.add_argument("--now")
+    oc = sub.add_parser("own-closes-check", help="audit #4 C5: is the new file of closes free of prices of an open market?")
+    oc.add_argument("--file", required=True)
+    oc.add_argument("--now")
     pc = sub.add_parser("publish-check")
     pc.add_argument("--mode", required=True)
     pc.add_argument("--now")
@@ -799,6 +828,8 @@ def main(argv=None) -> int:
                 log = ""
             _emit(weekly_followup(_now(a.now), _load_json(a.manifest), log,
                                   doc.get("workflow_runs") if isinstance(doc, dict) else None))
+        elif a.cmd == "own-closes-check":
+            _emit(own_closes_check(_load_json(a.file), _now(a.now)))
         elif a.cmd == "needs-evidence":
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:
