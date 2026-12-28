@@ -133,7 +133,7 @@ def check_item(it, date: str) -> list[str]:
     except ValueError:
         pub = None
     if pub is None:
-        errs.append("published_ist must be a real date and time like 2026-12-09T10:05:00+05:30")
+        errs.append("published_ist must look like 2026-12-09T10:05:00+05:30 and be a real date")
     else:
         day = dt.date.fromisoformat(date)
         if pub > day:
