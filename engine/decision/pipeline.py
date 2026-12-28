@@ -420,6 +420,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             syms, today=now.date(), store_root=Path(store_dir) / quality_lists.STORE_SUBDIR)
         any_q = next(iter(qsc.values()), {}) if qsc else {}
         q_state = any_q.get("status") or "QUALITY_LISTS_MISSING"
+        q_pend = any_q.get("pending_review")
+        if isinstance(q_pend, dict) and q_pend.get("fingerprint"):      # in groups of 4, as head_sha: no long digit run
+            q_pend = {**q_pend, "fingerprint": led.grouped(q_pend["fingerprint"])}
         status["quality_lists"] = {"status": "ok" if q_state == "ok" else
                                    ("stale" if q_state == "QUALITY_LISTS_STALE" else "failed"),
                                    "error": any_q.get("error") if q_state != "ok" else None,
@@ -431,7 +434,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "location": any_q.get("location"), "verified_on": any_q.get("verified_on"),
                                    # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
                                    # and whether the one in use is unreviewed (7 days passed, D163, or the reviewed one went stale)
-                                   "pending_review": any_q.get("pending_review"),
+                                   "pending_review": q_pend,
                                    "unreviewed": bool(any_q.get("unreviewed"))}
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
     for res in fres:

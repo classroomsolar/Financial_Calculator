@@ -347,17 +347,20 @@ def test_the_seven_days_start_again_when_nse_changes_the_list_again(env):
 def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
     import decision_helpers as DH
     import validate_latest_json as V
-    from decision import synthetic
+    from decision import ledger as led, synthetic
     e = DH.env(tmp_path)
     qs = synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()], DH.NOW.date())
-    pend = {"snapshot": "store/2026-12-21", "effective_from": "2026-12-21", "fingerprint": "f" * 64,
+    # the real fingerprint of 28 Dec 2026: 12 digits in a row, refused as an account number, so no list was written
+    pend = {"snapshot": "store/2026-12-21", "effective_from": "2026-12-21",
+            "fingerprint": "b1d24d00b84204edf5142c267c288428804878c7ea75bac1e48c2bbf45de729f",
             "changed_lists": ["nifty500_quality50"]}
     for v in qs.values():
         v.update(location="config", pending_review=pend, unreviewed=False,
                  note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
     doc = DH.run(e, quality_scores=qs)["doc"]
     st = doc["pipeline_status"]["sources"]["quality_lists"]
-    assert st["status"] == "ok" and st["pending_review"] == pend and st["unreviewed"] is False
+    assert st["status"] == "ok" and st["unreviewed"] is False
+    assert st["pending_review"] == {**pend, "fingerprint": led.grouped(pend["fingerprint"])}
     assert [n for n in doc["freshness"]["notes"] if n["code"] == ql.PENDING_REVIEW_CODE]
     assert not doc["freshness"]["no_new_buys_reasons"] or "QUALITY" not in " ".join(doc["freshness"]["no_new_buys_reasons"])
     assert V.validate(doc, "2.1") == []
