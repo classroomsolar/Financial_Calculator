@@ -59,7 +59,10 @@ UUID = re.compile(r"(?<![0-9A-Za-z-])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}
 # AS-81: taken out for PAN_ANY_CASE only. News links, as in validate_latest_json.py, and the 10-hex-digit part of a backtest
 # report name. Audit #2 C5: a regulator's link is searched like any other text (SEBI's recovery links hold a PAN, D174).
 # audit #3 C5: in any letter case, with the closing dot of a full host name, and with JSON's escaped slash.
-NOT_PAN = re.compile(r"(?i:https?:\\?/\\?/(?!(?:[\w-]+\.)*(?:sebi\.gov\.in|rbi\.org\.in|ibbi\.gov\.in)\.?[:/?#\\])[^\s\"'<>,]+)|backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}")
+# audit #4 C8: a link that names a regulator's host anywhere stays in the search (user@ before it, "%2e" for a dot, a second link
+# behind ";" or in "?to="), so the host is not parsed here.
+NOT_PAN = re.compile(r"(?i:https?:\\?/\\?/(?![^\s\"'<>,]*(?:sebi|rbi|ibbi)(?:\.|%2e)(?:gov|org)(?:\.|%2e)in)[^\s\"'<>,]+)|"
+                     r"backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}")
 RULE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 # (path glob, rule, reason) - reviewed exceptions only
