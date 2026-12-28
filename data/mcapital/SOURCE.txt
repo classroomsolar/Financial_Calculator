@@ -1,0 +1,26 @@
+mcapital.in yearly company statements (reference data)
+
+File:       mcapital-all-companies-yearly-statements-2026-12-28.csv
+SHA-256:    cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175
+Source:     mcapital.in, financial market data downloader (Minerva Capital Research Solutions)
+Downloaded: 28 Dec 2026, by hand
+Status:     reference only; the engine does not read this file
+
+Credit and use
+- The figures are produced by mcapital.in and are shown here unchanged, with credit to mcapital.in.
+- Their page allows research and education use and asks for credit to mcapital.in when the data is shared.
+
+How to read it
+- One row per company. The first three columns are Company, NSE symbol and Basis; every other column is
+  named "statement: line item period", for example "Balance sheet: Borrowings Mar 2025".
+- Amounts are in Rs crore, except EPS (rupees) and the percentage and growth lines.
+- Lenders use "Borrowing"; all other companies use "Borrowings".
+- "(S)" marks a standalone year. "9m" or "15m" marks a year of odd length.
+
+Checked on 28 Dec 2026
+- 4,715 rows and 2,526 columns. 21 rows are exact duplicates. 1,938 rows have no NSE symbol.
+- All 500 companies in engine/config/universe/nifty500.csv are present.
+- 2,356 of the 2,409 symbols in NSE's list of 30 Sep 2026 results are present.
+- Balance sheets end at March 2025 for nearly all companies; profit runs to March 2026.
+- The "consolidated" label is not reliable: for TCI Express, marked consolidated, the figures matched the
+  standalone accounts.
