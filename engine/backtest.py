@@ -1558,7 +1558,7 @@ class Engine:
         if st.get("sector_against", "ignore") != "ignore":       # DH-4 family 8: the live sector rule, no look-ahead
             if getattr(self, "_sector_replay", None) is None:
                 from research import grade_replay
-                self._sector_replay = grade_replay.SectorReplay.from_data(d_)
+                self._sector_replay = grade_replay.SectorReplay.from_data(d_, members_on=self.members)   # G374
             against_of = self._sector_replay.against
         interest = overdraft_interest = 0.0
         income: list[tuple[str, float]] = []    # 03-1: dividends and interest by day (slab tax, after_all_tax)
@@ -2695,7 +2695,7 @@ def family8_block(fam: dict | None) -> dict:
 # G254 (a), MB-1b: before the sectoral index back-fill only PROXY sectors (read from the industry's own stocks in the
 # backtest data, D131 (6)) can be 'against'; index-mapped sectors give NO_DATA there (the old note said no buy at all)
 FAMILY8_NOTE = ("before the sectoral index history in the store (the back-fill, gate P8) only PROXY sectors - read "
-                "from the industry's own stocks in the backtest data (D131 (6)) - can be 'against'; index-mapped sectors "
+                "from the industry's own index members of that day (D131 (6), G374) - can be 'against'; index-mapped sectors "
                 "give NO_DATA there, so the three variants differ mostly from the back-fill's first usable session")
 SECTOR_AGAINST_COUNT_FIELD = {"half": "sector_against_buys_at_half_size", "skip": "sector_against_candidates_skipped"}
 

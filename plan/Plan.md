@@ -128,6 +128,7 @@ rule); the next batch is ready to start at once, the same day.
 | 10b | **G377**: a line that only tells one day's price fall is not bad news (D204). Engine, small | **BUILT 26 Dec 2026, not merged**; right after #260 (after gate P5), by Thu 31 Dec evening, so that gate P10 reads both; later than that only after gate P10 |
 | 10c | **G378**: the new index lists are looked for every evening from 31 Dec on (D205). Engine, small | **BUILT 26 Dec 2026, not merged**; after #263, **before Thu 31 Dec 19:05 IST**, else the quality lists of 31 Dec come on Mon 4 Jan |
 | 10d | **G300**: the December index lists | **Prepared 26 Dec 2026** (branch `data/g300-december-review`); last step Thu 31 Dec evening or Fri 1 Jan, steps in `plan/Gaps_list.md` 18.1 G300 |
+| 10e | **G374**: the grade replay reads the live definitions. Research files only, no list changes | **BUILT 26 Dec 2026, not merged**; after gate P5, then the evidence of the Performance page is made again and audited (final AI Studio audit) |
 | 10f | Fair-price test (G379) | **CLOSED 27 Dec 2026** (D207): not built, now or later; no work for the handover |
 | 11 | Batch N: PF-3 records, coverage re-run (G110), skill cards refreshed (after BL-2, so that they describe the four screens, the two remembered things and the daily Buy list), runbook re-read, **Handover** | Thu 31 Dec |
 | 12 | Batch O = D-1: 2027 NSE holidays and Jan-Mar PPF rate (data only) | holidays done and merged 26 Dec 2026 (D202, #261); PPF: merge by Fri 1 Jan before 09:15 |

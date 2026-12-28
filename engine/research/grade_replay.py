@@ -8,12 +8,15 @@ store's history:
   (2) sector aligned - DH-4 (G166 part 5): the SAME rule and the SAME map as the live tag (decision/sector_trend.build
                        with engine/config/sector_index_map.json and its bank_sub_map) on the store's sectoral index
                        history, with NO look-ahead: build() reads only index (and PROXY member) bars dated on or before
-                       the signal day. UP / FLAT = PASS, FALLING = WEAK, SHORT_HISTORY / NO_DATA = MISSING. A day on
+                       the signal day. A PROXY sector is the average of the index members OF THAT DAY and a stock without
+                       a known industry has no reading, both as live (G374). UP / FLAT = PASS, FALLING = WEAK,
+                       SHORT_HISTORY / NO_DATA / no industry = MISSING. A day on
                        which no sector has a usable trend (before the evening job's back-fill reaches back that far) is
                        a list-wide outage: the buy's 4-check grade is INCOMPLETE, as the live list does (D85 choice 2);
   (3) not stretched  - G145 line 3 (engine/decision/case_against.py check 3): close / SMA(50) - 1 in the top 5% of the
                        stock's own store history (at most 1,260 sessions, at least 250) -> WEAK;
-  (5) volatility     - G145 line 4 (check 4): ATR(14) / close in the top fifth of the universe that day -> WEAK.
+  (5) volatility     - G145 line 4 (check 4): ATR(14) / close in the top fifth of the universe that day -> WEAK. The
+                       universe = every index member of the day with a bar, ranked or not, as live (G374).
 NOT replayed: (4) results / board meeting within 5 sessions - no history of results dates in the store.
 G225 (DH-4): checks (1), (3) and (5) start on prices.series_cut (an unadjusted demerger / corporate-action residual,
 G001) exactly as the live price_stats does; with no cut the arithmetic is unchanged (parity test).
@@ -43,8 +46,12 @@ CHECKS = ("trend", "sector", "stretch", "volatility")
 PRICE_CHECKS = ("trend", "stretch", "volatility")
 NOT_REPLAYED = {"results": "check (4) not replayed - no history of results dates in the store"}
 LABEL = ("grade over checks (1) trend, (2) sector (the live sector_trend rule and map on the store's sectoral index "
-         "history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = "
+         "history, no look-ahead; a sector without an index = the average of the index members of that day; no known "
+         "industry = no reading), (3) stretch, (5) volatility (against every index member of that day); check (4) "
+         "results not replayed; grade_price_only = "
          "checks (1), (3), (5) as in RN-2 - never the live grade")
+MEMBERS_OF_THE_DAY = "index members of the day (the live rule)"
+MEMBERS_FIXED = "one fixed member list for every day (not the live rule: a PROXY sector can hold past and later members)"
 PARTIAL_EXITS = ("trim", "scale_out_1r")
 SECTOR_CHECKED_LABEL = ("the same A+ / B / WATCH split for only the buys whose sector check (2) had a real reading - "
                         "PASS or WEAK; buys with no sector reading (MISSING, counted as weak in the main split) left "
@@ -73,31 +80,44 @@ def grade4(checks: dict, sector_outage: bool = False) -> str:
 
 class SectorReplay:
     """The live sector_trend.build on the store's history, one signal day at a time (no look-ahead: build() keeps only
-    bars dated on or before the day). index_bars = {index name: [{date, close}]} (store index/ folder); members =
-    {sector: [symbols]} (every stock of the industry in the backtest data - current and past members, labelled: not
-    point-in-time membership); member_bars = {symbol: [{date, close}]} adjusted (only PROXY sectors read them);
-    banks = sector_trend.bank_sub_classes of the universe file; m = the map (default engine/config/sector_index_map.json)."""
+    bars dated on or before the day). index_bars = {index name: [{date, close}]} (store index/ folder); member_bars =
+    {symbol: [{date, close}]} adjusted (only PROXY sectors read them); banks = sector_trend.bank_sub_classes of the
+    universe file; m = the map (default engine/config/sector_index_map.json).
+    G374: members_on = function day -> [symbols], the index members of that day (backtest Engine.members): the sectors and
+    their members are built from it each day, as the live run does from its universe file. Without it (None) `members` =
+    {sector: [symbols]} is used for every day; `membership` says which of the two this object uses. A stock whose industry
+    is not known (backtest.UNCLASSIFIED_PAST_MEMBER) belongs to no sector: its check is MISSING."""
 
     def __init__(self, index_bars: dict, members: dict, member_bars: dict, sector_of: dict, m: dict | None = None,
-                 banks: dict | None = None):
+                 banks: dict | None = None, members_on=None):
+        from backtest import UNCLASSIFIED_PAST_MEMBER as unknown
         from decision import sector_trend
         self.st = sector_trend
         self.m = m if m is not None else sector_trend.load_map()
-        self.idx, self.members, self.mb = index_bars, members, member_bars
-        self.sector_of, self.banks = sector_of, banks or {}
+        self.idx, self.mb, self.banks = index_bars, member_bars, banks or {}
+        self.members = {sec: syms for sec, syms in members.items() if sec != unknown}
+        self.sector_of = {s: sec for s, sec in sector_of.items() if sec and sec != unknown}
+        self.members_on = members_on
+        self.membership = MEMBERS_OF_THE_DAY if members_on is not None else MEMBERS_FIXED
         self._day: dict = {}
 
     @classmethod
-    def from_data(cls, d, m: dict | None = None, universe_csv=None):
-        """From a backtest Data object: the map's index files from the store, the adjusted closes of PROXY members."""
+    def from_data(cls, d, m: dict | None = None, universe_csv=None, members_on=None):
+        """From a backtest Data object: the map's index files from the store, the adjusted closes of PROXY members.
+        members_on = Engine.members for the live rule; without it every stock ever loaded is a member on every day, and a
+        warning line says so."""
+        from backtest import UNCLASSIFIED_PAST_MEMBER as unknown
         from decision import sector_trend
         from universe import store
+        if members_on is None:
+            print("::warning::sector replay without members_on (the index members of the day): PROXY sectors are the "
+                  "average of every stock ever loaded, not the live rule (G374)")
         m = m if m is not None else sector_trend.load_map()
         rows = m.get("map") or {}
         members: dict = {}
         for s in d.symbols:
             sec = d.sector.get(s)
-            if sec:
+            if sec and sec != unknown:
                 members.setdefault(sec, []).append(s)
         names = sorted({(rows.get(sec) or {}).get("index") for sec in members} - {None})
         banks, _ = sector_trend.bank_sub_classes(universe_csv or getattr(d, "universe_csv", None), set(d.symbols))
@@ -110,11 +130,20 @@ class SectorReplay:
         proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
         mb = {s: [{"date": x, "close": c} for x, c in zip(d.adj_dates[s], d.adj_close[s])]
               for sec in proxy for s in members[sec]}
-        return cls(idx, members, mb, dict(d.sector), m, banks)
+        return cls(idx, members, mb, dict(d.sector), m, banks, members_on)
+
+    def members_by_sector(self, day: str) -> dict:
+        if self.members_on is None:
+            return self.members
+        out: dict = {}
+        for s in self.members_on(day):
+            if s in self.sector_of:
+                out.setdefault(self.sector_of[s], []).append(s)
+        return out
 
     def trends(self, day: str) -> dict:
         if day not in self._day:
-            self._day[day] = self.st.build(self.idx, self.members, self.mb, day, self.m,
+            self._day[day] = self.st.build(self.idx, self.members_by_sector(day), self.mb, day, self.m,
                                            source="market-data store index/ (history replay)", banks=self.banks)
         return self._day[day]
 
@@ -202,7 +231,8 @@ class Universe:
         return round(a / self.d.adj_close[s][e] * 100, 2) if a is not None else None
 
     def atr_cut(self, symbols, day):
-        vals = [v for v in (self.atr_pct(s, day) for s in symbols) if v is not None]
+        """symbols = the index members of the day (G374: every one with a bar, ranked or not, as the live run)."""
+        vals = [v for v in (self.atr_pct(s, day) for s in symbols if s in self.d.adj_dates) if v is not None]
         if len(vals) < self.S["atr_universe_min"]:
             return None
         return self.ca._rank_value(vals, self.S["atr_top_share"])
@@ -228,11 +258,18 @@ class Universe:
 
 def replay(eng, st, trades: list[dict], sectors: SectorReplay | None = None) -> dict:
     """Grade every BUY of a backtest run on its signal date. -> {(symbol, signal_date): {grade, grade_price_only,
-    checks, sector_outage}}. sectors None -> SectorReplay.from_data(eng.d) (a fault there -> the sector check MISSING
-    as a list-wide outage, said in sector_error)."""
+    checks, sector_outage}}. sectors None -> SectorReplay.from_data with the engine's members of the day (a fault there
+    -> the sector check MISSING as a list-wide outage, with a warning line). G374: the volatility cut and the PROXY
+    sectors read eng.members(day), as the live run; an engine without it is refused, never replaced by a guess."""
+    if not callable(getattr(eng, "members", None)):
+        raise TypeError("grade_replay.replay needs an engine with members(day): the live definitions read the index "
+                        "members of the day (G374)")
+
+    def members_on(day):
+        return eng.members(day, st.get("past_members", True))
     if sectors is None:
         try:
-            sectors = SectorReplay.from_data(eng.d)
+            sectors = SectorReplay.from_data(eng.d, members_on=members_on)
         except Exception as e:  # noqa: BLE001 - research only: the price-only grade still runs
             print(f"::warning::sector replay not built ({type(e).__name__}: {e}); check (2) is MISSING (outage)")
             sectors = None
@@ -243,7 +280,7 @@ def replay(eng, st, trades: list[dict], sectors: SectorReplay | None = None) -> 
             continue
         day = t["signal_date"]
         if day not in cuts:
-            cuts[day] = u.atr_cut(list(eng.rows(day, st)["feats"]), day)
+            cuts[day] = u.atr_cut(members_on(day), day)
         ck = u.checks(t["symbol"], day, cuts[day])
         outage = sectors is None or sectors.outage(day)
         out[(t["symbol"], day)] = {"grade": grade4(ck, outage), "grade_price_only": price_grade(ck), "checks": ck,
