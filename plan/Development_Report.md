@@ -2087,7 +2087,7 @@ does not).
 
 * Exists: branch `data/mcapital-statements-7rj2mp`, folder `data/mcapital/` - one file with the yearly statements of 4,715 companies from mcapital.in, downloaded by hand on 28 Dec 2026, and `SOURCE.txt` with credit, check sum and how to read it. Not on `main`, no pull request. **The engine does not read it.**
 * Checked: profit, equity and debt of March 2025 against the results that 28 companies published themselves; 27 agree (largest gap 2.4%). Limits of the file: `RESEARCH_UPGRADE_SPEC.md` section 17.
-* Not on `main` with the merges of 3A.47: it stays a data branch until Batch 4 of `plan/Plan.md` 3z.
+* Not on `main` with the merges of 3A.47: it stays a data branch until Batch 7 of `plan/Plan.md` 3z.
 
 ### 3A.47 The nine merges of 28 Dec 2026, 23:14 to 23:16 IST (register D228)
 
@@ -2095,6 +2095,13 @@ does not).
 * Proof: every head green on GitHub with the newest `main` in it; fresh clone of the last one: `5591 passed, 2 skipped in 1179.25s (0:19:39)`, dry run PASS schema 2.1, 786 browser vectors, 0 failed. `main` after the merges is the same tree.
 * First run of `own-prices`: 23:16 IST, both files of 28 Dec 2026 on `main`.
 * Of the 14 points live now: 2 and 9 to 14, and 8 for the 500. Not built: 1 and 3 to 7 (`plan/Plan.md` 3z, Batches 1 to 9).
+
+### 3A.48 Records, clean-up and one small fix of 29 Dec 2026 (register D229-D232)
+
+* #276 and #277 the new plan: small batches without dates, an audit first; #278 stale lines in `CLAUDE.md`. The plain batch numbers 1 to 9 (D231) came with #279.
+* #279 clean-up (D230): the program of the old Claude reader with its workflow and tests, the old weekly-list display, the old v0.4 module except its EMA, the search tool for free fundamentals, one unused price report. 52 files, 9,299 lines out. Ranks, Buy and sell rules, red flags, the Gemini import and `latest.json` 2.1 did not change.
+* Closed without a merge, on purpose: #274 (a data copy that broke five tests) and #275 (the same fix as #273, which was merged). Nothing of them is missing on `main`.
+* D232: every record says the true state after #260 to #279. G402: the health check was red after midnight for a morning fetch that was not due yet (24, 28 and 29 Dec); fixed in `engine/ops/health_report.py`.
 
 ### 3B.0 The news engine in one picture (plain words)
 

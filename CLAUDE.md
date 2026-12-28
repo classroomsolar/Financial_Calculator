@@ -1,23 +1,35 @@
 # CLAUDE.md - rules for Claude working in this repo
 
-**Where things stand (14 Dec 2026).** Jay's 14-step workflow of 12 Dec 2026 has done its first 12 steps
-(clean-up, the `plan/` records, both plans, the independent AI Studio review; register D48-D84). Building now
-follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
-MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from the queue (D104, below): Claude builds a
-batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
-are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers are read by a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4). Since the evening of Wed 23 Dec 2026 (GR-4, RU-3) it is the only reader, the NSE filings come from the GitHub runner, and the Claude 09:30 task is gone (D142, D160). **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
+**Where things stand (29 Dec 2026).** The one plan of record is `plan/Plan.md` (D91); its part **3z** is the order of work and wins over
+every older part of it. `plan/Development_SoFar.md` and `plan/Future_development.md` are the detailed specs (files and tests per gap ID).
+Jay's 14-step workflow of 12 Dec 2026 (D48), the queue of 16 Dec (D104) and the order of 22 Dec (D169) are history; old names are
+mapped in `plan/Plan.md` section 5.
 
-**Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check. **25 Dec 2026 (D189-D198):** simple website (UI-1, UI-2) and daily Buy list (BL-1, BL-2), both live. The freeze of Mon 28 to Wed 30 Dec is lifted (D228).
+**Live today:** the newspapers are read only by the Gemini reader in Jay's own Apps Script and the NSE filings come from the GitHub runner,
+both since the evening of Wed 23 Dec 2026 (D93, D142, D160); the program of the old Claude reader is deleted (D230). Simple website and
+daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are live, point 8 for the 500; 1 and 3 to 7 are decided, not
+built (papers before 08:00, site before 09:00, all main-market companies, own quality score, one test on all). The rules below describe the engine as it
+runs today; each changes only when its point is live on `main`.
 
-**28 Dec 2026 (D213-D231): the plan is `plan/Plan.md` 3z.** Of Jay's 14 points, 2 and 9 to 14 are live; 1 and 3 to 7 are decided, not built (papers before 08:00, list before 09:00, all main-market companies, own quality score, one test on all); point 8 is live for the 500. The rules below describe the engine as it runs today; each changes only when its point is live on `main`. The three-day gates P5 and P10 hold nothing back any more (D228); every merge still needs a fresh clone, green GitHub checks, and no merge between 08:00 and 11:50 IST. Order (Jay, 28 and 29 Dec, D229-D231): Audit 0 first, then Batches 1 to 9 strictly one after the other, without dates, one fresh chat per batch (`plan/Plan.md` 3z A); an audit after Batches 3, 6 and 9, and every audit reads everything built from the start to that day; every batch removes in the same step what it makes useless; then the checks that run by themselves. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215; Batch 1 of 3z; until then about 10:25 to 10:45). Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D232):** Audit 0 -> old records -> Batches 1, 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
+Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
+development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
+removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
+gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215; Batch 1; until then
+about 10:25 to 10:45). Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
+
+**Merging:** Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172), never between 08:00
+and 11:50 IST or while a daily run is running, and never starts `daily-run` on a branch. If a live list breaks after a merge, that merge is
+taken back the same day. The pull request that merges something also corrects every line that names it as open (D232).
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
 once (a changed decision replaces its row; old wording to the history section).
 
-**No Claude scheduled task at all** since the 09:30 reader ended on Wed 23 Dec 2026 (Claude creates no check-ins or other scheduled tasks unless Jay allows one by name). From Thu 24 Dec 2026
-build work runs at any hour: the window 09:15-11:15 IST (D74) ended with GR-4.
+**Claude scheduled tasks:** none is part of the daily chain. Only the four that Jay named exist: Check PPF rate (Fri 1 Jan 2027), Daily list
+check (1, 4 and 5 Jan), Buy list check (Mon 4 Jan), Handover task (Tue 5 Jan). A finished one is deleted; Claude creates no other
+unless Jay names it. Build work runs at any hour (the window 09:15-11:15 IST of D74 ended with GR-4).
 
 `PROJECT_MASTER.md` (section 6 = the reader steps; section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md`
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
@@ -56,7 +68,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
    the MODEL portfolio only.
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
-7. No Claude scheduled task (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026; steps in PROJECT_MASTER.md section 6 are history). Quality rule D31: read everything completely; one item = one article;
+7. No Claude scheduled task reads the papers or runs a part of the daily chain (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026; steps in PROJECT_MASTER.md section 6 are history). Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. Since GR-4 (D93, D142; Wed 23 Dec 2026) the papers are read only by the
    Gemini Apps Script reader (weekends too; a second free model when the first is busy, D171); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
    The filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).

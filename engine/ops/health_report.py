@@ -398,6 +398,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     failed = fr[-1]["failed"] if fr else []
     if fr:
         fstate = fr[-1]["status"]                       # OK / PARTIAL / FAILED as the reader published it
+        if fstate == "PARTIAL" and failed == ["morning fetch"] and now < dt.datetime.combine(today, MORNING_DUE, IST):
+            fstate = "PENDING"                          # G402: the evening before starts the file; the morning is still to come
     elif not session_today:
         fstate = "NOT_A_SESSION"
     elif now < dt.datetime.combine(today, READER_DUE, IST):
