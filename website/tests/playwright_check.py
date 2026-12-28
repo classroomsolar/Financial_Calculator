@@ -1915,6 +1915,7 @@ def own_money_and_journal_scenario(browser, base_doc: dict, problems: list[str])
     for f in om["ter"]["funds"].values():
         if f["pct"] is not None:
             f["review_by"] = (asof + dt.timedelta(days=60)).isoformat()
+    om["ter"]["funds"]["148703"].update(pct=None, asof=None, review_by=None)          # SYNTHETIC: a fund whose cost is not known
     t = d.setdefault("todays_list", {})
     row = json.loads(json.dumps((t.get("watch") or t.get("buy") or [{}])[0]))
     t["valid_from"], t["expert_called"] = day(0), []
