@@ -343,6 +343,10 @@ def _integrity(snap_dir: Path, config: dict) -> tuple[dict | None, list[str]]:
     return man, probs
 
 
+def _age_key(c: dict) -> tuple[str, str]:
+    return c["effective_from"], str((c["manifest"] or {}).get("retrieved_at_ist") or "")
+
+
 def snapshot_candidates(config: dict | None = None, store_root: Path | None = None,
                         config_root: Path | None = None) -> list[dict]:
     """Every snapshot in the store and in engine/config, newest first (effective_from, then retrieved_at_ist;
@@ -356,8 +360,7 @@ def snapshot_candidates(config: dict | None = None, store_root: Path | None = No
             out.append({"dir": d, "location": loc, "manifest": man, "problems": probs,
                         "fingerprint": fingerprint(man) if man else None,
                         "effective_from": str((man or {}).get("effective_from") or (man or {}).get("snapshot_date") or d.name)})
-    out.sort(key=lambda c: (c["effective_from"], str((c["manifest"] or {}).get("retrieved_at_ist") or ""),
-                            c["location"] == "config"), reverse=True)
+    out.sort(key=lambda c: (*_age_key(c), c["location"] == "config"), reverse=True)
     return out
 
 
@@ -419,8 +422,9 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
     reviewed_fps = {c["fingerprint"] for c in valid if c["location"] == "config"}
     # newest reviewed content (a config snapshot; a store copy of the same bytes counts as the same content)
     reviewed = next((c for c in valid if c["fingerprint"] in reviewed_fps), None)
+    # audit #4 C3: "newer" as in snapshot_candidates; by the date alone, lists of the same day's evening were never seen
     pending = next((c for c in valid if c["fingerprint"] not in reviewed_fps and
-                    (reviewed is None or c["effective_from"] > reviewed["effective_from"])), None)
+                    (reviewed is None or _age_key(c) > _age_key(reviewed))), None)
     pend = _pending_entry(pending, reviewed) if pending else None
 
     def chosen_result(c, unrev):

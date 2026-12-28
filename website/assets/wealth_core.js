@@ -1135,7 +1135,11 @@
       // the one of the ticket.
       var cash = ctx.cashInBase === true, wq = cash && num(ctx.weightExact) !== null ? num(ctx.weightExact) : w;
       var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, wq, trimTo, cash) : null;
-      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 && !cash ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
+      // audit #4 (seen with D2): rows of his file that did not come in are missing in the weight base, so every weight is too high: no
+      // sale from it (as with a holding without a price), a check by hand
+      if (num(ctx.notRead) > 0) alerts.push({ code: 'TRIM_NOT_CHECKED', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but ' + plural(num(ctx.notRead), 'row', 'rows') +
+        ' of your file could not be read, so the true weight is lower: the trim is not checked until every row is loaded.' });
+      else if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 && !cash ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
         'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
       else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     }
@@ -3481,6 +3485,7 @@
       case 'RANK_EXIT_PENDING': return (rankText(f.rank) || 'No place in the list') + ' today' + (hold === null ? '.' : '; your limit is number ' + hold + '.') + ' It counts only at the weekly check.';
       case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(f.rank) || 'No place in the list') + (hold === null ? '' : '; your limit is number ' + hold) + '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.';
       case 'TRIM_BELOW_ONE_SHARE': return 'More than your limit is in this one stock, but the part to sell is less than one share.';
+      case 'TRIM_NOT_CHECKED': return 'A lot of your money may be in this one stock, but some rows of your file are not loaded yet: check by hand.';
       case 'SURVEILLANCE_SERIES_OUTSIDE': return 'NSE keeps this stock under special watch.';
       case 'NEWS_NEGATIVE': return 'Bad news in the papers. A reason to look, not to sell.';
       case 'TRIAGE_REVIEW': p = plainPct(f.pnl_pct); return (p === null ? 'A large loss.' : 'You are ' + p + ' down on it.') + ' Worth a second look; no sell rule has fired.';
@@ -3491,7 +3496,7 @@
   // The one reason on the row: the most serious alert that holdingVerdict() counted (its basis), in this order.
   var PLAIN_ORDER = ['RED_FLAG_CONFIRMED', 'STOP_LOSS_ENTRY', 'STOP_LOSS_TRAIL', 'RANK_EXIT', 'ALGO_EXIT', 'ALGO_STOPPED', 'ALGO_TARGET_HIT', 'ALGO_EXITED', 'ALGO_EXPIRED', 'TRIM',
     'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'FILE_BEFORE_PRICES', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
-    'TRIM_BELOW_ONE_SHARE', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
+    'TRIM_NOT_CHECKED', 'TRIM_BELOW_ONE_SHARE', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
   function plainLead(v) {
     var b = (v && v.basis) || [];
     return PLAIN_ORDER.filter(function (c) { return b.indexOf(c) >= 0; })[0] || b[0] || null;

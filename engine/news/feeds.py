@@ -567,16 +567,15 @@ def redflag_type(title: str, symbol: str | None = None) -> str | None:
     """First adverse event type in the headline that is not negated (redflags/rules.py event words and negation).
     symbol: the mapped company, so a headline in which it is only the claimant or lender gives none (subject.py).
     Trading by others "in the scrip of" a company and market operations are not company red flags."""
-    if rules.about_trading_by_others(title or ""):
-        return None
     for pat, _why in rules.SKIP_TITLES:
         if re.search(pat, title or "", re.IGNORECASE):
             return None
     # headline cues; a broker's stock rating is not a credit event
-    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
+    names = subject.names_of(symbol) if symbol else ()
+    found = rules.headline_types(title or "", names)
     for typ in rules.KEYWORDS:              # fixed order, so the result never depends on dict order
         f = found.get(typ)
-        if f and not f["negated"]:
+        if f and not f["negated"] and not rules.traded_by_others(typ, title or "", names):      # audit #4 A1: each event by itself
             return typ
     return None
 
@@ -584,10 +583,11 @@ def redflag_type(title: str, symbol: str | None = None) -> str | None:
 def redflag_type_holds(title: str, typ: str, symbol: str | None = None) -> bool:
     """Does the headline still carry this un-negated red-flag type under today's rules? (A stored file may have
     been written by older rules; rules.headline_evidence makes the same re-check for the red flags.)"""
-    if rules.about_trading_by_others(title or "") or any(
+    names = subject.names_of(symbol) if symbol else ()
+    if rules.traded_by_others(typ, title or "", names) or any(
             re.search(pat, title or "", re.IGNORECASE) for pat, _why in rules.SKIP_TITLES):      # audit #2 D13
         return False
-    found = rules.headline_types(title or "", subject.names_of(symbol) if symbol else ())
+    found = rules.headline_types(title or "", names)
     return typ in found and not found[typ]["negated"]
 
 
@@ -717,7 +717,8 @@ def validate_doc(doc) -> list[str]:
         extra = set(it) - set(ITEM_KEYS)
         if extra:
             errs.append(f"items[{i}] has fields other than the allowed ones: {sorted(extra)}")
-        if not it.get("title") or len(it["title"]) > 200:
+        # audit #4 D13: a number or a list in place of a text is refused with its reason, never a crash
+        if not isinstance(it.get("title"), str) or not it["title"] or len(it["title"]) > 200:
             errs.append(f"items[{i}] title missing or longer than 200 characters")
         if not str(it.get("link") or "").startswith("https://"):
             errs.append(f"items[{i}] link missing or not https")
@@ -727,7 +728,7 @@ def validate_doc(doc) -> list[str]:
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             errs.append(f"items[{i}] published_ist must be IST (+05:30)")
-        if it.get("redflag_type") is not None and it["redflag_type"] not in rules.LABELS:
+        if it.get("redflag_type") is not None and not (isinstance(it["redflag_type"], str) and it["redflag_type"] in rules.LABELS):
             errs.append(f"items[{i}] unknown redflag_type {it['redflag_type']!r}")
     return errs
 

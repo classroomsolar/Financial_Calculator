@@ -201,9 +201,9 @@ def test_too_short_a_symbol_list_is_refused(tmp_path):
 def test_the_workflow_writes_two_files_only_and_never_on_a_pull_request():
     text = (REPO / ".github" / "workflows" / "own_prices.yml").read_text(encoding="utf-8")
     wf = yaml.safe_load(text)
-    steps = wf["jobs"]["prices"]["steps"]
-    commit = next(s for s in steps if "Commit" in s.get("name", ""))
-    assert commit["if"] == "github.event_name != 'pull_request'"
+    job = wf["jobs"]["commit"]                                           # audit #4 C1, C6: the only job that may write
+    commit = next(s for s in job["steps"] if "Commit" in s.get("name", ""))
+    assert job["if"] == "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"
     assert "website/data/nse_closes.json website/data/fund_navs.json" in commit["run"] and "refused: other files changed" in commit["run"]
     assert "daily-run" not in str(wf.get(True) or wf.get("on")) and "secrets." not in text
 

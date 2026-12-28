@@ -38,6 +38,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
+from news import branch_fetch  # noqa: E402
 from ops import nodeploy  # noqa: E402
 from redflags import filings  # noqa: E402
 
@@ -111,7 +112,11 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
     tmp = Path(tempfile.mkdtemp(prefix="filings_pub_"))
     wt = tmp / "wt"
     try:
-        if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode == 0:
+        state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep)
+        if state == "error":                 # audit #4 D15: no answer is not "no such branch"
+            print(f"publish: branch {BRANCH} could not be read - nothing published")
+            return 1
+        if state == "ok":
             r = _git(["worktree", "add", "-q", "-B", BRANCH, str(wt), "FETCH_HEAD"], repo, runner)
         else:
             _git(["branch", "-D", BRANCH], repo, runner)

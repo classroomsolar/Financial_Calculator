@@ -123,6 +123,11 @@ jobs:
       simulate: ${{ steps.gate.outputs.simulate }}
       publish_latest: ${{ steps.gate.outputs.publish_latest }}
     steps:
+      # audit #4 C1: started by hand on another branch, the commit steps would push that branch's commits to main. The timer,
+      # the crons, the reader and the retry always start it on main (a workflow_run event runs on the default branch)
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::daily-run runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:

@@ -18,14 +18,19 @@ nse_closes.json
           since then) and, last, the newest close itself. Prices before a split / bonus are multiplied by its factor.
           e = splits and bonuses since the file began. factor null = a price jump nobody explains: the old closes are dropped
           and the site asks for a check by hand - never a false Sell.
+  ask_again  {SYMBOL: its row before a question NSE did not answer, + "n": the closes since}. The share itself stands under stocks as
+          "check by hand" meanwhile; the next run asks again and puts the true row back (audit #4 B5). The site does not read this part.
 fund_navs.json
   funds   [[scheme code, name, "D" | "R", kind | null, NAV, date], ...]; kind = equity | debt | liquid | commodity where AMFI's
           own category says so, else null (index funds, hybrids, funds of funds: the holder's file or Jay decides)
 
 NSE's previous close is NOT adjusted on an ex-date (BOSCHLTD 23 Dec 2026: 54,735 -> open 2,815), so a split is asked for: a share
-that opens 5% lower, or closes 12% away from its last close, is looked up in NSE's corporate actions.
+that opens 3% lower than the whole market opened, or closes 12% away from its last close, is looked up in NSE's corporate actions
+(after a night without a run: 5% lower than its last close in the file). A bonus smaller than about 1 for 33 is not looked for: it
+moves the highest close by less than 3%.
 
 FAIL CLOSED, per file: a source that does not answer, too few rows, or a file that fails its own check = the old file stays, exit 3.
+A damaged nse_closes.json is never replaced by a new one: the highest closes stand nowhere else. The message says how to repair it.
 
 CLI: python engine/sources/own_prices.py run --symbols FILE [--out-dir website/data] [--only closes|funds]
 """
@@ -40,6 +45,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from statistics import median
 
 ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
@@ -47,7 +53,7 @@ if str(ENGINE) not in sys.path:
 
 from decision import calendar as cal  # noqa: E402
 from sources import mf_nav  # noqa: E402
-from sources.nse_mcp import BULK_MAX, DEFAULT_URL, NseMcpClient  # noqa: E402
+from sources.nse_mcp import BULK_MAX, DEFAULT_URL, NseMcpClient, SourceDataError  # noqa: E402
 
 REPO = ENGINE.parent
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -56,9 +62,14 @@ CLOSES_SCHEMA, FUNDS_SCHEMA = "nse-closes-1", "fund-navs-1"
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&_.\-]{0,19}$")
 MIN_SHARE = 0.80            # of the asked symbols must have a close (some never trade); fewer = a broken reply
 MIN_SYMBOLS, MIN_FUNDS = 2000, 1500
-ASK_OPEN, ASK_CLOSE = 0.95, 0.12        # when NSE's corporate actions are asked (see the module text)
+ASK_OPEN, ASK_CLOSE = 0.97, 0.12        # when NSE's corporate actions are asked (see the module text); against the market's own move
+ASK_MISSED = 0.95           # ... and for the whole move when sessions are missing between the file and today
+MIN_MARKET = 500            # shares needed to say how the market itself opened and moved
 JUMP_LOW, JUMP_HIGH = 0.65, 1.5         # a move past these without a split or bonus is nobody's normal day (NSE's widest band is 20%)
+# audit #4 B11, price store Dec 2021 - Dec 2026 scaled to all shares: about 18 a night, one night in five years above 400
 MAX_CA_CALLS = 400
+CA_GIVE_UP = 5              # so many calls in a row without an answer = the tool is down: the rest is asked next time
+MAX_BAD_ROWS = 20           # own rows that fail the file's rule: one share is set to "check by hand", many = a fault of the program
 KEEP_DAYS = 45              # a share without a new close (suspended, renamed, delisted) leaves the file after this
 MAX_NAV_AGE_DAYS = 30       # an older NAV = a closed plan
 MAX_BYTES = 3_000_000
@@ -86,9 +97,11 @@ def read_symbols(path) -> list[str]:
     with open(path, encoding="utf-8", newline="") as fh:
         syms = sorted({(r.get("symbol") or "").strip().upper() for r in csv.DictReader(fh)} - {""})
     bad = [s for s in syms if not SYMBOL_RE.match(s)]
-    if bad:
-        raise OwnPricesError(f"symbol list: {bad[:3]} not NSE-style")
-    return syms
+    if len(bad) > MAX_BAD_ROWS:
+        raise OwnPricesError(f"symbol list: {len(bad)} names not NSE-style, {bad[:3]}")
+    if bad:                                      # one odd line never stops the closes of all others (audit #4 B2)
+        print(f"OWN_PRICES closes: left out, not NSE-style: {bad}")
+    return [s for s in syms if s not in bad]
 
 
 def fetch_quotes(symbols: list[str], client) -> tuple[dict, list[str]]:
@@ -112,9 +125,9 @@ def fetch_quotes(symbols: list[str], client) -> tuple[dict, list[str]]:
     return quotes, errors
 
 
-def _split_factor(client, symbol: str, after: str, upto: str):
-    """Product of NSE's SPLIT / BONUS factors with after < ex-date <= upto. -> (factor | None, ex-date | None); (1.0, None) = none."""
-    f, ex = 1.0, None
+def _splits(client, symbol: str, after: str, upto: str) -> tuple[list | None, str | None]:
+    """NSE's SPLIT / BONUS factors with after < ex-date <= upto -> ([(ex-date, factor), ...], None); (None, ex-date) = one without a factor."""
+    by: dict[str, float] = {}
     for a in client.corporate_actions(symbol, after, upto):
         d, x = _iso(a.get("exDate")), _num(a.get("adjustmentFactor"))
         if d is None or not after < d <= upto:
@@ -125,8 +138,8 @@ def _split_factor(client, symbol: str, after: str, upto: str):
             continue
         if x is None:
             return None, d
-        f, ex = f * x, max(ex or d, d)
-    return f, ex
+        by[d] = by.get(d, 1.0) * x
+    return sorted((d, f) for d, f in by.items() if f != 1.0), None
 
 
 def _push(p: list, i: int, c: float) -> list:
@@ -137,8 +150,52 @@ def _push(p: list, i: int, c: float) -> list:
     return p + [i, c]
 
 
+def _scaled(p: list, dates: list, splits: list) -> list:
+    """The closes p in today's shares. audit #4 B2: not rounded to paise (two peaks became one number, and a file with two equal
+    peaks was refused every night), and pushed one by one, so two that are equal all the same become the later one."""
+    out: list = []
+    for i, v in zip(p[::2], p[1::2]):
+        k = math.prod(f for ex, f in splits if ex > dates[i])
+        out = _push(out, i, v if k == 1.0 else float(f"{v * k:.10g}"))
+    return out
+
+
+def _row_ok(s, r, n_dates: int, keys: frozenset = frozenset("fpe")) -> bool:
+    if not (isinstance(s, str) and SYMBOL_RE.match(s) and isinstance(r, dict) and set(r) <= keys and isinstance(r.get("p"), list)):
+        return False
+    p = r["p"]
+    idx, val = p[::2], p[1::2]
+    ok = len(p) >= 2 and len(p) % 2 == 0 and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n_dates for i in idx)
+    ok = ok and all(_num(v) is not None for v in val) and idx == sorted(set(idx)) and all(a > b for a, b in zip(val, val[1:]))
+    ok = ok and isinstance(r.get("f"), int) and 0 <= r["f"] <= idx[0] and isinstance(r.get("e", []), list)
+    return ok and all(isinstance(e, list) and len(e) == 2 and _iso(e[0]) == e[0] and (e[1] is None or _num(e[1]) is not None)
+                      for e in r.get("e", []))
+
+
+def _wait_ok(s, r, n_dates: int) -> bool:
+    """A row of ask_again: a normal row + "n", every close since then in the order of the days."""
+    n = r.get("n") if isinstance(r, dict) else None
+    if not _row_ok(s, r, n_dates, frozenset("fpen")) or not isinstance(n, list) or len(n) % 2:
+        return False
+    idx = [r["p"][-2]] + n[::2]
+    return (all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n_dates for i in idx) and idx == sorted(set(idx))
+            and all(_num(v) is not None for v in n[1::2]))
+
+
+def _empty(d) -> bool:
+    """The starting file (no day, no share yet)."""
+    return isinstance(d, dict) and d.get("schema") == CLOSES_SCHEMA and not d.get("dates") and not d.get("stocks") and d.get("asof") is None
+
+
+def _damaged(why: str) -> OwnPricesError:
+    # audit #4 B9: a new file in place of a damaged one would lose every highest close for ever, with a green job
+    return OwnPricesError(f"{CLOSES} on disk is damaged ({why[:120]}) and holds the only highest closes, so nothing is written over it. Repair: "
+                          f"git log -- website/data/{CLOSES}, then git checkout <last good commit> -- website/data/{CLOSES}, and commit. Only to begin "
+                          'again from today: write {"schema":"' + CLOSES_SCHEMA + '","asof":null,"since":null,"dates":[],"stocks":{}} into it.')
+
+
 def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, holidays=None, source: str = "") -> tuple[dict, dict]:
-    """The next nse_closes.json. -> (doc, log). Pure but for client.corporate_actions."""
+    """The next nse_closes.json. -> (doc, log). Pure but for client.corporate_actions. old: None or the starting file = begin today."""
     today = now.astimezone(IST).date().isoformat()
     rows = {}
     for s, q in quotes.items():
@@ -150,9 +207,15 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
     asof = Counter(r["d"] for r in rows.values()).most_common(1)[0][0]
     if not cal.is_session(dt.date.fromisoformat(asof), holidays):
         raise OwnPricesError(f"most closes are of {asof}, which is no NSE session")
-    old = old if isinstance(old, dict) and old.get("schema") == CLOSES_SCHEMA and not check_closes(old) else None
-    dates, stocks = (list(old["dates"]), old["stocks"]) if old else ([], {})
-    log = {"asof": asof, "ca_asked": 0, "events": [], "unexplained": [], "new": 0, "dropped": [], "older_than_file": 0}
+    if old is None or _empty(old):
+        dates, stocks, waiting = [], {}, {}
+    else:
+        bad = check_closes(old)
+        if bad:
+            raise _damaged("; ".join(bad[:2]))
+        dates, stocks, waiting = list(old["dates"]), old["stocks"], old.get("ask_again") or {}
+    log = {"asof": asof, "ca_asked": 0, "ca_failed": [], "events": [], "unexplained": [], "bad_rows": [], "new": 0, "dropped": [],
+           "older_than_file": 0}
     if dates and asof < dates[-1]:
         raise OwnPricesError(f"the replies are of {asof}, older than the file ({dates[-1]})")
     # only this run's session is added: a close of an earlier day (a share that did not trade) keeps its own date when it is known
@@ -160,12 +223,34 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
         dates.append(asof)
     at = {d: i for i, d in enumerate(dates)}
     n = len(dates) - 1
-    out = {}
-    for s in sorted(set(stocks) | set(rows)):
-        o, r = stocks.get(s), rows.get(s)
+
+    def too_old(day: str) -> bool:
+        return (dt.date.fromisoformat(asof) - dt.date.fromisoformat(day)).days > KEEP_DAYS
+
+    def by_hand(o, c, ex=None):
+        """A jump nobody explains: the old closes go, the site asks for a check by hand."""
+        return {"f": n, "p": [n, c], "e": list(o.get("e") or []) + [[ex or asof, None]]}
+
+    # how the market itself opened and moved: on 7 Apr 2025 four shares of five opened 5% lower, and none of them was a split
+    traded = [(r, stocks[s]["p"]) for s, r in rows.items() if r["d"] == asof and s in stocks and stocks[s]["p"][-2] < n]
+    opens = [r["o"] / r["pc"] for r, _ in traded if r["o"] and r["pc"]]
+    moves = [r["c"] / p[-1] for r, p in traded]
+    m_open = median(opens) if len(opens) >= MIN_MARKET else 1.0
+    m_move = median(moves) if len(moves) >= MIN_MARKET else 1.0
+    wild = sum(not JUMP_LOW <= x <= JUMP_HIGH for x in moves)
+    if wild > MAX_CA_CALLS:
+        raise OwnPricesError(f"{wild} shares moved like a split in one night: the replies are not believed")
+    out, again, silent = {}, {}, 0
+    # today's questions first; those left open by an earlier run take what is left of the budget
+    for s in sorted(set(stocks) | set(rows), key=lambda s: (s in waiting, s)):
+        o, r, w = stocks.get(s), rows.get(s), waiting.get(s)
+        if w and too_old(dates[w["p"][-2]]):                     # never answered: it stays "check by hand"
+            w = None
         if r is None or r["d"] != asof:                          # no close of this session: the last known one stays, with its date
-            if o and (dt.date.fromisoformat(asof) - dt.date.fromisoformat(dates[o["p"][-2]])).days <= KEEP_DAYS:
+            if o and not too_old(dates[o["p"][-2]]):
                 out[s] = o
+                if w:
+                    again[s] = w
             elif o:
                 log["dropped"].append(s)
             continue
@@ -173,42 +258,56 @@ def update_closes(old: dict | None, quotes: dict, client, *, now: dt.datetime, h
             log["new"] += 1
             out[s] = {"f": n, "p": [n, r["c"]]}
             continue
-        last_i, last_c = o["p"][-2], o["p"][-1]
-        if last_i == n:                                          # the same session again: a second run changes nothing
+        if o["p"][-2] == n and not w:                            # the same session again: a second run changes nothing
             out[s] = o
             continue
+        base = w or o
+        since = list(w["n"]) if w else []                        # the closes after base, as traded
+        if not since or since[-2] < n:
+            since += [n, r["c"]]
+        last_i, last_c = base["p"][-2], base["p"][-1]
         # the move since the last close in the file; days without one (a run that failed, a share that did not trade) are one long move
         move = r["c"] / last_c
         opened = (r["o"] or r["c"]) / (r["pc"] or last_c)
-        f, ex = 1.0, None
-        if opened < ASK_OPEN or abs(move - 1) > ASK_CLOSE:
-            log["ca_asked"] += 1
-            if log["ca_asked"] > MAX_CA_CALLS:
-                raise OwnPricesError(f"more than {MAX_CA_CALLS} shares moved like a split: the replies are not believed")
+        missed = r["pc"] is not None and abs(r["pc"] / last_c - 1) > 1e-4        # sessions the file never saw: their opens are not known
+        splits, ex = [], None
+        if w or opened / m_open < ASK_OPEN or abs(move / m_move - 1) > ASK_CLOSE or (missed and move / m_move < ASK_MISSED):
             try:
-                f, ex = _split_factor(client, s, dates[last_i], asof)
-            except Exception as e:  # noqa: BLE001 - not answered: a fall that could be a split needs a check by hand
-                f, ex = (1.0, None) if JUMP_LOW <= move <= JUMP_HIGH and min(move, opened) >= 0.80 else (None, None)
-                log.setdefault("ca_failed", []).append(f"{s}: {type(e).__name__}")
-        if f is None or not JUMP_LOW <= move / f <= JUMP_HIGH:
+                if silent >= CA_GIVE_UP or log["ca_asked"] >= MAX_CA_CALLS:
+                    raise OwnPricesError("not asked")
+                log["ca_asked"] += 1
+                splits, ex = _splits(client, s, dates[last_i], asof)
+                silent = 0
+            except Exception as e:  # noqa: BLE001 - audit #4 B5: no answer is not "nothing happened": by hand now, asked again next run
+                silent += not isinstance(e, (SourceDataError, OwnPricesError))    # = an answer about one share, or no call at all
+                log["ca_failed"].append(f"{s}: {type(e).__name__}")
+                log["unexplained"].append(s)
+                out[s] = by_hand(base, r["c"])
+                again[s] = {k: base[k] for k in ("f", "p", "e") if k in base} | {"n": since}
+                continue
+        if splits is None or not JUMP_LOW <= move / math.prod(f for _, f in splits) <= JUMP_HIGH:
             log["unexplained"].append(s)
-            out[s] = {"f": n, "p": [n, r["c"]], "e": (o.get("e") or []) + [[ex or asof, None]]}
+            out[s] = by_hand(base, r["c"], ex)
             continue
-        p, e = list(o["p"]), list(o.get("e") or [])
-        if f != 1.0:
-            p = [round(v * f, 2) if k % 2 else v for k, v in enumerate(p)]
-            e.append([ex, round(f, 6)])
-            log["events"].append(f"{s} {ex} x{f:g}")
-        out[s] = {"f": o["f"], "p": _push(p, n, r["c"])} | ({"e": e} if e else {})
+        e = list(base.get("e") or []) + [[d, round(f, 6)] for d, f in splits]
+        log["events"] += [f"{s} {d} x{f:g}" for d, f in splits]
+        row = {"f": base["f"], "p": _scaled(base["p"] + since, dates, splits)} | ({"e": e} if e else {})
+        if not _row_ok(s, row, n + 1):                           # audit #4 B2: one bad share never stops the file for all others
+            log["bad_rows"].append(s)
+            row = by_hand(base, r["c"])
+        out[s] = row
     for s, r in rows.items():
-        if r["d"] != asof and s not in out and r["d"] in at:
+        # audit #4 B4: a share that left must not come back, this night or the next, with its old close and without its highest one
+        if r["d"] != asof and s not in out and s not in stocks and r["d"] in at and not too_old(r["d"]):
             out[s] = {"f": at[r["d"]], "p": [at[r["d"]], r["c"]]}
         elif r["d"] != asof and s not in out:
             log["older_than_file"] += 1
+    if len(log["bad_rows"]) > MAX_BAD_ROWS:
+        raise OwnPricesError(f"{len(log['bad_rows'])} rows fail the file's own rule: {log['bad_rows'][:5]}")
     doc = {"schema": CLOSES_SCHEMA, "asof": asof, "since": dates[0],
            "updated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "source": source or f"NSE official MCP endpoint {DEFAULT_URL}",
            "note": "Every share of NSE's equity list; nobody's holdings. Official closes, splits and bonuses applied, dividends not.",
-           "dates": dates, "stocks": out}
+           "dates": dates} | ({"ask_again": dict(sorted(again.items()))} if again else {}) | {"stocks": dict(sorted(out.items()))}
     return doc, log
 
 
@@ -223,33 +322,27 @@ def check_closes(d) -> list[str]:
         return ["asof / since do not match dates"]
     if not isinstance(stocks, dict) or not stocks:
         return ["no stocks"]
-    out = []
-    for s, r in stocks.items():
-        ok = bool(SYMBOL_RE.match(s)) and isinstance(r, dict) and set(r) <= {"f", "p", "e"} and isinstance(r.get("p"), list)
-        p = r["p"] if ok else []
-        idx, val = p[::2], p[1::2]
-        ok = ok and len(p) >= 2 and len(p) % 2 == 0 and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(dates) for i in idx)
-        ok = ok and all(_num(v) is not None for v in val) and idx == sorted(set(idx)) and all(a > b for a, b in zip(val, val[1:]))
-        ok = ok and isinstance(r.get("f"), int) and 0 <= r["f"] <= idx[0]
-        ok = ok and all(isinstance(e, list) and len(e) == 2 and _iso(e[0]) == e[0] and (e[1] is None or _num(e[1]) is not None)
-                        for e in r.get("e", []))
-        if not ok:
-            out.append(f"{s}: bad row {json.dumps(r)[:80]}")
-    return out
+    out = [f"{s}: bad row {json.dumps(r)[:80]}" for s, r in stocks.items() if not _row_ok(s, r, len(dates))]
+    waiting = d.get("ask_again", {})
+    if not isinstance(waiting, dict):
+        return out + ["ask_again is no list of shares"]
+    return out + [f"{s}: bad waiting row {json.dumps(r)[:80]}" for s, r in waiting.items() if s not in stocks or not _wait_ok(s, r, len(dates))]
 
 
 # ---------------------------------------------------------------- funds
 def fund_kind(category: str | None, name: str) -> str | None:
     """AMFI's own category line -> the holdings file's mf_kind, only where it is certain."""
+    # audit #4 B10: a fund of mining companies ("DSP World Gold Mining Overseas Equity Omni FoF") holds shares, no metal; and AMFI's newer
+    # category of the gold and silver funds of funds is "Fund of Funds Scheme (Domestic)" (MFapi, scheme 120473, read 28 Dec 2026)
     c, n = (category or "").lower(), name.lower()
-    metal = re.search(r"\b(gold|silver)\b", n) is not None
+    metal = re.search(r"\b(gold|silver)\b", n) and not re.search(r"\b(mining|miners?|equity|overseas|global|world)\b", n)
     if "equity scheme" in c or "elss" in c:
         return "equity"
     if "liquid fund" in c or "overnight fund" in c:
         return "liquid"
     if "debt scheme" in c or "income" in c or "gilt" in c or "money market" in c:
         return "debt"
-    if "gold etf" in c or (metal and ("other scheme" in c or "etf" in c or "fof" in c)):
+    if "gold etf" in c or (metal and "overseas" not in c and any(x in c for x in ("other scheme", "etf", "fof", "fund of funds"))):
         return "commodity"
     return None
 
@@ -291,6 +384,16 @@ def check_funds(d, minimum: int = 1) -> list[str]:
 
 
 # ---------------------------------------------------------------- files and CLI
+def _load_closes(path: Path):
+    """None = there is no file yet. A file that cannot be read is damaged, not missing (audit #4 B9)."""
+    if not path.exists():
+        return None
+    d = _load(path)
+    if d is None:
+        raise _damaged("it cannot be read as JSON")
+    return d
+
+
 def _load(path: Path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -326,18 +429,20 @@ def _write(path: Path, doc: dict) -> int:
 def run_closes(out_dir: Path, symbols: list[str], client, now: dt.datetime, holidays=None, min_symbols: int = MIN_SYMBOLS) -> str:
     if len(symbols) < min_symbols:
         raise OwnPricesError(f"symbol list has {len(symbols)} rows, fewer than {min_symbols}")
+    path = out_dir / CLOSES
+    old = _load_closes(path)
     quotes, errors = fetch_quotes(symbols, client)
     if len(quotes) < MIN_SHARE * len(symbols):
         raise OwnPricesError(f"closes for {len(quotes)} of {len(symbols)} symbols; {errors[:2]}")
-    path = out_dir / CLOSES
-    doc, log = update_closes(_load(path), quotes, client, now=now, holidays=holidays)
+    doc, log = update_closes(old, quotes, client, now=now, holidays=holidays)
     bad = check_closes(doc)
     if bad:
         raise OwnPricesError(f"{len(bad)} bad row(s): {bad[:2]}")
     size = _write(path, doc)
     return (f"closes of {doc['asof']} for {len(doc['stocks'])} shares (asked {len(symbols)}, answered {len(quotes)}), highest close since "
             f"{doc['since']}, {size} bytes | splits and bonuses {log['events'] or 'none'} | unexplained jumps {log['unexplained'] or 'none'} | "
-            f"new {log['new']} dropped {len(log['dropped'])} | corporate actions asked {log['ca_asked']}, failed {log.get('ca_failed', [])[:3]}")
+            f"new {log['new']} dropped {len(log['dropped'])} | corporate actions asked {log['ca_asked']}, not answered {log['ca_failed'][:3]} | "
+            f"check by hand until answered {len(doc.get('ask_again', {}))} | rows reset {log['bad_rows'] or 'none'}")
 
 
 def run_funds(out_dir: Path, get, now: dt.datetime, min_funds: int = MIN_FUNDS) -> str:
@@ -377,7 +482,7 @@ def main(argv=None, *, client=None, get=None, now=None) -> int:
             print(f"OWN_PRICES {name} OK: {job()}")
         except Exception as e:  # noqa: BLE001 - one file's fault never stops the other
             rc = 3
-            print(f"OWN_PRICES {name} FAILED, the old file stays: {type(e).__name__}: {str(e)[:300]}")
+            print(f"OWN_PRICES {name} FAILED, the old file stays: {type(e).__name__}: {str(e)[:700]}")
     return rc
 
 

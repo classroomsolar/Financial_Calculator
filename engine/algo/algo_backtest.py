@@ -79,8 +79,9 @@ VARIANTS = ("next_open", "vwap")
 MODEL_EVIDENCE = REPO / "website" / "data" / "performance_evidence.json"
 MODEL_ALGO_ROWS_DEFAULT = 17
 PLACEBO_SEED = 20261218
-PLACEBO_VERSION = 3            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
+PLACEBO_VERSION = 4            # 2: dividends credited, payouts are no stop (04-2); unexplained jumps left out (07-2)
 #                                3: an unexplained jump is sold at the next open with costs (audit #3 B3)
+#                                4: a waiting half sale gives way to the full exit before a demerger (audit #4 B13)
                                # bump when the placebo design changes (part of the cache key)
 TIE_DP = 8                     # placebo statistic rounded to 8 dp before ranking (ties count half, evidence.py)
 EVIDENCE_EFFECT = ("information only: R1 (Jay, 10 Dec 2026) - failing any test is information only; the ACTIVE / "
@@ -366,10 +367,12 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             if RB.residual_between(d.series[sym], days[k - 1] if k else p["signal_date"], day):
                 exits[sym] = {"state": "PRICE_JUMP_UNEXPLAINED", "signal_date": day, "waited": 0}
                 continue
-            if sym in exits:
-                continue
-            if d.in_demerger_window(sym, nxt):
+            waiting = exits.get(sym)
+            # audit #4 B13 (as audit #3 B7 in backtest.py): a waiting SCALE_OUT sells a part only; the full exit takes its place
+            if d.in_demerger_window(sym, nxt) and (waiting is None or waiting["state"] == "SCALE_OUT"):
                 exits[sym] = {"state": "DEMERGER_WINDOW", "signal_date": day, "waited": 0}
+                continue
+            if waiting:
                 continue
             if d.series[sym].pos.get(day) is None:
                 continue
@@ -869,12 +872,18 @@ def benchmark_hashes(bench: dict | None) -> dict:
 
 
 def run_input_hashes(store_dir, costs: dict) -> dict:
-    """audit #3 B6: sha256 of the inputs of a placebo run that costs_tax.json and the store manifest only name: the weekly
-    T-bill history (idle cash), the past members' manifest and the index membership history. None = no such file."""
+    """audit #3 B6: sha256 of the inputs of a placebo run that no other part of the key holds. None = no such file. audit #4 B12:
+    also what AlgoData reads beside the store - model.json (gap limit, look-back, start value), backtest.json (demerger window,
+    waiting days), the CLEARED rows of series_review.json, both sector lists and the Nifty 500 list the membership is rebuilt from
+    (with its folder: the date counts). Not here, because no placebo reads them: corporate_action_overrides.json (it is worked into
+    the store, whose manifest is in the key) and the quality snapshot (algo strategies trade every Nifty 500 member)."""
     hist = str((costs.get("risk_free_and_cash_yield") or {}).get("_history_file") or "")
     files = {"cash_yield_history": bt.COSTS.parent / hist if hist else None,
-             "past_members_manifest": Path(store_dir) / bt.PAST_MEMBERS_DIR / "manifest.json", "index_membership_history": index_history.HISTORY}
-    return {k: _sha(p) if p is not None and Path(p).is_file() else None for k, p in files.items()}
+             "past_members_manifest": Path(store_dir) / bt.PAST_MEMBERS_DIR / "manifest.json", "index_membership_history": index_history.HISTORY,
+             "model_config": MODEL, "backtest_config": BCFG, "series_review": bt.SERIES_REVIEW, "universe_csv": UNIVERSE_CSV,
+             "total_market_csv": TOTAL_MARKET_CSV, "nifty500_list": index_history.NIFTY500_TODAY}
+    out = {k: _sha(p) if p is not None and Path(p).is_file() else None for k, p in files.items()}
+    return {**out, "nifty500_list_folder": Path(index_history.NIFTY500_TODAY).parent.name}
 
 
 def placebo_cache_key(cfg_sha: str, end: str, manifest_sha: str | None, n: int, costs: dict, bench: dict | None,

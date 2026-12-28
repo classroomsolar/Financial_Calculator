@@ -238,7 +238,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
           filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None, timer_runs: list[dict] | None = None,
-          timer_reason: str | None = None, constants: list[dict] | None = None, unread=()) -> dict:
+          timer_reason: str | None = None, constants: list[dict] | None = None, unread=(),
+          own_prices: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -254,7 +255,8 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     timer_runs = the workflow_dispatch runs of the last days from the Actions API (G085, collect_timer_runs); None with a
     timer_reason = asked for but not read (a note); both None = not asked for (no timer_slots check). constants = the rows
     of engine/ops/expiry.py report(today) (08-12: a warning before a constant ends); None = not asked for. unread = the copies GitHub did not give after 3 tries
-    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note."""
+    ("market-data", "tags", "news-facts", "filings-facts"; 08-13): what hangs on one is NOT_CHECKED, a note. own_prices = the
+    `asof` of the two price files of My money (audit #4 C5, own_prices_check); None = not asked for."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -510,6 +512,11 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     checks["strategy_streaks"], s_notes = streak_check(latest)
     notes.extend(s_notes)
 
+    # 9e. audit #4 C5: the two price files of My money - a note only (job own-prices is no part of the daily list)
+    if own_prices is not None:
+        checks["own_prices"], o_notes = own_prices_check(own_prices, expected, today, holidays)
+        notes.extend(o_notes)
+
     # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))
@@ -528,6 +535,32 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
             "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
                                 if actions_minutes is not None else None)}
+
+
+OWN_PRICES_MAX_BEHIND = 1        # one missed night is made good by the next run (06:43 or 23:43 IST); two sessions are a fault
+OWN_PRICES_FILES = {"closes": "the closes of all NSE shares", "navs": "the NAVs of the funds"}
+
+
+def own_prices_check(asof: dict, expected: dt.date, today: dt.date, holidays: set) -> tuple[dict, list[str]]:
+    """audit #4 C5: the job own-prices has two GitHub crons and no timer, and nobody saw when neither came. -> ({"state": OK |
+    AMBER, "closes_asof", "closes_behind", "navs_asof", "navs_behind"}, notes): behind = NSE sessions after the file's date up
+    to the expected session (weekends and holidays do not count); None = no usable date in the file."""
+    out, notes = {"state": "OK"}, []
+    for key, what in OWN_PRICES_FILES.items():
+        try:
+            d = dt.datetime.strptime(asof.get(key), "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            d = None
+        if d is not None and d > today:
+            d = None
+        n = None if d is None else sum(is_session(d + dt.timedelta(days=i), holidays) for i in range(1, (expected - d).days + 1))
+        out[f"{key}_asof"], out[f"{key}_behind"] = d.isoformat() if d else None, n
+        if n is None or n > OWN_PRICES_MAX_BEHIND:
+            out["state"] = "AMBER"
+            notes.append(f"My money: {what} are " + (f"of {d.isoformat()}, {n} trading days old" if d else
+                         "not readable or without a date")
+                         + ". The daily list is not affected. Cure: GitHub, Actions, own-prices, Run workflow on main")
+    return out, notes
 
 
 def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
@@ -1360,6 +1393,8 @@ def main(argv=None) -> int:
                     help="daily (the full record) | reader_1030 (G008: only today's news-facts line, red when missing)")
     ap.add_argument("--timer-slots", action="store_true",
                     help="G085: check every outside-timer slot through the Actions API (needs a token; actions: read)")
+    ap.add_argument("--own-closes", help="the closes file of My money (audit #4 C5: only its date is read)")
+    ap.add_argument("--own-navs", help="the fund NAV file of My money (its date)")
     ap.add_argument("--run-id", help="this health-check run's id, written on each review issue it opens (G089)")
     ap.add_argument("--append-to", required=True, help="folder (the daily-log clone): the record goes to "
                                                        "<folder>/health/<IST date>.json, review issues to "
@@ -1395,6 +1430,10 @@ def main(argv=None) -> int:
             timer_runs, timer_reason = collect_timer_runs(now, repo, github_json_fetcher(token))
         else:
             timer_reason = "no token or repository in the environment"
+    own = None
+    if a.own_closes and a.own_navs:
+        docs = {"closes": read_json(a.own_closes), "navs": read_json(a.own_navs)}
+        own = {k: d.get("asof") if isinstance(d, dict) else None for k, d in docs.items()}
     rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
                 md_subject=subject, latest=read_json(a.latest),
@@ -1403,7 +1442,7 @@ def main(argv=None) -> int:
                 filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes,
                 timer_runs=timer_runs, timer_reason=timer_reason, constants=expiry.report(now.date()),
-                unread=unread)
+                unread=unread, own_prices=own)
     return _finish(a, now, rec)
 
 

@@ -48,7 +48,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   health:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    # audit #4 C7: a pull request from a fork's own `main` has head_branch main too; its verify-only run is not the price job
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -105,6 +108,7 @@ jobs:
                 --md-manifest /tmp/h/md_manifest.json --md-subject /tmp/h/md_subject.txt \
                 --md-index-dates /tmp/h/md_index_dates.txt --actions-minutes-root /tmp/dl \
                 --latest website/data/latest.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
+                --own-closes website/data/nse_closes.json --own-navs website/data/fund_navs.json \
                 --trigger "$TRIGGER" --slot "$SLOT" --timer-slots --run-id "$GITHUB_RUN_ID" \
                 --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?
               mkdir -p /tmp/dl/website && echo '{"git":{"deploymentEnabled":false}}' > /tmp/dl/website/vercel.json

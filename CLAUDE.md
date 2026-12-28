@@ -11,7 +11,7 @@ daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are liv
 built (papers before 08:00, site before 09:00, all main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D232):** Audit 0 -> old records -> Batches 1, 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D233):** Audit 0 (done 29 Dec 2026, D233) -> old records (next) -> Batches 1, 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
 Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day

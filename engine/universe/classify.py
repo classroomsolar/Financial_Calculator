@@ -71,7 +71,7 @@ def load_structure(path: Path = STRUCTURE_FILE) -> dict:
 def load_overrides(path: Path, structure: dict, universe_syms: set[str]) -> tuple[dict, list[str]]:
     """Reviewed manual overrides. A row is used only if it is complete and consistent with the
     guideline; otherwise it is rejected whole and reported."""
-    rows, problems = {}, []
+    rows, problems, seen = {}, [], set()
     p = Path(path)
     if not p.exists():
         return rows, [f"{p.name} not found (no overrides used)"]
@@ -104,8 +104,9 @@ def load_overrides(path: Path, structure: dict, universe_syms: set[str]) -> tupl
                 ok = any(r["basic_industry"] in b for i, b in all_inds.items() if parent in (None, i))
                 if not ok:
                     errs.append(f"basic_industry {r['basic_industry']!r} not in the guideline under {parent}")
-            if sym in rows:
+            if sym in seen:                      # audit #4 C11: every line, so a third one does not come back in
                 errs.append("duplicate symbol")
+            seen.add(sym)
             if errs:
                 problems.append(f"overrides line {i} ({sym}): " + "; ".join(errs) + "; row rejected")
                 rows.pop(sym, None)

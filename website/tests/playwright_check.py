@@ -446,7 +446,8 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
     many = lambda rupees, i: max(1, round(rupees / price[i]))      # noqa: E731  whole shares for about so many rupees
     own = "type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{sym},{name},{q},{cost:.2f},{bought}\n" for sym, name, q, cost in (
         (rows[0]["symbol"], "Synthetic Fall", many(50000, 0), price[0] * 1.3), (rows[1]["symbol"], "Synthetic Big", many(900000, 1), price[1] * 0.99),
-        (rows[2]["symbol"], "Synthetic Calm", many(40000, 2), price[2] * 0.99), ("ZZGAP", "Synthetic Unknown", 4, 100))) + "STOCK,ZZBAD,Synthetic Broken,abc,100,2026-01-01\n"
+        (rows[2]["symbol"], "Synthetic Calm", many(40000, 2), price[2] * 0.99), ("ZZGAP", "Synthetic Unknown", 4, 100)))
+    broken = own + "STOCK,ZZBAD,Synthetic Broken,abc,100,2026-01-01\n"
 
     def variant(**kw):
         return json.dumps(dict(json.loads(json.dumps(d)), **kw)).encode("utf-8")
@@ -502,7 +503,7 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                     want(sentence in page.inner_text("#h-today"), f"{at}: first sentence {page.inner_text('#h-today')!r}")
                     limits = d["sell_rules"]
                     for x in ("Synthetic Fall", f"23% below your buying price. Your limit is {limits['stop_loss_from_entry_pct']}%.", "Synthetic Big", f"Your limit is {limits['trim_above_weight_pct']}%.",
-                              "1 stock I could not check: Synthetic Unknown", "1 row of your file could not be read: line 6 (ZZBAD)",
+                              "1 stock I could not check: Synthetic Unknown",
                               test_line.get(state, "The model has not passed its test. Its picks are practice with pretend money only.")):
                         want(x in t, f"{at}: {x!r} is not in view without a tap")
                     want(page.locator("#tdBuy .prow").count() == buys and ("Practice only: the model has not passed its test yet." in t) == bool(buys), f"{at}: {page.locator('#tdBuy .prow').count()} Buy row(s), wanted {buys}")
@@ -513,6 +514,14 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                 if name == "stock":
                     want("Strong. Number 5 in the list." in v["text"] and "You own it" in v["text"] and "bad news" in v["text"].lower() and "Buy" not in page.inner_text("#page-stock .plain"), f"{at}: Check a stock {v['text'][:300]!r}")
             if state == "normal":
+                # audit #4 (D233 (5)): a row that could not be read is named, and no "Sell some" comes from weights without it
+                page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": broken.encode()})
+                page.evaluate("location.hash = '#/today'")
+                page.wait_for_function("() => document.querySelector('#page-today').innerText.includes('1 row of your file could not be read: line 6 (ZZBAD)')")
+                need = page.evaluate("Array.from(document.querySelectorAll('#page-today .prow')).map(r => [r.querySelector('.pname').innerText, (r.querySelector('.chip') || {}).innerText])")
+                want(["Synthetic Big", "Wait"] in need and ["Synthetic Fall", "Sell"] in need, f"{at}: with a row that could not be read {need}")
+                page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": own.encode()})
+                page.wait_for_function("() => !document.querySelector('#page-today').innerText.includes('could not be read')")
                 # an opened row has the pills, the "i" and the rule; nothing of the old page is gone
                 page.evaluate("location.hash = '#/today'")
                 page.wait_for_function("() => document.querySelector('#page-today').classList.contains('active')")
@@ -1171,6 +1180,148 @@ def xlsx_bytes(rows: list[list]) -> bytes:
         z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
         z.writestr("xl/worksheets/sheet1.xml", f"<worksheet><sheetData>{sheet}</sheetData></worksheet>")
     return buf.getvalue()
+
+
+def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """AI Studio audit #4 (28 Dec 2026), Groww files one after the other, as Jay loads them: what did not come in stays named (D2, D4), a
+    question changes neither the old stocks nor their day (D1), a share he confirmed is known again by its ISIN and never by its name
+    alone (D7), the money question is not asked about his own answer (D17), a price file that did not load is asked for again (D10)."""
+    bad = []
+    day = dt.date.fromisoformat(TODAY)
+    d1, d2 = (day - dt.timedelta(days=5)).isoformat(), (day - dt.timedelta(days=1)).isoformat()
+    # ZZLIST is on the site's list; ZZSPLIT was split 1:2 after the day of the first file; ZZSMALL is outside the list
+    closes = {"schema": "nse-closes-1", "asof": d2, "since": d1, "dates": [d1, d2], "stocks": {
+        "ZZLIST": {"f": 0, "p": [0, 101, 1, 100]}, "ZZSPLIT": {"f": 0, "p": [0, 1000, 1, 500], "e": [[d2, 0.5]]}, "ZZSMALL": {"f": 0, "p": [0, 61, 1, 60]}}}
+    funds = {"schema": "fund-navs-1", "asof": d2, "funds": [["900001", "Synthetic Tax Saver Fund", "D", "equity", 110, d2]]}
+    isin = {"schema": "isin-map-1", "map": {"INZSMPL00011": "ZZLIST", "INZSMPL00045": "ZZSPLIT"}}
+    head = "Stock name,ISIN,Quantity,Buy price,Closing date,Closing price"
+    dmy = "-".join(reversed(d2.split("-")))
+    listed, small = f"ZZ LIST LIMITED,INZSMPL00011,100,120,{dmy},100", f"ZZ SMALL CAP LIMITED,INZSMPL00029,500,60,{dmy},60"
+    csv = lambda name, *rows: {"name": name, "mimeType": "text/csv", "buffer": "\n".join(rows).encode()}
+    mf = csv("Funds.csv", f"HOLDINGS AS ON {d2}", "Scheme Name,Units,Invested Value,Current Value", "Synthetic Tax Saver Fund Direct Growth,10,1000,1100")
+    for w, h in VIEWPORTS:
+        srv, base = serve(json.dumps(base_doc).encode())
+        want = lambda ok, what: None if ok else bad.append(f"{w}: {what}")
+        fetched = {"nse_closes": 0}
+
+        def start(fail_first: bool = False):
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio", w, h)
+
+            def closes_route(r):
+                fetched["nse_closes"] += 1
+                r.fulfill(status=200, content_type="application/json", body="not json" if fail_first and fetched["nse_closes"] == 1 else json.dumps(closes))
+            ctx.route("**/data/nse_closes.json", closes_route)
+            for name, doc in (("fund_navs", funds), ("isin_map", isin)):
+                ctx.route(f"**/data/{name}.json", lambda r, *, doc=doc: r.fulfill(status=200, content_type="application/json", body=json.dumps(doc)))
+            page.fill("#moneyInput", "300000"); page.click("#moneyUse")
+            return ctx, page, errors
+
+        def load(page, *files):
+            page.evaluate("document.getElementById('brokerImport').innerHTML = ''")
+            page.set_input_files("#brokerFile", list(files))
+            page.wait_for_function("() => document.getElementById('brokerImport').textContent !== ''", timeout=10000)
+            return page.inner_text("#brokerImport")
+        left = lambda page: page.inner_text("#moneyLeft")
+
+        def one_after_the_other():
+            # D2, D17: a stocks file with one open question, then the funds file, then the answer
+            ctx, page, errors = start()
+            load(page, csv("Stocks.csv", head, listed, small))
+            want("not known" in left(page) and "ZZ SMALL CAP" in left(page), f"D2 one open share: {left(page)!r}")
+            load(page, mf)
+            want("not known" in left(page) and "ZZ SMALL CAP" in left(page), f"D2 the funds file hid the open share: {left(page)!r}")
+            want("Is your Money for stocks still right" in page.inner_text("#moneyAsk"), "a second file did not ask about the money")
+            page.click('[data-ask="yes"]')
+            txt = load(page, csv("Stocks.csv", head, listed, small, "Total,,600,42000"))
+            want("ZZSMALL" in txt and "Total" not in txt, f"D4 the sum line: {txt!r}")
+            page.click('[data-pick="ZZSMALL"]')
+            page.wait_for_function("() => window.MM.state().holdings === 3", timeout=10000)
+            want(page.inner_text("#moneyAsk") == "", "D17 his own answer was taken for another file")
+            want("Money left: Rs 2,58,000" in left(page).replace("\u20b9", "Rs "), f"the money left with all rows: {left(page)!r}")
+            # D7: the same file again asks nothing; the same name with another ISIN is asked
+            txt = load(page, csv("Stocks.csv", head, listed, small))
+            want("not loaded yet" not in txt and page.evaluate("window.MM.state().holdings") == 3 and page.inner_text("#moneyAsk") == "", f"D7 a confirmed share is asked again: {txt!r}")
+            txt = load(page, csv("Stocks.csv", head, listed, small.replace("INZSMPL00029", "INZSMPL00777")))
+            want("Your file from before had this name as ZZSMALL" in txt and "INZSMPL00777" in txt and "not known" in left(page), f"D7 another ISIN was taken by its name: {txt!r}")
+            # D4: a fund row that cannot be read is no stock
+            page.click('[data-pick="ZZSMALL"]')
+            page.wait_for_function("() => window.MM.state().holdings === 3", timeout=10000)
+            txt = load(page, csv("Funds.csv", "Scheme Name,Units,Invested Value,Current Value", "Synthetic Tax Saver Fund Direct Growth,10,1000,1100", "Synthetic Tax Saver Fund Direct Growth,0,1000,1100"))
+            want("units" in txt and "2,58,000" in left(page), f"D4 a bad fund row hid the money left: {txt!r} {left(page)!r}")
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            want(sw <= cw and not errors, f"sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+            ctx.close()
+
+        def only_questions():
+            # D2: only open shares, then the funds: nothing may look complete
+            ctx, page, errors = start()
+            load(page, csv("Stocks.csv", head, small))
+            load(page, mf)
+            want("not known" in left(page) and "ZZ SMALL CAP" in left(page), f"D2 stocks with only questions, then funds: {left(page)!r}")
+            ctx.close()
+            ctx, page, errors = start()
+            load(page, mf)
+            want("3,00,000" in left(page), f"funds alone: {left(page)!r}")
+            load(page, csv("Stocks.csv", head, small))
+            want("not known" in left(page) and "ZZ SMALL CAP" in left(page), f"D2 funds, then stocks with only questions: {left(page)!r}")
+            ctx.close()
+
+        def no_sale_from_a_weight_without_all_rows():
+            # seen with D2: one share is 83% of the rows that came in, but a third one is still open
+            ctx, page, errors = start()
+            big = f"ZZ SPLIT LIMITED,INZSMPL00045,100,450,{dmy},500"
+            row = lambda: page.locator("#mmPlain .prow", has_text="Split").or_(page.locator("#mmPlain .prow", has_text="SPLIT")).first.locator("summary").inner_text()
+            load(page, csv("Stocks.csv", head, listed, big, small))
+            want("Sell" not in row() and "Wait" in row(), f"a sale from a weight that is too high: {row()!r}")
+            load(page, csv("Stocks.csv", head, listed, big))
+            want("Sell some" in row(), f"the same weight with every row loaded: {row()!r}")
+            ctx.close()
+
+        def old_stocks_keep_their_day():
+            # D1: old stocks, then a newer stocks file with nothing but a question, together with the funds
+            ctx, page, errors = start()
+            page.set_input_files("#holdingsFile", csv("holdings.csv", "type,id,name,quantity,avg_cost,buy_date", f"STOCK,ZZSPLIT,ZZ Split,10,1000,{(day - dt.timedelta(days=60)).isoformat()}"))
+            page.wait_for_function("() => window.MM.state().holdings === 1", timeout=10000)
+            page.fill("#holdingsAsOf", d1); page.dispatch_event("#holdingsAsOf", "change")
+            sells = "() => Array.from(document.querySelectorAll('#mmPlain .prow')).filter(d => /ZZ ?Split/i.test(d.textContent)).map(d => d.querySelector('summary').textContent).join(' | ')"
+            page.wait_for_function("() => /ZZ ?Split/i.test(document.getElementById('mmPlain').textContent)", timeout=10000)
+            before = page.evaluate(sells)
+            txt = load(page, csv("Stocks.csv", head, small), mf)
+            want(page.input_value("#holdingsAsOf") == d1 and "stocks from before stay" in txt, f"D1 the day of the old stocks: {page.input_value('#holdingsAsOf')!r} {txt!r}")
+            want("Sell" not in before and "Sell" not in page.evaluate(sells), f"D1 a false Sell after a split: {before!r} -> {page.evaluate(sells)!r}")
+            page.click('[data-pick="ZZSMALL"]')
+            page.wait_for_function("() => !document.getElementById('growwAsk')", timeout=10000)
+            want(page.input_value("#holdingsAsOf") == d2 and page.evaluate("window.MM.state().holdings") == 2, "D1 after the answer the new file and its day count")
+            ctx.close()
+
+        def price_file_again():
+            # D10: the price file fails once; the next file he chooses asks for it again
+            fetched["nse_closes"] = 0
+            ctx, page, errors = start(fail_first=True)
+            txt = load(page, csv("Stocks.csv", head, listed, small))
+            want("Yes, it is ZZSMALL" not in txt, "the first answer was not broken")
+            txt = load(page, csv("Stocks.csv", head, listed, small))
+            want("Yes, it is ZZSMALL" in txt and fetched["nse_closes"] == 2, f"D10 the price file was not asked for again: {fetched} {txt!r}")
+            ctx.close()
+            # ... and without a new file: with the next read of the live list, 10 minutes later
+            fetched["nse_closes"] = 0
+            ctx, page, errors = start(fail_first=True)
+            page.set_input_files("#holdingsFile", csv("holdings.csv", "type,id,name,quantity,avg_cost,buy_date", f"STOCK,ZZSMALL,ZZ Small,500,60,{d1}"))
+            page.wait_for_function("() => window.MM.state().holdings === 1", timeout=10000)
+            page.wait_for_timeout(500)
+            want("no price" in page.inner_text("#mmPlain .prow summary"), f"a price without a price file: {page.inner_text('#mmPlain .prow summary')!r}")
+            page.evaluate("() => { const t = Date.now() + 11 * 60000; Date.now = () => t; document.dispatchEvent(new Event('visibilitychange')); }")
+            page.wait_for_function("() => { const e = document.querySelector('#mmPlain .prow summary'); return e && !e.textContent.includes('no price'); }", timeout=10000)
+            want(fetched["nse_closes"] == 2, f"D10 the price file was fetched {fetched['nse_closes']} times")
+            ctx.close()
+        for step in (one_after_the_other, only_questions, no_sale_from_a_weight_without_all_rows, old_stocks_keep_their_day, price_file_again):
+            try:
+                step()
+            except Exception as e:                                       # noqa: BLE001 - reported below
+                bad.append(f"{w} {step.__name__}: {type(e).__name__}: {str(e)[:200]}")
+        srv.shutdown()
+    problems += [f"audit 4 files: {b}" for b in bad]
+    return [f"Groww files one after the other (audit 4: D1, D2, D4, D7, D10, D17), 2 widths: {'OK' if not bad else 'FAIL'}"]
 
 
 def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
@@ -2547,6 +2698,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     problems += [f"broker-import: {b}" for b in bad]
     out.append(f"broker export import in the browser (ISIN list, unmapped row listed, fund code kept, one GET): {'OK' if not bad else 'FAIL'}")
     out += groww_files_scenario(browser, base_doc, problems)
+    out += audit4_files_scenario(browser, base_doc, problems)
 
     # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows.
     for kind in ("weekly-check", "midweek"):

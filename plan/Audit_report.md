@@ -4,7 +4,7 @@
 still OPEN on `main` (`4058743`, 12 Dec 2026), one row per issue, with a short proposed fix. Deep research on each fix
 is step 7; the gaps list (step 6) builds on this file. All times IST.
 
-> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built; no audit has read any of them yet. Audits from now on (D229): Audit 0 (= AI Studio audit #4) reads `main` as it is since the merges of 28 Dec, before Batch 1; Audits 1, 2 and 3 come after Batches 3, 6 and 9. Every audit reads everything built from the start to that day (D231).
+> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built. Audits from now on (D229): Audit 0 (= AI Studio audit #4) has read `main` with everything live since 28 Dec: section 17, fixed on 29 Dec 2026; Audits 1, 2 and 3 come after Batches 3, 6 and 9. Every audit reads everything built from the start to that day (D231).
 
 ## 0. How this report was made and how to read it
 
@@ -1079,3 +1079,92 @@ C1, C2 and C6 are one fault in several workflows. Old and new code compared on r
 | D10 | low | A ticket cut to 0 shares for want of room was not named (`app.js`) | fixed: named with its reason |
 | D11 | low | The dot of "Rs." was taken for a decimal point (`news/number_checks.py`) | fixed |
 | D12 | low | A story without a known company could show the title without its flag (`news/feeds.py`) | fixed |
+
+## 17. Audit 0 (= AI Studio audit #4) of 29 Dec 2026, checked and fixed by Claude the same night (register D233)
+
+Jay ran it in Google AI Studio (files 4A to 4D). It read `main` of 29 Dec 2026, 01:05 IST (`d48aea7`), with the daily Buy list, the simpler pages and "My money" with Groww's files. Claude checked every finding on the code, wrote the failing test first and fixed the real ones (#281). Tests: `engine/tests/test_audit4_part_a.py` to `test_audit4_part_d.py`, `website/tests/test_groww.mjs`, `test_wealth_core.mjs` and the case "Groww files one after the other" of `playwright_check.py`. Nothing has to be pasted for it.
+
+### 17.1 Counts
+
+| Result | Part A | Part B | Part C | Part D | Total |
+|---|---|---|---|---|---|
+| real, fixed | 15 | 11 | 11 | 17 | 54 (high 9, medium 18, low 27) |
+| no fault | 1 | 2 | 0 | 0 | 3 |
+| **Total** | **16** | **13** | **11** | **17** | **57** |
+
+There is no B6 in the report. The severity is Claude's; the auditor's was the same or one step away.
+
+**Old and new code compared on real data:** red flags on 17,348 stored texts: 3 texts change (three mine accidents are now read as accidents), no flag changes its level. Board meetings of 18 to 29 Dec, stored stock calls, headline files, sector trends, the paper portfolio's fills and the choice of the quality lists: the same. The model backtest moves a little: post-tax 11.40% to 11.38% a year, largest fall 25.37% to 25.44%; the Performance page gets its new numbers once, in Batch 8.
+
+### 17.2 Every finding
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| A1 | high | Every text that spoke of insider trading or front running was dropped whole, also an order on the company itself (`redflags/rules.py`; the same in `news/filings_build.py`, `news/feeds.py`) | fixed: judged for each event, as for a newspaper. An order on others who only traded the share still gives no flag |
+| A2 | high | The dot in "Ltd.", "M/s.", "Mr." hid the words behind it: "restraining Acme Ltd. from ..." gave no flag (`redflags/rules.py`) | fixed: such a dot ends no sentence; a real one still does |
+| A3 | high | Orders on a named person, a former officer, the auditor or a subsidiary, and a fraud against the company, gave the company a CONFIRMED flag, so a sale (`redflags/rules.py`) | fixed: D233 (1); one helper cuts the list of targets into its parties, in place of a growing list of exceptions |
+| A4 | high | A joint order ("Mr. X and Acme Limited") was only SUSPECTED (`redflags/rules.py`) | fixed: CONFIRMED |
+| A5 | medium | "From CARE A- / CARE D to CARE BBB+": the old D counted as today's grade (`redflags/rules.py`) | fixed: the whole list after "from" is old |
+| A6 | medium | A BUY filled on Tuesday already took a place on Monday, so another BUY came a day late (`decision/rules.py`) | fixed: Monday's place is free; the place and the money of Tuesday stay kept |
+| A7 | medium | A board meeting cancelled or moved on a later day kept its old date and blocked the stock (`decision/redfeed.py`) | fixed with D6: D233 (6) |
+| A8 | medium | One halted stock with a later dividend took the highest prices of all stocks off the file (`validate_latest_json.py`) | fixed: for a halted stock the last point may be lower than the close, never higher |
+| A9 | low | A title cut with the one sign "…" was not treated like "..." (`redflags/rules.py`) | fixed; our own builder writes only "..." |
+| A10 | low | A second morning run that did make the weekly check was not noted (`decision/pipeline.py`) | fixed |
+| A11 | low | In a sector of three, one price break lost the day's return of the other two (`decision/sector_trend.py`) | fixed: the next step starts from the day before the break |
+| A12 | low | An impossible date in a filings file stopped the whole daily run (`redflags/filings.py`) | fixed: that file is marked bad |
+| A13 | low | A PAN in a regulator's link passed the check when the host name was written in codes (`validate_latest_json.py`, `decision/redfeed.py`) | fixed |
+| A14 | low | The usual daily move (ATR) was worked out across a missing close (`decision/case_against.py`) | fixed: skipped. The other half is no fault: the cut-off counts every stock with a price, as D111 (4) says |
+| A15 | low | The scorecard used index files past their review date (`decision/scorecard.py`) | fixed: refused, with the reason |
+| A16 | low | An optional number outside its limits is left out and the list still goes out (`run_daily.py`) | no fault: wanted (audits 02-8 and 11-3); all 27 such limits are counts, page numbers or check numbers. A test now names them |
+| B1 | medium | The evidence report crashed on a stored backtest report (`research/backtest_evidence.py`) | fixed: the report keeps what is needed; an older one gives a clear message |
+| B2 | high | After a split two highest prices could become equal, and then the file of all 2,987 share prices was refused every night (`sources/own_prices.py`) | fixed: not rounded, equal ones joined; one bad row becomes "check by hand". Replayed over 500 sessions: the old code stopped for good at session 316 |
+| B3 | medium | The model backtest took a dividend for a loss in its stop-loss; the live rule does not (`backtest.py`) | fixed: D233 (3) |
+| B4 | medium | A share dropped after 45 days came back the same night without its highest price (`sources/own_prices.py`) | fixed |
+| B5 | high | When NSE did not answer the split question, a split could count as a fall (`sources/own_prices.py`) | fixed: D233 (4) |
+| B7 | medium | One fresh index hid old fund prices (`sources/mf_tracking.py`) | fixed: the oldest series decides, and the fund is named |
+| B8 | low | The field name of the previous close could be wrong (`sources/own_prices.py`) | no fault: the recorded and a live answer both say `prev_close`; a test pins it |
+| B9 | medium | A damaged price file was replaced by a new one without a word (`sources/own_prices.py`) | fixed: red, the file stays, the message says how to repair it |
+| B10 | low | A gold-mining share fund counted as gold (`sources/own_prices.py`) | fixed; gold and silver funds of funds in AMFI's newer category now count as commodity |
+| B11 | medium | Bonuses of 1:19 and smaller were never looked up (`sources/own_prices.py`) | fixed: down to about 1:33, measured against the whole market's opening |
+| B12 | low | The memory of the random-list test missed some inputs (`algo/algo_backtest.py`) | fixed: the ones that change the result |
+| B13 | low | A waiting half sale blocked the full exit before a demerger (`algo/algo_backtest.py`) | fixed |
+| B14 | low | A tax helper takes the computer's own date when none is given (`costs_tax.py`) | no fault: nobody calls it without a date, and `test_clock_guard` forbids it |
+| C1 | high | `own-prices` started by hand on another branch would have pushed that branch to `main` (`own_prices.yml`) | fixed: runs only on `main`. `daily_run.yml` had the same hole: closed too |
+| C2 | low | A weekly run that only skipped counted as one that had worked (`ops/schedule_guard.py`) | fixed; in doubt one weekly run too many, which changes nothing |
+| C3 | medium | New index lists fetched on the evening of the same day as the reviewed ones were never seen (`quality_lists.py`) | fixed before the lists of Thu 31 Dec; tested for 31 Dec to 15 Jan |
+| C4 | low | A fault of the liquidity file, which nothing reads, turned the price job red and held the evening run back (`market_data.yml`) | fixed: a warning. **Not done as proposed:** with the tag VERIFY-FAILED the list would have gone back to the prices of the day before |
+| C5 | medium | Nobody saw when both timers of `own-prices` did not come; a late one could store a price of an open market | fixed: a note in the daily health check; prices of today count only from 18:00 IST |
+| C6 | low | The code of a pull request ran with the right to write (`own_prices.yml`) | fixed: one job reads, another writes. `market_data.yml` and `redflag_probe.yml` stay as they are (17.3) |
+| C7 | low | A pull request from a fork's own `main` counted as a failed price job (`health_check.yml`) | fixed |
+| C8 | low | The secret scan missed a regulator's link written with "@", "%2e" or behind ";" (`ops/secret_scan.py`) | fixed |
+| C9 | low | Commits could be counted twice and the note "not all checked" be missing (`direct_push_check.py`) | fixed: each commit once |
+| C10 | low | "Rs 10 (incl. face value) + Premium Rs 190" was read as Rs 10 (`universe/store.py`) | fixed; all 5,271 real texts give the same answer as before |
+| C11 | low | The third row of a repeated symbol was accepted (`universe/classify.py`) | fixed: every row of it is refused |
+| D1 | high | A new Groww stocks file with only open questions put its date on the old stocks: a false Sell after a split (`app.js`) | fixed: the date changes only with the stocks |
+| D2 | high | Loading the funds file wiped the list of shares not read, so "Money left" was too high (`app.js`) | fixed: open shares and open funds are kept apart |
+| D3 | low | An older browser hung without a message at an xlsx file (`groww.js`, `app.js`) | fixed: it says why |
+| D4 | medium | A "Total" row or a bad fund row hid "Money left" (`groww.js`, `app.js`) | fixed |
+| D5 | medium | A fund was matched without its plan or its price (`groww.js`) | fixed: named as not loaded, with the reason |
+| D6 | medium | Cancelled and moved board meetings were misread in three ways (`news/filings_build.py`) | fixed; in doubt the date stays |
+| D7 | medium | A share with an unknown ISIN was taken by its name alone (`groww.js`) | fixed: D233 (5) |
+| D8 | medium | A column "Realised P&L" dropped every holding (`groww.js`) | fixed: the row decides: sold, still held, or named as not clear |
+| D9 | low | A buying date after today vanished without a word (`groww.js`) | fixed: named |
+| D10 | low | A price file that did not load was never asked for again (`app.js`) | fixed |
+| D11 | low | The date in a title was lost when words stood behind it (`groww.js`) | fixed |
+| D12 | low | A fund with an old price loaded without a word (`groww.js`) | fixed: it loads, and a line gives the date of its last price |
+| D13 | low | A number in place of a title crashed the headline check (`news/feeds.py`) | fixed: refused with a reason |
+| D14 | low | Only the lower end of a price range was checked; ".50" was read as 50 (`news/number_checks.py`) | fixed |
+| D15 | medium | A network fault was read as "the branch does not exist" when the newspaper facts are published (`news/gemini_import.py`) | fixed, also for the filings: `news/branch_fetch.py`, five tries |
+| D16 | low | One way of naming the sheet inside an xlsx file failed (`groww.js`) | fixed |
+| D17 | low | His own answer "Yes, it is X" was taken for a new file and asked about the money again (`app.js`) | fixed |
+
+### 17.3 Seen while fixing, not in the report
+
+| What | Result |
+|---|---|
+| While shares of his file were not loaded yet, the weight of the others was too high and "Sell some" could come (`wealth_core.js`) | fixed: "Wait", check by hand, until every row is loaded (D233 (5)) |
+| "Interim ex-parte order" was not read as an order (`redflags/rules.py`) | fixed |
+| One odd name in NSE's symbol list stopped all share prices (`sources/own_prices.py`) | fixed: left out and named |
+| A fund whose kind neither Groww nor AMFI gives counts as an equity fund, also for tax (`groww.js`) | open: G404 |
+| `market_data.yml` and `redflag_probe.yml` run a pull request's code with the right to write | left: neither writes to `main`, and only someone who can already write to the repo could use it |
+| The real Groww files were never seen by any test (they hold private data and stay with Jay) | his first load is the real check (4.2 item 9) |

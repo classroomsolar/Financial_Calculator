@@ -199,6 +199,13 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     return _within_slots(out, ledger, fills, sell_rules, skipped)
 
 
+def _same_run_noted(runs: list[dict], asof: str, mode: str, did_weekly: bool) -> bool:
+    """AUD-A-02: does the anchor's run list already say what this run would add? audit #4 A10: a run that made the weekly
+    check is not noted yet when the earlier run of its kind on this close did not make it."""
+    return any(r.get("data_asof") == asof and r.get("mode") == mode
+               and not (did_weekly and r.get("weekly_check") is False) for r in runs)
+
+
 def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None:
     """CODE-07 (audit 9 Dec 2026): the reason a MORNING run must also record the weekly orders, or None.
 
@@ -840,10 +847,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         # AUD-A-02 (audit A, 12 Dec 2026): a repeat run of the same mode on the same close that appends no event
         # leaves ledger_anchor.json as it is (a rewrite with only a new time and an extra 'runs' row made the
         # evening ledger tag fail with "same name, other content").
+        # 01-3: read by missed_evening_run. audit #3 A8: a morning run on a weekly close that did not catch up made no
+        # weekly check either, so the missed-check line must still come
+        note = {} if weekly and (mode != "morning" or catch_up) else {"weekly_check": False}
         repeat_no_event = (not to_persist and ledger.anchor is not None
                            and ledger.anchor.get("events") == after["events"]
                            and ledger.anchor.get("head_sha") == after["head_sha"]
-                           and any(r.get("data_asof") == asof and r.get("mode") == mode for r in prev_runs))
+                           and _same_run_noted(prev_runs, asof, mode, did_weekly=not note))
         if repeat_no_event and persist:
             notes.append(f"PAPER_LEDGER_ANCHOR_KEPT: a repeat {mode} run on the close of {asof} added no ledger event; "
                          "ledger_anchor.json is not rewritten (AUD-A-02)")
@@ -852,9 +862,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
-                         # 01-3: read by missed_evening_run. audit #3 A8: a morning run on a weekly close that did not
-                         # catch up made no weekly check either, so the missed-check line must still come
-                         **({} if weekly and (mode != "morning" or catch_up) else {"weekly_check": False}),
+                         **note,
                          **({"catch_up": True} if catch_up or any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).

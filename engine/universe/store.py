@@ -533,6 +533,8 @@ DIV_PER_SHARE_RE = re.compile(r"(?<![0-9.])([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per
 RIGHTS_RATIO_RE = re.compile(r"(\d+)\s*:\s*(\d+)")
 RIGHTS_PRICE_RE = re.compile(r"@\s*(premium\s*(?:of\s*)?)?(?:Rs\.?|Re\.?|INR|₹)\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
 
+PREMIUM_INCLUDED_RE = re.compile(r"\bincl(?:uding|usive|udes|uded)?\b\.?\s*(?:(?:of|an?|the|share|securities)\s+)*$", re.IGNORECASE)
+
 
 def dividend_amount(purpose: str | None) -> float | None:
     """Rupees per share in one NSE DIVIDEND purpose text, e.g. 'Interim Dividend - Rs 6.25 Per Share' -> 6.25.
@@ -556,12 +558,13 @@ def dividend_amount(purpose: str | None) -> float | None:
 
 def _rights_price(purpose: str | None):
     """The match of RIGHTS_PRICE_RE, or None when the text gives the price in two parts (audit #2 C3): "@ Rs 10/- + Premium
-    Rs 190/-" prints the face value first, and Rs 10 alone is not the issue price. "Rs 200 (incl. premium of Rs 190)" is."""
+    Rs 190/-" prints the face value first, and Rs 10 alone is not the issue price. "Rs 200 (incl. premium of Rs 190)" is.
+    audit #4 C10: only when it is the premium that is included, not "Rs 10 (incl. face value) + Premium Rs 190"."""
     text = purpose or ""
     pm = RIGHTS_PRICE_RE.search(text)
     if pm and not pm.group(1):
         rest = re.search(r"\bpremium\b", text[pm.end():], re.IGNORECASE)
-        if rest and not re.search(r"\bincl", text[pm.end():pm.end() + rest.start()], re.IGNORECASE):
+        if rest and not PREMIUM_INCLUDED_RE.search(text[pm.end():pm.end() + rest.start()]):
             return None
     return pm
 

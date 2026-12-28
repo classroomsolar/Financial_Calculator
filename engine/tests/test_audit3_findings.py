@@ -278,7 +278,7 @@ def test_b5_a_year_without_a_sale_reads_no_rate(monkeypatch):
 def test_b6_the_placebo_key_follows_every_input(tmp_path):
     key = lambda end, inp: ab.placebo_cache_key("c", end, "m", 100, COSTS, None, inp)  # noqa: E731
     a = ab.run_input_hashes(tmp_path, COSTS)
-    assert set(a) == {"cash_yield_history", "past_members_manifest", "index_membership_history"} and a["cash_yield_history"] and a["past_members_manifest"] is None
+    assert set(a) >= {"cash_yield_history", "past_members_manifest", "index_membership_history"} and a["cash_yield_history"] and a["past_members_manifest"] is None
     (tmp_path / "past_members").mkdir()
     (tmp_path / "past_members" / "manifest.json").write_text("{}", encoding="utf-8")
     b = ab.run_input_hashes(tmp_path, COSTS)

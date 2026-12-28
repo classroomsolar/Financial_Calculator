@@ -39,7 +39,7 @@
 # FAILURES ARE RED: the run log is always published first (publish runs: branch 'market-data-log';
 # verify-only runs: the run summary), then the job fails if the backfill exited with an error (not 0/10),
 # if verify does not trust the store (exit 4; the rules stand in engine/universe/backfill.py: more bad symbols than the
-# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if the liquidity screen failed.
+# engine tolerates, 2+ wrong or unconfirmed closes in the spot check ...), or if the quality-list store is broken.
 #
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
@@ -320,6 +320,9 @@ jobs:
           # 07-1: faults the engine itself tolerates (a few bad symbols, one doubtful old close) are warnings, not red
           grep -h '^VERIFY_WARNING' verify.txt | cut -c1-300 | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
           lrc=0; python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || lrc=$?
+          # audit #4 C4: nobody in the engine reads this file (the daily run works the screen out from the prices): a fault here is
+          # a warning, and yesterday's file does not stay as if it were tonight's
+          [ "$lrc" -eq 0 ] || rm -f store/liquidity_screen.json
           crc=0
           # NF-3 (G017): coverage is measured every run - with tonight's Nifty 500 list, or, when that fetch failed, with
           # the committed raw snapshot (nifty500_manifest.json "file") and tonight's classification lists. Log only.
@@ -350,6 +353,8 @@ jobs:
           cat verify.txt liquidity.txt classify.txt 2>/dev/null
           { echo "VERIFY_RC=$vrc"; echo "LIQUIDITY_RC=$lrc"; echo "CLASSIFY_RC=$crc"; echo "QL_CARRY_RC=$qcrc"; } >> "$GITHUB_ENV"
           if [ "$PUBLISH" = true ]; then
+            # VERIFIED-OK speaks of the prices alone: with VERIFY-FAILED for a list fault the daily list would go back to the
+            # prices of the day before (market-data-prev). A broken quality-list store turns the job red below (audit #4 C4)
             if [ "$vrc" -eq 0 ]; then tag="VERIFIED-OK"; else tag="VERIFY-FAILED exit $vrc"; fi
             bash /tmp/push.sh store market-data "market data $tag run $GITHUB_RUN_ID"
           fi
@@ -379,8 +384,9 @@ jobs:
           bad=0
           case "${RUN_RC:-missing}" in 0|10) ;; *) echo "::error::backfill run exit ${RUN_RC:-missing} (3 = NSE MCP unreachable, or its snapshot went back to an older session)"; bad=1;; esac
           [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = store not trusted; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
-          [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
-          # 07-4: the classification goes only to the log branch, so its fault must not stop the evening run
+          # 07-4, audit #4 C4: the classification goes only to the log branch and nothing reads the liquidity file, so a fault in
+          # either must not stop the evening run
+          [ "${LIQUIDITY_RC:-missing}" = 0 ] || echo "::warning::liquidity screen exit ${LIQUIDITY_RC:-missing} (no list reads this file): $(tail -1 liquidity.txt 2>/dev/null | cut -c1-200)"
           [ "${CLASSIFY_RC:-missing}" = 0 ] || echo "::warning::classification exit ${CLASSIFY_RC:-missing} (log only; the store is not affected): $(tail -1 classify.txt 2>/dev/null | cut -c1-200)"
           [ "${QL_RC:-missing}" = 0 ] || { echo "::error::quality-list store broken (refresh exit ${QL_RC:-missing}); see quality_lists.txt"; bad=1; }
           [ "${QL_CARRY_RC:-missing}" = 0 ] || { echo "::error::an old quality_lists/ snapshot disappeared from the store"; bad=1; }
