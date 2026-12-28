@@ -191,37 +191,42 @@ A merge on Tue 5 Jan instead of Mon 4 Jan is allowed by gate P10 too, but then n
 Mon 4 Jan is lost and points 1 and 3 to 8 go into section 6; points 9 to 14 only wait for gate P5.
 
 **3z. THE PLAN FROM 28 DEC 2026, 23:15 (Jay; register D228). Where 2, 3x, 3y or 4.2 name another day, order or gate, this part wins.**
-Jay's rule (28 Dec 2026, by voice and in writing at 23:21): **an audit before Batch 1 and after every 3 batches, all development first; then one complete clean-up; then the checks that run by themselves.** What is finished by the end of Tue 5 Jan 2027 counts. What is open then goes into the handover, written so that another person or AI tool can go on from the repository alone; if Jay still has a paid Claude plan after that day, the open batches go on in this order, all by Sun 31 Jan 2027 at the latest. Work that hangs on a date gets a day after the development, except the two that come from outside on their own day: the PPF order and NSE's December index lists.
-**The time of the site (Jay, said again 28 Dec 2026): fresh data on the website by 09:00 IST on every NSE working day.** It is point 3 (D215), row 1A. Until row 1A is on `main` the list comes at about 10:25 to 10:45.
+Jay's rule (28 Dec 2026, by voice and in writing at 23:21): **an audit before Batch 1 and after every 3 batches, each audit over everything built from the start to that day; all development first; then one complete clean-up; then the checks that run by themselves.** What is finished by the end of Tue 5 Jan 2027 counts. What is open then goes into the handover, written so that another person or AI tool can go on from the repository alone; if Jay still has a paid Claude plan after that day, the open batches go on in this order, all by Sun 31 Jan 2027 at the latest. Work that hangs on a date gets a day after the development, except the two that come from outside on their own day: the PPF order and NSE's December index lists.
+**The time of the site (Jay, said again 28 Dec 2026): fresh data on the website by 09:00 IST on every NSE working day.** It is point 3 (D215), Batch 1. Until Batch 1 is on `main` the list comes at about 10:25 to 10:45.
 The three-day gates P5 and P10 no longer hold anything back from `main`; gate P11 is not needed. What stays for every merge: a fresh clone with pytest and the dry run, green GitHub checks, never between 08:00 and 11:50 IST, no daily run running; if a live list breaks after a merge, that merge is taken back the same day.
 
 Done on 28 Dec 2026, 23:14 to 23:16: #260, #263, #264, #265, #268, #269, #270, #271, #272 merged, each with the content that was tested (all GitHub checks green; fresh clone 5591 passed, 2 skipped; dry run PASS; 786 browser vectors). First run of `own-prices`: 2,987 shares, 3,693 funds of 28 Dec.
 
-**A. Development (Jay, 29 Dec 2026, register D229: no dates; he sets the pace and wants Batches 1 to 6 finished by 31 Dec)**
+**A. Development (Jay, 29 Dec 2026, register D229, D231: no dates; he sets the pace)**
 
-**Every row cleans up after itself (Jay, 29 Dec 2026, D230):** what it replaces - code, tests, settings, files, branches, record rows - goes in the same pull request or the same chat. A row is not done while something of it still lies around.
+**The batches have plain numbers, 1 to 9, and are done one after the other in this order.** The next one starts only when the one before is done. One batch = one fresh chat. The old Batches 1 to 6 are the same work: the long ones were cut, and every part has a number of its own (old 1 = 1 and 2, old 2 = 3 to 5, old 3 = 6, old 4 = 7, old 5 = 8, old 6 = 9).
 
-One row = one fresh chat. The next row starts when the one before is on `main` or, where the row says so, green on its branch. A chat reads this part, the rows of `plan/Gaps_list.md` it names and the files it touches, nothing else of the plan.
+**Every audit reads everything: the whole program from the start to the state of that day,** never only the last three batches. What is new since the last audit is marked in the files, so that the reader looks there twice.
 
-| Row | Work | Points, gaps | Needs from Jay | Done when |
+**Every batch cleans up after itself (Jay, 29 Dec 2026, D230):** what it replaces - code, tests, settings, files, branches, record rows - goes in the same pull request or the same chat. A batch is not done while something of it still lies around.
+
+A chat reads this part, the rows of `plan/Gaps_list.md` it names and the files it touches, nothing else of the plan.
+
+| No | Work | Points, gaps | Needs from Jay | Done when |
 |---|---|---|---|---|
-| **Audit 0** (= AI Studio audit #4) | `main` as it is since the merges of 28 Dec: four files 4A to 4D, one AI Studio chat each; then one Claude chat checks every finding and fixes the real ones | - | four AI Studio chats | findings recorded in `plan/Audit_report.md`, fixes on `main` |
-| **0B** Old records | The rest of the old papers: `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` keep only what nothing else holds (the runbook goes to `README.md`), requirement rows and decisions with their true status (4.2 items 4, 21 to 24) | G104, G107 to G111, G115, G136, G137 | - | rows closed with evidence; one set of documents |
-| **1A** The site by 09:00 | EM-1: reader from about 08:00, BS and FE every page; every time in the chain moves together, one switch back | 1, 3; G383, G385 | one paste of the reader script (brings R10 too), one of the timer script | the next list on the site before 09:00 |
-| **1B** Rule for quality | One page: the scoring rule with an example, what it changes for the 500, how the data is renewed. BOSCHLTD review row (4.2 item 27) | 6; G397, G398 | yes or no | Jay's yes in the register |
-| **2A** Company list | NSE's main market, no SME; industry; trading limit measured | 4; G386, G399 | - | list with source and date, tests green |
-| **2B** Prices of about 1,900 more | A job on GitHub fetches five years into a data branch of its own; the chat starts it, checks the first part and ends. It runs outside 08:00-11:30 and 19:00-23:30, about 6 hours [Low - one measurement] | 4; G386 | - | coverage per company in a manifest |
-| **2C** Daily check for all | Ranks, sell rules, red flags, watch list for new companies, one Buy rule; trial run on the branch | 5, 8; G387, G390 | - | a trial run ranks all inside the time of the evening job |
-| **3** A quick site | The list file in two parts | 4; G400 | - | the page opens on a phone as fast as today |
-| **Audit 1** | Rows 1A to 3, in the same way as Audit 0 | - | four AI Studio chats | as Audit 0 |
-| **4** Own quality score | Loader for the company statements, the score of 1B, switch back to the NSE lists | 6; G388 | - | scores with source and date |
-| **5** One test on all | The test with a start button; numbers of the Performance page once | 7; G389 | - | report with its verdict |
-| **6A** All companies live | Two good trial runs, then rows 2A to 5 on `main`, each with its switch | 4 to 8 | - | an evening run and a morning list with all companies |
-| **Audit 2** | Rows 4 to 6A, in the same way | - | four AI Studio chats | as Audit 0 |
-| **Last look** | Only a check that nothing was left behind (D230: every row cleans up after itself); final records, skills, Project instructions | - | save the skills, paste the instructions | nothing open without a line in section 6 |
+| **Audit 0** (= AI Studio audit #4) | Everything on `main`: four files 4A to 4D, one AI Studio chat each; then one Claude chat checks every finding and fixes the real ones | - | four AI Studio chats | findings recorded in `plan/Audit_report.md`, fixes on `main` |
+| **Old records** (rest of the clean-up of 29 Dec) | `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` keep only what nothing else holds (the runbook goes to `README.md`); requirement rows and decisions with their true status (4.2 items 4, 21 to 24) | G104, G107 to G111, G115, G136, G137 | - | rows closed with evidence; one set of documents |
+| **Batch 1** The site by 09:00 | EM-1: reader from about 08:00, BS and FE every page; every time in the chain moves together, one switch back | 1, 3; G383, G385 | one paste of the reader script (brings R10 too), one of the timer script | the next list on the site before 09:00 |
+| **Batch 2** Rule for quality | One page: the scoring rule with an example, what it changes for the 500, how the data is renewed. BOSCHLTD review row (4.2 item 27) | 6; G397, G398 | yes or no | Jay's yes in the register |
+| **Batch 3** Company list | NSE's main market, no SME; industry; trading limit measured | 4; G386, G399 | - | list with source and date, tests green |
+| **Audit 1** | Everything from the start to Batch 3, in the same way as Audit 0 | - | four AI Studio chats | as Audit 0 |
+| **Batch 4** Prices of about 1,900 more | A job on GitHub fetches five years into a data branch of its own; the chat starts it, checks the first part and ends. It runs outside 08:00-11:30 and 19:00-23:30, about 6 hours [Low - one measurement] | 4; G386 | - | coverage per company in a manifest |
+| **Batch 5** Daily check for all | Ranks, sell rules, red flags, watch list for new companies, one Buy rule; trial run on the branch | 5, 8; G387, G390 | - | a trial run ranks all inside the time of the evening job |
+| **Batch 6** A quick site | The list file in two parts | 4; G400 | - | the page opens on a phone as fast as today |
+| **Audit 2** | Everything from the start to Batch 6, in the same way | - | four AI Studio chats | as Audit 0 |
+| **Batch 7** Own quality score | Loader for the company statements (mcapital.in file), the score of Batch 2, switch back to the NSE lists | 6; G388 | - | scores with source and date |
+| **Batch 8** One test on all | The test with a start button; numbers of the Performance page once | 7; G389 | - | report with its verdict |
+| **Batch 9** All companies live | Two good trial runs, then Batches 3 to 8 on `main`, each with its switch | 4 to 8 | - | an evening run and a morning list with all companies |
+| **Audit 3** | Everything from the start to Batch 9, in the same way | - | four AI Studio chats | as Audit 0 |
+| **Last look** | Only a check that nothing was left behind (D230); final records, skills, Project instructions | - | save the skills, paste the instructions | nothing open without a line in section 6 |
 
-Tied to a day from outside, not to a row: NSE's December index lists (G300) exist only after the price job of Thu 31 Dec, 19:05; one small chat takes them in and runs the algo statistics once.
-Only if time is left, after Audit 2: rights-issue factor, same-driver map, government news (section 6).
+Tied to a day from outside, not to a batch: NSE's December index lists (G300) exist only after the price job of Thu 31 Dec, 19:05; one small chat takes them in and runs the algo statistics once.
+Only if time is left, after Audit 3: rights-issue factor, same-driver map, government news (section 6).
 
 **B. Afterwards, by itself (no development, nothing for Jay to do)**
 
@@ -234,7 +239,7 @@ Only if time is left, after Audit 2: rights-issue factor, same-driver map, gover
 
 All four lie inside the paid Claude plan. From 6 Jan the health e-mail of about 11:50 (Jay's own Apps Script, no Claude) tells him the same every working day.
 
-**C. Branches.** `main` holds the program. The program itself writes 14 more branches every day or week, because every push to `main` makes the website new, starts the tests and stays in the history for ever: `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `filings-facts`, `news-feeds`, `redflag-archive`, `paper-ledger`, `daily-log`, `history-log`, `backtest-log`, `ci-log`, `probe-results`, `redflag-probe-log`. They stay. Two hold data for one row and go after it: `data/mcapital-statements-7rj2mp` (row 4) and `data/g300-december-review` (December index lists). Three have no use any more, and only Jay can delete them: `research/bl1-strict-buy` and `research/g373-daily-buy` (results in D196 and D206), `data/quality-lists-2026-12-28` (checked 29 Dec 2026: its 8 files are the same, byte for byte, in `quality_lists/2026-12-28` of branch `market-data`).
+**C. Branches.** `main` holds the program. The program itself writes 14 more branches every day or week, because every push to `main` makes the website new, starts the tests and stays in the history for ever: `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `filings-facts`, `news-feeds`, `redflag-archive`, `paper-ledger`, `daily-log`, `history-log`, `backtest-log`, `ci-log`, `probe-results`, `redflag-probe-log`. They stay. Two hold data for one batch and go with it: `data/mcapital-statements-7rj2mp` (Batch 7) and `data/g300-december-review` (December index lists). Three have no use any more, and only Jay can delete them: `research/bl1-strict-buy` and `research/g373-daily-buy` (results in D196 and D206), `data/quality-lists-2026-12-28` (checked 29 Dec 2026: its 8 files are the same, byte for byte, in `quality_lists/2026-12-28` of branch `market-data`).
 
 Removed on 28 Dec 2026: the tasks "B2: merge the seven finished changes" (done) and "B2, B3, B4 check" (no use any more).
 
@@ -328,6 +333,8 @@ the days lost; nothing else moves.
 **Re-plan check after D201 (26 Dec 2026, CLAUDE.md rule 12):** every remaining item re-read. Changed: BL-2 (takes G376 in; its merge day and gate P10 stay), LE-1 (loses G376). Unchanged: everything else. **re-plan check: 2 items changed.**
 
 **Re-plan check after D200 (26 Dec 2026, CLAUDE.md rule 12):** every remaining item of 3x, 3a, 3b, 3c and every gate re-read against BL-2 as built. Changed: (1) BL-2 - built early, only the merge is left (Wed 30 Dec after the list to Thu 31 Dec evening), so Thu 31 Dec is free for Batch N; (2) gate P10 - what the first list shows; (3) LE-1 - G375, G376, G377. Unchanged: UI-1 and UI-2 (merge Sat 26 Dec), P5 (nothing of BL-2 is on main during the test), P9, H1, audit #3, Batch M, N, D-1, G300, the final audit, 5 and 6 Jan 2027. **re-plan check: 3 items changed.**
+
+**Re-plan check after D231 (29 Dec 2026, CLAUDE.md rule 12):** only 3z and its pointers in 4.2 changed: batches numbered 1 to 9 in the old order, an audit after Batches 3, 6 and 9, every audit over everything. **0 items moved.**
 
 **Re-plan check after D229 (29 Dec 2026, CLAUDE.md rule 12):** only 3z changed: no dates on development, one fresh chat per row, Batches 1, 2 and 6 split, Audit 0 new, the two checks back inside the paid plan, the use of every branch written down.
 
@@ -449,8 +456,8 @@ gap rows (G378, G379, D204-D208) than this file on 27 Dec.
 | 1 | [ ] | Weekday health e-mail seen (gate H1; the Saturday one came on 26 Dec) | G287 | Mon 28 Dec, about 11:50 | Jay saw it |
 | 1b | [ ] | NSE filings proof (gate P4). **Not Mon 28 Dec:** it stands at 0 of 3, because all six feeds failed in one morning fetch of 24 Dec (10:22; the fetch of 11:40 was good). Blocks nothing (D160) | G013, G119 | sessions Mon 28, Tue 29, Wed 30 Dec -> Wed 30 Dec about 10:40 at the earliest | `proof-check` says 3 of 3 |
 | 2 | [ ] | Live proof of reader, timers, alerts, safety nets | G005, G008, G084, G085, G135, G298 (G168, G169 are proven parts of the reader) | Mon 28 to Wed 30 Dec | gate P5 passed |
-| 3 | [ ] **merged 28 Dec 2026; the page numbers are left (3z row 5)** | Merge #260 -> #263 -> #264 -> #265, then make the Performance page numbers again, **once** | G369-G371, G374, G376, G377, G378, G247 | Thu 31 Dec, after the 10:40 list, before 19:05 | all four on `main`; report audited |
-| 4 | [ ] | Old records and statuses; coverage re-run. **Done 29 Dec 2026 (D230):** the six skills, the dead reader rows, G106 | G104, G107, G108, G109, G111, G136, G137; G110 | 3z row 0B | rows closed with evidence |
+| 3 | [ ] **merged 28 Dec 2026; the page numbers are left (3z Batch 8)** | Merge #260 -> #263 -> #264 -> #265, then make the Performance page numbers again, **once** | G369-G371, G374, G376, G377, G378, G247 | Thu 31 Dec, after the 10:40 list, before 19:05 | all four on `main`; report audited |
+| 4 | [ ] | Old records and statuses; coverage re-run. **Done 29 Dec 2026 (D230):** the six skills, the dead reader rows, G106 | G104, G107, G108, G109, G111, G136, G137; G110 | 3z, "Old records" | rows closed with evidence |
 | 5 | [ ] | December index lists, then algo statistics once by hand. NSE's equity release of 23 Dec was read on 27 Dec (`ind_prs23122026_1.pdf`): it changes only Nifty AI Catalysts, Nifty50 Shariah and Nifty500 Shariah, none of which the engine uses | G300 | Thu 31 Dec evening or Fri 1 Jan | no MEMBERSHIP_STALE |
 | 5b | [ ] | Jan-Mar 2027 PPF rate, from the official order only (the 2027 holidays are in since 26 Dec) | G052 | by Fri 1 Jan 09:15 if published, else section 6 | dated entry with the order's link |
 | 6 | [x] | Remove the old weekly-list display code | G375 | done 29 Dec 2026 (D230) | no NEXT_WEEKLY_CHECK in `website/assets/` |
@@ -483,7 +490,7 @@ gap rows (G378, G379, D204-D208) than this file on 27 Dec.
 
 | No | | What | Gaps | When (IST) | Done when |
 |---|---|---|---|---|---|
-| 18 | [ ] | AI Studio audit #3 and its fixes (**checked and fixed 27 Dec 2026 on the branch `fix/audit3-findings`, draft #269; the merge and the R10 paste on Thu 31 Dec**); final audit and its fixes (D208) | D208 | from Sun 27 Dec, fixes on `main` by Thu 31 Dec 19:05; then Audits 0, 1 and 2 of 3z | both recorded in `plan/Audit_report.md` |
+| 18 | [ ] | AI Studio audit #3 and its fixes (**checked and fixed 27 Dec 2026 on the branch `fix/audit3-findings`, draft #269; the merge and the R10 paste on Thu 31 Dec**); final audit and its fixes (D208) | D208 | from Sun 27 Dec, fixes on `main` by Thu 31 Dec 19:05; then Audits 0 to 3 of 3z | both recorded in `plan/Audit_report.md` |
 | 19 | [ ] | Order helpers on a morning list **with** Buy rows: they were built on 17 Dec, and every morning list from 15 to 24 Dec had 0 Buy rows, so they have never run live | D124 | Mon 28 Dec, the first weekly-check morning since then | the helpers are on the Buy rows |
 | 20 | [ ] | Newspaper facts compared with the papers, 10 facts a paper. Claude reads no papers (D142), so it is one question of the final AI Studio audit: one paper of the test days beside its facts file | G011, G259, PLAN-Z1 | Fri 1 Jan | error count recorded |
 | 21 | [ ] | Six monitoring entries still OPEN in `review/issues.jsonl` on `daily-log` (two of 11 Dec, two of 18 Dec, the PPF rate, the filings of 24 Dec): cause, fix and proof run | G089 | Thu 31 Dec | each closed with `close-issue`, PPF with 5b |
@@ -492,19 +499,19 @@ gap rows (G378, G379, D204-D208) than this file on 27 Dec.
 | 24 | [ ] | Decisions whose work is finished or replaced but still say NOT DONE: D52, D64, D93, D106, Dec8, ST12-3, ST12-5, ST12-6, and rows of section 4 above | - | Thu 31 Dec, with item 4 | register recounted |
 | 25 | [ ] | The three final records (D148 (6)), the last branches deleted, finished scheduled tasks removed | - | clean-up of 3z | plan step 13 done |
 | 26 | [H] | Not needed or not possible now: job on Jay's PC, sector split of funds, grade B review | G112, G242, G249 | section 6 | - |
-| 27 | [ ] | BOSCHLTD is out of the ranking since 23 Dec 2026 (`CA_RESIDUAL_REVIEW`): split 10 to 2 and bonus 3:1 on one day, and the adjusted close rose 19.5%. NSE confirms both, and the papers report a real rally, so it looks like a real move. A row in `engine/config/series_review.json` clears it; that is an engine file, so not before gate P5 (seen 27 Dec 2026) | - | 3z row 1B | row reviewed and on `main`; the stock has a rank again |
+| 27 | [ ] | BOSCHLTD is out of the ranking since 23 Dec 2026 (`CA_RESIDUAL_REVIEW`): split 10 to 2 and bonus 3:1 on one day, and the adjusted close rose 19.5%. NSE confirms both, and the papers report a real rally, so it looks like a real move. A row in `engine/config/series_review.json` clears it; that is an engine file, so not before gate P5 (seen 27 Dec 2026) | - | 3z Batch 2 | row reviewed and on `main`; the stock has a rank again |
 
 **F. The 14 points of 28 Dec 2026** (D213-D227; days and conditions in 3y; days are proposals)
 
 | No | | What | Gaps | When (IST) | Done when |
 |---|---|---|---|---|---|
-| 28 | [ ] | Point 1: BS and FE before 08:00, every page read | G383 | 3z row 1A | both papers READ on the first list after the merge |
+| 28 | [ ] | Point 1: BS and FE before 08:00, every page read | G383 | 3z Batch 1 | both papers READ on the first list after the merge |
 | 29 | [x] | Point 2: websites give headlines only | G384 | - | in force, 28 Dec 2026 (D214) |
-| 30 | [ ] | Point 3: fresh data on the site by 09:00 on every NSE working day | G385 | 3z row 1A | the first list after the merge out before 09:00 |
-| 31 | [ ] | Point 4: about 2,400 companies, no SME | G386, G399, G400 | 3z rows 2A, 2B, 3, 6A | company list and prices on `main` and in the store |
-| 32 | [ ] | Point 5: daily check and rank for all | G387 | 3z rows 2C, 6A | all of them ranked |
-| 33 | [ ] | Point 6: own quality score | G388, G397, G398 | 3z rows 1B, 4, 6A | Jay's yes to the rule; scores with source and date |
-| 34 | [ ] | Point 7: one test on all companies, then every six months | G389 | 3z row 5 | report with its verdict; the button works |
+| 30 | [ ] | Point 3: fresh data on the site by 09:00 on every NSE working day | G385 | 3z Batch 1 | the first list after the merge out before 09:00 |
+| 31 | [ ] | Point 4: about 2,400 companies, no SME | G386, G399, G400 | 3z Batches 3, 4, 6, 9 | company list and prices on `main` and in the store |
+| 32 | [ ] | Point 5: daily check and rank for all | G387 | 3z Batches 5, 9 | all of them ranked |
+| 33 | [ ] | Point 6: own quality score | G388, G397, G398 | 3z Batches 2, 7, 9 | Jay's yes to the rule; scores with source and date |
+| 34 | [ ] | Point 7: one test on all companies, then every six months | G389 | 3z Batch 8 | report with its verdict; the button works |
 | 35 | [ ] | Point 8: one Buy rule for all | G390 | with 31 | a list with companies outside the 500 passes the validator |
 | 36 | [x] **28 Dec 2026, #272** | Point 9: box, page names and big titles gone | G391 | Thu 31 Dec, after #270 | seen on phone and laptop |
 | 37 | [x] **28 Dec 2026, #272** | Point 10: Today with every holding | G392 | Thu 31 Dec, after #270 | the same |
