@@ -1,7 +1,7 @@
 """Newspaper facts (Step 2B, branch `news-facts`) -> latest.json 2.1 newspapers, newspaper_views,
 market_outlook, sector_views, and the stock calls the scorecard tracks.
 
-Branch layout (engine/news/session_mode.py publish): <D>/facts_<D>.json and <D>/run_report_<D>.json.
+Branch layout (engine/news/gemini_import.py): <D>/facts_<D>.json and <D>/run_report_<D>.json.
 A missing or late facts file is a STATUS (each paper NOT_RUN or the report's own status), never a crash
 and never "no red flags" (PROJECT_MASTER section 13).
 
@@ -52,7 +52,7 @@ def _words(s: str | None, n: int = MAX_WORDS) -> str | None:
     return " ".join(w[:n])
 
 
-TEXT_ROUTE_PREFIX = "text route"           # session_mode.TEXT_ROUTE_NOTE starts with it (files before 10 Dec 2026)
+TEXT_ROUTE_PREFIX = "text route"           # the note of old Claude-read files starts with it (before 24 Dec 2026)
 
 
 def text_route_papers(doc: dict | None) -> set:
@@ -129,10 +129,10 @@ def _upgraders():
         eng = Path(__file__).resolve().parents[1]
         if str(eng) not in sys.path:
             sys.path.insert(0, str(eng))
-        from news import output as news_output, session_mode, themes
-        from news.resolver import SectorMap
+        from news import output as news_output, themes
+        from news.resolver import SectorMap, from_config
         cfg = news_output.load_config(eng / "config" / "news_reader.json")
-        _UPGRADE["resolver"] = session_mode.make_resolver(cfg)
+        _UPGRADE["resolver"] = from_config(cfg)
         _UPGRADE["sectors"] = themes.attach_router(SectorMap.from_file(eng.parent / cfg["sector_map"]))
     return _UPGRADE["resolver"], _UPGRADE["sectors"]
 

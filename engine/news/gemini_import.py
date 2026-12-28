@@ -230,7 +230,7 @@ def _csv_rows(path: Path) -> list[dict]:
 
 
 def make_resolver(cfg: dict, repo: Path = REPO) -> Resolver:
-    """NF-2: the same resolver as the Claude reader (news.resolver.from_config), so GR-3 pairs like with like."""
+    """NF-2: the one resolver of every reader path (news.resolver.from_config)."""
     return resolver_from_config(cfg, repo)
 
 

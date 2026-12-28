@@ -107,7 +107,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # own_prices.yml 1: D212 (G381, G382) nightly push of website/data/nse_closes.json and fund_navs.json to main (HEAD:main)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
     assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
-                      "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
+                      "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1, "own_prices.yml": 1}
 
 
@@ -158,7 +158,7 @@ def test_no_deploy_branch_list_covers_every_branch_a_workflow_or_publisher_write
     written |= {"market-data-log", "news-facts", "filings-facts"}       # push.sh "$2"; the two Python publishers
     written -= {"main"}
     assert written and written <= set(nodeploy.NO_DEPLOY_BRANCHES), sorted(written - set(nodeploy.NO_DEPLOY_BRANCHES))
-    for src in ("news/session_mode.py", "news/filings_mode.py", "news/filings_build.py"):
+    for src in ("news/gemini_import.py", "news/filings_mode.py", "news/filings_build.py"):
         code = (ENGINE / src).read_text(encoding="utf-8")
         assert "nodeploy.write(wt)" in code and "nodeploy.VERCEL_PATH}" in code
         assert code.index("nodeploy.write(wt)") < code.index('_git(["add", "-A"], wt, runner)')
@@ -383,7 +383,7 @@ def test_pypdf_is_pinned_to_one_version_everywhere():
     pins = {n: re.findall(r"pip install[^\n]*\bpypdf(\S*)", t) for n, t in TEXT.items()}
     pins = {n: v for n, v in pins.items() if v}
     # 07-11: probe_sources.yml no longer runs the suite (ci.yml does), so it installs nothing
-    assert set(pins) == {"ci.yml", "daily_run.yml", "news_reader.yml"}
+    assert set(pins) == {"ci.yml", "daily_run.yml"}
     assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
 
 
@@ -399,7 +399,7 @@ def test_every_pip_install_names_an_exact_version():
             assert pkgs and all(re.fullmatch(r"[A-Za-z0-9_.-]+==\d+(\.\d+)+", x) for x in pkgs), (name, ln.strip())
             pytest_pins.update({name: x for x in pkgs if x.startswith("pytest==")})
     assert set(pytest_pins.values()) == {"pytest==9.1.1"}
-    assert {"daily_run.yml", "ci.yml", "algo_stats.yml", "past_members.yml", "news_reader.yml"} <= set(pytest_pins)
+    assert {"daily_run.yml", "ci.yml", "algo_stats.yml", "past_members.yml"} <= set(pytest_pins)
 
 
 def test_every_workflow_that_runs_the_whole_suite_can_and_shows_a_failure():
@@ -531,7 +531,7 @@ def test_pr_tested_tree_lookup_trusts_only_a_green_ci_pull_request_run_g116():
 def test_pr_verify_workflows_cancel_superseded_runs_g128():
     """G128 (B2-1): the verify-only workflows cancel a superseded pull_request run (group per PR ref) and never a
     run on main / schedule / dispatch (they keep one run at a time, cancel-in-progress false)."""
-    for name, base in (("redflag_probe.yml", "redflag-probe"), ("news_reader.yml", "news-reader")):
+    for name, base in (("redflag_probe.yml", "redflag-probe"),):
         m = re.search(r"\nconcurrency:\n(?:  #.*\n)*  group: (.+?)\n  cancel-in-progress: (.+)\n", TEXT[name])
         assert m, name
         group, cancel = (g.split("  #")[0].strip() for g in m.groups())
@@ -540,7 +540,7 @@ def test_pr_verify_workflows_cancel_superseded_runs_g128():
     # market-data already did this (DATA-09): the real run is never cancelled
     m = re.search(r"\nconcurrency:\n  group: (.+)\n  cancel-in-progress: (.+)\njobs:\n", MD)
     assert "format('market-data-verify-{0}', github.ref)" in m.group(1) and m.group(2).startswith("${{ !(")
-    for name in ("redflag_probe.yml", "news_reader.yml", "market_data.yml"):
+    for name in ("redflag_probe.yml", "market_data.yml"):
         assert "cancel-in-progress: true" not in TEXT[name], name         # never an unconditional cancel
 
 

@@ -87,64 +87,6 @@ def test_validator_cli_fail_and_pass(tmp_path, capsys):
     assert "FAIL" in capsys.readouterr().out
 
 
-# ---------------------------------------------------------------- copy check
-PAGE = ("Alpha Steel said on Monday that its board had approved a plan to double the capacity of the rolling "
-        "mill in Odisha by 2028 at a cost the company did not disclose")
-
-
-def paper(text=PAGE, page=3):
-    return copycheck.PaperText({page: text, page + 1: ""}, 12)
-
-
-def test_twelve_copied_words_pass_thirteen_fail():
-    w = PAGE.split()
-    twelve = " ".join(w[0:12]) + " according to our note."
-    thirteen = " ".join(w[0:13]) + " according to our note."
-    f12, f13 = call(summary=twelve), call(summary=thirteen)
-    assert copycheck.check_item(f12, 3, paper(), CFG)["status"] == "PASS"
-    r = copycheck.check_item(f13, 3, paper(), CFG)
-    assert r["status"] == "REMOVED_COPY_RUN" and f13["summary"] is None
-
-
-def test_copy_run_ignores_case_and_punctuation():
-    s = "ALPHA STEEL said, on Monday, that its board had approved a plan to double -- capacity."
-    f = call(summary=s)
-    assert copycheck.check_item(f, 3, paper(), CFG)["status"] == "REMOVED_COPY_RUN"
-
-
-def test_copy_run_found_on_another_page_of_the_same_paper():
-    p = copycheck.PaperText({1: PAGE, 3: "other words entirely on this page about markets and more words"}, 12)
-    f = call(summary=" ".join(PAGE.split()[2:16]))
-    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
-
-
-def test_forty_word_rule_trims():
-    s41 = " ".join(f"w{i}" for i in range(41))
-    f = call(summary=s41)
-    r = copycheck.check_item(f, 3, paper(), CFG)
-    assert r["status"] == "TRIMMED" and len(f["summary"].split()) == 40
-    s40 = " ".join(f"w{i}" for i in range(40))
-    f = call(summary=s40)
-    assert copycheck.check_item(f, 3, paper(), CFG)["status"] == "PASS" and f["summary"] == s40
-
-
-def test_scanned_page_is_unverifiable_and_kept_to_25_words():
-    f = call(summary=" ".join(f"w{i}" for i in range(30)))
-    r = copycheck.check_item(f, 4, paper(), CFG)          # page 4 has no text layer
-    assert r["status"] == "UNVERIFIABLE_SCANNED" and len(f["summary"].split()) == 25
-
-
-def test_copied_run_in_a_short_field_is_removed_too():
-    f = call(firm=" ".join(PAGE.split()[0:14]))
-    copycheck.check_item(f, 3, paper(), CFG)
-    assert f["firm"] is None
-
-
-def test_no_summary():
-    f = call(summary=None)
-    assert copycheck.check_item(f, 3, paper(), CFG)["status"] == "NO_SUMMARY"
-
-
 @pytest.mark.parametrize("value", [True, {"type": "string"}, {}])
 def test_additional_properties_other_than_false_is_refused(tmp_path, value):
     p = tmp_path / "s.json"
@@ -160,27 +102,6 @@ def test_additional_properties_false_is_accepted(tmp_path):
 
 
 # ---------------------------------------------------------------- copy check: pypdf line-end hyphenation (NIT 6)
-HYPH = ("Alpha Steel said on Monday that its board had approved a plan to double the capa-\n"
-        "city of the rolling mill in Odisha by 2028 at a cost the compa-\nny did not disclose")
-
-
 def test_end_of_line_hyphenation_is_joined_before_tokenising():
     assert copycheck.normalise("the compa-\nny   appro\u00adved\n x") == "the company approved x"
     assert copycheck.words("compa-\n  ny") == ["company"]
-    p = copycheck.PaperText({3: HYPH}, 12)
-    f = call(summary="Board had approved a plan to double the capacity of the rolling mill in Odisha, we note.")
-    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
-
-
-def test_whitespace_and_line_breaks_do_not_hide_a_copied_run():
-    p = copycheck.PaperText({3: PAGE.replace(" ", "\n   ", 5)}, 12)
-    f = call(summary=" ".join(PAGE.split()[0:13]))
-    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
-
-
-def test_real_line_end_hyphen_is_still_caught_as_printed():
-    page = ("Analysts said the long-\nterm outlook for the cement makers in the southern region stays firm "
-            "despite cost pressure this year")
-    p = copycheck.PaperText({3: page}, 12)
-    f = call(summary="Analysts said the long-term outlook for the cement makers in the southern region stays firm.")
-    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"

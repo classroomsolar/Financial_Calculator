@@ -12,14 +12,13 @@ import json
 import math
 import statistics
 
-import pytest
 
 import backtest as bt
 import costs_tax
 import index_history
 from tests import backtest_fixtures as fx
 from tests.test_universe_store import F, SyntheticMcp, weekdays
-from universe import backfill, store
+from universe import backfill
 
 MODEL = json.loads(bt.MODEL.read_text(encoding="utf-8"))
 BCFG = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
