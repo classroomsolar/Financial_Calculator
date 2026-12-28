@@ -952,7 +952,7 @@ def test_no_sample_fallback_once_the_real_file_is_loaded():
     assert "function sampleRowsAllowed() { return !useReal() || S.filesOrigin === 'SAMPLE'; }" in APP
     assert "var b = sampleRowsAllowed() && S.sample &&" in APP and "if (S.sample && sampleRowsAllowed()) lists.push([S.sample.mf_navs || [], 'SAMPLE']);" in APP
     assert "if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym)))\n      return { h: null, o: 'NONE', reason:" in APP
-    assert "add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE')" in APP
+    assert "function allSymbols()" not in APP and 'id="stockPick"' not in (SITE / "index.html").read_text(encoding="utf-8")      # UI-3 (D225): the symbol drop-down and its SAMPLE list are gone
     # every section the strip checks is one the contract lets the website read
     reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
     sections = re.findall(r"'([a-z_]+)'", re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1))
