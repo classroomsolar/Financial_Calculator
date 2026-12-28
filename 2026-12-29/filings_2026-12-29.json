@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-29",
- "generated_at_ist": "2026-12-28T21:32:39+05:30",
+ "generated_at_ist": "2026-12-28T23:09:29+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -19,6 +19,17 @@
    "fetched_at_ist": "2026-12-28T21:32:39+05:30",
    "feeds": {
     "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "late": {
+   "fetched_at_ist": "2026-12-28T23:09:29+05:30",
+   "feeds": {
+    "Announcements": "ok",
     "Financial Results": "stale_source",
     "Corporate Actions": "quiet",
     "Board Meetings": "ok",
@@ -28,14 +39,13 @@
   }
  },
  "coverage_gaps": [
-  "late fetch",
   "morning fetch"
  ],
  "truncated_feeds": [
   "Announcements"
  ],
  "feed_notes": {
-  "Announcements": "duplicates dropped: 70; truncated 2207>2000: only the first 2000 items read",
+  "Announcements": "duplicates dropped: 70; truncated 2236>2000: only the first 2000 items read",
   "Corporate Actions": "newest item 2026-12-28T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
   "Insider Trading": "duplicates dropped: 13",
