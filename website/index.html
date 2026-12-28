@@ -33,12 +33,11 @@
       <button type="button" class="navbtn" data-go="stock"><span class="ni" aria-hidden="true">&#8981;</span>Check a stock</button>
       <button type="button" class="navbtn" data-go="more"><span class="ni" aria-hidden="true">&#8943;</span>More</button>
     </nav>
-    <div class="sidestatus" id="sideStatus" aria-live="polite">Loading data...</div>
   </aside>
 
   <div class="main">
     <header class="topbar">
-      <div class="crumb" id="crumb" aria-live="polite">Today</div>
+      <div class="crumb sr-only" id="crumb" aria-live="polite">Today</div>
       <div class="topright">
         <button type="button" class="btn ghost" id="paletteOpen" aria-haspopup="dialog" aria-controls="palette"><span aria-hidden="true">&#8981;</span> Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="btn ghost" id="drawerOpen" aria-haspopup="dialog" aria-controls="drawer" aria-label="Help: how to use this site"><span class="helpq" aria-hidden="true">?</span><span class="helpword">Help</span></button>
@@ -131,7 +130,7 @@
 
       <!-- ===================== MY PORTFOLIO ===================== -->
       <section class="page" id="page-portfolio" aria-labelledby="h-portfolio">
-        <h1 class="bigline" id="h-portfolio">My money</h1>
+        <h1 class="sr-only" id="h-portfolio">My money</h1>
         <div id="filesTop">
         <details class="files" id="filesBox" open><summary id="filesLine">Choose your holdings file</summary>
           <p class="hint">Your file is read in this browser only. It is never uploaded or sent anywhere. Closing the tab forgets it, unless you switch on "Remember on this device" below.</p>
@@ -386,9 +385,9 @@
 
       <!-- ===================== STOCK DETAIL ===================== -->
       <section class="page" id="page-stock" aria-labelledby="h-stock">
-        <h1 class="bigline" id="h-stock">Check a stock</h1>
+        <h1 class="sr-only" id="h-stock">Check a stock</h1>
         <div class="plain">
-          <label class="field findbox"><span data-noi data-term="search_symbol">Type a name or a symbol</span>
+          <label class="field findbox"><span data-noi data-term="search_symbol">Type name or symbol of a stock</span>
             <input class="input wide" id="stockFind" type="search" autocomplete="off" spellcheck="false" data-noi data-term="search_symbol" aria-describedby="stockFoundNote"></label>
           <p class="hint" id="stockFoundNote" role="status"></p>
           <div id="stockFound" class="found"></div>
@@ -398,9 +397,8 @@
         <div class="intro">
           <div>
             <h2 class="lens"><span data-term="stock_detail">Stock detail</span></h2>
-            <p class="sub" id="stockSub">Pick a stock from Rankings or below.</p>
+            <p class="sub" id="stockSub"></p>
           </div>
-          <label class="field"><span data-term="search_symbol">Symbol</span><select id="stockPick" data-term="search_symbol"></select></label>
         </div>
         <div id="stockBody"></div>
         </details>
@@ -408,7 +406,7 @@
 
       <!-- ===================== MORE (UI-1, D189) ===================== -->
       <section class="page" id="page-more" aria-labelledby="h-more">
-        <h1 class="bigline" id="h-more">More</h1>
+        <h1 class="sr-only" id="h-more">More</h1>
         <div class="plain">
           <div class="pcard linklist" id="moreLinks"></div>
           <div id="moreNotes"></div>

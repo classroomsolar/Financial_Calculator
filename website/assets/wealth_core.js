@@ -3699,6 +3699,65 @@
     }).filter(function (h) { return h.k < 9; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).slice(0, num(max) || 8).map(function (h) { return h.x; });
   }
 
+  /* ---------- UI-3 (D221-D226; G391-G396): points 9 to 14 of 28 Dec 2026 ---------- */
+  // Spelling distance between two words: one letter added, left out or changed, or two neighbours swapped, counts as one mistake.
+  function editDistance(a, b) {
+    a = String(a); b = String(b);
+    var i, j, d = [];
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+      var c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  // D224 (G394): names for a wrong spelling, used only when findStocks finds nothing. Every typed word must be near a word of the name or
+  // the symbol: 1 mistake in a word of 4 or 5 letters, 2 in 6 to 8, 3 in a longer one; a word of 3 letters or fewer must be right, and such
+  // words alone bring no guess. The nearest first, then the order of the list. Runs in the browser; nothing is sent anywhere.
+  function similarStocks(list, query, max) {
+    var words = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.some(function (w) { return w.length >= 4; })) return [];
+    var allow = function (w) { return w.length <= 3 ? 0 : w.length <= 5 ? 1 : w.length <= 8 ? 2 : 3; };
+    return (list || []).map(function (x, i) {
+      var toks = [String(x.symbol || '').toLowerCase()].concat(String(x.name || '').toLowerCase().split(/[^a-z0-9&]+/)).filter(Boolean), total = 0;
+      for (var k = 0; k < words.length; k++) {
+        var w = words[k], best = Infinity;
+        for (var t = 0; t < toks.length; t++) { if (Math.abs(toks[t].length - w.length) <= allow(w)) best = Math.min(best, editDistance(w, toks[t])); }
+        if (best > allow(w)) return null;
+        total += best;
+      }
+      return { x: x, k: total, i: i };
+    }).filter(Boolean).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).slice(0, num(max) || 8).map(function (h) { return h.x; });
+  }
+  // D223, D225 (G393, G395): the one small line with the date of the prices. dates = the price date of every row on the page.
+  function priceDateLine(dates) {
+    var d = (dates || []).filter(isDate).sort();
+    if (!d.length) return 'Date of the prices: not in the data.';
+    return 'Prices of ' + plainDate(d[0]) + (d[d.length - 1] !== d[0] ? ' to ' + plainDate(d[d.length - 1]) : '') + '.';
+  }
+  // D225 (G395): the symbol as plain text beside the name; a stock that is not in the list says so in its place.
+  function symbolText(symbol, listed) { return listed && symbol ? String(symbol) : 'not present in our list'; }
+  // D222 (G392): the line "Stale data - no new buys" stands on Today only (it stood on every page since D192).
+  function staleLineOn(page, stale) { return page === 'today' && stale === true; }
+  // D222 (G392): every holding on Today, once: those that need Jay (Sell, Sell some), those that say Buy, the rest with the largest first,
+  // and those no rule could check. groups = one entry per holding: { id, type, verdict, unchecked, money: { value } }.
+  function todayHoldings(groups) {
+    var g = groups || [], isNeed = function (x) { return x.verdict === 'SELL' || x.verdict === 'TRIM'; };
+    var left = g.filter(function (x) { return !isNeed(x) && x.verdict !== 'BUY'; });
+    return { need: g.filter(isNeed), buy: g.filter(function (x) { return x.verdict === 'BUY'; }),
+      rest: left.filter(function (x) { return x.unchecked !== 'ALL'; }).sort(function (a, b) { return (num((b.money || {}).value) || 0) - (num((a.money || {}).value) || 0); }),
+      unchecked: left.filter(function (x) { return x.unchecked === 'ALL'; }) };
+  }
+  // D222 (G392): the stocks "What did the papers say?" speaks of = the stocks on Today: the holdings, then the new stocks to buy, each once.
+  function todayStocks(groups, buy) {
+    var out = [], seen = {};
+    (groups || []).forEach(function (g) { if (g.type === 'STOCK' && !seen[g.id]) { seen[g.id] = 1; out.push({ id: g.id, name: g.name || g.id }); } });
+    (buy || []).forEach(function (r) { if (r && r.symbol && !seen[r.symbol]) { seen[r.symbol] = 1; out.push({ id: r.symbol, name: r.name || r.symbol }); } });
+    return out;
+  }
+
   /* ---------- UI-2 (D194, G368): "Money for stocks" and what the site may remember ----------
    * The box is one total that Jay types: all the money he set aside for stocks, including what is already in them. It wins over
    * the amount of his profile (the planner's advice does not change). Money left = the box - what he paid for the stocks he holds
@@ -3828,7 +3887,7 @@
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
-    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
+    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     dailyList: dailyList, isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

@@ -2518,3 +2518,47 @@ test('G376: the page names the money that is counted, in one plain sentence', ()
   assert.equal(W.weightWords(20, cashBase(cwOf('CW6')).t), '20.0% of your money in shares and share funds, counting the Rs 0 you have left.');
   assert.equal(W.weightWords(null, cashBase(cwOf('CW2')).t), '');
 });
+
+/* ---------- UI-3 (D221-D226; G391-G396): points 9 to 14 of 28 Dec 2026 ---------- */
+test('UI-3 G394: a wrong spelling brings similar names, by a small spelling distance on name and symbol', () => {
+  const l = [{ symbol: 'LUPIN', name: 'Lupin Ltd' }, { symbol: 'SYNB', name: 'Synthetic Bank' }, { symbol: 'TITAN', name: 'Titan Company' }, { symbol: 'INFY', name: 'Infosys' }, { symbol: 'ZED', name: 'Lumax Industries' }];
+  assert.deepEqual(W.findStocks(l, 'Lupen'), []);                                   // the exact search is unchanged
+  assert.deepEqual(W.similarStocks(l, 'Lupen').map((x) => x.symbol), ['LUPIN']);
+  assert.deepEqual(W.similarStocks(l, 'titen compny').map((x) => x.symbol), ['TITAN']);   // every typed word may be wrong
+  assert.deepEqual(W.similarStocks(l, 'infosis').map((x) => x.symbol), ['INFY']);         // the name counts, not only the symbol
+  assert.deepEqual(W.similarStocks(l, 'INYF').map((x) => x.symbol), ['INFY']);            // two letters swapped = one mistake
+  assert.deepEqual(W.similarStocks(l, 'xq'), []); assert.deepEqual(W.similarStocks(l, 'abc'), []);   // three letters or fewer: no guess
+  assert.deepEqual(W.similarStocks(l, 'zzzzzz'), []); assert.deepEqual(W.similarStocks(l, '  '), []); assert.deepEqual(W.similarStocks(null, 'lupen'), []);
+  assert.equal(W.similarStocks(l, 'lupen', 1).length, 1);
+  const many = Array.from({ length: 30 }, (_, i) => ({ symbol: 'LUPI' + String.fromCharCode(65 + (i % 26)) + (i > 25 ? 'X' : ''), name: '' }));
+  assert.equal(W.similarStocks(many, 'lupin').length, 8);                           // never a long list
+  assert.equal(W.similarStocks([{ symbol: 'LUPIN', name: 'Lupin' }, { symbol: 'LUPINA', name: '' }], 'lupen')[0].symbol, 'LUPIN');   // the nearest first
+});
+test('UI-3 G393, G395: one small line with the date of the prices; several dates are all named, none is said so', () => {
+  assert.equal(W.priceDateLine(['2026-12-24']), 'Prices of 24 Dec 2026.');
+  assert.equal(W.priceDateLine(['2026-12-24', '2026-12-24', null, undefined, 'x']), 'Prices of 24 Dec 2026.');
+  assert.equal(W.priceDateLine(['2026-12-28', '2026-12-24', '2026-12-26']), 'Prices of 24 Dec 2026 to 28 Dec 2026.');
+  assert.equal(W.priceDateLine([]), 'Date of the prices: not in the data.'); assert.equal(W.priceDateLine(null), 'Date of the prices: not in the data.');
+});
+test('UI-3 G395: the symbol stands as text beside the name; a stock outside the list says so in place of a symbol', () => {
+  assert.equal(W.symbolText('LUPIN', true), 'LUPIN'); assert.equal(W.symbolText('ZZNONE', false), 'not present in our list'); assert.equal(W.symbolText('', true), 'not present in our list');
+});
+test('UI-3 G392: the stale line is shown on Today only', () => {
+  assert.equal(W.staleLineOn('today', true), true); assert.equal(W.staleLineOn('today', false), false);
+  for (const p of ['portfolio', 'stock', 'more', 'rankings', 'planner', 'experts', 'performance', 'learn', 'algo', undefined]) assert.equal(W.staleLineOn(p, true), false, String(p));
+});
+test('UI-3 G392: Today shows every holding - those that need Jay first, then Buy, then the rest by size; none is left out or shown twice', () => {
+  const g = (id, verdict, value, unchecked) => ({ id, type: 'STOCK', verdict, unchecked: unchecked || null, money: { value } });
+  const groups = [g('A', 'HOLD', 100), g('B', 'SELL', 50), g('C', 'BUY', 10), g('D', 'TRIM', 70), g('E', 'WATCH', 900), g('F', 'HOLD', 300), g('G', 'HOLD', 5, 'ALL'), { id: 'FUND1', type: 'FUND', verdict: 'HOLD', unchecked: null, money: { value: 200 } }];
+  const o = W.todayHoldings(groups);
+  assert.deepEqual(o.need.map((x) => x.id), ['B', 'D']); assert.deepEqual(o.buy.map((x) => x.id), ['C']);
+  assert.deepEqual(o.rest.map((x) => x.id), ['E', 'F', 'FUND1', 'A']); assert.deepEqual(o.unchecked.map((x) => x.id), ['G']);
+  assert.equal(o.need.length + o.buy.length + o.rest.length + o.unchecked.length, groups.length);
+  assert.deepEqual(W.todayHoldings([]), { need: [], buy: [], rest: [], unchecked: [] }); assert.deepEqual(W.todayHoldings(null), { need: [], buy: [], rest: [], unchecked: [] });
+});
+test('UI-3 G392: "What did the papers say?" covers exactly the stocks on Today - the holdings and the new stocks to buy, each once', () => {
+  const groups = [{ id: 'A', type: 'STOCK', name: 'Alpha' }, { id: 'F1', type: 'FUND', name: 'A fund' }, { id: 'B', type: 'STOCK', name: 'Beta' }];
+  const buy = [{ symbol: 'B', name: 'Beta Ltd' }, { symbol: 'N', name: 'New One' }, { symbol: 'M' }];
+  assert.deepEqual(W.todayStocks(groups, buy), [{ id: 'A', name: 'Alpha' }, { id: 'B', name: 'Beta' }, { id: 'N', name: 'New One' }, { id: 'M', name: 'M' }]);
+  assert.deepEqual(W.todayStocks([], null), []);
+});

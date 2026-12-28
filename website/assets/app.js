@@ -312,7 +312,7 @@
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b>SYNTHETIC test data</b> latest.json comes from a test run, not the market.' + banMore(tm('synthetic_banner')));
     if (f.sampleOnly) b.push('<div class="banner violet"><b>Sample only mode</b> Every section shows fictional SAMPLE data. To see the real data, set "Data on the site" to Auto on <a href="#/more">More</a>, under "How the site is doing".' + banMore(tm('data_mode_sample')));
     if (!f.sampleOnly && !S.real) b.push('<div class="banner violet" role="alert"><b>No real data loaded</b> latest.json did not load (' + esc(S.realErr || 'not loaded') + '), so every section below shows fictional SAMPLE data. Nothing here describes today\'s market.' + banMore(tm('sample_data')));
-    if (f.stale) b.push('<div class="banner amber" role="alert" id="staleBanner"><b>Stale data - no new buys</b> ' + (S.real && W.isDate(asof) ? 'The prices here are of ' + esc(W.plainDate(asof)) + ', not of the last market day' : 'There are no real prices to look at') + '. Hold what you have; act only on sell rules.' + banMore(tm('stale_data'), esc(f.reasons.join('; ')) + '.'));
+    if (W.staleLineOn(S.page, f.stale)) b.push('<div class="banner amber" role="alert" id="staleBanner"><b>Stale data - no new buys</b> ' + (S.real && W.isDate(asof) ? 'The prices here are of ' + esc(W.plainDate(asof)) + ', not of the last market day' : 'There are no real prices to look at') + '. Hold what you have; act only on sell rules.' + banMore(tm('stale_data'), esc(f.reasons.join('; ')) + '.'));
     if (p.v === true) b.push('<div class="banner amber" role="alert" id="pausedBanner"><b>Paused: hold, no new buys</b> ' + esc(sec('paused_reason').v || '') + banMore(tm('kill_switch'), badge(p.o)));
     if (g.v && g.v.state !== 'RISK_ON') b.push('<div class="banner amber" id="regimeBanner"><b>Market light ' + (g.v.state === 'RISK_OFF' ? 'red' : 'not known') + ': no new buys</b> Existing holdings are not force-sold.' + banMore(tm('regime'), 'NIFTY 50 regime ' + esc(g.v.state) + '. ' + (g.v.reason ? '<span' + tm('regime_reason') + '>Why: ' + esc(g.v.reason) + '.</span> ' : '') + badge(g.o)));
     var fr = sec('freshness'), shown = { PAUSED: 1, STALE_DATA: 1, REGIME_RISK_OFF: 1, REGIME_UNKNOWN: 1 };
@@ -341,15 +341,6 @@
     el('sampleStrip').hidden = !anySample;
     var sb = document.querySelector('#sampleStrip .badge.sample');
     if (sb) sb.hidden = !anySample;
-  }
-
-  function sideStatus() {
-    var g = sec('regime').v, f = freshness();
-    el('sideStatus').innerHTML = '<span class="side-label">THE DATA</span>' +
-      (S.real ? 'Prices of <b>' + esc(W.plainDate(S.real.data_asof)) + '</b>' : 'The real file did not load') +
-      '<br>Market light <b>' + esc(W.marketLight(g).colour === 'unknown' ? 'not known' : W.marketLight(g).colour) + '</b>' + (f.stale ? '<br><b class="warntxt">Old data - no new buys</b>' : '') +
-      '<br><span class="side-label">YOUR FILES</span>' + (S.holdings.length ? S.holdings.length + ' holdings' + (S.filesOrigin === 'SAMPLE' ? ' (SAMPLE)' : '') : 'none loaded') +
-      (S.profile ? ' · profile loaded' + (S.profileOrigin === 'SAMPLE' ? ' (SAMPLE)' : '') : '');
   }
 
   /* ---------- TODAY ---------- */
@@ -1939,21 +1930,9 @@
   }
 
   /* ---------- STOCK DETAIL ---------- */
-  function allSymbols() {
-    var seen = {}, out = [];
-    function add(list, o) { (list || []).forEach(function (w) { if (!seen[w.symbol]) { seen[w.symbol] = 1; out.push([w.symbol, o]); } }); }
-    var realList = useReal() ? (Array.isArray(S.real.watchlist) ? S.real.watchlist : []) : null;
-    if (realList) add(realList, 'REAL');
-    // SAMPLE symbols only without a real file (or in Sample only mode), plus a SAMPLE stock opened from a
-    // SAMPLE holding (the "Load SAMPLE files" button), labelled.
-    if (S.sample && (!realList || sampleRowsAllowed())) add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE');
-    return out;
-  }
   function renderStock() {
-    var syms = allSymbols(), pick = el('stockPick');
     renderStockPlain();
-    if (!S.stock) { el('stockSub').textContent = 'Pick a stock.'; el('stockBody').innerHTML = ''; }
-    pick.innerHTML = (S.stock ? '' : '<option value="">Choose...</option>') + syms.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === S.stock ? ' selected' : '') + '>' + esc(s[0]) + (s[1] === 'SAMPLE' ? ' (sample)' : '') + '</option>'; }).join('');
+    if (!S.stock) { el('stockSub').textContent = ''; el('stockBody').innerHTML = ''; }
     if (!S.stock) return;
     var r = findRow(S.stock);
     if (!r) { el('stockSub').textContent = S.stock + ' is not in the data.'; el('stockBody').innerHTML = empty('No data for this symbol. Add it to the engine universe to get a rank and prices.') + outsideStockHtml(S.stock); return; }
@@ -2976,27 +2955,37 @@
     var own = {}, ownV = {};
     groups.forEach(function (x) { if (x.type === 'STOCK') { own[x.id] = x; ownV[x.id] = x.verdict; } });
     // D197: "To buy" = stocks he does not own and owned ones that say Buy; an owned stock never stands on the page twice
-    var buy = (W.toBuyList(t, ownV) || {}).buy || [], rest = groups.filter(function (x) { return !needsMe(x) && x.verdict !== 'BUY' && x.unchecked !== 'ALL'; }), asof = sec('data_asof').v;
+    var buy = (W.toBuyList(t, ownV) || {}).buy || [], asof = sec('data_asof').v;
     var first = W.todaySentence({ real: S.mode === 'sample' || !!S.real, list: !!t, status: t && t.status, buys: buy.length, codes: codes, blocked: !!t && t.buy_status === 'BLOCKED', news: newsMissing(t) ? 'MISSING' : 'READ', run_missing: !!f.runMissing,
       loaded: S.holdings.length > 0, stocks: groups.filter(function (x) { return x.type === 'STOCK'; }).length, need: need.length, unchecked: all.length, unread: S.holdNotRead.length, asof: asof });
     el('h-today').textContent = first.text;
     var light = W.marketLight(g), asOfView = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
     el('tdLight').innerHTML = '<p class="plight"><span class="light ' + light.colour + '" aria-hidden="true"></span>' + esc(light.text) + '</p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">Your stocks below are made-up samples. <a href="#/portfolio">Choose your own file</a></p>' :
       S.kept.file && S.filesOrigin === 'USER' && asOfView.state !== 'OK' ? '<p class="hint" id="tdOldFile">Your holdings file was brought from this device: ' + (S.holdingsAsOf ? 'it is of ' + esc(W.plainDate(S.holdingsAsOf)) : 'its date is not set; it was stored on ' + esc(W.plainDate(S.kept.file.stored))) + '. If you bought or sold since, <a href="#/portfolio">load a newer one</a>.</p>' : '');
-    var share = W.shareForOne(S.box, boxMoney(), rules), fresh = buy.some(function (r) { return !own[r.symbol]; });
-    // on a laptop your own stocks never stand below a long Buy list: they then open the second column (same order on the phone)
-    var needHtml = need.length ? '<h2 class="phead">Your stocks that need you</h2><div class="pcard" id="tdNeed">' + need.map(needRow).join('') + '</div>' : '';
-    drawKeep('tdAct', (buy.length ? '<h2 class="phead">To buy</h2>' + (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + (S.box === null ? '<p class="pmoney" id="tdMoney"><a href="#/portfolio">Add your Money for stocks</a> to see how much one stock may get.</p>' : fresh ? '<p class="pmoney" id="tdMoney">' + esc(share.text) + '</p>' : '') + newNoteHtml(t, 'tdNewNote') + '<div class="pcard" id="tdBuy">' + buy.map(function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol], share); }, r.symbol); }).join('') + '</div>' : '') +
-      (buy.length ? '' : needHtml) +
-      (!S.holdings.length ? '<div class="pcard pload"><p>I cannot see your stocks: no holdings file is loaded in this tab.</p><p><a class="btn" href="#/portfolio">Choose your holdings file</a></p></div>' : ''));
+    var share = W.shareForOne(S.box, boxMoney(), rules), order = W.todayHoldings(groups);
+    // D222 (G392): every holding with its answer first - Sell and Sell some, then Buy, then the rest - and after them the new stocks to buy.
+    // An owned stock that says Buy stands with the holdings, never twice (D197); the word stays "Buy".
+    var mineBuy = buy.filter(function (r) { return own[r.symbol]; }), newBuy = buy.filter(function (r) { return !own[r.symbol]; });
+    var inBuy = {};
+    mineBuy.forEach(function (r) { inBuy[r.symbol] = 1; });
+    var keep = order.buy.filter(function (x) { return !(x.type === 'STOCK' && inBuy[x.id]); }).concat(order.rest);      // a holding is never left out
+    var buyRow = function (r) { return safeCall(function () { return buyPlainRow(t, r, rules, own[r.symbol], share); }, r.symbol); };
+    var keepRow = function (x) {
+      return plainRow('mine-' + x.type + '-' + x.id, x.name, plainChip(x.verdict), esc(x.reason),
+        plainFacts([profitWords(x.money) + '.', x.rows.length > 1 ? x.rows.length + ' lots.' : '']) + (x.type === 'STOCK' ? '<p>' + stockLink(x.id, 'Check this stock') + '</p>' : ''));
+    };
+    var notes = function (on) { return !on ? '' : (test.met ? '' : '<p class="practice" id="tdPractice">' + esc(W.practiceText(test)) + '</p>') + (S.box === null ? '<p class="pmoney" id="tdMoney"><a href="#/portfolio">Add your Money for stocks</a> to see how much one stock may get.</p>' : newBuy.length ? '<p class="pmoney" id="tdMoney">' + esc(share.text) + '</p>' : '') + newNoteHtml(t, 'tdNewNote'); };
+    var flagged = keep.filter(function (x) { return x.lead.x.v.codes.indexOf('RED_FLAG_SUSPECTED') >= 0; }), unchecked = uncheckedHtml(groups);
+    drawKeep('tdAct', (groups.length ? '<h2 class="phead">Your stocks</h2>' +
+        (order.need.length ? '<div class="pcard" id="tdNeed">' + order.need.map(needRow).join('') + '</div>' : '') +
+        (mineBuy.length ? notes(!newBuy.length) + '<div class="pcard" id="tdMineBuy">' + mineBuy.map(buyRow).join('') + '</div>' : '') +
+        (keep.length ? (flagged.length ? '<p class="hint" id="tdFlagged">Possible bad news on ' + flagged.map(function (x) { return esc(x.name); }).join(', ') + '.</p>' : '') + '<div class="pcard" id="tdKeep">' + keep.map(keepRow).join('') + '</div>' : '') +
+        (unchecked ? '<div class="pcard" id="tdCheckCard">' + unchecked + '</div>' : '') : '') +
+      (!S.holdings.length ? '<div class="pcard pload"><p>I cannot see your stocks: no holdings file is loaded in this tab.</p><p><a class="btn" href="#/portfolio">Choose your holdings file</a></p></div>' + (unchecked ? '<div class="pcard" id="tdCheckCard">' + unchecked + '</div>' : '') : ''));
     el('tdAct').hidden = !el('tdAct').innerHTML;
-    var flagged = rest.filter(function (x) { return x.lead.x.v.codes.indexOf('RED_FLAG_SUSPECTED') >= 0; });
-    drawKeep('tdRest', (buy.length ? needHtml : '') + '<div class="pcard">' +
-      (rest.length ? plainLine('tdOthers', '<b>' + rest.length + ' other' + (rest.length === 1 ? '' : 's') + ':</b> nothing to do today' + (flagged.length ? '. Possible bad news on ' + flagged.map(function (x) { return esc(x.name); }).join(', ') : ''),
-        '<ul class="plist">' + rest.map(function (x) { return '<li><span class="pname">' + (x.type === 'STOCK' ? stockLink(x.id, x.name) : esc(x.name)) + '</span>' + plainChip(x.verdict) + '<span class="preason">' + esc(x.reason) + '</span></li>'; }).join('') + '</ul>') : '') +
-      uncheckedHtml(groups) +
+    drawKeep('tdRest', (newBuy.length ? '<h2 class="phead">New stocks to buy</h2>' + notes(true) + '<div class="pcard" id="tdBuy">' + newBuy.map(buyRow).join('') + '</div>' : '') + '<div class="pcard">' +
       '<p class="ptest" id="tdTest">' + esc(test.text) + ' <a href="#/performance">See the test</a></p>' +
-      waitingHtml(t, T) + papersPlainHtml(groups) + '</div>');
+      waitingHtml(t, T) + papersPlainHtml(W.todayStocks(groups, newBuy)) + '</div>');
   }
   function buyPlainRow(t, r, rules, mine, share) {
     var sm = stockModelAmount(), hc = helperCtx(t, r, rules, sm), top = rules.buy_top_n, ranked = (sec('model').v || {}).ranked_count, ca = Array.isArray(r.case_against) ? r.case_against : [], sk = Array.isArray(r.case_against_skipped) ? r.case_against_skipped : [];
@@ -3023,16 +3012,18 @@
       }).join('') + '</ul>' : '') +
       (week.length ? '<p>The model buys once a week, on the first list after the last close of the week. These pass today and are looked at again then.</p>' + list(week) : '') + (off.length ? '<p>No reason of their own stops these, but buying is stopped for every stock today.</p>' + list(off) : '') + (not.length ? '<p><b>Stopped by a rule</b></p>' + list(not) : ''));
   }
-  function papersPlainHtml(groups) {
+  // D222 (G392): the papers' views on exactly the stocks of Today - stocks = W.todayStocks(holdings, new stocks to buy)
+  function papersPlainHtml(stocks) {
     var np = sec('newspapers').v, sn = sec('stock_news').v, syms = (sn && sn.symbols) || {}, li = [];
-    groups.forEach(function (g) {
-      var r = g.type === 'STOCK' ? syms[g.id] : null;
+    stocks.forEach(function (g) {
+      var r = syms[g.id];
       if (!r) return;
       (r.company_news || []).forEach(function (x) { li.push('<li><b>' + esc(g.name) + '</b>: ' + esc(x.summary || '') + ' ' + cite(x) + '</li>'); });
       (r.expert_calls || []).forEach(function (c) { li.push('<li><b>' + esc(g.name) + '</b>: an expert says ' + esc(String(c.call || c.action || 'something').toLowerCase()) + '. ' + esc(c.summary || '') + ' ' + cite(c) + '</li>'); });
     });
     return plainLine('tdPapers', '<b>What did the papers say?</b>', '<p>' + esc(W.papersPlain(np && np.papers)) + '</p>' + (li.length ? '<ul class="pfacts">' + li.join('') + '</ul>' :
-      '<p>' + (!S.holdings.length ? 'Load your holdings file to see the news on your own stocks.' : !sn ? 'The news on single stocks is not in today\'s data.' : 'Nothing about your own stocks in the papers of the last days.') + '</p>') + '<p><a href="#/experts">All news and experts</a></p>');
+      '<p>' + (!sn ? 'The news on single stocks is not in today\'s data.' : !stocks.length ? 'Load your holdings file to see the news on your own stocks.' : 'Nothing about ' + (S.holdings.length ? 'your stocks or the new stocks to buy' : 'the new stocks to buy') + ' in the papers of the last days.') + '</p>' +
+      (!S.holdings.length && stocks.length ? '<p>Load your holdings file to see the news on your own stocks too.</p>' : '')) + '<p><a href="#/experts">All news and experts</a></p>');
   }
 
   /* ---- My money ---- */
@@ -3061,6 +3052,7 @@
     var left = tot.unpriced_count + tot.basis_check_count;
     drawKeep('mmPlain', '<p class="bigmoney" id="mmTotal">' + inr(tot.total) + '</p>' +
       '<p class="pprofit" id="mmProfit">' + (tot.pnl_pct === null ? 'Profit: not known, because no holding has a usable price.' : (tot.pnl < 0 ? 'Loss ' : 'Profit ') + '<b class="' + sgn(tot.pnl) + '">' + inr(Math.abs(tot.pnl)) + '</b> (' + (tot.pnl < 0 ? '-' : '+') + nf(Math.abs(tot.pnl_pct), 1) + '%)' + (left ? ', without ' + left + ' holding' + (left === 1 ? '' : 's') + ' that could not be worked out' : '')) + '</p>' +
+      '<p class="pdateline" id="mmDate">' + esc(W.priceDateLine(pf.items.map(function (it) { return it.asof; }))) + '</p>' +
       '<p class="pearn" id="mmEarn"></p>' + (S.filesOrigin === 'SAMPLE' ? '<p class="hint">These are made-up sample holdings, not yours.</p>' : '') +
       '<div class="pcols"><div><div class="pcard" id="mmRows">' + shown.map(row).join('') + (more.length ? '<details class="pline" data-k="mmMore" id="mmMore"><summary><b>' + more.length + ' more holding' + (more.length === 1 ? '' : 's') + '</b></summary>' + more.map(row).join('') + '</details>' : '') + '</div></div>' +
       '<div><div class="pcard">' + uncheckedHtml(groups) + '<p class="ptest" id="mmGoal">' + esc(W.goalLine(pf.items.map(function (it) { return it.goal; }))) + '</p></div></div></div>');
@@ -3068,12 +3060,13 @@
 
   /* ---- Check a stock ---- */
   function renderStockFind() {
-    var q = el('stockFind').value.trim(), list = watchRows().rows.map(function (r) { return { symbol: r.w.symbol, name: r.w.name || '' }; }), n = list.length;
+    var q = el('stockFind').value.trim(), list = watchRows().rows.map(function (r) { return { symbol: r.w.symbol, name: r.w.name || '' }; });
     S.holdings.forEach(function (h) { if (h.type === 'STOCK' && !list.some(function (x) { return x.symbol === h.id; })) list.push({ symbol: h.id, name: h.name || '' }); });
-    var hits = W.findStocks(list, q, 8);
-    el('stockFound').innerHTML = hits.map(function (x) { return '<button type="button" class="fitem" data-sym="' + esc(x.symbol) + '"><b>' + esc(x.name || x.symbol) + '</b> <small>' + esc(x.symbol) + '</small></button>'; }).join('');
-    el('stockFoundNote').textContent = !q ? (S.stock ? '' : 'For example a stock you own. This site follows ' + n + ' stocks.') : hits.length ? (hits.length === 1 ? '1 stock found.' : hits.length + ' stocks found. Choose one.') : '"' + q + '" is not among the ' + n + ' stocks this site follows, so it cannot say if it is strong or weak.';
-    return hits;
+    var hits = W.findStocks(list, q, 8), near = !hits.length && q ? W.similarStocks(list, q, 8) : [];      // D224: a wrong spelling brings similar names
+    el('stockFound').innerHTML = hits.concat(near).map(function (x) { return '<button type="button" class="fitem" data-sym="' + esc(x.symbol) + '"><b>' + esc(x.name || x.symbol) + '</b> <small>' + esc(x.symbol) + '</small></button>'; }).join('');
+    el('stockFoundNote').textContent = !q ? '' : hits.length ? (hits.length === 1 ? '1 stock found.' : hits.length + ' stocks found. Choose one.') :
+      near.length ? 'No stock is spelled "' + q + '". ' + (near.length === 1 ? 'A similar name:' : 'Similar names:') : '"' + q + '" is not among the stocks this site follows, so it cannot say if it is strong or weak.';
+    return hits.concat(near);
   }
   function chooseStock(sym) {
     el('stockFind').value = '';
@@ -3088,8 +3081,8 @@
     var mine = S.holdings.length ? ownGroups(computePortfolio()).filter(function (g) { return g.id === sym && g.type === 'STOCK'; })[0] : null;
     var bad = W.badNewsLine((sec('red_flags').v || []).filter(function (x) { return x && x.symbol === sym; }), W.checkInputs(f && f.o === 'SAMPLE' ? S.sample : currentDoc(), sym)), hist = findHistory(sym);
     var name = (row && row.name) || (mine && mine.name) || sym;
-    drawKeep('stockPlain', '<h2 class="pstock" id="stName">' + esc(name) + '</h2><p class="panswer" id="stAnswer"><b>' + esc(a.word) + '</b> ' + esc(a.text) + '</p>' +
-      (row ? '<p class="hint">On the prices of ' + esc(W.plainDate(row.asof || asof)) + (freshness().stale ? '. This list is old' : '') + (f.o === 'SAMPLE' ? '. Made-up sample' : '') + '.</p>' : '') +
+    drawKeep('stockPlain', '<h2 class="pstock"><span id="stName">' + esc(name) + '</span> <span class="psym" id="stSym">' + esc(W.symbolText(sym, !!row)) + '</span></h2><p class="panswer" id="stAnswer"><b>' + esc(a.word) + '</b> ' + esc(a.text) + '</p>' +
+      (row ? '<p class="pdateline" id="stDate">' + esc(W.priceDateLine([row.asof || asof])) + (freshness().stale ? ' This list is old.' : '') + (f.o === 'SAMPLE' ? ' Made-up sample.' : '') + '</p>' : '') +
       '<div class="pcard">' + (mine ? '<div class="pown" id="stOwn"><span class="pname">You own it</span>' + plainChip(mine.verdict) + '<span class="preason">' + profitWords(mine.money) + '. ' + esc(mine.reason) + '</span></div>' : S.holdings.length ? '<p class="ptest">You do not own it.</p>' : '') +
       '<p class="ptest bn-' + esc(bad.level.toLowerCase()) + '" id="stNews">' + esc(bad.text) + '</p>' +
       (row ? plainLine('stWhy', isNum(row.rank) ? 'Why number ' + esc(row.rank) + '?' : 'Why no number?', plainFacts(W.strengthText(c.quality_pct, c.momentum_pct).map(esc).concat([
@@ -3100,9 +3093,9 @@
 
   /* ---- More ---- */
   function renderMore() {
-    var t = sec('todays_list').v, n = watchRows().rows.length, test = modelTest(t), f = freshness(), asof = sec('data_asof').v;
+    var t = sec('todays_list').v, test = modelTest(t), f = freshness(), asof = sec('data_asof').v;
     var result = { NOT_PASSED: 'Not yet: the model has not passed its test.', PASSED: 'Yes: it has passed its test and its start checks.', PASSED_NOT_STARTED: 'Not yet: its test on old prices is passed, its start checks are not.', UNKNOWN: 'Not known: no clear test result in today\'s data.' }[test.state];
-    el('moreLinks').innerHTML = [['experts', 'News and experts', 'What the papers and the experts said.'], ['rankings', n ? 'All ' + n + ' stocks' : 'All stocks', 'The whole ranking, strongest first.'],
+    el('moreLinks').innerHTML = [['experts', 'News and experts', 'What the papers and the experts said.'], ['rankings', 'All stocks', 'The whole ranking, strongest first.'],
       ['performance', 'Is the model good enough?', result], ['algo', 'Algo Lab', 'Research only, nothing to act on.'], ['learn', 'Learn', 'How the site works, in short lessons.']].map(function (x) {
       return '<a class="linerow" href="#/' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>';
     }).join('');
@@ -3129,7 +3122,7 @@
     if (page === 'stock' && h[1]) {
       // a hand-typed or broken link such as #/stock/% must not throw (WEB-21)
       try { S.stock = decodeURIComponent(h[1]); } catch (e) { S.stock = h[1]; }
-    }
+    } else if (page === 'stock') S.stock = null;        // D224 (G394): the page opens empty, never with the stock of the last visit
     S.page = page;
     Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('active', p.id === 'page-' + page); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
@@ -3147,7 +3140,7 @@
   }
   function renderPage(page) {
     try {
-      renderBanners(); sideStatus();
+      renderBanners();
       ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, algo: renderAlgo, stock: renderStock,
         experts: renderExperts, performance: renderPerformance, learn: renderGlossary, more: renderMore })[page]();
       renderAsOf();
@@ -3570,7 +3563,6 @@
       renderRankings();
       var nb = el('rankTable').querySelector('.sortbtn[data-sort="' + k + '"]'); if (nb) nb.focus();
     });
-    el('stockPick').addEventListener('change', function () { if (el('stockPick').value) go('stock/' + encodeURIComponent(el('stockPick').value)); });
     el('stockFind').addEventListener('input', renderStockFind);
     el('stockFind').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
