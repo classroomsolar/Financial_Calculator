@@ -9,7 +9,6 @@ import csv
 import datetime as dt
 import json
 import random
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,9 +17,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from decision import newsfeed, redfeed  # noqa: E402
-from news import filings_mode, output, papers as paperlib, session_mode, stock_layer, themes, validate  # noqa: E402
-from news.resolver import Resolver  # noqa: E402
-from news.synthetic import SYNTHETIC_MASTER, make_pdf  # noqa: E402
+from news import filings_mode, output, papers as paperlib, stock_layer, themes, validate  # noqa: E402
 from redflags import filings as rf_filings, news_adapter, rules  # noqa: E402
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -33,30 +30,6 @@ TEXT = ("SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER OR MAGAZINE. Filler sentence
 
 
 # ---------------------------------------------------------------- helpers
-def day_folder(tmp_path, files):
-    """files: [(name, pages, createdTime)] -> pdf folder with drive_files.json."""
-    d = tmp_path / "pdfs"
-    d.mkdir()
-    listing = []
-    for name, pages, created in files:
-        (d / name).write_bytes(make_pdf([f"{TEXT} {name} page {i}" for i in range(1, pages + 1)]))
-        listing.append({"name": name, "createdTime": created})
-    (d / "drive_files.json").write_text(json.dumps(listing))
-    return d
-
-
-def T(hhmm):     # upload time today (UTC string for IST 2026-12-09 hh:mm - 5:30)
-    t = dt.datetime(2026, 12, 9, int(hhmm[:2]), int(hhmm[3:]), tzinfo=paperlib.IST).astimezone(dt.timezone.utc)
-    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def chunk(pages, **lists):
-    c = {"page_notes": [{"page": p, "status": "READ"} for p in pages], "market_views": [], "views": [],
-         "stock_calls": [], "company_news": [], "red_flags": [], "macro_figures": []}
-    c.update(lists)
-    return c
-
-
 def call(page, company, action="BUY", expert="S. Sample", firm="Sample Capital", target="Rs 2,400"):
     return {"page": page, "company_text": company, "ticker_text": None, "action_text": action.title(), "action": action,
             "entry_text": None, "target_text": target, "stop_loss_text": None, "horizon_text": None,
@@ -69,188 +42,12 @@ def view(page, subject, stance="BULLISH", kind="COMMODITY"):
             "expert_name": None, "firm": None, "summary": "Synthetic view used only by the tests."}
 
 
-# a magazine in two parts + FE + an unrelated old file
-@pytest.fixture
-def mag_day(tmp_path):
-    pdfs = day_folder(tmp_path, [
-        ("FE_09122026.pdf", 2, T("06:00")),
-        ("Sample Money Weekly 09-12-2026 part 1.pdf", 3, T("06:10")),
-        ("Sample Money Weekly 09-12-2026 part 2.pdf", 2, T("06:20")),
-        ("Sample Tech Monthly.pdf", 1, T("06:30")),
-        ("old notes.pdf", 1, "2026-12-01T01:00:00Z"),
-    ])
-    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
-    return tmp_path, m
-
-
-# ---------------------------------------------------------------- 0. extra sources, page mapping, plan
-def test_extra_sources_get_codes_parts_and_continuous_pages(mag_day):
-    _, m = mag_day
-    by = {e["paper"]: e for e in m["papers"]}
-    assert [e["paper"] for e in m["papers"]] == ["FE", "ET", "Mint", "BS", "MAG1", "MAG2"]
-    mag = by["MAG1"]
-    assert mag["extra"] is True and mag["name"] == "Sample Money Weekly" and mag["status"] == "FOUND"
-    assert [(x["file_name"], x["first_page"], x["last_page"]) for x in mag["parts"]] == [
-        ("Sample Money Weekly 09-12-2026 part 1.pdf", 1, 3), ("Sample Money Weekly 09-12-2026 part 2.pdf", 4, 5)]
-    assert mag["pages_readable"] == 5 and [p["page"] for p in mag["pages"]] == [1, 2, 3, 4, 5]
-    assert [(p["file_name"][-10:], p["file_page"]) for p in mag["pages"]][3] == ("part 2.pdf", 1)
-    assert by["MAG2"]["name"] == "Sample Tech Monthly" and by["FE"]["extra"] is False
-    assert any(i["name"] == "old notes.pdf" and "not today" in i["reason"] for i in m["ignored_files"])
-
-
-def test_extra_codes_never_collide_with_paper_codes_and_cap_at_nine():
-    today = dt.date(2026, 12, 9)
-    files = [{"name": f"Mag number {chr(65 + i)} special.pdf", "createdTime": T("07:00")} for i in range(11)]
-    out = paperlib.identify(files, today, CFG["papers"])
-    codes = [x["code"] for x in out["extras"]]
-    assert codes == [f"MAG{i}" for i in range(1, 10)]
-    assert not set(codes) & set(paperlib.PAPERS)
-    assert all(paperlib.SOURCE_CODE_RE.match(c) for c in codes + paperlib.PAPERS)
-    assert sum("more than 9 extra sources" in i["reason"] for i in out["ignored"]) == 2
-
-
+# ---------------------------------------------------------------- 0. extra sources
 def test_slug_groups_parts_and_drops_dates():
     assert paperlib.extra_slug("Business Today 07-12-2026 part 2.pdf") == "business-today"
     assert paperlib.extra_slug("business_today_7th_Dec_2026.PDF") == "business-today"
     assert paperlib.extra_slug("2026-12-09.pdf") == "extra"
     assert not paperlib.is_extra_code("MINT") and paperlib.is_extra_code("MAG3") and not paperlib.is_extra_code("MAG10")
-
-
-def test_plan_prints_one_self_contained_block_per_source(mag_day):
-    _, m = mag_day
-    plan = session_mode.plan_text(m)
-    for code in ("FE", "MAG1", "MAG2"):
-        block = plan.split(f"=== PAPER BLOCK {code} ")[1].split(f"=== END {code} ===")[0]
-        assert f"print-rules --paper {code} --date {DATE}" in block
-        assert f"/tmp/news_parts_{DATE}/{code}.json" in block and "check --facts-in" in block
-        assert "page_NNN.txt" in block
-    assert "=== PAPER BLOCK ET" not in plan and "ET (Economic Times): MISSING" in plan
-    assert "file 2 'Sample Money Weekly 09-12-2026 part 2.pdf' = paper pages 4-5" in plan
-    assert "merge-parts --parts-glob" in plan and "No time box" in plan
-
-
-# ---------------------------------------------------------------- 0. rules: full read, no time box, sub-agent text
-def test_rules_say_full_read_no_time_box_one_retry():
-    text = session_mode.rules_text()
-    assert "FULL READ, NO TIME BOX" in text and "Read every page of every paper and extra source" in text
-    assert "keep reading until every page is done" in text
-    assert "PARTIAL or FAILED is allowed only for a real failure" in text and "retry that paper ONCE" in text
-    low = text.lower()
-    for banned in (r"\bstop reading at\b", r"\bwithin \d+ minutes\b", r"\b\d+[- ]minute\b", r"\btime[- ]?budget\b",
-                   r"\bdeadline\b", r"\bplanned partial\b"):
-        assert not re.search(banned, low), banned
-    # every "time box" mention is the negation
-    assert all(low[max(0, m.start() - 3):m.start()] == "no " for m in re.finditer(r"time box", low))
-    src = (ENGINE / "news" / "session_mode.py").read_text()
-    assert "time.monotonic" not in src and "timeout" not in src.lower().replace("push", "")
-
-
-def test_print_rules_for_one_sub_agent(capsys):
-    assert session_mode.main(["print-rules", "--paper", "MAG1", "--date", DATE]) == 0
-    out = capsys.readouterr().out
-    assert out.startswith("YOU ARE THE READING SUB-AGENT FOR MAG1 ONLY")
-    assert f"/tmp/news_parts_{DATE}/MAG1.json" in out and "Do not merge, finalize or publish" in out
-    assert "FULL READ, NO TIME BOX" in out
-    with pytest.raises(session_mode.SessionError):
-        session_mode.rules_text("MINT", DATE)
-
-
-# ---------------------------------------------------------------- 0. parts, merge, check, finalize with extras
-def write_part(folder, code, ch, date=DATE):
-    folder.mkdir(exist_ok=True)
-    f = folder / f"{code}.json"
-    f.write_text(json.dumps({"date": date, "papers": {code: ch}}))
-    return f
-
-
-def test_merge_parts_and_check_accepts_merged_file(mag_day, capsys):
-    tmp, m = mag_day
-    parts = tmp / "parts"
-    write_part(parts, "FE", chunk([1, 2]))
-    write_part(parts, "MAG1", chunk([1, 2, 3, 4, 5], views=[view(4, "Copper")], stock_calls=[call(2, "Omega Cement")]))
-    write_part(parts, "MAG2", chunk([1]))
-    # each part alone passes check (a sub-agent's self-check)
-    assert session_mode.main(["check", "--facts-in", str(parts / "MAG1.json"), "--work-dir", str(tmp / "work")]) == 0
-    assert "in today's plan but not in this file" in capsys.readouterr().out
-    out = tmp / "facts_in.json"
-    assert session_mode.main(["merge-parts", "--parts-glob", str(parts / "*.json"), "--date", DATE,
-                              "--out", str(out)]) == 0
-    merged = json.loads(out.read_text())
-    assert list(merged["papers"]) == ["FE", "MAG1", "MAG2"]
-    problems, results = session_mode.check_facts_in(merged, m)
-    assert problems == [] and set(results) == {"FE", "MAG1", "MAG2"}
-    assert session_mode.main(["check", "--facts-in", str(out), "--work-dir", str(tmp / "work")]) == 0
-    assert "check: PASS (FE, MAG1, MAG2)" in capsys.readouterr().out
-
-
-def test_merge_parts_refuses_duplicates_wrong_date_and_bad_parts(tmp_path):
-    parts = tmp_path / "parts"
-    a = write_part(parts, "FE", chunk([1]))
-    b = parts / "FE_again.json"
-    b.write_text(json.dumps({"date": DATE, "papers": {"FE": chunk([1])}}))
-    doc, probs = session_mode.merge_parts([a, b], DATE)
-    assert doc is None and any("FE is in two part files" in p for p in probs)
-    c = write_part(tmp_path / "p2", "ET", chunk([1]), date="2026-12-08")
-    assert any("is not 2026-12-09" in p for p in session_mode.merge_parts([c], DATE)[1])
-    d = tmp_path / "bad.json"
-    d.write_text(json.dumps({"date": DATE, "papers": {"XYZ": chunk([1])}}))
-    assert session_mode.merge_parts([d], DATE)[0] is None
-    assert session_mode.merge_parts([], DATE)[1] == ["no part files matched"]
-
-
-def test_finalize_with_extra_sources_and_summary_block(mag_day, capsys):
-    tmp, m = mag_day
-    parts = tmp / "parts"
-    write_part(parts, "FE", chunk([1, 2], stock_calls=[call(1, "Alpha Steel", firm="Example Securities")]))
-    write_part(parts, "MAG1", chunk([1, 2, 3, 4], views=[view(4, "Copper prices")],
-                                    stock_calls=[call(2, "Omega Cement")]))       # page 5 not reported -> PARTIAL
-    merged, _ = session_mode.merge_parts(sorted(parts.glob("*.json")), DATE)
-    fi = tmp / "facts_in.json"
-    fi.write_text(json.dumps(merged))
-    code, rep = session_mode.finalize(fi, tmp / "work", DATE, tmp / "out", CFG, now=NOW,
-                                      resolver=Resolver(SYNTHETIC_MASTER, []))
-    assert code == 0 and rep["status"] == "PARTIAL"
-    ex = {x["paper"]: x for x in rep["extra_sources"]}
-    assert ex["MAG1"]["status"] == "PARTIAL" and ex["MAG1"]["pages_unconfirmed"] == [5]
-    assert ex["MAG2"]["status"] == "FAILED" and "not read by the session" in ex["MAG2"]["note"]
-    assert ex["MAG1"]["name"] == "Sample Money Weekly"
-    doc = json.loads((tmp / "out" / f"facts_{DATE}.json").read_text())
-    assert validate.validate_def(doc, "facts_file") == []
-    assert doc["schema_version"] == "news-facts-1.1" and [p["paper"] for p in doc["papers"]] == paperlib.PAPERS
-    mag_call = [c for c in doc["items"]["stock_calls"] if c["source"]["paper"] == "MAG1"][0]
-    assert mag_call["id"] == "MAG1-p2-call-1" and mag_call["derived"]["resolution"]["nse_symbol"] == "SYNOMEGA"
-    s = rep["reader_summary"]
-    assert s["expert_calls"] == 2 and s["expert_stocks"] == 2 and s["themes"] == ["copper"]
-    assert [x["paper"] for x in s["sources"]] == ["FE", "ET", "Mint", "BS", "MAG1", "MAG2"]
-    table = rep["expert_theme_table"]
-    assert table["themes"][0]["paper"] == "MAG1" and table["themes"][0]["page"] == 4
-    assert any(x["symbol"] == "HINDCOPPER" for x in table["themes"][0]["stocks"])
-    block = session_mode.summary_block(rep)
-    assert block.startswith(f"READER SUMMARY {DATE} - status PARTIAL")
-    assert "MAG1  Sample Money Weekly" in block and "expert calls: 2 on 2 NSE stocks" in block
-    assert "themes: 1 (copper)" in block and "HINDCOPPER" not in block       # the table stays out of chat
-    assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
-
-
-def test_status_ok_needs_every_extra_source_read(mag_day):
-    tmp, m = mag_day
-    ok = {"FE": chunk([1, 2]), "MAG1": chunk([1, 2, 3, 4, 5]), "MAG2": chunk([1])}
-    fi = tmp / "fi.json"
-    fi.write_text(json.dumps({"date": DATE, "papers": ok}))
-    code, rep = session_mode.finalize(fi, tmp / "work", DATE, tmp / "out", CFG, now=NOW,
-                                      resolver=Resolver(SYNTHETIC_MASTER, []))
-    # ET, Mint, BS missing -> PARTIAL (as before); every extra READ
-    assert code == 0 and rep["status"] == "PARTIAL" and all(x["status"] == "READ" for x in rep["extra_sources"])
-
-
-def test_dry_run_has_a_synthetic_magazine():
-    import tempfile
-    with tempfile.TemporaryDirectory() as t:
-        code, rep = session_mode.dry_run("2026-12-07", Path(t) / "out", CFG, now=NOW)
-        doc = json.loads((Path(t) / "out" / "facts_2026-12-07.json").read_text())
-    assert code == 0 and [x["paper"] for x in rep["extra_sources"]] == ["MAG1"]
-    assert doc["extra_sources"][0]["name"] == "Sample Money Weekly"
-    assert any(i["source"]["paper"] == "MAG1" for i in doc["items"]["views"])
 
 
 # ---------------------------------------------------------------- engine consumers keep the 2.1 contract
@@ -823,96 +620,6 @@ def test_engine_runs_without_reader_and_without_digest(tmp_path):
     assert src["red_flags_nse_filings_facts"]["state"] == "MISSING"
     assert src["red_flags_nse_filings_facts"]["status"] == "disabled"
     assert doc["watchlist"] and any(w.get("rank") for w in doc["watchlist"])
-
-
-# ---------------------------------------------------------------- text route (PR #20) x extra sources x parts
-SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 200}}
-TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL MAGAZINE. Copper firm. Omega Cement: target Rs 2,400 ok. "      # 96 characters as before: section counts unchanged
-
-
-@pytest.fixture
-def text_mag_day(tmp_path):
-    """FE as a PDF; a magazine over 10 MB in two files: part 1 a PDF, part 2 only as the connector's text
-    (`<Drive name>.pdf.txt`); a second magazine only on the text route; a third PDF whose text is also there."""
-    d = tmp_path / "pdfs"
-    d.mkdir()
-    (d / "FE_09122026.pdf").write_bytes(make_pdf([f"{TEXT} FE page 1", f"{TEXT} FE page 2"]))
-    (d / "Sample Money Weekly 09-12-2026 part 1.pdf").write_bytes(make_pdf([f"{TEXT} mag p1", f"{TEXT} mag p2"]))
-    (d / "Sample Money Weekly 09-12-2026 part 2.pdf.txt").write_text("".join(f"{TLINE}{i}\n" for i in range(5)))
-    (d / "Sample Big Report.pdf.txt").write_text("".join(f"{TLINE}{i}\n" for i in range(3)))
-    (d / "Sample Small Note.pdf").write_bytes(make_pdf([f"{TEXT} small note"]))
-    (d / "Sample Small Note.pdf.txt").write_text(TLINE)                 # the PDF is there too: text ignored
-    (d / "drive_files.json").write_text(json.dumps([
-        {"name": "FE_09122026.pdf", "createdTime": T("06:00")},
-        {"name": "Sample Money Weekly 09-12-2026 part 1.pdf", "createdTime": T("06:10")},
-        {"name": "Sample Money Weekly 09-12-2026 part 2.pdf", "createdTime": T("06:20"), "route": "text"},
-        {"name": "Sample Big Report.pdf", "createdTime": T("06:30"), "route": "text"},
-        {"name": "Sample Small Note.pdf", "createdTime": T("06:40")}]))
-    m = session_mode.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
-    return tmp_path, m
-
-
-def test_text_route_works_for_extra_sources_and_their_parts(text_mag_day):
-    _, m = text_mag_day
-    by = {e["paper"]: e for e in m["papers"]}
-    mag = by["MAG1"]
-    assert mag["name"] == "Sample Money Weekly" and mag["extra"] is True
-    assert [(x["route"], x["first_page"], x["last_page"]) for x in mag["parts"]] == [("pdf", 1, 2), ("text", 3, 5)]
-    assert [x["unit"] for x in mag["pages"]] == ["pdf_page"] * 2 + ["text_section"] * 3
-    big = by["MAG2"]
-    assert big["name"] == "Sample Big Report" and [x["route"] for x in big["parts"]] == ["text"]
-    assert big["pages_readable"] == 2 and big["parts"][0]["pdf_path"] is None
-    assert by["MAG3"]["name"] == "Sample Small Note" and [x["route"] for x in by["MAG3"]["parts"]] == ["pdf"]
-    assert any(i["name"] == "Sample Small Note.pdf.txt" and "the PDF is read" in i["reason"]
-               for i in m["ignored_files"])
-    plan = session_mode.plan_text(m)
-    blk = plan.split("=== PAPER BLOCK MAG1 ")[1].split("=== END MAG1 ===")[0]
-    assert "5 pages + text sections in 2 file(s)" in blk
-    assert ("file 2 'Sample Money Weekly 09-12-2026 part 2.pdf' (TEXT ROUTE: Drive file over 10 MB, text only, "
-            "no page images) = sections 3-5") in blk and "rule 11" in blk
-    assert "file 1 'Sample Money Weekly 09-12-2026 part 1.pdf' = paper pages 1-2" in blk
-    blk2 = plan.split("=== PAPER BLOCK MAG2 ")[1].split("=== END MAG2 ===")[0]
-    assert "2 text sections in 1 file(s)" in blk2 and "for a TEXT ROUTE file NNN = text section NNN" in blk2
-    assert "MAG2 (Sample Big Report, extra source): 2 text sections" in plan
-
-
-def test_per_paper_rules_carry_rule_11():
-    text = session_mode.rules_text("MAG2", DATE)
-    assert text.startswith("YOU ARE THE READING SUB-AGENT FOR MAG2 ONLY")
-    assert "11. TEXT ROUTE" in text and "TEXT SECTION number" in text and "FULL READ, NO TIME BOX" in text
-
-
-def test_text_route_extra_source_through_parts_merge_and_finalize(text_mag_day, capsys):
-    tmp, m = text_mag_day
-    parts = tmp / "parts"
-    write_part(parts, "FE", chunk([1, 2]))
-    write_part(parts, "MAG1", chunk([1, 2, 3, 4, 5], views=[view(4, "Copper")]))          # page 4 = text section 2
-    write_part(parts, "MAG2", chunk([1, 2], stock_calls=[call(2, "Omega Cement")]))
-    write_part(parts, "MAG3", chunk([1]))
-    for code in ("MAG1", "MAG2"):
-        assert session_mode.main(["check", "--facts-in", str(parts / f"{code}.json"), "--work-dir",
-                                  str(tmp / "work")]) == 0
-    bad = write_part(tmp / "bad", "MAG2", chunk([1, 2, 3]))                              # section 3 does not exist
-    assert session_mode.main(["check", "--facts-in", str(bad), "--work-dir", str(tmp / "work")]) == 1
-    out = tmp / "facts_in.json"
-    assert session_mode.main(["merge-parts", "--parts-glob", str(parts / "*.json"), "--date", DATE,
-                              "--out", str(out)]) == 0
-    capsys.readouterr()
-    code, rep = session_mode.finalize(out, tmp / "work", DATE, tmp / "out", SMALL, now=NOW,
-                                      resolver=Resolver(SYNTHETIC_MASTER, []))
-    assert code == 0
-    ex = {x["paper"]: x for x in rep["extra_sources"]}
-    assert ex["MAG1"]["status"] == "PARTIAL" and session_mode.TEXT_ROUTE_NOTE in ex["MAG1"]["note"]
-    assert ex["MAG2"]["status"] == "PARTIAL" and ex["MAG2"]["pages_unconfirmed"] == []
-    assert ex["MAG3"]["status"] == "READ" and ex["MAG2"]["name"] == "Sample Big Report"
-    doc = json.loads((tmp / "out" / f"facts_{DATE}.json").read_text())
-    assert validate.validate_def(doc, "facts_file") == []
-    assert [c["id"] for c in doc["items"]["stock_calls"]] == ["MAG2-p2-call-1"]
-    assert rep["reader_summary"]["themes"] == ["copper"]
-    assert not list((tmp / "pdfs").glob("*.pdf")) and not list((tmp / "pdfs").glob("*.txt"))
-    assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
-    block = session_mode.summary_block(rep)
-    assert "MAG2  Sample Big Report" in block and "PARTIAL" in block
 
 
 def test_filings_all_feeds_failed_publishes_FAILED_not_a_quiet_day(tmp_path, repo):

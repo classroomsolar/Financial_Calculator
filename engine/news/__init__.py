@@ -1,1 +1,1 @@
-"""Step 2B newspaper reader (mode claude_session): file identification, schema, copy check, resolver (see session_mode.py)."""
+"""Newspaper facts: schema, resolver, themes and the import of what the Gemini reader wrote (gemini_import.py)."""

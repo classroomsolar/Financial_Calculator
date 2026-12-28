@@ -162,7 +162,7 @@ def validate_def(value, def_name: str, schema: dict | None = None) -> list[str]:
 
 
 def inline(def_name: str, schema: dict | None = None) -> dict:
-    """A self-contained copy of one definition with every $ref replaced (printed by session_mode print-rules)."""
+    """A self-contained copy of one definition with every $ref replaced (the tests compare the schema in the Gemini script with it)."""
     root = schema or load_schema()
 
     def expand(node):

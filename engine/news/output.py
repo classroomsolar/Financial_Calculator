@@ -1,4 +1,4 @@
-"""Builds and writes the daily newspaper outputs (claude_session mode; stdlib only).
+"""Builds and writes the daily newspaper outputs (stdlib only).
 
   facts_<date>.json       schema-valid (engine/news/schema.json -> facts_file), facts only, every
                           item tagged paper/date/page; written only when the run succeeded
@@ -8,9 +8,8 @@
 Schema news-facts-1.1 (W6, 9 Dec 2026): papers[] stays exactly FE, ET, Mint, BS (contract C1);
 extra sources go to extra_sources[] and their items carry source.paper = MAG<n>.
 
-Used by engine/news/session_mode.py (finalize and the SYNTHETIC dry-run). There is no AI API
-mode and no Drive service account (Jay's decision, 8 Dec 2026): the reader is the Claude
-scheduled task.
+Used by engine/news/gemini_import.py. There is no AI API and no Drive service account in this repository
+(Jay's decision, 8 Dec 2026): the reader is the Gemini script in Jay's own Apps Script.
 """
 from __future__ import annotations
 

@@ -1016,7 +1016,7 @@ def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
     codes = set(tl.LIQUIDITY_GATES) | set(tl.DATA_GATES) | set(tl.BLOCK_TEXT) | {
         "RED_FLAG_SUSPECTED", "RED_FLAG_CONFIRMED", "NOT_IN_UNIVERSE", "INSUFFICIENT_DATA", "ALGO_EXIT_ACTIVE",
         "DEMERGER_UNADJUSTED_REVIEW", "QUANT_NOT_BUY", "BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED",
-        "NEXT_WEEKLY_CHECK", "SURVEILLANCE_SERIES", *tl.case_against.BUY_BLOCKERS}
+        "SURVEILLANCE_SERIES", *tl.case_against.BUY_BLOCKERS}
     codes |= {c for r in base["todays_list"]["watch"] for c in r["blocked_by"]}
     for c in sorted(codes):
         k = _code_term(c)
@@ -1050,16 +1050,17 @@ def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
 
 def test_the_page_shows_the_not_good_enough_apart_and_the_learn_text_matches_the_rules():
     """Batch 6A: one kind of BUY row (rank model). BL-2 (D195, D196): WATCH shows the stocks that are not good enough first;
-    the Monday candidates (NEXT_WEEKLY_CHECK) stand only in a list of the old format (delete after gate P10, G375)."""
+    the old weekly list and its Monday candidates are gone (G375)."""
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert "'todays_group_rank', 'Rank model candidates'" in js
     assert "'not_good_enough', 'Not good enough: a point against them'" in js
-    assert "'code_next_weekly_check', 'Monday candidates (next weekly check)'" in js and "delete after gate P10 (G375)" in js
+    core = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+    assert "NEXT_WEEKLY_CHECK" not in js + core and "Monday candidates" not in js + core and "code_next_weekly_check" not in GLOSSARY
     assert "todays_group_algo_only" not in js and "QUANT_AVOID" not in js and "confidence" not in js.lower()
     assert "h.algo.line" in js                                    # the honesty sentence comes from the file, not typed
     assert not re.search(r"15-55|15 ?% ?to ?55", js)
-    assert _code_term("NEXT_WEEKLY_CHECK") == "code_next_weekly_check" and _code_term("SURVEILLANCE_SERIES") == "code_surveillance_series"
+    assert _code_term("SURVEILLANCE_SERIES") == "code_surveillance_series"
     learn = html[html.index('id="learn-todays-list"'):html.index('id="learn-ranks"')]
     for words in ("rank model only", "every trading day", "paper portfolio", "Not good enough", "Buy on a stock you own", "Checks passed", "Algo Lab",
                   "BE or BZ"):

@@ -854,24 +854,6 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         want(f"{sym[1]}: Cut from " in txt and " to 0 shares: you own this stock" in txt, f"{at}: {txt[:500]!r}")
         done(srv, ctx, page, errors, at)
 
-        # a list of the old weekly format (on the site between the merge and the first new run): it reads right, and no owned stock says Buy
-        # (delete after gate P10, G375)
-        for name, buys in (("midweek", []), ("weekly", buy)):
-            at = f"old format {name} {w_}"
-            x = clone(d)
-            t = x["todays_list"]
-            t.pop("previous_list")
-            t["buy"] = [{k: z for k, z in r.items() if k != "is_new"} for r in buys]
-            t["watch"] = [{k: z for k, z in r.items() if k not in ("not_good_enough", "setup_grade", "sector_trend")} for r in t["watch"]]
-            for r in t["watch"][:3]:
-                r["blocked_by"] = ["NEXT_WEEKLY_CHECK"]
-            t.update(weekly_check=bool(buys), weekly_check_text=None if buys else "Not a weekly-check list: SYNTHETIC.")
-            srv, ctx, page, errors = visit(x, w_, h_)
-            want([r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == ([names[0]] if buys else []) and page.locator("#tdNewNote").count() == 0, f"{at}: To buy {page.evaluate(PROW_JS, '#tdBuy')}")
-            want("3 wait for the weekly check" in page.inner_text("#tdWait"), f"{at}: {page.inner_text('#tdWait')!r}")
-            go(page, f"stock/{sym[1]}")
-            want(page.inner_text("#stOwn .chip") == "Keep" and "No sell rule has fired." in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
-            done(srv, ctx, page, errors, at)
     leaks = [a for a in asked if a[0] != "GET" or not a[1] or a[3] or any(p in a[2] for p in private)]
     want(not leaks, f"a request that is not a plain GET to the test server: {leaks[:2]}")
     problems += [f"daily Buy list: {b}" for b in bad]
@@ -1933,6 +1915,7 @@ def own_money_and_journal_scenario(browser, base_doc: dict, problems: list[str])
     for f in om["ter"]["funds"].values():
         if f["pct"] is not None:
             f["review_by"] = (asof + dt.timedelta(days=60)).isoformat()
+    om["ter"]["funds"]["148703"].update(pct=None, asof=None, review_by=None)          # SYNTHETIC: a fund whose cost is not known
     t = d.setdefault("todays_list", {})
     row = json.loads(json.dumps((t.get("watch") or t.get("buy") or [{}])[0]))
     t["valid_from"], t["expert_called"] = day(0), []
@@ -2324,25 +2307,21 @@ LIST_DOM_JS = """() => {
     newsBanner: !!document.getElementById('tlNewsBanner'), blocked: !!document.getElementById('tlBlocked'),
   };
 }"""
-GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupNotGood": "not_good_enough", "tlGroupWatchMonday": "code_next_weekly_check",
-               "tlGroupWatchOther": "todays_watch"}
+GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupNotGood": "not_good_enough", "tlGroupWatchOther": "todays_watch"}
 
 
 def list_groups_expected(t: dict) -> dict:
     """The groups the Today's list card must show (batch 6A, BL-2): the rank model candidates (BUY); in the WATCH box the stocks
-    that are not good enough (D196) first, then - only in a list of the old weekly format - the Monday candidates (blocked only by
-    NEXT_WEEKLY_CHECK, D40; delete after gate P10, G375), then the rest. Row order inside a group is the file's."""
-    only_week = lambda r: r["blocked_by"] == ["NEXT_WEEKLY_CHECK"]         # noqa: E731
+    that are not good enough (D196) first, then the rest. Row order inside a group is the file's."""
     ng = [r["symbol"] for r in t["watch"] if r.get("not_good_enough")]
-    wm = [r["symbol"] for r in t["watch"] if only_week(r)]
     return {"tlGroupRank": [r["symbol"] for r in t["buy"]] if t["buy"] else None,
-            "tlGroupNotGood": ng or None, "tlGroupWatchMonday": wm or None,
-            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if r["symbol"] not in ng and not only_week(r)] or None) if wm or ng else None}
+            "tlGroupNotGood": ng or None,
+            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if r["symbol"] not in ng] or None) if ng else None}
 
 
 def watch_order_expected(t: dict) -> list[str]:
     e = list_groups_expected(t)
-    return (e["tlGroupNotGood"] or []) + (e["tlGroupWatchMonday"] or []) + (e["tlGroupWatchOther"] or []) or [r["symbol"] for r in t["watch"]]
+    return (e["tlGroupNotGood"] or []) + (e["tlGroupWatchOther"] or []) or [r["symbol"] for r in t["watch"]]
 
 
 def list_group_problems(d: dict, t: dict) -> list[str]:
@@ -2569,21 +2548,11 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     out.append(f"broker export import in the browser (ISIN list, unmapped row listed, fund code kept, one GET): {'OK' if not bad else 'FAIL'}")
     out += groww_files_scenario(browser, base_doc, problems)
 
-    # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows; and as a midweek list of the old
-    #      weekly format (before BL-2: no previous_list, every candidate WATCH with NEXT_WEEKLY_CHECK; delete after gate P10, G375).
-    for kind in ("weekly-check", "midweek", "old-format midweek"):
+    # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows.
+    for kind in ("weekly-check", "midweek"):
         doc = copy(base_doc)
         tl = doc["todays_list"]
         weekly = kind == "weekly-check"
-        if kind.startswith("old-format"):
-            rows = sorted(tl["buy"] + tl["watch"], key=lambda r: r["rank"])
-            for r in rows:
-                keep = [] if r.pop("not_good_enough", None) else r["blocked_by"]
-                r.update(label="WATCH", blocked_by=keep + ["NEXT_WEEKLY_CHECK"])
-                for k in ("position", "is_new"):
-                    r.pop(k, None)
-            tl["buy"], tl["watch"] = [], rows
-            tl.pop("previous_list", None)
         tl.update(weekly_check=weekly, weekly_check_text=None if weekly else "Not a weekly-check list: test (midweek).")
         srv, base = served(doc)
         bad = []
@@ -2602,7 +2571,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
         problems += [f"{kind} list: {b}" for b in bad]
         exp = list_groups_expected(tl)
         out.append(f"{kind} list ({len(exp['tlGroupRank'] or [])} BUY, {len(exp['tlGroupNotGood'] or [])} not good enough, "
-                   f"{len(exp['tlGroupWatchMonday'] or [])} Monday candidate(s) under WATCH, 8 pills per row): {'OK' if not bad else 'FAIL'}")
+                   f"8 pills per row): {'OK' if not bad else 'FAIL'}")
 
     # (g) Claude-free rendering: news MISSING banner, every row MISSING
     doc = copy(base_doc)

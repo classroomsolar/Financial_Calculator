@@ -1575,10 +1575,10 @@ test('G263: the profit review prices the buy at its buy date\'s periods, the sel
 
 // ---------------- audit of 21 Dec 2026 (09-1 to 09-17) ----------------
 test('09-2: a no-new-buys reason moves every BUY row to WATCH with the code and says why; no reason = the list unchanged', () => {
-  const t = { buy_status: 'OPEN', buy_blocked_reasons: [], buy: [{ symbol: 'A', position: 1, blocked_by: [], reason: 'BUY: rank 1' }], watch: [{ symbol: 'B', blocked_by: ['NEXT_WEEKLY_CHECK'] }] };
+  const t = { buy_status: 'OPEN', buy_blocked_reasons: [], buy: [{ symbol: 'A', position: 1, blocked_by: [], reason: 'BUY: rank 1' }], watch: [{ symbol: 'B', blocked_by: ['BELOW_OWN_EMA200'] }] };
   const copy = JSON.stringify(t), r = W.blockBuyRows(t, ['STALE_DATA', 'LEDGER_INVALID'], 'closes 2026-12-04 are old');
   assert.deepEqual(r.buy, []);
-  assert.deepEqual(r.watch.map(x => [x.symbol, x.blocked_by]), [['A', ['STALE_DATA', 'LEDGER_INVALID']], ['B', ['NEXT_WEEKLY_CHECK', 'STALE_DATA', 'LEDGER_INVALID']]]);
+  assert.deepEqual(r.watch.map(x => [x.symbol, x.blocked_by]), [['A', ['STALE_DATA', 'LEDGER_INVALID']], ['B', ['BELOW_OWN_EMA200', 'STALE_DATA', 'LEDGER_INVALID']]]);
   assert.equal(r.buy_status, 'BLOCKED');
   assert.match(r.buy_blocked_text, /this list is old \(closes 2026-12-04 are old\).*LEDGER_INVALID/);
   assert.match(r.watch[0].reason, /^No new buys: this list is old/);
@@ -2165,7 +2165,7 @@ test('G270: the reason is cut to its limit and to one line', () => {
 
 // ---------- UI-1 (D189-D193, G363-G367): the plain words of the four simple screens (SYNTHETIC numbers) ----------
 const LIMITS = { hold_rank: 40, buy_top_n: 20, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10 };
-// a rule code (D22b, NEXT_WEEKLY_CHECK) or an engine word never stands in a plain sentence
+// a rule code (D22b, BELOW_OWN_EMA200) or an engine word never stands in a plain sentence
 const RULE_CODE = /\b[A-Z]{1,2}\d{1,3}[a-z]?\b|\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b|\b(?:SELL|TRIM|WATCH|HOLD|AVOID|BUY)\b|undefined|NaN|null/;
 const alert = (code, severity, more) => ({ code, rule: 'X', severity, text: 't', ...more });
 const say = (alerts, facts, type = 'STOCK', rules = LIMITS) => W.plainReason(W.holdingVerdict(alerts, { holdingType: type }), facts, rules);
@@ -2257,13 +2257,12 @@ test('UI-1: the market light and the model test line in plain words (AB5-3)', ()
   assert.equal(W.practiceText(W.modelTestLine(h('PASS'), met)), ''); assert.match(W.practiceText(W.modelTestLine(h('FAIL'), {})), /^Practice only: the model has not passed its test yet\.$/);
 });
 test('UI-1: why a stock is not on the Buy list', () => {
-  assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'WEEKLY'); assert.equal(W.waitGroup({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'NOT_YET');
+  assert.equal(W.waitGroup({ blocked_by: ['BELOW_OWN_EMA200'] }), 'NOT_YET');
   // a day without new buys: only a stock stopped by a reason of its own is "not good enough"
-  assert.equal(W.waitGroup({ blocked_by: ['NEXT_WEEKLY_CHECK', 'PAUSED'] }, ['PAUSED']), 'NO_BUYS'); assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
+  assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
   assert.equal(W.waitGroup({ blocked_by: ['RED_FLAG_SUSPECTED', 'PAUSED'] }, ['PAUSED']), 'NOT_YET'); assert.equal(W.waitGroup({ blocked_by: [] }, ['PAUSED']), 'NOT_YET');
-  assert.equal(W.waitReason({ blocked_by: ['BELOW_OWN_EMA200', 'NEXT_WEEKLY_CHECK'] }), 'Its price is below its own 200-day average.');
-  assert.equal(W.waitReason({ blocked_by: ['NEXT_WEEKLY_CHECK'] }), 'Good today. Buying is decided only at the weekly check.');
-  for (const b of [['PRICE_GAPS_IN_LOOKBACK'], ['PRICE_GAPS_IN_LOOKBACK', 'NEXT_WEEKLY_CHECK'], [], undefined]) assert.equal(W.waitReason({ blocked_by: b }), 'A check of its data failed.');
+  assert.equal(W.waitReason({ blocked_by: ['BELOW_OWN_EMA200'] }), 'Its price is below its own 200-day average.');
+  for (const b of [['PRICE_GAPS_IN_LOOKBACK'], [], undefined]) assert.equal(W.waitReason({ blocked_by: b }), 'A check of its data failed.');
 });
 test('UI-1: place in the ranking in words, papers, dates', () => {
   assert.deepEqual([0.9669, 1, 0, 1.2, null].map(W.betterThan), ['96% of the stocks', 'all other stocks', '0% of the stocks', null, null]);
@@ -2419,12 +2418,11 @@ test('BL-2: a check that could not be made is named in plain words', () => {
   assert.equal(W.notCheckedText([{ code: 'NEW_ONE' }]), 'Not checked today: one more check.');
   for (const x of [null, undefined, [], 'x']) assert.equal(W.notCheckedText(x), '');
 });
-test('BL-2: the New marks and their note; a list in the old format has neither', () => {
+test('BL-2: the New marks and their note', () => {
   const t = (state, buy) => ({ buy: buy || [], previous_list: { state, note: 'No New marks: the list of the trading day before is missing (the last one is of 2026-12-02, needed is 2026-12-04).' } });
   assert.deepEqual([W.isNewRow({ is_new: true }), W.isNewRow({ is_new: false }), W.isNewRow({}), W.isNewRow(null), W.isNewRow({ is_new: 'yes' })], [true, false, false, false, false]);
   assert.equal(W.newMarkNote(t('OK')), ''); assert.equal(W.newMarkNote({ buy: [] }), ''); assert.equal(W.newMarkNote(null), '');
   assert.equal(W.newMarkNote(t('MISSING')), 'No New marks: the list of the trading day before is missing (the last one is of 2 Dec 2026, needed is 4 Dec 2026).');
-  assert.deepEqual([W.dailyList(t('OK')), W.dailyList({ buy: [] }), W.dailyList(null)], [true, false, false]);
 });
 test('BL-2: "To buy" holds the stocks he does not own and the owned ones that say Buy; Sell, Sell some, Wait and Keep leave it', () => {
   const buy = ['A', 'B', 'C', 'D', 'E', 'F'].map((symbol) => ({ symbol })), own = { B: 'BUY', C: 'SELL', D: 'TRIM', E: 'WATCH', F: 'HOLD' };
