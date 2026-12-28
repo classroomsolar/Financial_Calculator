@@ -1,6 +1,6 @@
 # The backup reader by hand (BR-1)
 
-Only for a morning on which BOTH Gemini models fail. All times are IST. The runbook is `PROJECT_MASTER.md` 5.2 part B; this
+Only for a morning on which BOTH Gemini models fail. All times are IST. The runbook is `README.md` 5.2 part B; this
 file holds the question to ask. The question below is word for word the first question of the reader's own script
 (`buildPrompt_` in `tools/apps_script/gemini_reader.gs`); a test fails when the two differ.
 

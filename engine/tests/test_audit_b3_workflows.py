@@ -410,10 +410,10 @@ def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
     assert "python3 engine/ops/secret_scan.py" in ch and "code: ${{ steps.final.outputs.code }}" in ch
     assert "    permissions:\n      contents: read" in ch and "contents: write" not in ch
     pattern = re.search(r"grep -Evq '(\^\([^']*\))'", ch).group(1)
-    assert pattern == r"^(plan/|requirements/|CLAUDE\.md$|README\.md$)"
-    for doc in ("plan/Gaps_list.md", "CLAUDE.md", "README.md", "requirements/COMPLETE_REQUIREMENTS_REGISTER.csv"):
+    assert pattern == r"^(plan/|CLAUDE\.md$)"
+    for doc in ("plan/Gaps_list.md", "CLAUDE.md"):
         assert re.match(pattern, doc), doc
-    for code in ("PROJECT_MASTER.md", "RESEARCH_UPGRADE_SPEC.md", "engine/run_daily.py", "website/index.html",
+    for code in ("PROJECT_MASTER.md", "RESEARCH_UPGRADE_SPEC.md", "README.md", "requirements/COMPLETE_REQUIREMENTS_REGISTER.csv", "engine/run_daily.py", "website/index.html",
                  ".github/workflows/ci.yml", "plan.py"):
         assert not re.match(pattern, code), code
     test = job(CI, "test")

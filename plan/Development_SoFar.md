@@ -18,7 +18,7 @@ rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 an
   interactions - this plan does not repeat the solution text; read the 18.1 row of each gap ID), `plan/Decision_Register.md`
   (incl. I.7 ST7-1..ST7-10, D79, D80, D81), `plan/Audit_report.md`, `plan/Development_Report.md`,
   `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`, CLAUDE.md; GitHub runs and jobs API (minutes, read 13 Dec 2026).
-  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are old records (sources only).
+  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are short since 29 Dec 2026 (D234); their last full texts: `git show c107f56:<file>`.
 * **How it was made (skills):** superpowers:writing-plans (this plan); india-quant-engine (engine rows),
   india-wealth-dashboard (website rows); file:line checks on `main` by the lead; superpowers:verification-before-completion
   and one independent verifier agent (section 12) before the merge. Firecrawl not used (D34). No engine code changed.

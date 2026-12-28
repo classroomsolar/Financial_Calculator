@@ -239,7 +239,7 @@ def test_apps_script_file_matches_rules():
 
 
 def test_no_test_reads_project_master_for_the_timer():
-    """G108: the tests read the .gs file, never a copy in PROJECT_MASTER.md (its runbook 5.2 has its own test since RB-1)."""
+    """G108: the tests read the .gs file, never a copy in PROJECT_MASTER.md (the runbook is in README.md since 29 Dec 2026)."""
     me = Path(__file__).name
     for f in sorted((ENGINE / "tests").glob("test_*.py")):
         text = f.read_text(encoding="utf-8")

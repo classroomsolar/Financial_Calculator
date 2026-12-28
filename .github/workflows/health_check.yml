@@ -9,7 +9,7 @@
 # website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem is new or changed since the last
 # mail of the day (08-7: one alert per problem per day; the record itself stays RED while it is open), so GitHub e-mails
 # Jay. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
-# engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
+# engine/ops/health_report.py holds the rules; README.md 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
 # OH-2 (G085, G008, G089): the outside timer (.github/scripts/outside_timer.gs) starts it with inputs trigger=timer and
 # slot = daily (healthCheck, ~11:45 IST) or reader_1030 (readerAlert, one-off trigger at 10:31 IST: ONLY today's

@@ -258,7 +258,7 @@ def test_the_test_function_sends_a_marked_mail_and_changes_nothing(tmp_path):
     assert m["subject"].startswith("[TEST] MarketMind health 24 Dec 2026") and "This is a test" in m["body"] and "AI WORDS a" in m["body"]
     assert "HS_MAIL_DAY" not in r["props"] and [t["handler"] for t in r["triggers"]] == ["healthSummary"]
     log = "\n".join(r["logs"])
-    assert "HS1" in log and MODEL in log and "Gemini answered: yes" in log and "SYNTHETIC-NOT-A-KEY" not in log
+    assert "HS2" in log and MODEL in log and "Gemini answered: yes" in log and "SYNTHETIC-NOT-A-KEY" not in log
     log = "\n".join(go(tmp_path, [rec("2026-12-24T11:42:00", problems=[prob("nse_filings", FILINGS)])], run=[{"fn": "testHealthSummary"}], gemini="busy")["logs"])
     assert "Gemini answered: NO" in log and "503" in log
 

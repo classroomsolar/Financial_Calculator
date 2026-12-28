@@ -20,7 +20,7 @@ batch at a time. All times IST.
   D80, D81, and the new I.9 ST9-1..ST9-5), `plan/Development_SoFar.md` (batches B0a-B8, audit slots A1-A4, minutes
   section 3, order changes section 8, coverage section 11), `plan/Audit_report.md`, `plan/Development_Report.md`,
   `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`, CLAUDE.md; outside sources in section 5 (each with the date read).
-  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are old records (sources only).
+  `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are short since 29 Dec 2026 (D234); their last full texts: `git show c107f56:<file>`.
 * **How it was made (skills):** superpowers:writing-plans (this plan); india-quant-engine (engine rows),
   india-wealth-dashboard (website rows); web search / fetch for the outside facts (no Firecrawl, D34); file:line checks on
   `main` by the lead; superpowers:verification-before-completion and one independent verifier agent (section 12) before
