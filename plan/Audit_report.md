@@ -4,6 +4,8 @@
 still OPEN on `main` (`4058743`, 12 Dec 2026), one row per issue, with a short proposed fix. Deep research on each fix
 is step 7; the gaps list (step 6) builds on this file. All times IST.
 
+> **28 Dec 2026:** the 14 points (register D213-D227, `plan/Plan.md` 3y) are decided, not built, so no audit has read them. The final audit of Fri 1 Jan 2027 reads UI-3 and, if it is ready, the branch with points 1 and 3 to 8.
+
 ## 0. How this report was made and how to read it
 
 **Sources (all re-checked against the code, config, workflows and data branches on `main` 4058743):**
