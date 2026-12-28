@@ -1,11 +1,11 @@
-daily-run failure | mode evening | event workflow_run | commit dfcdb7c461b4bede8a6e91733538036da74f0ce4 | run 52308849300 | 2026-12-28T13:53:14Z
+daily-run failure | mode evening | event workflow_run | commit dfcdb7c461b4bede8a6e91733538036da74f0ce4 | run 52337684688 | 2026-12-28T16:34:40Z
 --- pytest
 todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:jcbcipmooljj
 sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=ok, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, market_context=disabled
 PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
 --- news feeds
-news feeds ok: 9 ok, 0 empty, 0 failed of 9; 631 headlines (545 before de-duplication), 86 with an NSE symbol, 5 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-28/news_feeds_2026-12-28.json
-window 2026-12-24T15:30:00+05:30 .. 2026-12-28T19:22:26+05:30 | 184 headline(s) kept from earlier run(s) today
+news feeds ok: 9 ok, 0 empty, 0 failed of 9; 667 headlines (555 before de-duplication), 91 with an NSE symbol, 6 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-28/news_feeds_2026-12-28.json
+window 2026-12-24T15:30:00+05:30 .. 2026-12-28T22:03:30+05:30 | 217 headline(s) kept from earlier run(s) today
   et_markets: ok (50 in window of 50)
 --- NSE filings runner (RU-2)
 --- run_daily
