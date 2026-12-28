@@ -164,7 +164,7 @@ Jay's order: written down first, then the website points (9 to 14; point 8 comes
 * mcapital.in has no equity and no debt for March 2026 in the file for all companies (profit is there). Today's values have to come company by company through its connector, which only Claude has.
 * About 1,900 more companies need five years of prices: about 20 calls each, about 38,000 calls, about 6 hours at the speed measured on 16 Dec [Low - one measurement of 41 calls]. It runs in parts, never between 19:00 and 23:30 or 08:00 and 11:30, because the live chain uses the same NSE service.
 * The list file would grow from 2.1 MB to about 6 to 7 MB [Medium - scaled from today's rows]; the ceiling in the validator is 5.0 MB. It must be split or cut first (G400).
-* Only the Nifty 500 file gives a company's industry. Without it the limit of 5 stocks in one sector cannot work for the others (G399).
+* The industry of a company is known for 751 companies (NSE Indices' Total Market list in `engine/config/universe/lists_2026-12-16/`). Without it the limit of 5 stocks in one sector cannot work for the other 1,650 or so (G399).
 * Before 09:15 there is no live price. The list then speaks only of the last close.
 
 **Can points 4 to 7 be built on their own branch while the live engine goes on? Yes, with three rules** (checked in the code; it starts only on Jay's word)**.** (1) The daily steps run there without touching the live data: `run_daily.py` without `--persist`
