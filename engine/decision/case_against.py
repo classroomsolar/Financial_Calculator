@@ -470,7 +470,10 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
                               "p95": round(_rank_value(vals, SETTINGS["stretch_top_share"]) * 100, 2),
                               "sma50": round(hist[-1][2], 2), "n": len(hist), "from": hist[0][1]}
         rec["trend"] = trend_stat([b["date"] for b in cbars], ccl, asof, start)
-        a, why = prices.atr_window(cbars, start, SETTINGS["atr_n"])
+        # audit #4 A14: the ATR gets the bars without a good close too, as in prices.lows_and_atr: it is then skipped, never
+        # worked out across the hole
+        every = [b for b in bars_by_symbol[sym] if isinstance(b, dict) and (start or "") <= str(b.get("date") or "") <= asof]
+        a, why = prices.atr_window(every, start, SETTINGS["atr_n"])
         if why is not None:
             rec["atr"] = {"skip": why}
         else:

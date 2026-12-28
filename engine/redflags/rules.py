@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from functools import lru_cache
 
 from scoring import ADVERSE_EVENT_TYPES
 
@@ -315,6 +316,7 @@ def is_minor(text: str, found: dict) -> bool:
     """A small regulatory step (MINOR) without a strong cue. AS-16: the word "fraud" is no strong cue when the text only
     says that there was none ("found no fraud and imposed a penalty"); found = classify(text)."""
     denied = found.get("fraud_or_forensic", {}).get("negated")
+    text = _undot(text)
     return bool(_any(MINOR, text)) and not _any([p for p in STRONG if not (denied and p == r"\bfraud")], text)
 
 
@@ -322,25 +324,137 @@ PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
 # 06-2: an official order counts as one against the company only when the company is the party named in it
 NOTICEE = (r"\b(?:in the matter of|in respect of|against|by|upon|on|to|vs\.?|versus|debar\w*|restrain\w*|bar(?:s|red|ring)|"
            r"prohibit\w*|penali[sz]\w*|supersed\w*|direct(?:s|ed|ing)|licen[cs]e of|board of)\s+(?:the |M/s\.? )?@C@|^@C@")
-AGAINST_OTHERS = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[^;]{0,80}\bin the matter of\b|@C@\s+against\s+(?!@C@)"
+_ORDER_ELSEWHERE = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[^;]{0,80}\bin the matter of\b"
+_AGAINST_ELSE = r"@C@\s+against\s+(?!@C@)"
 
 
-# audit #2 A-F2: the title says "in the matter of X", the next sentence against whom the order is. Read on the whole text;
-# an order that is also against the company itself stays one against the company
-# audit #3 A2: also without the word "order": "Restraining Mr. X", "Directions issued against Mr. X". After a sanction verb
-# only a title (Mr.) or a name with a capital letter is somebody else: "debarred from the market" names nobody, and an
-# order on the company's own promoters or directors, not named, stays a flag on the company (AS-30)
+# ---- whom is an order on? (audit #2 A-F2, audit #3 A2 / A3, audit #4 A3 / A4) ----
+# One rule in place of a growing list of look-aheads: find the words that name a target ("restraining ...", "order against
+# ..."), cut the target list into its parties and say for each one who it is:
+#   us     the company itself (a joint order that names it is an order on it)
+#   own    its unnamed promoters, directors or officers ("Acme's promoters"): a flag on the company (AS-30, D211 (1))
+#   role   the same without the company's name ("the directors")
+#   named  a titled or named person, whatever the job: not the company (D211 (1))
+#   other  another firm, the company's auditor or subsidiary, a former officer
+#   None   the words do not say (the noticee, 12 entities)
 _SANCTION = r"(?:debar\w*|restrain\w*|bar(?:s|red|ring)|prohibit\w*|penali[sz]\w*|supersed\w*)"
-_NOT_US = r"(?!(?:'s)?\s+(?:website|letterhead|portal|platform|behalf|shares?|scrips?|stocks?|securities)\b)"
-_OBJECT_ELSE = (r"(?!(?:the )?(?:M/s\.? )?@C@)(?!(?:from|for|by|in|on|at|to|until|till|with|and|or|under|as|orders?|them|it|its|"
-                r"the|such|any|up|access\w*|deal\w*|trad\w*|buy\w*|sell\w*|notices?|noticees?|entry|directors?|promoters?|"
-                r"promoter[- ]group|officials?|officers?|employees?|executives?|insiders?|md|ceo|cfo|chairman|managing|"
-                r"whole[- ]time|former|ex|key|top|senior|company|firm)\b)(?:(?:mr|ms|mrs|shri|smt|dr)\b|(?-i:[A-Z]))")
-_ORDER_ON_OTHERS = (r"\b(?:orders?|directions?)\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!(?:the )?(?:M/s\.? )?@C@)\S|"
-                    rf"\b{_SANCTION}\s+{_OBJECT_ELSE}")
-_ORDER_ON_US = (rf"\b(?:against|in respect of|upon|on|{_SANCTION})\s+(?:the )?(?:M/s\.? )?@C@{_NOT_US}|"
-                rf"\b(?:against|in respect of|{_SANCTION})\s+(?:[^.;]|\b(?:mr|ms|mrs|smt|dr)\.){{1,80}}?(?:,| and)\s+(?:the )?(?:M/s\.? )?@C@{_NOT_US}|"
-                rf"@C@{_NOT_US} (?:\w+ ){{0,3}}?(?:debarred|restrained|barred)\b")
+_TITLE = r"(?:mr|ms|mrs|shri|smt|dr|prof)\b\.?"
+_ROLE = (r"(?:(?:(?:whole[- ]time|independent|executive|non[- ]executive|managing|key|top|senior|then)\s+)*"
+         r"(?:promoter[- ]group|promoters?|directors?|md|ceo|cfo|coo|chairman|chairperson|chairwoman|chief \w+ officer|founders?|"
+         r"executives?|officials?|officers?|insiders?|management|managerial person\w*|board)\b)")
+_ELSE_ROLE = (r"(?:(?:the|its|then|statutory|internal|joint|group|sister|stock|material|wholly[- ]owned|step[- ]down)\s+)*"
+              r"(?:former|ex|erstwhile|auditors?|subsidiar\w*|associates?|company|firm|venture|unit|arm|employees?|dealers?|distributors?|"
+              r"brokers?|customers?|clients?|vendors?|suppliers?|investors?|shareholders?|lenders?|rivals?)\b")
+_NOT_US = r"(?:'s)?\s+(?:website|letterhead|portal|platform|behalf|complaints?|shares?|scrips?|stocks?|securities)\b"
+# a word in capitals that is no name ("SEBI Bars Trading ...", "Promoter Group Entities")
+_NO_NAME = (r"(?:from|for|by|in|on|at|to|until|till|with|and|or|under|as|of|orders?|them|it|its|the|such|any|all|up|access\w*|deal\w*|"
+            r"trad\w*|buy\w*|sell\w*|notices?|noticees?|entry|entit\w*|persons?|individuals?|group|family|members?|company|firm|accused|"
+            r"over|after|amid|key|top|senior|\d\S*)\b")
+_TARGET_END = re.compile(r"[.;:]|(?:^|\s)(?:from|for|by|at|till|until|under|over|after|amid|in|on|upon|to|who|which|that|whose|through|via|"
+                         r"while|pending)\b", _I)
+_PARTY_SPLIT = re.compile(r"\s*(,)\s*(?:and\s+|&\s*)?|\s+(?:and|or|as well as|along with|together with)\s+|\s*&\s*", _I)
+_ROLE_PAIR = re.compile(rf"({_ROLE})\s*(?:,|/|&|\band\b|\bcum\b)\s*(?=(?:the |its )?{_ROLE})", _I)
+_LEAD = re.compile(r"(?:(?:an?|the|its|their|of|on|both|all|certain|some|other|one|two|three|four|five|six|noticees?(?: no)?|m/s\.?|"
+                   r"\(?\w{1,3}\)|\d+)\s+)+", _I)
+# ... and these words may follow the company's name when it stands later in the list: "Mr. X and Acme said" is no target
+_LIST_GOES_ON = r"\s*(?:$|(?:both|each|jointly|itself|too|respectively|with|is|are|has been|have been|were|was|accessing|dealing|buying|selling)\b)"
+
+
+def _party(p: str, first: bool) -> str | None:
+    """Who one party of a target list is (see above); p comes from a text marked by subject.mark. A party that is not the
+    first one counts as somebody else only with a title, a job and a name, or a company word: the list may have ended."""
+    p = _LEAD.sub("", p.strip() + " ", count=1).strip() if _LEAD.match(p.strip() + " ") else p.strip()
+    if p.startswith(subject.C):
+        rest = p[len(subject.C):]
+        if re.match(_NOT_US, rest, _I):
+            return None
+        job = re.sub(r"^(?:'s)?\s+", "", rest) if re.match(r"(?:'s)?\s+\S", rest) else ""
+        if job and re.match(_ELSE_ROLE, job, _I):
+            return "other"
+        if job and re.match(_ROLE, job, _I):
+            return "named" if _names_a_person(job) else "own"
+        if first and re.search(rf"\b{_TITLE}\s*\S", rest, _I):
+            return "named"
+        return "us" if first or re.match(_LIST_GOES_ON, rest, _I) else None
+    if re.match(_TITLE, p, _I):
+        return "named"
+    if re.match(_ELSE_ROLE, p, _I) and not re.match(r"(?:the )?(?:company|firm)\b", p, _I):
+        return "other" if first or _names_a_person(p) else None
+    if re.match(_ROLE, p, _I):
+        return "named" if _names_a_person(p) else "role"
+    if first:
+        return "other" if re.match(r"[A-Z]", p) and not re.match(_NO_NAME, p, _I) else None
+    return "other" if re.match(r"[A-Z][^@]*\b(?i:limited|ltd|llp|pvt|private)\b", p) else None
+
+
+def _names_a_person(job: str) -> bool:
+    """"promoter Mr. X", "CFO John Doe": a job with a title, or with two to four words that are only a name."""
+    if re.search(rf"\b{_TITLE}\s*\S", job, _I):
+        return True
+    name = re.sub(rf"^(?:former\s+|ex[- ]\s*)?(?:{_ROLE}\s*)+", "", job, flags=_I).split()
+    return 2 <= len(name) <= 4 and all(re.match(r"[A-Z]", w) and not re.match(_NO_NAME, w, _I) for w in name)
+
+
+def _parties(text: str, start: int, sure: bool = True) -> list[str | None]:
+    """The parties of the target list that starts here. sure=False: the words before it name a target only sometimes."""
+    obj = text[start:start + 300]
+    end = _TARGET_END.search(obj)
+    obj = _ROLE_PAIR.sub(r"\1 ", re.sub(r"\([^)]*\)", " ", obj[:end.start()] if end else obj))
+    bits = _PARTY_SPLIT.split(obj)                      # party, "," or None, party, ...
+    kinds = [_party(p, sure and i == 0) for i, p in enumerate(bits[::2])]
+    for i, comma in enumerate(bits[1::2]):              # "Acme's directors, Mr. X and Mr. Y" / "Mr. X, Acme's promoter": the same people
+        if comma and {"own", "role"} & {kinds[i], kinds[i + 1]} and "named" in (kinds[i], kinds[i + 1]):
+            kinds[i] = kinds[i + 1] = "named"
+    return kinds
+
+
+_ORDER_AT = re.compile(r"\b(?:orders?|directions?)\b([^.;]{0,30}?)\b(?:against|in respect of)\s+", _I)
+_SANCTION_AT = re.compile(rf"\b{_SANCTION}\s+", _I)
+_OURS_AT = re.compile(r"\b(?:(?:licen[cs]e|board|properties|assets|accounts?|registration) of|(fraud\w*)(?: [\w-]+){0,3}? (?:by|at))\s+", _I)
+_BY_ELSE = re.compile(rf"(?:an? )?(?!(?:the )?(?:company|firm)\b){_ELSE_ROLE}", _I)           # "fraud by a former director"
+_LOOSE_AT = re.compile(r"\b(?:against|upon|on)\s+", _I)
+_DONE_TO = re.compile(r"\s(?:debarred|restrained|barred)\b", _I)             # "Mr. X and Acme are debarred"
+_DONE_FROM = re.compile(rf"@C@|\b{_TITLE}", _I)
+# "restraining Mr. X from the market and Acme for one year": the list goes on behind the first sentence of the order
+_ALSO_US = re.compile(rf"\b{_SANCTION}\s[^.;]{{1,200}}?\b(?:markets?|years?|months?)(?:,|,? and)\s+(?:M/s\.? )?@C@\s+(?:from|for)\b", _I)
+# "fraud by Mr. X against Acme", "fraud against Acme": the company is the victim. "Charges of fraud against Acme" accuse it, and
+# a fraud by its own promoters or directors, not named, stays a flag on it (AS-30)
+_ACCUSED = r"(?:alleg\w*|charges?|cases?|complaints?|proceedings|probe\w*|investigat\w*|findings?|notices?|action)"
+_VICTIM = re.compile(rf"(\b{_ACCUSED}\s+(?:\w+\s+){{0,2}}?)?\b(?:fraud\w*|cheating|embezzlement|misappropriation|forgery)\s+"
+                     r"(?:(?:committed|perpetrated|played)\s+)?(?:by\s+(?!(?:the )?(?:sebi|rbi|regulator|ed|cbi|sfio)\b)([^.;]{1,80}?)\s+)?"
+                     r"against\s+(?:the )?(?:M/s\.? )?(?=@C@)", _I)
+
+
+def _targets(marked: str) -> set[str]:
+    """What the order words of a marked text say: "us" (the company is a target), "loose" (only "on / against the company"),
+    "role" (its people, not named) and "else" (somebody else is a target)."""
+    said, victim = set(), {
+        m.end() for m in _VICTIM.finditer(marked) if not m.group(1) and _party(m.group(2) or "", False) not in ("own", "role")}
+    if victim:
+        said.add("else")
+    for m in _SANCTION_AT.finditer(marked):
+        kinds = _parties(marked, m.end())
+        said |= {"us" for k in kinds if k in ("us", "own")} | {"else" for k in kinds if k in ("named", "other")}
+        said |= {"role"} if kinds[0] == "role" else set()
+    for m in _ORDER_AT.finditer(marked):
+        if m.end() in victim or re.search(rf"\b{_SANCTION}\b", m.group(1), _I):
+            continue                                    # "order restraining Mr. X in respect of Acme": the target came before
+        kinds = _parties(marked, m.end())
+        said |= {"us"} if {"us", "own"} & set(kinds) else {"else"}
+    for m in _LOOSE_AT.finditer(marked):
+        if m.end() not in victim and {"us", "own"} & set(_parties(marked, m.end())):
+            said.add("loose")
+    for m in _DONE_TO.finditer(marked):
+        before = re.split(r"[.;:]|\bin the matter of\s+@C@", marked[max(0, m.start() - 200):m.start()], flags=_I)[-1]
+        who = _DONE_FROM.search(before)
+        kinds = _parties(before, who.start()) if who else []
+        said |= {"us" for k in kinds if k in ("us", "own")} | {"else" for k in kinds if k in ("named", "other")}
+    return said | ({"us"} if _ALSO_US.search(marked) else set())
+
+
+def _marked(text: str, names=()) -> str:
+    """subject.mark on a text whose dots all end a sentence (_undot)."""
+    return subject.mark(_undot(text), _undot_names(names))
 
 
 def order_is_on_others(typ: str, text: str, names=()) -> bool:
@@ -348,21 +462,38 @@ def order_is_on_others(typ: str, text: str, names=()) -> bool:
     the text says that it is against the company too."""
     if typ not in ("sebi_or_regulator_order", "fraud_or_forensic"):
         return False
-    marked = subject.mark(text, names)
+    marked = _marked(text, names)
     if subject.C not in marked:
         return False
-    return bool(re.search(PERSON_LEVEL, text, _I) or re.search(AGAINST_OTHERS, marked, _I)
-                or (re.search(_ORDER_ON_OTHERS, marked, _I) and not re.search(_ORDER_ON_US, marked, _I)))
+    said = _targets(marked)
+    if typ == "fraud_or_forensic" and any(m.group(1) and (_parties(marked, m.end(), False)[0] in ("named", "other")
+                                                          or _BY_ELSE.match(marked, m.end())) for m in _OURS_AT.finditer(marked)):
+        said.add("else")                                # "fraud by Acme's former CFO", "fraud by Mr. X"
+    if re.search(_AGAINST_ELSE, marked, _I):
+        return True
+    if re.search(PERSON_LEVEL, text, _I) or re.search(_ORDER_ELSEWHERE, marked, _I):
+        return "us" not in said                         # audit #4 A4: "in respect of Mr. X and Acme" is on Acme too
+    return "else" in said and not said & {"us", "loose", "role"}
+
+
+def names_only_a_person(text: str, names=()) -> bool:
+    """"Order in respect of Mr. X", and the company is not named beside him."""
+    if not re.search(PERSON_LEVEL, text, _I):
+        return False
+    marked = _marked(text, names)
+    return subject.C not in marked or "us" not in _targets(marked)
 
 
 def about_a_person_or_matter(typ: str, text: str, names=()) -> bool:
     """True when an official regulator item names the company but not as the party the order is against."""
-    if re.search(PERSON_LEVEL, text, _I):
+    if names_only_a_person(text, names):
         return True
-    marked = subject.mark(text, names)
+    marked = _marked(text, names)
     if typ not in ("sebi_or_regulator_order", "fraud_or_forensic") or subject.C not in marked:
         return False
-    return order_is_on_others(typ, text, names) or not re.search(NOTICEE, marked, _I)
+    return order_is_on_others(typ, text, names) or not (re.search(NOTICEE, marked, _I) or "us" in _targets(marked))
+
+
 SCRIP_OF = r"\bin (?:the )?scrips? of\b"
 # Audit 21 Dec 2026 (06-2): "insider trading in the shares of X", "front running trades of big client X" name the
 # stock traded or the victim, not the wrongdoer; read as an order against X they gave a CONFIRMED flag = a SELL.
@@ -376,18 +507,30 @@ def about_trading_by_others(text: str) -> bool:
     return bool(re.search(SCRIP_OF, text, _I) or re.search(TRADED_BY_OTHERS, text, _I))
 
 
+TRADED_WHY = "trading in the company's shares by other people, not a red flag about the company"
+# the company as the scrip that was traded, or as the big client whose trades were front-run
+_AS_SCRIP = re.compile(r"\b(?:in|of) (?:the )?(?:scrips?|shares?|securities|stocks?|options?) of (?:the )?(?:M/s\.? )?@C@|"
+                       r"\b(?:trades? of (?:the |a )?(?:big client )?|front[- ]?running (?:of )?(?:the )?)(?:M/s\.? )?@C@", _I)
+
+
 def only_the_scrip_is_named(typ: str, text: str, names=()) -> bool:
-    """AS-30: a paper's "order on Mr. X for manipulation in the scrip of ABC" is no order on ABC. True only when the
-    company appears as the scrip that was traded and nowhere else, and none of its people is named: an order on the
-    company, its promoters or its directors stays a flag."""
+    """AS-30: "order on Mr. X for manipulation in the scrip of ABC" is no order on ABC. True only when the
+    company appears as the scrip that was traded (or the client whose trades were used) and nowhere else, and none of its
+    people is named: an order on the company, its promoters or its directors stays a flag."""
     if typ not in ("sebi_or_regulator_order", "fraud_or_forensic") or not about_trading_by_others(text):
         return False
-    rest, n = re.subn(rf"\b(?:in|of) (?:the )?(?:scrips?|shares?|securities|stocks?) of (?:the )?{subject.C}", " ",
-                      subject.mark(text, names), flags=_I)
+    marked = re.sub(rf"^\s*{subject.C}\s*(?:[-\u2013\u2014:]|\|)\s+", "", subject.mark(text, names))     # "Acme Limited - ...": who filed it
+    rest, n = _AS_SCRIP.subn(" ", marked)
     return n > 0 and subject.C not in rest and not re.search(
         rf"\b(?:{_CHIEF}|directors?|insiders|executives?|officials?|its)\b", rest, _I)
 
 
+def traded_by_others(typ: str, text: str, names=()) -> bool:
+    """For official items, filings and headlines: only_the_scrip_is_named, and also a text about other people's trades that
+    does not show the company's name at all (nothing in it can say that the order is on the company)."""
+    return only_the_scrip_is_named(typ, text, names) or (
+        typ in ("sebi_or_regulator_order", "fraud_or_forensic") and about_trading_by_others(text)
+        and subject.C not in subject.mark(text, names))
 
 
 # ---- headlines: a credit event or a broker's stock rating? (audit 9 Dec 2026, OPS-04) ----
@@ -443,8 +586,13 @@ def headline_types(title: str, names=()) -> dict:
 _GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 # audit #2 A-F1: "from CARE BB+" is the OLD grade ("revised from CARE BB+ to CARE A-"): it proves nothing about today
 # audit #3 A14: a list of old grades too ("from CARE BB+ / CARE D to CARE A-"); it ends before the word "to"
+# audit #4 A5: an old grade may be any grade ("from CARE A- / CARE D to CARE BBB+"), with its outlook. A list ends before a
+# grade that is given now ("from CARE BBB+ and CARE D assigned to the new loan")
 _ONE_GRADE = r"['\"\u2018\u201c]?(?:(?:\[icra\]|\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?)\s*)?"
-_OLD_GRADE = re.compile(rf"\bfrom\s+{_ONE_GRADE}{_GRADE}(?:['\"\u2019\u201d]?\s*(?:/|,|&|\band\b)\s*{_ONE_GRADE}{_GRADE})*", _I)
+_ANY_GRADE = (r"(?:a{1,3}|b{1,3}|c{1,3}|d|a[1-4])[+-]?(?![a-z0-9+-])['\"\u2019\u201d]?"
+              r"(?:\s*[;/]?\s*\(?(?:stable|negative|positive|developing)\b\)?)?")
+_OLD_GRADE = re.compile(rf"\bfrom\s+{_ONE_GRADE}{_ANY_GRADE}(?:\s*(?:/|,|&|\band\b)\s*{_ONE_GRADE}{_ANY_GRADE}"
+                        r"(?!\s+(?:is|are|was|were|has|have|assigned|given)\b))*", _I)
 
 
 def _without_old_grade(typ: str, text: str) -> str:
@@ -472,13 +620,34 @@ SKIP_CATEGORIES = {"enforcement/recovery-proceedings": "recovery proceedings aga
 SKIP_TITLES = [(r"^appeal no\.", "RTI appeal"),
                (r"money market operations|\b(?:repo|reverse repo)\b|auction of (?:state government|government|treasury)", "market operation")]
 
-_ABBREV = re.compile(r"\b(ltd|pvt|vs|co|no|mr|ms|mrs|dr|rs|inc|spl|sr|st|nos|govt|dept|corp|m/s)\.", _I)
+_ABBREV = re.compile(r"\b(ltd|pvt|vs|co|no|mr|ms|mrs|shri|smt|dr|rs|inc|spl|sr|st|nos|govt|dept|corp|m/s)\.", _I)
+_INITIALS = re.compile(r"\b((?:mr|ms|mrs|shri|smt|dr)\.?\s*)((?:[A-Z]\.\s*){1,4})(?=[A-Z])", _I)      # "Mr. J. K. Doe"
+# audit #4 A2: the patterns stop at a dot ([^.;]) so that they never run into the next sentence; the dot of an abbreviation
+# is no such stop. After "Ltd." a word with a capital letter begins a new sentence, except these
+_UNDOT = [(_INITIALS, lambda m: m.group(1) + re.sub(r"\.\s*", " ", m.group(2))),
+          (re.compile(r"\b(mr|ms|mrs|shri|smt|dr|m/s|vs|spl|sr|nos|govt|dept)\.\s*", _I), r"\1 "),
+          (re.compile(r"\b(rs|no)\.\s*(?=\d)", _I), r"\1 "),
+          (re.compile(r"\b(ltd|pvt|co|inc|corp)\.(?!\s+(?!(?:ltd|limited|pvt|private|llp|from|and)\b)(?-i:[A-Z]))", _I), r"\1"),
+          (re.compile(r"\b(ltd|pvt|co|inc|corp)\.(?=\s)", _I), r"\1 .")]     # a real end: kept when "Acme Ltd" is replaced
+
+
+def _undot(text: str) -> str:
+    """The text without the dots that end no sentence."""
+    for pat, by in _UNDOT:
+        text = pat.sub(by, text or "")
+    return text
+
+
+@lru_cache(maxsize=4096)
+def _undot_names(names: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(dict.fromkeys([*names, *(_undot(n).strip() for n in names)]))
 
 
 def clauses(text: str) -> list[str]:
     """Split text into clauses at . ; ! ? (not after common abbreviations like 'Ltd.' or 'vs.') and before the
     contrast words but / while / however / although / whereas / yet (not 'yet to')."""
-    protected = _ABBREV.sub(lambda m: m.group(1) + "․", text or "")
+    protected = _INITIALS.sub(lambda m: m.group(1) + m.group(2).replace(".", "․"), text or "")
+    protected = _ABBREV.sub(lambda m: m.group(1) + "․", protected)
     parts = re.split(r"(?<=[.;!?])\s+|;\s*|\n+", protected)
     out = []
     for p in parts:
@@ -587,7 +756,8 @@ def classify(text: str, *, headline: bool = False, names=()) -> dict:
     names: the ways the text may write the listed company (subject.names_of), so a cue can tell the company from the
     other parties."""
     found = {}
-    for cl in clauses(text):
+    names = _undot_names(tuple(names))
+    for cl in map(_undot, clauses(text)):
         unverified_clause = bool(_any(UNVERIFIED, cl))
         for typ, pats in KEYWORDS.items():
             kw_spans = _spans(pats, cl)
@@ -675,9 +845,11 @@ _ISSUER_LABEL = re.compile(r"\(?\bissuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co
 # a regulator's action confirms only when the company is its object: "restraining the Company", "restrictions on the Bank"
 # audit #3 A3: "director at X", "disclosure by X", "notice filed by X" name where a person works or who sent the filing,
 # not whom the regulator acts on; "by" and "at" count only for the fraud itself ("fraud by the Company")
-_REGULATOR_ON_US = (r"\b(?:restrain\w*|debar\w*|bar(?:s|red|ring)|supersed\w*|penali[sz]\w*|on|upon|against|"
-                    r"(?:licen[cs]e|board|properties|assets|accounts?|registration) of|fraud\w*(?: [\w-]+){0,3}? (?:by|at)) "
-                    rf"(?:M/s\.? )?@C@{_NOT_US}|@C@{_NOT_US} (?:\w+ ){{0,3}}?(?:debarred|restrained|barred)\b")
+
+
+def _regulator_on_us(cl: str) -> bool:
+    return bool({"us", "loose"} & _targets(cl)) or any(
+        _parties(cl, m.end())[0] in ("us", "own") for m in _OURS_AT.finditer(cl))
 
 
 def filing_text_status(text: str) -> str:
@@ -694,13 +866,13 @@ def filing_confirms(typ: str, text: str, names=()) -> bool:
     nothing in the text makes it an unproven report. A text cut with '...' may have lost those words: never."""
     if "..." in text or "\u2026" in text or filing_text_status(text) != "plain":
         return False
-    for cl in clauses(subject.mark(text, names)):
+    for cl in map(_undot, clauses(subject.mark(_without_old_grade(typ, text), names))):
         cl = re.sub(r"\bset\w* aside (?:the )?resolution plan\b", "", cl, flags=_I)
-        cl = _without_old_grade(typ, _ISSUER_LABEL.sub("", cl))
+        cl = _ISSUER_LABEL.sub("", cl)
         if _any(FILING_CONFIRMS.get(typ, []), cl) is None or re.search(FILING_NOT_ITS_OWN, cl, _I):
             continue
         if typ in ("sebi_or_regulator_order", "fraud_or_forensic"):
-            if re.search(_REGULATOR_ON_US, cl, _I) and not order_is_on_others(typ, cl):
+            if _regulator_on_us(cl) and not order_is_on_others(typ, cl):
                 return True
         elif re.search(r"\b(?:against|of|in respect of|on) @C@", cl) or not (
                 re.search(_SOMEONE_ELSE, cl) or re.search(_FIRM_WITHOUT_LTD, cl)):
@@ -737,8 +909,10 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
             t, f = next(iter(found.items()))
             return [], [], [{**base, "reason": f"negated: '{f['cue']}' ({LABELS[t]})"}]
         return [], [], []          # nothing adverse at all: not listed, only counted
-    if about_trading_by_others(text):
-        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
+    # audit #4 A1: judged for each event, as for a paper: an order on the company itself, or another event, stays
+    adverse = {t: f for t, f in adverse.items() if not traded_by_others(t, text, names)}
+    if not adverse:
+        return [], [], [{**base, "reason": TRADED_WHY}]
     if m["status"] != "resolved":
         return [], [{**base, "types": sorted(adverse), "reason": m["how"]}], []
     minor = is_minor(text, found)
@@ -845,7 +1019,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
             return [], [], [{**base, "reason": f"negated in the summary: '{cue}' (the summary does not report "
                                                f"a {LABELS[typ]})"}]
     if only_the_scrip_is_named(typ, summary, names):
-        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
+        return [], [], [{**base, "reason": TRADED_WHY}]
     if m["status"] != "resolved":
         # OPS-12: the same evidence the rules would have built, kept with the unresolved item so the flag can be
         # SHOWN with its would-be level (it never vetoes anything: there is no symbol to veto).
@@ -886,10 +1060,11 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
             "link": item.get("link"), "published_ist": item.get("published_ist"), "feed_id": item.get("feed_id")}
     typ = item.get("type")
     title = item.get("title") or ""
-    if about_trading_by_others(title):
-        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     m = resolve(symbol=item.get("symbol"))
-    found = headline_types(title, _names_in(m))
+    names = _names_in(m)
+    if traded_by_others(typ, title, names):             # audit #4 A1
+        return [], [], [{**base, "reason": TRADED_WHY}]
+    found = headline_types(title, names)
     if typ not in ADVERSE_EVENT_TYPES or typ not in found or found[typ]["negated"]:
         why = ""
         if typ == "debt_default_or_downgrade" and not headline_credit_event(title):
@@ -936,8 +1111,8 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
         if cue:
             return [], [], [{**base, "reason": f"negated in the filing text: '{cue}' (the text does not report "
                                                f"a {LABELS[typ]})"}]
-    if about_trading_by_others(text):
-        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
+    if traded_by_others(typ, text, names):              # audit #4 A1
+        return [], [], [{**base, "reason": TRADED_WHY}]
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
     # OPS-15 (audit 9 Dec 2026): the reader's own summary cannot confirm the reader's own type. The type's keywords
@@ -952,7 +1127,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
            "the filing title does not show the stated event type (only the reader's summary does)" if typ in found
            else "neither the filing title nor the summary shows the stated event type")
     minor = is_minor(text, found)
-    person = order_is_on_others(typ, text, names) or bool(re.search(PERSON_LEVEL, text, _I))     # audit #3 A3
+    person = order_is_on_others(typ, text, names) or names_only_a_person(text, names)     # audit #3 A3
     # NF-1 G120: an item with no filing link of its own (the feed URL or a listing page is cited) or with no date in
     # the feed (the fetch time is used) cannot be checked on the filing itself: SUSPECTED only, never a forced sale.
     if item.get("link_kind") == "feed" or item.get("date_kind") == "fetched":
@@ -962,7 +1137,8 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
                                     "the NSE feed gives no date (the fetch time is used)"
                                     if item.get("date_kind") == "fetched" else None) if x)
     # 06-3: the runner's builder read the FULL description and stored what it says; a title that is not cut is read again
-    own = filing_confirms(typ, title, names) or ("..." in title and item.get("confirms") == "full_text")
+    cut = "..." in title or "\u2026" in title          # audit #4 A9: the same two signs as in filing_confirms
+    own = filing_confirms(typ, title, names) or (cut and item.get("confirms") == "full_text")
     if item.get("text_status") in ("clarification", "denied"):
         unverified = True
         why = "; ".join(x for x in (why, "the company denies it" if item["text_status"] == "denied"
