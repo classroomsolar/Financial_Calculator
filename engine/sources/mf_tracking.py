@@ -234,7 +234,9 @@ def fund_check_of(rows: list[dict], tracks: str, bench: dict, ter: tuple | None 
     idx = bench.get(str(tracks).upper()) or None
     nifty = bench.get(NIFTY_TRI) or {}
     out = {"rolling_3y": fund_check.rolling_returns(navs, 3, idx), "rolling_5y": fund_check.rolling_returns(navs, 5, idx),
-           "fall_capture": fund_check.fall_capture(navs, nifty, idx)}
+           "fall_capture": fund_check.fall_capture(navs, nifty, idx),
+           # audit #4 B7: how far the fund's own two series reach (fall_capture "to" is the last day of the NIFTY 50 TRI)
+           "data_to": {"fund_nav": max(navs, default=None), "index_tri": max(idx, default=None) if idx else None}}
     pct, src = ter if ter else (None, None)
     for key, yrs in (("rolling_3y", 3), ("rolling_5y", 5)):
         if out[key].get("status") == f"NEW_FUND_LT_{yrs}Y":
@@ -309,6 +311,19 @@ def _public_text(x):
     return x
 
 
+def _check_is_old(f: dict, today: dt.date) -> bool:
+    """One fund's check: worked out too long ago, or today from old values (audit #3 B12). audit #4 B7: the OLDEST of its series
+    decides - its own NAVs, its own index TRI and the NIFTY 50 TRI; one fresh index used to hide the other two."""
+    r3 = f.get("rolling_3y") if isinstance(f.get("rolling_3y"), dict) else {}
+    ends = [*(f.get("data_to") or {}).values(), (f.get("fall_capture") or {}).get("to"), r3.get("last_end"),
+            (r3.get("index") or {}).get("last_end")]
+    try:
+        ages = [(today - dt.date.fromisoformat(str(x)[:10])).days for x in ends if x]
+        return (today - dt.date.fromisoformat(str(f.get("computed_on")))).days > STALE_AFTER_DAYS or max(ages, default=0) > STALE_TO_DAYS
+    except ValueError:
+        return True
+
+
 def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir=None, snapshot: dict | None = None,
                  store_root=None) -> dict:
     """RN-5: latest.json `mf_review` (optional, display only): the weekly fund check of every PUBLISHED mf_navs row
@@ -325,20 +340,15 @@ def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir
                                             **_public_text(f["fund_check"])}
             computed.append(f.get("computed_on"))
     on = max((c for c in computed if c), default=None)
-    try:
-        stale = on is None or (today - dt.date.fromisoformat(on)).days > STALE_AFTER_DAYS
-        # audit #3 B12: worked out today from old index values is stale too, as in attach()
-        ends = [f[k].get(e) for f in funds.values() for k, e in (("fall_capture", "to"), ("rolling_3y", "last_end"))
-                if isinstance(f.get(k), dict)]
-        ends = [str(x)[:10] for x in ends if x]
-        stale = stale or bool(ends) and (today - dt.date.fromisoformat(max(ends))).days > STALE_TO_DAYS
-    except ValueError:
-        stale = True
+    old = sorted(c for c, f in funds.items() if _check_is_old(f, today))
+    stale = on is None or bool(old)
     reason = None
     if doc is None:
         reason = "no weekly tracking file yet (benchmarks-weekly, Saturdays)"
     elif not funds:
         reason = "the weekly tracking file has no fund check yet (the first benchmarks-weekly after RN-5)"
+    elif old and len(old) < len(funds):
+        reason = f"old numbers for scheme {', '.join(old[:5])}" + (f" and {len(old) - 5} more" if len(old) > 5 else "")
     snap = lists_snapshot(today, snap_dir, snapshot, store_root)
     lists = _expire_lists(fund_check.index_lists([n["tracks"] for n in tracked], snap["dir"]), snap, today)
     return {"schema": REVIEW_SCHEMA, "status": "OK" if funds else "NOT_COMPUTED", "computed_on": on,

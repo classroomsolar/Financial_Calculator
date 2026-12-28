@@ -64,6 +64,7 @@ if str(ENGINE) not in sys.path:
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
+from decision import prices as live_prices  # noqa: E402  (audit #4 B3: the live dividend / rights stop rule, G158)
 from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
 from decision.order_size import min_order_inr, too_small  # noqa: E402  (G174: one minimum order for both engines)
 from market_engine import ema  # noqa: E402
@@ -229,6 +230,16 @@ def official_industries(dirs=None) -> dict[str, tuple[str, str]]:
     return out
 
 
+class _RawBars:
+    """The raw bars of one symbol as decision/prices.cash_adjustments reads them."""
+
+    def __init__(self, bars):
+        self.bars = bars
+
+    def raw(self, _sym):
+        return self.bars
+
+
 class Data:
     """Everything the backtest reads from a market-data checkout, loaded once.
 
@@ -305,6 +316,9 @@ class Data:
         self.adj_factor: dict[str, dict[str, float]] = {}    # symbol -> {date: adj_factor of the adjusted bar}
         self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
         self._raw_pc: dict[str, list] = {}                     # batch B2: raw date/close/prev_close (gap rule)
+        # audit #4 B3: symbol -> dividend / rights ex-dates as the live stop rule reads them (decision/prices.cash_adjustments, G158):
+        # {"read": [{ex_date, kind, share, factor}], "unread": [{ex_date, ...}]}
+        self.cash_events: dict[str, dict] = {}
         self._gapc: dict = {}                                  # symbol -> decision.prices.GapCounter (lazy)
         self.surveillance: dict[str, set] = {}                # symbol -> dates of BE/BZ bars (BT-07, 6A.7)
         for s in self.symbols:
@@ -338,6 +352,7 @@ class Data:
             self.vwap[s] = vw
             self.adj_factor[s] = fac
             self.dividends[s] = dividend_events(self.entry[s])
+            self.cash_events[s] = live_prices.cash_adjustments(_RawBars(raw), s, self.entry[s])
             pre, tot = [0.0], 0.0
             for b in raw:
                 tv = b.get("traded_value")
@@ -453,6 +468,12 @@ class Data:
             return None, "ZERO_VOLATILITY"
         return {"r12": p1 / p13 - 1.0, "r6": p1 / p7 - 1.0, "sigma": math.sqrt(var) * math.sqrt(252),
                 "asof": self.adj_dates[s][i1]}, None
+
+    def unread_cash(self, s: str, since: str, day: str, n: int) -> bool:
+        """rules.decide (G158): a payout after `since` whose amount NSE's text does not give, inside the stock's last n bars."""
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        lo = self.adj_dates[s][max(0, k - n)] if k else day
+        return any(since < c["ex_date"] <= day and c["ex_date"] >= lo for c in self.cash_events[s]["unread"])
 
     def closes_upto(self, s: str, day: str) -> list[float]:
         return self.adj_close[s][:bisect.bisect_right(self.adj_dates[s], day)]
@@ -1013,7 +1034,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         p = view[s]
         if not p["fresh"]:
             continue
-        if winner == "half_at_1r" and p.get("scaled"):
+        if p.get("cash_unread"):
+            pass                      # audit #4 B3 (G158): a payout without an amount: no stop and no trim across it for 20 bars
+        elif winner == "half_at_1r" and p.get("scaled"):
             # S14: after the half sale the up-only trail replaces the 18% / 20% stops
             tr = p.get("trail")
             if tr is not None and p["close"] <= tr + 1e-9:
@@ -1059,6 +1082,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                 order("sell", s, "rank_buffer")
                 selling.add(s)
                 continue
+        if p.get("cash_unread"):
+            continue
         if winner == "half_at_1r" and not p.get("scaled") and \
                 p["close"] >= p["entry_open"] * (1 + st["stop_entry"]) - 1e-9:
             order("trim", s, "scale_out_1r", fraction=0.5)          # S14: 1R = entry x stop_entry (18%, D22b)
@@ -1580,6 +1605,7 @@ class Engine:
         div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
         held_gaps, buys_cancelled, expired, dem_exits, no_slot = [], [], [], [], []
+        n_unread = int(self.model.get("cash_event_unread_watch_sessions", live_prices.CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT))
         n_pos = int(st["positions"])                # 01-9: the live limits, 20 positions and 5 per sector (D21)
         cap_n = int(math.floor(st["sector_cap"] * n_pos + 1e-9))
         buys_below_min = []              # G174 (MB-1): buys not placed, smaller than one share / the minimum order
@@ -1642,6 +1668,14 @@ class Engine:
                         if prev < u["exDate"] <= day:
                             div_unparsed[(s, u["exDate"])] = {"symbol": s, **u}
                     p = pos[s]
+                    # audit #4 B3: the live stop rule (G158) - a payout is no loss, so every level set before its ex-date (entry,
+                    # highest close, a fixed or trailing stop) moves down with it; money, shares and tax basis do not change
+                    for c in d_.cash_events[s]["read"]:
+                        if prev < c["ex_date"] <= day:
+                            p["cash_k"] *= c["factor"]
+                            for lv in ("high", "stop_px", "trail"):
+                                if p.get(lv) is not None:
+                                    p[lv] *= c["factor"]
                     for ex, amt, purpose in dv.get("events") or ():
                         if prev < ex <= day:
                             raw_shares = p["invested"] * p["fraction"] / p["entry_open"] * d_.factor_on(s, ex)
@@ -1713,11 +1747,12 @@ class Engine:
                     # tax basis WITHOUT STT (6A.1, costs_tax.STT_TAX_RULE): purchase value + the other buy charges
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
                               "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
-                              "qty": invest / raw_open, "raw_open": raw_open}
+                              "qty": invest / raw_open, "raw_open": raw_open, "cash_k": 1.0}
                     if o.get("halved"):
                         against_hits.append((s, o["signal"]))
                     if stop_mode == "swing_atr":            # RN-2 / S6: fixed from the fill, bars up to the signal
-                        pos[s]["stop_px"] = swing_atr_stop(d_.lows_upto(s, o["signal"]), d_.atr(s, o["signal"]), aopen)
+                        k_ = math.prod(c["factor"] for c in d_.cash_events[s]["read"] if o["signal"] < c["ex_date"] <= day)
+                        pos[s]["stop_px"] = swing_atr_stop([x * k_ for x in d_.lows_upto(s, o["signal"])], d_.atr(s, o["signal"]), aopen)
                     if record_trades:
                         trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
@@ -1788,14 +1823,16 @@ class Engine:
             view = {}
             for sym in pos:
                 val, close, fresh = mark(sym, day)
+                e_now = pos[sym]["entry_open"] * pos[sym]["cash_k"]       # the entry as the stop rules read it (G158)
+                lv = {"entry_open": e_now, "cash_unread": d_.unread_cash(sym, pos[sym]["entry_date"], day, n_unread)}
                 if need_atr:
                     a = d_.atr(sym, day)
                     if pos[sym].get("scaled") and pos[sym]["high"] is not None:
-                        pos[sym]["trail"] = scale_out_trail(pos[sym].get("trail"), entry=pos[sym]["entry_open"],
+                        pos[sym]["trail"] = scale_out_trail(pos[sym].get("trail"), entry=e_now,
                                                             high=pos[sym]["high"], atr=a)
-                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh, "atr": a}
+                    view[sym] = {**pos[sym], **lv, "value": val, "close": close, "fresh": fresh, "atr": a}
                 else:
-                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh}
+                    view[sym] = {**pos[sym], **lv, "value": val, "close": close, "fresh": fresh}
             buy_day = is_check or (st["refill"] == "on_day" and rows is not None)
             regime_ok = buy_day and rows is not None and self.regime(day, st["regime"]) == "RISK_ON"
 
@@ -2432,6 +2469,8 @@ MODEL_COVERAGE = [
     ("weekly_check_d40", "TESTED", "ranks acted on only at the week's last session (D40: midweek = WATCH)"),
     ("buy_top_n_hold_rank", "TESTED", "model.json sell_rules buy_top_n / hold_rank"),
     ("stop_loss_entry_and_high", "TESTED", "18% from entry, 20% from high, on the close, filled at the next open"),
+    ("stop_loss_dividend_rights", "TESTED", "G158: a dividend / rights amount NSE's text gives moves the entry and the peak by its "
+                                            "factor on the ex-date; without an amount no stop or trim for 20 sessions (audit #4 B3)"),
     ("trim_above_weight", "TESTED", "trim above trim_above_weight_pct back to trim_to_weight_pct (10%, D125), default_settings"),
     ("sector_cap", "TESTED", "25% of positions per sector"),
     ("ltcg_delay_band", "TESTED", "ranks 41-50 wait up to 30 days for LTCG"),

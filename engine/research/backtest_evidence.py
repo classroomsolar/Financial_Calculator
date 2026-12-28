@@ -599,31 +599,45 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
             "var_basis": "variance of the per-month Sharpe ratios of the monthly EXCESS return vs the NIFTY 50 TRI "
                          "(the observed statistic's basis), one per run with a monthly series; runs without one (and "
                          "the algo strategies) count in n_trials only (Audit A, AUD-A-06)",
+            # audit #4 B1: the report keeps this inventory without `runs`; these two are what with_algo_runs needs of them
+            "without_algo": _without_algo(rows),
             "runs": [{k: r.get(k) for k in ("source", "file", "path", "label", "cagr", "sharpe_annual",
                                             "sharpe_excess_per_month")} for r in rows]}
 
 
+def _without_algo(rows: list[dict]) -> dict:
+    """The runs that are not algo runs: how many, and the monthly Sharpe ratio of each one that has a monthly series."""
+    own = [r for r in rows if r.get("source") != "algo_stats"]
+    return {"runs": len(own), "sharpes_per_month": [r["sharpe_excess_per_month"] for r in own if r.get("sharpe_excess_per_month") is not None]}
+
+
 def with_algo_runs(rec: dict, report: dict, algo_stats: dict | None) -> dict:
     """audit #3 B15: a recorded trial inventory with its algo runs taken from `algo_stats` instead. Without algo_stats, or
-    with a file that has no monthly series, the inventory as recorded."""
+    with a file that has no monthly series, the inventory as recorded. audit #4 B1: a stored report has no `runs` list, only
+    `without_algo`; one written before that has neither, and then nothing is guessed: the reports' folder must be given."""
     ar = algo_runs(algo_stats)
     if not ar:
         return dict(rec)
     bc = ((report.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
     bm = {m: v for m, v in monthly_returns(bc).items() if m in full_months(bc)}
     cols = ("source", "file", "path", "label", "cagr", "sharpe_annual", "sharpe_excess_per_month")
-    runs = [r for r in rec["runs"] if r.get("source") != "algo_stats"]
-    runs += [{**dict.fromkeys(cols), "source": "algo_stats", "label": a["label"],
+    own = _without_algo(rec["runs"]) if "runs" in rec else rec.get("without_algo")
+    if own is None:
+        raise ValueError("the trial inventory recorded in this report does not hold its single runs (written before 29 Dec 2026), so "
+                         "the algo runs of --algo-stats cannot be counted in it: give the earlier reports with --trial-history "
+                         "(branch backtest-log), or leave --algo-stats out")
+    new = [{**dict.fromkeys(cols), "source": "algo_stats", "label": a["label"],
               "sharpe_excess_per_month": excess_sharpe_per_month(a["monthly"], bm)} for a in ar[0]]
     extra = [dict(t) for t in rec["earlier"]]
     for t in extra:
         if t.get("id") == EARLIER_TRIALS[1]["id"]:
             t.update(runs=ar[1], runs_with_series=len(ar[0]), note=ar[2], scale_out_compare_runs=scale_out_compare_runs(algo_stats))
-    srs = [r["sharpe_excess_per_month"] for r in runs if r.get("sharpe_excess_per_month") is not None]
-    more = sum(int(t["runs"]) for t in extra)
-    return {**rec, "n_trials": len(runs) + more, "n_trials_algo": len(ar[0]) + ar[1], "earlier": extra, "runs": runs,
+    srs = own["sharpes_per_month"] + [r["sharpe_excess_per_month"] for r in new if r["sharpe_excess_per_month"] is not None]
+    more, n = sum(int(t["runs"]) for t in extra), own["runs"] + len(new)
+    runs = {"runs": [r for r in rec["runs"] if r.get("source") != "algo_stats"] + new} if "runs" in rec else {}
+    return {**rec, "n_trials": n + more, "n_trials_algo": len(ar[0]) + ar[1], "earlier": extra, **runs,
             "var_trial_sharpe_per_month": statistics.pvariance(srs) if len(srs) > 1 else None,
-            "runs_in_variance": len(srs), "runs_without_monthly_series": len(runs) - len(srs) + more}
+            "runs_in_variance": len(srs), "runs_without_monthly_series": n - len(srs) + more}
 
 
 # ------------------------------------------------------------------ placebo (same engine, random entries)
