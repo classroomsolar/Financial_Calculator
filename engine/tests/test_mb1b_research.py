@@ -368,7 +368,9 @@ def test_costs_tax_scheme_ters_are_sourced_and_the_shadow_uses_one_of_them():
         if code == "_about":
             continue
         if e["status"] == "VERIFIED":
-            assert 0 < e["value"] < 2.5 and e["effective_from"] <= e["checked_on"] and "amfiindia.com" in e["source"]
+            assert 0 < e["value"] < 2.5 and e["effective_from"] <= e["checked_on"], code
+            own_page = code in ("148703", "152859")                         # G050: the two UTI funds are not in AMFI's list
+            assert ("https://www.utimf.com/mutual-funds/" if own_page else "amfiindia.com") in e["source"], code
         else:
             assert e["value"] is None                                   # not read: missing, never guessed
     for idx, f in sh["funds"].items():
@@ -395,7 +397,9 @@ def test_young_fund_gets_the_proxy_line_only_with_a_sourced_ter():
     assert no_ter["rolling_3y"]["proxy"]["status"] == "MISSING"
     v, src = mf_tracking.scheme_ter("151781")
     assert v is not None and "amfiindia.com" in src
-    assert mf_tracking.scheme_ter("148703")[0] is None                       # UTI Momentum 30: not in the AMFI rows
+    v, src = mf_tracking.scheme_ter("148703")                                # UTI Momentum 30: the fund house's own page
+    assert v is not None and "utimf.com" in src
+    assert mf_tracking.scheme_ter("000000")[0] is None                       # an unknown fund: missing, never guessed
 
 
 def test_g229_live_run_passes_the_store_to_the_mf_review(monkeypatch, tmp_path):
