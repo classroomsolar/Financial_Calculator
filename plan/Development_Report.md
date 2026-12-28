@@ -2087,7 +2087,14 @@ does not).
 
 * Exists: branch `data/mcapital-statements-7rj2mp`, folder `data/mcapital/` - one file with the yearly statements of 4,715 companies from mcapital.in, downloaded by hand on 28 Dec 2026, and `SOURCE.txt` with credit, check sum and how to read it. Not on `main`, no pull request. **The engine does not read it.**
 * Checked: profit, equity and debt of March 2025 against the results that 28 companies published themselves; 27 agree (largest gap 2.4%). Limits of the file: `RESEARCH_UPGRADE_SPEC.md` section 17.
-* Nothing else of the 14 points (D213-D227) is built.
+* Not on `main` with the merges of 3A.47: it stays a data branch until Batch 4 of `plan/Plan.md` 3z.
+
+### 3A.47 The nine merges of 28 Dec 2026, 23:14 to 23:16 IST (register D228)
+
+* #260 daily Buy list (BL-2), #263 one day's price fall is no bad news (G377), #264 new index lists looked for every evening (G378), #265 research replay (G374), #268 lender rows, tax sources, fund costs (G103, G058, G050), #269 fixes of audit #3 (D211), #270 My money with Groww's files (D212), #271 records of the 14 points (D213-D227), #272 points 9 to 14 on the website (UI-3).
+* Proof: every head green on GitHub with the newest `main` in it; fresh clone of the last one: `5591 passed, 2 skipped in 1179.25s (0:19:39)`, dry run PASS schema 2.1, 786 browser vectors, 0 failed. `main` after the merges is the same tree.
+* First run of `own-prices`: 23:16 IST, both files of 28 Dec 2026 on `main`.
+* Of the 14 points live now: 2 and 9 to 14, and 8 for the 500. Not built: 1 and 3 to 7 (`plan/Plan.md` 3z, Batches 1 to 6).
 
 ### 3B.0 The news engine in one picture (plain words)
 

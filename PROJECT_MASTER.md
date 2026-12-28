@@ -8,7 +8,7 @@ project's live documents are the files in the `plan/` folder. This file is now a
 kept only as a source while its content moves into the `plan/` files, and wherever this file and a
 `plan/` file differ, the `plan/` file wins.
 
-**28 Dec 2026: the 14 points of the new plan (register D213-D227, `plan/Plan.md` 3y) are decided and not built.** Where this record says Nifty 500,
+**28 Dec 2026: the 14 points of the new plan (register D213-D228, `plan/Plan.md` 3y and 3z): points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built.** Where this record says Nifty 500,
 "10:40", NSE quality lists or "web articles", those points win as soon as they are live. Part 5.2 below describes what runs today.
 
 | Topic | Live home (Jay's workflow) | This file |
@@ -546,7 +546,7 @@ For the phone, in plain words. All times are IST. Everything here is free and ru
 Links: website = your Vercel link; jobs = https://github.com/classroomsolar/financial_calculator/actions ; scripts =
 https://script.google.com (on the phone: Chrome -> menu -> Desktop site).
 
-**Decided on 28 Dec 2026, not live yet (D213-D227):** BS and FE in the folder before 08:00 and the list before 09:00; every main-market company
+**Decided on 28 Dec 2026, not live yet (D213-D228; Batches 1 to 6 of `plan/Plan.md` 3z):** BS and FE in the folder before 08:00 and fresh data on the site by 09:00 on every NSE working day; every main-market company
 instead of 500. The times and numbers below stay true until these points are live; they are changed here in the same step.
 
 **A. What runs by itself.** You only upload the papers (FE, ET, Mint, BS and any magazine) to the Drive folder, best before
