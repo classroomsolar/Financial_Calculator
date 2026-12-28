@@ -164,6 +164,11 @@ test('TR-1 trim back to 10%: text from sell_rules, 12.4% sells down, 10.04% of 7
   assert.equal(tiny.code, 'TRIM_BELOW_ONE_SHARE'); assert.equal(tiny.severity, 'WATCH');
   assert.equal(W.holdingVerdict(al(10.04, 7), { holdingType: 'STOCK' }).verdict, 'WATCH');
   assert.equal(W.holdingVerdict(al(12.4, 100), { holdingType: 'STOCK' }).verdict, 'TRIM');
+  // audit #4: rows of the file that did not come in make every weight too high: a note, never a sale; at or under the limit nothing
+  const open_ = w => W.sellAlerts(h, null, 100, { today: '2026-12-09', weightPct: w, quantity: 100, notRead: 2, rules });
+  assert.deepEqual(open_(12.4).filter(a => a.rule === 'D22d').map(a => [a.code, a.severity]), [['TRIM_NOT_CHECKED', 'WATCH']]);
+  assert.equal(W.holdingVerdict(open_(12.4), { holdingType: 'STOCK' }).verdict, 'WATCH');
+  assert.equal(open_(9.9).filter(a => a.rule === 'D22d').length, 0);
   // the ticket itself: 0 shares is not a usable ticket
   assert.equal(W.orderTicket({ side: 'TRIM', symbol: 'S', quantity: 0, prev_close: 100, live: 94, tc: V.constants['2026-12-04'] }).ok, false);
 });

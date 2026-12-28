@@ -1184,7 +1184,7 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
     closes = {"schema": "nse-closes-1", "asof": d2, "since": d1, "dates": [d1, d2], "stocks": {
         "ZZLIST": {"f": 0, "p": [0, 101, 1, 100]}, "ZZSPLIT": {"f": 0, "p": [0, 1000, 1, 500], "e": [[d2, 0.5]]}, "ZZSMALL": {"f": 0, "p": [0, 61, 1, 60]}}}
     funds = {"schema": "fund-navs-1", "asof": d2, "funds": [["900001", "Synthetic Tax Saver Fund", "D", "equity", 110, d2]]}
-    isin = {"schema": "isin-map-1", "map": {"INZSMPL00011": "ZZLIST"}}
+    isin = {"schema": "isin-map-1", "map": {"INZSMPL00011": "ZZLIST", "INZSMPL00045": "ZZSPLIT"}}
     head = "Stock name,ISIN,Quantity,Buy price,Closing date,Closing price"
     dmy = "-".join(reversed(d2.split("-")))
     listed, small = f"ZZ LIST LIMITED,INZSMPL00011,100,120,{dmy},100", f"ZZ SMALL CAP LIMITED,INZSMPL00029,500,60,{dmy},60"
@@ -1257,6 +1257,17 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
             want("not known" in left(page) and "ZZ SMALL CAP" in left(page), f"D2 funds, then stocks with only questions: {left(page)!r}")
             ctx.close()
 
+        def no_sale_from_a_weight_without_all_rows():
+            # seen with D2: one share is 83% of the rows that came in, but a third one is still open
+            ctx, page, errors = start()
+            big = f"ZZ SPLIT LIMITED,INZSMPL00045,100,450,{dmy},500"
+            row = lambda: page.locator("#mmPlain .prow", has_text="Split").or_(page.locator("#mmPlain .prow", has_text="SPLIT")).first.locator("summary").inner_text()
+            load(page, csv("Stocks.csv", head, listed, big, small))
+            want("Sell" not in row() and "Wait" in row(), f"a sale from a weight that is too high: {row()!r}")
+            load(page, csv("Stocks.csv", head, listed, big))
+            want("Sell some" in row(), f"the same weight with every row loaded: {row()!r}")
+            ctx.close()
+
         def old_stocks_keep_their_day():
             # D1: old stocks, then a newer stocks file with nothing but a question, together with the funds
             ctx, page, errors = start()
@@ -1294,7 +1305,7 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
             page.wait_for_function("() => { const e = document.querySelector('#mmPlain .prow summary'); return e && !e.textContent.includes('no price'); }", timeout=10000)
             want(fetched["nse_closes"] == 2, f"D10 the price file was fetched {fetched['nse_closes']} times")
             ctx.close()
-        for step in (one_after_the_other, only_questions, old_stocks_keep_their_day, price_file_again):
+        for step in (one_after_the_other, only_questions, no_sale_from_a_weight_without_all_rows, old_stocks_keep_their_day, price_file_again):
             try:
                 step()
             except Exception as e:                                       # noqa: BLE001 - reported below
