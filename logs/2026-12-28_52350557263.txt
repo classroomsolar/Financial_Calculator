@@ -1,0 +1,1 @@
+ci cancelled | commit 22769f7f03faa69e5ed06150cdf54a953c671086 | run 52350557263 | 2026-12-28T17:45:00Z | no log text from job test
