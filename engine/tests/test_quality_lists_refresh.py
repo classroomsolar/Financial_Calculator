@@ -374,6 +374,33 @@ def test_the_seven_days_start_again_when_nse_changes_the_list_again(env):
     assert _select(env, "2027-01-17")["location"] == "config"
 
 
+def test_a_list_hash_with_a_long_digit_run_never_stops_the_run(tmp_path):
+    """G401, 28 Dec 2026: NSE changed one list; the hash of the new snapshot held nine digits in a row, the privacy check took
+    it for an account number and both evening runs wrote no list. About 28 in 100 hashes do. The published hash is in letters
+    (as todays_list.canonical_hash); the check itself stays as strict as before."""
+    import copy
+
+    import decision_helpers as DH
+    import validate_latest_json as V
+    from decision import synthetic
+    e = DH.env(tmp_path)
+    qs = synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()], DH.NOW.date())
+    fp = "b1d24d00b84204edf5142c267c288428804878c7ea75bac1e48c2bbf45de729f"          # the real one of store/2026-12-28
+    pend = {"snapshot": "store/2026-12-28", "effective_from": "2026-12-28", "fingerprint": fp, "changed_lists": ["nifty200"]}
+    for v in qs.values():
+        v.update(location="config", pending_review=pend, unreviewed=False,
+                 note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
+    doc = DH.run(e, quality_scores=qs)["doc"]
+    assert V.validate(doc, "2.1") == []
+    got = doc["pipeline_status"]["sources"]["quality_lists"]["pending_review"]
+    assert got["fingerprint"].startswith("sha256:") and not any(c.isdigit() for c in got["fingerprint"][7:])
+    assert "".join("0123456789abcdef"[ord(c) - 97] for c in got["fingerprint"][7:]) == fp      # nothing is lost
+    assert pend["fingerprint"] == fp                                                         # the store keeps the plain hash
+    raw = copy.deepcopy(doc)
+    raw["pipeline_status"]["sources"]["quality_lists"]["pending_review"]["fingerprint"] = fp
+    assert any("long digit run" in x for x in V.validate(raw, "2.1"))                        # the check is not loosened
+
+
 def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
     import decision_helpers as DH
     import validate_latest_json as V
@@ -387,7 +414,8 @@ def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
                  note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
     doc = DH.run(e, quality_scores=qs)["doc"]
     st = doc["pipeline_status"]["sources"]["quality_lists"]
-    assert st["status"] == "ok" and st["pending_review"] == pend and st["unreviewed"] is False
+    assert st["status"] == "ok" and st["unreviewed"] is False
+    assert st["pending_review"] == {**pend, "fingerprint": "sha256:" + "p" * 64}      # G401: the hash is published in letters
     assert [n for n in doc["freshness"]["notes"] if n["code"] == ql.PENDING_REVIEW_CODE]
     assert not doc["freshness"]["no_new_buys_reasons"] or "QUALITY" not in " ".join(doc["freshness"]["no_new_buys_reasons"])
     assert V.validate(doc, "2.1") == []

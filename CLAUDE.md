@@ -9,6 +9,8 @@ are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** 
 
 **Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check. **25 Dec 2026 (D189-D198):** simple website (UI-1, UI-2) and daily Buy list (BL-1, BL-2); from Mon 28 to Wed 30 Dec no change to engine files, workflows, the reader or the format of `latest.json`.
 
+**28 Dec 2026 (D213-D227): the 14 points of Jay's new plan are DECIDED, NOT BUILT** - papers before 08:00, list before 09:00, all main-market companies (about 2,400), own quality score, one test on all, simpler pages. Order, days, limits and open questions: `plan/Plan.md` 3y. The rules below describe the engine as it runs today; each changes only when its point is live on `main`. Nothing of it reaches `main` before gate P5 has passed; gate P11 is only a proposal until Jay says yes. Do not decide the scoring rule (G397) or the June/December data (G398) without him.
+
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
 (decided vs built; section 18 = how each gap is solved). A change that decides something updates the register at
@@ -25,7 +27,7 @@ Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
-Goal (section 2): one "Today's list" on Jay's private website every weekday by about 10:40 IST -
+Goal (section 2): one "Today's list" on Jay's private website every weekday by about 10:40 IST (decided, not live: before 09:00, D215) -
 NSE stocks to consider buying, holdings to sell or trim, and why - merging the quant rank model,
 the algo trading engine and the news engine. The core runs free on GitHub Actions + Vercel
 without Claude.
@@ -44,7 +46,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
    `engine/news/gemini_import.py` - no Drive API; and, since RU-2 (D82 #1 (a), R.1b), the runner's own fetch of the
    six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by
-   `engine/news/filings_build.py` - three times a weekday (Jay, D159): at about 21:30 and 23:15 IST (`filings_fetch.yml`) and in the morning daily run, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
+   `engine/news/filings_build.py` - three times a weekday (Jay, D159): at about 21:30 and 23:15 IST (`filings_fetch.yml`) and in the morning daily run, plain request, feed terms read 16 Dec 2026, G133); and, since NR-1 (D51, ST9-1), article pages of a site in `engine/config/web_sources.json`, fetched by `engine/news/web_articles.py` only while that site's terms verdict is ALLOWS (read and dated by Claude) and its robots.txt allows the path - none on 18 Dec 2026, so `web_articles.yml` is unscheduled (ST9-3) and nothing is fetched. **Decided, allowed only from QS-1 on (D218, 28 Dec 2026):** the company statements of mcapital.in, a file downloaded by hand with source and date; today branch `data/mcapital-statements-7rj2mp` is reference only and the engine does not read it. No program that downloads from NSE's filing pages (NSE's terms). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).

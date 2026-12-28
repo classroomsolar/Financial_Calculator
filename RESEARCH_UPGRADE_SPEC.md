@@ -901,3 +901,36 @@ Facts behind PROJECT_MASTER 10.16 (B2-1..B2-12). Nothing estimated; every number
 * **Dividend slab-tax sensitivity [Computed by the audit].** Final post-tax value less dividends x (slab x 1.04):
   10.90% / 10.71% / 10.57% a year at the 5% / 20% / 30% slab (3.978 years). Ignores the interest lost on the tax.
 
+## 17. Facts for the 14 points of 28 Dec 2026 (register D213-D227)
+
+Read on 28 Dec 2026 (IST). Nothing here is a decision; the decisions are in the register.
+
+**Quality data for companies outside the 500**
+* NSE's four quality lists in use (from the Nifty 500, 200, Midcap 150 and Smallcap 250) choose only from inside the 500. They cannot score any other company.
+* NSE, page "Integrated Filing" (nseindia.in, quarter to 30 Sep 2026): 4,674 filings of 2,409 companies. The table has no figures, only a file per filing; quarters go back to
+  31 Dec 2022. NSE's terms forbid automated collection, so no program downloads these files. The debt/equity ratio inside one checked file was wrong (0.0006 against 0.055 worked out from its own balance sheet).
+* mcapital.in, one file "one row per company" (branch `data/mcapital-statements-7rj2mp`): 4,715 rows, 21 of them doubles, 1,938 without an NSE symbol. All 500 of our list and
+  2,356 of the 2,409 NSE symbols are in it.
+
+| What the file holds | Companies |
+|---|---|
+| profit, equity and debt for every March 2021 to 2025 | 2,118 |
+| profit, equity and debt for March 2025 | 2,322 |
+| profit for March 2026 (rows with an NSE symbol) | 2,721 |
+| equity and debt for March 2026 and September 2026 | almost none |
+
+* Check against the companies' own published results, March 2025: 27 of 28 agree (largest gap 2.4%); 2 more were not found; March 2022 and 2023 were not checked. After a merger the older years are
+  restated. Debt for March 2020 and 2021 differs in about half of the sample, mostly because loan parts due within a year were then filed elsewhere [inferred]. The label "consolidated" was wrong for 5 companies of the sample.
+* Lenders: the file uses "Borrowing" for them and gives no debt/equity [about 145 companies]. The file has no industry column.
+* Companies that have left the market are probably missing [inferred], so a past test on this file looks a little too good.
+* The site allows research and education use and asks for credit when its data is shared.
+
+**Prices and size**
+* NSE's daily price service gives five years, from 27 Dec 2021, not adjusted for splits and bonuses. How many of the 2,400 companies have all five years was not counted.
+* About 20 calls for five years of one company, 41 calls in 22 seconds measured on 16 Dec 2026: about 38,000 calls and about 6 hours for about 1,900 companies [Low - one measurement].
+* Price store: 28.7 MB for 500 companies, about 140 MB for 2,400 [scaled]. `latest.json`: 2.1 MB for 500, about 6 to 7 MB for 2,400 [scaled]; ceiling in the validator 5.0 MB.
+* Traded value: the lowest 10% of the 500 lie below about Rs 25.9 crore a day; the smallest of the 500 trades about Rs 8.8 crore a day.
+
+**Newspapers**
+* Financial Express e-paper, Delhi edition of 28 Dec 2026: free, no sign-in, 22 pages, file made at 03:41 IST, print sharp, text cannot be copied (garbled). One day only; the site's terms were not read.
+* News services with an account: none is used (D214).
