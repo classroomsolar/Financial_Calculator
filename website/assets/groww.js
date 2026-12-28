@@ -38,7 +38,10 @@
     if (e.method === 0) return Promise.resolve(new TextDecoder().decode(part));
     if (e.method !== 8) return Promise.reject(new Error('XLSX_DAMAGED'));
     if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('XLSX_BROWSER_TOO_OLD'));
-    var ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(), r = ds.readable.getReader(), got = [], sum = 0;
+    var ds;
+    // audit #4 D3: a browser that knows DecompressionStream but not 'deflate-raw' throws at once: the same answer as an older one
+    try { ds = new DecompressionStream('deflate-raw'); } catch (e) { return Promise.reject(new Error('XLSX_BROWSER_TOO_OLD')); }
+    var w = ds.writable.getWriter(), r = ds.readable.getReader(), got = [], sum = 0;
     w.write(part).catch(function () {}); w.close().catch(function () {});
     function next() {
       return r.read().then(function (x) {
@@ -129,8 +132,9 @@
       var rel = {}, strings = blocks(x[2], 'si').map(tTexts), days = dateStyles(x[3]), d1904 = /<(?:\w+:)?workbookPr\b[^>]*date1904\s*=\s*["'](1|true)["']/.test(x[0]);
       (x[1].match(/<(?:\w+:)?Relationship\b[^>]*>/g) || []).forEach(function (t) { rel[attr(t, 'Id')] = attr(t, 'Target'); });
       var sheets = (x[0].match(/<(?:\w+:)?sheet\b[^>]*>/g) || []).map(function (t) {
-        var target = rel[attr(t, '(?:\\w+:)?id')] || '';
-        return { name: attr(t, 'name') || '', path: target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target };
+        // audit #4 D16: "worksheets/x.xml" (seen from xl/), "/xl/worksheets/x.xml", and "xl/worksheets/x.xml" as some programs write it
+        var target = (rel[attr(t, '(?:\\w+:)?id')] || '').replace(/^(\/|\.\.?\/)+/, '');
+        return { name: attr(t, 'name') || '', path: z['xl/' + target] ? 'xl/' + target : target };
       }).filter(function (s) { return z[s.path] && /worksheets\//.test(s.path); });
       if (!sheets.length) throw new Error('XLSX_DAMAGED');
       return sheets.reduce(function (p, s) {
@@ -143,14 +147,15 @@
   // A header cell: lower case, every run of other characters is one space ("Unrealised P&L" -> "unrealised p l").
   function key(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ (rs|inr)$/, ''); }
   var STOCK_COLS = { name: ['stock name'], isin: ['isin'], quantity: ['quantity'], price: ['buy price', 'average buy price', 'avg buy price'], buy_date: ['buy date'],
-    close_date: ['closing date'], close: ['closing price'], sold: ['sell date', 'sell price', 'sell value', 'realised p l', 'realized p l'] };
+    close_date: ['closing date'], close: ['closing price'], sell_date: ['sell date'], sell_price: ['sell price'], sell_value: ['sell value'], realised: ['realised p l', 'realized p l'], unrealised: ['unrealised p l', 'unrealized p l'] };
+  var SOLD_COLS = ['sell_date', 'sell_price', 'sell_value', 'realised'], PLAIN_COLS = SOLD_COLS.concat('unrealised');      // "P&L" and "P&L %" have the same key: no fault
   var FUND_COLS = { name: ['scheme name'], units: ['units'], invested: ['invested value'], current: ['current value'], category: ['category'], sub: ['sub category'] };
   var FUND_KIND = { equity: 'equity', debt: 'debt', commodities: 'commodity', commodity: 'commodity' };
   function columns(cells, map) {
     var col = {}, twice = false;
     cells.forEach(function (h, j) {
       var k = key(h);
-      Object.keys(map).forEach(function (r) { if (map[r].indexOf(k) >= 0) { if (col[r] !== undefined && r !== 'sold') twice = true; else if (col[r] === undefined) col[r] = j; } });
+      Object.keys(map).forEach(function (r) { if (map[r].indexOf(k) >= 0) { if (col[r] !== undefined && PLAIN_COLS.indexOf(r) < 0) twice = true; else if (col[r] === undefined) col[r] = j; } });
     });
     col.twice = twice;
     return col;
@@ -161,7 +166,7 @@
     if (cells.some(function (x) { return /^(scheme code|amfi code|amfi scheme code|symbol|nse symbol|trading symbol|tradingsymbol|ticker|nse code)$/.test(key(x)); })) return null;
     if (s.name !== undefined && s.isin !== undefined && s.quantity !== undefined && s.price !== undefined) return { kind: 'STOCK', col: s };
     // the sold part of the profit and loss report may have no buying price column of its own: it is still a sold part
-    if (s.name !== undefined && s.isin !== undefined && s.sold !== undefined) return { kind: 'STOCK', col: s };
+    if (s.name !== undefined && s.isin !== undefined && SOLD_COLS.some(function (k) { return s[k] !== undefined; })) return { kind: 'STOCK', col: s };
     if (f.name !== undefined && f.units !== undefined && f.invested !== undefined) return { kind: 'MF', col: f };
     return null;
   }
@@ -170,6 +175,22 @@
     if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d+)?$/.test(t)) return null;
     return Number(t.replace(/,/g, ''));
   }
+  function blank(v) { return /^(?:|-+|\u2013|\u2014|n\.?\/?a\.?|nil)$/i.test(v) || number(v) === 0; }
+  /* Is this row of a share a sale? audit #4 D8: the row says it, not the header. at = the cell of a column ('' = no such column).
+   *   SOLD    a day, a price or a value of a sale stands in it; or a booked profit in a table without a buying price, or with no share left
+   *   OPEN    nothing of a sale stands in it
+   *   UNSURE  a booked profit and nothing else: part of the shares sold, or all of them? It is named, never counted and never hidden. */
+  function saleOf(at, col) {
+    if (!blank(at('sell_date')) || !blank(at('sell_price')) || !blank(at('sell_value'))) return 'SOLD';
+    if (col.realised === undefined) return 'OPEN';
+    var gain = at('realised'), noShare = (col.quantity !== undefined && number(at('quantity')) === 0) || col.price === undefined;
+    if (noShare && !/^$/.test(gain)) return 'SOLD';
+    if (!blank(gain)) return 'UNSURE';
+    // a booked profit of exactly 0: an open holding when the table has a column that only open holdings have
+    return number(gain) !== 0 || col.close !== undefined || col.close_date !== undefined || col.unrealised !== undefined ? 'OPEN' : 'UNSURE';
+  }
+  // audit #4 D4: the sum line under a table is no holding. A company whose name starts with Total has more words, and an ISIN.
+  function isSumRow(name) { return /^(?:grand|sub|net|overall)?[ -]*totals?(?: (?:value|amount|invested|investments?|holdings?|stocks?|funds?|portfolio))?\s*:?$/i.test(name); }
   var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   function ymd(y, m, d) { var s = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); return W.isDate(s) ? s : null; }
   // How the days of one file are written. Groww writes 29-04-2024 (day first). Excel can turn that into 4/29/2024 when it saves the
@@ -193,13 +214,22 @@
     if ((m = /^(\d{1,2})([-\/.])(\d{1,2})\2(\d{4})$/.exec(t)) && order) return order === 'DMY' ? ymd(m[4], +m[3], +m[1]) : ymd(m[4], +m[1], +m[3]);
     return null;
   }
+  // audit #4 D11: the day in "Holdings statement as on 24 Dec 2026 for ...": only a whole date counts, whatever stands behind it
+  function dayOfTitle(x) {
+    var m = /\bas (?:on|of)\b[\s:]*(\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?[- ][A-Za-z]{3,9}[- ,]+\d{4}|\d{1,2}([-\/.])\d{1,2}\2\d{4})(?!\d)/i.exec(x);
+    if (!m) return null;
+    var t = m[1].replace(/^(\d{1,2})(?:st|nd|rd|th)/i, '$1');
+    return day(t, dayOrder([t]));
+  }
   /* One sheet or CSV file. rows = [{cells, line}] (W.csvRows().rows or a sheet of readXlsx).
    * opts = { isinMap: {ISIN: symbol}, closes: nse_closes.json, funds: fund_navs.json, symbols: {ISIN: symbol he confirmed now},
-   *          known: {name as Groww writes it: id} from his file before, today }
+   *          known: knownShares(his file before), today }
    * -> null when it is not one of Groww's two reports, else { kind, rows, ask, skipped, bad, sold, asof }
    *   rows  = [{type, id, name, quantity, avg_cost, buy_date, mf_kind}]
-   *   ask   = what is not certain: [{line, name, isin, reason, quantity, avg_cost, buy_date, close, suggest}] - never guessed
-   *   bad   = rows with a number or a day that cannot be read; sold = rows of shares he has already sold (never a holding) */
+   *   ask   = what is not certain: [{line, name, isin, reason, quantity, avg_cost, buy_date, close, suggest, before}] - never guessed
+   *   bad   = rows with a number or a day that cannot be read: [{type, line, name, columns}]
+   *   old_nav = funds that are read, but whose last NAV in the list is too old to be shown: [{name, nav_date}]
+   *   sold  = rows of shares he has already sold (never a holding) */
   function readGroww(rows, opts) {
     opts = opts || {};
     var h = null, out = null, dates = [], raw = [];
@@ -207,7 +237,7 @@
       var nh = headerOf(r.cells);
       if (nh) {
         h = nh;
-        if (!out) out = { kind: null, kinds: {}, rows: [], ask: [], bad: [], sold: 0, skipped: 0, asof: null, asof_title: null, twice: false };
+        if (!out) out = { kind: null, kinds: {}, rows: [], ask: [], bad: [], old_nav: [], sold: 0, skipped: 0, asof: null, asof_title: null, twice: false };
         out.twice = out.twice || nh.col.twice;
         return;
       }
@@ -219,38 +249,47 @@
     var order = dayOrder(dates), titleDay = null;
     raw.forEach(function (r) {
       var c = r.cells, col = r.h && r.h.col, at = function (k) { return col[k] === undefined ? '' : String(c[col[k]] || '').trim(); };
-      if (!r.h) { c.forEach(function (x) { var m = /\bas (?:on|of)\s*:?\s*([0-9A-Za-z\/. -]{8,20})/i.exec(x); if (m) titleDay = titleDay || day(m[1].trim(), dayOrder([m[1].trim()])); }); return; }
-      if (r.h.kind === 'STOCK' && col.sold !== undefined) { if (/^IN[A-Z0-9]{10}$/.test(at('isin').toUpperCase())) out.sold++; return; }
-      if (r.h.kind === 'STOCK') stockRow(r.line, at); else fundRow(r.line, at);
+      if (!r.h) { c.forEach(function (x) { titleDay = titleDay || dayOfTitle(x); }); return; }
+      if (r.h.kind === 'STOCK') stockRow(r.line, at, col); else fundRow(r.line, at);
     });
-    function stockRow(line, at) {
+    function badRow(type, line, name, columns) { out.bad.push({ type: type, line: line, name: name, columns: columns }); }
+    function stockRow(line, at, col) {
       var name = at('name').replace(/\s+/g, ' '), isin = at('isin').toUpperCase(), q = number(at('quantity')), p = number(at('price')), rawDay = at('buy_date');
-      if (!/^IN[A-Z0-9]{10}$/.test(isin)) { if (q !== null && p !== null) out.bad.push({ line: line, name: name, columns: ['isin'] }); else out.skipped++; return; }
+      if (!/^IN[A-Z0-9]{10}$/.test(isin)) {
+        if (q === null || p === null || (!isin && isSumRow(name)) || saleOf(at, col) === 'SOLD') out.skipped++; else badRow('STOCK', line, name, ['isin']);
+        return;
+      }
+      var sale = saleOf(at, col);
+      if (sale === 'SOLD') { out.sold++; return; }
       out.kinds.STOCK = 1;
       var cd = day(at('close_date'), order);
       if (cd && (!out.asof || cd > out.asof)) out.asof = cd;
       var buy = rawDay ? day(rawDay, order) : null, bad = [];
       if (q === null || !(q > 0)) bad.push('quantity');
       if (p === null || !(p > 0)) bad.push('buy price');
-      if (rawDay && !buy) bad.push('buy date');
-      if (bad.length) { out.bad.push({ line: line, name: name, columns: bad }); return; }
-      var row = { type: 'STOCK', id: null, name: name, quantity: q, avg_cost: p, buy_date: buy, mf_kind: null, line: line };
-      var sym = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || (opts.known || {})[name.toUpperCase()] || null;
+      if (rawDay && (!buy || (opts.today && buy > opts.today))) bad.push('buy date');      // audit #4 D9: no share is bought tomorrow
+      if (sale === 'UNSURE') bad.push('sold or still yours is not clear (realised P&L)');
+      if (bad.length) { badRow('STOCK', line, name, bad); return; }
+      var row = { type: 'STOCK', id: null, name: name, quantity: q, avg_cost: p, buy_date: buy, mf_kind: null, isin: isin, line: line };
+      // audit #4 D7: the ISIN decides, never the name: a company that was split or merged keeps its name and gets another ISIN
+      var known = opts.known || {}, sym = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || (known.isins || {})[isin] || null;
       if (sym) { row.id = String(sym).toUpperCase(); out.rows.push(row); return; }
       var close = number(at('close'));
-      out.ask.push(Object.assign(row, { isin: isin, close: close, reason: opts.isinMap ? 'OUTSIDE_LIST' : 'MAP_NOT_LOADED', suggest: suggestSymbols(name, close, opts.closes) }));
+      out.ask.push(Object.assign(row, { close: close, reason: opts.isinMap ? 'OUTSIDE_LIST' : 'MAP_NOT_LOADED', suggest: suggestSymbols(name, close, opts.closes), before: (known.names || {})[name.toUpperCase()] || null }));
     }
     function fundRow(line, at) {
       var name = at('name').replace(/\s+/g, ' '), u = number(at('units')), inv = number(at('invested')), cur = number(at('current'));
-      if (!name || (u === null && inv === null)) { out.skipped++; return; }
+      if (!name || (u === null && inv === null) || isSumRow(name)) { out.skipped++; return; }
       out.kinds.MF = 1;
       var bad = [];
       if (u === null || !(u > 0)) bad.push('units');
       if (inv === null || !(inv > 0)) bad.push('invested value');
-      if (bad.length) { out.bad.push({ line: line, name: name, columns: bad }); return; }
+      if (bad.length) { badRow('MF', line, name, bad); return; }
       var f = findFund(name, opts.funds, cur !== null ? cur / u : null), k = FUND_KIND[key(at('category'))] || (f.fund && f.fund.kind) || 'equity';
       if (k === 'debt' && /liquid|overnight/.test(key(at('sub')))) k = 'liquid';
       var row = { type: 'MF', id: f.fund ? f.fund.code : null, name: name, quantity: u, avg_cost: Math.round(inv / u * 1e6) / 1e6, buy_date: null, mf_kind: k, line: line };
+      // audit #4 D12: the name and the plan still say which fund it is; only its price is old, and that is said
+      if (f.fund && opts.today && !navFresh(f.fund.nav_date, opts.today)) out.old_nav.push({ name: name, nav_date: f.fund.nav_date });
       if (f.fund) out.rows.push(row); else out.ask.push(Object.assign(row, { isin: null, reason: f.reason, suggest: [] }));
     }
     out.asof = out.asof || titleDay;
@@ -284,10 +323,13 @@
     if (!fundsOk(doc)) return { fund: null, reason: 'FUNDS_NOT_LOADED' };
     var k = fundKey(name), plan = /\bdirect\b/i.test(name) ? 'D' : /\bregular\b/i.test(name) ? 'R' : null;
     if (/\b(idcw|dividend)\b/i.test(name)) return { fund: null, reason: 'FUND_NOT_GROWTH' };
+    // audit #4 D5: every fund in the list is Direct or Regular, and the price must be there to be compared (D212 (2))
+    if (!plan) return { fund: null, reason: 'FUND_PLAN_MISSING' };
+    if (!isNum(price) || !(price > 0)) return { fund: null, reason: 'FUND_PRICE_MISSING' };
     if (!doc._keys) { var by = {}; doc.funds.forEach(function (f) { var x = fundKey(f[1]); (by[x] = by[x] || []).push(f); }); Object.defineProperty(doc, '_keys', { value: by, enumerable: false }); }
-    var all = (doc._keys[k] || []).filter(function (f) { return !plan || f[2] === plan; });
+    var all = (doc._keys[k] || []).filter(function (f) { return f[2] === plan; });
     if (!all.length) return { fund: null, reason: 'FUND_NOT_FOUND' };
-    var near = isNum(price) ? all.filter(function (f) { return Math.abs(price / f[4] - 1) <= NAV_TOLERANCE; }) : all;
+    var near = all.filter(function (f) { return Math.abs(price / f[4] - 1) <= NAV_TOLERANCE; });
     if (!near.length) return { fund: null, reason: 'FUND_PRICE_DIFFERS' };
     if (near.length > 1) return { fund: null, reason: 'FUND_NOT_CERTAIN' };
     return { fund: { code: String(near[0][0]), name: near[0][1], kind: near[0][3], nav: near[0][4], nav_date: near[0][5] }, reason: null };
@@ -309,7 +351,7 @@
     var fresh = [];
     parts.forEach(function (p) {
       p.rows.forEach(function (r) {
-        var o = { type: r.type, id: r.id, name: r.name, quantity: String(r.quantity), avg_cost: String(r.avg_cost), buy_date: r.buy_date || '', mf_kind: r.type === 'MF' && r.mf_kind !== 'equity' ? r.mf_kind : '' };
+        var o = { type: r.type, id: r.id, name: r.name, isin: r.isin || '', quantity: String(r.quantity), avg_cost: String(r.avg_cost), buy_date: r.buy_date || '', mf_kind: r.type === 'MF' && r.mf_kind !== 'equity' ? r.mf_kind : '' };
         var was = (seen[lotKey(o)] || []).shift();
         if (was) NOTES.forEach(function (n) { if (was[n]) o[n] = was[n]; });
         fresh.push(o);
@@ -317,14 +359,22 @@
     });
     var stocks = function (o) { return String(o.type).toUpperCase() === 'STOCK'; }, all = fresh.concat(keep);
     all = all.filter(stocks).concat(all.filter(function (o) { return !stocks(o); }));
-    var cols = W.HOLDINGS_COLUMNS.concat(W.OPTIONAL_HOLDINGS_COLUMNS.filter(function (c) { return all.some(function (o) { return o[c]; }); }));
+    // audit #4 D7: the ISIN of a share stands in his file too, so a share he confirmed once is known again by it
+    var cols = W.HOLDINGS_COLUMNS.concat(W.OPTIONAL_HOLDINGS_COLUMNS.concat('isin').filter(function (c) { return all.some(function (o) { return o[c]; }); }));
     return [cols.join(',')].concat(all.map(function (o) { return cols.map(function (c) { return W.csvCell(o[c] === undefined ? '' : o[c]); }).join(','); })).join('\n') + '\n';
   }
   function lotKey(o) { return [String(o.type).toUpperCase(), String(o.id).toUpperCase(), Number(o.quantity), Number(o.avg_cost), o.buy_date || ''].join('|'); }
-  // the names of his file before -> {NAME AS GROWW WRITES IT: symbol}: a share he confirmed once is not asked again
-  function knownNames(text) {
-    var out = {};
-    if (text) W.parseHoldingsCsv(text).rows.forEach(function (r) { if (r.type === 'STOCK' && r.name) { var k = r.name.toUpperCase(); out[k] = out[k] === undefined || out[k] === r.id ? r.id : null; } });
+  /* What his file before says of his shares -> { isins: {ISIN: symbol}, names: {NAME AS GROWW WRITES IT: symbol} }. The same ISIN is
+   * the same share: not asked again. The same name with another ISIN (or in a file without ISINs) is only a suggestion he confirms. */
+  function knownShares(text) {
+    var out = { isins: {}, names: {} }, t = text ? W.csvRows(text).rows : [], head = t.length ? t[0].cells.map(function (x) { return x.toLowerCase(); }) : [];
+    var j = function (c) { return head.indexOf(c); }, put = function (m, k, id) { if (k) m[k] = m[k] === undefined || m[k] === id ? id : null; };
+    t.slice(1).forEach(function (r) {
+      var c = function (n) { return j(n) < 0 ? '' : String(r.cells[j(n)] || '').trim(); }, id = c('id').toUpperCase(), isin = c('isin').toUpperCase();
+      if (c('type').toUpperCase() !== 'STOCK' || !id) return;
+      if (/^IN[A-Z0-9]{10}$/.test(isin)) put(out.isins, isin, id);
+      put(out.names, c('name').toUpperCase(), id);
+    });
     return out;
   }
 
@@ -356,15 +406,16 @@
     for (var i = 0; i < r.p.length; i += 2) if (d.dates[r.p[i]] >= buy) return { value: r.p[i + 1], partial: buy < from, from: buy < from ? from : buy, to: last, source: 'nse_closes', peak_date: d.dates[r.p[i]] };
     return { value: null, reason: 'NO_CLOSES_SINCE_ENTRY' };
   }
+  function navFresh(day, today) { return W.isDate(day) && day <= today && W.daysBetween(day, today) <= MAX_PRICE_AGE_DAYS; }
   function fundNav(d, code, today) {
     if (!fundsOk(d)) return null;
     if (!d._codes) { var by = {}; d.funds.forEach(function (f) { by[String(f[0])] = f; }); Object.defineProperty(d, '_codes', { value: by, enumerable: false }); }
     var f = d._codes[String(code)];
-    if (!f || !isNum(f[4]) || !(f[4] > 0) || !W.isDate(f[5]) || (W.isDate(today) && (f[5] > today || W.daysBetween(f[5], today) > MAX_PRICE_AGE_DAYS))) return null;
+    if (!f || !isNum(f[4]) || !(f[4] > 0) || !W.isDate(f[5]) || (W.isDate(today) && !navFresh(f[5], today))) return null;
     return { scheme_code: String(f[0]), scheme_name: f[1], nav: f[4], nav_date: f[5], source: 'AMFI (data/fund_navs.json)' };
   }
 
-  var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownNames: knownNames, suggestSymbols: suggestSymbols, fundKey: fundKey, findFund: findFund,
+  var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownShares: knownShares, suggestSymbols: suggestSymbols, fundKey: fundKey, findFund: findFund,
     outsideRow: outsideRow, outsideHigh: outsideHigh, fundNav: fundNav, closesOk: closesOk, fundsOk: fundsOk, dayOrder: dayOrder, MAX_PRICE_AGE_DAYS: MAX_PRICE_AGE_DAYS };
   root.GrowwFiles = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

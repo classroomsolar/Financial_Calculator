@@ -29,7 +29,7 @@ BUY_SIDE, SELL_SIDE = {"BUY", "ACCUMULATE", "ADD"}, {"SELL", "REDUCE", "BOOK_PRO
 CMP_TOL, TARGET_LOW, TARGET_HIGH = 0.02, 0.5, 2.5
 PRICE_FIELDS = (("entry", "entry_text"), ("target", "target_text"), ("stop_loss", "stop_loss_text"))
 _CMP = re.compile(r"\bCMP\b|\bcurrent (?:market )?price\b|\blast close\b", re.I)
-_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?|(?<![\w.])\.\d+")          # audit #4 D14: ".50" is 0.5 as in facts.py, not 50
 NOT_SHOWN = "not shown (readings conflict)"
 
 
@@ -70,8 +70,10 @@ def check_call(fact: dict, derived: dict, bar: dict | None) -> list[str]:
     e = es[0] if es else None                  # the lower end of an entry range is where a BUY starts
     if bar:
         c, h, lo = bar["close"], bar["high"], bar["low"]
-        if e and _CMP.search(fact.get("entry_text") or "") and not lo * (1 - CMP_TOL) <= e <= h * (1 + CMP_TOL):
-            out.append(f"printed CMP {e:g} against {lo:g}-{h:g} on {bar['date']}")
+        # audit #4 D14: both ends of a printed range, as for the target and the stop
+        off = [x for x in es if not lo * (1 - CMP_TOL) <= x <= h * (1 + CMP_TOL)] if _CMP.search(fact.get("entry_text") or "") else []
+        if off:
+            out.append(f"printed CMP {off[0]:g} against {lo:g}-{h:g} on {bar['date']}")
         if a in BUY_SIDE and ss and max(ss) >= c:
             out.append(f"BUY stop {max(ss):g} at or above the close {c:g}")
         if a in SELL_SIDE and ss and min(ss) <= c:

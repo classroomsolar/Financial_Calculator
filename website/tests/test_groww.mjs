@@ -31,7 +31,8 @@ test('the stocks report: every purchase with its day, the date of the file, and 
   assert.deepEqual([r.ask[0].reason, r.ask[0].suggest, r.ask[0].isin], ['OUTSIDE_LIST', ['QREXP'], 'INZSMPL00029']);      // QXX has the same price, but not the name
   const s = G.readGroww(rowsOf(STOCKS), opts({ symbols: { INZSMPL00029: 'QREXP' } }));
   assert.equal(s.ask.length, 0); assert.equal(s.rows[2].id, 'QREXP');
-  assert.equal(G.readGroww(rowsOf(STOCKS), opts({ known: { 'QUIET ROADS EXPRESS LIMITED': 'QREXP' } })).rows.length, 3);
+  // audit #4 D7: known again by its ISIN; the name alone is only a suggestion
+  assert.equal(G.readGroww(rowsOf(STOCKS), opts({ known: { isins: { INZSMPL00029: 'QREXP' }, names: {} } })).rows.length, 3);
 });
 
 test('shares already sold are never holdings', () => {
@@ -55,7 +56,7 @@ test('a fund that is not certain is asked, never guessed', () => {
   assert.equal(f('Synthetic Tax Fund Direct Growth', 110), 'FUND_NOT_FOUND');
   assert.equal(f('Synthetic Tax Saver Fund Direct IDCW', 110), 'FUND_NOT_GROWTH');
   assert.equal(f('Synthetic Tax Saver Fund Direct Growth', 110, null), 'FUNDS_NOT_LOADED');
-  assert.equal(f('Synthetic Tax Saver Growth', 107), 'FUND_NOT_CERTAIN');
+  assert.equal(f('Synthetic Tax Saver Direct Growth', 107, { ...NAVS, funds: NAVS.funds.concat([['900008', 'Synthetic Tax Saver Fund', 'D', 'equity', 108, '2026-12-24']]) }), 'FUND_NOT_CERTAIN');
   assert.equal(G.fundKey('XYZ Gold ETF FoF Direct Growth'), G.fundKey('XYZ Gold ETF Fund of Fund'));
   assert.notEqual(G.fundKey('XYZ Gold ETF FoF'), G.fundKey('XYZ Gold ETF'));
 });
@@ -90,7 +91,7 @@ test('a new stocks report replaces the stocks, keeps the funds and his own notes
   const two = W.parseHoldingsCsv(G.mergeHoldings(noted, [st]), '2026-12-28').rows;
   assert.deepEqual(two.map((r) => r.id), ['SMPL_ALPHA', 'SMPL_ALPHA', 'QREXP', '900009']);
   assert.deepEqual([two[0].account, two[0].algo_strategy, two[1].account, two[3].mf_kind], ['Demat-2', 'donchian_55', null, 'debt']);
-  assert.deepEqual(G.knownNames(one)['QUIET ROADS EXPRESS LIMITED'], 'QREXP');
+  assert.deepEqual([G.knownShares(one).names['QUIET ROADS EXPRESS LIMITED'], G.knownShares(one).isins], ['QREXP', { INZSMPL00011: 'SMPL_ALPHA', INZSMPL00029: 'QREXP' }]);
 });
 
 test('a share outside the list: the stop-loss from the buying price and from the highest close', () => {
@@ -173,4 +174,101 @@ test('xlsx: what cannot be read is refused with its reason', async () => {
   const good = zip(book('<row r="1"><c r="A1"><v>1</v></c></row>')), bad = good.slice(0); new Uint8Array(bad).fill(255, 60, 120);
   assert.equal(await why(bad), 'XLSX_DAMAGED');
   assert.match(await why(good.slice(0, good.byteLength - 30)), /NOT_XLSX|XLSX_DAMAGED/);
+});
+
+/* ---------- AI Studio audit #4 (Audit 0) of 28 Dec 2026 ---------- */
+const OPEN = 'Stock name,ISIN,Quantity,Buy price';
+const alpha = (rest) => 'SAMPLE ALPHA LIMITED,INZSMPL00011,' + rest;
+const read = (csv, o) => { const r = G.readGroww(rowsOf(csv), opts(o)); return { rows: r.rows.length, bad: r.bad.map((b) => [b.type, b.name, b.columns.join()]), ask: r.ask.map((a) => a.name), sold: r.sold, skipped: r.skipped, kind: r.kind, r }; };
+
+test('audit4 D3: a browser without deflate-raw gives a reason, not a crash', async () => {
+  const real = globalThis.DecompressionStream;
+  globalThis.DecompressionStream = class { constructor() { throw new TypeError('invalid format'); } };
+  try {
+    let p; assert.doesNotThrow(() => { p = G.readXlsx(zip(book('<row r="1"><c r="A1"><v>1</v></c></row>'))); });
+    await assert.rejects(p, /XLSX_BROWSER_TOO_OLD/);
+    assert.equal((await G.readXlsx(zip(book('<row r="1"><c r="A1"><v>1</v></c></row>'), { store: true })))[0].rows.length, 1);      // not packed: needs none
+  } finally { globalThis.DecompressionStream = real; }
+});
+
+test('audit4 D4: a sum line is no holding, a fund that cannot be read is no stock', () => {
+  for (const sum of ['Total,,10,1200', 'Grand Total,,10,1200', 'Total:,,10,1200', 'TOTAL VALUE,,10,1200']) assert.deepEqual([read([OPEN, alpha('10,1200'), sum].join('\n')).rows, read([OPEN, alpha('10,1200'), sum].join('\n')).bad], [1, []]);
+  // a company whose name starts with Total, and a row that lost its ISIN, are never swallowed
+  assert.deepEqual(read([OPEN, 'TOTAL TRANSPORT SYSTEMS LIMITED,,10,1200'].join('\n')).bad, [['STOCK', 'TOTAL TRANSPORT SYSTEMS LIMITED', 'isin']]);
+  assert.deepEqual(read([OPEN, 'Total Transport Systems Limited,INZSMPL00099,10,1200'].join('\n')).ask, ['Total Transport Systems Limited']);
+  assert.deepEqual(read([OPEN, ',,10,1200'].join('\n')).bad, [['STOCK', '', 'isin']]);
+  const mf = read(FUNDS.replace('Growth,Synthetic Mutual Fund,Equity,ELSS,Groww,10,', 'Growth,Synthetic Mutual Fund,Equity,ELSS,Groww,0,') + '\nTotal,,,,,111,4000,4120,120,');
+  assert.deepEqual([mf.rows, mf.bad, mf.ask], [2, [['MF', 'Synthetic Tax Saver Fund Direct Growth', 'units']], []]);
+});
+
+test('audit4 D5: a fund without its plan or its price is not matched', () => {
+  const f = (n, p) => { const x = G.findFund(n, NAVS, p); return x.fund ? x.fund.code : x.reason; };
+  assert.equal(f('Synthetic Gold ETF FoF Growth', 20.1), 'FUND_PLAN_MISSING');
+  for (const p of [null, undefined, 0, NaN]) assert.equal(f('Synthetic Tax Saver Fund Direct Growth', p), 'FUND_PRICE_MISSING');
+  assert.equal(f('Synthetic Tax Saver Fund Direct Growth', 110), '900001');
+  assert.equal(G.readGroww(rowsOf('Scheme Name,Units,Invested Value\nSynthetic Tax Saver Fund Direct Growth,10,1000'), opts()).ask[0].reason, 'FUND_PRICE_MISSING');
+});
+
+test('audit4 D7: the ISIN decides, the name alone is asked', () => {
+  const before = 'type,id,name,quantity,avg_cost,buy_date,isin\nSTOCK,OLDCO,Quiet Roads Express Limited,5,200,2025-11-12,INZSMPL00777\n';
+  const r = G.readGroww(rowsOf(STOCKS), opts({ known: G.knownShares(before) }));
+  assert.deepEqual([r.rows.length, r.ask[0].before, r.ask[0].suggest], [2, 'OLDCO', ['QREXP']]);
+  // a file from before without ISINs: asked once more, with the old symbol as the answer to tap
+  const plain = G.knownShares('type,id,name,quantity,avg_cost,buy_date\nSTOCK,QREXP,QUIET ROADS EXPRESS LIMITED,5,200,2025-11-12\n');
+  assert.equal(G.readGroww(rowsOf(STOCKS), opts({ known: plain })).ask[0].before, 'QREXP');
+  // confirmed once, then never asked again: his own file keeps the ISIN, and stays a holdings.csv the site reads
+  const text = G.mergeHoldings('', [G.readGroww(rowsOf(STOCKS), opts({ symbols: { INZSMPL00029: 'QREXP' } }))]);
+  const again = G.readGroww(rowsOf(STOCKS), opts({ known: G.knownShares(text) }));
+  assert.deepEqual([again.ask.length, again.rows[2].id], [0, 'QREXP']);
+  assert.deepEqual(W.parseHoldingsCsv(text, '2026-12-28').errors, []);
+  assert.equal(G.mergeHoldings(text, [again]), text);
+  // two symbols for one ISIN: not known
+  assert.equal(G.knownShares(text + 'STOCK,OTHER,X,1,1,,INZSMPL00029\n').isins.INZSMPL00029, null);
+});
+
+test('audit4 D8: the row says if it was sold, not the header', () => {
+  const H = OPEN + ',Realised P&L';
+  assert.deepEqual([read(H + '\n' + alpha('10,1200,')).rows, read(H + '\n' + alpha('10,1200,')).sold], [1, 0]);                       // still held
+  assert.deepEqual([read(H + ',Closing price\n' + alpha('10,1200,0,1300')).rows], [1]);
+  // a booked profit beside a quantity: sold, or a part sold? It is named, not dropped and not counted
+  for (const row of [H + '\n' + alpha('10,1200,-250.5'), H + '\n' + alpha('10,1200,0'), H + ',Closing price\n' + alpha('10,1200,99,1300')]) {
+    const x = read(row); assert.deepEqual([x.rows, x.sold, x.bad.length, x.bad[0][0]], [0, 0, 1, 'STOCK']); assert.match(x.bad[0][2], /sold or still yours/);
+  }
+  assert.deepEqual([read(H + '\n' + alpha('0,1200,99')).sold], [1]);
+  assert.deepEqual([read('Stock name,ISIN,Quantity,Realised P&L\n' + alpha('10,99')).sold], [1]);                                       // no buying price column: the sold part
+  const S = OPEN + ',Sell date,Sell price,Sell value,Realised P&L';
+  assert.deepEqual([read(S + '\n' + alpha('10,1200,02-02-2026,11,110,5')).sold, read(S + '\n' + alpha('10,1200,02-02-2026,,,')).sold], [1, 1]);
+  assert.deepEqual([read(S + '\n' + alpha('10,1200,,,,')).rows, read(S + '\n' + alpha('10,1200,-,0,0,')).rows], [1, 1]);
+});
+
+test('audit4 D9: a purchase after today is named', () => {
+  const day = (d) => read('Stock name,ISIN,Quantity,Buy price,Buy date\n' + alpha('10,1200,' + d));
+  assert.deepEqual([day('2027-01-01').rows, day('2027-01-01').bad[0][2]], [0, 'buy date']);
+  assert.deepEqual([day('2026-12-28').rows, day('2026-12-28').bad], [1, []]);
+});
+
+test('audit4 D11: the date in the title, whatever stands behind it', () => {
+  const t = (x) => G.readGroww(rowsOf('"' + x + '"\n' + OPEN + '\n' + alpha('10,1200')), opts()).asof;
+  assert.equal(t('Holdings statement as on 24 Dec 2026 for Jay'), '2026-12-24');
+  assert.equal(t('Statement as on 26 Dec 2026 - Equity Holdings'), '2026-12-26');
+  assert.equal(t('Holdings as on 24-12-2026 10:30 AM'), '2026-12-24');
+  assert.equal(t('Holdings as of: 2026-12-24 (closing)'), '2026-12-24');
+  assert.equal(t('Holdings as on 24th December 2026'), '2026-12-24');
+  assert.equal(t('Holdings as on 24/12/2026'), '2026-12-24');
+  for (const x of ['Holdings as on 05/06/2026 for Jay', 'Holdings as on 31-02-2026', 'Holdings as on 24 Dec', 'Holdings as on 24-12-20266', 'Holdings as on 24 Dec 2027']) assert.equal(t(x), null, x);
+});
+
+test('audit4 D12: a fund whose last NAV is old is read, and that is said', () => {
+  const old = { ...NAVS, funds: [['900001', 'Synthetic Tax Saver Fund', 'D', 'equity', 110, '2026-12-01']] }, csv = 'Scheme Name,Units,Invested Value,Current Value\nSynthetic Tax Saver Fund Direct Growth,10,1000,1100';
+  const r = G.readGroww(rowsOf(csv), opts({ funds: old }));
+  assert.deepEqual([r.rows.length, r.old_nav], [1, [{ name: 'Synthetic Tax Saver Fund Direct Growth', nav_date: '2026-12-01' }]]);
+  assert.equal(G.fundNav(old, '900001', '2026-12-28'), null);
+  assert.deepEqual(G.readGroww(rowsOf(csv), opts()).old_nav, []);
+});
+
+test('audit4 D16: every way to write the path of a sheet', async () => {
+  for (const target of ['worksheets/sheet1.xml', '/xl/worksheets/sheet1.xml', 'xl/worksheets/sheet1.xml', './worksheets/sheet1.xml']) {
+    const b = book('<row r="1"><c r="A1"><v>1</v></c></row>'); b['xl/_rels/workbook.xml.rels'] = b['xl/_rels/workbook.xml.rels'].replace('worksheets/sheet1.xml', target);
+    assert.equal((await G.readXlsx(zip(b)))[0].rows.length, 1, target);
+  }
 });

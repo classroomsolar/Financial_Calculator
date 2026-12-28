@@ -259,10 +259,13 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
         return None, info
     by: dict = {}
     seen = set()
+    # audit #4 A7: a later notice that cancels or moves a meeting takes the date of the earlier notices away; a notice that names
+    # the date again after that brings it back
+    gone = fb.last_off(o for d in docs.values() for o in d.get("events_off") or [])
     for day in sorted(docs):
         for e in docs[day].get("events") or []:
             k = (e["symbol"], e["kind"], e["meeting_date"])
-            if k in seen:
+            if k in seen or e["feed_date"] < gone.get((e["symbol"], e["meeting_date"]), ""):
                 continue
             seen.add(k)
             by.setdefault(e["symbol"], []).append(
