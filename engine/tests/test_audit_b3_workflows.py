@@ -1,5 +1,5 @@
 """Audit batch 3 (9 Dec 2026), workflows: WEB-03 (no data/log branch may start a Vercel build), OPS-09 (log pushes
-are appended with retries and never make a run red), OPS-20 (least privilege, one pypdf pin).
+are appended with retries and never make a run red), OPS-20 (least privilege).
 
 The workflows cannot run here, so they are pinned as text (CI has no PyYAML), and the one shared shell script
 (.github/scripts/push_log.sh) is run for real against a local bare git repository."""
@@ -340,7 +340,7 @@ def test_no_push_loop_ends_in_silence(name):
             assert f"${m.group(1)}" in lines[i + 1] and re.search("::(error|warning)::", lines[i + 1]), f"{name}: {ln.strip()}"
 
 
-# ---------------------------------------------------------------- OPS-20: least privilege, one pypdf pin
+# ---------------------------------------------------------------- OPS-20: least privilege
 def job(text: str, name: str) -> str:
     return re.split(r"\n  [a-z-]+:\n", text.split(f"\n  {name}:\n", 1)[1], maxsplit=1)[0]
 
@@ -377,14 +377,6 @@ def test_ci_log_round_trip_through_a_job_output(tmp_path):
     out = subprocess.run(["bash", "-c", 'echo "$LOG_B64" | base64 -d'], env={**os.environ, "LOG_B64": b64},
                          capture_output=True, text=True).stdout
     assert out == text
-
-
-def test_pypdf_is_pinned_to_one_version_everywhere():
-    pins = {n: re.findall(r"pip install[^\n]*\bpypdf(\S*)", t) for n, t in TEXT.items()}
-    pins = {n: v for n, v in pins.items() if v}
-    # 07-11: probe_sources.yml no longer runs the suite (ci.yml does), so it installs nothing
-    assert set(pins) == {"ci.yml", "daily_run.yml"}
-    assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
 
 
 def test_every_pip_install_names_an_exact_version():
@@ -548,10 +540,10 @@ def test_workflow_parse_test_fails_not_skips_in_ci_g117():
     """G117 / G101 (B2-1): CI installs a pinned pyyaml, runs pytest with -rs, and test_workflows_parse.py FAILS (not
     skips) when CI=true and PyYAML is missing; locally without PyYAML it still skips. CLAUDE.md rule 9 names pyyaml."""
     test = job(CI, "test")
-    assert re.search(r"pip install -q pytest==\d+\.\d+\.\d+ pypdf==7\.3\.0 pyyaml==\d+\.\d+(\.\d+)?\b", test)
+    assert re.search(r"pip install -q pytest==\d+\.\d+\.\d+ pyyaml==\d+\.\d+(\.\d+)?\b", test)
     assert "python -m pytest -q -rs > pytest.txt" in test
     claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "installs `pytest pypdf pyyaml`" in claude and "installs `pytest pypdf`" not in claude
+    assert "installs `pytest pyyaml`" in claude
     code = ("import sys; sys.modules['yaml'] = None; import pytest; "
             "sys.exit(pytest.main(['-q', '-p', 'no:cacheprovider', 'engine/tests/test_workflows_parse.py']))")
 

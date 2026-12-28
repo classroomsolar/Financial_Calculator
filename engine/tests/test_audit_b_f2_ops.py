@@ -153,7 +153,7 @@ def test_publish_check_cli_and_bad_mode(capsys):
 
 def _commit_step() -> str:
     """The `run: |` block of daily_run.yml's step "Commit latest.json only" (plain text: CI installs no YAML
-    library, only pytest and pypdf)."""
+    library, only pytest)."""
     lines = (WF / "daily_run.yml").read_text(encoding="utf-8").splitlines()
     i = next(n for n, ln in enumerate(lines) if ln.strip() == "- name: Commit latest.json only")
     r = next(n for n in range(i, len(lines)) if lines[n].strip() == "run: |")

@@ -949,15 +949,15 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 446 |
-| PARTIAL | 82 |
+| DONE | 447 |
+| PARTIAL | 83 |
 | NOT DONE | 37 |
 | INVESTIGATE | 1 |
 | CUT | 3 |
 | Other wording (D138, D207) | 2 |
-| Total | 571 |
+| Total | 573 |
 
-29 Dec 2026: table recounted by script, D1 to D229; 571 = 543 + 28 (D202-D229). Only the count is new, no status was changed; statuses of merged work are checked in row 6B of `plan/Plan.md` 3z.
+29 Dec 2026: table recounted by script, D1 to D229; 571 = 543 + 28 (D202-D229); 573 with D230 (DONE) and D231 (PARTIAL). Only the count is new, no status was changed; statuses of merged work are checked under "Old records" of `plan/Plan.md` 3z.
 
 28 Dec 2026, the 14 points: D213-D227 new (D214 DONE, the other 14 NOT DONE), 27 older rows carry a note of 28 Dec, no status changed.
 

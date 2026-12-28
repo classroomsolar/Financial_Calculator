@@ -1,4 +1,4 @@
-"""Step 2B: schema validator and copy check (offline, stdlib + pypdf)."""
+"""Step 2B: schema validator and copy check (offline)."""
 import json
 import sys
 from pathlib import Path
@@ -101,7 +101,7 @@ def test_additional_properties_false_is_accepted(tmp_path):
     assert validate.load_schema(p)["$defs"]["a"]["additionalProperties"] is False
 
 
-# ---------------------------------------------------------------- copy check: pypdf line-end hyphenation (NIT 6)
+# ---------------------------------------------------------------- the words of a text: line-end hyphenation (NIT 6)
 def test_end_of_line_hyphenation_is_joined_before_tokenising():
     assert copycheck.normalise("the compa-\nny   appro\u00adved\n x") == "the company approved x"
     assert copycheck.words("compa-\n  ny") == ["company"]
