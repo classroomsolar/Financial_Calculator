@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-28",
- "updated_at_ist": "2026-12-28T10:25:22+05:30",
+ "updated_at_ist": "2026-12-28T23:41:14+05:30",
  "counts": {
-  "items": 1,
+  "items": 11,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 11
   }
  },
  "items": [
@@ -22,6 +22,136 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-28T10:25:22+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 - Innovative Co-operative Urban Bank Limited, New Delhi - Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64262",
+   "published_ist": "2026-12-28T15:55:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India issued Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 to Innovative Co-operative Urban Bank Limited, New Delhi vide Directive No. DEL.DOS.EXG_SSM.No.S143/12-10-005/2025-2026 dated July 03, 2025 for a period of 06 months from close o...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Report on Trend and Progress of Banking in India 2025-26",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64263",
+   "published_ist": "2026-12-28T17:00:00+05:30",
+   "date_only": false,
+   "raw_text": "Today, in compliance with Section 36 (2) of the Banking Regulation Act, 1949, the Reserve Bank of India released the Report on Trend and Progress of Banking in India 2025-26 . This Report presents the performance of the banking sector, including commercial banks, co-operative banks and non-bankin...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI releases ‘Statistical Tables Relating to Banks in India: 2025-26’",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64264",
+   "published_ist": "2026-12-28T17:15:00+05:30",
+   "date_only": false,
+   "raw_text": "Today, the Reserve Bank of India released its annual web publication entitled ‘ Statistical Tables Relating to Banks in India: 2025-26 ’ covering the activities of the Indian banking sector. 2. The publication presents entity-wise information on major items of liabilities and assets along with th...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI imposes monetary penalty on Vishwakalyan Sahakara Bank Niyamit Co-operative Bank Limited, Hubli, Karnataka",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64265",
+   "published_ist": "2026-12-28T17:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India (RBI) has, by an order dated December 24, 2026, imposed a monetary penalty of ₹10 lakh (Rupees Ten lakh only) on Vishwakalyan Sahakara Bank Niyamit Co-operative Bank Limited, Hubli, Karnataka (the bank) for contravention of provisions of Section 31 read with Section 56 o...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on UP Money Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64266",
+   "published_ist": "2026-12-28T17:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India (RBI) has, by an order dated December 24, 2026, imposed a monetary penalty of ₹2.05 lakh (Rupees Two Lakh Five Thousand only) on UP Money Limited (the company) for contravention of provisions of Section 45N(2) of the Reserve Bank of India Act, 1934 (RBI Act) and non-comp...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on Wardha District Central Co-operative Bank Ltd., Maharashtra",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64267",
+   "published_ist": "2026-12-28T17:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India (RBI) has, by an order dated December 28, 2026, imposed a monetary penalty of ₹5.00 lakh (Rupees Five Lakh only) on Wardha District Central Co-operative Bank Ltd., Maharashtra (the bank), for non-compliance with certain directions issued by RBI on ‘Know Your Customer (KY...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on Udhamsinghnagar District Cooperative Bank Ltd., Rudrapur, Uttarakhand",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64268",
+   "published_ist": "2026-12-28T17:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India (RBI) has, by an order dated December 24, 2026, imposed a monetary penalty of ₹15 lakh (Rupees Fifteen Lakh only) on Udhamsinghnagar District Cooperative Bank Ltd., Rudrapur, Uttarakhand (the bank) for non-compliance with certain directions issued by RBI on ‘Know Your Cu...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on Allahabad District Co-operative Bank Ltd., Uttar Pradesh",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64269",
+   "published_ist": "2026-12-28T17:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India (RBI) has, by an order dated December 24, 2026, imposed a monetary penalty of ₹5.05 lakh (Rupees Five Lakh Five Thousand only) on Allahabad District Co-operative Bank Ltd., Uttar Pradesh (the bank) for contravention of provisions of Section 26A read with Section 56 of th...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Conversion/Switch of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64270",
+   "published_ist": "2026-12-28T17:40:00+05:30",
+   "date_only": false,
+   "raw_text": "The following State Governments have announced the conversion/switch of their securities through auction for an aggregate amount of ₹14,050 crore (face value). The security-wise details of the conversion/switch are given as under: Date of Auction Source Securities Amount (FV) of Source Securities...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64271",
+   "published_ist": "2026-12-28T17:50:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India (GoI) has announced the sale (re-issue) of two dated securities for a notified amount of ₹36,000 crore as per the following details: Sr No Security Date of Repayment Notified Amount (₹ Crore) GoI specific Notification Auction Date Settlement Date 1 7.06% GS 2041 Jul 27, 2041 2...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."

@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-18",
- "updated_at_ist": "2026-12-24T11:40:42+05:30",
+ "updated_at_ist": "2026-12-28T23:41:14+05:30",
  "counts": {
-  "items": 32,
+  "items": 34,
   "by_source": {
-   "ibbi_public_announcements": 6,
+   "ibbi_public_announcements": 8,
    "rbi_press_releases": 10,
    "sebi_rss": 16
   }
@@ -42,6 +42,19 @@
    "source": "ibbi_public_announcements",
    "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
    "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SILVER MINE SILK PROCESSORS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-24-223250-i358t-bef86e1aa2c2ba6b73d3a481f88c6c4e.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SILVER MINE SILK PROCESSORS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SILVER MINE SILK PROCESSORS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: NIRAMAYA HOSPITALS PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/36431e24e2a7a6add5f15d1e37b20ef5.pdf",
    "published_ist": "2026-12-18T00:00:00+05:30",
@@ -63,6 +76,19 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "STELLARPLAY GAMES PRIVATE LIMITED",
    "first_seen_ist": "2026-12-21T19:22:44+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: CEDENT PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/cc99b5806a805dbe208660aeba8a852f.pdf",
+   "published_ist": "2026-12-18T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: CEDENT PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "CEDENT PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-28T23:41:14+05:30"
   },
   {
    "source": "ibbi_public_announcements",
