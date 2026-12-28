@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-28T10:25:10+05:30",
+ "generated_at_ist": "2026-12-28T19:22:26+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-24T15:30:00+05:30",
-  "to_ist": "2026-12-28T10:25:10+05:30",
+  "to_ist": "2026-12-28T19:22:26+05:30",
   "previous_session": "2026-12-24",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -26,10 +26,8 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 49,
-   "skipped": {
-    "no_link": 1
-   }
+   "items_in_window": 50,
+   "skipped": {}
   },
   {
    "id": "et_stocks",
@@ -40,9 +38,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 25,
+   "items_in_window": 29,
    "skipped": {
-    "outside_window": 25
+    "outside_window": 21
    }
   },
   {
@@ -92,9 +90,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 65,
+   "items_in_window": 112,
    "skipped": {
-    "outside_window": 135
+    "outside_window": 88
    }
   },
   {
@@ -130,9 +128,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 25,
-   "items_in_window": 14,
+   "items_in_window": 18,
    "skipped": {
-    "outside_window": 11
+    "outside_window": 7
    }
   }
  ],
@@ -141,12 +139,28 @@
   "ok": 9,
   "empty": 0,
   "failed": 0,
-  "items_in_window": 489,
-  "items": 416,
-  "with_symbol": 44,
-  "suspected_red_flags": 4
+  "items_in_window": 545,
+  "items": 631,
+  "with_symbol": 86,
+  "suspected_red_flags": 5,
+  "kept_from_earlier_runs": 184
  },
  "items": [
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "How are billionaires playing the AI boom in 2027? UBS survey reveals where the super-rich are investing",
+   "link": "https://www.livemint.com/market/how-are-billionaires-playing-the-ai-boom-in-2027-ubs-survey-reveals-where-the-super-rich-are-investing-11798463198356.html",
+   "published_ist": "2026-12-28T19:09:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "CNBC-TV18",
    "sources": [
@@ -154,12 +168,89 @@
    ],
    "feed_id": "cnbctv18_market",
    "feed_ids": [
+    "cnbctv18_latest",
     "cnbctv18_market"
    ],
-   "title": "Honasa Consumer gets ₹685 target from Elara Capital; analyst sees faster margin growth",
-   "link": "https://www.cnbctv18.com/videos/market/honasa-consumer-share-price-target-685-elara-capital-margin-growth-20061324.htm",
-   "published_ist": "2026-12-28T10:20:10+05:30",
-   "symbol": "HONASA",
+   "title": "Tata Motors CV, Meesho, Ola Electric Mobility among 7 stocks to enter NSE F&O segment from January 27",
+   "link": "https://www.cnbctv18.com/market/stocks/tata-motors-cv-meesho-thermax-among-7-stocks-to-enter-nse-fo-segment-from-january-27-20061684.htm",
+   "published_ist": "2026-12-28T18:55:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Nifty Outlook for December 29: Bulls aim for 25,500 levels but recovery appears uncertain",
+   "link": "https://www.cnbctv18.com/market/trade-setup-nifty-outlook-prediction-december-29-key-levels-buy-sell-nifty-bank-midcap-smallcap-expiry-20061669.htm",
+   "published_ist": "2026-12-28T18:55:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Broker’s call: IndoStar Capital (Long)",
+   "link": "https://www.thehindubusinessline.com/markets/brokers-call-indostar-capital-long/article71865125.ece",
+   "published_ist": "2026-12-28T18:51:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "'Time to bet on local again': Zerodha's Nikhil Kamath on why buyers may ditch Amazon, Flipkart for independent brands",
+   "link": "https://www.livemint.com/companies/news/time-to-bet-on-local-again-zerodhas-nikhil-kamath-on-why-buyers-may-ditch-amazon-flipkart-for-independent-brands-11798460578492.html",
+   "published_ist": "2026-12-28T18:45:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "From Apple to Nvidia: How MagSeven companies fared in 2026",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/from-apple-to-nvidia-how-magseven-companies-fared-in-2026/slideshow/137111954.cms",
+   "published_ist": "2026-12-28T18:45:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Dalal Street bets big on cybersecurity. But is the rally running ahead of reality?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/dalal-street-bets-big-on-cybersecurity-but-is-the-rally-running-ahead-of-reality/videoshow/137111732.cms",
+   "published_ist": "2026-12-28T18:44:00+05:30",
+   "symbol": null,
    "redflag_type": null
   },
   {
@@ -171,9 +262,9 @@
    "feed_ids": [
     "cnbctv18_latest"
    ],
-   "title": "Sheikh Hasina Return LIVE Updates: Convoy leaves Kolkata airport amid speculation over Hasina's arrival",
-   "link": "https://www.cnbctv18.com/world/sheikh-hasina-return-live-bangladesh-on-edge-as-sheikh-hasina-plans-return-from-india-despite-death-sentence-liveblog-20061185.htm",
-   "published_ist": "2026-12-28T10:19:10+05:30",
+   "title": "Tata Tussle: Maharashtra Charity Commissioner asks trustees to resolve issues via dialogue by January 15",
+   "link": "https://www.cnbctv18.com/business/companies/tata-tussle-maharashtra-charity-commissioner-asks-trustees-to-resolve-issues-via-dialogue-by-january-15-20061677.htm",
+   "published_ist": "2026-12-28T18:39:29+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -184,13 +275,3214 @@
    ],
    "feed_id": "cnbctv18_latest",
    "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "CBIC offered provisional relief to 93 scotch whisky concentrate consignments, govt tells Parliament",
+   "link": "https://www.cnbctv18.com/india/cbic-offered-provisional-relief-to-93-scotch-whisky-concentrate-consignments-govt-tells-parliament-20061683.htm",
+   "published_ist": "2026-12-28T18:37:34+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "IRCTC dividend 2026: Railway PSU declares highest-ever payout of ₹6 since stock split; record date, payment date fixed",
+   "link": "https://www.livemint.com/market/stock-market-news/irctc-dividend-2026-railway-psu-declares-highest-ever-payout-of-rs-6-since-stock-split-record-date-payment-date-fixed-11798462345464.html",
+   "published_ist": "2026-12-28T18:36:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "India’s rabi sowing tops 90% of normal area, even as wheat acreage trails by 10%",
+   "link": "https://www.thehindubusinessline.com/economy/agri-business/indias-rabi-sowing-tops-90-of-normal-area-even-as-wheat-acreage-trails-by-10/article71865043.ece",
+   "published_ist": "2026-12-28T18:34:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Bank frauds fall 57%, but amount involved jumps to ₹48,379 crore: RBI Report",
+   "link": "https://www.cnbctv18.com/business/finance/bank-frauds-fall-57pc-but-amount-involved-jumps-to-rs48379-crore-rbi-report-20061680.htm",
+   "published_ist": "2026-12-28T18:32:28+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Broker’s call: Ajax Engineering (Buy)",
+   "link": "https://www.thehindubusinessline.com/markets/brokers-call-ajax-engineering-buy/article71865186.ece",
+   "published_ist": "2026-12-28T18:28:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "FIA warns SpiceJet is ‘struggling to survive’, seeks urgent government intervention to protect Indian airlines",
+   "link": "https://www.cnbctv18.com/business/aviation/fia-warns-spicejet-is-struggling-to-survive-seeks-urgent-government-intervention-to-protect-indian-airlines-20061678.htm",
+   "published_ist": "2026-12-28T18:23:07+05:30",
+   "symbol": "SPICEJET",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
     "cnbctv18_latest",
     "cnbctv18_market"
    ],
-   "title": "Sensex Today | Stock Market LIVE Updates: Nifty rebounds 120 points from lows; sharp recovery in mkt",
-   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-sensex-nifty-50-today-banks-it-levels-yes-bank-cyient-dlm-stl-olectra-pgel-axis-share-price-liveblog-20061171.htm",
-   "published_ist": "2026-12-28T10:19:06+05:30",
+   "title": "HCC bags ₹375 crore contract from Adani Group's Ambuja Cements for Maharashtra project",
+   "link": "https://www.cnbctv18.com/market/stocks/hcc-share-price-bags-rs-375-crore-contract-from-adani-groups-ambuja-cements-for-maharashtra-project-20061672.htm",
+   "published_ist": "2026-12-28T18:22:30+05:30",
    "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "IiAS questions Sundaram-Clayton board independence amid Lakshmi Venu-PD Dev Kishan row",
+   "link": "https://www.cnbctv18.com/business/companies/iias-questions-sundaram-clayton-board-independence-amid-lakshmi-venu-pd-dev-kishan-row-20061676.htm",
+   "published_ist": "2026-12-28T18:16:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Anjali LabTech gives 55% return on Day 1 of listing itself",
+   "link": "https://www.thehindubusinessline.com/markets/anjali-labtech-gives-55-return-on-day-1-of-listing-itself/article71865093.ece",
+   "published_ist": "2026-12-28T18:14:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Why do people make New Year’s resolutions? The history behind the tradition",
+   "link": "https://www.cnbctv18.com/lifestyle/culture/why-do-people-make-new-year-resolutions-the-history-behind-the-tradition-20061614.htm",
+   "published_ist": "2026-12-28T18:11:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "CreditAccess Grameen reports cyber incident, 10th such disclosure in a fortnight",
+   "link": "https://www.cnbctv18.com/business/companies/creditaccess-grameen-reports-cyber-incident-10th-such-disclosure-in-a-fortnight-20061659.htm",
+   "published_ist": "2026-12-28T18:10:27+05:30",
+   "symbol": "CREDITACC",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Markets Today: Nvidia, Intel, Broadcom shares fall up to 4% on chip concerns, Cuba strikes rattle Wall Street",
+   "link": "https://www.livemint.com/market/stock-market-news/us-markets-today-nvidia-intel-broadcom-shares-fall-up-to-4-on-chip-concerns-cuba-strikes-rattle-wall-street-11798459983001.html",
+   "published_ist": "2026-12-28T18:09:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Health X Platform's SastaSundar announces ₹200 crore investment in Bihar healthcare projects",
+   "link": "https://www.cnbctv18.com/market/stocks/health-x-platform-share-price-sastasundar-announces-rs-200-crore-investment-in-bihar-healthcare-projects-20061648.htm",
+   "published_ist": "2026-12-28T18:04:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Quality vs momentum investing: Key differences, risks and benefits explained",
+   "link": "https://www.cnbctv18.com/personal-finance/quality-vs-momentum-investing-key-differences-risks-and-benefits-explained-20061666.htm",
+   "published_ist": "2026-12-28T18:00:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Gold, Silver prices forecast 2027: Dollar strength, Fed rate hike bets cloud recovery prospects | Experts shares rates",
+   "link": "https://www.livemint.com/market/gold-silver-prices-forecast-2027-dollar-strength-fed-rate-hike-bets-cloud-recovery-prospects-experts-shares-rates-11798457493852.html",
+   "published_ist": "2026-12-28T17:59:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Nifty 50 prediction for tomorrow, Tuesday, December 29: Can Nifty reclaim 25,500 on F&O expiry? Check expert view",
+   "link": "https://www.livemint.com/market/stock-market-news/nifty-50-prediction-for-tomorrow-tuesday-december-29-can-nifty-50-reclaim-25500-on-f-and-o-expiry-check-expert-view-11798458342568.html",
+   "published_ist": "2026-12-28T17:55:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Bharat Forge to invest ₹284 crore in US and German subsidiaries",
+   "link": "https://www.cnbctv18.com/market/stocks/bharat-forge-share-price-to-invest-rs-284-crore-in-us-and-german-subsidiaries-20061662.htm",
+   "published_ist": "2026-12-28T17:51:57+05:30",
+   "symbol": "BHARATFORG",
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Gold may rebound next year after sharp correction in 2026, say experts",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/gold-may-rebound-40-to-5000-in-2027-after-sharp-correction-says-experts/article71861389.ece",
+   "published_ist": "2026-12-28T17:50:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "SME migrations to mainboard remain subdued in 2026",
+   "link": "https://www.thehindubusinessline.com/markets/sme-migrations-to-mainboard-remain-subdued-in-2026/article71861846.ece",
+   "published_ist": "2026-12-28T17:49:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sam Altman to Mark Zuckerberg: How billionaires are prepping for potential doomsday",
+   "link": "https://www.cnbctv18.com/photos/world/sam-altman-to-mark-zuckerberg-how-billionaires-are-prepping-for-potential-doomsday-20061532.htm",
+   "published_ist": "2026-12-28T17:48:29+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Indian Bank raises $300 million in five-year long-term funds through GIFT City branch",
+   "link": "https://www.cnbctv18.com/business/companies/indian-bank-raises-300-million-in-five-year-long-term-funds-through-gift-city-branch-20061650.htm",
+   "published_ist": "2026-12-28T17:47:12+05:30",
+   "symbol": "INDIANB",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "India's crypto tax rules: How they affect investors and domestic exchanges",
+   "link": "https://www.cnbctv18.com/personal-finance/india-crypto-income-tax-rules-how-they-affect-investors-domestic-exchanges-20061654.htm",
+   "published_ist": "2026-12-28T17:44:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Indian banks become financially stronger as bad loans fall to record low, RBI report shows",
+   "link": "https://www.cnbctv18.com/economy/indian-banks-become-financially-stronger-as-bad-loans-fall-to-record-low-rbi-report-shows-20061655.htm",
+   "published_ist": "2026-12-28T17:39:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sheikh Hasina Return Highlights: Bangladesh says return only possible under extradition treaty",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-return-live-bangladesh-on-edge-as-sheikh-hasina-plans-return-from-india-despite-death-sentence-liveblog-20061185.htm",
+   "published_ist": "2026-12-28T17:31:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Car insurance claims: Policybazaar report identifies vehicles with higher repair costs",
+   "link": "https://www.cnbctv18.com/personal-finance/car-insurance-claims-policybazaar-identifies-vehicles-with-higher-repair-costs-20061618.htm",
+   "published_ist": "2026-12-28T17:30:30+05:30",
+   "symbol": "POLICYBZR",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "MapmyIndia’s Rohan Verma alleges ‘unfair treatment’ by WhatsApp over location-sharing lock-out",
+   "link": "https://www.cnbctv18.com/business/startup/mapmyindias-rohan-verma-alleges-unfair-treatment-by-whatsapp-over-location-sharing-lock-out-20061639.htm",
+   "published_ist": "2026-12-28T17:20:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Transline Technologies expects to sustain 47% CAGR; CMD Arun Gupta explains 100% OFS IPO",
+   "link": "https://www.cnbctv18.com/business/companies/transline-technologies-ipo-growth-ofs-arun-gupta-alpha-article-20061371.htm",
+   "published_ist": "2026-12-28T17:19:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Govt in Parliament: Cleared over ₹615 crore for west coast projects to boost tourism",
+   "link": "https://www.cnbctv18.com/travel/govt-in-parliament-cleared-over-rs615-crore-for-west-coast-projects-to-boost-tourism-20061640.htm",
+   "published_ist": "2026-12-28T17:18:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "How YourNest is building an anti-hype deeptech portfolio around chips, energy and factories",
+   "link": "https://www.livemint.com/companies/how-yournest-is-building-an-anti-hype-deeptech-portfolio-around-chips-energy-and-factories-11798447880315.html",
+   "published_ist": "2026-12-28T17:17:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Kirloskar family dispute: Brothers move to oust Sanjay as KBL managing director",
+   "link": "https://www.livemint.com/companies/news/kirloskar-brothers-sanjay-kirloskar-md-reappointment-atul-rahul-kil-vote-11798453715270.html",
+   "published_ist": "2026-12-28T17:07:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "IndiaMART consolidates ₹125 crore investments in 6 companies through internal restructuring",
+   "link": "https://www.cnbctv18.com/market/stocks/indiamart-share-price-consolidates-rs-125-crore-investments-in-6-companies-through-internal-restructuring-20061634.htm",
+   "published_ist": "2026-12-28T17:05:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India collects ₹2.6 lakh cr via LTCG, STCG, STT in FY26; tells Parliament tax tweaks part of Budget exercise",
+   "link": "https://www.cnbctv18.com/budget/budget-2027-ltcg-tax-stt-rationalisation-finance-ministry-20061585.htm",
+   "published_ist": "2026-12-28T17:03:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Motor Vehicles Amendment Bill 2026: From licence points to speeding fines, key changes explained",
+   "link": "https://www.cnbctv18.com/auto/motor-vehicles-amendment-bill-2026-from-licence-points-to-speeding-fines-key-changes-explained-20061613.htm",
+   "published_ist": "2026-12-28T17:03:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Japan's SMFG plans to raise stake in Yes Bank; open offer, fresh equity issue likely: Report. Shares up 18% in December",
+   "link": "https://www.livemint.com/market/stock-market-news/japans-smfg-plans-to-raise-stake-in-yes-bank-open-offer-fresh-equity-issue-likely-report-shares-up-18-in-december-11798452941983.html",
+   "published_ist": "2026-12-28T17:00:09+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IRCTC's Bharat Gaurav train to cover 11 Jyotirlingas and 3 Dhams, check full route",
+   "link": "https://www.cnbctv18.com/travel/destinations/irctcs-bharat-gaurav-train-to-cover-11-jyotirlingas-and-3-dhams-check-full-route-20061593.htm",
+   "published_ist": "2026-12-28T16:55:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "The deeper data points behind PhonePe's first profit",
+   "link": "https://www.livemint.com/companies/the-deeper-data-points-behind-phonepes-first-profit-11798455411558.html",
+   "published_ist": "2026-12-28T16:53:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "As AI raises cyber risks for financial firms, what does it mean for consumers?",
+   "link": "https://www.cnbctv18.com/technology/as-ai-raises-cyber-risks-for-financial-firms-what-does-it-mean-for-consumers-20061629.htm",
+   "published_ist": "2026-12-28T16:52:29+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI had a wedding, a wild year and a few brushes with disaster: Here's 2026 in review",
+   "link": "https://www.cnbctv18.com/technology/ai-had-a-wedding-a-wild-year-and-a-few-brushes-with-disaster-heres-2026-in-review-20061580.htm",
+   "published_ist": "2026-12-28T16:51:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "GRSE vs Mazagon Dock vs Adani Ports vs Shipping Corporation of India: Best shipping and maritime defence stocks to buy?",
+   "link": "https://www.livemint.com/market/stock-market-news/grse-vs-mazagon-dock-vs-adani-ports-vs-shipping-corporation-of-india-best-shipping-and-maritime-defence-stocks-to-buy-11798453349543.html",
+   "published_ist": "2026-12-28T16:51:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Fine Organic Industries among 4 stocks hitting 52-week highs; stock rallies up to 33% in a month",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/fine-organic-industries-among-4-stocks-hitting-52-week-highs-stock-rallies-up-to-33-in-a-month/slideshow/137108343.cms",
+   "published_ist": "2026-12-28T16:50:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Axis MF's Shreyas Devalkar flags banks, NBFCs and auto as potential turnaround bets for 2027",
+   "link": "https://www.cnbctv18.com/market/market-outlook-2027-manufacturing-pharma-banks-nbfc-axis-mf-20061608.htm",
+   "published_ist": "2026-12-28T16:46:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Transline Technologies shifts focus to enterprise clients to speed up orders and collections",
+   "link": "https://www.cnbctv18.com/videos/market/transline-technologies-enterprise-client-focus-faster-order-execution-20061625.htm",
+   "published_ist": "2026-12-28T16:44:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Tenneco Clean Air India share price jumps 14%: What's driving the surge? Check growth triggers and key levels to watch",
+   "link": "https://www.livemint.com/market/stock-market-news/tenneco-clean-air-india-share-price-jumps-14-whats-driving-the-surge-check-growth-triggers-and-key-levels-to-watch-11798455731472.html",
+   "published_ist": "2026-12-28T16:44:14+05:30",
+   "symbol": "TENNIND",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Kirloskar Industries to oppose Sanjay Kirloskar’s five-year reappointment as Kirloskar Brothers MD",
+   "link": "https://www.cnbctv18.com/business/companies/kirloskar-industries-to-oppose-sanjay-kirloskars-five-year-reappointment-as-kirloskar-brothers-md-20061617.htm",
+   "published_ist": "2026-12-28T16:40:23+05:30",
+   "symbol": "KIRLOSBROS",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India's industrial output growth slows to 2.8% in November, mining contracts 4.7%",
+   "link": "https://www.cnbctv18.com/economy/india-industrial-output-growth-slows-2-8-pc-november-mining-contracts-20061616.htm",
+   "published_ist": "2026-12-28T16:38:57+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Zaggle Prepaid signs 3-year agreement with Dabur India to provide Zaggle Zoyer platform",
+   "link": "https://www.cnbctv18.com/market/stocks/zaggle-prepaid-share-price-signs-3-year-agreement-with-dabur-india-to-provide-zaggle-zoyer-platform-20061620.htm",
+   "published_ist": "2026-12-28T16:37:01+05:30",
+   "symbol": "DABUR",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sundaram-Clayton weighs options as SEBI echoes Lakshmi Venu",
+   "link": "https://www.cnbctv18.com/business/companies/sundaram-clayton-weighs-options-as-sebi-echoes-lakshmi-venu-20061619.htm",
+   "published_ist": "2026-12-28T16:35:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Proxy adviser questions independence of Sundaram Clayton board; shares slide 10%",
+   "link": "https://www.livemint.com/companies/proxy-adviser-sundaram-clayton-share-price-tvs-group-promoter-conflict-11798451479102.html",
+   "published_ist": "2026-12-28T16:34:29+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Samsung hit by data breach: Hackers steal 1,625 employee records through vendor, South Korea launches probe",
+   "link": "https://www.livemint.com/companies/news/samsung-hit-by-data-breach-hackers-steal-1-625-employee-records-through-vendor-south-korea-launches-probe-11798455243380.html",
+   "published_ist": "2026-12-28T16:32:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "IPO Listing Today: Anjali LabTech shares up 55% from issue price band - should investors book profits or hold?",
+   "link": "https://www.livemint.com/market/stock-market-news/ipo-listing-today-anjali-labtech-shares-up-55-from-issue-price-band-should-investors-book-profits-or-hold-11798452532321.html",
+   "published_ist": "2026-12-28T16:32:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Gujarat's new gas policy to boost PNG adoption and LNG vehicle use: ICRA's Prashant Vashisht",
+   "link": "https://www.cnbctv18.com/economy/gujarat-gas-policy-png-connection-deposit-lng-truck-incentive-icra-alpha-article-20061520.htm",
+   "published_ist": "2026-12-28T16:25:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "ASSOCHAM seeks 24x7 cyber fraud response desk to trace, freeze suspicious funds",
+   "link": "https://www.cnbctv18.com/technology/assocham-seeks-24x7-cyber-fraud-response-desk-to-trace-freeze-suspicious-funds-20061576.htm",
+   "published_ist": "2026-12-28T16:20:53+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Honasa Consumer, Marico are Elara Capital's top FMCG picks for 2027; sees 25% earnings growth",
+   "link": "https://www.cnbctv18.com/market/stocks/honasa-consumer-mamaearth-marico-top-fmcg-stock-picks-2027-elara-capital-alpha-article-20061243.htm",
+   "published_ist": "2026-12-28T16:19:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex today | Stock Market Highlights: Sensex rises 340 pts, Nifty ends at 25,390 in choppy year-end trade",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-28-december-2026/article71861759.ece",
+   "published_ist": "2026-12-28T16:14:31+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Maybank cyberattack in Singapore drains S$227,000 from 138 accounts; 1,160 accounts affected",
+   "link": "https://www.cnbctv18.com/technology/maybank-cyberattack-in-singapore-drains-singapore-dollar-227000-from-138-accounts-1160-accounts-affected-20061594.htm",
+   "published_ist": "2026-12-28T16:14:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Rupee slumps 50 paise to close at 93.51 against US dollar",
+   "link": "https://www.cnbctv18.com/market/rupee-slumps-50-paise-to-close-at-93-51-against-us-dollar-20061609.htm",
+   "published_ist": "2026-12-28T16:13:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Silver and copper will outperform gold in 2027, says Prointellitrade Services' Dinesh Somani",
+   "link": "https://www.cnbctv18.com/market/commodities/silver-copper-price-outlook-2027-gold-dinesh-somani-alpha-article-20061480.htm",
+   "published_ist": "2026-12-28T16:12:33+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Upbeat dollar drags rupee to one-month low, forward premiums slide",
+   "link": "https://economictimes.indiatimes.com/markets/forex/forex-news/upbeat-dollar-drags-rupee-to-one-month-low-forward-premiums-slide/articleshow/137107008.cms",
+   "published_ist": "2026-12-28T16:12:29+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Anjali Labtech share price & IPO listing Highlights: Anjali LabTech shares soar 50% in strong market debut; end at ₹830 on BSE",
+   "link": "https://www.thehindubusinessline.com/markets/anjali-labtech-share-price-anjali-labtech-ipo-listing-live-updates-dec-28/article71852762.ece",
+   "published_ist": "2026-12-28T16:12:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI chatbots give up sound medical advice when patients push back, study finds",
+   "link": "https://www.cnbctv18.com/technology/ai-chatbots-give-up-sound-medical-advice-when-patients-push-back-study-finds-20061606.htm",
+   "published_ist": "2026-12-28T16:09:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Ceigall India gets shareholders nod to raise ₹1,000 crore",
+   "link": "https://www.thehindubusinessline.com/markets/ceigall-india-gets-shareholders-nod-to-raise-1000-crore/article71864638.ece",
+   "published_ist": "2026-12-28T16:07:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sensex, Nifty end at day's highs after sharp recovery: 5 reasons behind today's market rally",
+   "link": "https://www.cnbctv18.com/market/sensex-nifty-end-at-days-highs-after-sharp-recovery-5-reasons-behind-todays-market-rally-20061573.htm",
+   "published_ist": "2026-12-28T16:05:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Stock Market Highlights: Sensex ends 340 points higher, Nifty near 25,400 as markets stage smart recovery; IT, banks lead gains",
+   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-sensex-nifty-50-today-banks-it-levels-yes-bank-cyient-dlm-stl-olectra-pgel-axis-share-price-liveblog-20061171.htm",
+   "published_ist": "2026-12-28T16:05:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Crypto hacks hit record $10 billion in 2026; North Korea-linked attacks account for bulk of losses",
+   "link": "https://www.cnbctv18.com/market/cryptocurrency/crypto-hacks-hit-record-10-billion-in-2026-binance-coinbase-north-korea-linked-attacks-alpha-article-20061320.htm",
+   "published_ist": "2026-12-28T16:02:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Investment environment becomes more complex in 2027, says Axis Mutual Fund",
+   "link": "https://www.thehindubusinessline.com/markets/investment-environment-becomes-more-complex-in-2027-says-axis-mutual-fund/article71864720.ece",
+   "published_ist": "2026-12-28T16:00:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Crude oil prices may slide in 2027 as supply exceeds demand: Dinesh Somani",
+   "link": "https://www.cnbctv18.com/videos/market/crude-oil-price-outlook-2027-supply-surplus-demand-dinesh-somani-20061601.htm",
+   "published_ist": "2026-12-28T16:00:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Markets today: Nasdaq Futures down 1%; Nvidia, Anthropic, Micron fall up to 4%; can Cuba tensions spoil Santa Rally?",
+   "link": "https://www.livemint.com/market/stock-market-news/us-markets-today-nasdaq-futures-down-1-nvidia-anthropic-micron-fall-up-to-4-can-cuba-tensions-spoil-santa-rally-11798453202283.html",
+   "published_ist": "2026-12-28T15:59:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "A headache during Fiji trip changed his life: 17-year-old Australian boy battles brain cancer",
+   "link": "https://www.cnbctv18.com/lifestyle/healthcare/a-headache-during-fiji-trip-changed-his-life-17-year-old-australian-boy-battles-brain-cancer-20061564.htm",
+   "published_ist": "2026-12-28T15:57:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "EPFO higher pension: 99.2% applications processed; Labour Ministry shares key update",
+   "link": "https://www.cnbctv18.com/personal-finance/epfo-higher-pension-over-99-pc-applications-processed-labour-ministry-update-20061562.htm",
+   "published_ist": "2026-12-28T15:55:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Upbeat dollar drags rupee to one-month low of 93.49",
+   "link": "https://www.thehindubusinessline.com/markets/forex/upbeat-dollar-drags-rupee-to-one-month-low-of-9349/article71864715.ece",
+   "published_ist": "2026-12-28T15:53:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Cupid shares crash 8%, multibagger stock still up 260% in 2026; Key support, resistance levels to watch | Outlook ahead",
+   "link": "https://www.livemint.com/market/stock-market-news/cupid-shares-crash-8-multibagger-stock-still-up-260-in-2026-key-support-resistance-levels-to-watch-outlook-ahead-11798450835991.html",
+   "published_ist": "2026-12-28T15:52:27+05:30",
+   "symbol": "CUPID",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Anant Raj to expand data centre capacity 12-fold by 2032: MD Amit Sarin",
+   "link": "https://www.cnbctv18.com/business/companies/anant-raj-data-centre-demerger-ashok-cloud-listing-q1fy28-alpha-article-20061319.htm",
+   "published_ist": "2026-12-28T15:47:13+05:30",
+   "symbol": "ANANTRAJ",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Indians opt for higher term insurance cover, rider demand rises 40%: Policybazaar",
+   "link": "https://www.cnbctv18.com/personal-finance/indians-opt-for-higher-term-insurance-cover-rider-demand-rises-40pc-policybazaar-20061529.htm",
+   "published_ist": "2026-12-28T15:46:06+05:30",
+   "symbol": "POLICYBZR",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "SMBC commitment will support Yes Bank but near-term rerating uncertain, says PL Capital",
+   "link": "https://www.cnbctv18.com/market/stocks/smbc-commitment-to-support-yes-bank-but-near-term-rerating-uncertain-says-pl-capital-alpha-article-20061242.htm",
+   "published_ist": "2026-12-28T15:45:19+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Mumbai New Year celebrations: Aqua and Line 1 metro rail services to run till early hours of January 1",
+   "link": "https://www.cnbctv18.com/india/mumbai-new-year-celebrations-aqua-and-line-1-metro-rail-services-to-run-till-early-hours-of-january-1-20061588.htm",
+   "published_ist": "2026-12-28T15:44:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Housing sales rise 1% to 3.99 lakh units in 2026; value up 2% to Rs 6.13 lakh cr: Anarock",
+   "link": "https://economictimes.indiatimes.com/markets/digital-real-estate/housing-sales-rise-1-to-3-99-lakh-units-in-2026-value-up-2-to-rs-6-13-lakh-cr-anarock/articleshow/137106118.cms",
+   "published_ist": "2026-12-28T15:42:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Forget kundli matching, Telangana families are now checking CIBIL scores before marriage",
+   "link": "https://www.cnbctv18.com/india/forget-kundli-matching-telangana-families-are-now-checking-cibil-scores-before-marriage-20061553.htm",
+   "published_ist": "2026-12-28T15:41:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Kremlin calls US strike on Cuba an 'unprovoked act of aggression' that may hurt US-Russia ties",
+   "link": "https://www.cnbctv18.com/world/kremlin-calls-us-strike-on-cuba-an-unprovoked-act-of-aggression-that-may-hurt-us-russia-ties-20061578.htm",
+   "published_ist": "2026-12-28T15:39:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Insurance sector outlook 2027: 5 trends that will shape the industry",
+   "link": "https://www.cnbctv18.com/business/finance/insurance-sector-outlook-2027-trends-that-will-shape-the-industry-20061544.htm",
+   "published_ist": "2026-12-28T15:38:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "European shares muted as energy gains offset tech losses",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/european-shares-muted-as-energy-gains-offset-tech-losses/articleshow/137105985.cms",
+   "published_ist": "2026-12-28T15:38:29+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Axis Mutual Fund's Shreyas Devalkar turns positive on banks, NBFCs and auto; remains cautious on IT",
+   "link": "https://www.cnbctv18.com/videos/market/axis-mutual-fund-turns-positive-on-banks-nbfcs-auto-remains-cautious-on-it-20061582.htm",
+   "published_ist": "2026-12-28T15:38:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Japan's Nikkei ends lower on chip industry worries",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/japans-nikkei-ends-lower-on-chip-industry-worries/articleshow/137105944.cms",
+   "published_ist": "2026-12-28T15:33:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "PL Capital's Amnish Aggarwal sees opportunities in pharma, defence and export-oriented stocks in 2027",
+   "link": "https://www.cnbctv18.com/market/stock-market-outlook-2027-pharma-defence-export-stocks-amnish-aggarwal-alpha-article-20061260.htm",
+   "published_ist": "2026-12-28T15:33:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Indian stocks poised for a comeback in 2027 after two years of flat returns: Jyotivardhan Jaipuria",
+   "link": "https://www.cnbctv18.com/market/indian-stock-market-outlook-2027-12-15-percent-returns-valentis-advisors-alpha-article-20061417.htm",
+   "published_ist": "2026-12-28T15:29:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India's MSMEs face over ₹29 lakh crore credit gap despite rising digital adoption: SIDBI",
+   "link": "https://www.cnbctv18.com/business/finance/india-msmes-face-rs-29-lakh-crore-credit-gap-despite-rising-digital-adoption-sidbi-20061505.htm",
+   "published_ist": "2026-12-28T15:29:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Cyient DLM shares tumble 20%; hit lower circuit limit on Q3 FY27 revenue growth guidance cut",
+   "link": "https://www.thehindubusinessline.com/markets/stock-markets/cyient-dlm-shares-tumble-20-hit-lower-circuit-limit-on-q3-fy27-revenue-growth-guidance-cut/article71864522.ece",
+   "published_ist": "2026-12-28T15:28:21+05:30",
+   "symbol": "CYIENT",
+   "redflag_type": "guidance_cut"
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Kirloskar Brothers needs professional CEO to end family dispute impact, says InGovern",
+   "link": "https://www.cnbctv18.com/business/kirloskar-brothers-needs-professional-md-amid-family-dispute-ingovern-alpha-article-20061515.htm",
+   "published_ist": "2026-12-28T15:25:01+05:30",
+   "symbol": "KIRLOSBROS",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sheikh Hasina's bid to return to Bangladesh fails, says she will try again",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-bid-to-return-to-bangladesh-fails-says-she-will-try-again-20061487.htm",
+   "published_ist": "2026-12-28T15:21:43+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "HDFC Bank shares set to end 12-year winning streak in 2026 despite 26% rebound from year's low: What went wrong?",
+   "link": "https://www.livemint.com/market/stock-market-news/hdfc-bank-shares-set-to-end-12-year-winning-streak-in-2026-despite-26-rebound-from-years-low-what-went-wrong-11798449793341.html",
+   "published_ist": "2026-12-28T15:17:25+05:30",
+   "symbol": "HDFCBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Top 10 stocks to buy in 2027: Motilal Oswal sees up to 37% upside in these shares; check target prices",
+   "link": "https://www.livemint.com/market/stock-market-news/top-10-stocks-to-buy-in-2027-motilal-oswal-sees-up-to-37-upside-in-these-shares-check-target-prices-11798447041062.html",
+   "published_ist": "2026-12-28T15:14:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US probe into overseas jobs could make companies pause new GCC investments in India, say experts",
+   "link": "https://www.cnbctv18.com/business/india-gcc-sector-temporary-pause-trump-offshoring-review-alpha-article-20061317.htm",
+   "published_ist": "2026-12-28T15:09:57+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Enviro Infra, Deepak Nitrite to IOC: Experts flag stocks that may need a rethink",
+   "link": "https://www.cnbctv18.com/videos/market/enviro-infra-deepak-nitrite-ioc-sun-pharma-stock-market-outlook-2027-expert-investment-strategy-20061566.htm",
+   "published_ist": "2026-12-28T15:09:34+05:30",
+   "symbol": "DEEPAKNTR",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sheikh Hasina unlikely to attempt another return to Bangladesh until government changes, son says",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-unlikely-attempt-another-return-bangladesh-government-changes-20061557.htm",
+   "published_ist": "2026-12-28T15:04:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sudeep Pharma shares jump over 7% after $400 million battery materials deal with South Korean firm",
+   "link": "https://www.cnbctv18.com/market/sudeep-pharma-share-price-usd-400-million-battery-materials-deal-south-korea-20061542.htm",
+   "published_ist": "2026-12-28T15:03:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Gujarat's new gas policy aims to speed up pipeline approvals and network expansion: ICRA",
+   "link": "https://www.cnbctv18.com/videos/business/gujarat-gas-policy-faster-pipeline-approvals-network-expansion-icra-20061559.htm",
+   "published_ist": "2026-12-28T15:03:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "From Cold War to Trump: Why the US-Cuba conflict has entered a new phase",
+   "link": "https://www.cnbctv18.com/world/from-cold-war-to-trump-why-the-us-cuba-conflict-has-entered-a-new-phase-20061525.htm",
+   "published_ist": "2026-12-28T14:59:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US markets today: Will Santa rally continue in Xerox, Kodak shares amid AI-powered cyberattacks? Experts' views, targets",
+   "link": "https://www.livemint.com/market/stock-market-news/us-markets-today-will-santa-rally-continue-in-xerox-kodak-shares-amid-ai-powered-cyberattacks-experts-views-targets-11798446562583.html",
+   "published_ist": "2026-12-28T14:53:19+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sheikh Hasina decided on her own to return to her country, says report",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-decided-on-her-own-to-return-to-her-country-says-report-20061552.htm",
+   "published_ist": "2026-12-28T14:52:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Small-cap stock under ₹50 with 1:10 stock split history jumps 10% following Sensex, Nifty rebound; do you own?",
+   "link": "https://www.livemint.com/market/stock-market-news/smallcap-stock-under-rs-50-with-1-10-stock-split-history-jumps-10-following-sensex-nifty-rebound-do-you-own-11798445844385.html",
+   "published_ist": "2026-12-28T14:42:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "DefenceTech Startup UNMANND raises $5 million in seed funding led by Accel and Speciale Invest",
+   "link": "https://www.thehindubusinessline.com/markets/defencetech-startup-unmannd-raises-5-million-in-seed-funding-led-by-accel-and-speciale-invest/article71864515.ece",
+   "published_ist": "2026-12-28T14:40:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "FICCI sees India GDP growth at 7.5% in FY27, flags AI-led job disruption and China supply risks",
+   "link": "https://www.cnbctv18.com/economy/ficci-sees-india-gdp-growth-at-7-5-pc-in-fy27-flags-ai-led-job-disruption-and-china-supply-risks-20061492.htm",
+   "published_ist": "2026-12-28T14:36:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Moneyboxx Finance secures term loan from ICICI Bank, lender base expands to 12 banks",
+   "link": "https://www.cnbctv18.com/market/moneyboxx-finance-secures-term-loan-from-icici-bank-ender-base-expands-to-12-banks-20061523.htm",
+   "published_ist": "2026-12-28T14:33:57+05:30",
+   "symbol": "ICICIBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "FAA bars US airlines from Cuban airspace as Washington launches military strikes",
+   "link": "https://www.cnbctv18.com/business/aviation/faa-bars-us-airlines-from-cuban-airspace-as-washington-launches-military-strikes-20061540.htm",
+   "published_ist": "2026-12-28T14:32:20+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "RBI measures on debt to draw foreign money, lower borrowing costs for firms: Report",
+   "link": "https://economictimes.indiatimes.com/markets/bonds/rbi-measures-on-debt-to-draw-foreign-money-lower-borrowing-costs-for-firms-report/articleshow/137104017.cms",
+   "published_ist": "2026-12-28T14:30:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "PM E-Drive's ₹500 crore e-truck scheme sees just 309 sales since July 2025",
+   "link": "https://www.cnbctv18.com/auto/pm-e-drive-electric-truck-scheme-subsidy-sales-incentives-charging-infrastructure-india-ev-policy-20061528.htm",
+   "published_ist": "2026-12-28T14:27:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "India's manufacturing stocks offer long-term growth as supply chains shift: Jyotivardhan Jaipuria",
+   "link": "https://www.cnbctv18.com/videos/market/india-manufacturing-stocks-growth-opportunity-global-supply-chain-shift-jyotivardhan-jaipuria-20061535.htm",
+   "published_ist": "2026-12-28T14:23:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Park Medi World shares rise despite muted trends on Dalal Street; Equirus Securities sees 37% more gains | Target, SL",
+   "link": "https://www.livemint.com/market/stock-market-news/park-medi-world-shares-rise-despite-muted-trends-on-dalal-street-equirus-securities-sees-37-more-gains-target-sl-11798445427488.html",
+   "published_ist": "2026-12-28T14:14:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Suzlon Energy share price jumps 7%; renewable energy stock down 40% in 2026: Should you buy or sell? Outlook for 2027",
+   "link": "https://www.livemint.com/market/stock-market-news/suzlon-energy-share-price-jumps-7-renewable-energy-stock-down-40-in-2026-should-you-buy-or-sell-outlook-for-2027-11798446835953.html",
+   "published_ist": "2026-12-28T14:12:58+05:30",
+   "symbol": "SUZLON",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "What happens if shareholders reject Sanjay Kirloskar's reappointment?",
+   "link": "https://www.cnbctv18.com/videos/business/kirloskar-brothers-leadership-dispute-professional-management-ingovern-20061526.htm",
+   "published_ist": "2026-12-28T14:10:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sub-₹10,000 smartphones near extinction in India; even older models see price hikes",
+   "link": "https://www.cnbctv18.com/technology/sub-rs-10000-smartphones-india-budget-phone-price-hike-memory-chip-costs-affordable-mobile-phones-20060242.htm",
+   "published_ist": "2026-12-28T14:04:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "AJAX Engineering Share Price: Stock gains 37% in 6 months; What is fuelling the rally? Check brokerage target price",
+   "link": "https://www.livemint.com/market/stock-market-news/ajax-engineering-share-price-stock-gains-37-in-6-months-what-is-fuelling-the-rally-check-brokerage-target-price-11798441508766.html",
+   "published_ist": "2026-12-28T14:03:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Explained - Why Suzlon, Inox Wind, Tenneco Clean Air shares gained up to 13% on Monday",
+   "link": "https://www.cnbctv18.com/market/suzlon-energy-inox-wind-tenneco-clean-air-why-are-these-shares-higher-on-monday-legacy-projects-25-gw-review-repowering-potential-20061408.htm",
+   "published_ist": "2026-12-28T14:00:52+05:30",
+   "symbol": "INOXWIND",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Stock market outlook for 2027: Will crude oil at $70 trigger a broader rally? Axis MF bets on these sectors",
+   "link": "https://www.livemint.com/market/stock-market-news/stock-market-outlook-for-2027-will-crude-oil-at-usd-70-trigger-a-broader-rally-axis-mf-bets-on-these-sectors-11798445004859.html",
+   "published_ist": "2026-12-28T13:56:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Vaishno Devi Yatra resumes after three-day halt due to heavy snowfall and rain",
+   "link": "https://www.cnbctv18.com/india/vaishno-devi-yatra-resumes-after-three-day-halt-due-to-heavy-snowfall-and-rain-20061466.htm",
+   "published_ist": "2026-12-28T13:56:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "FM flags digital lending fraud: RBI's SACHET portal receives 8,936 complaints in FY27 so far",
+   "link": "https://www.cnbctv18.com/business/finance/fm-digital-lending-fraud-rbi-sachet-portal-receives-8936-complaints-in-fy27-so-far-20061476.htm",
+   "published_ist": "2026-12-28T13:50:22+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Today’s Gold Rate in India December 28: Gold prices down in Delhi, Mumbai, Kolkata, Chennai, Bengaluru",
+   "link": "https://www.thehindubusinessline.com/gold-rate-today/gold-price-today-in-delhi-mumbai-kolkata-chennai-bengaluru-hyderabad-pune-gold-rates-metro-cities-december-28-2026/article71864440.ece",
+   "published_ist": "2026-12-28T13:34:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Today’s Gold Rate in India December 28: Gold prices down in Coimbatore, Nagpur, Visakhapatnam, Surat, Jaipur",
+   "link": "https://www.thehindubusinessline.com/gold-rate-today/gold-price-today-in-coimbatore-nagpur-visakhapatnam-surat-jaipur-lucknow-chandigarh-gold-rates-other-cities-december-28-2026/article71864441.ece",
+   "published_ist": "2026-12-28T13:33:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sonamarg turns into a snow world: 15 feet of snow, stranded tourists and buried hotels | Watch",
+   "link": "https://www.cnbctv18.com/india/environment/sonamarg-turns-into-a-snow-world-15-feet-of-snow-stranded-tourists-and-buried-hotels-watch-20061467.htm",
+   "published_ist": "2026-12-28T13:32:57+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Net worth ₹9,000 crore: SpiceJet MD Ajay Singh accused of leading lavish lifestyle amid airline crisis | Reports",
+   "link": "https://www.livemint.com/companies/net-worth-9-000-crore-spicejet-md-ajay-singh-accused-of-leading-lavish-lifestyle-amid-airline-crisis-reports-11798443859332.html",
+   "published_ist": "2026-12-28T13:32:53+05:30",
+   "symbol": "SPICEJET",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Why this newly listed stock fell over 6% after hitting 52-week high today amid weak market | Do you own?",
+   "link": "https://www.livemint.com/market/stock-market-news/newly-listed-stock-appl-containers-fell-over-6-after-hitting-52-week-high-today-amid-weak-market-do-you-own-11798441991066.html",
+   "published_ist": "2026-12-28T13:31:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "SpiceJet's Ajay Singh seeks pending ₹1,350 crore ECLGS funds; says COW Group invited for talks",
+   "link": "https://www.cnbctv18.com/business/aviation/spicejet-ajay-singh-seeks-rs-1350-crore-eclgs-funds-cow-group-investors-20061455.htm",
+   "published_ist": "2026-12-28T13:28:48+05:30",
+   "symbol": "SPICEJET",
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Natural rubber sector faces production challenges despite price gains in 2026",
+   "link": "https://www.thehindubusinessline.com/economy/agri-business/natural-rubber-sector-faces-production-challenges-despite-price-gains-in-2026/article71864131.ece",
+   "published_ist": "2026-12-28T13:27:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "From Eternal, Titan to SBI: Which Nifty stock delivered the highest returns for Indian stock market investors in 2026?",
+   "link": "https://www.livemint.com/market/stock-market-news/from-eternal-titan-to-sbi-which-nifty-stock-delivered-the-highest-returns-for-indian-stock-market-investors-in-2026-11798442233205.html",
+   "published_ist": "2026-12-28T13:19:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "The Great Split: How AI, silent layoffs reshaped India's 2026 job market",
+   "link": "https://www.cnbctv18.com/technology/the-great-split-how-ai-silent-layoffs-reshaped-indias-2026-job-market-20061483.htm",
+   "published_ist": "2026-12-28T13:17:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Telangana: Congress-BRS showdown, big-ticket infra projects, Nipah outbreak mark 2026",
+   "link": "https://www.cnbctv18.com/india/telangana-2026-congress-brs-showdown-big-ticket-infra-projects-nipah-outbreak-20061474.htm",
+   "published_ist": "2026-12-28T13:17:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Equitas Small Finance Bank secures $80 million from IFC, private financers",
+   "link": "https://www.thehindubusinessline.com/money-and-banking/equitas-small-finance-bank-secures-80-million-from-ifc-private-financers/article71864360.ece",
+   "published_ist": "2026-12-28T13:13:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "These gas distribution companies could stand to gain from new Gujarat City Gas Distribution policy",
+   "link": "https://www.cnbctv18.com/market/gas-distribution-companies-gujarat-cgd-expansion-and-promotion-policy-beneficiaries-petronet-gujarat-energy-gspl-share-price-impact-20061406.htm",
+   "published_ist": "2026-12-28T13:12:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Nifty may cross 30,000 by FY29 as earnings recover; Motilal Oswal sees double-digit growth",
+   "link": "https://www.cnbctv18.com/market/nifty-30000-target-fy29-earnings-growth-motilal-oswal-gautam-duggad-alpha-article-20061353.htm",
+   "published_ist": "2026-12-28T13:07:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Good Samaritans, poor returns: CAG flags Delhi’s payouts to those helping road accident victims",
+   "link": "https://www.cnbctv18.com/india/good-samaritans-poor-returns-cag-flags-delhis-payouts-to-those-helping-road-accident-victims-20061457.htm",
+   "published_ist": "2026-12-28T13:06:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US launches ‘precision strike’ on Cuba, Trump claims destruction of military facility in Havana",
+   "link": "https://www.cnbctv18.com/world/us-launches-precision-strike-on-cuba-trump-claims-destruction-of-military-facility-in-havana-20061471.htm",
+   "published_ist": "2026-12-28T13:04:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Bangladesh PM calls emergency all-party meet as violence escalates ahead of Hasina's return",
+   "link": "https://www.cnbctv18.com/world/bangladesh-pm-calls-emergency-all-party-meet-as-violence-escalates-ahead-of-hasinas-return-20061450.htm",
+   "published_ist": "2026-12-28T13:03:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IndusInd Bank expects 15-16% industry credit growth in FY28, plans to outperform",
+   "link": "https://www.cnbctv18.com/business/companies/indusind-bank-outlook-industry-credit-growth-fy28-outperform-target-alpha-article-20061402.htm",
+   "published_ist": "2026-12-28T13:01:51+05:30",
+   "symbol": "INDUSINDBK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "HDFC Bank says some merchant services hit; UPI QR payments, NetBanking functioning normally",
+   "link": "https://www.cnbctv18.com/personal-finance/hdfc-bank-merchant-services-hit-upi-qr-payments-netbanking-functioning-normally-20061459.htm",
+   "published_ist": "2026-12-28T12:56:27+05:30",
+   "symbol": "HDFCBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Flight operations at Srinagar airport suspended for 3rd consecutive day",
+   "link": "https://www.cnbctv18.com/india/flight-operations-at-srinagar-airport-suspended-for-3rd-consecutive-day-20061423.htm",
+   "published_ist": "2026-12-28T12:55:28+05:30",
+   "symbol": null,
+   "redflag_type": "plant_shutdown_or_major_accident"
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Gold price prediction 2027: MCX rate 8% down in 2026! ₹1 lakh or ₹1.50 lakh? Where will it go next year? Explained",
+   "link": "https://www.livemint.com/market/commodities/gold-price-prediction-2027-mcx-rate-8-down-in-2026-rs-1-lakh-or-rs-1-50-lakh-where-will-it-go-next-year-explained-11798435730941.html",
+   "published_ist": "2026-12-28T12:55:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "City Union Bank expects 20-22% credit growth, sees stable asset quality",
+   "link": "https://www.cnbctv18.com/business/companies/city-union-bank-credit-growth-cybersecurity-gold-loans-alpha-article-20061330.htm",
+   "published_ist": "2026-12-28T12:54:06+05:30",
+   "symbol": "CUB",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Dividend Stocks: Railway PSU announces 300% payout for 19 lakh retail shareholders; Details here",
+   "link": "https://www.cnbctv18.com/market/irctc-share-price-dividend-announcement-300-percent-on-face-value-record-date-retail-shareholders-govt-stake-20061456.htm",
+   "published_ist": "2026-12-28T12:48:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "US offshoring probe could offer buying opportunity in Indian IT stocks: Sandip Agarwal",
+   "link": "https://www.cnbctv18.com/market/indian-it-stocks-buying-opportunity-trump-offshoring-probe-dips-sovilos-sandip-agarwal-alpha-article-20061370.htm",
+   "published_ist": "2026-12-28T12:46:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "SpiceJet to prioritise salary payments, MD Ajay Singh says ‘willing to leave if necessary’: Report",
+   "link": "https://www.livemint.com/companies/news/spicejet-to-prioritise-salary-payments-md-ajay-singh-says-willing-to-leave-if-necessary-report-11798441766873.html",
+   "published_ist": "2026-12-28T12:43:55+05:30",
+   "symbol": "SPICEJET",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Xiaomi eyes multiple EMS partnerships, plans deep localisation for Mijia appliances amid smartphone slowdown",
+   "link": "https://www.cnbctv18.com/technology/xiaomi-eyes-multiple-ems-partnerships-plans-deep-localisation-for-mijia-appliances-amid-smartphone-slowdown-20061443.htm",
+   "published_ist": "2026-12-28T12:42:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India advices nationals in Bangladesh to restrict movement amid unrest over Sheikh Hasina's return",
+   "link": "https://www.cnbctv18.com/india/india-advisory-indians-bangladesh-amid-unrest-sheikh-hasina-return-20061430.htm",
+   "published_ist": "2026-12-28T12:42:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Cupid shares fall 6%, extend slide to 20% from peak as multibagger's one-year 300% run pauses",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/cupid-shares-fall-6-extend-slide-to-20-from-peak-as-multibaggers-one-year-300-run-pauses/articleshow/137100465.cms",
+   "published_ist": "2026-12-28T12:41:36+05:30",
+   "symbol": "CUPID",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Bank of India shares fall 10% in 10 days after 3rd cyber attack disclosure this month; should you buy, sell or hold?",
+   "link": "https://www.livemint.com/market/stock-market-news/bank-of-india-share-price-fall-10-in-10-days-after-3rd-cyber-attack-disclosure-this-month-should-you-buy-sell-or-hold-11798440075203.html",
+   "published_ist": "2026-12-28T12:40:36+05:30",
+   "symbol": "BANKINDIA",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "MCX gold, silver start final week of 2026 lower: Key triggers and expert outlook",
+   "link": "https://www.cnbctv18.com/market/commodities/mcx-gold-silver-start-final-week-2026-lower-key-triggers-expert-outlook-20061442.htm",
+   "published_ist": "2026-12-28T12:38:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Nikhil Kamath says Amazon products appeared fake or refurbished, backs direct brand purchases",
+   "link": "https://www.cnbctv18.com/business/nikhil-kamath-says-amazon-products-appeared-fake-or-refurbished-backs-direct-brand-purchases-20061446.htm",
+   "published_ist": "2026-12-28T12:37:20+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Multibagger stock Sterlite Technologies shares jumps 4%, rallies 469% in 2026 —Can the rally continue? What's next?",
+   "link": "https://www.livemint.com/market/stock-market-news/multibagger-stock-sterlite-technologies-shares-jumps-4-rallies-469-in-2026-can-the-rally-continue-whats-next-11798438872548.html",
+   "published_ist": "2026-12-28T12:29:20+05:30",
+   "symbol": "STLTECH",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Anant Raj targets $1 billion revenue from data centres as capacity expansion gathers pace",
+   "link": "https://www.cnbctv18.com/videos/business/anant-raj-data-centre-business-1-billion-revenue-target-2032-20061448.htm",
+   "published_ist": "2026-12-28T12:29:14+05:30",
+   "symbol": "ANANTRAJ",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Cyient DLM share price falls for 2nd day, hits 20% lower circuit; why is defence company's stock falling today?",
+   "link": "https://www.livemint.com/market/stock-market-news/cyient-dlm-share-price-falls-for-2nd-day-hits-20-lower-circuit-why-is-defence-companys-stock-falling-today-11798439501421.html",
+   "published_ist": "2026-12-28T12:27:33+05:30",
+   "symbol": "CYIENT",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IT stocks outlook: Why the next 18 months could be promising for Indian IT companies",
+   "link": "https://www.cnbctv18.com/videos/business/it-stocks-outlook-why-the-next-18-months-could-be-promising-for-indian-it-companies-20061444.htm",
+   "published_ist": "2026-12-28T12:26:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "King box office collection Day 5: Shah Rukh Khan’s film crosses ₹270 crore worldwide",
+   "link": "https://www.cnbctv18.com/entertainment/king-box-office-collection-day-5-shah-rukh-khan-film-crosses-270-crore-worldwide-20061397.htm",
+   "published_ist": "2026-12-28T12:25:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sona BLW shares rise 3% on ₹149 crore capex approval to expand reducer gear capacity",
+   "link": "https://www.cnbctv18.com/market/sona-blw-share-price-149-crore-capex-plan-approval-reducer-gear-capacity-expansion-demand-impact-20061429.htm",
+   "published_ist": "2026-12-28T12:25:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Small-cap stock rises 9% today despite Sensex, Nifty 50 fall | Should you add in your portfolio? Experts' views",
+   "link": "https://www.livemint.com/market/stock-market-news/smallcap-stock-greenply-industries-rises-9-today-despite-sensex-nifty-50-fall-should-you-add-in-your-portfolio-11798438522074.html",
+   "published_ist": "2026-12-28T12:25:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Will US offshoring curbs slow India's GCC growth? What businesses need to watch",
+   "link": "https://www.cnbctv18.com/videos/business/will-us-offshoring-curbs-slow-indias-gcc-growth-what-businesses-need-to-watch-20061439.htm",
+   "published_ist": "2026-12-28T12:21:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "IOL Chemicals jumps nearly 2% after USFDA completes inspection at Barnala Facility with one observation",
+   "link": "https://www.cnbctv18.com/market/iol-chemicals-share-price-jumps-nearly-2-after-usfda-completes-inspection-at-barnala-facility-with-one-observation-20061364.htm",
+   "published_ist": "2026-12-28T12:21:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Yes Bank shares rocket 14% in two sessions. Here’s what technical charts are suggesting",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/yes-bank-shares-rocket-14-in-two-sessions-heres-what-technical-charts-are-suggesting/articleshow/137099725.cms",
+   "published_ist": "2026-12-28T12:05:25+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Digital payments in 2026: Key UPI changes, new security rules and what to expect in 2027",
+   "link": "https://www.cnbctv18.com/personal-finance/digital-payments-2026-key-upi-changes-new-security-rules-what-to-expect-in-2027-20061380.htm",
+   "published_ist": "2026-12-28T12:04:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Who is Lucifer Everylove? US Presidential candidate jailed in India in visa fraud case",
+   "link": "https://www.cnbctv18.com/india/who-is-lucifer-everylove-us-presidential-candidate-jailed-in-india-in-visa-fraud-case-20061398.htm",
+   "published_ist": "2026-12-28T12:04:15+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Carlsberg India shares jump 3%, extends rally above IPO price; will the stock say cheers to 2027?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/carlsberg-india-shares-jump-3-extends-rally-above-ipo-price-will-the-stock-say-cheers-to-2027/articleshow/137099667.cms",
+   "published_ist": "2026-12-28T12:00:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Motilal Oswal shifts focus to retail, jewellery and new-age tech stocks amid changing market trends",
+   "link": "https://www.cnbctv18.com/videos/market/motilal-oswal-top-sector-picks-retail-jewellery-new-age-tech-stocks-20061420.htm",
+   "published_ist": "2026-12-28T11:55:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Indian stocks set for strong 2027 as earnings growth improves; banks, realty and IT in focus: Invesco MF",
+   "link": "https://www.cnbctv18.com/market/indian-stock-market-outlook-2027-invesco-mf-banks-realty-it-stocks-alpha-article-20061329.htm",
+   "published_ist": "2026-12-28T11:49:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Bank of India stock tumble 5% after cyber incident; halts online transfers, beneficiary additions",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/bank-of-india-stock-tumble-5-after-cyber-incident-halts-online-transfers-beneficiary-additions/articleshow/137098695.cms",
+   "published_ist": "2026-12-28T11:49:27+05:30",
+   "symbol": "BANKINDIA",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Sheikh Hasina demands withdrawal of Awami League ban, says Bangladesh's extradition push prompted her return",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-demands-withdrawal-of-awami-league-ban-says-bangladeshs-extradition-push-prompted-her-return-20061413.htm",
+   "published_ist": "2026-12-28T11:48:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Gold Declines With Equities as Chip Concerns Dampen Sentiment",
+   "link": "https://www.livemint.com/market/gold-declines-with-equities-as-chip-concerns-dampen-sentiment-11798438458551.html",
+   "published_ist": "2026-12-28T11:44:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Reliance Jio Defence plans 400-acre complex to make engines for India's next fighter jet",
+   "link": "https://www.cnbctv18.com/business/aviation/reliance-jio-defence-plans-400-acre-complex-to-make-engines-for-indias-next-fighter-jet-20061396.htm",
+   "published_ist": "2026-12-28T11:44:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "AI fears, rising rates & global tensions could make first half of 2027 tough for markets: Ed Yardeni",
+   "link": "https://www.cnbctv18.com/market/fed-global-markets-outlook-ai-risks-geopolitical-tensions-2027-ed-yardeni-alpha-article-20061228.htm",
+   "published_ist": "2026-12-28T11:43:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IndusInd Bank sees growth opportunities in vehicle finance, SME and retail lending",
+   "link": "https://www.cnbctv18.com/videos/business/companies/indusind-bank-sees-growth-opportunities-in-vehicle-finance-sme-and-retail-lending-20061410.htm",
+   "published_ist": "2026-12-28T11:40:02+05:30",
+   "symbol": "INDUSINDBK",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Aegis Logistics’ 120% dream run faces a cooldown test as LPG windfalls fade",
+   "link": "https://www.livemint.com/market/mark-to-market/aegis-logistics-share-price-valuation-lpg-demand-tristar-acquisition-11798435111838.html",
+   "published_ist": "2026-12-28T11:36:06+05:30",
+   "symbol": "AEGISLOG",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Stocks To Buy: Auto ancillary company could rally 71% as per Motilal Oswal 'bull case' scenario",
+   "link": "https://www.cnbctv18.com/market/lumax-auto-tech-share-price-motilal-oswal-bull-case-71-percent-upside-potential-buy-rating-2026-returns-key-upside-drivers-20061376.htm",
+   "published_ist": "2026-12-28T11:32:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Shalimar Paints stock hits 10% upper circuit on UAE project update; should you buy or wait? Check key levels",
+   "link": "https://www.livemint.com/market/stock-market-news/shalimar-paints-stock-hits-10-upper-circuit-on-uae-project-update-should-you-buy-or-wait-check-key-levels-11798436596946.html",
+   "published_ist": "2026-12-28T11:31:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Ramky Infrastructure shares surge 14%, snaps six-day losing streak on major UP textile city project",
+   "link": "https://www.cnbctv18.com/market/ramky-infra-share-price-snaps-six-day-losing-streak-1947-crore-up-textile-park-lucknow-project-details-pm-mitra-20061377.htm",
+   "published_ist": "2026-12-28T11:31:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Insurance sector in 2026: Key changes in motor cover, mis-selling and policyholder protection",
+   "link": "https://www.cnbctv18.com/personal-finance/insurance-sector-2026-changes-motor-cover-mis-selling-policyholder-protection-20055765.htm",
+   "published_ist": "2026-12-28T11:28:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Atomberg Technologies shares rise 42% from IPO price; up 4% today despite tepid market | What's next for shareholders?",
+   "link": "https://www.livemint.com/market/stock-market-news/atomberg-technologies-shares-rise-42-from-ipo-price-up-4-today-despite-tepid-market-whats-next-for-shareholders-11798434371001.html",
+   "published_ist": "2026-12-28T11:27:36+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "PVR Inox shares fall 8% despite release of big-ticket films Avengers: Doomsday, Dune, King - why? Should you buy now?",
+   "link": "https://www.livemint.com/market/stock-market-news/pvr-inox-shares-fall-8-despite-release-of-big-ticket-films-avengers-doomsday-dune-king-why-should-you-buy-now-11798436695702.html",
+   "published_ist": "2026-12-28T11:24:02+05:30",
+   "symbol": "PVRINOX",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Outlook 2027 | India’s alcobev industry — the changing architecture of growth",
+   "link": "https://www.cnbctv18.com/lifestyle/food-and-drinks/outlook-2027-alcobev-industry-growth-changing-architecture-evolving-demand-premiumisation-view-20060272.htm",
+   "published_ist": "2026-12-28T11:22:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "‘Village for Sale’: Maharashtra’s Tulshi takes water crisis protest to next level; govt clears way for pipeline",
+   "link": "https://www.cnbctv18.com/india/maharashtra-tulshi-village-for-sale-water-crisis-protest-pipeline-project-solapur-water-shortage-20061375.htm",
+   "published_ist": "2026-12-28T11:20:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Healthtech firms are hiring at the top. Growth plans drive leadership changes.",
+   "link": "https://www.livemint.com/companies/start-ups/healthtech-startups-leadership-reshuffle-profitability-growth-11798426339270.html",
+   "published_ist": "2026-12-28T11:19:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Foreign flows may accelerate in 2027 as India's earnings outlook improves: Invesco MF",
+   "link": "https://www.cnbctv18.com/videos/market/foreign-investor-flows-india-2027-invesco-mf-taher-badshah-20061384.htm",
+   "published_ist": "2026-12-28T11:17:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Ramky Infrastructure share price jumps 14% on project win buzz | What technical charts signal now, check key levels",
+   "link": "https://www.livemint.com/market/stock-market-news/ramky-infrastructure-share-price-jumps-14-on-project-win-buzz-what-technical-charts-signal-now-check-key-levels-11798435148303.html",
+   "published_ist": "2026-12-28T11:17:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "Private equity is coming for your pension pot",
+   "link": "https://www.ft.com/content/fa6123b4-1ecc-4906-a0f5-cc9a379b6c8a?syn-25a6b1a6=1",
+   "published_ist": "2026-12-28T11:16:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Delhi wakes up to light rain, air quality 'very poor'; IMD issues yellow alert",
+   "link": "https://www.cnbctv18.com/india/environment/delhi-wakes-up-to-light-rain-air-quality-very-poor-imd-issues-yellow-alert-20061326.htm",
+   "published_ist": "2026-12-28T11:12:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine",
+    "ET"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets",
+    "et_markets"
+   ],
+   "title": "IPO mobilisation hits record ₹1.97 lakh cr in 2026; ₹3.56 lakh cr in pipeline for 2027",
+   "link": "https://www.thehindubusinessline.com/markets/ipo-mobilisation-hits-record-197-lakh-cr-in-2026-356-lakh-cr-in-pipeline-for-2027/article71864078.ece",
+   "published_ist": "2026-12-28T11:11:43+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Strong market debut for Anjali LabTech; shares surge nearly 50%",
+   "link": "https://www.thehindubusinessline.com/markets/stock-markets/strong-market-debut-for-anjali-labtech-shares-surge-nearly-50/article71864076.ece",
+   "published_ist": "2026-12-28T11:08:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "8th Pay Commission: 360 ONE Asset estimates how much salary and pension payouts could rise",
+   "link": "https://www.cnbctv18.com/personal-finance/8th-pay-commission-360-one-asset-how-much-salary-pension-payouts-could-rise-20061368.htm",
+   "published_ist": "2026-12-28T11:07:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "From exchanges to personal wallets: Why crypto security is under pressure",
+   "link": "https://www.cnbctv18.com/videos/market/cryptocurrency/cryptocurrency-thefts-security-ai-hacks-record-thefts-2026-20061373.htm",
+   "published_ist": "2026-12-28T11:03:33+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "L&T digital arm Vyoma.AI launching NVIDIA-backed computing platform after initial investment",
+   "link": "https://www.cnbctv18.com/market/larsen-and-toubro-lt-digital-arm-vyoma-ai-nvidia-backed-computing-platform-launch-impact-20061323.htm",
+   "published_ist": "2026-12-28T11:01:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US offered to negotiate directly with Iran, but ruled out immediate sanctions relief: Report",
+   "link": "https://www.cnbctv18.com/world/us-offered-direct-negotiations-to-iran-but-ruled-out-immediate-sanctions-relief-report-20061223.htm",
+   "published_ist": "2026-12-28T11:01:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Japan travel: Explore the country with unlimited Shinkansen rides starting at ₹5,415",
+   "link": "https://www.cnbctv18.com/travel/destinations/japan-travel-explore-the-country-with-unlimited-shinkansen-rides-starting-at-5415-20061340.htm",
+   "published_ist": "2026-12-28T10:56:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine",
+    "ET"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets",
+    "et_markets"
+   ],
+   "title": "Year-end lull, oil risks curb India bond moves",
+   "link": "https://www.thehindubusinessline.com/markets/year-end-lull-oil-risks-curb-india-bond-moves/article71864040.ece",
+   "published_ist": "2026-12-28T10:56:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Cuba travel alert: Canada, Bahamas warn travellers as tensions with US escalate",
+   "link": "https://www.cnbctv18.com/travel/cuba-travel-alert-canada-bahamas-warn-travellers-as-tensions-with-us-escalate-20061342.htm",
+   "published_ist": "2026-12-28T10:54:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Stock to Watch, Dec 28: NTPC Green, Bharat Forge, BEML, Railtel, Greentech, IREDA",
+   "link": "https://www.thehindubusinessline.com/markets/buzzing-stocks-ntpc-green-bharat-forge-beml-orcin-railtel-data-patterns-among-others/article71861760.ece",
+   "published_ist": "2026-12-28T10:53:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "11:11 | Brent eases, a 20% stock crash, Yes Bank, Sheikh Hasina's return and much more",
+   "link": "https://www.cnbctv18.com/business/1111-brent-eases-a-20-stock-crash-yes-bank-sheikh-hasinas-return-and-much-more-20061172.htm",
+   "published_ist": "2026-12-28T10:49:28+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Smallcap bloodbath! These 6 stocks crash up to 50% in just 4 days. What’s behind this?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/smallcap-bloodbath-these-6-stocks-crash-up-to-50-in-just-4-days-whats-behind-this/articleshow/137097983.cms",
+   "published_ist": "2026-12-28T10:49:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Anjali Labtech shares soar nearly 60% from issue price in stellar debut on the bourses",
+   "link": "https://www.cnbctv18.com/market/anjali-labtech-share-price-strong-listing-on-bse-nse-premium-vs-issue-price-company-business-healthy-ipo-subscription-20061318.htm",
+   "published_ist": "2026-12-28T10:48:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Ferrari Luce, Range Rover Electric to Nissan Patrol: Premium cars & SUVs set for India launch in 2027",
+   "link": "https://www.cnbctv18.com/photos/auto/luxury-cars-suvs-launching-in-india-ferrari-lamborghini-bentley-jaguar-mercedes-audi-nissan-2027-20061314.htm",
+   "published_ist": "2026-12-28T10:47:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Beta Drugs Punjab API facility approved by Mexican regulator; Here's how the stock reacted",
+   "link": "https://www.cnbctv18.com/market/beta-drugs-share-price-api-facility-cancer-drugs-regulatory-approval-mexico-implications-expansion-geographic-reach-20061292.htm",
+   "published_ist": "2026-12-28T10:42:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Olectra Greentech shares surge over 8% after bagging ₹800 cr order win - Buy, sell, or hold? Key levels for investors",
+   "link": "https://www.livemint.com/market/stock-market-news/olectra-greentech-share-price-surges-over-8-after-bagging-rs-800-cr-order-win-buy-sell-or-hold-key-levels-for-investors-11798430452612.html",
+   "published_ist": "2026-12-28T10:42:13+05:30",
+   "symbol": "OLECTRA",
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Yes Bank rises as Japan's SMFG aims to increase stake",
+   "link": "https://www.thehindubusinessline.com/money-and-banking/yes-bank-rises-as-japans-smfg-aims-to-increase-stake/article71864027.ece",
+   "published_ist": "2026-12-28T10:40:08+05:30",
+   "symbol": "YESBANK",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "European Gas Set for Longest Run of Weekly Declines Since 2023",
+   "link": "https://www.livemint.com/market/european-gas-set-for-longest-run-of-weekly-declines-since-2023-11798434582659.html",
+   "published_ist": "2026-12-28T10:39:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "The real India–China rivalry is unfolding in Latin America, not just the Himalayas",
+   "link": "https://www.cnbctv18.com/access/the-real-india-china-rivalry-is-unfolding-in-latin-america-not-just-the-himalayas-20061285.htm",
+   "published_ist": "2026-12-28T10:32:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Info Edge shares fall 3% as Trump's offshoring review risks India's $100 billion GCC industry. What may be at stake?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/info-edge-shares-fall-3-as-trumps-offshoring-review-risks-indias-100-billion-gcc-industry-what-may-be-at-stake/articleshow/137097513.cms",
+   "published_ist": "2026-12-28T10:32:14+05:30",
+   "symbol": "NAUKRI",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Six injured in shooting at Sikh gurdwara in California, one suspect arrested",
+   "link": "https://www.cnbctv18.com/world/six-injured-in-shooting-at-sikh-gurdwara-in-california-one-suspect-arrested-20061315.htm",
+   "published_ist": "2026-12-28T10:31:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Svatantra Microfin shares fall 10% to crack below IPO price, hit 52-week low; is this a buy opportunity or exit?",
+   "link": "https://www.livemint.com/market/stock-market-news/svatantra-microfin-shares-fall-10-to-crack-below-ipo-price-hit-52-week-low-is-this-a-buy-opportunity-or-exit-11798433555288.html",
+   "published_ist": "2026-12-28T10:30:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "Liquidity is not everything in markets",
+   "link": "https://www.ft.com/content/316e35fa-4968-472d-bfae-c5560dc9dea4",
+   "published_ist": "2026-12-28T10:30:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "Botched mis-selling redress harms UK reputation",
+   "link": "https://www.ft.com/content/d8989d32-b61d-472d-9beb-707413363beb",
+   "published_ist": "2026-12-28T10:30:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "Year in a word: The house",
+   "link": "https://www.ft.com/content/07415b7e-ac43-42e8-ae36-7d0b9039c149?syn-25a6b1a6=1",
+   "published_ist": "2026-12-28T10:30:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Hotel Polo Towers share price ends 10% below IPO price on debut day",
+   "link": "https://www.thehindubusinessline.com/markets/hotel-polo-towers-share-price-ends-10-below-ipo-price-on-debut-day/article71852484.ece",
+   "published_ist": "2026-12-28T10:27:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "International travel costs: How currency fluctuations and overseas spending affect your budget",
+   "link": "https://www.cnbctv18.com/personal-finance/international-travel-costs-how-currency-fluctuations-overseas-spending-affect-budget-20061279.htm",
+   "published_ist": "2026-12-28T10:26:48+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Gold loan auctions unlikely to rise sharply, says City Union Bank MD Vijay Anandh",
+   "link": "https://www.cnbctv18.com/videos/business/companies/gold-loan-auctions-unlikely-to-rise-sharply-says-city-union-bank-md-vijay-anandh-20061333.htm",
+   "published_ist": "2026-12-28T10:23:50+05:30",
+   "symbol": "CUB",
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Ultraviolette Automotive in talks with Fundamentum, Catamaran to raise ₹300 crore",
+   "link": "https://www.livemint.com/companies/news/ultraviolette-fundamentum-catamaran-rs-300-crore-fundraise-11798378306582.html",
+   "published_ist": "2026-12-28T10:23:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "South Korea shares slip on chip export curbs",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/south-korea-shares-slip-on-chip-export-curbs/articleshow/137096454.cms",
+   "published_ist": "2026-12-28T10:22:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Honasa Consumer gets ₹685 target from Elara Capital; analyst sees faster margin growth",
+   "link": "https://www.cnbctv18.com/videos/market/honasa-consumer-share-price-target-685-elara-capital-margin-growth-20061324.htm",
+   "published_ist": "2026-12-28T10:20:10+05:30",
+   "symbol": "HONASA",
    "redflag_type": null
   },
   {
@@ -261,7 +3553,8 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
-    "et_markets"
+    "et_markets",
+    "et_stocks"
    ],
    "title": "GMDC among 4 stocks showing RSI Trending Up. Own any?",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/gmdc-among-4-stocks-showing-rsi-trending-up-own-any/slideshow/137097206.cms",
@@ -328,21 +3621,6 @@
    "title": "Beyond AI breakthroughs: Satya Nadella says technology must make people's lives better",
    "link": "https://www.cnbctv18.com/technology/beyond-ai-breakthroughs-satya-nadella-says-technology-must-make-peoples-lives-better-20061283.htm",
    "published_ist": "2026-12-28T10:08:45+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Sensex today | Stock Market Live Updates: Sensex down 180 pts, Nifty trades at 25,220.70 as markets remain cautious amid FII outflows",
-   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-28-december-2026/article71861759.ece",
-   "published_ist": "2026-12-28T10:03:32+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -422,21 +3700,6 @@
    "redflag_type": null
   },
   {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Anjali Labtech share price & IPO listing live: Stock market debut, listing price and more",
-   "link": "https://www.thehindubusinessline.com/markets/anjali-labtech-share-price-anjali-labtech-ipo-listing-live-updates-dec-28/article71852762.ece",
-   "published_ist": "2026-12-28T09:56:13+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -459,7 +3722,8 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
-    "et_markets"
+    "et_markets",
+    "et_stocks"
    ],
    "title": "Tech picks: Eternal among 4 stocks to buy for healthy returns in short term",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/tech-picks-eternal-among-4-stocks-to-buy-for-healthy-returns-in-short-term/slideshow/137097054.cms",
@@ -608,6 +3872,21 @@
    "redflag_type": null
   },
   {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Gold drops as investors track impact of rising West Asia tensions",
+   "link": "https://www.thehindubusinessline.com/markets/gold/gold-drops-as-investors-track-impact-of-rising-west-asia-tensions/article71863884.ece",
+   "published_ist": "2026-12-28T09:10:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -679,21 +3958,6 @@
    "title": "Delhi: Woman among two killed in fire at guest house; nine rescued",
    "link": "https://www.cnbctv18.com/india/delhi-woman-among-2-killed-in-fire-at-guest-house-nine-rescued-20061239.htm",
    "published_ist": "2026-12-28T09:01:08+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_latest",
-   "feed_ids": [
-    "cnbctv18_latest"
-   ],
-   "title": "US offered direct negotiations to Iran but ruled out immediate sanctions relief: Report",
-   "link": "https://www.cnbctv18.com/world/us-offered-direct-negotiations-to-iran-but-ruled-out-immediate-sanctions-relief-report-20061223.htm",
-   "published_ist": "2026-12-28T09:01:01+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -957,6 +4221,24 @@
    "redflag_type": null
   },
   {
+   "source": "ET",
+   "sources": [
+    "BusinessLine",
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "businessline_markets",
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "D-Street's decade-long winning run at risk as AI hedge fades",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/d-streets-decade-long-winning-run-at-risk-as-ai-hedge-fades/articleshow/137095047.cms",
+   "published_ist": "2026-12-28T08:05:01+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -1058,6 +4340,21 @@
    "title": "Is AI the new word of mouth? How Indians are discovering brands differently",
    "link": "https://www.cnbctv18.com/technology/is-ai-the-new-word-of-mouth-how-indians-are-discovering-brands-differently-20060925.htm",
    "published_ist": "2026-12-28T07:42:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Gold slips as Fed rate-hike bets dampen appeal",
+   "link": "https://economictimes.indiatimes.com/markets/commodities/news/gold-slips-as-fed-rate-hike-bets-dampen-appeal/articleshow/137094790.cms",
+   "published_ist": "2026-12-28T07:41:51+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -1214,10 +4511,10 @@
     "et_markets",
     "et_stocks"
    ],
-   "title": "Stock Market Live Updates: Sensex falls 200 pts, Nifty below 25,200; Kotak Bank, Power Grid slip 1% each",
+   "title": "Stock Market Highlights: Sensex settles 340 pts higher post CAS, Nifty above 25,350; Adani Ports, DRL rise 2% each",
    "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-tcs-eicher-motors-share-price-28-december-2026/liveblog/137094554.cms",
    "published_ist": "2026-12-28T07:18:19+05:30",
-   "symbol": null,
+   "symbol": "ADANIPORTS",
    "redflag_type": null
   },
   {
@@ -1263,21 +4560,6 @@
    "title": "Asian markets fall as US tightens chip export curbs on China",
    "link": "https://www.cnbctv18.com/market/asian-markets-share-price-kospi-nikkei-us-chip-export-curbs-china-gift-nifty-20061180.htm",
    "published_ist": "2026-12-28T07:07:23+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Buzzing stocks: NTPC Green, Bharat Forge, BEML, Railtel, Greentech, IREDA, Data Patterns among others",
-   "link": "https://www.thehindubusinessline.com/markets/buzzing-stocks-ntpc-green-bharat-forge-beml-orcin-railtel-data-patterns-among-others/article71861760.ece",
-   "published_ist": "2026-12-28T07:04:15+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -2235,36 +5517,6 @@
    "title": "Liverpool angered by Gomez call in 1-1 draw with Hull",
    "link": "https://www.cnbctv18.com/sports/liverpool-angered-by-gomez-call-in-1-1-draw-with-hull-20061121.htm",
    "published_ist": "2026-12-27T18:51:19+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Gold may rebound next year after sharp correction in 2026, say experts",
-   "link": "https://www.thehindubusinessline.com/markets/commodities/gold-may-rebound-40-to-5000-in-2027-after-sharp-correction-says-experts/article71861389.ece",
-   "published_ist": "2026-12-27T18:51:01+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "SME migrations to mainboard remain subdued in 2026",
-   "link": "https://www.thehindubusinessline.com/markets/sme-migrations-to-mainboard-remain-subdued-in-2026/article71861846.ece",
-   "published_ist": "2026-12-27T18:49:13+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -3933,6 +7185,22 @@
    ],
    "feed_id": "et_markets",
    "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Adani Beats Tata & Reliance in 2026: What Went Right?",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/adani-beats-tata-reliance-in-2026-what-went-right/videoshow/137062071.cms",
+   "published_ist": "2026-12-26T17:56:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
     "et_markets"
    ],
    "title": "Adani Beats Tata & Reliance in 2026: What Went Right?",
@@ -4827,6 +8095,21 @@
    "title": "EM stocks, currencies gain as US-China trade truce extended",
    "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/us-china-trade-truce-lifts-emerging-market-stocks/articleshow/137052406.cms",
    "published_ist": "2026-12-26T08:38:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "A year of market shocks leaves Wall Street split on 2027 trades",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/a-year-of-market-shocks-leaves-wall-street-split-on-2027-trades/articleshow/137052309.cms",
+   "published_ist": "2026-12-26T08:29:32+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -5880,7 +9163,7 @@
    "sources": [
     "ET"
    ],
-   "feed_id": "et_markets",
+   "feed_id": "et_stocks",
    "feed_ids": [
     "et_markets",
     "et_stocks"
@@ -6256,7 +9539,7 @@
    "sources": [
     "ET"
    ],
-   "feed_id": "et_markets",
+   "feed_id": "et_stocks",
    "feed_ids": [
     "et_markets",
     "et_stocks"
@@ -6317,7 +9600,7 @@
    "sources": [
     "ET"
    ],
-   "feed_id": "et_markets",
+   "feed_id": "et_stocks",
    "feed_ids": [
     "et_markets",
     "et_stocks"
@@ -6393,7 +9676,7 @@
    "sources": [
     "ET"
    ],
-   "feed_id": "et_markets",
+   "feed_id": "et_stocks",
    "feed_ids": [
     "et_markets",
     "et_stocks"
@@ -6465,5 +9748,17 @@
    "redflag_type": null
   }
  ],
- "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED."
+ "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED.",
+ "runs": [
+  {
+   "generated_at_ist": "2026-12-28T10:25:10+05:30",
+   "status": "ok",
+   "items": 416
+  },
+  {
+   "generated_at_ist": "2026-12-28T19:22:26+05:30",
+   "status": "ok",
+   "items": 447
+  }
+ ]
 }
