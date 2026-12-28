@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-28",
- "generated_at_ist": "2026-12-28T22:03:30+05:30",
+ "generated_at_ist": "2026-12-28T23:41:01+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-24T15:30:00+05:30",
-  "to_ist": "2026-12-28T22:03:30+05:30",
+  "to_ist": "2026-12-28T23:41:01+05:30",
   "previous_session": "2026-12-24",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -90,9 +90,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 121,
+   "items_in_window": 125,
    "skipped": {
-    "outside_window": 79
+    "outside_window": 75
    }
   },
   {
@@ -139,13 +139,228 @@
   "ok": 9,
   "empty": 0,
   "failed": 0,
-  "items_in_window": 555,
-  "items": 667,
-  "with_symbol": 91,
+  "items_in_window": 559,
+  "items": 679,
+  "with_symbol": 93,
   "suspected_red_flags": 6,
-  "kept_from_earlier_runs": 217
+  "kept_from_earlier_runs": 223
  },
  "items": [
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "US Stocks falls as US-Cuba tensions, China trade concerns weigh on Wall Street sentiment",
+   "link": "https://www.cnbctv18.com/market/us-stocks-fall-us-cuba-tensions-china-trade-concerns-20061764.htm",
+   "published_ist": "2026-12-28T23:27:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Stocks to Watch for December 29: Indian Bank, CreditAccess Grameen, Bharat Forge, RVNL and more",
+   "link": "https://www.cnbctv18.com/photos/market/stocks-to-watch-for-december-29-indian-bank-creditaccess-grameen-bharat-forge-and-more-20061695.htm",
+   "published_ist": "2026-12-28T23:24:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "SBI UPI, YONO services hit by technical glitch; restoration expected by 11:30 PM",
+   "link": "https://www.cnbctv18.com/market/stocks/sbi-upi-yono-services-hit-by-technical-glitch-restoration-expected-by-1130-pm-20061760.htm",
+   "published_ist": "2026-12-28T23:18:18+05:30",
+   "symbol": "SBIN",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Thermal power plants receive record 2.78 MT coal in a day, stock build-up hits new high",
+   "link": "https://www.cnbctv18.com/energy/thermal-power-plants-receive-record-2-78-mt-coal-in-a-day-stock-build-up-hits-new-high-20061756.htm",
+   "published_ist": "2026-12-28T23:16:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "From Andhra farms to global spice markets: Guntur Sannam",
+   "link": "https://www.cnbctv18.com/india/from-andhra-farms-to-global-spice-markets-guntur-sannam-20061758.htm",
+   "published_ist": "2026-12-28T23:14:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Govt raises freight subsidy for micro, small exporters to 40% under revised LIFT scheme",
+   "link": "https://www.cnbctv18.com/economy/govt-raises-freight-subsidy-for-micro-small-exporters-to-40-under-revised-lift-scheme-20061757.htm",
+   "published_ist": "2026-12-28T23:08:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US removes CXMT from Pentagon's list of Chinese military companies, notice shows",
+   "link": "https://www.cnbctv18.com/technology/us-removes-cxmt-from-pentagons-list-of-chinese-military-companies-notice-shows-20061754.htm",
+   "published_ist": "2026-12-28T22:34:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Polymarket bets preceded Cuba strikes, report says",
+   "link": "https://www.cnbctv18.com/world/polymarket-bets-preceded-cuba-strikes-report-says-20061751.htm",
+   "published_ist": "2026-12-28T22:32:48+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Travel disruptions deepen in the Caribbean and beyond after US attacks Cuba",
+   "link": "https://www.cnbctv18.com/world/travel-disruptions-deepen-in-the-caribbean-and-beyond-after-us-attacks-cuba-20061752.htm",
+   "published_ist": "2026-12-28T22:30:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "V. Pranav wins World Rapid Chess Championship, first Indian since Viswanathan Anand to clinch title",
+   "link": "https://www.cnbctv18.com/sports/v-pranav-clinches-world-rapid-chess-championship-first-since-viswanathan-anand-to-win-title-20061746.htm",
+   "published_ist": "2026-12-28T22:26:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "PC Jeweller launches ₹480 crore QIP, sets floor price at ₹13.41 per share",
+   "link": "https://www.cnbctv18.com/market/stocks/pc-jeweller-share-price-launches-rs-480-crore-qip-sets-floor-price-at-rs-13-41-per-share-20061744.htm",
+   "published_ist": "2026-12-28T22:17:31+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Motor Vehicles Amendment Bill 2026: From licence points to speeding fines, key things to know",
+   "link": "https://www.cnbctv18.com/auto/motor-vehicles-amendment-bill-2026-from-licence-points-to-speeding-fines-key-changes-explained-20061613.htm",
+   "published_ist": "2026-12-28T22:08:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Top10@10: Markets stage sharp recovery, SpiceJet seeks ₹1,350 crore aid, Sheikh Hasina's return bid fails",
+   "link": "https://www.cnbctv18.com/business/top1010-markets-stage-sharp-recovery-spicejet-seeks-rs1350-crore-aid-sheikh-hasinas-return-bid-fails-20061670.htm",
+   "published_ist": "2026-12-28T22:02:11+05:30",
+   "symbol": "SPICEJET",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Hasina's return attempt could destabilise Bangladesh further, says Dhaka University professor",
+   "link": "https://www.cnbctv18.com/world/sheikh-hasina-return-attempt-bangladesh-political-instability-20061743.htm",
+   "published_ist": "2026-12-28T22:01:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "BusinessLine",
    "sources": [
@@ -387,22 +602,6 @@
    "link": "https://www.cnbctv18.com/personal-finance/sbi-data-breach-affected-4280-customers-bank-tells-parliament-20061688.htm",
    "published_ist": "2026-12-28T20:47:17+05:30",
    "symbol": "SBIN",
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_market",
-   "feed_ids": [
-    "cnbctv18_latest",
-    "cnbctv18_market"
-   ],
-   "title": "Stocks to Watch for December 29: Indian Bank, CreditAccess Grameen, Bharat Forge and more",
-   "link": "https://www.cnbctv18.com/photos/market/stocks-to-watch-for-december-29-indian-bank-creditaccess-grameen-bharat-forge-and-more-20061695.htm",
-   "published_ist": "2026-12-28T20:44:20+05:30",
-   "symbol": null,
    "redflag_type": null
   },
   {
@@ -1318,21 +1517,6 @@
    "title": "India collects ₹2.6 lakh cr via LTCG, STCG, STT in FY26; tells Parliament tax tweaks part of Budget exercise",
    "link": "https://www.cnbctv18.com/budget/budget-2027-ltcg-tax-stt-rationalisation-finance-ministry-20061585.htm",
    "published_ist": "2026-12-28T17:03:41+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_latest",
-   "feed_ids": [
-    "cnbctv18_latest"
-   ],
-   "title": "Motor Vehicles Amendment Bill 2026: From licence points to speeding fines, key changes explained",
-   "link": "https://www.cnbctv18.com/auto/motor-vehicles-amendment-bill-2026-from-licence-points-to-speeding-fines-key-changes-explained-20061613.htm",
-   "published_ist": "2026-12-28T17:03:40+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -10314,6 +10498,11 @@
    "generated_at_ist": "2026-12-28T22:03:30+05:30",
    "status": "ok",
    "items": 450
+  },
+  {
+   "generated_at_ist": "2026-12-28T23:41:01+05:30",
+   "status": "ok",
+   "items": 456
   }
  ]
 }
