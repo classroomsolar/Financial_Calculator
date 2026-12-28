@@ -246,6 +246,13 @@ def data_gap_weeks(ledger_dir, asof: str) -> dict:
 UNIVERSE_LISTS = Path(__file__).resolve().parents[1] / "config" / "universe"
 
 
+def _public_pending(pend: dict | None) -> dict | None:
+    """G401: the waiting quality-list snapshot as latest.json shows it, its hash written in letters. In hex, about 28 of 100
+    hashes hold nine digits in a row and the privacy check stops the whole list (28 Dec 2026). The store keeps plain hex."""
+    fp = (pend or {}).get("fingerprint")
+    return {**pend, "fingerprint": tl.letters_hash(fp)} if fp else pend
+
+
 def _held_outside(ledger_dir, syms: list[str], synthetic: bool) -> dict:
     """01-1: {symbol: {"name", "sector", "industry"}} of every stock the model holds or has ordered that is not in the
     universe file. Name and NSE industry come from the committed niftyindices lists (newest first: Nifty 500, then Total
@@ -431,7 +438,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "location": any_q.get("location"), "verified_on": any_q.get("verified_on"),
                                    # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
                                    # and whether the one in use is unreviewed (7 days passed, D163, or the reviewed one went stale)
-                                   "pending_review": any_q.get("pending_review"),
+                                   "pending_review": _public_pending(any_q.get("pending_review")),
                                    "unreviewed": bool(any_q.get("unreviewed"))}
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
     for res in fres:
