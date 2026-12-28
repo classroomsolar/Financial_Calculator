@@ -163,8 +163,8 @@ _CLAUSE_CUES = [
     # audit #2 A-F14: "moves NCLT seeking liquidation of vendor ABC": the claim is named by what is asked for, without "against"
     ({"insolvency_or_nclt"}, rf"@C@(?:'s)?\s+(?:has |have |had |also )?{_SUES}\b[^.;:]{{0,60}}?\b(?:seeking|for|to (?:start|initiate|begin))\s+"
                              r"(?:the )?(?:corporate )?(?:insolvency|cirp|liquidation|bankruptcy|winding[- ]up)(?:\s+(?:proceedings|"
-                             r"resolution process|process))?\s+(?:of|against)\s+(?!(?:the |its |a |an )?(?:@C@|company|firm|promoters?|"
-                             r"itself|own|subsidiar\w*|unit|arm)\b)", r"against @C@"),
+                             r"resolution process|process))?\s+(?:of|against)\s+(?!(?:the |its |a |an )?(?:@C@|(?:company|firm|promoters?|"
+                             r"itself|own|subsidiar\w*|unit|arm)\b))", r"against @C@"),     # audit #3 A1: no \b after @C@
     (_LEGAL, r"@C@ is (?:the |a )?(?:complainant|petitioner|informant|not a party)\b", None),
     (_LEGAL, r"\bon a complaint (?:filed |lodged |made )?by @C@", None),
     # the company won, or the order is a purchase order

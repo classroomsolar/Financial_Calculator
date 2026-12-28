@@ -1312,17 +1312,18 @@ def test_family8_ignore_half_skip_known_answer(tmp_path):
     model = eng.simulate(settings(), pay_tax=True)
     hit = {t["symbol"] for t in model["trades"] if t["side"] == "buy"}
     hit = set(sorted(hit)[:3])
-    eng._sector_replay = _Against(hit)
+    stub = _Against(hit)
+    eng._sector_replays = {True: stub}
     ignore = eng.simulate(settings(sector_against="ignore"), pay_tax=True)
     assert ignore["curve"] == model["curve"] and ignore["trades"] == model["trades"]
-    assert eng._sector_replay.calls == [] and "sector_against_buys" not in ignore
+    assert stub.calls == [] and "sector_against_buys" not in ignore
     skip = eng.simulate(settings(sector_against="skip"), pay_tax=True)
     assert not any(t["symbol"] in hit for t in skip["trades"] if t["side"] == "buy")
     assert skip["sector_against_buys"] > 0
     assert sum(1 for t in skip["trades"] if t["side"] == "buy") >= 1           # the slots went to other candidates
     half = eng.simulate(settings(sector_against="half"), pay_tax=True)
     hb = [t for t in half["trades"] if t["side"] == "buy" and t["symbol"] in hit]
-    assert hb and half["sector_against_buys"] >= len(hb)
+    assert hb and half["sector_against_buys"] == len(hb)                      # audit #3 B9: bought, not only ordered
     first = hb[0]
     same_day = [t for t in half["trades"] if t["side"] == "buy" and t["trade_date"] == first["trade_date"]
                 and t["symbol"] not in hit]

@@ -214,14 +214,17 @@ def merge_keep(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str],
 
 def load_calendar(path: Path = CALENDAR_FILE) -> list[str]:
     """Weekday NIFTY 50 sessions from the reviewed niftyindices file (weekend special sessions such as Diwali
-    Muhurat are left out: NSE's MCP has no bars for them, so they would count as a gap for every stock)."""
+    Muhurat are left out: NSE's MCP has no bars for them, so they would count as a gap for every stock). audit #3 C12: a
+    special session on a weekday (Muhurat on Fri 29 Oct 2027) is left out too, by engine/config/nse_holidays.json."""
+    from decision import calendar as cal
     try:
         import csv
         with open(path, encoding="utf-8", newline="") as fh:
             ds = [r["date"] for r in csv.DictReader(fh)]
     except (OSError, KeyError):
         return []
-    return [d for d in ds if dt.date.fromisoformat(d).weekday() < 5]
+    special = {d.isoformat() for d in cal.load_holidays().get("special") or {}}
+    return [d for d in ds if dt.date.fromisoformat(d).weekday() < 5 and d not in special]
 
 
 def add_gaps(d: Path, man: dict, calendar: list[str]) -> None:
@@ -284,6 +287,18 @@ def summary(man: dict, symbols: list[str]) -> dict:
             "pending": sorted(s for s, v in st.items() if v not in FINAL)}
 
 
+def _ca_status_kept(e: dict) -> None:
+    """audit #3 C7: after the adjusted series was made again from the stored bars, status and problems follow its result: a
+    member without a checked adjusted series is PARTIAL (and asked again, _rewalk), one whose check passes now is not."""
+    ca_status = (e.get("corporate_actions") or {}).get("status")
+    problems = [p for p in e.get("problems") or [] if not (isinstance(p, dict) and "corporate_actions" in p)]
+    had = len(problems) != len(e.get("problems") or [])
+    if ca_status != "ok":
+        e.update(status="PARTIAL", problems=problems + [{"corporate_actions": ca_status or "missing"}])
+    elif had:
+        e.update(status="PARTIAL" if problems else "OK", problems=problems)
+
+
 def _override_pending(sym: str, e: dict) -> bool:
     """07-7: a stored, verified entry for which engine/config/corporate_action_overrides.json now holds a reviewed row
     inside its bars that its adjusted series was built without."""
@@ -306,6 +321,7 @@ def apply_new_overrides(d: Path, man: dict, symbols: list[str], log=print) -> No
         backfill._adjusted(d, sym, bars, backfill.saved_actions(ca), e,
                            {k: ca[k] for k in ("checked_from", "checked_to", "source") if k in ca}, bars[-1]["date"])
         e.pop("ca_checked_through", None)          # past members carry no live-store field (as fetch_symbol)
+        _ca_status_kept(e)
         e["override_rebuilt_at_ist"] = backfill.now_ist()
         log(f"{sym}: adjusted series rebuilt with the reviewed override row(s): "
             f"{[(r['ex_date'], r['status']) for r in e['corporate_actions'].get('overrides') or []]} flags {e['flags']}")
@@ -386,6 +402,7 @@ def refresh_dividends(d: Path, man: dict, f: backfill.Fetcher, sym: str, target:
           "source": store.SOURCE + " tool get_corporate_actions"}
     backfill._adjusted(d, sym, bars, actions, e, ca, bars[-1]["date"])
     e.pop("ca_checked_through", None)              # past members carry no live-store field (as fetch_symbol)
+    _ca_status_kept(e)
     e["dividend_refresh_calls"] = f.calls - calls0
     e["dividends_refreshed_at_ist"] = backfill.now_ist()
     return e

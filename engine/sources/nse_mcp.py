@@ -162,8 +162,9 @@ class NseMcpClient:
             take = min(chunk, left)
             data = self.call(tool, {key: name, "months": take, "endDate": end})
             for r in data.get("data", []):
-                if r.get("date") and r["date"] not in seen:
-                    seen.add(r["date"])
+                # audit #3 B1: one row per date AND series; a block-deal row of the same day must not push out the EQ bar
+                if r.get("date") and (r["date"], r.get("series")) not in seen:
+                    seen.add((r["date"], r.get("series")))
                     rows.append(r)
             left -= take
             nxt = data.get("next_end_date")

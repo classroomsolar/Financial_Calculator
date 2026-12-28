@@ -188,4 +188,5 @@ def test_family_8_of_the_backtest_uses_the_members_of_the_day():
     """backtest.Engine.simulate (setting sector_against) hands its own members(day) to the replay; the text is checked
     because the default run never builds one."""
     src = (Path(__file__).resolve().parents[1] / "backtest.py").read_text(encoding="utf-8")
-    assert src.count("SectorReplay.from_data(") == src.count("SectorReplay.from_data(d_, members_on=self.members)") == 1
+    assert src.count("SectorReplay.from_data(") == \
+        src.count("SectorReplay.from_data(d_, members_on=lambda day: self.members(day, past))") == 1

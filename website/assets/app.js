@@ -551,7 +551,7 @@
       var sumLine = plan.error ? 'The tickets could not be added up (' + plan.error + ').' : !plan.rows.length ? 'No BUY row today: no tickets to add up.' : !plan.sw.met ? W.SWITCH_ON_OFF_TEXT + ': no quantity, so the tickets are not added up.' : b.text;
       var cut = b && (b.cut || b.room_cut > 0);
       out.push('<li class="' + (cut ? 'warntxt' : '') + '"><b' + tm('tickets_sum') + '>BUY tickets together</b>: ' + esc(sumLine) +
-        (cut ? '<ul class="evidence">' + b.rows.filter(function (x) { return x.cut && x.quantity > 0; }).map(function (x) { return '<li>' + esc(x.symbol) + ': ' + esc(x.text) + '</li>'; }).join('') +
+        (cut ? '<ul class="evidence">' + b.rows.filter(function (x) { return x.cut && (x.quantity > 0 || x.reason === 'ROOM_IN_STOCK'); }).map(function (x) { return '<li>' + esc(x.symbol) + ': ' + esc(x.text) + '</li>'; }).join('') +
           (function (z) { return z.length ? '<li>No shares left for ' + esc(z.join(', ')) + ': the tickets above them in rank order use the rest of the budget.</li>' : ''; })(b.rows.filter(function (x) { return x.cut && x.quantity === 0 && x.reason !== 'ROOM_IN_STOCK'; }).map(function (x) { return x.symbol; })) + '</ul>' : '') + '</li>');
       out.push('<li class="' + (fc.state === 'INVALID' || fc.state === 'STALE' ? 'warntxt' : '') + '"><b' + tm('free_cash') + '>Free cash</b>: ' + esc(fc.text || 'not known') + '</li>');
       var sized = plan.sw.met && b && b.ok;
@@ -2903,7 +2903,8 @@
       flags_confirmed: fl.filter(function (f) { return f.level === 'CONFIRMED'; }).map(function (f) { return f.type; }),
       flags_suspected: fl.filter(function (f) { return f.level !== 'CONFIRMED'; }).map(function (f) { return f.type; }).concat(((row && row.triage_inputs) || {}).red_flags || []),
       room: x.room, days_to_long_term: it.term ? it.term.days_to_long_term : null,
-      trail_checked: h.type !== 'STOCK' || !row || !isNum(rules.stop_loss_from_high_pct) || st.trail_stop !== undefined };
+      // audit #3 D5: a highest price from only a part of the holding time (high.partial) is no full check of the 20% rule (D200 (4))
+      trail_checked: h.type !== 'STOCK' || !row || !isNum(rules.stop_loss_from_high_pct) || (st.trail_stop !== undefined && !(it.high && it.high.partial)) };
   }
   // One entry per stock or fund (all its lots), the most serious verdict first; money = what its lots cost and are worth.
   function ownGroups(pf) {

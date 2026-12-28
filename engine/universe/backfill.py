@@ -571,6 +571,7 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
     fixed, unresolved, pending, calls = [], [], [], 0
     left = list(todo)
+    sf = entry.get("stitched_from") or {}
     while left:
         end = left[0]
         if calls >= MAX_REPAIR_CALLS:
@@ -578,9 +579,13 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
             break
         calls += 1
         lo = months_back(dt.date.fromisoformat(end), 1).isoformat()
+        # audit #3 C11: before a rename NSE has the bars under the OLD symbol only (as _full_refetch and _spot_ask)
+        old_name = bool(sf.get("old") and sf.get("last_old_session")) and end <= sf["last_old_session"]
+        if sf.get("last_old_session") and not old_name:
+            lo = max(lo, sf["last_old_session"])
         window = [d for d in left if lo < d <= end]
         try:
-            data = f.call("get_stock_history", {"symbol": sym, "months": 1, "endDate": end})
+            data = f.call("get_stock_history", {"symbol": sf["old"] if old_name else sym, "months": 1, "endDate": end})
             rows = [r for r in (data.get("data") or []) if r.get("date") in set(window)]
         except SourceDataError:
             rows = []

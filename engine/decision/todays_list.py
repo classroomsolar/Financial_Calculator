@@ -398,6 +398,16 @@ def _compact_call(c: dict) -> dict:
                           if sc else None)}
 
 
+def _news_cut(rows: list, n: int) -> list:
+    """audit #3 A5: at most n company-news rows, in the order they came; when some must go, a cited NEGATIVE one goes last:
+    it takes the Buy away (D196), and the label of the row counts it too."""
+    if len(rows) <= n:
+        return list(rows)
+    bad = [i for i, x in enumerate(rows) if x.get("polarity") == "NEGATIVE" and x.get("paper") and x.get("date")]
+    keep = set((bad + [i for i in range(len(rows)) if i not in set(bad)])[:n])
+    return [x for i, x in enumerate(rows) if i in keep]
+
+
 def stock_news_section(layer: dict, *, status: str, mode: str, edition: str | None) -> dict:
     """latest.json stock_news from engine/news/stock_layer.build output (universe symbols only, capped)."""
     n = LIMITS["per_symbol"]
@@ -412,7 +422,7 @@ def stock_news_section(layer: dict, *, status: str, mode: str, edition: str | No
                               "page": x.get("page"), "page_label": x.get("page_label"), **_pp(x),
                               "date": x.get("date"),
                               "summary": _words(x.get("summary"))}
-                             for x in r.get("company_news") or []][:n],
+                             for x in _news_cut(r.get("company_news") or [], n)],
             "red_flags": [{"type": x.get("type"), "level": x.get("level")} for x in r.get("red_flags") or []][:n],
             "filings": [{"type": x.get("type"), "title": _words(x.get("title"), 30), "link": x.get("link"),
                          "published_ist": x.get("published_ist"), "summary": _words(x.get("summary"))}

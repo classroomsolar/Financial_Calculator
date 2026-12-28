@@ -37,7 +37,7 @@
 //    startDailyRead (about 09:40 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 08:30 IST; on an NSE weekday it sets the 09:15 IST missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R9, 25 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
+// UPDATE OF AN OLDER COPY (R10, 27 Dec 2026; about 2 minutes, not between 09:30 and 13:00 IST): Code.gs -> select all ->
 //    delete -> paste this file -> Save -> choose checkSetup -> Run. The log must show "script version" as below. No new
 //    permission, trigger or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
@@ -90,7 +90,7 @@
 //   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R9 2026-12-25';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R10 2026-12-27';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 var START_HHMM = '09:40';
 var NO_NEW_PAPER_CUTOFF = '10:20';
@@ -641,12 +641,13 @@ function companyKey_(name) {
     .replace(/\b(?:ltd|limited|the|co|company|corp|corporation|inc)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-// The flags of `found` that `known` does not hold: the same company on the same page or with the same type is known.
+// The flags of `found` that `known` does not hold: the same company with the same type is known. audit #3 D1: another named type
+// on the same page is a new flag (a fraud beside a regulator's order was dropped); an "other" there adds nothing.
 function missedFlags_(found, known) {
   var have = (known || []).slice(), out = [];
   found.forEach(function (f) {
     var key = companyKey_(f.company_text);
-    if (have.some(function (k) { return companyKey_(k.company_text) === key && (k.page === f.page || k.type === f.type); })) return;
+    if (have.some(function (k) { return companyKey_(k.company_text) === key && (k.type === f.type || (k.page === f.page && f.type === 'other')); })) return;
     have.push(f); out.push(f);
   });
   return out;
@@ -783,6 +784,20 @@ function countRequest_(s, cfg, name) {
 // D171: the settings for the next request: the backup model after the first one was busy, else the first one. G350: a
 // model with nothing left is not asked; the other one is.
 // audit #2 A-F11: a backup that refuses the answer schema is asked without it from then on; the first model keeps it.
+// A model that refuses the answer schema (HTTP 400) is asked without it for the rest of the day (audit #2 A-F11; audit #3 D9:
+// in the two second looks as well). -> true when that was the fault, so the caller can give the try back.
+function schemaRefused_(s, r, useSchema, onBackup, model) {
+  if (!(r.code === 400 && useSchema && /schema/i.test(String(r.error)))) return false;
+  if (onBackup) {
+    s.backup_schema_off = true;
+    note_(s, 'the backup model ' + model + ' refused the answer schema: asked without it from now on today');
+  } else {
+    s.schema_mode = 'prompt';
+    note_(s, 'Gemini refused the response schema; from now on today the field list in the prompt is used');
+  }
+  return true;
+}
+
 function withSchema_(s, onBackup) { return s.schema_mode !== 'prompt' && !(onBackup && s.backup_schema_off); }
 
 function nextModel_(s, cfg) {
@@ -1216,10 +1231,8 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
   if (onBackup) {
     s.on_backup = false;                             // whatever it is, the first model is asked next
     var fileGone = /file/i.test(msg) && /not exist|not found/i.test(msg);
-    if (r.code === 400 && useSchema && /schema/i.test(msg)) {
+    if (schemaRefused_(s, r, useSchema, true, ask.model)) {
       block.attempts -= 1;                           // it can still read, without the schema (withSchema_)
-      s.backup_schema_off = true;
-      note_(s, 'the backup model ' + ask.model + ' refused the answer schema: asked without it from now on today');
       out.busy = true;
       return out;
     }
@@ -1232,9 +1245,7 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
       return out;
     }
   }
-  if (r.code === 400 && useSchema && /schema/i.test(msg)) {
-    s.schema_mode = 'prompt';
-    note_(s, 'Gemini refused the response schema; from now on today the field list in the prompt is used');
+  if (schemaRefused_(s, r, useSchema, false, ask.model)) {
     if (block.attempts >= MAX_ATTEMPTS) block.attempts = MAX_ATTEMPTS - 1;   // one more try without the schema
   } else if (/file/i.test(msg) && /not exist|not found|permission/i.test(msg)) {
     resetUpload_(part);                              // the upload expired or was refused: upload again next time
@@ -1277,13 +1288,14 @@ function recheckBlock_(folder, s, w, cfg, t0) {
   var paper = s.papers[w.paperIndex], block = paper.blocks[w.blockIndex], part = paper.parts[block.part];
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.recheck = 'ASKED';
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model;
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);                          // counted before it is sent, as every request
   var r = generate_(ask, part.gemini_uri, recheckPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
-                    withSchema_(s, onBackup), timeoutS, recheckSchema_());
+                    useSchema, timeoutS, recheckSchema_());
   var data = r.code === 200 ? parseJsonText_(r.text) : null, limits = TEXT_MAX.stock_calls;
   if (!data || !Array.isArray(data.calls)) {
+    if (schemaRefused_(s, r, useSchema, onBackup, ask.model)) { block.recheck = null; return { busy: true }; }      // asked again without it
     block.recheck = 'FAILED';
     note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': no second reading of the stock calls (' +
              String(r.error || 'unreadable answer').slice(0, 80) + ')');
@@ -1336,13 +1348,14 @@ function flagLook_(folder, s, w, cfg, t0) {
   var where = paper.file_name + ' pages ' + block.first + '-' + block.last;
   var timeoutS = Math.max(30, Math.min(120, Math.floor((RUN_LIMIT_MS - (Date.now() - t0)) / 1000) - 10));
   block.flag_tries = (block.flag_tries || 0) + 1;
-  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model;
+  var ask = nextModel_(s, cfg), onBackup = ask.model !== cfg.model, useSchema = withSchema_(s, onBackup);
   countRequest_(s, cfg, ask.model);
   saveSummary_(folder, s);
   var r = generate_(ask, part.gemini_uri, flagPrompt_(paper.code, block.first - part.offset, block.last - part.offset),
-                    withSchema_(s, onBackup), timeoutS, flagSchema_());
+                    useSchema, timeoutS, flagSchema_());
   var data = r.code === 200 ? parseJsonText_(r.text) : null;
   if (!data || !Array.isArray(data.red_flags)) {
+    if (schemaRefused_(s, r, useSchema, onBackup, ask.model)) { block.flag_tries -= 1; return { busy: true }; }
     note_(s, where + ': no second look for red flags (' + String(r.error || 'unreadable answer').slice(0, 80) + ')');
     if (r.code === 429 && isPerDayQuota_(r.error)) {          // G350: this model's day is over
       if (onBackup) s.backup_off = true; else s.main_off = true;

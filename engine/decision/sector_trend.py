@@ -158,11 +158,15 @@ def index_names(m: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the PROXY series
-def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -> list[tuple[str, float]]:
+def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None,
+                 breaks: dict | None = None) -> list[tuple[str, float]]:
     """Chained average daily return of the members (an equal-weight index; audit 02-2): level 100 on the first date where
     at least `min_members` have a close, then level x (1 + average of the close-to-close returns, between consecutive
     dates of the union, of the members with a close on both - the same members at both ends of every step).
-    A step with fewer than `min_members` returns keeps the level (no guess). Bars after `asof` are never read."""
+    A day with fewer than `min_members` returns gets NO point (audit #3 A7: the level of the day before stood there as if it
+    were today's, so one member with a price could make a sector FALLING); the next step then starts from the last day with
+    enough members. breaks = {symbol: dates} (prices.break_dates; audit #3 A6): a step of a member over such a date is left
+    out, because the unadjusted jump is no return. Bars after `asof` are never read."""
     need = int(min_members or SETTINGS["proxy_min_members"])
     series = {}
     for s, bars in (member_bars or {}).items():
@@ -170,6 +174,7 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -
              and _num(b.get("close")) is not None and b["close"] > 0}
         if d:
             series[s] = d
+    cut = {s: sorted(str(x) for x in (breaks or {}).get(s) or []) for s in series}
     dates = sorted({x for d in series.values() for x in d})
     out, level, prev = [], None, None
     for day in dates:
@@ -180,11 +185,13 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None) -
                 out.append((day, level))
             prev = day
             continue
-        rets = [series[s][day] / series[s][prev] - 1.0 for s in have if prev in series[s]]
+        rets = [series[s][day] / series[s][prev] - 1.0 for s in have
+                if prev in series[s] and not any(prev < x <= day for x in cut[s])]
         if len(rets) >= need:
             level = level * (1.0 + statistics.fmean(rets))
-        out.append((day, round(level, 6)))
-        prev = day
+            out.append((day, round(level, 6)))
+        if len(have) >= need:
+            prev = day
     return out
 
 
@@ -214,11 +221,11 @@ def _view(kind, index, basis, source, closes_by_date: list[tuple[str, float]], a
 
 def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: str, m: dict | None = None,
           source: str = "market-data store index/ (NSE official MCP get_index_history, price index)",
-          banks: dict | None = None) -> dict:
+          banks: dict | None = None, breaks: dict | None = None) -> dict:
     """-> {asof, settings, sectors: {sector: view}} for every sector of members_by_sector. index_bars = {index name:
     [bars]}; member_bars = {symbol: adjusted bars} (only read for PROXY sectors). banks = bank_sub_classes() of the
     run (DH-3b): adds groups / symbol_group for the banks (a fault there -> bank_error, the banks keep the sector's
-    view); None -> today's mapping for every row."""
+    view); None -> today's mapping for every row. breaks = {symbol: dates} for the PROXY members (proxy_levels)."""
     m = m if m is not None else load_map()
     rows = m.get("map") or {}
     out = {}
@@ -240,7 +247,7 @@ def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: st
             v["reason"] = f"{len(syms)} member stock(s) in the store, {need} needed for a PROXY trend"
             out[sector] = v
             continue
-        lv = proxy_levels({s: member_bars[s] for s in syms}, asof, need)
+        lv = proxy_levels({s: member_bars[s] for s in syms}, asof, need, breaks)
         out[sector] = _view("PROXY", None, basis, src, lv, asof, members=len(syms))
     res = {"asof": asof, "settings": dict(SETTINGS), "sectors": out}
     if banks:

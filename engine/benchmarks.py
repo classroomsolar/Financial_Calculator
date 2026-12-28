@@ -532,6 +532,8 @@ def check_series(bars: list[dict], value_col: str, start: str, long_from: str | 
     is (the file adds no history), and so is a hole of more than LONG_MAX_GAP_DAYS between two rows."""
     p, weekend = [], []
     ds = [b["date"] for b in bars]
+    if not ds:                                   # audit #3 B14: a file with only its header line passed every check
+        return ["no rows"], []
     if ds != sorted(ds):
         p.append("dates not ascending")
     if len(set(ds)) != len(ds):

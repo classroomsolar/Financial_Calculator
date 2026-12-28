@@ -79,13 +79,13 @@ def check_call(fact: dict, derived: dict, bar: dict | None) -> list[str]:
         out += [f"target {t:g} against the close {c:g}" for t in ts if not TARGET_LOW * c <= t <= TARGET_HIGH * c]
     if a in BUY_SIDE and es and ts and min(ts) <= e:
         out.append(f"BUY target {min(ts):g} not above the entry {e:g}")
-    if a in BUY_SIDE and es and ss and min(ss) >= e:
-        out.append(f"BUY stop {min(ss):g} not below the entry {e:g}")
+    if a in BUY_SIDE and es and ss and max(ss) >= e:            # audit #3 D4: both ends of a stop range, as against the close
+        out.append(f"BUY stop {max(ss):g} not below the entry {e:g}")
     # audit #2 D8: the same for a SELL call, the other way round
     if a in SELL_SIDE and es and ts and max(ts) >= max(es):
         out.append(f"SELL target {max(ts):g} not below the entry {max(es):g}")
-    if a in SELL_SIDE and es and ss and max(ss) <= max(es):
-        out.append(f"SELL stop {max(ss):g} not above the entry {max(es):g}")
+    if a in SELL_SIDE and es and ss and min(ss) <= max(es):
+        out.append(f"SELL stop {min(ss):g} not above the entry {max(es):g}")
     return out
 
 
@@ -150,7 +150,8 @@ _FIGURES = {
 PCT = {"pct": 0.02, "pct5": 0.05}
 # a month, a quarter, a year or a forecast is another figure, not the day's quote
 _NOT_A_DAY = re.compile(r"^(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? )?(?:20\d\d(?:-\d\d)?|fy ?\d+)$|"
-                        r"\bq[1-4]\b|\bh[12]\b|\bfy ?\d\d|quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
+                        # audit #3 D6: written together too, "Q3FY26", "1HFY27", "9MFY26"
+                        r"(?<![a-z])q[1-4](?!\d)|(?<![a-z])h[12](?!\d)|\b[12]h ?(?:cy|20)|fy ?\d\d|quarter|\bytd\b|average|forecast|estimate|target|a (?:week|month|year) ago", re.I)
 
 
 def figure_key(fact: dict) -> str | None:
@@ -164,7 +165,8 @@ def _far(a: dict, b: dict, how: str) -> bool:
     x, y = a["value"], b["value"]
     if how in PCT:
         return abs(x - y) > PCT[how] * min(abs(x), abs(y))
-    whole = any("." not in p["text"] for p in (a, b))              # '83,654' is the rounded 83,654.40
+    # audit #3 D11: only a point with a digit after it is a decimal point ("Rs. 24,800" is a whole number)
+    whole = any(not re.search(r"\.\d", p["text"]) for p in (a, b))              # '83,654' is the rounded 83,654.40
     return abs(x - y) > (1.0 if whole else 0.1) + 1e-6
 
 

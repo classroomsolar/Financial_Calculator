@@ -55,7 +55,10 @@ return {flags: flags(env, 'BS 16-12-2026.pdf'), asked: looksOf(env).map(c => [c.
 
 @pytest.mark.parametrize("known,found,added", [
     (["Tata Motors", 3, "other"], ["Tata Motors Finance", 3, "other"], True),          # another company
-    (["Adani Ports", 3, "other"], ["The Adani Ports Co. Ltd.", 3, "guidance_cut"], False),   # same company, same page
+    (["Adani Ports", 3, "guidance_cut"], ["The Adani Ports Co. Ltd.", 3, "other"], False),   # same company, same page, no named type
+    # audit #3 D1: another named event on the same page was dropped
+    (["Adani Ports", 3, "sebi_or_regulator_order"], ["The Adani Ports Co. Ltd.", 3, "fraud_or_forensic"], True),
+    (["Adani Ports", 3, "other"], ["The Adani Ports Co. Ltd.", 3, "guidance_cut"], True),
     (["Adani Ports", 3, "guidance_cut"], ["Adani Ports", 7, "guidance_cut"], False),   # same company, same event
     (["Adani Ports", 3, "guidance_cut"], ["Adani Ports", 7, "fraud_or_forensic"], True)])
 def test_g348_what_counts_as_missed(tmp_path, known, found, added):
@@ -279,3 +282,25 @@ def test_g358_the_import_takes_such_a_paper_as_todays(tmp_path):
     for name, today, covers in RANGES:
         if covers:
             assert papers.edition_check(name, [today], today, extra=True) == ("OK", None), name
+
+
+# ---------------------------------------------------------------- AI Studio audit #3 (27 Dec 2026)
+@pytest.mark.parametrize("model", ["MAIN", "BACK"])
+def test_audit3_d9_a_second_look_whose_schema_is_refused_is_asked_without_it(tmp_path, model):
+    """A model that reads the paper with the answer schema but refuses the schema of the second look (HTTP 400): the look is asked
+    again without a schema, no try is used up, and its flag is added. On the second model the first one keeps its schema."""
+    r = go(tmp_path, r"""
+const env = make({hhmm: '10:00', pages: 22, look: (c, f) => f === 1 ? [flag(5, 'Missed Finance')] : [], props: {GEMINI_BACKUP_MODEL: BACK}}), real = env.globals.UrlFetchApp.fetch, seen = [];
+env.globals.UrlFetchApp.fetch = (u, o) => { if (u.indexOf(':generateContent') > 0) {
+  const sc = JSON.parse(o.payload).generationConfig.responseSchema, isLook = !sc ? null : Object.keys(sc.properties).join() === 'red_flags';
+  if (isLook && %s === MAIN) { seen.push('refused'); return H.response(400, {error: {message: 'Unsupported response schema'}}); }
+  if (isLook && u.indexOf(BACK) > 0) { seen.push('refused'); return H.response(400, {error: {message: 'Unsupported response schema'}}); }
+  if (isLook) { seen.push('busy'); return H.response(503, {error: {message: 'high demand'}}); } } return real(u, o); };
+env.addPdf('BS 16-12-2026.pdf', 1e6); const ctx = H.load(GS, env), s = await run(env, ctx, '12:55'), b = s.papers[0].blocks;
+return {seen, flags: flags(env, 'BS 16-12-2026.pdf'), looks: b.map(x => x.flag_look || null), tries: b.map(x => x.flag_tries || 0), mode: s.schema_mode, off: !!s.backup_schema_off};
+""" % model)
+    assert r["flags"] == [[5, "Missed Finance"]] and "refused" in r["seen"], r
+    if model == "MAIN":
+        assert r["seen"] == ["refused"] and r["looks"] == ["DONE", "DONE"] and r["tries"] == [1, 1] and r["mode"] == "prompt" and not r["off"], r
+    else:
+        assert r["seen"].count("refused") == 1 and r["mode"] == "schema" and r["off"], r

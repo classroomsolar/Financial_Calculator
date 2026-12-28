@@ -241,6 +241,15 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
         # bought the run after the cancel); a SELL that filled is no position any more
         return len(full) < max_sector
 
+    def state_at(day):
+        """audit #3 A4: the state a BUY at the open of `day` may use: no fill and no income dated after that day. After a
+        skipped day one run fills orders of two days, and Monday's buy must not spend Tuesday's sale or dividend."""
+        done = [e for e in events + new if not (e["event"] == "FILL" and str(e.get("date") or "") > day)]
+        inc = None if income is None else led.Income(
+            asof=min(day, income.asof), sessions=[d for d in income.sessions if d <= day], dividends=income.dividends,
+            factor=income.factor, adj_open=income.adj_open, cash_rate=income.cash_rate)
+        return led.replay(done, start_value, income=inc)
+
     def fill_day(start):
         if calendar is not None:
             return next((x for x in calendar if start <= x <= asof), None)
@@ -277,7 +286,7 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                                        "no open price") + f" within {max_wait_sessions} sessions of {o['execute_date']}"})
             continue
         raw = next((r for r in ps.raw(o["symbol"]) if r["date"] == b["date"]), {})
-        st = led.replay(events + new, start_value, income=income)
+        st = state_at(b["date"]) if o["side"] == "BUY" else led.replay(events + new, start_value, income=income)
         fill = {"event": "FILL", "order_id": o["order_id"], "symbol": o["symbol"], "side": o["side"],
                 "date": b["date"], "raw_open": raw.get("open"), "adj_open": round(b["open"], 6),
                 "sector": o.get("sector"),
@@ -807,8 +816,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
         cap_n = order_size.position_limits(sr)[1]
         sectors = {}
-        for s in list(held_after) + [o["symbol"] for o in pend_buys]:
-            sec = (rows.get(s) or {}).get("sector") or state["positions"].get(s, {}).get("sector")
+        # audit #3 A10: a waiting BUY of a stock that is in no row any more still counts in the sector its order names
+        for s, own in [(s, state["positions"].get(s)) for s in held_after] + [(o["symbol"], o) for o in pend_buys]:
+            sec = (rows.get(s) or {}).get("sector") or (own or {}).get("sector")
             sectors[sec] = sectors.get(sec, 0) + 1
         free = int(sr["positions"]) - len(held_after) - len(pend_buys)
         value = round(total * sr["position_weight_pct"] / 100, 2)

@@ -63,6 +63,12 @@ REVIEW_RULES = {
 SOURCE = "MFapi.in NAV history + niftyindices.com TRI (engine/config/benchmarks, sha256-checked)"
 
 
+def _past_review(man: dict, today: dt.date | None) -> str | None:
+    """The manifest's review_by when `today` is after it (the benchmark files are then not used), else None."""
+    end = str((man or {}).get("review_by") or "")[:10]
+    return end if today is not None and end and today.isoformat() > end else None
+
+
 def tri_series(bench_dir, tracks: str, today: dt.date | None = None) -> tuple[dict | None, dict]:
     """-> ({date: TRI value}, info) for the index named `tracks` (case and spaces ignored), or (None, info) with
     info status missing / failed and the reason. today (audit #2 B9): benchmark files past the manifest's review_by are
@@ -74,8 +80,8 @@ def tri_series(bench_dir, tracks: str, today: dt.date | None = None) -> tuple[di
     except (OSError, ValueError) as e:
         info["error"] = f"manifest.json not readable ({type(e).__name__})"
         return None, info
-    end = str(man.get("review_by") or "")[:10]
-    if today is not None and end and today.isoformat() > end:
+    end = _past_review(man, today)
+    if end:
         info.update(status="failed", error=f"the benchmark files are out of date since {end}: not used")
         return None, info
     want = mf_nav.norm(tracks)
@@ -141,7 +147,7 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
     today = now.date().isoformat()
     prev = (previous or {}).get("funds") or {}
     funds = {}
-    bench = _joined_tri(bench_dir)
+    bench = _joined_tri(bench_dir, now.date())
     try:
         costs = json.loads(COSTS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -184,11 +190,13 @@ def compute(watch: list[dict], bench_dir, *, get=None, previous: dict | None = N
             "funds": funds}
 
 
-def _joined_tri(bench_dir) -> dict:
+def _joined_tri(bench_dir, today: dt.date | None = None) -> dict:
     """RN-5: {INDEX NAME (upper): {date: TRI}} - the 5-year file joined with its long-history file
     (algo.data.load_benchmark_dir: sha256-checked, overlaps must agree). {} on any fault (then every fund check
-    says NO_DATA for the index part, never a guess)."""
+    says NO_DATA for the index part, never a guess). audit #3 B2: files past the manifest's review_by are refused here too."""
     try:
+        if _past_review(json.loads((Path(bench_dir) / "manifest.json").read_text(encoding="utf-8")), today):
+            return {}
         from algo import data as algo_data
         tri = algo_data.load_benchmark_dir(bench_dir).get("TRI") or {}
         return {k: v.get("points") or {} for k, v in tri.items()}
@@ -319,6 +327,11 @@ def review_block(navs: list[dict], doc: dict | None, *, today: dt.date, snap_dir
     on = max((c for c in computed if c), default=None)
     try:
         stale = on is None or (today - dt.date.fromisoformat(on)).days > STALE_AFTER_DAYS
+        # audit #3 B12: worked out today from old index values is stale too, as in attach()
+        ends = [f[k].get(e) for f in funds.values() for k, e in (("fall_capture", "to"), ("rolling_3y", "last_end"))
+                if isinstance(f.get(k), dict)]
+        ends = [str(x)[:10] for x in ends if x]
+        stale = stale or bool(ends) and (today - dt.date.fromisoformat(max(ends))).days > STALE_TO_DAYS
     except ValueError:
         stale = True
     reason = None

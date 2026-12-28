@@ -852,8 +852,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
-                         **({} if weekly else {"weekly_check": False}),          # 01-3: read by missed_evening_run
-                         **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
+                         # 01-3: read by missed_evening_run. audit #3 A8: a morning run on a weekly close that did not
+                         # catch up made no weekly check either, so the missed-check line must still come
+                         **({} if weekly and (mode != "morning" or catch_up) else {"weekly_check": False}),
+                         **({"catch_up": True} if catch_up or any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).
             nav_now, _ = rules.nav(led.replay(ledger.current() + to_persist, start_value, income=income), ps, asof)
@@ -1273,7 +1275,8 @@ def _sector_trends(ps, meta, asof, status, universe_csv=None):
                     bank_err = bank_err or f"{n}: {type(e).__name__}: {e}"[:200]
         proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
         mb = {sym: ps.adj(sym) for sec in proxy for sym in members[sec]}
-        tr = st_.build(idx, members, mb, asof, m, banks=banks)
+        breaks = {sym: prices.break_dates(ps.entry(sym)) for sym in mb}       # audit #3 A6
+        tr = st_.build(idx, members, mb, asof, m, banks=banks, breaks=breaks)
         secs = tr["sectors"]
         no_data = sorted(k for k, v in secs.items() if v["state"] == "NO_DATA")
         short = sorted(k for k, v in secs.items() if v["state"] == "SHORT_HISTORY")

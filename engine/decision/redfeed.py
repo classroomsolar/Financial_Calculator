@@ -41,6 +41,7 @@ from redflags import filings as rf_filings
 from redflags import news_adapter, output
 from redflags import run as rf_run
 from redflags import sources as rf_sources
+from validate_latest_json import REGULATOR_LINK
 
 LINK_MODE = "nse_quote"
 REPO = Path(__file__).resolve().parents[2]
@@ -378,7 +379,10 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
             good = _https(obj["link"])
             # AS-45: private-looking text in the link; G354: a link the archive took a PAN out of. The flag stays
             # audit #2 A-F7: a live link that still holds a PAN, in small letters too, is taken out like the archived one
-            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in rf_archive.without_pan(unquote(good))):
+            # audit #3 A9: the search in small letters is for SEBI, RBI and IBBI links only (D188 (2)); an NSE file name or a
+            # news address of that shape by chance keeps its link. The mark of the archive counts in every link
+            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in unquote(good)
+                         or (REGULATOR_LINK.match(good) and rf_archive.PAN_MARK in rf_archive.without_pan(good))):
                 good = None
             if good != obj["link"]:
                 counts["links_fixed" if good else "links_removed"] += 1

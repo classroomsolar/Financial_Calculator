@@ -339,7 +339,7 @@ EVENT_FEED = "Board Meetings"
 EVENT_SOURCE = f"NSE-RSS {EVENT_FEED}"
 EVENT_KINDS = ("RESULTS", "BOARD_MEETING")
 SKIP_REASONS = ("NO_DESCRIPTION", "NO_DATE_IN_TEXT", "DATE_NOT_TIED_TO_MEETING", "AMBIGUOUS_MEETING_DATE",
-                "MEETING_DATE_OUT_OF_RANGE", "UNRESOLVED")
+                "MEETING_DATE_OUT_OF_RANGE", "MEETING_CANCELLED", "MEETING_POSTPONED", "UNRESOLVED")
 EVENT_FIELDS = ("symbol", "company", "kind", "meeting_date", "date_text", "link", "feed_date", "source", "summary")
 EVENT_RANGE_DAYS = (60, 120)      # a meeting date more than 60 days before / 120 days after the feed date is refused
 EVENTS_MAX = 500
@@ -360,6 +360,27 @@ _TIED = re.compile(r"meeting\b[^.;|]{0,80}?(?:\bon|\bdate\s*[:\-]?)\s*"
 _NOT_MEETING = re.compile(r"\b(?:ended|ending|period|quarter|year|half|record|ex-?date|closure|dated|letter|"
                           r"intimation|submitted|published)\b[^.;|]{0,12}$", re.I)
 _RESULTS = re.compile(r"\bresults?\b", re.I)
+# audit #3 D3: the meeting itself is called off or moved ("cancellation of shares", "deferred tax" are other things)
+_MOVED_WORD = r"(?:postponed|pre-?poned|re-?scheduled|adjourned|deferred)"
+_CANCELLED = re.compile(r"\bmeeting\b[^.;|]{0,160}?\b(?:cancell?ed|called off|withdrawn)\b|\bcancell?(?:ation|ed|ing)(?: of)?(?: the| its)?"
+                        r"(?: \w+){0,3} meeting\b", re.I)
+_MOVED = re.compile(rf"\bmeeting\b[^.;|]{{0,160}}?\b{_MOVED_WORD}\b|\b{_MOVED_WORD}(?: the| its)?(?: \w+){{0,3}} meeting\b|"
+                    r"\b(?:postponement|pre-?ponement|re-?scheduling|adjournment) of(?: the| its)?(?: \w+){0,3} meeting\b", re.I)
+# the words before a date that is the OLD one in such a notice, and before the new one
+_OLD_DATE = re.compile(r"\b(?:from|instead of|earlier|originally|previously|in place of|in lieu of)\b[^.;|\d]{0,40}$|"
+                       r"(?<!re-)(?<!now )\bscheduled (?:for|on|to be held on)\s*$", re.I)
+_NEW_DATE = re.compile(r"\b(?:to|till|until|on|for|now)\s*(?:be held on\s*)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+
+
+def _moved_to(text: str, dates: list) -> dict:
+    """The new date(s) of a postponed or preponed meeting: the ones after the word that moves it, never the old one."""
+    m = re.search(rf"\b{_MOVED_WORD}\b|\b(?:postponement|pre-?ponement|re-?scheduling|adjournment)\b", text, re.I)
+    out = {}
+    for s, _e, d, words in dates:
+        before = text[max(0, s - 120):s]
+        if s > m.end() and _NEW_DATE.search(before) and not _OLD_DATE.search(before) and not _NOT_MEETING.search(before):
+            out.setdefault(d, words)
+    return out
 
 
 def _dates_in(text: str) -> list[tuple[int, int, dt.date | None, str]]:
@@ -387,6 +408,9 @@ def meeting_date(text: str, feed_date: dt.date | None = None) -> tuple[str | Non
     text = " ".join((text or "").split())
     if not text:
         return None, "NO_DESCRIPTION", None
+    moved = bool(_MOVED.search(text))
+    if _CANCELLED.search(text) and not moved:            # audit #3 D3: no meeting, so no date
+        return None, "MEETING_CANCELLED", None
     dates = [x for x in _dates_in(text) if x[2] is not None]
     if not dates:
         return None, "NO_DATE_IN_TEXT", None
@@ -395,6 +419,10 @@ def meeting_date(text: str, feed_date: dt.date | None = None) -> tuple[str | Non
         before = text[max(0, s - 120):s]
         if _TIED.search(before) and not _NOT_MEETING.search(before):
             tied.setdefault(d, words)
+    if moved:                                            # never the old date: the new one, or none when it is not given
+        tied = _moved_to(text, dates)
+        if not tied:
+            return None, "MEETING_POSTPONED", None
     if not tied:
         return None, "DATE_NOT_TIED_TO_MEETING", None
     if len(tied) > 1:
@@ -664,7 +692,8 @@ def next_state(raw: dict, prev: dict | None, slot: str) -> dict:
         st = (raw.get("feeds") or {}).get(name)
         has_undated = any(i.get("feed") == name and i.get("date_kind") == "fetched" for i in raw.get("items") or [])
         # audit #2 A-F9: a feed that is empty once ("quiet") keeps its ids too, else its old filings come back as new ones
-        if st == "undated" or has_undated or (st in ("failed", "quiet") and prev_seen.get(name)):
+        # audit #3 D8: in every other state as well, as long as the feed has ids (one dated item had wiped them)
+        if st == "undated" or has_undated or prev_seen.get(name):
             seen[name] = list(ids)
     return {"schema_version": STATE_SCHEMA, "last_fetch_ist": raw.get("fetched_at_ist"), "last_slot": slot,
             "seen": dict(sorted(seen.items()))}

@@ -292,6 +292,11 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     if not realised and not carried_stcl and not carried_ltcl:
         return {"fy": None, "tax_inr": 0.0, "stcg_taxable": 0.0, "ltcg_taxable": 0.0,
                 "carry_forward_stcl": 0.0, "carry_forward_ltcl": 0.0, "detail": [], "flags": []}
+    if not realised:            # audit #3 B5: no sale = no tax and no rate to pick; today's date never enters a past year
+        return {"fy": None, "stcg_taxable": 0.0, "ltcg_taxable": 0.0, "ltcg_exemption_used": 0.0, "tax_before_cess": 0.0,
+                "tax_inr": 0.0, "carry_forward_stcl": round(float(carried_stcl), 2),
+                "carry_forward_ltcl": round(float(carried_ltcl), 2), "detail": [],
+                "flags": ["GRANDFATHERING_NOT_MODELLED", "87A_REBATE_NOT_APPLIED_TO_SPECIAL_RATE_GAINS"], "out_of_date": False}
     k = constants or load_constants()
     cg = k["capital_gains_listed_equity_and_equity_mf"]
     fys = {financial_year(r["sell_date"]) for r in realised}
@@ -307,7 +312,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
         expired.update(_expired_flag(key, info))
         return v
 
-    cap_day = on or max((r["sell_date"] for r in realised), default=None) or dt.date.today()
+    cap_day = on or max(r["sell_date"] for r in realised)
     cap = rate("surcharge_cap_on_these_gains", cap_day)
     surcharge = min(surcharge_rate, cap)
 
@@ -352,7 +357,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     lt_loss += absorb(["LT"], float(carried_ltcl))
     st_loss += absorb(["ST", "LT"], float(carried_stcl))
 
-    exemption = rate("ltcg_annual_exemption_inr", last_sell or dt.date.today())
+    exemption = rate("ltcg_annual_exemption_inr", last_sell)
     remaining = float(exemption)
     for key in sorted([x for x in gains if x[0] == "LT"], key=lambda x: -x[1]):
         use = min(gains[key], remaining)
@@ -360,7 +365,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
         remaining -= use
 
     base_tax = sum(v * key[1] for key, v in gains.items())
-    cess = rate("health_education_cess", last_sell or dt.date.today())
+    cess = rate("health_education_cess", last_sell)
     tax = base_tax * (1 + surcharge) * (1 + cess)
     return {"fy": fy,
             "stcg_taxable": round(sum(v for key, v in gains.items() if key[0] == "ST"), 2),

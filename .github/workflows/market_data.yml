@@ -178,13 +178,18 @@ jobs:
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # remote heads at the start (the last step compares them in verify-only runs)
+          # audit #3 C1: a branch that cannot be read (exit 1) stops the run. Only "no such branch" (exit 2) starts an empty
+          # one; before, a short GitHub fault here would have let push.sh put an empty store over the real one
+          : > /tmp/heads_before.txt
           for b in market-data market-data-prev market-data-log; do
-            echo "$b $(git ls-remote --heads "$URL" "$b" | cut -f1)"
-          done > /tmp/heads_before.txt
+            st=0; sha=$(bash .github/scripts/branch_state.sh "$URL" "$b") || st=$?
+            [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+            echo "$b $sha" >> /tmp/heads_before.txt
+          done
           cat /tmp/heads_before.txt
           for b in market-data market-data-log; do
             d=$([ "$b" = market-data ] && echo store || echo logdir)
-            if git ls-remote --exit-code --heads "$URL" "$b" >/dev/null 2>&1; then
+            if [ -n "$(grep "^$b " /tmp/heads_before.txt | cut -d' ' -f2)" ]; then
               git clone -q --depth 1 --branch "$b" "$URL" "$d"
             else
               git init -q "$d"; git -C "$d" remote add origin "$URL"; git -C "$d" symbolic-ref HEAD "refs/heads/$b"
@@ -386,9 +391,12 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          : > /tmp/heads_after.txt
           for b in market-data market-data-prev market-data-log; do
-            echo "$b $(git ls-remote --heads "$URL" "$b" | cut -f1)"
-          done > /tmp/heads_after.txt
+            st=0; sha=$(bash .github/scripts/branch_state.sh "$URL" "$b") || st=$?
+            [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
+            echo "$b $sha" >> /tmp/heads_after.txt
+          done
           if ! diff /tmp/heads_before.txt /tmp/heads_after.txt; then
             echo "::error::a verify-only run must not change market-data / market-data-prev / market-data-log"; exit 1
           fi

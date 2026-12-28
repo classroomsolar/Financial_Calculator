@@ -781,6 +781,17 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         want(page.inner_text("#stOwn .chip") == "Keep" and "your own sell rule could not be checked" in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
         done(srv, ctx, page, errors, at)
 
+        # audit #3 D5: the price history starts after his buying date, so the highest price is known only in part: Keep, never Buy
+        at = f"highest price known in part {w_}"
+        x, last = clone(d), dt.date.fromisoformat(day)
+        x["peak_staircase"]["symbols"].pop(sym[1])
+        x["price_history"] = {"dates": [(last - dt.timedelta(days=k)).isoformat() for k in (3, 2, 1, 0)], "closes": {sym[1]: [px[1]] * 4}}
+        srv, ctx, page, errors = visit(x, w_, h_)
+        want([r[0] for r in page.evaluate(PROW_JS, "#tdBuy")] == [names[0]], f"{at}: To buy {page.evaluate(PROW_JS, '#tdBuy')}")
+        go(page, f"stock/{sym[1]}")
+        want(page.inner_text("#stOwn .chip") == "Keep" and "your own sell rule could not be checked" in page.inner_text("#stOwn"), f"{at}: {page.inner_text('#stOwn')!r}")
+        done(srv, ctx, page, errors, at)
+
         # the day before is missing: no mark, one line that says so
         at = f"no day before {w_}"
         x = clone(d)
@@ -811,6 +822,16 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
         want([t[0] for t in tk] == sym[:2] and mine and 0 < mine[0][1] * mine[0][2] <= room + 1e-6, f"{at}: tickets {tk}, room {room}")
         done(srv, ctx, page, errors, at)
 
+        # audit #3 D10: room for one share at the close, but not at the buy limit: the stock is named with its 0 shares
+        at = f"no share fits {w_}"
+        n = max(1, int(full / px[1]) - 1)
+        one = f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{sym[1]},{names[1]},{n},{(full - px[1] * 1.002 - 1) / n:.4f},{bought}\n"
+        srv, ctx, page, errors = visit(x, w_, h_, file=one)
+        page.evaluate(OPEN_FOLDS_JS)
+        txt = page.inner_text("#tlPortfolioCheck")
+        want(f"{sym[1]}: Cut from " in txt and " to 0 shares: you own this stock" in txt, f"{at}: {txt[:500]!r}")
+        done(srv, ctx, page, errors, at)
+
         # a list of the old weekly format (on the site between the merge and the first new run): it reads right, and no owned stock says Buy
         # (delete after gate P10, G375)
         for name, buys in (("midweek", []), ("weekly", buy)):
@@ -832,7 +853,7 @@ def daily_buy_scenario(browser, base_doc: dict, problems: list[str], shots: Path
     leaks = [a for a in asked if a[0] != "GET" or not a[1] or a[3] or any(p in a[2] for p in private)]
     want(not leaks, f"a request that is not a plain GET to the test server: {leaks[:2]}")
     problems += [f"daily Buy list: {b}" for b in bad]
-    return [f"daily Buy list (BL-2, D195-D197): New mark, not good enough with every reason, Buy on an owned stock with {inr(room)} left, 7 lists x {len(VIEWPORTS)} widths, the money left in the weight of a stock (G376), axe on {axe_n} views: {'OK' if not bad else 'FAIL'}"]
+    return [f"daily Buy list (BL-2, D195-D197): New mark, not good enough with every reason, Buy on an owned stock with {inr(room)} left, 9 lists x {len(VIEWPORTS)} widths, the money left in the weight of a stock (G376), axe on {axe_n} views: {'OK' if not bad else 'FAIL'}"]
 
 
 ALL_STORAGE_JS = """async () => { let ls = {}; try { ls = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])); } catch (e) { ls = {error: String(e)}; }

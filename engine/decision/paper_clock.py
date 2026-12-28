@@ -465,7 +465,9 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
                 return None, sh.get("reason") or f"{k} shadow not computed"
             gross += float(sh["end_value_before_tax"]) - float(sh["exit_load_inr"] or 0.0)
             gains.append({"buy_date": start, "sell_date": day, "gain_inr": float(sh["gain_inr"])})
-        tax = costs_tax.fy_tax(gains, constants=costs)
+        # audit #3 A13: the surcharge the model's own after-tax value pays (0 today)
+        sur = _pick((costs.get("investor_income_tax_assumption") or {}).get("surcharge_rate"), day)
+        tax = costs_tax.fy_tax(gains, surcharge_rate=float(sur["value"]) if sur else 0.0, constants=costs)
         return gross - tax["tax_inr"], None
 
     def line_curve(k, upto=None):
