@@ -2110,6 +2110,14 @@ does not).
 * `latest.json` stays at schema 2.1; no script has to be pasted.
 * Proof: fresh clone `5707 passed, 2 skipped in 1115.89s (0:18:35)`, dry run PASS schema 2.1, node 795 passed, browser check `RESULT PASS | 40 page views | problems: []`.
 
+### 3A.50 Old records, 29 Dec 2026 (#282, register D234)
+
+* The runbook moved from `PROJECT_MASTER.md` to `README.md` ("Operations runbook"), with its numbers 5, 5.1, 5.2 and parts A to G; the technical part is shorter and says what runs today. `PROJECT_MASTER.md` went from 2,781 to about 140 lines,
+  `RESEARCH_UPGRADE_SPEC.md` from 936 to about 670. Both say where each old section is now. **"PM x.y" and "spec x.y" in this report mean the last full texts: `git show c107f56:PROJECT_MASTER.md`, `git show c107f56:RESEARCH_UPGRADE_SPEC.md`.**
+* The 140 requirement rows have a true status and a test (`engine/tests/test_docs_records.py`); Jay's words in the first six columns are unchanged (checked by hash). Fifteen gap rows, 27 audit rows and twelve decisions were brought to their true status by script.
+* Seven of eight monitoring entries on `daily-log` closed. Proof for the night alarm (G402): health check 52405147179 of 29 Dec, 04:37 IST, no alarm before the morning.
+* `ci.yml`: a change of `README.md` or `requirements/` now runs the full tests. `health_summary.gs` links to the runbook in `README.md` (HS2; the paste comes with Batch 1). Nothing in the engine, the website or `latest.json` changed.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

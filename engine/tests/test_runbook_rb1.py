@@ -1,4 +1,4 @@
-"""RB-1 (G286; register D147, D181): PROJECT_MASTER.md 5.2 is what Jay follows from his phone after 6 Jan 2027. It must not need
+"""RB-1 (G286; register D147, D181): README.md 5.2 (until 29 Dec 2026 in PROJECT_MASTER.md) is what Jay follows from his phone after 6 Jan 2027. It must not need
 Claude, not say that the newspapers stop, name the steps that the daily health e-mail names, and its paste-ready entries must
 pass the engine's own checks. Values in the entries are replaced by placeholders here (TEST PLACEHOLDER, never a real rate)."""
 import datetime as dt
@@ -18,8 +18,8 @@ sys.path.insert(0, str(ENGINE))
 from ops import expiry  # noqa: E402
 from universe import ca_overrides  # noqa: E402
 
-DOC = REPO / "PROJECT_MASTER.md"
-BOOK = DOC.read_text(encoding="utf-8").split("\n### 5.2 ", 1)[1].split("\n## 6. ", 1)[0]
+DOC = REPO / "README.md"
+BOOK = DOC.read_text(encoding="utf-8").split("\n### 5.2 ", 1)[1].split("\n### 5. ", 1)[0]
 HS = (REPO / "tools" / "apps_script" / "health_summary.gs").read_text(encoding="utf-8")
 LETTERS = "ABCDEFG"
 

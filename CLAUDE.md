@@ -11,7 +11,7 @@ daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are liv
 built (papers before 08:00, site before 09:00, all main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D233):** Audit 0 (done 29 Dec 2026, D233) -> old records (next) -> Batches 1, 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D234):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (next), 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
 Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
@@ -31,15 +31,14 @@ once (a changed decision replaces its row; old wording to the history section).
 check (1, 4 and 5 Jan), Buy list check (Mon 4 Jan), Handover task (Tue 5 Jan). A finished one is deleted; Claude creates no other
 unless Jay names it. Build work runs at any hour (the window 09:15-11:15 IST of D74 ended with GR-4).
 
-`PROJECT_MASTER.md` (section 6 = the reader steps; section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md`
-(research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
-content moves into `plan/` and they are then removed so nothing is duplicated.
+`README.md` holds the operations runbook (5, 5.1, 5.2). `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are short since 29 Dec 2026 (D234): only what no
+other file holds, plus a table that says where each old section is now, because comments and configs cite the old numbers. A `plan/` file wins over them.
 
 Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107, D147; older texts that said "Sir" mean the same person). Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
-Goal (section 2): one "Today's list" on Jay's private website every NSE working day at about 10:25 to 10:45 IST (decided, not live: before 09:00, D215) -
+Goal (G1): one "Today's list" on Jay's private website every NSE working day at about 10:25 to 10:45 IST (decided, not live: before 09:00, D215) -
 NSE stocks to consider buying, holdings to sell or trim, and why - merging the quant rank model,
 the algo trading engine and the news engine. The core runs free on GitHub Actions + Vercel
 without Claude.
@@ -62,13 +61,13 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader and the one daily health e-mail (D93, D180; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
-5. Privacy (section 12): holdings, profile and the decision journal are read in the browser only (since UI-2
+5. Privacy (PR1 to PR9): holdings, profile and the decision journal are read in the browser only (since UI-2
    the site may remember two things on Jay's own device when he switches it on: the holdings file and "Money for stocks",
    D194; nothing else is ever stored); never commit personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
    never stored - only facts and own-words summaries (40 words or fewer). The paper ledger is
    the MODEL portfolio only.
-6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
-7. No Claude scheduled task reads the papers or runs a part of the daily chain (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026; steps in PROJECT_MASTER.md section 6 are history). Quality rule D31: read everything completely; one item = one article;
+6. Never treat a TARGET item as existing: check with `git ls-files` first.
+7. No Claude scheduled task reads the papers or runs a part of the daily chain (the 09:30 reader of D17, D30 ended on Wed 23 Dec 2026). Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. Since GR-4 (D93, D142; Wed 23 Dec 2026) the papers are read only by the
    Gemini Apps Script reader (weekends too; a second free model when the first is busy, D171); a Gemini fault is fixed in the Gemini reader, never by Claude reading again.
    The filings come from the GitHub runner (RU-2 route, RU-3), without waiting for gate P4 (Jay, 22 Dec 2026, D160).
@@ -84,12 +83,12 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    by Jay (four per audit from Audit 0 on, `plan/Plan.md` 3z); Claude verifies each finding, fixes and records it, and runs no audits itself (two exceptions, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149, and the manual checks of its backtest report, D169). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
-    six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -
-    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`; and one working file, `tools/apps_script/reader_prompt_manual.md`, the
+    six `plan/` files named above plus `plan/Plan.md` (D91), the two short
+    files `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` (D234: nothing is added that another file holds); and one working file, `tools/apps_script/reader_prompt_manual.md`, the
     saved question of the backup reader by hand (BR-1; D147, D181). No other `.md` files. Reports to Jay: bullets;
     routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
-    deploys). Data and log branches never deploy (section 12.3).
+    deploys). Data and log branches never deploy (PR3).
 12. Re-plan check (D105): whenever a decision is added or changed, re-check EVERY remaining item of `plan/Plan.md`
     against it - why the item exists, what it waits for, its place in the order, its scope - and update `plan/Plan.md`
     and the gap rows in the same PR as the decision (or the very next one) before any build continues. Every item

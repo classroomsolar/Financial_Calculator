@@ -38,12 +38,12 @@
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS1 2026-12-24';
+var HS_VERSION = 'HS2 2026-12-29';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
 var HS_RECORDS = 'https://github.com/classroomsolar/financial_calculator/blob/daily-log/health/';
-var HS_RUNBOOK = 'https://github.com/classroomsolar/financial_calculator/blob/main/PROJECT_MASTER.md';
+var HS_RUNBOOK = 'https://github.com/classroomsolar/financial_calculator/blob/main/README.md';
 var HS_GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/';
 var HS_READER_BACKUP_DEFAULT = 'gemini-4-hydrogen';   // the reader's own default second model (Code.gs; a test keeps both equal)
 var HS_CHECK_AFTER = '11:20';                         // before this time the health check cannot know that the list is missing
@@ -51,7 +51,7 @@ var HS_RETRY_MINUTES = 12, HS_MAX_RETRIES = 3;
 var HS_AI_MAX_CHARS = 300;
 var HS_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], HS_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// check name of engine/ops/health_report.py -> [what it means, what to do]. The steps follow the runbook, PROJECT_MASTER.md 5.2 part F.
+// check name of engine/ops/health_report.py -> [what it means, what to do]. The steps follow the runbook, README.md 5.2 part F.
 var HS_WORDS = {
   market_data: ['The closing prices of the last session are not stored, or not verified. Old prices block new buys by themselves.',
     'After 15:30 IST: GitHub app -> Actions -> market-data -> Run workflow. If it fails twice, wait for the next evening.'],

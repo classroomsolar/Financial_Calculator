@@ -21,9 +21,9 @@ concurrency:
 jobs:
   changes:
     # G116 (step 7, Jay's yes 13 Dec 2026): save GitHub Actions minutes. A change that touches ONLY documents no test
-    # reads (plan/, CLAUDE.md, README.md, requirements/) skips the test, website and live-check jobs; this job still
+    # checks (plan/, CLAUDE.md) skips the test, website and live-check jobs; this job still
     # runs the privacy/secret scan on every change, so a docs-only PR keeps one green GitHub check (CLAUDE.md rule 9).
-    # PROJECT_MASTER.md and RESEARCH_UPGRADE_SPEC.md are NOT docs-only here: tests read them. Unknown base (manual
+    # README.md (the runbook), PROJECT_MASTER.md, RESEARCH_UPGRADE_SPEC.md and requirements/ are NOT docs-only: tests read them. Unknown base (manual
     # run, new branch, fetch failed) = run everything. Plain git, no third-party action.
     # G116 rest (B2-1, Step 12): on a push to main only, the pushed tree (git rev-parse HEAD^{tree}) is looked up as the
     # artifact `tested-tree-<tree>` (Actions API, actions: read); test / website are skipped ONLY when it belongs to a
@@ -62,7 +62,7 @@ jobs:
             files="$(git diff --name-only "$base" HEAD)"
             sed -n '1,50s/^/changed: /p' <<< "$files"
             # here-strings, not pipes (pipefail); docs-only = every changed file matches the docs pattern
-            if [ -n "$files" ] && ! grep -Evq '^(plan/|requirements/|CLAUDE\.md$|README\.md$)' <<< "$files"; then code=false; fi
+            if [ -n "$files" ] && ! grep -Evq '^(plan/|CLAUDE\.md$)' <<< "$files"; then code=false; fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "code changed: $code"

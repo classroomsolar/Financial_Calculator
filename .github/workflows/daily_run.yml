@@ -52,7 +52,7 @@
 # "Stale data - no new buys" when latest.json is not from today or its closes are older than the expected session.
 # run_daily exit 3 = no price store (market-data branch missing): nothing committed, old file kept, run red.
 # Tests: the full suite runs in ci.yml on every pull request and push to main; this job runs a fast smoke subset
-# plus the offline dry run (GitHub Actions minutes; the repo is public since 14 Dec 2026, D87: W2 estimate in PROJECT_MASTER section 6).
+# plus the offline dry run (GitHub Actions minutes; the repo is public since 14 Dec 2026, D87).
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
