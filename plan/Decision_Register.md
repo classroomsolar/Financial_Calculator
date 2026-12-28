@@ -949,14 +949,17 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 434 |
-| PARTIAL | 80 |
-| NOT DONE | 25 |
+| DONE | 446 |
+| PARTIAL | 82 |
+| NOT DONE | 37 |
 | INVESTIGATE | 1 |
 | CUT | 3 |
-| Total | 543 |
+| Other wording (D138, D207) | 2 |
+| Total | 571 |
 
-28 Dec 2026, the 14 points: D213-D227 new (D214 DONE, the other 14 NOT DONE), 27 older rows carry a note of 28 Dec, no status changed. The table above is made again with the records of Thu 31 Dec (+15 rows, with D204-D212).
+29 Dec 2026: table recounted by script, D1 to D229; 571 = 543 + 28 (D202-D229). Only the count is new, no status was changed; statuses of merged work are checked in row 6B of `plan/Plan.md` 3z.
+
+28 Dec 2026, the 14 points: D213-D227 new (D214 DONE, the other 14 NOT DONE), 27 older rows carry a note of 28 Dec, no status changed.
 
 26 Dec 2026, BL-2 built (draft #260, not merged): D200 new (NOT DONE); no status changes before the merge; 542 = 541 + 1, counted by script. D201 the same night (NOT DONE): 543.
 
