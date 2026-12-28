@@ -1954,7 +1954,7 @@ code("code_high_volatility", "HIGH_VOLATILITY",
      "Wide swings hit a stop-loss without any news.", learn="learn-todays-list", cat="today")
 code("code_negative_news", "NEGATIVE_NEWS",
      "A paper had bad news on the company in the last editions.",
-     "Case-against check 6: at least one company-news item with a negative label, with its paper, page and date, in the last 5 editions. Papers that were not read mean 'not checked', never 'clear'.",
+     "Case-against check 6: at least one company-news item with a negative label, with its paper, page and date, in the last 5 editions. A line that only tells one day's price fall, with no reason, does not count. Papers that were not read mean 'not checked', never 'clear'.",
      "Illustration: one item 'quarterly profit fell', ET p.8 -> not a Buy while the item is in the window.",
      "Bad news often comes in more than one piece.", learn="learn-todays-list", cat="today")
 code("code_sector_against", "SECTOR_AGAINST",
