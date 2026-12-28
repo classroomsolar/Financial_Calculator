@@ -2,7 +2,7 @@
 
 > **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026; re-planned 16 Dec 2026 as a queue Jay drives plus dated gates, D104).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 5). B7-1 (RU-1) and B7-3 (RU-3) are re-scoped by D106 (`plan/Gaps_list.md` section 21).
 
-> **28 Dec 2026 (D213-D227):** the reader times, the Nifty 500 and the quality lists in this file describe the engine of today. The 14 points that change them are in `plan/Plan.md` 3y; the gaps are G383-G400.
+> **28 Dec 2026 (D213-D227):** the reader times, the Nifty 500 and the quality lists in this file describe the engine of today. The 14 points that change them are in `plan/Plan.md` 3y, the order of work in 3z (D228); the gaps are G383-G400. The site then has fresh data by 09:00 IST on every NSE working day.
 
 **Workflow step 8 (Jay, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 8 (106 rows) plus the step-8 part of the 5 split

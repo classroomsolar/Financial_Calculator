@@ -18,8 +18,8 @@ website. It never places an order.
 | `website/` | MarketMind v4 (`index.html` + `assets/`); real `latest.json` sections where published, SAMPLE data elsewhere; deployed by Vercel from `main` only |
 | `requirements/` | The owner's 140 requirements, in his words (CSV) |
 
-Decided on 28 Dec 2026, not live yet: all of NSE's main market (about 2,400 companies) in place of the Nifty 500, the list before 09:00 IST,
-an own quality score and simpler pages (`plan/Plan.md` 3y, register D213-D227).
+Decided on 28 Dec 2026, not live yet: fresh data on the site by 09:00 IST on every NSE working day, all of NSE's main market (about 2,400
+companies) in place of the Nifty 500, and an own quality score. Live since that day: the simpler pages (`plan/Plan.md` 3y and 3z, register D213-D228).
 
 Run the tests from the repo root: `python -m pytest -q`
 

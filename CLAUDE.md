@@ -9,7 +9,7 @@ are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** 
 
 **Order of work since 22 Dec 2026 (D169):** `plan/Plan.md` section 3x. Since 23 Dec 2026 Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172); he asks Jay only for a real choice or a failing check. **25 Dec 2026 (D189-D198):** simple website (UI-1, UI-2) and daily Buy list (BL-1, BL-2); from Mon 28 to Wed 30 Dec no change to engine files, workflows, the reader or the format of `latest.json`.
 
-**28 Dec 2026 (D213-D227): the 14 points of Jay's new plan are DECIDED, NOT BUILT** - papers before 08:00, list before 09:00, all main-market companies (about 2,400), own quality score, one test on all, simpler pages. Order, days, limits and open questions: `plan/Plan.md` 3y. The rules below describe the engine as it runs today; each changes only when its point is live on `main`. Nothing of it reaches `main` before gate P5 has passed; gate P11 is only a proposal until Jay says yes. Do not decide the scoring rule (G397) or the June/December data (G398) without him.
+**28 Dec 2026 (D213-D228): the plan is `plan/Plan.md` 3z.** Of Jay's 14 points, 2 and 9 to 14 are live; 1 and 3 to 7 are decided, not built (papers before 08:00, list before 09:00, all main-market companies, own quality score, one test on all); point 8 is live for the 500. The rules below describe the engine as it runs today; each changes only when its point is live on `main`. The three-day gates P5 and P10 hold nothing back any more (D228); every merge still needs a fresh clone, green GitHub checks, and no merge between 08:00 and 11:50 IST. Order (Jay, 28 Dec): development in batches, an audit after every 3 batches, one complete clean-up, then the checks that run by themselves. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215; Batch 1 of 3z; until then about 10:40). Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes; section 13 = the full audit of 21-22 Dec 2026, answered by Jay in D159-D167), `Gaps_list.md`
@@ -67,7 +67,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    parallel only on separate files; Claude reviews every diff. Merge when a FRESH clone passes
    `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
    and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
-   installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
+   installs `pytest pypdf pyyaml`. After every 3 batches (Jay, 28 Dec 2026, D228; was 2) an independent audit of everything built so far;
    fix what it finds (D46). Since D148 (20 Dec 2026) every audit is 3 independent Google AI Studio chats run
    by Jay; Claude verifies each finding, fixes and records it, and runs no audits itself (two exceptions, ordered by Jay himself: the full audit of 21-22 Dec 2026, D149, and the manual checks of its backtest report, D169). Before deleting anything: check nothing depends on it and it can be
    restored.

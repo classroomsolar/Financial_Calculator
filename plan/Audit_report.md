@@ -4,7 +4,7 @@
 still OPEN on `main` (`4058743`, 12 Dec 2026), one row per issue, with a short proposed fix. Deep research on each fix
 is step 7; the gaps list (step 6) builds on this file. All times IST.
 
-> **28 Dec 2026:** the 14 points (register D213-D227, `plan/Plan.md` 3y) are decided, not built, so no audit has read them. The final audit of Fri 1 Jan 2027 reads UI-3 and, if it is ready, the branch with points 1 and 3 to 8.
+> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built; no audit has read any of them yet. From now on there is an audit after every 3 batches (D228): Audit 1 on Fri 1 Jan 2027 reads everything merged on 28 Dec and Batches 1 to 3, Audit 2 on Mon 4 Jan reads Batches 4 to 6.
 
 ## 0. How this report was made and how to read it
 
