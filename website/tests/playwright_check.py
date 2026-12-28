@@ -446,7 +446,8 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
     many = lambda rupees, i: max(1, round(rupees / price[i]))      # noqa: E731  whole shares for about so many rupees
     own = "type,id,name,quantity,avg_cost,buy_date\n" + "".join(f"STOCK,{sym},{name},{q},{cost:.2f},{bought}\n" for sym, name, q, cost in (
         (rows[0]["symbol"], "Synthetic Fall", many(50000, 0), price[0] * 1.3), (rows[1]["symbol"], "Synthetic Big", many(900000, 1), price[1] * 0.99),
-        (rows[2]["symbol"], "Synthetic Calm", many(40000, 2), price[2] * 0.99), ("ZZGAP", "Synthetic Unknown", 4, 100))) + "STOCK,ZZBAD,Synthetic Broken,abc,100,2026-01-01\n"
+        (rows[2]["symbol"], "Synthetic Calm", many(40000, 2), price[2] * 0.99), ("ZZGAP", "Synthetic Unknown", 4, 100)))
+    broken = own + "STOCK,ZZBAD,Synthetic Broken,abc,100,2026-01-01\n"
 
     def variant(**kw):
         return json.dumps(dict(json.loads(json.dumps(d)), **kw)).encode("utf-8")
@@ -502,7 +503,7 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                     want(sentence in page.inner_text("#h-today"), f"{at}: first sentence {page.inner_text('#h-today')!r}")
                     limits = d["sell_rules"]
                     for x in ("Synthetic Fall", f"23% below your buying price. Your limit is {limits['stop_loss_from_entry_pct']}%.", "Synthetic Big", f"Your limit is {limits['trim_above_weight_pct']}%.",
-                              "1 stock I could not check: Synthetic Unknown", "1 row of your file could not be read: line 6 (ZZBAD)",
+                              "1 stock I could not check: Synthetic Unknown",
                               test_line.get(state, "The model has not passed its test. Its picks are practice with pretend money only.")):
                         want(x in t, f"{at}: {x!r} is not in view without a tap")
                     want(page.locator("#tdBuy .prow").count() == buys and ("Practice only: the model has not passed its test yet." in t) == bool(buys), f"{at}: {page.locator('#tdBuy .prow').count()} Buy row(s), wanted {buys}")
@@ -513,6 +514,14 @@ def simple_screens_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                 if name == "stock":
                     want("Strong. Number 5 in the list." in v["text"] and "You own it" in v["text"] and "bad news" in v["text"].lower() and "Buy" not in page.inner_text("#page-stock .plain"), f"{at}: Check a stock {v['text'][:300]!r}")
             if state == "normal":
+                # audit #4 (D233 (5)): a row that could not be read is named, and no "Sell some" comes from weights without it
+                page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": broken.encode()})
+                page.evaluate("location.hash = '#/today'")
+                page.wait_for_function("() => document.querySelector('#page-today').innerText.includes('1 row of your file could not be read: line 6 (ZZBAD)')")
+                need = page.evaluate("Array.from(document.querySelectorAll('#page-today .prow')).map(r => [r.querySelector('.pname').innerText, (r.querySelector('.chip') || {}).innerText])")
+                want(["Synthetic Big", "Wait"] in need and ["Synthetic Fall", "Sell"] in need, f"{at}: with a row that could not be read {need}")
+                page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": own.encode()})
+                page.wait_for_function("() => !document.querySelector('#page-today').innerText.includes('could not be read')")
                 # an opened row has the pills, the "i" and the rule; nothing of the old page is gone
                 page.evaluate("location.hash = '#/today'")
                 page.wait_for_function("() => document.querySelector('#page-today').classList.contains('active')")

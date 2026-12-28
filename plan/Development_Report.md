@@ -2108,6 +2108,7 @@ does not).
 * Jay ran AI Studio audit #4 on everything that is live: 57 findings, 54 real and fixed, 3 no fault. Every finding with its answer: `plan/Audit_report.md` section 17.
 * New parts: one helper that says whom an order is on (`redflags/rules.py`), `news/branch_fetch.py` (a network fault is not "no such branch"), the list `events_off` in the filings file (meetings cancelled or moved), the part `ask_again` in `website/data/nse_closes.json` (shares whose split question NSE did not answer), the column `isin` in the holdings file the site writes, two jobs in `own_prices.yml` (one reads, one writes), the age of the two price files in the daily health check.
 * `latest.json` stays at schema 2.1; no script has to be pasted.
+* Proof: fresh clone `5707 passed, 2 skipped in 1115.89s (0:18:35)`, dry run PASS schema 2.1, node 795 passed, browser check `RESULT PASS | 40 page views | problems: []`.
 
 ### 3B.0 The news engine in one picture (plain words)
 
