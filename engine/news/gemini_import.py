@@ -48,7 +48,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
+from news import branch_fetch, facts, number_checks, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config, norm  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
@@ -792,7 +792,11 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
     tmp = Path(tempfile.mkdtemp(prefix="gemini_pub_"))
     wt = tmp / "wt"
     try:
-        if _git(["fetch", "-q", remote, branch], repo, runner).returncode == 0:
+        state = branch_fetch.fetch(repo, remote, branch, runner=runner, sleep=sleep)
+        if state == "error":                 # audit #4 D15: no answer is not "no such branch"
+            print(f"publish: branch {branch} could not be read - nothing published")
+            return 1
+        if state == "ok":
             r = _git(["worktree", "add", "-q", "-B", branch, str(wt), "FETCH_HEAD"], repo, runner)
         else:
             _git(["branch", "-D", branch], repo, runner)

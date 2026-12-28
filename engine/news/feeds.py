@@ -717,7 +717,8 @@ def validate_doc(doc) -> list[str]:
         extra = set(it) - set(ITEM_KEYS)
         if extra:
             errs.append(f"items[{i}] has fields other than the allowed ones: {sorted(extra)}")
-        if not it.get("title") or len(it["title"]) > 200:
+        # audit #4 D13: a number or a list in place of a text is refused with its reason, never a crash
+        if not isinstance(it.get("title"), str) or not it["title"] or len(it["title"]) > 200:
             errs.append(f"items[{i}] title missing or longer than 200 characters")
         if not str(it.get("link") or "").startswith("https://"):
             errs.append(f"items[{i}] link missing or not https")
@@ -727,7 +728,7 @@ def validate_doc(doc) -> list[str]:
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             errs.append(f"items[{i}] published_ist must be IST (+05:30)")
-        if it.get("redflag_type") is not None and it["redflag_type"] not in rules.LABELS:
+        if it.get("redflag_type") is not None and not (isinstance(it["redflag_type"], str) and it["redflag_type"] in rules.LABELS):
             errs.append(f"items[{i}] unknown redflag_type {it['redflag_type']!r}")
     return errs
 

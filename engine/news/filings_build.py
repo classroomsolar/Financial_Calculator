@@ -66,6 +66,7 @@ if str(ENGINE) not in sys.path:
 REPO = ENGINE.parent
 
 from decision import calendar  # noqa: E402
+from news import branch_fetch  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from ops import nodeploy  # noqa: E402
 from redflags import filings, rules, subject  # noqa: E402
@@ -341,6 +342,9 @@ EVENT_KINDS = ("RESULTS", "BOARD_MEETING")
 SKIP_REASONS = ("NO_DESCRIPTION", "NO_DATE_IN_TEXT", "DATE_NOT_TIED_TO_MEETING", "AMBIGUOUS_MEETING_DATE",
                 "MEETING_DATE_OUT_OF_RANGE", "MEETING_CANCELLED", "MEETING_POSTPONED", "UNRESOLVED")
 EVENT_FIELDS = ("symbol", "company", "kind", "meeting_date", "date_text", "link", "feed_date", "source", "summary")
+# audit #4 A7: a notice that cancels or moves a meeting also says which date is off; redfeed.load_events takes that date of an
+# earlier notice away. Optional list doc["events_off"]: files made before it stay valid.
+OFF_FIELDS = ("symbol", "company", "meeting_date", "link", "feed_date")
 EVENT_RANGE_DAYS = (60, 120)      # a meeting date more than 60 days before / 120 days after the feed date is refused
 EVENTS_MAX = 500
 _MON = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
@@ -361,9 +365,20 @@ _NOT_MEETING = re.compile(r"\b(?:ended|ending|period|quarter|year|half|record|ex
                           r"intimation|submitted|published)\b[^.;|]{0,12}$", re.I)
 _RESULTS = re.compile(r"\bresults?\b", re.I)
 # audit #3 D3: the meeting itself is called off or moved ("cancellation of shares", "deferred tax" are other things)
-_MOVED_WORD = r"(?:postponed|pre-?poned|re-?scheduled|adjourned|deferred)"
-_CANCELLED = re.compile(r"\bmeeting\b[^.;|]{0,160}?\b(?:cancell?ed|called off|withdrawn)\b|\bcancell?(?:ation|ed|ing)(?: of)?(?: the| its)?"
-                        r"(?: \w+){0,3} meeting\b", re.I)
+# audit #4 D6: "deferred tax" and "deferred revenue" are items of the accounts, nobody moves a meeting with them
+_MOVED_WORD = (r"(?:postponed|pre-?poned|re-?scheduled|adjourned|deferred(?! (?:tax|revenue|income|payment|consideration|"
+               r"compensation|liabilit|asset|annuit|premium|expen|share|stock)))")
+# the words from the LAST "meeting" up to the word that calls it off: a date in between is a date that is off
+_CANCELLED = re.compile(r"\bmeeting\b(?P<mid>(?:(?!\bmeeting\b)[^.;|]){0,160}?)\b(?:cancell?ed|called off|withdrawn)\b", re.I)
+_CANCELLING = re.compile(r"\bcancell?(?:ation|ed|ing)(?: of)?(?: the| its)?(?: \w+){0,3} meeting\b", re.I)
+# "... 30-Dec-2026 and the record date is cancelled": something else is off, not the meeting (in doubt the date stays, it blocks)
+_OTHER_OFF = re.compile(r"(?:,|\b(?:and|but|while|hence))\s+(?:\w+\s+){0,3}(?:notice|intimation|letter|announcement|record|ex-?date|"
+                        r"closure|window|issue|dividend|buy-?back|bonus|split|agm|egm|committee|proposal)\b|\bnot (?:been )?$", re.I)
+# the meeting of somebody else: "the audit committee meeting", "the meeting of the creditors"
+_NOT_BOARD = re.compile(r"\b(?:committee|general|members|shareholders|creditors|lenders)\W+$", re.I)
+_NOT_BOARD_OF = re.compile(r"\s*of (?:the )?(?:\w+ ){0,4}(?:committee|members|shareholders|creditors|lenders)\b", re.I)
+# the words before the date of the meeting that takes the place of a cancelled one
+_INSTEAD = re.compile(r"\b(?:will|shall|now|new date|revised date)\b[^.;|\d]{0,60}$", re.I)
 _MOVED = re.compile(rf"\bmeeting\b[^.;|]{{0,160}}?\b{_MOVED_WORD}\b|\b{_MOVED_WORD}(?: the| its)?(?: \w+){{0,3}} meeting\b|"
                     r"\b(?:postponement|pre-?ponement|re-?scheduling|adjournment) of(?: the| its)?(?: \w+){0,3} meeting\b", re.I)
 # the words before a date that is the OLD one in such a notice, and before the new one
@@ -372,15 +387,56 @@ _OLD_DATE = re.compile(r"\b(?:from|instead of|earlier|originally|previously|in p
 _NEW_DATE = re.compile(r"\b(?:to|till|until|on|for|now)\s*(?:be held on\s*)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
 
 
+# audit #4 D6: "the record date is changed to 05-Jan-2027": a date these words speak of, up to the next "meeting"
+_OTHER_DATE = re.compile(r"\b(?:record date|ex-?date|book closure|trading window|cut-?off date|payment date)\b"
+                         r"(?:(?!\bmeeting\b)[^.;|]){0,60}$", re.I)
+_NAMED = re.compile(r"\bmeeting\b[^.;|]{0,80}?(?<!\bas )(?:\b(?:on|of|for|from)|\bdate\s*[:\-]?)\s*"
+                    r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+
+
+def _other(before: str) -> bool:
+    return bool(_NOT_MEETING.search(before) or _OTHER_DATE.search(before))
+
+
 def _moved_to(text: str, dates: list) -> dict:
     """The new date(s) of a postponed or preponed meeting: the ones after the word that moves it, never the old one."""
-    m = re.search(rf"\b{_MOVED_WORD}\b|\b(?:postponement|pre-?ponement|re-?scheduling|adjournment)\b", text, re.I)
+    end = _MOVED.search(text).end()             # audit #4 D6: the word that moves the MEETING, not the first such word
     out = {}
     for s, _e, d, words in dates:
         before = text[max(0, s - 120):s]
-        if s > m.end() and _NEW_DATE.search(before) and not _OLD_DATE.search(before) and not _NOT_MEETING.search(before):
+        if s > end and _NEW_DATE.search(before) and not _OLD_DATE.search(before) and not _other(before):
+            out.setdefault(d, words)
+    return out or _in_its_place(text, dates, end)
+
+
+def _in_its_place(text: str, dates: list, end: int) -> dict:
+    """The date(s) after `end` that the text gives for the meeting that takes the place: "will now be held on", "new date:"."""
+    out = {}
+    for s, _e, d, words in dates:
+        before = text[max(0, s - 120):s]
+        if s > end and _INSTEAD.search(before) and not _OLD_DATE.search(before) and not _other(before):
             out.setdefault(d, words)
     return out
+
+
+def _cancelled(text: str, dates: list) -> tuple[bool, set, dict]:
+    """Is the meeting called off -> (yes or no, the dates that are off, the date(s) of a meeting in its place)."""
+    off, end = set(), None
+    for m in _CANCELLED.finditer(text):
+        inside = [x for x in dates if m.start() < x[0] < m.end()]
+        tail = text[inside[-1][1]:m.end("mid")] if inside else m.group("mid")
+        if _NOT_BOARD.search(text[:m.start()]) or _NOT_BOARD_OF.match(m.group("mid")) or _OTHER_OFF.search(tail):
+            continue
+        end = m.end() if end is None else end
+        off |= {d for s, _e, d, _w in inside if not _other(text[max(0, s - 120):s])}
+    for m in _CANCELLING.finditer(text):
+        end = m.end() if end is None else end
+        if not re.search(r"schedul|pone|adjourn", m.group(0), re.I):      # "cancellation and rescheduling of ... to <new date>"
+            off |= {d for s, _e, d, _w in dates if s >= m.end() and re.fullmatch(r"[^.,;|\d]{0,60}", text[m.end():s])
+                    and not _other(text[max(0, s - 120):s])}
+    if end is None:
+        return False, set(), {}
+    return True, off, {d: w for d, w in _in_its_place(text, dates, end).items() if d not in off}
 
 
 def _dates_in(text: str) -> list[tuple[int, int, dt.date | None, str]]:
@@ -405,32 +461,50 @@ def meeting_date(text: str, feed_date: dt.date | None = None) -> tuple[str | Non
     the date words as written). Rules: a calendar date tied to the word "meeting" ("held on", "scheduled on",
     "meeting date:") counts; a date right after a period / record / letter word never does; two different tied dates
     = ambiguous; none = skipped with its reason. Never guessed (D111 (11), G173)."""
+    return _read_meeting(text, feed_date)[0]
+
+
+def dates_off(text: str, feed_date: dt.date | None = None) -> list[str]:
+    """The meeting date(s) this notice itself names as cancelled or moved away from (audit #4 D6, A7). In doubt none: a date
+    that stays only blocks a Buy, a date wrongly taken away would hide a results day."""
+    return _read_meeting(text, feed_date)[1]
+
+
+def _read_meeting(text: str, feed_date: dt.date | None) -> tuple[tuple, list[str]]:
     text = " ".join((text or "").split())
     if not text:
-        return None, "NO_DESCRIPTION", None
-    moved = bool(_MOVED.search(text))
-    if _CANCELLED.search(text) and not moved:            # audit #3 D3: no meeting, so no date
-        return None, "MEETING_CANCELLED", None
+        return (None, "NO_DESCRIPTION", None), []
     dates = [x for x in _dates_in(text) if x[2] is not None]
-    if not dates:
-        return None, "NO_DATE_IN_TEXT", None
-    tied = {}
+    tied, named = {}, {}
     for s, _e, d, words in dates:
         before = text[max(0, s - 120):s]
-        if _TIED.search(before) and not _NOT_MEETING.search(before):
+        if _other(before):
+            continue
+        if _TIED.search(before):
             tied.setdefault(d, words)
-    if moved:                                            # never the old date: the new one, or none when it is not given
-        tied = _moved_to(text, dates)
-        if not tied:
-            return None, "MEETING_POSTPONED", None
+        if _NAMED.search(before) or _OLD_DATE.search(before):
+            named[d] = named.get(d, True) and bool(re.search(r"\bdate\s*[:\-]?\s*$", before, re.I))
+    moved = _moved_to(text, dates) if _MOVED.search(text) else None
+    called_off, off, instead = _cancelled(text, dates)
+    if called_off:                                       # audit #3 D3: no meeting, so no date
+        # audit #4 D6: also when the meeting that is off was moved before; only a date given in its place counts
+        tied = {d: w for d, w in {**(moved or {}), **instead}.items() if d not in off}
+        if not off and len({x[2] for x in dates}) == 1:
+            off = set(named)                             # "The meeting was to be held on ... . The meeting has been cancelled."
+    elif moved is not None:                              # never the old date: the new one, or none when it is not given
+        # a bare "MEETING DATE: ..." field of a moved meeting can be the old or the new one: not known, so it is not off
+        tied, off = moved, {d for d, field in named.items() if not field}
+    off = sorted(d.isoformat() for d in off - set(tied))
     if not tied:
-        return None, "DATE_NOT_TIED_TO_MEETING", None
+        why = "MEETING_CANCELLED" if called_off else "NO_DATE_IN_TEXT" if not dates else \
+            "MEETING_POSTPONED" if moved is not None else "DATE_NOT_TIED_TO_MEETING"
+        return (None, why, None), off
     if len(tied) > 1:
-        return None, "AMBIGUOUS_MEETING_DATE", None
+        return (None, "AMBIGUOUS_MEETING_DATE", None), []
     d, words = next(iter(tied.items()))
     if feed_date is not None and not (-EVENT_RANGE_DAYS[0] <= (d - feed_date).days <= EVENT_RANGE_DAYS[1]):
-        return None, "MEETING_DATE_OUT_OF_RANGE", words[:40]
-    return d.isoformat(), None, words[:40]
+        return (None, "MEETING_DATE_OUT_OF_RANGE", words[:40]), []
+    return (d.isoformat(), None, words[:40]), off
 
 
 # ---------------------------------------------------------------- G175 (NR-3): masked shape of a description
@@ -472,7 +546,7 @@ def masked_shape(text: str, feed_date: dt.date | None = None) -> dict:
         tied = False
         for s, _e, _d, _w in reads:
             ctx = text[max(0, s - 120):s]
-            tied = tied or bool(_TIED.search(ctx) and not _NOT_MEETING.search(ctx))
+            tied = tied or bool(_TIED.search(ctx) and not _other(ctx))
         tokens.append({"before": before, "shape": _token_shape(tok), "rule_reads": bool(reads), "tied": tied})
     out = {"len": len(text), "tokens": tokens, "verdict": "PARSED" if day else why}
     if day:
@@ -533,10 +607,10 @@ def event_summary(kind: str, day: str) -> str:
             "the case against (results soon), never a red flag. Verify on the NSE link.")
 
 
-def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
+def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict], list[dict]]:
     """The Board Meetings feed items of one fetch -> (dated events, skipped [{symbol|None, company, link,
-    feed_date, reason}]). EXACT resolver routes only (as the red-flag facts, D108 (6))."""
-    events, skipped = [], []
+    feed_date, reason}], dates that are off [{OFF_FIELDS}]). EXACT resolver routes only (as the red-flag facts, D108 (6))."""
+    events, skipped, off = [], [], []
     for it in raw.get("items") or []:
         if it.get("feed") != EVENT_FEED:
             continue
@@ -556,6 +630,7 @@ def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
             fd = None
         desc = it.get("description") or ""
         day, why, words = meeting_date(desc, fd)
+        off += [{**base, "meeting_date": d} for d in dates_off(desc, fd)]
         if day is None:
             skipped.append({**base, "reason": why})
             continue
@@ -563,16 +638,28 @@ def events_from_raw(raw: dict, *, resolve) -> tuple[list[dict], list[dict]]:
         events.append({"symbol": sym, "company": company, "kind": kind, "meeting_date": day, "date_text": words,
                        "link": it.get("link"), "feed_date": it.get("published_ist"), "source": EVENT_SOURCE,
                        "summary": event_summary(kind, day)})
-    return events, skipped
+    return events, skipped, off
 
 
-def _merge_events(old: list, new: list) -> list[dict]:
-    """Old (already published) first, then new; one row per (symbol, kind, meeting date), the earliest notice kept."""
+def last_off(rows) -> dict:
+    """{(symbol, meeting date): the time of the last notice that took this date away}."""
     out = {}
+    for o in rows:
+        k = (o["symbol"], o["meeting_date"])
+        out[k] = max(out.get(k, ""), o["feed_date"])
+    return out
+
+
+def _merge_events(old: list, new: list, off: list = ()) -> list[dict]:
+    """Old (already published) first, then new; one row per (symbol, kind, meeting date), the earliest notice kept - but one
+    that names the date again after it was called off comes before the ones older than that (audit #4 A7)."""
+    out, gone = {}, last_off(off)
     for e in list(old) + list(new):
         k = (e["symbol"], e["kind"], e["meeting_date"])
-        if k not in out or str(e["feed_date"]) < str(out[k]["feed_date"]):
-            out[k] = e
+        rank = (str(e["feed_date"]) < gone.get((e["symbol"], e["meeting_date"]), ""), str(e["feed_date"]))
+        if k not in out or rank < out[k][0]:
+            out[k] = (rank, e)
+    out = {k: e for k, (_r, e) in out.items()}
     return sorted(out.values(), key=lambda e: (e["meeting_date"], e["symbol"], e["kind"]))[:EVENTS_MAX]
 
 
@@ -583,8 +670,13 @@ def _merge_skipped(old: list, new: list) -> list[dict]:
     return sorted(out.values(), key=lambda s: (str(s.get("feed_date")), str(s.get("company"))))[:EVENTS_MAX]
 
 
+def _merge_off(old: list, new: list) -> list[dict]:
+    out = {(o["symbol"], o["meeting_date"], o["link"], o["feed_date"]): o for o in list(old) + list(new)}
+    return sorted(out.values(), key=lambda o: (o["feed_date"], o["symbol"], o["meeting_date"]))[-EVENTS_MAX:]
+
+
 def check_events(doc: dict) -> list[str]:
-    """Problems with the optional events / events_skipped of a filings file ([] = valid; a file without them, e.g.
+    """Problems with the optional events / events_skipped / events_off of a filings file ([] = valid; a file without them, e.g.
     the Claude edition, is valid)."""
     probs = []
     if not isinstance(doc, dict):
@@ -619,6 +711,15 @@ def check_events(doc: dict) -> list[str]:
             probs.append(f"{p}: feed_date must be an IST time on or before the file date {day}")
         if len(e["summary"].split()) > 40 or len(e["date_text"]) > 40 or len(e["company"]) > COMPANY_MAX:
             probs.append(f"{p}: summary over 40 words, date_text over 40 or company over {COMPANY_MAX} characters")
+    off = doc.get("events_off", [])
+    if not isinstance(off, list) or len(off) > EVENTS_MAX:
+        return probs + [f"events_off must be a list of {EVENTS_MAX} or fewer"]
+    for i, o in enumerate(off):
+        if not isinstance(o, dict) or set(o) != set(OFF_FIELDS) or not all(isinstance(x, str) and x for x in o.values()) \
+                or not filings.SYMBOL_RE.match(o["symbol"]) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", o["meeting_date"]) \
+                or not filings.IST_RE.match(o["feed_date"]) or o["feed_date"][:10] > day:
+            probs.append(f"events_off[{i}]: needs exactly the fields {list(OFF_FIELDS)}: an NSE symbol, a date and an IST time "
+                         f"on or before {day}")
     for i, s in enumerate(sk):
         if not isinstance(s, dict) or s.get("reason") not in SKIP_REASONS or not s.get("company"):
             probs.append(f"events_skipped[{i}]: needs company and a reason from {list(SKIP_REASONS)}")
@@ -628,7 +729,7 @@ def check_events(doc: dict) -> list[str]:
 
 
 def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime, old_items=(),
-          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), covered=None, truncated=()) -> tuple[dict, dict]:
+          mode: str = filings.RUNNER_MODE, old_events=(), old_skipped=(), old_off=(), covered=None, truncated=()) -> tuple[dict, dict]:
     """Raw fetch output (+ the facts already published for `date`) -> (filings_<date>.json document, report).
     Every item goes through filings.check_input (the Claude route's own checks, incl. the company-name test).
     NR-2 (G173): the Board Meetings items also give dated events (doc["events"]) and their skips
@@ -642,15 +743,19 @@ def build(raw: dict, date: str, *, resolve, names: dict | None, now: dt.datetime
     rep["facts_new"] = sum(1 for i in valid if _key(i) not in old_keys)
     doc = filings.build_doc(date, valid, raw.get("feeds"), now, feed_notes=raw.get("feed_notes") or None, mode=mode, truncated=truncated,
                             **({"coverage": covered[0], "gaps": covered[1]} if covered else {}))
-    ev, sk = events_from_raw(raw, resolve=resolve)
+    ev, sk, off = events_from_raw(raw, resolve=resolve)
     note = doc.pop("note")
-    doc["events"] = _merge_events(old_events, ev)
+    off = _merge_off(old_off, off)
+    doc["events"] = _merge_events(old_events, ev, off)
     doc["events_skipped"] = _merge_skipped(old_skipped, sk)
+    if off:
+        doc["events_off"] = off
     doc["note"] = note
     bad = check_events(doc)
     if bad:                       # never publish a bad event row: drop the events, keep the red-flag facts
         rep["rejected"] = rep["rejected"] + [f"events: {b}" for b in bad[:10]]
         doc["events"], doc["events_skipped"] = [], []
+        doc.pop("events_off", None)
     rep["events"], rep["events_skipped"] = len(doc["events"]), len(doc["events_skipped"])
     return doc, rep
 
@@ -779,10 +884,11 @@ def _git(args, cwd, runner=subprocess.run):
     return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
 
 
-def read_branch(repo: Path, remote: str, paths, runner=subprocess.run) -> dict:
+def read_branch(repo: Path, remote: str, paths, runner=subprocess.run, sleep=time.sleep) -> dict:
     """{path: text or None} from the remote filings-facts head (None = branch or file not there)."""
     out = {p: None for p in paths}
-    if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode != 0:
+    # audit #4 D15: asked again after a network fault - without the seen ids the old undated filings come back as new
+    if branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep) != "ok":
         return out
     for p in paths:
         r = _git(["show", f"FETCH_HEAD:{p}"], repo, runner)
@@ -800,7 +906,13 @@ def publish_files(compose, *, allowed: set, message: str, repo: Path, remote: st
         tmp = Path(tempfile.mkdtemp(prefix="filings_runner_"))
         wt = tmp / "wt"
         try:
-            if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode == 0:
+            state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep, tries=1)
+            if state == "error":             # audit #4 D15: no answer is not "no such branch"; the next round asks again
+                why = "the branch could not be read"
+                if attempt < PUSH_TRIES - 1:
+                    sleep(PUSH_RETRY_SLEEP_S)
+                continue
+            if state == "ok":
                 r = _git(["worktree", "add", "-q", "-B", BRANCH, str(wt), "FETCH_HEAD"], repo, runner)
             else:
                 _git(["branch", "-D", BRANCH], repo, runner)
@@ -895,7 +1007,7 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     day = target.isoformat()
     facts_path = (f"{PROOF_DIR}/{day}/filings_{day}.json" if mode == "proof" else f"{day}/filings_{day}.json")
     if publish:
-        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner)
+        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner, sleep)
         state, past = _json_or_none(got[STATE_PATH]), proof_records(got[PROOF_LOG])
     else:
         out_dir = Path(out_dir or tempfile.mkdtemp(prefix="filings_runner_out_"))
@@ -942,7 +1054,8 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
         doc, brep = build(standing_feeds(target, covered[0], raw), day, covered=covered, truncated=cut_feeds(target, made), resolve=resolve, names=names, now=now, old_items=old_items,
                           old_events=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events") or []],
                           old_skipped=[e for d in (old_doc if ok_old else None, proof_doc) if d
-                                       for e in d.get("events_skipped") or []])
+                                       for e in d.get("events_skipped") or []],
+                          old_off=[e for d in (old_doc if ok_old else None, proof_doc) if d for e in d.get("events_off") or []])
         rep.update(flagged=brep["flagged"], unresolved=brep["unresolved"], rejected=brep["rejected"],
                    facts_items=len(doc["items"]), facts_new=brep["facts_new"], status=doc["status"])
         on_branch = (root / STATE_PATH).read_text(encoding="utf-8") if (root / STATE_PATH).exists() else None
