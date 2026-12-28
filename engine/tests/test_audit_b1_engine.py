@@ -563,9 +563,11 @@ def test_code06_committed_public_files_still_validate():
     for name in ("latest.json", "sample_latest_2_1.json"):
         doc = json.loads((site / name).read_text(encoding="utf-8"))
         t = doc.get("todays_list")
-        if name == "latest.json" and isinstance(t, dict) and "weekly_check" not in t:
-            # written by the engine before batch 6A (batch 5 list shape); the first run after the merge rewrites it
+        if name == "latest.json" and isinstance(t, dict) and ("weekly_check" not in t or "previous_list" not in t):
+            # written by the engine before batch 6A (batch 5 list shape) or before BL-2 (D195, the weekly list); the first run
+            # after the merge rewrites it (live_prices is read against the list, so it goes too)
             doc.pop("todays_list")
+            doc.pop("live_prices", None)
         elif name == "latest.json" and isinstance(t, dict):
             # G297: a reviewed audit result comes before the next run writes its line, as the publish gate does on every run
             from decision import todays_list as tl

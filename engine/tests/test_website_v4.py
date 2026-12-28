@@ -2029,6 +2029,70 @@ def test_trim_two_lots_vector_is_per_instrument():
     assert "W.trimLots(" in APP and "groupWeight" in APP
 
 
+def test_cash_in_weight_base_vectors_match_an_independent_calculation():
+    """G376 (D22d, D194): "Sell some" counts the money left of the box, as the paper portfolio does. Exact fractions, worked out
+    here from the holdings alone; the trim is checked by trying the shares one by one, not with the page's formula."""
+    from fractions import Fraction as Fr
+    seen = set()
+    for v in V["cash_in_weight_base"]:
+        e, hs, rules = v["expect"], v["holdings"], v["rules"]
+        paid = sum(h["quantity"] * h["avg_cost"] for h in hs if h["type"] == "STOCK")          # funds are not in the box
+        state = ("EMPTY" if not v["box"] else "NOT_KNOWN" if v.get("skipped") else "OVER" if paid > v["box"] else "OK")
+        left = v["box"] - paid if state == "OK" else 0
+        assert (state, state == "OK", left) == (e["state"], e["cash_counted"], e["cash_in_base"]), v["id"]
+        worth = lambda h: h["quantity"] * (h["avg_cost"] if h["price"] is None else h["price"])     # noqa: E731
+        counted = [h for h in hs if h["type"] == "STOCK" or h.get("mf_kind") == "equity"]
+        base = sum(worth(h) for h in counted)
+        assert (base, base + left) == (e["weight_base"], e["full_base"]), v["id"]
+        trim = {}
+        for sym in dict.fromkeys(h["id"] for h in hs):
+            lots = [h for h in hs if h["id"] == sym]
+            own = sum(worth(h) for h in lots)
+            if sym in e["weights"]:
+                w = e["weights"][sym]
+                assert (w is None) if lots[0] not in counted else math.isclose(own / (base + left) * 100, w, abs_tol=1e-4), (v["id"], sym)
+            if lots[0]["type"] != "STOCK" or any(h["price"] is None for h in lots):
+                continue
+            if Fr(own, base + left) * 100 <= rules["trim_above_weight_pct"]:
+                continue
+            to, price, q = Fr(rules["trim_to_weight_pct"], 100), lots[0]["price"], sum(h["quantity"] for h in lots)
+            def share(n):                                   # after n shares are sold; the money of the sale stays only in a base with cash
+                rest = base + left - (0 if state == "OK" else n * price)
+                return Fr(own - n * price, rest) if rest else Fr(0)
+            trim[sym] = max((n for n in range(q) if share(n) >= to), default=0)
+            if state != "OK" and own == base:
+                trim[sym] = 0                               # 09-7, D157: alone in a base without cash, no sale can bring it down
+            else:
+                assert share(trim[sym]) >= to > share(trim[sym] + 1), (v["id"], sym)
+        assert trim == e["trim"], v["id"]
+        seen.add(state)
+    assert seen == {"OK", "EMPTY", "OVER", "NOT_KNOWN"}
+    for v in V["trim_quantity"]:
+        q, w, to = v["quantity"], Fr(str(v["weight_pct"])), Fr(v["trim_to_pct"])
+        if w <= to:
+            want = 0
+        elif v.get("cash_in_base"):
+            want = math.floor(q * (1 - to / w))             # engine/decision/rules.py: frac = 1 - trim_to / weight
+        else:
+            want = 0 if w >= 100 else math.floor(q * (w - to) / (w * (1 - to / 100)))
+        assert want == v["expect"], v["id"]
+    rules_py = (ROOT / "engine" / "decision" / "rules.py").read_text(encoding="utf-8")
+    assert 'frac = 1 - sr["trim_to_weight_pct"] / w' in rules_py and 'total = {}, state["cash"]' in rules_py
+
+
+def test_the_page_counts_the_money_left_only_when_it_is_known():
+    """G376: one place decides (cashForBase), every trim on the page gets the same flag, and the texts say which base is used."""
+    assert "W.cashForBase(boxMoney()));" in APP and "money.state === 'OK' ? num(money.left) : null" in CORE
+    assert APP.count("cash_counted") >= 4 and "cashInBase: tot.cash_counted" in APP
+    assert "rules.trim_to_weight_pct, sold, pf.tot.cash_counted)" in APP and "it.weight, rules.trim_to_weight_pct, pf.tot.cash_counted)" in APP
+    assert "weight_base: pf.tot ? pf.tot.weight_base : null" in APP and "today, tot.weight_base, { holdRank" in APP      # the caps and the triage keep their base
+    for term in ("weight", "weight_base", "trim_rule"):
+        t = GLOSSARY[term]
+        assert "money left" in t["definition"] and "Money for stocks" in t["definition"], term
+        assert "cash not counted" not in t["definition"] and "cash are not" not in t["definition"], term
+    assert "cash is not counted" not in INDEX_HTML and INDEX_HTML.count('"Money for stocks" when you filled that box') == 2
+
+
 def test_every_term_has_definition_formula_example():
     """G075 (D29): every glossary term has a definition, a formula (or 'No formula - rule: <rule>') and an example."""
     bad = []

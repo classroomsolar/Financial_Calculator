@@ -113,6 +113,36 @@ def test_not_due_until_six_days_after_the_last_verification(env):
     assert _refresh(env, "2026-12-16", run_id="11", force=True)["status"] == "UNCHANGED"
 
 
+def test_every_evening_in_the_week_from_an_index_review(env):
+    """G378: NSE's lists change on the last session of March, June, September and December. Verified on Mon 28 Dec 2026, the
+    next check was due on Sun 3 Jan 2027, so the lists of 31 Dec would have come on Mon 4 Jan evening."""
+    changed = {**SYN, "nifty200_quality30": ["CCC"]}                 # SYNTHETIC review of 31 Dec 2026
+    assert _refresh(env, "2026-12-28", run_id="1")["status"] == "UNCHANGED"
+    assert _refresh(env, "2026-12-29", changed, run_id="2")["status"] == "NOT_DUE"        # before the review: as before
+    assert _refresh(env, "2026-12-30", changed, run_id="3")["status"] == "NOT_DUE"
+    assert _refresh(env, "2026-12-31", run_id="4")["status"] == "UNCHANGED"              # the site still shows the old lists
+    assert _refresh(env, "2026-12-31", changed, run_id="5")["status"] == "NOT_DUE"       # one look a day is enough
+    rep = _refresh(env, "2027-01-01", changed, run_id="6")
+    assert rep["status"] == "NEW_SNAPSHOT" and rep["snapshot"] == "store/2027-01-01"
+    assert _refresh(env, "2027-01-04", changed, run_id="7")["status"] == "UNCHANGED"     # a list that came later is seen too
+    assert _refresh(env, "2027-01-07", changed, run_id="8")["status"] == "UNCHANGED"
+    assert _refresh(env, "2027-01-08", changed, run_id="9")["status"] == "NOT_DUE"       # the week is over: 6 days again
+    assert _refresh(env, "2027-01-13", changed, run_id="10")["status"] == "UNCHANGED"
+    _select(env, "2027-01-04")                                       # the engine's choice still works on this store
+
+
+def test_the_review_week_is_the_one_of_the_membership_history():
+    import index_history as ih
+    assert ql.REVIEW_MONTHS == ih.REVIEW_MONTHS
+    for day in ("2026-12-08", "2026-12-31", "2027-03-31"):
+        r = ih.next_review(day)
+        assert ql.in_review_week(dt.date.fromisoformat(r)) and not ql.in_review_week(
+            dt.date.fromisoformat(r) - dt.timedelta(days=1))
+        assert ql.in_review_week(dt.date.fromisoformat(r) + dt.timedelta(days=ql.REVIEW_WEEK_DAYS))
+        assert not ql.in_review_week(dt.date.fromisoformat(r) + dt.timedelta(days=ql.REVIEW_WEEK_DAYS + 1))
+    assert not any(ql.in_review_week(dt.date(2027, m, 1)) for m in (2, 3, 5, 6, 8, 9, 11, 12))
+
+
 def test_changed_bytes_new_dir_old_kept(env):
     _refresh(env, "2026-12-09")
     changed = {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]}      # SYNTHETIC reconstitution
@@ -344,6 +374,33 @@ def test_the_seven_days_start_again_when_nse_changes_the_list_again(env):
     assert _select(env, "2027-01-17")["location"] == "config"
 
 
+def test_a_list_hash_with_a_long_digit_run_never_stops_the_run(tmp_path):
+    """G401, 28 Dec 2026: NSE changed one list; the hash of the new snapshot held nine digits in a row, the privacy check took
+    it for an account number and both evening runs wrote no list. About 28 in 100 hashes do. The published hash is in letters
+    (as todays_list.canonical_hash); the check itself stays as strict as before."""
+    import copy
+
+    import decision_helpers as DH
+    import validate_latest_json as V
+    from decision import synthetic
+    e = DH.env(tmp_path)
+    qs = synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()], DH.NOW.date())
+    fp = "b1d24d00b84204edf5142c267c288428804878c7ea75bac1e48c2bbf45de729f"          # the real one of store/2026-12-28
+    pend = {"snapshot": "store/2026-12-28", "effective_from": "2026-12-28", "fingerprint": fp, "changed_lists": ["nifty200"]}
+    for v in qs.values():
+        v.update(location="config", pending_review=pend, unreviewed=False,
+                 note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
+    doc = DH.run(e, quality_scores=qs)["doc"]
+    assert V.validate(doc, "2.1") == []
+    got = doc["pipeline_status"]["sources"]["quality_lists"]["pending_review"]
+    assert got["fingerprint"].startswith("sha256:") and not any(c.isdigit() for c in got["fingerprint"][7:])
+    assert "".join("0123456789abcdef"[ord(c) - 97] for c in got["fingerprint"][7:]) == fp      # nothing is lost
+    assert pend["fingerprint"] == fp                                                         # the store keeps the plain hash
+    raw = copy.deepcopy(doc)
+    raw["pipeline_status"]["sources"]["quality_lists"]["pending_review"]["fingerprint"] = fp
+    assert any("long digit run" in x for x in V.validate(raw, "2.1"))                        # the check is not loosened
+
+
 def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
     import decision_helpers as DH
     import validate_latest_json as V
@@ -357,7 +414,8 @@ def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
                  note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
     doc = DH.run(e, quality_scores=qs)["doc"]
     st = doc["pipeline_status"]["sources"]["quality_lists"]
-    assert st["status"] == "ok" and st["pending_review"] == pend and st["unreviewed"] is False
+    assert st["status"] == "ok" and st["unreviewed"] is False
+    assert st["pending_review"] == {**pend, "fingerprint": "sha256:" + "p" * 64}      # G401: the hash is published in letters
     assert [n for n in doc["freshness"]["notes"] if n["code"] == ql.PENDING_REVIEW_CODE]
     assert not doc["freshness"]["no_new_buys_reasons"] or "QUALITY" not in " ".join(doc["freshness"]["no_new_buys_reasons"])
     assert V.validate(doc, "2.1") == []

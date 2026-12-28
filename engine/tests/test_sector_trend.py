@@ -263,20 +263,21 @@ def kw(doc):
                 verdict=tl.load_verdict())
 
 
-def test_buy_in_a_falling_sector_gets_the_against_tag_and_nothing_else_changes(base):
+def test_a_stock_in_a_falling_sector_gets_the_against_tag_and_is_not_good_enough(base):
     plain = tl.build(base, **kw(base))
     tagged = tl.build(base, sector_trends=trends_for(base), **kw(base))
 
-    def view(x):
-        return [(r["symbol"], r["label"], r["blocked_by"], r.get("position"), r["reason"]) for r in x["buy"] + x["watch"]]
-    assert view(plain) == view(tagged) and plain["counts"] == tagged["counts"]
-    for r in tagged["buy"]:
+    # D196: every sector falls here, so every stock that passed the rules is off the Buy list, with this one reason
+    off = [r for r in tagged["watch"] if r.get("not_good_enough")]
+    assert tagged["buy"] == [] and tagged["buy_status"] == "OPEN" and [r["symbol"] for r in off] == [r["symbol"] for r in plain["buy"]]
+    assert all(r["blocked_by"] == ["SECTOR_AGAINST"] for r in off)
+    for r in off:
         s = r["sector_trend"]
         assert s["tag"] == "against" and s["state"] == "FALLING"
         assert s["close"] == 90.0 and s["average"] == 99.8 and s["average_prev"] == 108.0
         assert s["date"] == base["data_asof"] and s["index"] and s["source"]
     for r in tagged["watch"]:
-        assert "sector_trend" not in r
+        assert ("sector_trend" in r) == bool(r.get("not_good_enough"))
     d = copy.deepcopy(base)
     d["todays_list"] = tagged
     d["todays_list"]["list_hash"] = tl.recompute_hash(tagged)
@@ -334,12 +335,12 @@ def test_pipeline_tags_a_buy_when_the_store_holds_a_falling_sector_index(tmp_pat
         store.write_gz(store.index_path(Path(e["store"]), name), data)
     doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
     assert V.validate(doc, require_version="2.1") == []
-    rows = [r for r in doc["todays_list"]["buy"] if r["sector"] in mapped]
+    assert not [r for r in doc["todays_list"]["buy"] if r["sector"] in mapped]          # D196: a falling sector takes the Buy away
+    rows = [r for r in doc["todays_list"]["watch"] if r["sector"] in mapped and r.get("not_good_enough")]
     assert rows
     for r in rows:
         assert r["sector_trend"]["tag"] == "against" and r["sector_trend"]["index"] == mapped[r["sector"]]
-        has_line = any(x["code"] == "SECTOR_AGAINST" for x in r["case_against"])
-        assert has_line or len(r["case_against"]) == 2          # the line can only be cut by the two-line cap
+        assert "SECTOR_AGAINST" in r["blocked_by"]                                      # every point is listed, no two-line cap
 
 
 # ---------------------------------------------------------------- DH-3b (G181): the bank sub-map (Jay, 16 Dec 2026)
@@ -496,19 +497,17 @@ def test_pipeline_tags_a_psu_bank_buy_by_nifty_psu_bank(tmp_path):
     _write_index(e, "Nifty Financial Services", UP, asof)
     doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
     assert V.validate(doc, require_version="2.1") == []
-    buy = {r["symbol"]: r for r in doc["todays_list"]["buy"]}
+    buy = {r["symbol"]: r for r in doc["todays_list"]["buy"] + [r for r in doc["todays_list"]["watch"] if r.get("not_good_enough")]}
     v = buy[bank]["sector_trend"]
     assert v["index"] == "Nifty PSU Bank" and v["state"] == "FALLING" and v["tag"] == "against"
-    assert any(x["code"] == "SECTOR_AGAINST" and "Nifty PSU Bank" in x["text"] for x in buy[bank]["case_against"]) \
-        or len(buy[bank]["case_against"]) == 2
+    assert any(x["code"] == "SECTOR_AGAINST" and "Nifty PSU Bank" in x["text"] for x in buy[bank]["not_good_enough"])
     others = [r for s, r in buy.items() if r["sector"] == "Financial Services" and s != bank]
     for r in others:                     # G246 (D133): Financial Services is a PROXY row; never the index again
         assert r["sector_trend"]["kind"] == "PROXY" and r["sector_trend"]["index"] is None
     s = doc["pipeline_status"]["sources"]["sector_trend"]
     assert s["banks"] >= 1 and s["bank_error"] is None           # every bank of the universe gets a group
-    # the list itself is unchanged by the bank sub-map (display only)
-    assert [(r["symbol"], r["label"], r.get("position")) for r in doc["todays_list"]["buy"]] == \
-        [(r["symbol"], r["label"], r.get("position")) for r in first["todays_list"]["buy"]]
+    # D196: only the bank in the falling index leaves the Buy list
+    assert [r["symbol"] for r in doc["todays_list"]["buy"]] == [r["symbol"] for r in first["todays_list"]["buy"] if r["symbol"] != bank]
 
 
 def test_pipeline_fault_reading_a_bank_index_keeps_financial_services_with_its_reason(tmp_path, monkeypatch):

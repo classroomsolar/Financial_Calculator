@@ -70,10 +70,10 @@ def test_10_6_a_missed_weekly_check_is_said():
     """21 Dec 2026: Monday's list was built on Thursday's close (Friday's was missing) - no BUY list for that week."""
     from decision import todays_list as tl
     missed = tl.weekly_check_text("2026-12-17", "2026-12-21")
-    assert missed.startswith("Not a weekly-check list") and "The weekly check of 2026-12-18 was missed" in missed and "no BUY list" in missed
+    assert missed.startswith("Not a weekly-check list") and "The weekly check of 2026-12-18 was missed" in missed and "paper portfolio makes no buys for that week" in missed
     for asof, session in (("2026-12-21", "2026-12-22"), ("2026-12-22", "2026-12-23"), ("2026-12-21", None)):    # normal midweek lists
         t = tl.weekly_check_text(asof, session)
-        assert "missed" not in t and "once a week" in t, (asof, session)
+        assert "missed" not in t and "once a week" in t and "The Buy list itself is made every trading day" in t, (asof, session)
     assert "2026-12-24 was missed" in tl.weekly_check_text("2026-12-23", "2026-12-28")             # Fri 25 Dec is a holiday
     # a blocked day shows it too (a stale Monday is always blocked)
     assert "t.weekly_check === false && t.weekly_check_text ? ' ' + esc(t.weekly_check_text)" in APP
@@ -95,15 +95,18 @@ def test_09_14_set_off_vectors_give_the_same_carry_forward_in_the_engine():
 
 
 def test_10_6_a_missed_weekly_check_is_named_on_every_later_list_of_the_week():
-    """The paper-ledger anchor's run list (one row per persisted run) shows whether a morning run ever used the week-end
-    close. The rows are those of the real branch paper-ledger on 21 Dec 2026: Friday 18 Dec has only the weekly run."""
+    """The paper-ledger anchor's run list (one row per persisted run) shows whether a run that records the weekly buys (evening,
+    or the morning catch-up) ever used the week-end close (D195: the sentence is about the paper portfolio, the list is daily). The rows are those of the real branch paper-ledger on 21 Dec 2026: Friday 18 Dec has only the weekly run."""
     from decision import todays_list as tl
     row = lambda day, mode: {"data_asof": day, "mode": mode, "recorded_ist": day + "T19:00:00+05:30", "orders": 0, "fills": 0}   # noqa: E731
     runs = [row("2026-12-17", "evening"), row("2026-12-17", "morning"), row("2026-12-18", "weekly"), row("2026-12-21", "evening")]
     for asof, session in (("2026-12-21", "2026-12-22"), ("2026-12-23", "2026-12-24")):
         t = tl.weekly_check_text(asof, session, runs)
-        assert "The weekly check of 2026-12-18 was missed" in t and "no BUY list this week" in t, asof
-    assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [row("2026-12-18", "morning")])     # Monday's list was made
+        assert "The weekly check of 2026-12-18 was missed" in t and "makes no buys this week" in t, asof
+    assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [row("2026-12-18", "morning")])     # Monday's run was made
+    assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [row("2026-12-18", "evening")])     # Friday evening recorded the buys
+    # a run that did not know its close ended the week recorded no weekly buys (01-3)
+    assert "was missed" in tl.weekly_check_text("2026-12-21", "2026-12-22", runs + [{**row("2026-12-18", "evening"), "weekly_check": False}])
     # not known -> nothing is claimed: no run list, a list that starts after that close, junk rows
     for unknown in (None, [], [row("2026-12-21", "evening")], ["x", {"mode": "morning"}]):
         assert "missed" not in tl.weekly_check_text("2026-12-21", "2026-12-22", unknown), unknown
