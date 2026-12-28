@@ -202,7 +202,7 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: |
           node --version
-          node --test website/tests/test_wealth_core.mjs
+          node --test website/tests/test_wealth_core.mjs website/tests/test_groww.mjs
       - name: Engine dry run (SYNTHETIC 2.1 file for the browser check)
         if: steps.changed.outputs.run == 'true'
         run: python engine/run_daily.py --dry-run

@@ -1154,6 +1154,87 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
 
 
 
+def xlsx_bytes(rows: list[list]) -> bytes:
+    """A small xlsx with one sheet, written by hand (no package needed): numbers as numbers, everything else as text."""
+    import io
+    import zipfile
+    from xml.sax.saxutils import escape
+    cell = lambda v: f"<c><v>{v}</v></c>" if isinstance(v, (int, float)) else f'<c t="inlineStr"><is><t>{escape(str(v))}</t></is></c>'
+    sheet = "".join("<row>" + "".join(cell(v) for v in r) + "</row>" for r in rows)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("xl/workbook.xml", '<workbook xmlns:r="r"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+        z.writestr("xl/worksheets/sheet1.xml", f"<worksheet><sheetData>{sheet}</sheetData></worksheet>")
+    return buf.getvalue()
+
+
+def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """D212: Groww's two files as they are (xlsx, SYNTHETIC), both at once: a share outside the list is asked once, with the symbol
+    whose close is the one in the file; then it has a price, its stop-loss fires, the gold fund has its NAV and stays out of the
+    weights; after a reload everything is there without a question; a new stocks file leaves the funds alone."""
+    bad, sym = [], "ZZQREXP"
+    day = dt.date.fromisoformat(TODAY)
+    d1, d2 = (day - dt.timedelta(days=2)).isoformat(), (day - dt.timedelta(days=1)).isoformat()
+    dmy = lambda s: "-".join(reversed(s.split("-")))
+    closes = {"schema": "nse-closes-1", "asof": d2, "since": d1, "dates": [d1, d2], "stocks": {sym: {"f": 0, "p": [0, 90, 1, 80.25]}, "ZZOTHER": {"f": 0, "p": [1, 80.25]}}}
+    funds = {"schema": "fund-navs-1", "asof": d2, "funds": [["900001", "Synthetic Tax Saver Fund", "D", "equity", 110, d2], ["900003", "Synthetic Gold ETF Fund of Fund", "D", "commodity", 20.1, d2]]}
+    head = ["Stock name", "ISIN", "Quantity", "Buy date", "Buy price", "Buy value", "Closing date", "Closing price", "Closing value", "Unrealised P&L", "Remark"]
+    stocks = xlsx_bytes([head, ["ZZ QUIET ROADS EXPRESS LIMITED", "INZSMPL00029", 10, "29-04-2024", 200, 2000, dmy(d2), 80.25, 802.5, -1197.5, ""],
+                         ["ZZ QUIET ROADS EXPRESS LIMITED", "INZSMPL00029", 5, "05-06-2025", 85, 425, dmy(d2), 80.25, 401.25, -23.75, ""]])
+    mf = xlsx_bytes([["HOLDINGS AS ON " + d2], ["Scheme Name", "AMC", "Category", "Sub-category", "Source", "Units", "Invested Value", "Current Value", "Returns", "XIRR"],
+                     ["Synthetic Tax Saver Fund Direct Growth", "S", "Equity", "ELSS", "Groww", 10, 1000, 1100, 100, "5%"], ["Synthetic Gold ETF FoF Direct Growth", "S", "Commodities", "Gold", "Groww", 100, 2000, 2010, 10, "1%"]])
+    X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    for w, h in VIEWPORTS:
+        srv, base = serve(json.dumps(base_doc).encode())
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio", w, h)
+        for name, doc in (("nse_closes", closes), ("fund_navs", funds)):
+            ctx.route(f"**/data/{name}.json", lambda r, *, doc=doc: r.fulfill(status=200, content_type="application/json", body=json.dumps(doc)))
+        want = lambda ok, what: None if ok else bad.append(f"{w}: {what}")
+        page.locator("#rememberSwitch").check()
+        page.set_input_files("#brokerFile", [{"name": "Stocks.xlsx", "mimeType": X, "buffer": stocks}, {"name": "Funds.xlsx", "mimeType": X, "buffer": mf}])
+        try:
+            page.wait_for_selector("#growwAsk", timeout=10000)
+            box = page.inner_text("#growwAsk")
+            want("2 rows" in box and f"Yes, it is {sym}" in box and "ZZOTHER" not in box, f"the question: {box!r}")
+            page.fill('[data-symfor="INZSMPL00029"]', "NOSUCH")
+            page.click('[data-pick=""]')
+            want("NOSUCH is no NSE symbol" in page.inner_text("#growwAskNote"), "a symbol that does not exist was taken")
+            page.click(f'[data-pick="{sym}"]')
+            page.wait_for_function("() => window.MM.state().holdings === 4", timeout=10000)
+        except Exception as e:                                           # noqa: BLE001 - reported below
+            bad.append(f"{w}: {type(e).__name__}: {str(e)[:160]} | {page.inner_text('#brokerImport')!r}")
+        want(page.locator("#growwAsk").count() == 0 and page.input_value("#holdingsAsOf") == d2, f"question or file date after the answer: {page.input_value('#holdingsAsOf')!r}")
+        rows = page.evaluate("Array.from(document.querySelectorAll('#mmPlain .prow')).map(d => d.querySelector('summary').textContent)")
+        want(any("QUIET ROADS" in r and "Sell" in r and "1,204" in r for r in rows), f"the share outside the list: {rows}")
+        want(any("Gold ETF" in r and "2,010" in r for r in rows) and any("Tax Saver" in r and "1,100" in r for r in rows), f"the funds have no NAV: {rows}")
+        page.reload()
+        try:
+            page.wait_for_function("() => window.MM.state().holdings === 4", timeout=10000)
+            page.wait_for_function("() => document.getElementById('mmPlain').textContent.includes('1,204')", timeout=10000)
+        except Exception as e:                                           # noqa: BLE001
+            bad.append(f"{w}: after a reload: {type(e).__name__}: {page.inner_text('#mmPlain')[:300]!r}")
+        page.evaluate(OPEN_FOLDS_JS)
+        page.set_input_files("#holdingsFile", {"name": "Stocks.xlsx", "mimeType": X, "buffer": stocks})      # the other picker takes it too, and asks nothing again
+        try:
+            page.wait_for_selector("#growwOk", timeout=10000)
+        except Exception:                                                # noqa: BLE001
+            pass
+        txt = page.inner_text("#brokerImport")
+        want("funds from before stay" in txt and "not loaded yet" not in txt and page.evaluate("window.MM.state().holdings") == 4, f"a second stocks file: {txt!r}")
+        page.set_input_files("#brokerFile", [{"name": "a.xlsx", "mimeType": X, "buffer": stocks}, {"name": "b.xlsx", "mimeType": X, "buffer": stocks}])
+        page.wait_for_timeout(500)
+        want("count twice" in page.inner_text("#brokerImport") and page.evaluate("window.MM.state().holdings") == 4, "two stocks files at once were taken")
+        page.set_input_files("#brokerFile", {"name": "x.xlsx", "mimeType": X, "buffer": b"PK\x03\x04 not a real zip at all, only its first letters"})
+        page.wait_for_timeout(500)
+        want("x.xlsx: " in page.inner_text("#brokerImport") and page.evaluate("window.MM.state().holdings") == 4, f"a damaged file: {page.inner_text('#brokerImport')!r}")
+        sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        want(sw <= cw and not errors, f"sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+        ctx.close(); srv.shutdown()
+    problems += [f"Groww files: {b}" for b in bad]
+    return [f"Groww's own xlsx files, both at once (D212): one question, price, stop-loss, NAV, reload, second file, 2 widths: {'OK' if not bad else 'FAIL'}"]
+
+
 def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """Audit 21 Dec 2026, 09-1: a tab opened on day D and shown again on D+3. The live files are read again (latest,
     price history, run status), at most once in 10 minutes; an unchanged file shows the stale banner; a failed read keeps
@@ -2457,13 +2538,14 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     if pub_sym not in page.evaluate("document.getElementById('page-portfolio').textContent"):
         bad.append(f"{pub_sym} (from the ISIN list) is not on My Portfolio")
     extra = [(m, u.replace(base, "")) for m, u in reqs]
-    if sorted(extra) != [("GET", "/data/isin_map.json"), ("GET", "/data/own_money.json")]:      # two public files, no query; own_money.json = the index line of G268
+    if sorted(extra) != [("GET", "/data/fund_navs.json"), ("GET", "/data/isin_map.json"), ("GET", "/data/nse_closes.json"), ("GET", "/data/own_money.json")]:      # public files of the whole market, no query (D212); own_money.json = the index line of G268
         bad.append(f"requests during the import: {extra}")
     if errors:
         bad.append(f"console errors {errors[:2]}")
     ctx.close(); srv.shutdown()
     problems += [f"broker-import: {b}" for b in bad]
     out.append(f"broker export import in the browser (ISIN list, unmapped row listed, fund code kept, one GET): {'OK' if not bad else 'FAIL'}")
+    out += groww_files_scenario(browser, base_doc, problems)
 
     # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows; and as a midweek list of the old
     #      weekly format (before BL-2: no previous_list, every candidate WATCH with NEXT_WEEKLY_CHECK; delete after gate P10, G375).

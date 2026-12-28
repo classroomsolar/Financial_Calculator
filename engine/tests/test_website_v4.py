@@ -1039,7 +1039,7 @@ def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glo
     # audit batch 5: the optional mark for an algo position (blank = not an algo position)
     assert "<code>algo_strategy</code>" in INDEX_HTML and "algo_strategy_column" in GLOSSARY
     assert "Blank (the default) = not an algo position" in GLOSSARY["algo_strategy_column"]["definition"]
-    assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };" in CORE
+    assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1, commodity: 1 };" in CORE
     for term in ("cost_basis_convention", "weight_base", "mf_kind", "trail_partial", "rank_exit_pending"):
         assert term in GLOSSARY, term
     g = GLOSSARY["cost_basis_convention"]["definition"]
@@ -2341,9 +2341,14 @@ def test_pf2_isin_map_is_the_generator_output_and_public():
 
 def test_pf2_broker_import_is_browser_only_and_labelled():
     assert 'id="brokerFile"' in INDEX_HTML and 'data-term="broker_export_file"' in INDEX_HTML and 'id="brokerImport"' in INDEX_HTML
-    assert "broker_export_file" in GLOSSARY and "never matched by the company name" in GLOSSARY["broker_export_file"]["definition"]
-    assert "not verified" in GLOSSARY["broker_export_file"]["definition"]
-    assert "getJson('data/isin_map.json')" in APP and "readFile(e.target, function (t, name) { importBroker(t, name); })" in APP
+    assert "Whatever is not certain is named, never guessed" in GLOSSARY["broker_export_file"]["definition"]
+    # D212: every file goes through one reader in this browser; the three public lists are fetched whole, with no detail of the file
+    assert "readAsArrayBuffer(f)" in APP and "readAnyFile" in APP and "loadFiles(fs)" in APP
+    for f in ("isin_map", "nse_closes", "fund_navs"):
+        assert f"getJson('data/{f}.json')" in APP
+    groww = (SITE / "assets" / "groww.js").read_text(encoding="utf-8")
+    assert not re.search(r"\b(?:fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|WebSocket|sendBeacon|document|eval)\b\s*[.(]", groww)
+    assert INDEX_HTML.index("assets/wealth_core.js") < INDEX_HTML.index("assets/groww.js") < INDEX_HTML.index("assets/app.js")
     assert "[Low - layout not verified" in CORE
     # every file-level import note has plain words on the page (the WEB-19 planner-words test covers planner codes only)
     codes = re.findall(r"'([A-Z_]+)'", CORE.split("var BROKER_WARNING = {")[1].split("};")[0])

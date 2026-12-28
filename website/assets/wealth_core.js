@@ -20,7 +20,7 @@
   //   cost_basis: broker_adjusted (DEFAULT: quantity and avg_cost are what the broker shows today, already
   //               adjusted for every split and bonus; never multiplied) | original (the lot as bought: BOTH
   //               quantity and cost are adjusted by the split/bonus factor and that pair is used everywhere).
-  //   mf_kind:    equity (DEFAULT: taxed as an equity fund) | debt | liquid (slab-rate note; no equity LTCG).
+  //   mf_kind:    equity (DEFAULT: taxed as an equity fund) | debt | liquid | commodity (gold, silver): no equity tax terms.
   //   algo_strategy (audit batch 5): the id of the algo strategy you bought this stock on (e.g. donchian_55),
   //               written by you. Blank (DEFAULT) = not an algo position: an algo exit on it is only a watch note.
   //               With it, an algo exit (strategy marked 'Passed screen (not proven)') or that strategy's closed signal gives SELL on Today's list.
@@ -42,7 +42,7 @@
   var CHECKED_VALUES = { yes: true, y: true, true: true, '1': true };
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
-  var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };
+  var MF_KINDS = { equity: 1, debt: 1, liquid: 1, commodity: 1 };
   // Jay's goal (PROJECT_MASTER section 11): 0.033% per calendar day. A monitor, never a promise.
   var GOAL_DAILY_PCT = 0.033;
 
@@ -708,7 +708,7 @@
       if (holding.type === 'STOCK' && res.weight_pct > 25) res.reasons.push('CONCENTRATION_OVER_25PCT');
     }
     var t = opts.tax || {};
-    if (isSlabFund(holding)) res.reasons.push('DEBT_OR_LIQUID_FUND_SLAB_RATE_NOT_EQUITY_TERMS');
+    if (isSlabFund(holding)) res.reasons.push(holding.mf_kind === 'commodity' ? 'COMMODITY_FUND_NOT_EQUITY_TERMS' : 'DEBT_OR_LIQUID_FUND_SLAB_RATE_NOT_EQUITY_TERMS');
     else if (holding.buy_date) {
       res.holding_months = monthsBetween(holding.buy_date, today);
       var tt = taxTerm(holding.buy_date, today, t.longTermMonths);
@@ -900,6 +900,12 @@
           out.status = 'FILE_BEFORE_SPLIT'; out.usable = false; out.factor = null; out.entry = null; out.quantity = null; out.trail_ok = false;
           out.events = missed; out.file_asof = from; out.reason = from ? 'HOLDINGS_FILE_OLDER_THAN_SPLIT' : 'HOLDINGS_FILE_DATE_NOT_SET';
         }
+        // D212: a share outside the engine's list (row.outside_since = the first day its splits were watched). A split between the
+        // day of the file and that day would not be known: a newer file is asked for, never a stop-loss on two prices that differ.
+        else if (isDate(row.outside_since) && (from === null || from < row.outside_since) && !(isDate(buy) && buy >= row.outside_since)) {
+          out.status = 'FILE_BEFORE_PRICES'; out.usable = false; out.factor = null; out.entry = null; out.quantity = null; out.trail_ok = false;
+          out.file_asof = from; out.reason = from ? 'HOLDINGS_FILE_OLDER_THAN_PRICES' : 'HOLDINGS_FILE_DATE_NOT_SET';
+        }
       }
       return out;
     }
@@ -940,6 +946,7 @@
       ? (cb.status === 'ADJUSTED' ? 'original lot, adjusted x' + round4(cb.factor)
         : cb.status === 'NONE' ? 'original lot, no split or bonus since the buy date'
           : 'original lot: split/bonus cannot be checked (' + cb.reason + ')')
+      : cb.status === 'FILE_BEFORE_PRICES' ? 'load a newer holdings file: this one is older than the prices of this stock'
       : cb.status === 'FILE_BEFORE_SPLIT' ? 'check cost basis: a split/bonus on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' may be missing in your file'
       : 'cost as your broker shows it';
     return { ok: ok, cb: cb, quantity: ok ? cb.quantity : null, avg_cost: ok ? cb.entry : null,
@@ -948,7 +955,8 @@
   }
   // A debt or liquid fund (optional holdings.csv column mf_kind): gains are taxed at the slab rate, not as
   // equity STCG/LTCG, so no equity tax term, LTCG exemption or equity harvest value is worked out for it (WEB-13).
-  function isSlabFund(holding) { return !!holding && holding.type === 'MF' && (holding.mf_kind === 'debt' || holding.mf_kind === 'liquid'); }
+  // A gold or silver fund (commodity, D212) is no equity fund either; its own tax rule is not worked out here, and the texts say so.
+  function isSlabFund(holding) { return !!holding && holding.type === 'MF' && (holding.mf_kind === 'debt' || holding.mf_kind === 'liquid' || holding.mf_kind === 'commodity'); }
 
   // G158 (AR-E17): dividend / rights factors the engine read from NSE's text (row flag "CASH_EVENT_FACTOR <ex> <KIND>
   // <factor>"): only a valid date on or before the row date and 0 < factor <= 1. -> [{ex_date, kind, factor}] by date.
@@ -1090,6 +1098,8 @@
       cb.events.map(function (e) { return e.ex_date; }).join(', ') + (cb.file_asof ? ' came after the date of your holdings file (' + cb.file_asof + '), so the quantity and cost in it are the old ones. Load a new file from your broker.' :
         ' may be missing in your holdings file, because the file has no date. Set the date of the file on My money; if it is older than the split, load a new file from your broker.') +
       ' Until then the stop-losses and trim are off for this stock, and its value and P&L are not worked out.' });
+    else if (row && cb.status === 'FILE_BEFORE_PRICES') alerts.push({ code: 'FILE_BEFORE_PRICES', rule: 'D212', severity: 'WATCH', text: (cb.file_asof ? 'Your holdings file is of ' + cb.file_asof : 'Your holdings file has no date') +
+      ', and the splits and bonuses of this stock are watched only since ' + row.outside_since + '. Load a newer file from your broker: until then the stop-losses are off for this stock.' });
     else if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
       ', so its value, P&L, weight and the stop-loss from entry' + (cb.status === 'UNKNOWN_FACTOR' ? ' and the trailing stop are' : ' are') + ' not worked out. Enter the quantity and average cost your broker shows today (cost_basis=broker_adjusted, the default).' });
@@ -1114,6 +1124,8 @@
         } else alerts.push({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank) + ' is worse than ' + hold + ' at the weekly check.' });
       }
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
+      if (isDate(row.outside_since)) alerts.push({ code: 'OUTSIDE_LIST', rule: 'D212', severity: 'INFO', text: 'Not among the stocks the engine ranks: only the price rules are checked for it (the stop-loss from your buying price, the stop-loss from the highest close since ' +
+        row.outside_since + ' and the weight). It has no rank, and dividends are not taken out of its price.' });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
     if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT' && !jump) {
@@ -1178,6 +1190,7 @@
       if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
       holding = pos.holding;
     }
+    if (isSlabFund(holding) && holding.mf_kind === 'commodity') return { ok: false, reason: 'COMMODITY_FUND: a gold or silver fund has its own tax rule, not worked out here; confirm with a CA' };
     if (isSlabFund(holding)) return { ok: false, reason: 'DEBT_OR_LIQUID_FUND: gains are taxed at your slab rate, not as equity STCG/LTCG - not modelled here; confirm with a CA' };
     if (!isDate(holding.buy_date)) return { ok: false, reason: 'BUY_DATE_MISSING' };
     var cost = holding.quantity * holding.avg_cost, value = holding.quantity * c, gain = value - cost;
@@ -1508,7 +1521,7 @@
     var fy = fyOf(today), mo = parseDate(today).m, win = mo === 2 || mo === 3 ? 'OPEN' : 'PREVIEW';
     var withCosts = opts.includeCosts !== false, losses = [], fill = [], allLoss = {};
     lotsDoc.groups.forEach(function (g) {
-      if (g.slab_fund) { excluded.push({ id: g.id, account: g.account, reason: 'SLAB_FUND', text: 'debt / liquid fund: taxed at your slab (s.76), not in the equity set-off' }); return; }
+      if (g.slab_fund) { excluded.push({ id: g.id, account: g.account, reason: 'SLAB_FUND', text: 'debt, liquid, gold or silver fund: another tax rule (a debt fund: your slab, s.76), not in the equity set-off' }); return; }
       if (!g.priced) { excluded.push({ id: g.id, account: g.account, reason: 'NO_PRICE', text: 'no usable price in the data' }); return; }
       if (g.basis_check) { excluded.push({ id: g.id, account: g.account, reason: 'COST_BASIS_CHECK', text: 'check by hand: the cost and the price of a lot may not be comparable (see the note of this stock on Today\'s list), and a sale takes the oldest shares of this demat first' }); return; }   // G352
       if (!g.fifo_ok) { excluded.push({ id: g.id, account: g.account, reason: 'LOT_INVALID', text: 'a lot without a valid quantity, cost or buy date: the FIFO order in this demat is not known' }); return; }
@@ -1916,7 +1929,7 @@
   var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1, TRIM_BELOW_ONE_SHARE: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1, PRICE_JUMP_CHECK: 1 };
+  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1, PRICE_JUMP_CHECK: 1, FILE_BEFORE_PRICES: 1 };
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
   // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
@@ -3461,6 +3474,7 @@
       case 'NOT_IN_MODEL_DATA': return 'It is not in the list of stocks this site follows.';
       case 'NEEDS_DATA': return 'Some of its figures are missing, so it has no place in the list.';
       case 'COST_BASIS_CHECK': return 'A split or bonus may be missing in your file, so your buying price may be wrong.';
+      case 'FILE_BEFORE_PRICES': return 'Your file is older than the prices of this stock. Load a newer one, then it can be checked.';
       case 'DEMERGER_CHECK': return 'The company was split up, so its old and new prices cannot be compared.';
       case 'PRICE_JUMP_CHECK': return 'Its price jumped without a known reason: a split or bonus may be missing.';
       case 'CASH_EVENT_CHECK': return 'It paid a dividend or gave rights of an unknown amount, so its price fall cannot be judged.';
@@ -3476,7 +3490,7 @@
   }
   // The one reason on the row: the most serious alert that holdingVerdict() counted (its basis), in this order.
   var PLAIN_ORDER = ['RED_FLAG_CONFIRMED', 'STOP_LOSS_ENTRY', 'STOP_LOSS_TRAIL', 'RANK_EXIT', 'ALGO_EXIT', 'ALGO_STOPPED', 'ALGO_TARGET_HIT', 'ALGO_EXITED', 'ALGO_EXPIRED', 'TRIM',
-    'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
+    'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'FILE_BEFORE_PRICES', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
     'TRIM_BELOW_ONE_SHARE', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
   function plainLead(v) {
     var b = (v && v.basis) || [];
@@ -3489,7 +3503,7 @@
     // D197: on today's Buy list the one reason is the sentence about the room (f.room = roomInStock, the same one for every lot)
     var room = f && f.room;
     if (room && room.state && room.state !== 'NOT_ON_LIST') return (room.state === 'NO_BOX' ? 'On today\'s Buy list. ' : '') + room.text;
-    return 'No sell rule has fired.' + (f && rankText(f.rank) ? ' ' + rankText(f.rank) + '.' : '');
+    return 'No sell rule has fired.' + (f && f.outside ? ' Only its price was checked: it is not among the stocks I rank.' : f && rankText(f.rank) ? ' ' + rankText(f.rank) + '.' : '');
   }
   // D192: what a stock could not be checked for. 'ALL' = a data alert stands on it and no rule asks for a sale; 'PART' = only the
   // fall from the highest price is unknown; null = checked. A Sell or Sell some is on the page already, so it is never listed here.

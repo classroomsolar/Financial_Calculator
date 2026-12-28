@@ -1005,7 +1005,8 @@ def test_no_order_button_and_no_broker_link_on_the_site():
     card = head + tickets
     assert "<button" not in card and "<form" not in card and "<input" not in card and "http" not in card
     for text in (INDEX, APP, CORE):
-        assert not re.search(r"kite\.|zerodha|groww|upstox|angelone\.in|smallcase|basket order|place_order|placeOrder", text, re.I)
+        # the word Groww is allowed since D212 (My money reads Groww's files), an address of it is not
+        assert not re.search(r"kite\.|zerodha|groww\.(?:in|com)|https?://[^\s\"']*groww|upstox|angelone\.in|smallcase|basket order|place_order|placeOrder", text, re.I)
     fn = APP.split("function renderTodaysList(pf) {")[1].split("\n  }\n")[0]
     assert set(re.findall(r'data-scroll="([a-zA-Z]+)"', fn)) == {"tlBuyHead", "tlWatchBox", "tlOwnHead", "tlHonesty"}   # only "go to" buttons
     assert "The site places no order." in fn and "you decide and place every order yourself" in fn
