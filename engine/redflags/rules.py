@@ -123,7 +123,7 @@ KEYWORDS = {
         r"(?:accounting|financial) irregularit", r"fudg\w* (?:of )?(?:the )?(?:accounts|books)", r"round[- ]tripping",
         r"fake invoices", r"money laundering"],
     "sebi_or_regulator_order": [
-        r"\b(?:interim|ad[- ]interim|confirmatory|final|adjudication) order", r"\border (?:in the matter of|against|in respect of)",
+        r"\b(?:interim|ad[- ]interim|confirmatory|final|adjudication)(?: ex[- ]?parte)? order", r"\border (?:in the matter of|against|in respect of)",
         r"show[- ]cause notice", r"\bdebar", r"\brestrain\w* from", r"barred from (?:the )?(?:securities|capital) market",
         # audit #2 A-F8: "SEBI order restraining X from ..." names the company between the two words. Only a regulator's
         # restraint: a court order that restrains a rival from using the company's brand is good news
@@ -306,7 +306,7 @@ CONTRAST_SPLIT = re.compile(r",?\s+(?=(?:but|while|however|although|whereas|yet(
 MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary penalty", r"\bcompounding\b",
          r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice",
          r"\bfined\b", r"\bfines\b", r"\bfine of\b"]            # a fine is a monetary penalty (audit 9 Dec 2026)
-STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory) order",
+STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory)(?: ex[- ]?parte)? order",
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
           r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)", r"supersed\w* (?:the )?board",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]

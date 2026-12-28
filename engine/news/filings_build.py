@@ -260,10 +260,11 @@ def item_types(it: dict) -> list[tuple[str, str | None]]:
         return [(TYPE_BY_FEED[feed], None)]
     desc = it.get("description") or ""
     text = f"{it.get('title') or ''} - {desc}" if desc else (it.get("title") or "")
-    if rules.about_trading_by_others(text):
-        return []                       # trading in the company's shares by other people (rules.filing_evidence)
-    found = rules.classify(text, names=subject.names_of(None, company_of(it.get("title") or "")))
-    return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items()) if not v["negated"]]
+    names = subject.names_of(None, company_of(it.get("title") or ""))
+    found = rules.classify(text, names=names)
+    # audit #4 A1: judged for each event, as in rules.filing_evidence; an order on the company itself is stored
+    return [(t, keyword_phrase(text, v["keyword"])) for t, v in sorted(found.items())
+            if not v["negated"] and not rules.traded_by_others(t, text, names)]
 
 
 def title_for(company: str, description: str, feed: str, kw: str | None) -> str:

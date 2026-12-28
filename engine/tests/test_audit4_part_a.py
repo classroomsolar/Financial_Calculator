@@ -18,6 +18,7 @@ import test_latest21 as t21  # noqa: E402
 import validate_latest_json as v  # noqa: E402
 from decision import case_against, pipeline, prices, redfeed, rules, scorecard, sector_trend  # noqa: E402
 from decision import ledger as led  # noqa: E402
+from news import feeds, filings_build  # noqa: E402
 from redflags import filings  # noqa: E402
 from redflags import rules as rf  # noqa: E402
 from test_audit3_findings import COSTS, _income, _order, _zero_cost  # noqa: E402
@@ -345,3 +346,29 @@ def test_a16_no_fault_the_values_that_may_be_left_out_are_counts_and_page_number
     assert got == {"printed_page", "pages_unreadable", "checked", "fixed", "deleted", "mentions", "red_flags_unresolved_total",
                    "check", "asked", "calls", "not_checked_count"}
     assert run_daily.display_field_of("FAIL contract $.red_flags_unresolved_total: -1 is below the minimum 0") == "one_value"
+
+
+# ---------------------------------------------------------------- A1 in the two builders that store the texts
+def _stored(desc, company="Infosys Limited"):
+    return {t for t, _kw in filings_build.item_types({"feed": "announcements", "title": company, "description": desc})}
+
+
+def test_a1_the_filings_builder_stores_an_order_on_the_company():
+    got = _stored("SEBI order debarring Infosys Limited from the securities market for insider trading in the shares of Infosys Limited")
+    assert ORDER in got                                                  # was: nothing stored, so no rule could see it
+    assert "auditor_resignation" in _stored("Statutory auditor has resigned amid the front running probe")
+    assert not _stored("SEBI order against 12 entities for manipulation in the scrip of Infosys Limited")
+    assert not _stored("SEBI interim order on Mr. X for insider trading in the shares of Infosys Limited")
+
+
+def test_a1_the_headline_builder_keeps_an_order_on_the_company():
+    for title in ("SEBI bars Infosys for insider trading in shares of rival", "SEBI order against Infosys for front running"):
+        assert feeds.redflag_type(title, "INFY") == ORDER and feeds.redflag_type_holds(title, ORDER, "INFY"), title
+    for title in ("SEBI order against 12 entities for trades in the scrip of Infosys", "SEBI order on insider trading in shares of Infosys"):
+        assert feeds.redflag_type(title, "INFY") is None and not feeds.redflag_type_holds(title, ORDER, "INFY"), title
+    assert feeds.redflag_type("SEBI order in a front running case", None) is None      # no company known: as before
+
+
+def test_an_ex_parte_interim_order_is_an_order():
+    assert ORDER in rf.classify("SEBI passes interim ex-parte order on Synthex Limited", names=("Synthex Limited",))
+    assert _off("SEBI interim ex-parte order against Synthex Limited") == "CONFIRMED"
