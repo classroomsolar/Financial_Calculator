@@ -3576,12 +3576,9 @@
     return test && test.met ? '' : test && test.state === 'PASSED_NOT_STARTED' ? 'Practice only: the model has not passed all of its start checks yet.' : 'Practice only: the model has not passed its test yet.';
   }
   // ---------- BL-2 (D195, D196): the daily Buy list in plain words ----------
-  // A list has previous_list from BL-2 on. A list without it is in the old weekly format: no New mark, no note, and no Buy on a
-  // stock he owns (its Buy rows were not checked for the six points). delete after gate P10 (G375)
-  function dailyList(t) { return !!(t && t.previous_list && typeof t.previous_list === 'object'); }
   function isNewRow(r) { return !!r && r.is_new === true; }
   function newMarkNote(t) {
-    if (!dailyList(t) || t.previous_list.state === 'OK') return '';
+    if (!t || !t.previous_list || t.previous_list.state === 'OK') return '';
     return String(t.previous_list.note || 'No New marks today.').replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return isDate(d) ? plainDate(d) : d; });
   }
   function shortPct(x) { return num(x) === null ? null : (Math.round(Math.abs(num(x)) * 10) / 10) + '%'; }
@@ -3614,26 +3611,23 @@
     if (!t || typeof t !== 'object') return t;
     return Object.assign({}, t, { buy: (Array.isArray(t.buy) ? t.buy : []).filter(function (r) { return !r || !own || !own[r.symbol] || own[r.symbol] === 'BUY'; }) });
   }
-  // Why a candidate waits: the first code with plain words; the weekly check only when nothing else stops it. NEXT_WEEKLY_CHECK is
-  // a code of the old list format only (before BL-2) - delete after gate P10 (G375), with the group WEEKLY below.
+  // Why a candidate waits: the first code with plain words.
   var WAIT_WORDS = [['RED_FLAG_CONFIRMED', 'Bad news, confirmed.'], ['RED_FLAG_SUSPECTED', 'Possible bad news, not proven.'], ['NEWS_VETO_REVIEW_REQUIRED', 'Possible bad news, not proven.'],
     ['ALGO_EXIT_ACTIVE', 'An exit signal is on it.'], ['SURVEILLANCE_SERIES', 'NSE keeps it under special watch.'], ['PRICE_MOVED_TOO_FAR', 'Its price has moved too far since the list was made.'],
     ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
     ['DEMERGER_UNADJUSTED_REVIEW', 'The company was split up, so its old prices do not compare.'], ['CA_RESIDUAL_REVIEW', 'Its price history has a jump that is not explained.'], ['UNIVERSE_REMOVED_PENDING_REVIEW', 'It has left the Nifty 500.'],
     ['NOT_IN_UNIVERSE', 'It is not in the list of stocks this site follows.'], ['INSUFFICIENT_DATA', 'Some of its figures are missing.'], ['PLEDGE_GATE', 'The owners pledged more of their shares.'], ['QUANT_NOT_BUY', 'Not strong enough for the buy zone.'],
-    ['STALE_DATA', 'This list is old.'], ['PAUSED', 'Buying is paused.'], ['REGIME_RISK_OFF', 'The market light is red.'], ['REGIME_UNKNOWN', 'The market light is not known.'], ['RED_FLAG_CHECK_INCOMPLETE', 'The bad-news check is not complete.'],
-    ['NEXT_WEEKLY_CHECK', 'Good today. Buying is decided only at the weekly check.']];
+    ['STALE_DATA', 'This list is old.'], ['PAUSED', 'Buying is paused.'], ['REGIME_RISK_OFF', 'The market light is red.'], ['REGIME_UNKNOWN', 'The market light is not known.'], ['RED_FLAG_CHECK_INCOMPLETE', 'The bad-news check is not complete.']];
   function waitReason(r) {
     var b = ((r && r.blocked_by) || []).map(String), hit = WAIT_WORDS.filter(function (w) { return b.indexOf(w[0]) >= 0; })[0];
-    if (hit && hit[0] === 'NEXT_WEEKLY_CHECK' && b.length > 1) return 'A check of its data failed.';
     return hit ? hit[1] : 'A check of its data failed.';
   }
   // NOT_GOOD = every rule passed, but a point against it (D196) | NOT_YET = stopped by a rule | NO_BUYS = only by a reason that stops
-  // every buy today (dayCodes) | WEEKLY = old list format only.
+  // every buy today (dayCodes).
   function waitGroup(r, dayCodes) {
     if (r && Array.isArray(r.not_good_enough) && r.not_good_enough.length) return 'NOT_GOOD';
-    var all = ((r && r.blocked_by) || []).map(String), day = (dayCodes || []).map(String), own = all.filter(function (c) { return day.indexOf(c) < 0 && c !== 'NEXT_WEEKLY_CHECK'; });
-    return own.length || !all.length ? 'NOT_YET' : all.some(function (c) { return day.indexOf(c) >= 0; }) ? 'NO_BUYS' : 'WEEKLY';
+    var all = ((r && r.blocked_by) || []).map(String), day = (dayCodes || []).map(String), own = all.filter(function (c) { return day.indexOf(c) < 0; });
+    return own.length || !all.length ? 'NOT_YET' : 'NO_BUYS';
   }
   // "better than 96% of the stocks" from a percentile rank (0 to 1); null when it is not in the data
   function betterThan(pct) { var p = num(pct); return p === null || p < 0 || p > 1 ? null : p >= 1 ? 'all other stocks' : Math.floor(p * 100 + 1e-9) + '% of the stocks'; }
@@ -3889,7 +3883,7 @@
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
     betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
-    dailyList: dailyList, isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
+    isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

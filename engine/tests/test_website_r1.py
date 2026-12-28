@@ -58,11 +58,11 @@ def test_10_6_only_the_next_sessions_morning_list_of_a_week_end_close_is_publish
 def test_10_6_texts_name_only_the_list_that_is_published():
     from decision import todays_list as tl
     texts = {"rule": tl.WEEKLY_CHECK_RULE, "learn": INDEX_HTML, "app": APP, "core": CORE.split("function sellAlerts(")[1],
-             **{k: json.dumps(GLOSSARY[k]) for k in ("todays_buy", "code_next_weekly_check", "rank_exit", "rank_exit_pending")}}
+             **{k: json.dumps(GLOSSARY[k]) for k in ("todays_buy", "rank_exit", "rank_exit_pending")}}
     for k, t in texts.items():
         for bad in ("Friday evening", "Saturday list", "Saturday weekly list", "Saturday and Monday"):
             assert bad not in t, (k, bad)
-    for k in ("rule", "learn", "todays_buy", "code_next_weekly_check"):
+    for k in ("rule", "learn", "todays_buy"):
         assert "first morning list after the week's last close" in texts[k], k
 
 

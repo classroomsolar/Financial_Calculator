@@ -4588,17 +4588,6 @@
    "india": null,
    "learn": "learn-todays-list"
   },
-  "code_next_weekly_check": {
-   "title": "NEXT_WEEKLY_CHECK",
-   "category": "today",
-   "plain": "Only in lists made before the daily Buy list started: the rank model would buy the stock, but that list was not a weekly check.",
-   "definition": "D40 (Jay's decision 10 Dec 2026), replaced by D195 (25 Dec 2026): until then BUY rows stood only on the first morning list after the week's last close (normally Monday), and on any other day such a stock was WATCH with this code. The Buy list is now made every trading day, so the engine writes this code no more; you can still meet it in an older file. Only the paper portfolio still buys at the weekly check (S5).",
-   "formula": "No formula - rule: old lists only (D40, until D195): a buy-band row on a list that was not a weekly check",
-   "example": "Illustration: a Wednesday list from before the change, rank 5, every other check passed -> WATCH, NEXT_WEEKLY_CHECK.",
-   "why": "An older file must still be readable.",
-   "india": null,
-   "learn": "learn-todays-list"
-  },
   "code_surveillance_series": {
    "title": "SURVEILLANCE_SERIES",
    "category": "today",
