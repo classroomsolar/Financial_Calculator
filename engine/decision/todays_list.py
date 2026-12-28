@@ -188,12 +188,17 @@ def _uniq(seq):
     return out
 
 
+def letters_hash(hex_digest: str) -> str:
+    """A hex sha256 as it is published: "sha256:" + the letters a-p for the 16 hex digits (see canonical_hash; G401)."""
+    return "sha256:" + "".join(chr(97 + int(c, 16)) for c in hex_digest)
+
+
 def canonical_hash(obj) -> str:
     """sha256 of the canonical JSON, written with the letters a-p for the 16 hex digits (0 -> a ... f -> p), so the
     privacy validator's long-digit-run check can never mistake it for an account number."""
     h = hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
                        .encode("ascii")).hexdigest()
-    return "sha256:" + "".join(chr(97 + int(c, 16)) for c in h)
+    return letters_hash(h)
 
 
 # ---------------------------------------------------------------- honest labels (audit BT-02, BT-03)
