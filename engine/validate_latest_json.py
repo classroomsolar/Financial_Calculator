@@ -241,7 +241,7 @@ def _walk(node, path, errors):
         for name, rx in PATTERNS.items():
             # audit #3 A11: only a value that IS a link; in a text that merely holds one or a %XX code every pattern counts
             in_link = is_url and name.startswith(_NOT_IN_LINKS) and not (
-                name.startswith("PAN-like (any") and REGULATOR_LINK.match(node))
+                name.startswith("PAN-like (any") and REGULATOR_LINK.match(plain))     # audit #4 A13: a coded host name too
             # G361: an e-mail address (or PAN, UPI id) written with %40 is one too, in a link and in a text that holds a link
             if plain != node and not in_link and rx.search(plain):
                 errors.append(f"FAIL {name} value at {path}")
@@ -1195,7 +1195,10 @@ def _check_display_facts(doc) -> list[str]:
             continue                                        # the shape is reported by _check_sw2
         w = rows.get(sym) or {}
         close = _num(((w.get("components") or {}).get("price") or {}).get("close"))
-        if close is not None and day == w.get("asof") and abs(v - close) > 0.011:
+        # audit #4 A8: a stock without a bar on the data date (halted) keeps its last close, while the point carries the
+        # dividends that went ex since then: it may be lower, never higher
+        halted = day != doc.get("data_asof")
+        if close is not None and day == w.get("asof") and (v - close > 0.011 or (not halted and close - v > 0.011)):
             errors.append(f"FAIL peak_staircase {sym}: its last point {v} is not the close {close} of {day}")
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     ns = t.get("news_status") if t is not None and isinstance(t.get("news_status"), dict) else {}

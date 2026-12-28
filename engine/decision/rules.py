@@ -229,9 +229,17 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 place[o["order_id"]] if buy else 0, o["symbol"])
     max_pos, max_sector = order_size.position_limits(sell_rules)
 
+    def buys_after(day):
+        """The days after `day` on which this run has filled a better-ranked BUY that waited for its slot."""
+        return sorted({e["date"] for e in new if e["event"] == "FILL" and e["side"] == "BUY" and e["date"] > day})
+
     def has_slot(o, day):
-        """01-9: is there room for this BUY at the open of `day`? An exit filled after that day still held its slot."""
-        done = [e for e in events + new if not (e["event"] == "FILL" and e["side"] != "BUY" and e["date"] > day)]
+        """01-9: is there room for this BUY at the open of `day`? An exit filled after that day still held its slot.
+        audit #4 A6: a BUY filled after that day held none yet; but its slot is kept, so there must be room on its day too."""
+        return all(_room(o, d) for d in [day, *buys_after(day)])
+
+    def _room(o, day):
+        done = [e for e in events + new if not (e["event"] == "FILL" and str(e.get("date") or "") > day)]
         st = led.replay(done, start_value)
         if len(st["positions"]) >= max_pos:
             return False
@@ -298,7 +306,9 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
                             "reason": "already held"})
                 continue
-            want = min(float(o["value_inr"]), st["cash"])
+            # audit #4 A6: the money a better-ranked BUY has used on a later day of this run is not free on this day
+            free = min([st["cash"], *(state_at(d)["cash"] for d in buys_after(b["date"]))])
+            want = min(float(o["value_inr"]), free)
             if want <= 0:
                 new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"], "reason": "no cash"})
                 continue
@@ -308,7 +318,7 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                             "reason": _expired_cost(tc)})
                 continue
             c = tc["total_inr"]
-            invest = want - c if want + c > st["cash"] else want
+            invest = want - c if want + c > free else want
             small = order_size.too_small(invest, raw.get("open"), min_inr)
             if small:
                 # G174 (MB-1): a leftover-cash buy no investor would make (RN-2: Rs 0.41 with Rs 15 of charges);

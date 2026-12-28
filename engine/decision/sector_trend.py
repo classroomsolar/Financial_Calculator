@@ -158,6 +158,16 @@ def index_names(m: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the PROXY series
+def _clean_from(closes: dict, prev: str, day: str, breaks: list[str]) -> str | None:
+    """The day a member's return up to `day` starts from: `prev`, or its first close on or after the last break date in
+    between; None when that is `day` itself (no return yet)."""
+    last = max((x for x in breaks if prev < x <= day), default=None)
+    if last is None:
+        return prev
+    first = min(d for d in closes if d >= last)
+    return first if first < day else None
+
+
 def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None,
                  breaks: dict | None = None) -> list[tuple[str, float]]:
     """Chained average daily return of the members (an equal-weight index; audit 02-2): level 100 on the first date where
@@ -166,7 +176,9 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None,
     A day with fewer than `min_members` returns gets NO point (audit #3 A7: the level of the day before stood there as if it
     were today's, so one member with a price could make a sector FALLING); the next step then starts from the last day with
     enough members. breaks = {symbol: dates} (prices.break_dates; audit #3 A6): a step of a member over such a date is left
-    out, because the unadjusted jump is no return. Bars after `asof` are never read."""
+    out, because the unadjusted jump is no return. When such a date leaves a small sector without enough returns (audit #4
+    A11), the next step starts from the day before it, so the others' return of that day is not lost; the member with the
+    jump counts from its first close after it. Bars after `asof` are never read."""
     need = int(min_members or SETTINGS["proxy_min_members"])
     series = {}
     for s, bars in (member_bars or {}).items():
@@ -185,12 +197,13 @@ def proxy_levels(member_bars: dict, asof: str, min_members: int | None = None,
                 out.append((day, level))
             prev = day
             continue
-        rets = [series[s][day] / series[s][prev] - 1.0 for s in have
-                if prev in series[s] and not any(prev < x <= day for x in cut[s])]
+        both = [s for s in have if prev in series[s]]
+        base = {s: _clean_from(series[s], prev, day, cut[s]) for s in both}
+        rets = [series[s][day] / series[s][base[s]] - 1.0 for s in both if base[s]]
         if len(rets) >= need:
             level = level * (1.0 + statistics.fmean(rets))
             out.append((day, round(level, 6)))
-        if len(have) >= need:
+        if len(have) >= need and (len(rets) >= need or len(both) < need):      # else only a break is missing: wait
             prev = day
     return out
 

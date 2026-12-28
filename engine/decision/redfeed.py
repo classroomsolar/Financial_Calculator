@@ -33,7 +33,6 @@ from __future__ import annotations
 import datetime as dt
 import json
 from pathlib import Path
-from urllib.parse import unquote
 
 from decision import latest21
 from redflags import archive as rf_archive
@@ -41,7 +40,7 @@ from redflags import filings as rf_filings
 from redflags import news_adapter, output
 from redflags import run as rf_run
 from redflags import sources as rf_sources
-from validate_latest_json import REGULATOR_LINK
+from validate_latest_json import REGULATOR_LINK, percent_decoded
 
 LINK_MODE = "nse_quote"
 REPO = Path(__file__).resolve().parents[2]
@@ -381,8 +380,10 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
             # audit #2 A-F7: a live link that still holds a PAN, in small letters too, is taken out like the archived one
             # audit #3 A9: the search in small letters is for SEBI, RBI and IBBI links only (D188 (2)); an NSE file name or a
             # news address of that shape by chance keeps its link. The mark of the archive counts in every link
-            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in unquote(good)
-                         or (REGULATOR_LINK.match(good) and rf_archive.PAN_MARK in rf_archive.without_pan(good))):
+            # audit #4 A13: read without its %XX codes, however often it was coded
+            plain = percent_decoded(good) if good else ""
+            if good and (latest21.refused_text(good) or rf_archive.PAN_MARK in plain
+                         or (REGULATOR_LINK.match(plain) and rf_archive.PAN_MARK in rf_archive.without_pan(good))):
                 good = None
             if good != obj["link"]:
                 counts["links_fixed" if good else "links_removed"] += 1

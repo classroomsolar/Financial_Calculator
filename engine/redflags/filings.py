@@ -128,10 +128,13 @@ def check_item(it, date: str) -> list[str]:
                                                          or u.path.lower().startswith("/content/rss/")):
         errs.append("link is an NSE listing page or the RSS feed, not the filing itself: set link_kind 'feed' "
                     "(the flag then stays SUSPECTED) or give the filing's own link (NF-1 G120)")
-    if not IST_RE.match(it["published_ist"]):
-        errs.append("published_ist must look like 2026-12-09T10:05:00+05:30")
+    try:                                  # audit #4 A12: "2026-13-45T..." has the right shape and is no date
+        pub = dt.datetime.fromisoformat(it["published_ist"]).date() if IST_RE.match(it["published_ist"]) else None
+    except ValueError:
+        pub = None
+    if pub is None:
+        errs.append("published_ist must be a real date and time like 2026-12-09T10:05:00+05:30")
     else:
-        pub = dt.datetime.fromisoformat(it["published_ist"]).date()
         day = dt.date.fromisoformat(date)
         if pub > day:
             errs.append(f"published {pub} is after the file date {date}")
@@ -339,7 +342,10 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
     docs, bad, seen_files, failed_days = [], [], 0, []
     for d in sorted(p.name for p in Path(root).iterdir()
                     if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name)):
-        day = dt.date.fromisoformat(d)
+        try:
+            day = dt.date.fromisoformat(d)
+        except ValueError:                # audit #4 A12: a folder whose name is no date
+            continue
         if not (lo < day <= today) or not file_path(root, d).exists():
             continue
         seen_files += 1
