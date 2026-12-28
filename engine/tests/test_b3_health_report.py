@@ -230,6 +230,22 @@ def test_filings_partial_is_operational_when_expected():
     assert not [x for x in ok["problems"] if x["check"] == "nse_filings"]
 
 
+def test_the_morning_fetch_is_not_missed_before_the_morning():
+    """G402: the facts file of a day is started the evening before, so after midnight it says "morning fetch" is missing
+    until the morning run has made it. A health check at 00:47 (29 Dec 2026) called that a fault and mailed Jay. Only
+    that one gap waits, and only until the morning list is due; every other gap is red at any hour."""
+    line = lambda failed: [{"date": "2026-12-29", "status": "PARTIAL", "failed": failed}]
+    at_ = lambda h, m: dt.datetime(2026, 12, 29, h, m, tzinfo=IST)
+    red = lambda rec: [x["class"] for x in rec["problems"] if x["check"] == "nse_filings"]
+    for now in (at_(0, 47), at_(9, 0), at_(11, 19)):
+        rec = fbuild(now, line(["morning fetch"]))
+        assert red(rec) == [] and rec["checks"]["nse_filings"]["state"] == "PENDING", now
+        assert rec["checks"]["nse_filings"]["failed_feeds"] == ["morning fetch"]
+    assert red(fbuild(at_(11, 20), line(["morning fetch"]))) == ["OPERATIONAL"]
+    for failed in (["late fetch", "morning fetch"], ["Announcements"], ["Announcements", "morning fetch"], []):
+        assert red(fbuild(at_(0, 47), line(failed))) == ["OPERATIONAL"], failed
+
+
 def test_filings_dev_gap_outside_every_route():
     """Before the first expected day and after the last one (no runner route yet: RU-2 adds its start date) a
     filings fault is only a DEV_GAP note."""

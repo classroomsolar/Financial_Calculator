@@ -546,7 +546,7 @@ For the phone, in plain words. All times are IST. Everything here is free and ru
 Links: website = your Vercel link; jobs = https://github.com/classroomsolar/financial_calculator/actions ; scripts =
 https://script.google.com (on the phone: Chrome -> menu -> Desktop site).
 
-**Decided on 28 Dec 2026, not live yet (D213-D228; Batches 1 to 6 of `plan/Plan.md` 3z):** BS and FE in the folder before 08:00 and fresh data on the site by 09:00 on every NSE working day; every main-market company
+**Decided on 28 Dec 2026, not live yet (D213-D231; Batches 1 to 9 of `plan/Plan.md` 3z):** BS and FE in the folder before 08:00 and fresh data on the site by 09:00 on every NSE working day; every main-market company
 instead of 500. The times and numbers below stay true until these points are live; they are changed here in the same step.
 
 **A. What runs by itself.** You only upload the papers (FE, ET, Mint, BS and any magazine) to the Drive folder, best before
@@ -608,7 +608,7 @@ the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new
 | Price steps of NSE (`nse_tick_size`) | look by 17 Jun 2027 | new entry from NSE's circular |
 | Fund charges (TER and exit loads, `index_fund_tax_shadow`) | check date 31 Jan 2027; no mail for this one | only the fund-fee line goes blank. New TER and check date from the fund house's page, if you want that line |
 | Live-price check (`engine/config/live_guard.json`) | look by 11 Jun 2027 | after a look, a new `as_of` and `review_by`; until then the page says that live prices were not checked |
-| NSE holiday list | NSE's circular in December; the 2027 list is due now | see "Holiday list" below |
+| NSE holiday list | NSE's circular in December; the list of 2027 is in, the list of 2028 comes in December 2027 | see "Holiday list" below |
 | Quality lists of NSE | after the June and December review | nothing to press: a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED (D163) |
 | Company figures for the quality score (decided, not live: D218, G398) | every June and December | nothing to do yet. How this is done is not decided; the steps come here when the score is live |
 | Index lists for the algo strategies | after every March, June, September and December review | see "New index lists" below (G300) |

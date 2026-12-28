@@ -1007,7 +1007,7 @@ Critical: 0. A-F5 = B2 and A-F7 = C5, so 61 different faults. The old and the ne
 
 ## 16. AI Studio audit #3 of 27 Dec 2026, checked and fixed by Claude the same day (register D211)
 
-Jay ran it in Google AI Studio (files 3A to 3D in his Drive). It read `main` together with the finished changes #260, #263, #264, #265 (D208). Claude checked every finding on that code and fixed the real ones on the branch `fix/audit3-findings`; nothing of it is on `main` before gate P5 has passed. Tests: `engine/tests/test_audit3_findings.py`, `test_gemini_reader_r7.py` (audit3) and two browser cases in `daily_buy_scenario` of `website/tests/playwright_check.py`. Of the 95 tests in the new file 70 fail on the old code; the other 25 fix what must stay as it is.
+Jay ran it in Google AI Studio (files 3A to 3D in his Drive). It read `main` together with the finished changes #260, #263, #264, #265 (D208). Claude checked every finding on that code and fixed the real ones; they are on `main` since 28 Dec 2026 (#269). Left: the paste of script R10, with Batch 1. Tests: `engine/tests/test_audit3_findings.py`, `test_gemini_reader_r7.py` (audit3) and two browser cases in `daily_buy_scenario` of `website/tests/playwright_check.py`. Of the 95 tests in the new file 70 fail on the old code; the other 25 fix what must stay as it is.
 
 ### 16.1 Counts
 
