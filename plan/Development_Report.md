@@ -2083,6 +2083,12 @@ does not).
 * `test_the_real_file_on_main_still_validates` and `test_code06_committed_public_files_still_validate` no longer turn red when a reviewed audit result comes before the next list.
 * Jay's new order of work (D169) is in `plan/Plan.md` 3x.
 
+### 3A.46 Company statements as reference data (28 Dec 2026; register D218)
+
+* Exists: branch `data/mcapital-statements-7rj2mp`, folder `data/mcapital/` - one file with the yearly statements of 4,715 companies from mcapital.in, downloaded by hand on 28 Dec 2026, and `SOURCE.txt` with credit, check sum and how to read it. Not on `main`, no pull request. **The engine does not read it.**
+* Checked: profit, equity and debt of March 2025 against the results that 28 companies published themselves; 27 agree (largest gap 2.4%). Limits of the file: `RESEARCH_UPGRADE_SPEC.md` section 17.
+* Nothing else of the 14 points (D213-D227) is built.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

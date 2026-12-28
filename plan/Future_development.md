@@ -2,6 +2,8 @@
 
 > **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026; re-planned 16 Dec 2026 as a queue Jay drives plus dated gates, D104).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 5).
 
+> **28 Dec 2026 (D213-D227):** the 14 points of the new plan are in `plan/Plan.md` 3y (gaps G383-G400). Batch F1-1 (full articles from websites, G015) is parked by D214 until Jay asks again.
+
 **Workflow steps 9-10 (Jay, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 9-10 (12 rows: G014, G015, G019, G054, G068, G069,
 G077, G079, G081, G112, G113, G114), the future part of the 5 split rows (G022 series rule, G053 variant engines, G071 MF

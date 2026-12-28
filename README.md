@@ -18,6 +18,9 @@ website. It never places an order.
 | `website/` | MarketMind v4 (`index.html` + `assets/`); real `latest.json` sections where published, SAMPLE data elsewhere; deployed by Vercel from `main` only |
 | `requirements/` | The owner's 140 requirements, in his words (CSV) |
 
+Decided on 28 Dec 2026, not live yet: all of NSE's main market (about 2,400 companies) in place of the Nifty 500, the list before 09:00 IST,
+an own quality score and simpler pages (`plan/Plan.md` 3y, register D213-D227).
+
 Run the tests from the repo root: `python -m pytest -q`
 
 No personal data is ever committed. Private files stay on the owner's device and are git-ignored.
