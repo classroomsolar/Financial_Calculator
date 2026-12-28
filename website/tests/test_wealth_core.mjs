@@ -751,7 +751,7 @@ test('O.4 an expired tax constant is blocked (null), never the stale value', () 
 const SW_MET = { status: 'MET', tests: [{ id: 1, status: 'MET' }, { id: 2, status: 'MET' }, { id: 3, status: 'MET' }] };   // AR-W01: a BUY quantity needs switch_on MET
 // Batch B3 L.3 / L.4: order tickets, limit price (judgement), holdings as-of date, backup file (browser only).
 for (const v of V.safe_limit) test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.safeLimit(v.side, v.prev_close, v.live), v.expect));
-for (const v of V.trim_quantity) test(`${v.id}: trim quantity`, () => assert.equal(W.trimQuantity(v.quantity, v.weight_pct, v.trim_to_pct), v.expect));
+for (const v of V.trim_quantity) test(`${v.id}: trim quantity`, () => assert.equal(W.trimQuantity(v.quantity, v.weight_pct, v.trim_to_pct, v.cash_in_base), v.expect));
 for (const v of V.order_ticket) {
   test(`${v.id}: ${v.note}`, () => {
     const t = W.orderTicket({ ...v.input, tc: V.constants[v.input.constants_date] });
@@ -2353,4 +2353,168 @@ test('UI-2 the two entries come back only in exactly their shape', () => {
   for (const raw of [null, '', '{', 'null', '[]', '5', '"x"', '{"v":2,"amount":300000,"typed":"2026-12-28"}', '{"v":1}', '{"v":1,"amount":"300000","typed":"2026-12-28"}', '{"v":1,"amount":-5,"typed":"2026-12-28"}', '{"v":1,"amount":300000,"typed":"yesterday"}'])
     assert.equal(W.readMoney(raw), null, String(raw));
   for (const o of [{ ...f, v: 2 }, { ...f, v: 1, text: 5 }, { ...f, v: 1, stored: 'x' }, { ...f, v: 1, asof: '31-12-2026' }, { ...f, v: 1, not_read: 'x' }, { ...f, v: 1, skipped: undefined }]) assert.equal(W.readFileEntry(JSON.stringify(o)), null);
+});
+
+// ---------- BL-2 (D195-D197, G369-G371): Buy on a stock he owns, "not good enough", New, and the old list format (SYNTHETIC numbers) ----------
+for (const v of V.room_in_stock) test(`BL-2 room in a stock he owns ${v.id}: ${v.note}`, () => {
+  const i = v.input, r = W.roomInStock({ on_list: i.on_list, box: i.box, held: W.heldStockCost(i.holdings, i.skipped), cost: W.paidForStock(i.holdings, i.symbol), price: i.price, rules: i.rules });
+  assert.deepEqual(r, v.expect); assert.doesNotMatch(r.text, RULE_CODE); assert.doesNotMatch(r.text, /buy more/i);
+});
+for (const v of V.own_stock_buy) test(`BL-2 verdict of a stock he owns ${v.id}: ${v.note}`, () => {
+  const room = v.room === null ? null : { state: v.room }, first = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type }).verdict), buy = W.buyForLots(first, room, v.checked);
+  const got = v.lots.map((a) => W.holdingVerdict(a, { holdingType: v.holding_type, buy }).verdict);
+  assert.deepEqual(got, v.expect.verdicts);
+  assert.equal(W.groupHoldings(got.map((verdict) => ({ id: 'A', type: v.holding_type, verdict })))[0].verdict, v.expect.stock);
+});
+test('BL-2: Buy stands between Wait and Keep, and nothing but ROOM gives it', () => {
+  const g = W.groupHoldings(['HOLD', 'BUY', 'NOT_RATED', 'WATCH', 'TRIM', 'SELL'].map((verdict, i) => ({ id: 'S' + i, type: 'STOCK', verdict })));
+  assert.deepEqual(g.map((x) => x.verdict), ['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD', 'NOT_RATED']);
+  for (const buy of [undefined, null, {}, true, 'ROOM', { state: 'FULL' }, { state: 'room' }]) assert.equal(W.holdingVerdict([], { buy }).verdict, 'HOLD');
+  assert.deepEqual(W.holdingVerdict([], { buy: { state: 'ROOM' } }), { verdict: 'BUY', rules: [], basis: [], codes: [] });
+});
+test('BL-2: an own sell rule that could not be checked is a "but" too: Keep, with the reason (D198 (10))', () => {
+  const holdings = [{ type: 'STOCK', id: 'A', quantity: 10, avg_cost: 1000 }];
+  const at = (box) => W.roomInStock({ on_list: true, box, held: W.heldStockCost(holdings), cost: W.paidForStock(holdings, 'A'), price: 500, rules: { position_weight_pct: 5 } });
+  const r = W.buyForLots(['HOLD'], at(300000), [false]);
+  assert.deepEqual([r.state, r.text], ['RULE_NOT_CHECKED', 'On today\'s Buy list, but how far it fell from its highest price is not known, so your own sell rule could not be checked.']);
+  assert.equal(W.holdingVerdict([], { buy: r }).verdict, 'HOLD');
+  assert.equal(W.buyForLots(['HOLD'], at(null), [false]).state, 'NO_BOX');          // what is missing first keeps its own words
+  assert.equal(W.buyForLots(['HOLD'], at(300000), [true]).state, 'ROOM'); assert.equal(W.buyForLots(['HOLD'], at(300000)).state, 'ROOM');
+});
+test('BL-2: the reason of a Buy and of a Keep on a listed stock is the sentence about the room', () => {
+  const run = (over, alerts = []) => {
+    const holdings = [{ type: 'STOCK', id: 'A', quantity: 10, avg_cost: 1000 }];
+    const room = W.roomInStock({ on_list: true, box: 300000, held: W.heldStockCost(holdings), cost: W.paidForStock(holdings, 'A'), price: 500, rules: { position_weight_pct: 5 }, ...over });
+    const v = W.holdingVerdict(alerts, { buy: room }); return [v.verdict, W.plainReason(v, { rank: 3, room }, LIMITS)];
+  };
+  assert.deepEqual(run({}), ['BUY', 'It passes today\'s checks. Rs 5,000 more fits under your 5% (Rs 10,000 already paid).']);
+  assert.deepEqual(run({ box: null }), ['HOLD', 'On today\'s Buy list. Add your Money for stocks to see if there is room.']);
+  assert.deepEqual(run({ cost: 15000 }), ['HOLD', 'On today\'s Buy list, but you already hold your full 5% of it.']);
+  assert.deepEqual(run({ on_list: false }), ['HOLD', 'No sell rule has fired. Number 3 in the list.']);
+  assert.deepEqual(run({}, [alert('NEWS_NEGATIVE', 'WATCH')]), ['WATCH', 'Bad news in the papers. A reason to look, not to sell.']);
+  assert.equal(W.verdictWord('BUY'), 'Buy');
+});
+const point = (code, number, more) => ({ code, check: 1, text: 't', number, source: 's', asof: '2026-12-23', ...more });
+test('BL-2: every point that takes a Buy away has its own sentence with its number', () => {
+  const row = { blocked_by: [], not_good_enough: [point('RESULTS_SOON', 3), point('STRETCHED', 14.2), point('HIGH_VOLATILITY', 5.25), point('NEGATIVE_NEWS', 1), point('SECTOR_AGAINST', -1.2), point('MOMENTUM_ONLY', 0)] };
+  assert.deepEqual(W.notGoodReasons(row), ['Results or a board meeting in 3 trading days.', 'Its price has run far ahead: 14.2% above its 50-day average.', 'Its price swings more than most: about 5.3% a day.',
+    'Bad news in the papers.', 'Its sector is falling.', 'It is in none of NSE\'s quality lists: only its price rise put it here.']);
+  for (const s of W.notGoodReasons(row)) assert.doesNotMatch(s, RULE_CODE);
+  assert.deepEqual(W.notGoodReasons({ not_good_enough: [point('RESULTS_SOON', 1), point('STRETCHED', null), point('HIGH_VOLATILITY', undefined), point('RESULTS_SOON', null)] }),
+    ['Results or a board meeting in 1 trading day.', 'Its price has run far ahead of its 50-day average.', 'Its price swings more than most.', 'Results or a board meeting come soon.']);
+  assert.deepEqual(W.notGoodReasons({ not_good_enough: [point('NEGATIVE_NEWS', 1, { source: 'newspapers, not trusted today' }), point('SOMETHING_NEW', 1), null] }),
+    ['Bad news in the papers, but today\'s papers could not be trusted.', 'One of the checks speaks against it.']);
+  for (const r of [null, undefined, {}, { not_good_enough: 'x' }]) assert.deepEqual(W.notGoodReasons(r), []);
+});
+test('BL-2: "not good enough", "stopped by a rule" and "buying is stopped today" are three groups', () => {
+  const off = { blocked_by: ['STRETCHED'], not_good_enough: [point('STRETCHED', 14.2)] };
+  assert.equal(W.waitGroup(off), 'NOT_GOOD'); assert.equal(W.waitGroup({ ...off, blocked_by: ['STRETCHED', 'PAUSED'] }, ['PAUSED']), 'NOT_GOOD');
+  assert.equal(W.waitGroup({ blocked_by: ['RED_FLAG_SUSPECTED'] }), 'NOT_YET'); assert.equal(W.waitGroup({ blocked_by: ['PAUSED'] }, ['PAUSED']), 'NO_BUYS');
+});
+test('BL-2: a check that could not be made is named in plain words', () => {
+  assert.equal(W.notCheckedText([{ code: 'RESULTS_SOON', reason: 'x' }, { code: 'SECTOR_AGAINST', reason: 'y' }]), 'Not checked today: if results or a board meeting come soon, and if its sector is falling.');
+  assert.equal(W.notCheckedText([{ code: 'STRETCHED', reason: 'x' }]), 'Not checked today: if its price has run far ahead.');
+  for (const c of ['EXPERT_SELL', 'RESULTS_SOON', 'STRETCHED', 'HIGH_VOLATILITY', 'REGIME_NEAR', 'NEGATIVE_NEWS', 'SECTOR_AGAINST', 'SECTOR_CROWDED', 'MOMENTUM_ONLY']) {
+    const s = W.notCheckedText([{ code: c }]); assert.doesNotMatch(s, RULE_CODE); assert.doesNotMatch(s, /one more check/, c); }
+  assert.equal(W.notCheckedText([{ code: 'NEW_ONE' }]), 'Not checked today: one more check.');
+  for (const x of [null, undefined, [], 'x']) assert.equal(W.notCheckedText(x), '');
+});
+test('BL-2: the New marks and their note; a list in the old format has neither', () => {
+  const t = (state, buy) => ({ buy: buy || [], previous_list: { state, note: 'No New marks: the list of the trading day before is missing (the last one is of 2026-12-02, needed is 2026-12-04).' } });
+  assert.deepEqual([W.isNewRow({ is_new: true }), W.isNewRow({ is_new: false }), W.isNewRow({}), W.isNewRow(null), W.isNewRow({ is_new: 'yes' })], [true, false, false, false, false]);
+  assert.equal(W.newMarkNote(t('OK')), ''); assert.equal(W.newMarkNote({ buy: [] }), ''); assert.equal(W.newMarkNote(null), '');
+  assert.equal(W.newMarkNote(t('MISSING')), 'No New marks: the list of the trading day before is missing (the last one is of 2 Dec 2026, needed is 4 Dec 2026).');
+  assert.deepEqual([W.dailyList(t('OK')), W.dailyList({ buy: [] }), W.dailyList(null)], [true, false, false]);
+});
+test('BL-2: "To buy" holds the stocks he does not own and the owned ones that say Buy; Sell, Sell some, Wait and Keep leave it', () => {
+  const buy = ['A', 'B', 'C', 'D', 'E', 'F'].map((symbol) => ({ symbol })), own = { B: 'BUY', C: 'SELL', D: 'TRIM', E: 'WATCH', F: 'HOLD' };
+  const t = { buy, watch: [{ symbol: 'W' }], buy_status: 'OPEN' }, r = W.toBuyList(t, own);
+  assert.deepEqual(r.buy.map((x) => x.symbol), ['A', 'B']); assert.equal(r.watch, t.watch); assert.equal(t.buy.length, 6);
+  assert.deepEqual(W.toBuyList(t, {}).buy, buy); assert.deepEqual(W.toBuyList(t, null).buy, buy); assert.equal(W.toBuyList(null, own), null);
+});
+test('BL-2: a ticket for a stock he owns never goes above its room; the others are not touched', () => {
+  const rows = [{ symbol: 'OWN', quantity: 40, buy_limit: 100, room_inr: 1250 }, { symbol: 'NEW', quantity: 40, buy_limit: 100 }], b = W.buyTicketsBudget(rows, 1000000, null, null);
+  assert.deepEqual(b.rows.map((x) => [x.symbol, x.quantity, x.cut, x.reason]), [['OWN', 12, true, 'ROOM_IN_STOCK'], ['NEW', 40, false, null]]);
+  assert.match(b.rows[0].text, /Cut from 40 to 12 shares: you own this stock and Rs 1,250 more fits/); assert.equal(b.room_cut, 1); assert.equal(b.cut, false); assert.equal(b.total_inr, 5200);
+  assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 99 }], 1000000, null, null).rows[0].quantity, 0);
+  assert.equal(W.buyTicketsBudget([{ ...rows[0], room_inr: 5000 }], 1000000, null, null).rows[0].cut, false);
+  assert.deepEqual(W.buyTicketsBudget([rows[0]], 1000, null, null).rows.map((x) => [x.quantity, x.reason]), [[10, 'SUM_OVER_CAPITAL']]);   // the budget may cut further
+});
+
+// ---------- G376 (D22d, D194): "Sell some" counts the money left of the box "Money for stocks", as the paper portfolio does (engine/decision/rules.py) ----------
+// the steps of app.js computePortfolio and ticketRows on one file: the money left, the totals, the alert and the quantity per stock
+function cashBase(v, box = v.box) {
+  const m = W.moneyLeft(box, W.heldStockCost(v.holdings, v.skipped));
+  const rows = v.holdings.map((h) => ({ type: h.type, id: h.id, mf_kind: h.mf_kind, cost: h.quantity * h.avg_cost, value: h.price === null ? null : h.quantity * h.price }));
+  const t = W.portfolioTotals(rows, W.cashForBase(m)), trim = {}, weights = {}, alerts = {}, lots = {};
+  v.holdings.forEach((h, i) => {
+    if (!t.group_first[i]) return;
+    const g = t.group_rows[i], w = t.group_weight[i], q = g.reduce((a, j) => a + v.holdings[j].quantity, 0);
+    weights[h.id] = w === null ? null : Math.round(w * 1e4) / 1e4;
+    if (h.type !== 'STOCK' || t.group_unpriced[i]) return;
+    alerts[h.id] = W.sellAlerts(h, null, h.price, { today: '2026-12-04', weightPct: Math.round(w * 100) / 100, weightExact: w, cashInBase: t.cash_counted, quantity: q, rules: v.rules, tax: {} }).filter((a) => a.rule === 'D22d');
+    if (!alerts[h.id].length) return;
+    lots[h.id] = W.trimLots(g.map((j) => ({ index: j, quantity: v.holdings[j].quantity, buy_date: v.holdings[j].buy_date })), w, v.rules.trim_to_weight_pct, null, t.cash_counted);
+    trim[h.id] = lots[h.id].quantity;
+    assert.equal(W.trimQuantity(q, w, v.rules.trim_to_weight_pct, t.cash_counted), trim[h.id], 'one lot and several lots give one quantity');
+    assert.equal(alerts[h.id][0].code, trim[h.id] > 0 ? 'TRIM' : 'TRIM_BELOW_ONE_SHARE', 'the alert and the ticket use one quantity');
+  });
+  return { m, t, trim, weights, alerts, lots };
+}
+for (const v of V.cash_in_weight_base) {
+  test(`${v.id}: money left in the weight base - ${v.note}`, () => {
+    const r = cashBase(v), e = v.expect;
+    assert.equal(r.m.state, e.state);
+    assert.deepEqual([r.t.cash_counted, r.t.cash_in_base, r.t.weight_base, r.t.full_base], [e.cash_counted, e.cash_in_base, e.weight_base, e.full_base]);
+    for (const k of Object.keys(e.weights)) assert.equal(r.weights[k], e.weights[k], k);
+    assert.deepEqual(r.trim, e.trim);
+  });
+}
+const cwOf = (id) => V.cash_in_weight_base.find((v) => v.id === id);
+test('G376: without a usable money left every number is exactly that of a page without the box', () => {
+  for (const [id, box] of [['CW3', null], ['CW4', 50000], ['CW5', 300000], ['CW12', null]]) {
+    const v = cwOf(id), r = cashBase(v, box), rows = v.holdings.map((h) => ({ type: h.type, id: h.id, mf_kind: h.mf_kind, cost: h.quantity * h.avg_cost, value: h.quantity * h.price }));
+    assert.equal(W.cashForBase(r.m), null, id);
+    assert.equal(JSON.stringify(r.t), JSON.stringify(W.portfolioTotals(rows)), id);
+    assert.deepEqual(r.t.weights, rows.map((x) => x.value / r.t.weight_base * 100), id);
+  }
+  for (const m of [null, undefined, {}, { state: 'NO_FILE', left: null }, { state: 'OVER', left: 0 }, { state: 'NOT_KNOWN', left: null }, { state: 'OK', left: null }]) assert.equal(W.cashForBase(m), null);
+  for (const bad of [null, undefined, -1, NaN, '', 'x']) assert.deepEqual([W.portfolioTotals([], bad).cash_counted, W.portfolioTotals([], bad).cash_in_base, W.portfolioTotals([], bad).full_base], [false, 0, 0]);
+});
+test('G376: the money left changes only the weights; value, profit and the old weight base stay', () => {
+  const v = cwOf('CW7'), a = cashBase(v).t, b = cashBase(v, null).t;
+  for (const k of ['total', 'cost', 'weight_base', 'outside_base', 'priced_value', 'priced_cost', 'unpriced_count', 'unpriced_cost', 'basis_check_count', 'pnl', 'pnl_pct']) assert.equal(a[k], b[k], k);
+});
+test('G376: after the trim the stock is at 10% of the full base or just above, at most one share', () => {
+  for (const w of [10.5, 12, 20, 50, 90, 100]) for (const q of [37, 1000, 9999]) {
+    const n = W.trimQuantity(q, w, 10, true), at = (k) => (q - k) / q * w;
+    assert.ok(at(n) >= 10 - 1e-9 && at(n + 1) < 10 + 1e-9, `${w}% of ${q}: ${n} -> ${at(n)}`);
+  }
+  assert.equal(W.trimQuantity(100, 12.5, 10, 1), 22);          // only an explicit true counts
+});
+test('G376: the only stock of the file says Wait without the money left, nothing at 5% with it, and Sell some above the limit', () => {
+  const say = (id) => { const al = cashBase(cwOf(id)).alerts.SYN_A; return [W.holdingVerdict(al, { holdingType: 'STOCK' }).verdict, al.map((a) => a.text).join(' ')]; };
+  assert.equal(say('CW12')[0], 'WATCH'); assert.match(say('CW12')[1], /only stock or equity fund in your file/);
+  assert.deepEqual(say('CW10'), ['HOLD', '']);
+  assert.deepEqual(say('CW11'), ['TRIM', 'Weight 17.39% is above 10%: trim back to 10%.']);
+  assert.equal(say('CW13')[0], 'TRIM');
+});
+test('G376: the alert and the ticket never disagree at the edge of one share (the alert uses the exact weight, not the rounded one)', () => {
+  const rules = { trim_above_weight_pct: 10, trim_to_weight_pct: 10 }, h = { type: 'STOCK', id: 'S', quantity: 200, avg_cost: 1 };
+  for (const w of [10.0496, 10.0504]) {                        // 200 shares: one share is worth about 0.05 points; both weights print as 10.05%
+    const n = W.trimQuantity(200, w, 10, true), al = W.sellAlerts(h, null, 1, { weightPct: 10.05, weightExact: w, cashInBase: true, quantity: 200, rules }).find((a) => a.rule === 'D22d');
+    assert.equal(al.code, n > 0 ? 'TRIM' : 'TRIM_BELOW_ONE_SHARE', `${w}: ${n}`);
+  }
+});
+test('G376: a SELL of the same stock on the same day counts towards the trim, with the money left counted too', () => {
+  const lots = [{ index: 0, quantity: 60, buy_date: '2026-01-10' }, { index: 1, quantity: 40, buy_date: '2026-03-05' }], cw = 40000 / 325000 * 100;
+  assert.deepEqual(W.trimLots(lots, cw, 10, null, true).lines, [{ index: 0, buy_date: '2026-01-10', quantity: 18 }]);
+  assert.equal(W.trimLots(lots, cw, 10, [{ account: null, quantity: 10 }], true).quantity, 8);
+  assert.equal(W.trimLots(lots, cw, 10).quantity, 20);         // the flag left out: as before
+});
+test('G376: the page names the money that is counted, in one plain sentence', () => {
+  assert.equal(W.weightWords(12.34, cashBase(cwOf('CW2')).t), '12.3% of your money in shares and share funds, counting the Rs 2,25,000 you have left.');
+  assert.equal(W.weightWords(20, cashBase(cwOf('CW3')).t), '20.0% of your money in shares and share funds.');
+  assert.equal(W.weightWords(20, cashBase(cwOf('CW6')).t), '20.0% of your money in shares and share funds, counting the Rs 0 you have left.');
+  assert.equal(W.weightWords(null, cashBase(cwOf('CW2')).t), '');
 });

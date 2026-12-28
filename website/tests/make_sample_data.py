@@ -171,6 +171,9 @@ QUALITY = {"SMPL_ALPHA": (["nifty500_quality50", "nifty200_quality30"], ["nifty5
            "SMPL_ZETA": (["nifty500_quality50"], ["nifty500_quality50", "nifty200_quality30"]),
            "SMPL_BAY": (["nifty500_quality50", "nifty200_quality30"], ["nifty500_quality50", "nifty200_quality30"]),
            "SMPL_DUNE": (["smallcap250_quality50"], ["nifty500_quality50", "smallcap250_quality50"]),
+           # BL-2 (D196): a stock in no quality list is not good enough; these two keep the SAMPLE Buy list at a few rows
+           "SMPL_EPSILON": (["nifty200_quality30"], ["nifty500_quality50", "nifty200_quality30"]),
+           "SMPL_COVE": (["nifty500_quality50"], ["nifty500_quality50", "midcap150_quality50"]),
            "SMPL_KAPPA": (["nifty500_quality50"], ["nifty500_quality50", "nifty200_quality30"])}
 DEFAULT_APPLICABLE = ["nifty500_quality50", "midcap150_quality50"]
 
@@ -579,7 +582,7 @@ def news_sections(doc: dict) -> dict:
                       themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict(),
                       sector_trends=sample_sector_trends(doc), order_data=sample_order_data(doc),
                       case_stats=sample_case_stats(doc), case_events=SAMPLE_EVENTS, case_sessions=SAMPLE_SESSIONS,
-                      grade_config=setup_grade.load_config())
+                      grade_config=setup_grade.load_config(), prev_doc=SAMPLE_PREVIOUS)
     sample_incomplete_grade(todays)              # DH-4 (G167): one INCOMPLETE example for the layout
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
@@ -644,6 +647,13 @@ def sample_month_end(doc) -> dict:
 # notice inside the next five sample sessions, so one row shows the results check weak.
 SAMPLE_SESSIONS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
 SAMPLE_EVENTS = {"SMPL_ETA": [{"kind": "RESULTS", "date": "2026-12-09", "source": SAMPLE_LABEL + " (made-up notice)"}]}
+
+
+# BL-2 (D195): the made-up Buy list of the trading day before (the list that was for Friday, this sample's signal close), so
+# the SAMPLE page shows the New mark on the names that were not on it.
+SAMPLE_PREVIOUS = {"todays_list": {"valid_from": ASOF, "signal_close": "2026-12-03", "status": "FINAL",
+                                   "buy": [{"symbol": s} for s in ("SMPL_ALPHA", "SMPL_ZETA", "SMPL_TAU")],
+                                   "previous_list": {"state": "FIRST_LIST"}}}
 
 
 def sample_case_stats(doc) -> dict:

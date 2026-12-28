@@ -133,7 +133,8 @@ def _kw(base):
 def test_every_buy_row_is_graded_and_the_doc_passes(base):
     t = base["todays_list"]
     assert all(r["setup_grade"]["grade"] in sg.GRADES for r in t["buy"])
-    assert all("setup_grade" not in r for r in t["watch"])
+    # D198 (7): a stock that only a point against took off keeps its grade (its paper order carries it); no other WATCH row has one
+    assert all(("setup_grade" in r) == bool(r.get("not_good_enough")) for r in t["watch"]) and any("setup_grade" in r for r in t["watch"])
     assert t["rules"]["setup_grade"] == sg.RULE and t["setup_grade_config"]["halve_b_on_tickets"] is False
     assert V.validate(base, "2.1") == []
 
@@ -209,7 +210,7 @@ def test_validator_re_derives_the_grade(base):
 
 def test_sample_rows_show_every_grade():
     s = json.loads((H.ENGINE.parent / "website" / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
-    grades = {r["setup_grade"]["grade"] for r in s["todays_list"]["buy"]}
+    grades = {r["setup_grade"]["grade"] for r in s["todays_list"]["buy"] + s["todays_list"]["watch"] if "setup_grade" in r}
     assert grades == {"A+", "B", "WATCH", "INCOMPLETE"}
     assert V.validate(s) == []
 
