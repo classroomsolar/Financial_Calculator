@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-24",
- "updated_at_ist": "2026-12-26T09:05:11+05:30",
+ "updated_at_ist": "2026-12-29T19:22:17+05:30",
  "counts": {
-  "items": 14,
+  "items": 15,
   "by_source": {
-   "ibbi_public_announcements": 2,
+   "ibbi_public_announcements": 3,
    "rbi_press_releases": 9,
    "sebi_rss": 3
   }
@@ -24,6 +24,19 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "GOLFGREEN RESIDENCY PRIVATE LIMITED",
    "first_seen_ist": "2026-12-24T19:23:09+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SUMANGAL ISPAT PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-28-181731-lk6na-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SUMANGAL ISPAT PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SUMANGAL ISPAT PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
   },
   {
    "source": "ibbi_public_announcements",

@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-25",
- "updated_at_ist": "2026-12-28T23:41:14+05:30",
+ "updated_at_ist": "2026-12-29T19:22:17+05:30",
  "counts": {
-  "items": 2,
+  "items": 3,
   "by_source": {
-   "ibbi_public_announcements": 1,
+   "ibbi_public_announcements": 2,
    "rbi_press_releases": 1
   }
  },
@@ -23,6 +23,19 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "FR8 INTEGRATED LOGISTICS PRIVATE LIMITED",
    "first_seen_ist": "2026-12-28T23:41:14+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SUUMAYA INDUSTRIES LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/55dbb1ad37ec7a6ccbe83c5ffafde006.pdf",
+   "published_ist": "2026-12-25T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SUUMAYA INDUSTRIES LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SUUMAYA INDUSTRIES LIMITED",
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
   },
   {
    "source": "rbi_press_releases",

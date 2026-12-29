@@ -2,14 +2,81 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-28",
- "updated_at_ist": "2026-12-28T23:41:14+05:30",
+ "updated_at_ist": "2026-12-29T19:22:17+05:30",
  "counts": {
-  "items": 11,
+  "items": 16,
   "by_source": {
-   "rbi_press_releases": 11
+   "ibbi_public_announcements": 1,
+   "rbi_press_releases": 11,
+   "sebi_rss": 4
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: NAVERA CREATIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/3885ea9125ee203d482aad010d5981ce.pdf",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: NAVERA CREATIONS PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "NAVERA CREATIONS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Active Rural Development India Limited (PAN: [PAN removed]), Dilip Kumar Diwakar (PAN: [PAN removed]), Polanki Umashankar Rao (PAN: [PAN removed]), Ganesh Kumar Singh (PAN: [PAN removed]) and Vandana Sa...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-active-rural-development-india-limited-pan-panremoved-dilip-kumar-diwakar-pan-panremoved-polanki-umashankar-rao-pan-panremoved-ganesh-kumar-singh-pan-b-_106518.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Advice against: Active Rural Development India Limited (PAN: [PAN removed]), Dilip Kumar Diwakar (PAN: [PAN removed]), Polanki Umashankar Rao (PAN: [PAN removed]), Ganesh Kumar Singh (PAN: [PAN removed]) and Vandana Saha (PAN: [PAN removed]), jointly & severally, [Defaulters],...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Amesh Surajlal Jaiswal (PAN: [PAN removed]) [Defaulter], in the matter of Market Manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9301 of 2026",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-amesh-surajlal-jaiswal-pan-panremoved-defaulter-in-the-matter-of-market-manipulation-using-social-media-in-the-scrip-of-moksh-ornaments-limited-under-recovery-_106526.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Advice against: Amesh Surajlal Jaiswal (PAN: [PAN removed]) [Defaulter], in the matter of Market Manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9301 of 2026",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: M.L. Nagda (PAN: [PAN removed]), A.R.Shingewar (PAN: [PAN removed]) and Madangopal Murllidhar Mundhra (PAN: [PAN removed]), jointly & severally, [Defaulters], in the matter of Liberty Phosphate Limited:...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-m-l-nagda-pan-panremoved-a-r-shingewar-pan-panremoved-and-madangopal-murllidhar-mundhra-pan-panremoved-jointly-and-severally-defaulters-in-the-matter-o-_106524.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Advice against: M.L. Nagda (PAN: [PAN removed]), A.R.Shingewar (PAN: [PAN removed]) and Madangopal Murllidhar Mundhra (PAN: [PAN removed]), jointly & severally, [Defaulters], in the matter of Liberty Phosphate Limited: under Recovery Certificate No. 3488 of 2021.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Phool Chand Bisay (PAN: [PAN removed]), Vinayak Homes and Real Estate (PAN: [PAN removed]), Jitendra Bisay (PAN: [PAN removed]) and Yogendra Bisay (PAN: [PAN removed]), jointly & severally, [Defaulters]...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-phool-chand-bisay-pan-panremoved-vinayak-homes-and-real-estate-pan-panremoved-jitendra-bisay-pan-panremoved-and-yogendra-bisay-pan-panremoved-jointly-_106522.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Advice against: Phool Chand Bisay (PAN: [PAN removed]), Vinayak Homes and Real Estate (PAN: [PAN removed]), Jitendra Bisay (PAN: [PAN removed]) and Yogendra Bisay (PAN: [PAN removed]), jointly & severally, [Defaulters], in the matter of Vinayak Homes and Real Estate Limited: un...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",

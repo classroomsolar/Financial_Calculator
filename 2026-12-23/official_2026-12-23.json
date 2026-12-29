@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-23",
- "updated_at_ist": "2026-12-24T19:23:09+05:30",
+ "updated_at_ist": "2026-12-29T19:22:17+05:30",
  "counts": {
-  "items": 13,
+  "items": 15,
   "by_source": {
    "ibbi_public_announcements": 1,
    "rbi_press_releases": 7,
-   "sebi_rss": 5
+   "sebi_rss": 7
   }
  },
  "items": [
@@ -63,6 +63,32 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-23T19:23:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SETTLEMENT ORDER IN RESPECT OF IN THE MATTER OF KOTAK INDIA VENTURE FUND II",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-in-the-matter-of-kotak-india-venture-fund-ii_106520.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SETTLEMENT ORDER IN RESPECT OF IN THE MATTER OF KOTAK INDIA VENTURE FUND II",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement order in respect of Summary Settlement Applications in the matter of Altacura AI Absolute Return Fund LLP",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-summary-settlement-applications-in-the-matter-of-altacura-ai-absolute-return-fund-llp_106516.html",
+   "published_ist": "2026-12-23T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement order in respect of Summary Settlement Applications in the matter of Altacura AI Absolute Return Fund LLP",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-29T19:22:17+05:30"
   },
   {
    "source": "sebi_rss",
