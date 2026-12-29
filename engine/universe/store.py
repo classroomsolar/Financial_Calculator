@@ -42,6 +42,7 @@ JUMP_LIMIT = 0.40
 # was seen returning such a row INSTEAD of the EQ row for a date (AUBANK 2024-08-26, BL at 630.0
 # while the EQ close was 633.45). Those rows are dropped and the date is re-queried (backfill.py).
 NORMAL_SERIES = ("EQ", "BE", "BZ", "RR", "IV")          # day-on-day move that must be explained (brief: list any jump > 40%)
+SME_SERIES = ("SM", "ST")          # the share's own time on the SME platform (D216, D240): no main-market bar, and nothing to repair
 
 # MCP field -> store column (stock history). Recorded reply: tests/fixtures/recorded_2026_12_07.
 MCP_STOCK_FIELDS = {"date": "date", "series": "series", "open": "open", "high": "high", "low": "low",

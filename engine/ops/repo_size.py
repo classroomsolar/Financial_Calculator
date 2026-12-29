@@ -48,7 +48,8 @@ POLICY["redflag-archive"] = 30
 EXCLUDED = {"paper-ledger": "hash-chained MODEL ledger with daily tags (O.8): history is the audit trail",
             "backtest-log": "backtest reports are cited by commit hash in PROJECT_MASTER",
             "main": "the code branch", "market-data": "already one squashed commit (market_data.yml)",
-            "market-data-prev": "already one squashed commit (copy of a market-data head)"}
+            "market-data-prev": "already one squashed commit (copy of a market-data head)",
+            "market-data-all": "already one squashed commit (all_prices.yml)"}
 CONFIRM_ENV = "ROTATE_CONFIRM"
 
 

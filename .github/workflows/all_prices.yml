@@ -1,0 +1,110 @@
+# Batch 4 (points 4 and 5; D216, D240; G386): five years of prices for the companies outside the Nifty 500, once.
+# Source: NSE's official MCP endpoint only, one call at a time with a pause (engine/universe/backfill.py, as the live store).
+# Writes only branch market-data-all; never main, never market-data. Nothing live reads that branch.
+# It asks NSE only outside the morning and the evening chain (engine/universe/all_prices.py window); a part that starts in
+# between waits. Resumable: a stored company costs no call, so a new run goes on where the last one ended.
+# Start: a push of this file to branch all-companies (a workflow that is not on main cannot be started by hand). This file
+# goes with the batch that takes the prices over.
+name: all-prices
+on:
+  push:
+    branches: [all-companies]
+    paths: [".github/workflows/all_prices.yml"]
+permissions:
+  contents: write                # only for market-data-all (.github/scripts/all_prices_store.sh)
+concurrency:
+  group: all-prices
+  cancel-in-progress: false
+jobs:
+  trial:                         # three companies into a folder that is thrown away: one that came from SME, two ordinary ones
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - run: |
+          printf 'symbol,\nDOLLEX,\n20MICRONS,\nLLOYDSME,\n' > /tmp/three.csv
+          python engine/universe/backfill.py run --store /tmp/trial --universe /tmp/three.csv --run-id trial
+          python - <<'EOF'
+          import json
+          s = json.load(open("/tmp/trial/manifest.json"))["symbols"]
+          for k, e in s.items():
+              print(k, {x: e.get(x) for x in ("status", "first_date", "last_date", "rows", "series_counts", "sme_sessions", "flags")})
+          assert len(s) == 3 and all(e["status"] == "ok" for e in s.values())
+          assert s["DOLLEX"]["sme_sessions"]["last"] < s["DOLLEX"]["first_date"] and "SM" not in s["DOLLEX"]["series_counts"]
+          EOF
+  load:
+    needs: trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 1            # one after the other: a job may last six hours at most
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    env:
+      TOKEN: ${{ github.token }}
+      BATCH: "40"                # companies per pass; pushed after every pass
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Load
+        run: |
+          end=$(( $(date +%s) + 335 * 60 )); pass=0; down=0
+          bash .github/scripts/all_prices_store.sh open store
+          while true; do
+            left=$(python engine/universe/all_prices.py left --store store)
+            echo "companies left: $left"
+            [ "$left" -gt 0 ] || break
+            open=$(python engine/universe/all_prices.py window)
+            if [ "$open" -eq 0 ]; then
+              [ $(( end - $(date +%s) )) -gt 3600 ] || { echo "the next part goes on"; break; }
+              timeout $(( end - $(date +%s) )) python engine/universe/all_prices.py window --wait > /dev/null || break
+              continue
+            fi
+            mins=$(( (end - $(date +%s)) / 60 )); [ "$mins" -lt "$open" ] || mins=$open
+            [ "$mins" -gt 0 ] || { echo "time used up; the next part goes on"; break; }
+            pass=$((pass+1)); rc=0
+            python engine/universe/all_prices.py symbols --store store --out /tmp/symbols.csv
+            python engine/universe/backfill.py run --store store --universe /tmp/symbols.csv --max-symbols "$BATCH" \
+              --budget-minutes "$mins" --run-id "$GITHUB_RUN_ID" > run.log 2>&1 || rc=$?
+            grep -E 'FAILED|NO BAR|^target' run.log | cut -c1-250 || true
+            echo "part ${{ matrix.part }} pass $pass exit $rc $(date -u +%FT%TZ)"
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 10 ]; then
+              tail -5 run.log; down=$((down+1))
+              [ "$down" -lt 6 ] || { echo "::error::NSE not reachable or a fault, 6 times in a row (exit $rc)"; exit 1; }
+              sleep 600; continue
+            fi
+            down=0
+            bash .github/scripts/all_prices_store.sh push store "all companies: loading, run $GITHUB_RUN_ID part ${{ matrix.part }} pass $pass"
+          done
+  check:
+    needs: [trial, load]
+    if: ${{ !cancelled() && needs.trial.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Verify, one row per company, publish
+        run: |
+          bash .github/scripts/all_prices_store.sh open store
+          left=$(python engine/universe/all_prices.py left --store store)
+          python engine/universe/all_prices.py symbols --store store --out /tmp/symbols.csv
+          rc=0; python engine/universe/backfill.py verify --store store --universe /tmp/symbols.csv --checks 60 --run-id "$GITHUB_RUN_ID" > store/verify.txt 2>&1 || rc=$?
+          python engine/universe/all_prices.py coverage --store store | tee -a store/verify.txt
+          tail -60 store/verify.txt
+          { echo "### All companies: $left left, verify exit $rc"; echo '```'; grep '^COVERAGE {' store/verify.txt | cut -c1-3000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          tag="VERIFIED-OK"; [ "$rc" -eq 0 ] || tag="VERIFY-FAILED exit $rc"; [ "$left" -eq 0 ] || tag="NOT COMPLETE, $left left"
+          bash .github/scripts/all_prices_store.sh push store "all companies: $tag run $GITHUB_RUN_ID"
+          [ "$tag" = "VERIFIED-OK" ] || { echo "::error::$tag"; exit 1; }

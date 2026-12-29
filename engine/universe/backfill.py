@@ -568,7 +568,9 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
         carried, tried, asked_on = carried | recent, tried - recent, last
     if entry.get("store_rev") == 2:          # rev 2 marked dates unresolved without trying them all
         carried, tried = carried | tried, set()
-    todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
+    # Batch 4 (D240): a row from the company's SME time is no row that hides an EQ one: not asked again, no gap, only counted
+    sme = sorted(b["date"] for b in dropped if b.get("series") in store.SME_SERIES)
+    todo = sorted(({b["date"] for b in dropped} | carried) - have - tried - set(sme), reverse=True)
     fixed, unresolved, pending, calls = [], [], [], 0
     left = list(todo)
     sf = entry.get("stitched_from") or {}
@@ -604,6 +606,8 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
             "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
             "series_unresolved_dates": all_unresolved, "series_repair_pending": pending}
+    if sme:
+        info["sme_sessions"] = {"first": sme[0], "last": sme[-1], "rows": len(sme)}
     if all_unresolved and last:
         info["unresolved_asked_on"] = asked_on or last
     info["flags_series"] = []
