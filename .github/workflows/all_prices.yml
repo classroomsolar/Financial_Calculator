@@ -3,6 +3,7 @@
 # Writes only branch market-data-all; never main, never market-data. Nothing live reads that branch.
 # It asks NSE only outside the morning and the evening chain (engine/universe/all_prices.py window); a part that starts in
 # between waits. Resumable: a stored company costs no call, so a new run goes on where the last one ended.
+# Loads: 29 Dec 2026 (2,124 companies, run 52560668050); 30 Dec 2026 (ANJALILAB and SUDARSHAN, on the list since that night).
 # Start: a push of this file to branch all-companies (a workflow that is not on main cannot be started by hand). This file
 # goes with the batch that takes the prices over.
 name: all-prices
