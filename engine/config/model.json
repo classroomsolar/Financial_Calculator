@@ -11,6 +11,13 @@
   "ema_span": 200,
   "min_universe_for_buy": 100,
   "universe": "engine/config/universe/nifty500.csv (Nifty 500, niftyindices) minus the bottom 10% by 6-month average traded value (D12, engine/universe/liquidity.py). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
+  "trading_limit": {
+    "min_avg_daily_value_rs": 50000000,
+    "list": "engine/config/universe/all_companies.csv",
+    "status": "decided, not in use: the live list is the Nifty 500 minus its lowest 10% until Batch 9",
+    "source": "D240; engine/config/universe/trading_2026-12-28.csv (six months of NSE traded value of every company)",
+    "note": "Rs 5 crore a day, 6-month average. Taken from how the shares trade, before any return was looked at: from Rs 3 to 5 crore the days on which a share cannot be sold at its stop-loss fall by about 40%, above it they hardly fall. All of the Nifty 500 stay. The test of Batch 8 runs Rs 2 and 10 crore beside it; that is a check, not a choice of the best result."
+  },
   "regime_index": "Nifty 50",
   "history_months": 14,
   "index_history_months": 24,

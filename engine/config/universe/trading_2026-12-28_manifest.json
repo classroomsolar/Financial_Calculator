@@ -1,0 +1,62 @@
+{
+ "file": "trading_2026-12-28.csv",
+ "sha256": "95901602cf9c7af262d7fce839352a9c205a1b8bbd7289d1ad4df29d4acad751",
+ "asof": "2026-12-28",
+ "window_from": "2026-06-29",
+ "window_sessions": 125,
+ "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp, get_stock_history totalTradedValue; the 500 from branch market-data. One reading on GitHub, run 52463356122, 29 Dec 2026",
+ "method": "average = traded rupees / sessions since the first day in the window, a day without a trade counts as zero (engine/universe/liquidity.py)",
+ "decision": "D240",
+ "limits": [
+  {
+   "limit_crore": 1,
+   "companies": 1720,
+   "in_nifty500": 500,
+   "just_above_it": 129,
+   "thin_days_pct": 36.1,
+   "locked_lower_days_a_year": 2.4
+  },
+  {
+   "limit_crore": 2,
+   "companies": 1591,
+   "in_nifty500": 500,
+   "just_above_it": 146,
+   "thin_days_pct": 13.1,
+   "locked_lower_days_a_year": 1.78
+  },
+  {
+   "limit_crore": 3,
+   "companies": 1510,
+   "in_nifty500": 500,
+   "just_above_it": 173,
+   "thin_days_pct": 7.2,
+   "locked_lower_days_a_year": 1.03
+  },
+  {
+   "limit_crore": 5,
+   "companies": 1383,
+   "in_nifty500": 500,
+   "just_above_it": 233,
+   "thin_days_pct": 2.5,
+   "locked_lower_days_a_year": 0.59
+  },
+  {
+   "limit_crore": 10,
+   "companies": 1150,
+   "in_nifty500": 499,
+   "just_above_it": 277,
+   "thin_days_pct": 0.8,
+   "locked_lower_days_a_year": 0.56
+  },
+  {
+   "limit_crore": 25.7,
+   "companies": 776,
+   "in_nifty500": 450,
+   "just_above_it": 280,
+   "thin_days_pct": 0.2,
+   "locked_lower_days_a_year": 0.08
+  }
+ ],
+ "limits_note": "just_above_it = companies between the limit and twice the limit; thin_days_pct = their days with less than Rs 50 lakh traded; locked_lower_days_a_year = days on which the only price was a lower one, so that a stop-loss could not be sold",
+ "use": "Proof of the limit. Batch 5 works the average out from the price store every evening; this file goes then."
+}
