@@ -90,7 +90,7 @@ def test_daily_start_is_early_enough_for_either_set():
 
 def test_late_upload_cutoff_and_hard_stop():
     assert const("NO_NEW_PAPER_CUTOFF") == "'08:35'"
-    assert const("HARD_STOP") == "'12:30'"
+    assert const("HARD_STOP") == "'09:00'"        # last_reading, D236
 
 
 def test_daily_request_budget_default_18_and_used_in_stop_check():
