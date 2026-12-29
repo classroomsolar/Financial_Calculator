@@ -2,13 +2,13 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-29",
- "generated_at_ist": "2026-12-29T10:51:52+05:30",
+ "generated_at_ist": "2026-12-29T12:36:07+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "OK",
  "feeds": {
   "Announcements": "ok",
-  "Board Meetings": "quiet",
+  "Board Meetings": "ok",
   "Corporate Actions": "ok",
   "Financial Results": "stale_source",
   "Insider Trading": "ok",
@@ -38,14 +38,14 @@
    }
   },
   "morning": {
-   "fetched_at_ist": "2026-12-29T10:51:52+05:30",
+   "fetched_at_ist": "2026-12-29T12:36:07+05:30",
    "feeds": {
-    "Announcements": "ok",
     "Financial Results": "stale_source",
     "Corporate Actions": "ok",
-    "Board Meetings": "quiet",
+    "Board Meetings": "ok",
     "Reason For Encumbrance": "undated",
-    "Insider Trading": "ok"
+    "Insider Trading": "ok",
+    "Announcements": "ok"
    }
   }
  },
@@ -54,7 +54,7 @@
   "Announcements"
  ],
  "feed_notes": {
-  "Board Meetings": "0 items in the feed",
+  "Announcements": "duplicates dropped: 4",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
   "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
@@ -211,6 +211,28 @@
    "date_text": "29-Jan-2027",
    "link": "https://nsearchives.nseindia.com/corporate/EXIDEIND_28122026131612_sdSEBMDEC2026.pdf",
    "feed_date": "2026-12-28T13:17:10+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "JSWSTEEL",
+   "company": "JSW Steel Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2266_WebXMLFile_20261229_112853174.xml",
+   "feed_date": "2026-12-29T11:28:55+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "JSWSTEEL",
+   "company": "JSW Steel Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-29",
+   "date_text": "29-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/jessydenny_29122026105629_Board_Meeting_Notice.pdf",
+   "feed_date": "2026-12-29T10:57:03+05:30",
    "source": "NSE-RSS Board Meetings",
    "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-29. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
   },
@@ -399,6 +421,13 @@
    "company": "TMC Transformers (India) Limited",
    "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_28863_WebXMLFile_20261228_204511904.xml",
    "feed_date": "2026-12-28T20:45:13+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Insecticides (India) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2603_WebXMLFile_20261229_112600964.xml",
+   "feed_date": "2026-12-29T11:26:04+05:30",
    "reason": "UNRESOLVED"
   }
  ],
