@@ -63,7 +63,7 @@ t("data_mode_sample", "Sample only", "data", "learn-data",
   "A preview of the finished site, never a signal.")
 t("data_freshness", "Data freshness", "data", "learn-today",
   "How new the data is, and whether it is still good for today.",
-  "The site reads freshness.is_stale and the dates in the file. A file is fresh when it was generated today, or its actions are valid for today's or a later session (an evening file read the next morning; a Saturday file read on Monday), or its closes are those of the last completed session. If the evening file is still on the site after 11:30 IST on the session day, the morning run did not publish: an amber note says that today's newspapers and red flags are missing. Each source and each newspaper shows its own date and status.",
+  "The site reads freshness.is_stale and the dates in the file. A file is fresh when it was generated today, or its actions are valid for today's or a later session (an evening file read the next morning; a Saturday file read on Monday), or its closes are those of the last completed session. If the evening file is still on the site about a quarter of an hour after the list was due (by 09:00 IST) on the session day, the morning run did not publish: an amber note says that today's newspapers and red flags are missing. Each source and each newspaper shows its own date and status.",
   "Illustration: generated yesterday at 20:05 IST with yesterday's closes and valid for today's session = fresh.",
   "Old data can make a sell late or a buy wrong, so stale data blocks new buys.")
 t("stale_data", "Stale data - no new buys", "data", "learn-today",
@@ -78,7 +78,7 @@ t("generated_at", "Generated at (IST)", "data", "learn-data",
   "Together with the data date it tells you how old the file is.")
 t("data_asof", "Data as of", "data", "learn-data",
   "The trading day the prices belong to.",
-  "data_asof is the NSE session whose closing prices were used. The list is published about 10:40 IST while the market is open, so it is normally the previous trading day.",
+  "data_asof is the NSE session whose closing prices were used. The list is published in the morning before the market opens, so it is normally the previous trading day.",
   "Illustration: on Monday morning, closes are as of Friday.",
   "Every number has a date; prices are never 'live' here (D2: end-of-day data only).",
   india="NSE trades 09:15-15:30 IST on weekdays except NSE holidays.")
@@ -117,7 +117,7 @@ t("synthetic_banner", "SYNTHETIC test data", "data", "learn-data",
 # ---------------- Today ----------------
 t("today_page", "Today", "today", "learn-today",
   "The daily page: is there something to buy, and which of your stocks need you.",
-  "Published about 10:30-10:40 IST on market days from the previous close. The first view gives one sentence, one line per stock that needs action, the stocks that could not be checked and the model's test result. 'Everything behind this list' opens the full page: the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
+  "Published in the morning of every market day, before NSE opens, from the previous close; the page shows the time. The first view gives one sentence, one line per stock that needs action, the stocks that could not be checked and the model's test result. 'Everything behind this list' opens the full page: the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
   "Illustration: 'Nothing to buy today. 2 of your stocks need you.' and under it two lines, each with one reason.",
   "One screen with the day's list. Prices have moved since the close, so check the live price before ordering.")
 t("regime", "Market regime (NIFTY 50 vs 200-day EMA)", "today", "learn-ranks",
@@ -199,7 +199,7 @@ t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn
   "Prevents look-ahead bias and matches what you can really do.")
 t("actions_valid_from", "When these actions are valid", "today", "learn-today",
   "Which market session the actions are for, and whether prices have already moved since the signal close.",
-  "latest.json actions_valid_from (engine/decision/pipeline.py). Signals use the close of signal_close (data_asof); the planned session is the next NSE session after it (D24). Daily timing (Jay, 9 Dec 2026): the evening run works on today's close; the morning run (~10:30-10:40 IST) adds the newspapers and red flags during market hours. reason PRE_OPEN: the run finished before the planned 9:15 IST open; nothing special is shown. MARKET_HOURS: it finished between 9:15 and 15:30 IST of that session; this is the NORMAL morning mode, not a late run: valid today at live prices, and the page shows the note 'Signals use the close of <date>; published <time> while the market is open; prices have moved since - check the live price before ordering.' AFTER_CLOSE: it finished after the 15:30 close (or on a later day, e.g. a weekend or an NSE holiday from engine/config/nse_holidays.json), so the actions are valid from the next open; the page shows an amber banner. The paper ledger (model portfolio) records buys, sells and trims in the evening run and only red-flag exits in the morning run; each paper order fills at the next open after it was recorded, never earlier (S9); paper_orders_session names that open.",
+  "latest.json actions_valid_from (engine/decision/pipeline.py). Signals use the close of signal_close (data_asof); the planned session is the next NSE session after it (D24). Daily timing (Jay, 9 Dec 2026): the evening run works on today's close; since 29 Dec 2026 the morning run adds the newspapers and red flags before the market opens (D215). reason PRE_OPEN: the run finished before the planned 9:15 IST open; this is the NORMAL morning list, valid from that open: its prices are those of the last close, because there is no live price yet. MARKET_HOURS: it finished between 9:15 and 15:30 IST of that session, for example because a paper came late: valid today at live prices, and the page shows the note 'Signals use the close of <date>; published <time> while the market is open; prices have moved since - check the live price before ordering.' AFTER_CLOSE: it finished after the 15:30 close (or on a later day, e.g. a weekend or an NSE holiday from engine/config/nse_holidays.json), so the actions are valid from the next open; the page shows an amber banner. The paper ledger (model portfolio) records buys, sells and trims in the evening run and only red-flag exits in the morning run; each paper order fills at the next open after it was recorded, never earlier (S9); paper_orders_session names that open.",
   "Illustration: Friday's close is the signal; the Monday morning run publishes at 10:36 IST -> 'Signals use the close of Friday; published 10:36 IST while the market is open; prices have moved since - check the live price before ordering.'",
   "A list computed on yesterday's close is still useful today, but the price you will pay is today's live price, not the close it was worked out on.")
 t("evidence", "Evidence", "today", "learn-today",
@@ -1108,7 +1108,7 @@ t("call_expiry", "Call expiry", "experts", "learn-experts",
   "Every call gets a fair, fixed test.")
 t("tracked_from", "Tracked from", "experts", "learn-experts",
   "The session whose average traded price (VWAP) is the call's entry in the scorecard - the first session that starts after the facts were published.",
-  "engine/decision/scorecard.py (Dec10, G030, D109 (1)). Publication time = the facts file's generated_at_ist. Entry session = the edition day only if the facts were published before its 09:15 IST open, otherwise the next NSE session; the reader publishes after the open, so in practice T+1. Stock entry = that session's VWAP = traded value / raw volume x the bar's adj_factor; volume 0 or no traded value -> the typical price (high + low + close) / 3 (counted per source). Nifty 500 leg = that session's typical price (an index has no VWAP). No publication time -> the session after the edition date. A stock or index with no bar that session moves the entry to the next session that has both.",
+  "engine/decision/scorecard.py (Dec10, G030, D109 (1)). Publication time = the facts file's generated_at_ist. Entry session = the edition day only if the facts were published before its 09:15 IST open, otherwise the next NSE session; facts sent before the open count for the same day, those of a late paper for the next session. Stock entry = that session's VWAP = traded value / raw volume x the bar's adj_factor; volume 0 or no traded value -> the typical price (high + low + close) / 3 (counted per source). Nifty 500 leg = that session's typical price (an index has no VWAP). No publication time -> the session after the edition date. A stock or index with no bar that session moves the entry to the next session that has both.",
   "Illustration: printed Monday, facts published 10:03 Monday -> entry = Tuesday's VWAP (traded value 1,030 / volume 10 = 103), Nifty 500 leg = Tuesday's (H+L+C)/3.",
   "You could not have traded before the call was published, and the day's average price is what an order placed during the day can expect.",
   formula="entry = traded value / raw volume x adj_factor of the first session starting after publication (volume 0 -> (H+L+C)/3); index leg = (H+L+C)/3 of that session")
@@ -1126,7 +1126,7 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run (~10:30 IST) records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
+  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
   "Illustration: Friday's evening run records BUY SMPL_GAMMA; the line for Monday records the fill at Monday's open, 5% weight, costs included.",
   "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
@@ -1607,7 +1607,7 @@ t("algo_vs_benchmark", "vs benchmark (NIFTY 50 TRI)", "algo", "learn-algo",
   "A strategy should beat simply holding an index fund.")
 t("algo_fill_vwap", "Next-open vs VWAP fill", "algo", "learn-algo",
   "Two ways the backtest buys and sells: at the next day's open, or at the next day's average traded price.",
-  "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Jay, 9 Dec 2026), modelling orders placed during the day from the ~10:40 list. The screen uses the next-open variant.",
+  "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Jay, 9 Dec 2026), modelling orders placed during the day from the morning list. The screen uses the next-open variant.",
   "Illustration: profit factor 1.33 at the open, 1.38 at VWAP.",
   "Shows how sensitive the edge is to when in the day you buy.",
   formula="VWAP = traded value / traded volume")
@@ -1688,7 +1688,7 @@ t("engine_note", "Note from the engine", "data", "learn-data",
 # ---------------- batch O (10 Dec 2026): failed morning run, out-of-date constants, session check ----------------
 t("run_status_failed", "Today's morning run failed", "data", "learn-today",
   "The morning run that builds Today's list went red. The list on this page is the last one that was published.",
-  "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, inside 09:00-15:30 IST only. A retry that fails is not retried again; the 10:45 IST timer slot and GitHub's own fallback runs (several a day, often hours late, until 15:30 IST) still try if no morning run succeeded. The banner goes away as soon as a newer list is published. At about 11:20 IST the outside timer checks: when no morning run succeeded it e-mails Jay and starts the run once more.",
+  "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, from the morning list's start until 15:30 IST only. A retry that fails is not retried again; the outside timer and GitHub's own fallback runs (several a day, often hours late, until 15:30 IST) still try if no morning run succeeded. The banner goes away as soon as a newer list is published. Shortly after the list was due the outside timer checks: when no morning run succeeded it e-mails Jay and starts the run once more.",
   "Illustration: 'Failed step: Build latest.json. Failed at 10:36 IST (attempt 1 of 2). Automatic retry at 10:41 IST.'",
   "You should know when the list you are reading is not today's, and when the next try comes.")
 code("code_constant_out_of_date", "CONSTANT_OUT_OF_DATE",
@@ -1849,7 +1849,7 @@ t("news_not_counted", "Shown, not counted", "today", TL,
   "An untested opinion should not count as evidence for a row.")
 t("final_list", "FINAL list", "today", TL,
   "Built by the morning run, with that morning's newspapers and red flags.",
-  "todays_list.status FINAL: the morning run (about 10:30-10:40 IST on market days) built the list on the previous close with the day's news facts and official red flags. It is the list of the day.",
+  "todays_list.status FINAL: the morning run built the list on the previous close with the day's news facts and official red flags. It is the list of the day.",
   "Illustration: FINAL, built by the morning run, published 10:36 IST.",
   "You know the list includes the morning's news check.")
 t("provisional_list", "PROVISIONAL list", "today", TL,
@@ -2255,8 +2255,8 @@ t("paper_clock", "Paper clock", "performance", P,
   "Only results on days after the rules were frozen can show real skill.")
 # ---------------- MB-4: Performance page (G048, G049, G057, G047 page part, G051 page line) ----------------
 t("your_execution", "Your execution (T+1 VWAP)", "performance", P,
-  "The same backtest with every order filled at the next session's average price - closest to how you order during the day from the ~10:40 list.",
-  "G048 (D76): the published verdict fills each order at the next session's open (B8, D24). You read the list at about 10:40 and order during market hours, so the backtest also fills the same orders at the next session's VWAP (traded value / volume of the raw bar), with the same costs, tax, stops and sell rules. It is shown beside the verdict for information; the verdict basis stays the next open. Copied from the report's execution_variants block; missing = MISSING.",
+  "The same backtest with every order filled at the next session's average price - closest to how you order during the day from the morning list.",
+  "G048 (D76): the published verdict fills each order at the next session's open (B8, D24). You read the list in the morning and order during market hours, so the backtest also fills the same orders at the next session's VWAP (traded value / volume of the raw bar), with the same costs, tax, stops and sell rules. It is shown beside the verdict for information; the verdict basis stays the next open. Copied from the report's execution_variants block; missing = MISSING.",
   "Illustration: next-open fills give 11.0% a year and average-price fills 10.4% - your real fills could cost about half a point a year.",
   "The fill you can actually get is the one that matters for your money.",
   formula="VWAP = traded value / traded volume of the session")
@@ -2758,7 +2758,7 @@ t("proxy_rolling", "PROXY rolling return (index less TER)", "planner", MF,
 t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
   "A short routine for using the site on a market day, from opening Today to placing an order yourself.",
   "MG-1 part 1: open Today; read the list and which close its signals use; check the live price; place any order yourself in your broker app; read the banners. The site never places an order (AD8).",
-  "Illustration: at 10:45 IST you open Today, see 'signals use the close of 17 Dec', check the live price in your broker app, and decide.",
+  "Illustration: at 09:20 IST you open Today, see 'signals use the close of 17 Dec', check the live price in your broker app, and decide.",
   "The same few steps every morning keep you from acting on an old price or a banner you missed.",
   formula="No formula - rule: open Today -> read the list and its close date -> check the live price -> order yourself -> read the banners")
 

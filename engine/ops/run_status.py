@@ -14,10 +14,10 @@ times and small integers. The file never holds a holding, an amount or an accoun
 
 Retry rules (no loop is possible):
   * attempt 1 failed -> one retry (trigger retry, attempt 2) RETRY_WAIT_MIN minutes later, when that time is still
-    inside the morning window (09:00-15:30 IST, the same window as the backup slot, schedule_guard); outside it there
+    inside the morning window (morning_from of day_times.json to 15:30 IST, the same window as the backup slot, schedule_guard); outside it there
     is no retry: the evening run publishes the next list.
-  * attempt 2 failed -> no retry. The outside timer's 10:45 slot and GitHub's fallback crons (planned from
-    11:07 IST on, often hours late; one that arrives by 15:30 counts, 08-1) still run if no morning run succeeded today (their gate counts only successful morning runs).
+  * attempt 2 failed -> no retry. The outside timer's backup slot and its look at `watch`, and GitHub's fallback crons
+    (often hours late; one that arrives by 15:30 counts, 08-1) still run if no morning run succeeded today (their gate counts only successful morning runs).
 The retry itself goes through the same gate as the backup: it skips when a morning run has succeeded meanwhile.
 
 CLI:
@@ -34,11 +34,17 @@ import re
 import sys
 from pathlib import Path
 
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+from ops.day_times import T  # noqa: E402 - one switch for the morning's times (D215)
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "run_status 1"
 MAX_ATTEMPTS = 2
 RETRY_WAIT_MIN = 5
-WINDOW_FROM = dt.time(9, 0)       # = schedule_guard.MORNING_COUNTS_FROM
+WINDOW_FROM = T["morning_from"]       # = schedule_guard.MORNING_COUNTS_FROM
 WINDOW_UNTIL = dt.time(15, 30)    # = schedule_guard.MORNING_BACKUP_UNTIL
 ALLOWED_KEYS = ("schema", "status", "mode", "failed_step", "failed_at_ist", "retry_at_ist", "attempt",
                 "max_attempts", "note")
@@ -85,11 +91,12 @@ def failure_status(mode: str, failed_step: str | None, result: str, attempt, now
         note = (f"One automatic retry (attempt {att + 1} of {MAX_ATTEMPTS}) starts about {_iso(retry_at)[11:16]} IST. "
                 "The list below is the last one published.")
     elif att >= MAX_ATTEMPTS:
-        note = ("The automatic retry failed too; no more automatic retries. The 10:45 IST timer slot and GitHub's own "
-                "fallback runs (from 11:07 IST, often late; until 15:30 IST) still try if no morning run succeeded "
-                "today. The list below is the last one published.")
+        note = ("The automatic retry failed too; no more automatic retries. The timer looks again at "
+                f"{T['watch']:%H:%M} IST, and GitHub's own fallback runs (often late; until 15:30 IST) still try if no "
+                "morning run succeeded today. The list below is the last one published.")
     else:
-        note = ("No automatic retry: it would start outside the morning window (09:00-15:30 IST). The evening run "
+        note = ("No automatic retry: it would start outside the morning window ("
+                f"{WINDOW_FROM:%H:%M}-{WINDOW_UNTIL:%H:%M} IST). The evening run "
                 "publishes the next list. The list below is the last one published.")
     doc = {"schema": SCHEMA, "status": "FAILED", "mode": mode, "failed_step": clean_step(failed_step, result),
            "failed_at_ist": _iso(now), "retry_at_ist": _iso(retry_at) if retry else None, "attempt": att,

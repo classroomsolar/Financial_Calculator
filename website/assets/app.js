@@ -260,7 +260,7 @@
   function freshness() {
     var out = { stale: false, reasons: [], synthetic: false, sampleOnly: S.mode === 'sample', text: 'Sample only mode.' };
     if (out.sampleOnly) return out;
-    var v = W.freshnessView(S.real, nowIst(), { loadError: S.realErr });
+    var v = W.freshnessView(S.real, nowIst(), { loadError: S.realErr, times: S.times });
     out.stale = v.stale; out.reasons = v.reasons; out.text = v.text; out.because = v.fresh_because; out.note = v.note; out.runMissing = v.morning_run_missing;
     out.synthetic = !!S.real && S.real.synthetic === true;
     return out;
@@ -350,7 +350,7 @@
     var today = todayIst();
     var d = new Date(today + 'T00:00:00Z');
     var asofTxt = sec('data_asof').v;
-    // The list is published about 10:30-10:40 IST on market days, from the previous close (timing decided 9 Dec 2026).
+    // The list is published by 09:00 IST on market days, from the previous close (D215; the times: data/day_times.json).
     el('todayDate').textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + (asofTxt ? ' · prices of ' + W.plainDate(asofTxt) : '');
     var g = sec('regime'), np = sec('newspapers'), acts = sec('actions'), f = freshness();
     var gv = g.v || {}, gap = isNum(gv.close) && isNum(gv.ema200) ? (gv.close / gv.ema200 - 1) * 100 : null;
@@ -3669,7 +3669,9 @@
     }).catch(function (e) { err = e.message; return null; });
     // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
     var rstat = getJson('data/run_status.json').then(function (j) { rs = j; rsOk = true; }).catch(function () { /* kept as it was */ });
-    return Promise.all([real, phist, rstat]).then(function (x) {
+    // D215: the clock times in force (one switch for the whole morning chain). Missing = the built-in ones of wealth_core.js.
+    var times = getJson('data/day_times.json').then(function (d) { S.times = d.sets[d.active]; }).catch(function () { /* kept as it was */ });
+    return Promise.all([real, phist, rstat, times]).then(function (x) {
       if (id !== S.loadId) return;                      // a newer try is under way: this late answer is not used
       S.busy = false; S.ownMoney = null; S.ownMoneyErr = null;      // G268: read again with the new list, when a page needs it
       if (rsOk) S.runStatus = rs;
@@ -3680,6 +3682,8 @@
     });
   }
   function afterLoad() {
+    var by = S.times && S.times.list_by_text;
+    if (by) document.querySelectorAll('[data-list-by]').forEach(function (x) { x.textContent = by; });
     S.realHist = S.real ? W.priceHistoryPair(S.real, S.phDoc, S.phErr) : null;
     var T = sec('tax_constants'), R = sec('sell_rules');
     HELP.setContext(T.v || null, R.v || null, T.o, todayIst);

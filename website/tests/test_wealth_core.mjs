@@ -13,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const W = require(join(here, '..', 'assets', 'wealth_core.js'));
 const V = JSON.parse(readFileSync(join(here, '..', 'data', 'test_vectors.json'), 'utf8'));
+const DAY_TIMES = JSON.parse(readFileSync(join(here, '..', 'data', 'day_times.json'), 'utf8'));
 const close = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
 
 for (const v of V.triage) {
@@ -1746,11 +1747,16 @@ test('09-13: a net loss written as a negative booked gain is read as a loss, and
   assert.ok(p({ stcg: 30000, ltcg: -4000 }).notes.some(n => /minus sign/.test(n)));
 });
 
-test('09-11: after 11:30 IST a morning run that never came is said out loud, not "not published yet"', () => {
+test('09-11, D215: some time after the list was due a morning run that never came is said out loud, not "not published yet"', () => {
   const f = { generated_at_ist: '2026-12-21T19:22:44+05:30', data_asof: '2026-12-21', freshness: { is_stale: false }, pipeline_status: { expected_session: '2026-12-21' }, actions_valid_from: { session_date: '2026-12-22' } };
   const at = t => W.freshnessView(f, t);
-  for (const t of ['2026-12-22', '2026-12-22T09:00', '2026-12-22T11:29']) { const v = at(t); assert.equal(v.awaiting_morning_run, true, t); assert.equal(v.morning_run_missing, false, t); }
-  for (const t of ['2026-12-22T11:30', '2026-12-22T16:00']) {
+  // the times come from data/day_times.json; without it the early set counts, and with the switch on "old" 11:30
+  const old = t => W.freshnessView(f, t, { times: DAY_TIMES.sets.old });
+  assert.equal(old('2026-12-22T11:29').awaiting_morning_run, true); assert.equal(old('2026-12-22T11:30').morning_run_missing, true);
+  assert.match(old('2026-12-22T09:00').note, /at about 10:40 IST/); assert.match(at('2026-12-22T08:00').note, /by 09:00 IST/);
+  for (const t of ['2026-12-22T09:14', '2026-12-22T09:15']) assert.equal(W.freshnessView(f, t, { times: DAY_TIMES.sets.early }).morning_run_missing, at(t).morning_run_missing);
+  for (const t of ['2026-12-22', '2026-12-22T09:00', '2026-12-22T09:14']) { const v = at(t); assert.equal(v.awaiting_morning_run, true, t); assert.equal(v.morning_run_missing, false, t); }
+  for (const t of ['2026-12-22T09:15', '2026-12-22T16:00']) {
     const v = at(t);
     assert.equal(v.awaiting_morning_run, false); assert.equal(v.morning_run_missing, true); assert.equal(v.stale, false);
     assert.match(v.note, /morning run did not publish/); assert.match(v.text, /without today's newspapers and red flags/);

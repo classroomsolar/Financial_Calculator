@@ -1657,14 +1657,16 @@
    * STALE when the engine says so (freshness.is_stale), when data_asof is older than the engine's own
    * expected session, when none of the three holds (the file is at least one session behind), or when there
    * is no file. */
-  // 09-11: nowIst with a time ('...T16:00'): from MORNING_RUN_LATE on, a file still waiting for the session's morning run
-  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The 10:45 IST backup run is
-  // over by then (judgement); a late GitHub fallback run can still bring the list until 15:30 IST. It is a warning about the news and red flags; the closes themselves are still fresh.
-  var MORNING_RUN_LATE = '11:30';
+  // 09-11: nowIst with a time ('...T16:00'): from opts.times.watch on (data/day_times.json, D215) plus 9 minutes, a file still waiting for the session's morning run
+  // sets morning_run_missing (amber on the page) instead of awaiting_morning_run. The timer has looked and started the
+  // list once more by then (judgement); a late GitHub fallback run can still bring the list until 15:30 IST. It is a warning about the news and red flags; the closes themselves are still fresh.
+  var DAY_TIMES = { list_by_text: 'by 09:00 IST', watch: '09:06' };      // the early set, when the file is not there
+  function plusMinutes(hhmm, n) { var m = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3)) + n; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
   function isWeekend(d) { var k = new Date(Date.parse(d + 'T00:00:00Z')).getUTCDay(); return k === 0 || k === 6; }
   function prevWeekday(d) { var x = addDays(d, -1); while (isWeekend(x)) x = addDays(x, -1); return x; }
   function freshnessView(latest, nowIst, opts) {
     opts = opts || {};
+    var times = opts.times && /^\d\d:\d\d$/.test(opts.times.watch) ? opts.times : DAY_TIMES;
     var today = String(nowIst || '').slice(0, 10);
     var out = { stale: false, reasons: [], fresh_because: null, today: today, expected_close: null, text: '', awaiting_morning_run: false, morning_run_missing: false, note: '' };
     if (!latest) { out.stale = true; out.reasons.push('latest.json not available (' + (opts.loadError || 'not loaded') + ')'); out.text = 'Stale: ' + out.reasons[0]; return out; }
@@ -1681,12 +1683,12 @@
     else out.reasons.push(isDate(asof) ? 'closes ' + asof + ' are older than the last completed session ' + expected + ' (file generated ' + (isDate(genDay) ? genDay : 'on an unknown date') + ', today is ' + today + ' IST)' : 'the file has no data date (data_asof)');
     out.stale = out.reasons.length > 0;
     var when = isDate(genDay) ? genDay + (/T\d{2}:\d{2}/.test(gen) ? ' ' + gen.slice(11, 16) : '') + ' IST' : 'unknown time';
-    // Fresh, but written on an earlier day for TODAY's session: the morning run (about 10:30-10:40 IST, which adds
+    // Fresh, but written on an earlier day for TODAY's session: the morning run (which adds
     // today's newspapers and red flags) has not been published yet. A calm note, never a stale banner.
     out.awaiting_morning_run = !out.stale && out.fresh_because === 'VALID_FOR_SESSION' && vf.session_date === today;
     var clock = /T(\d{2}:\d{2})/.exec(String(nowIst || ''));
-    if (out.awaiting_morning_run && clock && clock[1] >= MORNING_RUN_LATE) { out.awaiting_morning_run = false; out.morning_run_missing = true; }
-    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (about 10:30-10:40 IST on market days) adds today\'s newspapers and red flags; it is not published yet.' :
+    if (out.awaiting_morning_run && clock && clock[1] >= plusMinutes(times.watch, 9)) { out.awaiting_morning_run = false; out.morning_run_missing = true; }
+    out.note = out.awaiting_morning_run ? 'This file was written on ' + when + ' for today\'s session. Today\'s morning run (on the site ' + times.list_by_text + ' on market days) adds today\'s newspapers and red flags; it is not published yet.' :
       out.morning_run_missing ? 'Today\'s morning run did not publish a list. You see the list of ' + when + ', without today\'s newspapers and red flags: check the news on a stock yourself before you order.' : '';
     out.text = out.stale ? 'Stale: ' + out.reasons.join('; ')
       : 'Fresh: closes of ' + asof + ', generated ' + when +
@@ -1720,7 +1722,7 @@
   /* ---------- actions_valid_from (latest.json 2.1 additive; Step 4A, timing decided 9 Dec 2026) ----------
    * How the Today page shows when the actions are valid. Pure function (no DOM) so node tests can run it.
    *   PRE_OPEN     -> kind 'none'   (the run finished before the planned 09:15 open: nothing special)
-   *   MARKET_HOURS -> kind 'info'   (the NORMAL ~10:30 morning run: a calm info line, never a warning)
+   *   MARKET_HOURS -> kind 'info'   (a list made while the market is open, e.g. after a late paper: a calm info line, never a warning)
    *   AFTER_CLOSE  -> kind 'banner' (finished after the planned session's 15:30 close: amber banner,
    *                                  valid from the next open = session_date)
    * Anything else (missing field, old file, unknown code) -> 'none'. The text is the engine's note when present. */

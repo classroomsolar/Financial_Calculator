@@ -51,7 +51,7 @@
       <!-- ===================== TODAY ===================== -->
       <section class="page" id="page-today" aria-labelledby="h-today">
         <div class="plain">
-          <p class="pdate" id="todayDate">Published about 10:40 IST on market days</p>
+          <p class="pdate" id="todayDate">Published <span data-list-by>by 09:00 IST</span> on market days</p>
           <h1 class="bigline" id="h-today">Today</h1>
           <div id="tdLight"></div>
           <div class="pcols">
@@ -60,7 +60,7 @@
           </div>
         </div>
         <details class="fold line behind" id="todayBehind"><summary>Everything behind this list</summary>
-        <p class="sub"><b data-term="today_page">The full Today page.</b> Today's list first: which NSE stocks to consider buying, what to do with your own holdings, and why. Then the market light, the model's paper actions and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
+        <p class="sub"><b data-term="today_page">The full Today page.</b> Today's list first: which NSE stocks to consider buying, what to do with your own holdings, and why. Then the market light, the model's paper actions and which papers were read. Published <span data-list-by>by 09:00 IST</span> on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
         <div class="card todays" id="todaysList">
           <div class="section-title"><h2><span data-term="todays_list">Today's list</span> <small>BUY candidates · WATCH · your holdings</small></h2><span id="tlBadge"></span></div>
           <div id="tlMeta"></div>
@@ -533,7 +533,7 @@
           <article class="card learn" id="learn-morning-guide">
             <h2><span data-term="morning_guide">Your morning in 5 steps</span></h2>
             <ol>
-              <li><b>Open the Today page</b> after about 10:40 IST on a market day. The list is published once in the morning; before that you see the last one.</li>
+              <li><b>Open the Today page</b> on a market day. The list is there <span data-list-by>by 09:00 IST</span>; before that you see the last one. When a paper comes later, the list is made again with it.</li>
               <li><b>Read the first sentence</b>: it says if there is something to buy and how many of your stocks need you. Tap a line to see why, about how much money comes back and the order details. The signals use the close of the day named on top: the list was worked out from that day's closing prices.</li>
               <li><b>Check the live price</b> before every order. Prices have moved since that close; if a stock has run far past its entry or fallen through its stop, think again.</li>
               <li><b>Place any order yourself</b> in your broker app. The site never places, changes or cancels an order and never asks for your broker password or keys.</li>
@@ -556,7 +556,7 @@
           <article class="card learn" id="learn-today">
             <h2><span data-term="today_page">1. Reading the Today page</span></h2>
             <ol>
-              <li>The list is published about 10:30-10:40 IST on market days. Its signals use the previous close; prices have moved since, so check the live price before ordering.</li>
+              <li>The list is published <span data-list-by>by 09:00 IST</span> on market days. Its signals use the previous close; NSE opens at 09:15 IST, so check the live price before ordering.</li>
               <li>Check the banners first. "Stale data - no new buys" or "paused" means: hold what you have, buy nothing new today.</li>
               <li>Look at the market light. Green (RISK_ON) means NIFTY 50 is above its 200-day average; red means no new buys.</li>
               <li>Each of your stocks has one word: <b>Sell</b>, <b>Sell some</b> (too much money in one stock), <b>Wait</b> (something is not clear yet), <b>Buy</b> (on today's Buy list, and there is room for more) or <b>Keep</b> (no rule has fired). Beside it stands one reason with its number and your limit. Tap the line for the rest: when, how much money comes back, tax, every other reason and the 8 checks.</li>
@@ -578,7 +578,7 @@
               <li><b>What the labels do not claim.</b> The card shows the rank model's backtest verdict. Read it before you rely on a row.</li>
               <li><b>Your holdings</b> are worked out in this browser tab from your holdings.csv, with the same pills. SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked with <code>algo_strategy</code>. Above the trim level is TRIM, never SELL. A suspected red flag, a pending rank exit, negative news or missing data is WATCH. When none of these speaks, the stock is BUY (on today's list, with room) or HOLD. Nothing leaves the tab.</li>
               <li><b>News MISSING.</b> If the newspaper reader did not run, the list still appears from the quant rank: every row says news MISSING and shows the pill "Newspapers: not read today".</li>
-              <li>The list appears about 10:30-10:40 IST while the market is open. Its signals use the previous close; prices have moved since, so check the live price before ordering. You place every order yourself; the site places none.</li>
+              <li>The list appears <span data-list-by>by 09:00 IST</span> on market days. Its signals use the previous close; NSE opens at 09:15 IST, so check the live price before ordering. You place every order yourself; the site places none.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-ranks">
@@ -741,7 +741,7 @@
   <div class="sheet side">
     <div class="sheethead"><h2 id="drawerTitle">How to use this site</h2><button type="button" class="iconbtn" id="drawerClose" aria-label="Close help">&#10005;</button></div>
     <ol class="steps">
-      <li>Open <b>Today</b> after about 10:40 IST on a market day. The first sentence says if there is something to do. Tap a line to see why. Signals use the previous close; check the live price before ordering.</li>
+      <li>Open <b>Today</b> on a market day; the list is there <span data-list-by>by 09:00 IST</span>. The first sentence says if there is something to do. Tap a line to see why. Signals use the previous close; check the live price before ordering.</li>
       <li>On <b>My money</b>, choose your holdings file: total, profit and one line per holding. It never leaves your device. Tax and spare cash (the Planner) open from there.</li>
       <li>On <b>Check a stock</b>, type a name to get one answer. <b>More</b> holds every other page.</li>
       <li>Inside an opened line, press any <span class="ibtn-demo" aria-hidden="true">i</span> button for a plain-English explanation. Esc closes it.</li>

@@ -81,15 +81,15 @@ def test_timer_runs_every_five_minutes():
     assert "everyMinutes(5)" in func_body("startDailyRead")
 
 
-def test_daily_start_is_0940_ist():
-    assert const("START_HHMM") == "'09:40'"
+def test_daily_start_is_early_enough_for_either_set():
+    assert const("START_HHMM") == "'07:30'"
     assert const("TZ") == "'Asia/Kolkata'"
     body = func_body("installDailyTrigger")
-    assert "atHour(9)" in body and "nearMinute(40)" in body and "inTimezone(TZ)" in body
+    assert "atHour(7)" in body and "nearMinute(30)" in body and "inTimezone(TZ)" in body
 
 
 def test_late_upload_cutoff_and_hard_stop():
-    assert const("NO_NEW_PAPER_CUTOFF") == "'10:20'"
+    assert const("NO_NEW_PAPER_CUTOFF") == "'08:35'"
     assert const("HARD_STOP") == "'12:30'"
 
 
@@ -947,7 +947,7 @@ return env.triggers;
     handlers = sorted(t["handler"] for t in r)
     assert handlers == ["scheduleReminder", "someOtherProjectFunction", "startDailyRead"]
     rem = next(t for t in r if t["handler"] == "scheduleReminder")
-    assert rem["hour"] == 8 and rem["minute"] == 30
+    assert rem["hour"] == 7 and rem["minute"] == 15        # before 07:40, the e-mail of the early set
 
 
 def test_g005_schedule_sets_a_one_off_trigger_at_0915_ist(tmp_path):
@@ -1016,7 +1016,7 @@ def test_g005_holidays_equal_the_engine_config():
 
 def test_ru1_setup_steps_name_the_new_permission_and_the_reinstall():
     head = GS[:9000]
-    assert "Send email as you" in head and "installDailyTrigger" in head and "09:15 IST" in head
+    assert "Send email as you" in head and "installDailyTrigger" in head and "07:40 IST" in head
 
 
 RU1_HARNESS = r"""

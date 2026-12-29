@@ -50,7 +50,7 @@ def test_nothing_in_it_needs_claude():
 def test_it_never_says_that_the_newspapers_stop():
     assert not re.search(r"(?i)MISSING[^.|\n]{0,80}newspaper|newspaper[^.|\n]{0,80}(?:MISSING|dormant)|stop uploading", BOOK)
     a = part("A")
-    assert "Gemini reader" in a and "09:40" in a and "upload" in a
+    assert "Gemini reader" in a and "07:30" in a and "upload" in a and "before 08:00" in a
 
 
 def test_every_job_with_a_clock_is_in_part_a():
@@ -67,9 +67,11 @@ def test_part_a_has_the_timers_real_times():
     a = part("A")
     timer = (REPO / ".github" / "scripts" / "outside_timer.gs").read_text(encoding="utf-8")
     for h, m in re.findall(r"\.atHour\((\d+)\)\.nearMinute\((\d+)\)", timer):
-        if (h, m) != ("10", "15"):                                   # sets the one-off 10:31 look
-            assert f"{int(h):02d}:{int(m):02d}" in a, f"{h}:{m}"
-    assert "10:31" in a
+        assert f"{int(h):02d}:{int(m):02d}" in a, f"{h}:{m}"
+    t = json.loads((REPO / "website" / "data" / "day_times.json").read_text(encoding="utf-8"))
+    for k in ("reader_start", "reminder", "first_facts", "backup", "reader_alert", "watch", "health_check", "health_mail"):
+        assert t["sets"]["early"][k] in a, k                              # D215: the runbook names the times in force
+    assert t["active"] == "early" and '"active": "old"' in a
 
 
 def test_a_bad_reader_morning_has_the_steps_in_order():

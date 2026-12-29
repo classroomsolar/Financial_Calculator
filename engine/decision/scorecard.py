@@ -2,8 +2,8 @@
 
 Pricing (Jay's decision 10, 10 Dec 2026; ST7-3, G030): each resolved, directional call from the newspapers is
 priced at the session VWAP of the FIRST NSE session that STARTS after the facts were published - the edition day
-itself only if they were published before its 09:15 open, otherwise the next session (the reader publishes about
-10:00, so in practice T+1, fully after publication). No publication time -> the session after the edition date.
+itself only if they were published before its 09:15 open, otherwise the next session (the first facts
+leave before it since D215; those of a late paper after it, so T+1). No publication time -> the session after the edition date.
   VWAP = traded value / RAW volume x the bar's adj_factor (right also when a reviewed demerger factor scales the
          prices but not the volume, G044); volume 0 or no traded value -> the typical price (high + low + close) / 3,
          with a note

@@ -127,6 +127,14 @@ function makeEnv(opts) {
       }
       if (url.indexOf(GEMINI + '/v1beta/files/') === 0) return response(200, { state: 'ACTIVE' });
       if (url.indexOf('https://api.github.com/') === 0) return opts.github ? opts.github(env, o) : response(204, '');
+      // D215: the switch of day_times.json. Without opts.dayTimes the scripts run on the OLD set, so every older test also
+      // proves the way back; the tests of the early set say opts.dayTimes = 'early' (or a function: any answer)
+      if (/\/day_times\.json$/.test(url)) {
+        if (typeof opts.dayTimes === 'function') return opts.dayTimes(url);
+        const doc = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../../website/data/day_times.json'), 'utf8'));
+        doc.active = opts.dayTimes || 'old';
+        return response(200, JSON.stringify(doc));
+      }
       if (url.indexOf('https://raw.githubusercontent.com/') === 0) return opts.holidays ? opts.holidays(url) : response(404, 'Not Found');
       if (url.indexOf('https://cdn.jsdelivr.net/') === 0) return opts.pdfLib ? opts.pdfLib(url) : response(404, 'Not Found');
       if (url.indexOf('https://www.googleapis.com/drive/') === 0) return opts.drive ? opts.drive(url, o) : response(403, 'Forbidden');
@@ -188,6 +196,7 @@ function load(gsText, env) {
   const ctx = Object.assign({}, env.globals);
   vm.createContext(ctx);
   vm.runInContext(gsText, ctx);
+  if (typeof ctx.setTimes_ === 'function') { ctx.setTimes_(); env.fetches.length = 0; }      // tests call inner functions too
   return ctx;
 }
 

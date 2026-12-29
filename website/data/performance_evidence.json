@@ -204,7 +204,7 @@
  "your_execution": {
   "status": "ok",
   "basis": "t1_vwap",
-  "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
+  "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the morning list",
   "cagr": 0.1035,
   "max_drawdown": -0.2552,
   "sharpe": 0.3271,

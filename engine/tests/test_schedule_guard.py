@@ -41,7 +41,8 @@ def crons(text):
 # ---------------------------------------------------------------- 1. mode per trigger
 @pytest.mark.parametrize("event,schedule,inp,mode", [
     ("workflow_run", "", "", "evening"),                 # market-data completed -> evening
-    ("schedule", "37 5 * * 1-5", "", "morning"),         # 11:07 IST fallback of the timer's 10:45 (batch O)
+    ("schedule", "21 3 * * 1-5", "", "morning"),         # 08:51 IST fallback of the timer's backup (batch O, D215)
+    ("schedule", "23,37 5 * * 1-5", "", "morning"),      # 10:53, 11:07 IST
     ("schedule", "57 3 * * 6", "", "weekly"),            # Saturday 09:27 IST fallback of the timer's 09:05
     ("workflow_dispatch", "", "morning", "morning"),     # the 09:30 reader's dispatch
     ("workflow_dispatch", "", "evening", "evening"),
@@ -80,7 +81,7 @@ def test_only_backup_slots_check_for_an_earlier_run():
     assert g.skip_check_for("workflow_dispatch") is None                # the reader's / Jay's dispatch always runs
 
 
-# ---------------------------------------------------------------- 2. morning backup (10:45 IST)
+# ---------------------------------------------------------------- 2. morning backup
 NOW = T("2026-12-10", 10, 46)
 
 
@@ -105,7 +106,7 @@ def test_backup_runs_when_no_morning_run_succeeded_today(runs, why):
     assert gate["run"] is True and gate["reason"].startswith("RUN"), why
 
 
-@pytest.mark.parametrize("hh,mm,day", [(0, 28, "2026-12-10"), (2, 5, "2026-12-10"), (8, 59, "2026-12-10"),
+@pytest.mark.parametrize("hh,mm,day", [(0, 28, "2026-12-10"), (2, 5, "2026-12-10"), (7, 59, "2026-12-10"),
                                        (15, 31, "2026-12-10"), (23, 50, "2026-12-10")])
 def test_backup_slot_delivered_outside_its_market_day_window_skips(hh, mm, day):
     """Real case, 9 Dec 2026: GitHub delivered the 10:45 IST slot at 00:28 IST on 10 Dec; it ran as a morning run
@@ -117,7 +118,7 @@ def test_backup_slot_delivered_outside_its_market_day_window_skips(hh, mm, day):
         assert "late slot" in gate["reason"]
 
 
-@pytest.mark.parametrize("hh,mm", [(10, 40), (10, 46), (13, 0), (15, 30)])
+@pytest.mark.parametrize("hh,mm", [(8, 45), (8, 52), (10, 46), (13, 0), (15, 30)])
 def test_backup_slot_inside_its_window_still_runs_when_nothing_ran(hh, mm):
     gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, [], "", T("2026-12-10", hh, mm))
     assert gate["run"] is True and gate["reason"].startswith("RUN")
@@ -155,7 +156,7 @@ def morning_cron_runs(day, delay):
                          + [dt.timedelta(minutes=20 * k) for k in range(73)])
 def test_a_github_cron_lands_in_the_morning_window_whatever_its_delay(delay):
     """Without the outside timer and its token a list must still be built: for every measured delay, and any delay from
-    none to 24 hours, at least one cron of each weekday (Monday too) arrives in 10:40-15:30 IST."""
+    none to 24 hours, at least one cron of each weekday (Monday too) arrives in cron_from-15:30 IST."""
     for day in (dt.date(2026, 12, 14), dt.date(2026, 12, 15), dt.date(2026, 12, 18)):
         assert morning_cron_runs(day, delay), (day, delay)
 
@@ -163,34 +164,34 @@ def test_a_github_cron_lands_in_the_morning_window_whatever_its_delay(delay):
 def test_no_fallback_cron_runs_before_the_reader_or_at_the_weekend():
     for cron in [c for c, m in g.DAILY_CRONS.items() if m == "morning"]:
         for runs in ([], None):
-            early = g.daily_gate("schedule", cron, "", 1, runs, "", T("2026-12-10", 10, 39))
+            early = g.daily_gate("schedule", cron, "", 1, runs, "", T("2026-12-10", 8, 44))
             assert early["run"] is False and early["reason"].startswith("SKIP"), cron
             for day in ("2026-12-12", "2026-12-13"):
                 assert g.daily_gate("schedule", cron, "", 1, runs, "", T(day, 11, 0))["run"] is False, (cron, day)
         assert g.needs_evidence("daily", "schedule", cron) is True
         done = [run(1, "morning", utc("2026-12-10", 10, 46))]
         assert g.daily_gate("schedule", cron, "", 9, done, "", T("2026-12-10", 11, 30))["run"] is False, cron
-    # the timer and the retry keep the 09:00 start (the PF-1 rehearsal's retry is at about 09:26)
-    assert g.daily_gate("workflow_dispatch", "", "morning", 1, [], "", T("2026-12-10", 9, 26), trigger="retry",
+    # the timer and the retry may start from morning_from on
+    assert g.daily_gate("workflow_dispatch", "", "morning", 1, [], "", T("2026-12-10", 8, 0), trigger="retry",
                         attempt="2")["run"] is True
 
 
-def test_a_cron_that_skipped_before_1040_never_counts_as_the_mornings_list():
-    """A gate-skipped run ends green with the same title. A fallback cron delivered at 09:33 IST skips (before 10:40); it
-    must not make the 10:45 timer run, the retry and every later fallback believe that the list is out."""
-    skipped = [run(1, "morning", utc("2026-12-10", 9, 33), event="schedule")]
+def test_a_cron_that_skipped_too_early_never_counts_as_the_mornings_list():
+    """A gate-skipped run ends green with the same title. A fallback cron delivered at 08:33 IST skips (before cron_from);
+    it must not make the timer's run, the retry and every later fallback believe that the list is out."""
+    skipped = [run(1, "morning", utc("2026-12-10", 8, 33), event="schedule")]
     for ev, cron, trig in (("workflow_dispatch", "", "timer"), ("workflow_dispatch", "", "retry"),
                            ("schedule", g.CRON_MORNING_BACKUP, "")):
-        gate = g.daily_gate(ev, cron, "morning" if not cron else "", 9, skipped, "", T("2026-12-10", 10, 46), trigger=trig)
+        gate = g.daily_gate(ev, cron, "morning" if not cron else "", 9, skipped, "", T("2026-12-10", 8, 46), trigger=trig)
         assert gate["run"] is True, (ev, trig)
-    # a cron of 10:40 or later that ended green did build the list, and a reader's or timer's run of 09:33 counts as before
-    for done in (run(1, "morning", utc("2026-12-10", 10, 41), event="schedule"), run(1, "morning", utc("2026-12-10", 9, 33))):
+    # a cron of cron_from or later that ended green did build the list, and a reader's or timer's run of 08:33 counts
+    for done in (run(1, "morning", utc("2026-12-10", 8, 45), event="schedule"), run(1, "morning", utc("2026-12-10", 8, 33))):
         assert g.daily_gate("workflow_dispatch", "", "morning", 9, [done], "", T("2026-12-10", 10, 46), trigger="timer")["run"] is False
 
 
 # ---------------------------------------------------------------- 2c. 05-12: the morning lock
 @pytest.mark.parametrize("day,h,m,why", [("2026-12-24", 18, 5, "after the close"), ("2026-12-26", 10, 35, "Saturday"),
-                                         ("2026-12-25", 10, 35, "a listed NSE holiday"), ("2026-12-24", 8, 59, "before 09:00")])
+                                         ("2026-12-25", 10, 35, "a listed NSE holiday"), ("2026-12-24", 7, 59, "before morning_from")])
 def test_no_automatic_morning_run_outside_a_session_morning(day, h, m, why):
     """A morning run writes the paper ledger, so a reader's restart at 18:05, at the weekend or on a holiday must start
     nothing. gemini_import.py asks the same first; this is the second lock. Jay's own dispatch always runs."""
@@ -348,8 +349,8 @@ def test_cli_emits_github_output_lines(tmp_path, capsys):
 def test_daily_run_triggers():
     on = DAILY.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_run:\n    workflows: [market-data]\n    types: [completed]\n    branches: [main]" in on
-    # 05:37 UTC = 11:07 IST weekdays; Sat 09:27 IST; the other morning fallbacks: audit finding 08-1
-    assert sorted(crons(on)) == sorted(["37 5 * * 1-5", "57 3 * * 6", "23 5 * * 1-5", "7,37,57 6 * * 1-5",
+    # 03:21 UTC = 08:51 IST weekdays; Sat 09:27 IST; the other morning fallbacks: audit finding 08-1
+    assert sorted(crons(on)) == sorted(["21 3 * * 1-5", "57 3 * * 6", "23,37 5 * * 1-5", "7,37,57 6 * * 1-5",
                                         "27 2 * * 1-5", "27 8,11,14,17,20,23 * * 0-4"])
     assert "0 2 * * 1-5" not in crons(DAILY) and "0 18 * * 1-5" not in crons(DAILY)
     assert "workflow_dispatch:" in on and "options: [morning, evening, weekly]" in on
@@ -423,7 +424,7 @@ def test_stale_morning_data_shows_the_no_new_buys_banner():
     js = (ENGINE.parent / "website" / "assets" / "app.js").read_text(encoding="utf-8")
     core = (ENGINE.parent / "website" / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     fresh = js.split("function freshness()")[1].split("function noNewBuys()")[0]
-    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the clock, not only the day
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr, times: S.times })" in fresh          # 09-11: the clock, not only the day
     view = core.split("function freshnessView(latest, nowIst, opts)")[1].split("function papersSummary")[0]
     assert "asof < ps.expected_session" in view                               # closes older than expected
     assert "f && f.is_stale" in view                                          # engine says stale

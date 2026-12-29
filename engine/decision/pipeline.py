@@ -4,9 +4,9 @@ Daily timeline (Jay, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt sectio
   evening  after the market_data job has stored today's close: ranks, sell rules and buys on that close. It is
            the run that RECORDS the paper ledger's buys, sells and trims (fills of earlier orders too); they
            fill at the next NSE open after recording (D24 T+1 open, S9 never back-dated).
-  morning  ~10:30-10:40 IST, during market hours, dispatched by the newspaper reader: same close, plus today's
+  morning  before 09:00 IST (D215; again when a paper comes late), dispatched by the newspaper reader: same close, plus today's
            news-facts and official red flags -> the final list. It records ONLY red-flag exits (D22c SELL
-           orders not already in the ledger); they fill at the next open after recording (normally tomorrow).
+           orders not already in the ledger); they fill at the next open after recording (today's 09:15 when recorded before it).
            It also saves the rank snapshot used for prev_rank.
            CATCH-UP (audit 9 Dec 2026, CODE-07): when the close is the week's last session (weekly check) and no
            evening run recorded on it - the ledger has no ORDER with that signal date and the anchor's run list
@@ -16,7 +16,7 @@ Daily timeline (Jay, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt sectio
   weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and ledger
            summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders or fills (unchanged).
 actions_valid_from.reason says when the run finished relative to the planned session (the session after the
-signal close): PRE_OPEN (before its 09:15 open), MARKET_HOURS (09:15-15:30 of it: the normal morning mode, valid
+signal close): PRE_OPEN (before its 09:15 open: the normal morning list), MARKET_HOURS (09:15-15:30 of it: a later list, valid
 today at live prices) or AFTER_CLOSE (after its 15:30 close or on a later non-session day: valid from the next open).
 Fail closed: a failing source is a status + banner + "no new buys", never a crash. Only a missing price
 store (no prices at all) stops the run (StoreError -> exit 3, previous latest.json kept).
@@ -111,9 +111,9 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
     """When the published actions are valid (latest.json 2.1 actions_valid_from; Step 4A, timing of 9 Dec 2026).
 
     planned_session = the session after the signal close (D24), i.e. the first open the actions were worked out for.
-      PRE_OPEN      finished before 09:15 IST of planned_session (the evening run, a Saturday weekly run):
+      PRE_OPEN      finished before 09:15 IST of planned_session (the evening, weekly and normal morning run):
                     valid from that open.
-      MARKET_HOURS  finished 09:15-15:30 IST of planned_session (the NORMAL ~10:30 morning run): valid today at
+      MARKET_HOURS  finished 09:15-15:30 IST of planned_session (a morning run after a late paper): valid today at
                     live prices; the note tells Jay the signals use an earlier close and prices have moved.
       AFTER_CLOSE   finished after 15:30 IST of planned_session, or on any later day (session or not, e.g. the
                     Saturday after a Friday session): valid from the next NSE open after the run (next_open_after).

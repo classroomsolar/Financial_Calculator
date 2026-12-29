@@ -52,6 +52,7 @@ from news import branch_fetch, facts, number_checks, output, papers as paperlib,
 from news.resolver import Resolver, SectorMap, from_config as resolver_from_config, norm  # noqa: E402
 from decision import calendar as cal  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from ops.day_times import T  # noqa: E402
 from sources import net  # noqa: E402
 
 IST = paperlib.IST
@@ -735,7 +736,7 @@ def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, n
 
 
 # ---------------------------------------------------------------- publish and the morning run
-MORNING_FROM, MORNING_UNTIL = dt.time(9, 0), dt.time(13, 30)      # IST; the script sends its last facts by 13:00
+MORNING_FROM, MORNING_UNTIL = T["morning_from"], dt.time(13, 30)      # IST; the script sends its last facts by 13:00
 
 
 def switched(cfg: dict) -> bool:

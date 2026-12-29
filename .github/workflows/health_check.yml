@@ -1,6 +1,6 @@
 # Batch B3, step H (11 Dec 2026): the daily health check - free, on GitHub, without Claude.
 # After every completed market-data and daily-run workflow (workflow_run, on main only), by hand (workflow_dispatch),
-# by the outside timer's healthCheck() at about 11:45 IST Mon-Fri (workflow_dispatch; AUD-B-03, Audit B 12 Dec 2026:
+# by the outside timer's healthCheck() Mon-Fri at `health_check` of website/data/day_times.json (workflow_dispatch; AUD-B-03, Audit B 12 Dec 2026:
 # GitHub's own cron can arrive hours late or not at all) and at 11:41 IST on weekdays ("11 6 * * 1-5", GitHub's
 # catch-all for a day on which nothing ran at all), it reads
 # READ-ONLY copies of: branch market-data (head subject + manifest.json, blob-less), daily-log (run logs),
@@ -12,7 +12,7 @@
 # engine/ops/health_report.py holds the rules; README.md 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
 # OH-2 (G085, G008, G089): the outside timer (.github/scripts/outside_timer.gs) starts it with inputs trigger=timer and
-# slot = daily (healthCheck, ~11:45 IST) or reader_1030 (readerAlert, one-off trigger at 10:31 IST: ONLY today's
+# slot = daily (healthCheck) or reader_1030 (readerAlert, one-off trigger at `reader_alert`; the slot keeps its old name: ONLY today's
 # news-facts line, red when missing - D64 item 7). The run title names both. A daily record also checks that the timer
 # started every slot (timer_slots, Actions API; a missing slot is a note). Every new OPERATIONAL problem opens one
 # issue in review/issues.jsonl on daily-log, committed with the record (Claude closes it: investigate / fix / verify).

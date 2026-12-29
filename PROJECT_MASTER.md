@@ -108,7 +108,7 @@ Only what is true on 29 Dec 2026. What ended with the private repo, the service 
 | Momentum falls harder than the market (Sep 2024 to Apr 2025) | "No new buys" regime, stop-loss (D22b), index funds as the core |
 | The quality half is coarse and changes only in June and December: membership in NSE's lists, not our own ratios; most stocks share one value | Lists older than 7 months = no new buys (S3); own score decided (D218) |
 | A pledge can go unreported: it is no gate (D12), and NSE's pledge data has no free table | A rise counts as a red flag when a filing, SEBI, RBI, IBBI or a paper reports it |
-| The list comes out during market hours (until Batch 1), so prices have moved since the signal | The list says so; live-price check; the backtest also shows a purchase at the day's average price |
+| The list speaks of the last close: it comes out before the open (D215), or during market hours after a late paper, when prices have moved | The list says so; live-price check from 09:15 on; the backtest also shows a purchase at the day's average price |
 | Algo strategies overfit | ACTIVE only with a measured edge after costs; shown as research |
 | Price gaps: NSE's price service gives a bond row instead of the share on some days (107 stocks) | Marked, never guessed; the backfill by hand is stopped (D210) |
 | GitHub's own clock is hours late or silent | The Apps Script timer starts every job; GitHub's clock is only the fallback; the health check reports what is missing |

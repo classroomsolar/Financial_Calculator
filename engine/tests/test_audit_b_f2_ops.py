@@ -7,7 +7,7 @@ AUD-B-05  in a year the VERIFIED holiday list does not cover, an unlisted holida
           such a day is UNCONFIRMED_SESSION (a note).
 AUD-B-07  a weekly slot delivered on a weekday ran and published in market hours; the weekly slot now belongs to its
           own weekend (Saturday 00:00 to Monday 09:00 IST) and the market-hours rule covers weekly runs.
-AUD-B-03  the outside timer now also starts the health check (healthCheck, 11:45 IST Mon-Fri; script in .github/scripts/outside_timer.gs since OH-2).
+AUD-B-03  the outside timer now also starts the health check (healthCheck, Mon-Fri; script in .github/scripts/outside_timer.gs since OH-2).
 Fixtures only: no network, no git. Holidays come from the frozen copy (AUD-B-01), never invented."""
 from __future__ import annotations
 
@@ -61,9 +61,9 @@ def test_auditor_case_weekly_cron_on_monday_in_market_hours_skips(tmp_path, caps
     (T("2026-12-12", 9, 5), [], True, "Saturday timer slot, nothing ran yet"),
     (T("2026-12-12", 9, 27), SAT_RUN, False, "the 09:27 cron of the same Saturday"),
     (T("2026-12-13", 2, 0), SAT_RUN, False, "a late delivery on Sunday after Saturday's run"),
-    (T("2026-12-14", 8, 30), [], True, "late, but inside the window and the weekly work was not done"),
-    (T("2026-12-14", 8, 30), SAT_RUN, False, "Monday before 09:00 after Saturday's run"),
-    (T("2026-12-14", 9, 1), [], False, "Monday 09:01: outside the window even though nothing ran"),
+    (T("2026-12-14", 7, 30), [], True, "late, but inside the window and the weekly work was not done"),
+    (T("2026-12-14", 7, 30), SAT_RUN, False, "Monday before morning_from after Saturday's run"),
+    (T("2026-12-14", 8, 1), [], False, "Monday 08:01: outside the window even though nothing ran"),
     (T("2026-12-14", 16, 0), [], False, "Monday after the close: still a weekday"),
     (T("2026-12-18", 22, 0), [], False, "Friday night: the previous week's slot is long gone"),
 ])
@@ -91,18 +91,19 @@ def test_timer_weekly_on_a_weekday_skips_and_manual_weekly_keeps_the_list():
     ("evening", T("2026-12-14", 11, 30), False),      # re-run of an evening job in market hours
     ("weekly", T("2026-12-14", 11, 30), False),
     ("evening", T("2026-12-14", 15, 31), True),       # Monday after the close: Tuesday is a session (G029)
-    ("evening", T("2026-12-15", 8, 59), True),        # Tuesday before the open, Monday was a session
-    ("evening", T("2026-12-14", 8, 59), False),       # G029: Monday before 09:00 still belongs to the weekend
+    ("evening", T("2026-12-15", 7, 59), True),        # Tuesday before the morning list's time, Monday was a session
+    ("evening", T("2026-12-15", 8, 0), False),        # D215: from morning_from on only the morning list publishes
+    ("evening", T("2026-12-14", 7, 59), False),       # G029: Monday before morning_from still belongs to the weekend
     ("evening", T("2026-12-12", 11, 30), False),      # G029 / D62: Saturday never replaces Friday's list
     ("evening", T("2026-12-11", 19, 30), False),      # G029: Friday after the close (the week's last session)
     ("weekly", T("2026-12-12", 9, 13), False),        # G029: the Saturday weekly run publishes nothing
     ("weekly", T("2026-12-13", 10, 5), False),        # Sunday
     ("morning", T("2026-12-13", 10, 5), False),       # G029 / G095: Sunday morning run keeps Friday's list
     ("morning", T("2026-12-14", 10, 40), True),       # the morning list publishes in market hours by design
-    ("morning", T("2026-12-14", 9, 0), True),
+    ("morning", T("2026-12-14", 8, 0), True),         # D215: on the site by 09:00
     ("morning", T("2026-12-14", 15, 30), True),
     ("morning", T("2026-12-14", 15, 31), False),      # G095: after the close the list is kept
-    ("morning", T("2026-12-14", 8, 59), False),       # G095: before 09:00 it is kept too
+    ("morning", T("2026-12-14", 7, 59), False),       # G095: before morning_from it is kept too
     ("evening", T("2026-12-10", 19, 30), True),       # Thursday evening: Friday is a session (G029 must not block)
     ("evening", T("2026-12-24", 19, 30), False),      # Thursday before the listed Friday holiday 25 Dec: long weekend
     ("evening", T("2026-12-25", 11, 30), False),      # the listed holiday 25 Dec joins the weekend
@@ -377,7 +378,7 @@ def test_apps_script_dispatches_the_health_check_on_weekdays():
     body = m.group(1)
     assert "health_check.yml" in body and "isWeekday" in body and "trigger: 'timer'" in body
     inst = re.search(r"function install\(\)\s*\{(.*?)\n\}", text, re.S).group(1)
-    assert "'healthCheck'" in inst and "atHour(11)" in inst and "nearMinute(45)" in inst
+    assert "'morningPlan'" in inst and "healthCheck: 'health_check'" in text        # D215: a one-off at the time of day_times.json
     assert f"{inst.count('newTrigger(')} triggers" in text
 
 

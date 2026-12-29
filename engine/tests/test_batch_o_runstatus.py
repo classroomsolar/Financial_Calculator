@@ -48,7 +48,7 @@ def test_first_failure_gets_one_retry_five_minutes_later():
 def test_the_retry_never_loops():
     doc, retry = rs.failure_status("morning", "Mode", "failure", "2", T("2026-12-11", 10, 46))
     assert retry is False and doc["retry_at_ist"] is None and doc["attempt"] == 2
-    assert "no more automatic retries" in doc["note"] and "11:07 IST" in doc["note"]
+    assert "no more automatic retries" in doc["note"] and "09:06 IST" in doc["note"]
     with pytest.raises(rs.StatusError):
         rs.failure_status("morning", "Mode", "failure", "3", T("2026-12-11", 10, 46))
     # and the gate refuses an attempt 3 dispatch outright
@@ -56,7 +56,7 @@ def test_the_retry_never_loops():
         g.norm_attempt("3")
 
 
-@pytest.mark.parametrize("h,m", [(15, 27), (16, 0), (8, 0), (23, 58)])
+@pytest.mark.parametrize("h,m", [(15, 27), (16, 0), (7, 54), (23, 58)])
 def test_no_retry_outside_the_morning_window(h, m):
     doc, retry = rs.failure_status("morning", "Mode", "failure", "1", T("2026-12-11", h, m))
     assert retry is False and doc["retry_at_ist"] is None and "outside the morning window" in doc["note"]

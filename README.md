@@ -47,23 +47,24 @@ For the phone, in plain words. All times are IST. Everything here is free and ru
 Links: website = your Vercel link; jobs = https://github.com/classroomsolar/financial_calculator/actions ; scripts =
 https://script.google.com (on the phone: Chrome -> menu -> Desktop site).
 
-**Decided on 28 Dec 2026, not live yet (D213-D231; Batches 1 to 9 of `plan/Plan.md` 3z):** BS and FE in the folder before 08:00 and fresh data on the site by 09:00 on every NSE working day; every main-market company
-instead of 500. The times and numbers below stay true until these points are live; they are changed here in the same step.
+**Decided on 28 Dec 2026, not live yet (D216-D219; Batches 2 to 9 of `plan/Plan.md` 3z):** every main-market company instead of 500, and an own
+quality score. The numbers below stay true until these points are live; they are changed here in the same step.
 
-**A. What runs by itself.** You only upload the papers (FE, ET, Mint, BS and any magazine) to the Drive folder, best before
-09:30. "Timer" = the Apps Script project "MarketMind timer"; GitHub has its own later starts behind it, so one missed start is no
+**A. What runs by itself.** You only upload the papers to the Drive folder: **BS and FE before 08:00** on every trading day;
+ET, Mint and any magazine when you have them. "Timer" = the Apps Script project "MarketMind timer"; GitHub has its own later starts behind it, so one missed start is no
 problem.
 
 | When | What | Where |
 |---|---|---|
-| 09:15 Mon-Fri | an e-mail, only when FE, ET, Mint or BS is not in the Drive folder yet | "MarketMind Gemini reader" |
-| 09:40 every day | the **Gemini reader** reads every page of the papers (two free models: when one is busy, the other goes on) and sends the facts; a main paper that comes late is taken until 12:30 | "MarketMind Gemini reader" |
-| when the facts arrive, about 10:20 | `gemini-import` stores the facts and starts the morning list | GitHub |
-| about 10:25-10:45 Mon-Fri | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings, SEBI / RBI / IBBI red flags and the live-price check. The timer starts it at 10:45 when no list is out yet | GitHub |
-| 10:31 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
-| 11:20 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
-| 11:45 Mon-Fri | `health-check` looks at the whole chain | timer |
-| **11:50 Mon-Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
+| 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:46, 08:50, 09:06, 09:45) | timer |
+| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. A paper that is read later, until 12:30, makes a new list | "MarketMind Gemini reader" |
+| 07:40 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
+| when the facts arrive | `gemini-import` stores the facts and starts the morning list | GitHub |
+| **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; a list made after 09:15 has the live-price check too. The timer starts it at 08:46 when no list is out yet | GitHub |
+| 08:50 Mon-Fri | `health-check` looks whether newspaper facts came | timer |
+| 09:06 Mon-Fri | the timer looks whether the list is out; if not, it mails you and starts it once more | timer |
+| 09:45 Mon-Fri | `health-check` looks at the whole chain | timer |
+| **10:05 Mon-Fri, 11:50 Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
 | 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |
 | 23:43 Mon-Fri and 06:43 Tue-Sat (GitHub can be hours late; that does no harm) | `own-prices` makes the prices of the My money page: the last close of every NSE share and the NAV of every growth fund (D212). The list does not need it; when it is red, My money shows the older day | GitHub |
 | 21:30 Mon-Fri and 23:15 every day | `filings-fetch` reads the NSE company filings (once more in every morning run) | GitHub |
@@ -73,6 +74,10 @@ problem.
 
 Vercel shows whatever is on `main`; nothing to do there. On a day without a paper the list still comes; it then has no newspaper
 facts and says so.
+
+**Back to the old times (one switch, D215).** If the early list makes trouble: on GitHub open `website/data/day_times.json` -> pencil (Edit) ->
+change `"active": "early"` to `"active": "old"` -> Commit changes -> new branch and pull request -> green `ci` check -> Merge. The list then comes
+at about 10:40 as before 29 Dec 2026. GitHub and the website follow at once, the scripts from the next morning; nothing has to be pasted.
 
 **B. The newspapers were not read (BR-1).** You see it in the e-mail (check `reader`), in the reader's own mail, or on Today's list.
 Do the steps in this order and stop as soon as one helps.
@@ -165,12 +170,12 @@ and engine/config/quality_lists/, run python -m pytest -q and open a pull reques
 open the red run -> menu -> **Re-run failed jobs**. No such button in the app: the same in the phone's browser with Desktop site.
 [Medium - the buttons were not tried on Jay's phone]
 
-* Between 09:00 and 15:30 on a trading day start only mode morning. Everything else after 15:30.
+* Between 08:00 and 15:30 on a trading day start only mode morning. Everything else after 15:30.
 * After a missed night: `market-data` first; the evening list starts by itself when it is green.
 * **Nothing ran for days:** GitHub switches jobs with a clock off when a public repo had no change for 60 days. Actions -> the job ->
   **Enable workflow**, for every job of part A. With a list every day this does not happen.
 
-**E. The daily health e-mail (HS-1).** One e-mail about 11:50 on every trading day and on Saturday, from your own account. Line 1 says
+**E. The daily health e-mail (HS-1).** One e-mail about 10:05 on every trading day and about 11:50 on Saturday, from your own account. Line 1 says
 whether everything is fine. RED = something did not work; AMBER = good to know. Every line has "What to do". "Already mailed today" = the
 same problem as in GitHub's own red mail, not a second one. "Written without AI" = the free summary model was busy; the facts are the same.
 No e-mail on a trading day by 13:00: open "MarketMind Gemini reader" -> Executions, look at `healthSummary`, run `testHealthSummary`.
@@ -184,7 +189,7 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | `evening_run` | ranks and paper portfolio were not renewed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
 | `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
 | `reader` | no newspaper facts came today | part B: papers in Drive? then restartToday; the hand route only when both models fail |
-| `reader_1030` | the same, seen at 10:31 | part B: papers in Drive? then restartToday |
+| `reader_1030` | the same, seen at 08:50 (the old name stayed) | part B: papers in Drive? then restartToday |
 | `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
@@ -231,9 +236,12 @@ the crons in `.github/workflows/` are only the fallback. The script, its times, 
 is decided by the gates in `engine/ops/schedule_guard.py`: holiday, session already stored, run already done, slot too late. Two starts for one slot
 give one run. A start by hand (`trigger=manual`) never skips.
 
+**The clock times of the morning** stand in one file, `website/data/day_times.json`: two sets, "early" and "old", and `active`, the one switch (D215). GitHub's gates read it
+through `engine/ops/day_times.py`, the website and the three Apps Script files read it themselves. The workflows' crons cannot read it; the gates decide whether a cron may work.
+
 **A failed morning run.** Job `on-failure` of `daily_run.yml` writes `website/data/run_status.json` (`engine/ops/run_status.py`; no personal data) and starts one
-retry 5 minutes later, only between 09:00 and 15:30. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
-the timer's 10:45 and 11:20 slots still try.
+retry 5 minutes later, only between 08:00 and 15:30. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
+the timer's 08:46 and 09:06 starts still try.
 
 **Trading days.** Every run confirms them from NSE's own price data; `engine/config/nse_holidays.json` is the cross-check
 (`engine/decision/calendar.py` `session_check`). A mismatch on the day that is being published stops the run (exit 5) and the old list stays. A special
@@ -259,7 +267,7 @@ branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_
 
 ### 5.1 Daily health check
 
-* Workflow `health-check`: after every `market-data` and `daily-run`, from the timer at about 11:45 Mon-Fri, and by hand (Actions -> health-check -> Run workflow, slot daily).
+* Workflow `health-check`: after every `market-data` and `daily-run`, from the timer at 09:45 Mon-Fri, and by hand (Actions -> health-check -> Run workflow, slot daily).
 * Record: branch `daily-log`, `health/<date>.json`, one entry per check: expected session, prices, evening run, ledger tag, reader, NSE filings, morning run and list, timer
   slots, expired numbers; `problems[]` are OPERATIONAL or DEV_GAP. Rules and due times: `engine/ops/health_report.py`.
 * Red = a new OPERATIONAL problem; GitHub mails it once a day. Each new one opens an entry in `review/issues.jsonl` on `daily-log`. It is closed with
