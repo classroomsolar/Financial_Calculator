@@ -2142,6 +2142,12 @@ does not).
 * The figures behind it: `data/mcapital/mcapital-nifty500-yearly-figures-2026-12-29.csv` on branch `data/mcapital-statements-7rj2mp` (commit `875db20`), read from mcapital.in's connector; it goes with that branch in Batch 7.
 * Live with the merge: one reviewed row for BOSCHLTD in `engine/config/series_review.json`. The jump of 23 Dec 2026 was a real move, so the stock has a rank again (108 on the close of 28 Dec); the first 40 ranks do not change.
 
+### 3A.54 Financial Times out, 29 Dec 2026 (register D239)
+
+* Jay: a British newspaper is no source for this engine. The feed `ft_markets` stands under `dropped_feeds` in `engine/config/news_feeds.json`, so the loader refuses it; its entry in `web_sources.json`, its line in the weekly probe and its name on the website are gone. 8 headline feeds are left.
+* Effect on the list: none seen. In the 15 day files of 9 to 28 Dec 2026 none of its 259 headlines named a company of the Nifty 500, so none could raise a red flag.
+* Re-plan check (D105): 1 item changed (the parked row "Full web articles" of `plan/Plan.md`: five terms pages in place of six).
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

@@ -11,7 +11,7 @@
       "50200208220"
     ],
     "report": "branch probe-results, probe_report.txt lines ROBOTS_<SITE>",
-    "note": "Run 50199162200 (18 Dec 2026, 06:43 IST) checked a real article path from each direct RSS feed: robotparser ALLOW for our user agent on ET, Mint, CNBC-TV18, BusinessLine and FT; BS and FE robots.txt answer HTTP 403 to the runner. robots.txt allowing a path is not consent (BS terms 1.1(4)); the terms verdict decides first."
+    "note": "Run 50199162200 (18 Dec 2026, 06:43 IST) checked a real article path from each direct RSS feed: robotparser ALLOW for our user agent on ET, Mint, CNBC-TV18 and BusinessLine; BS and FE robots.txt answer HTTP 403 to the runner. robots.txt allowing a path is not consent (BS terms 1.1(4)); the terms verdict decides first."
   },
   "user_agent_from": "engine/config/news_feeds.json user_agent",
   "sites": [
@@ -122,32 +122,6 @@
         "probe_run": "50199162200",
         "date": "2026-12-18",
         "result": "HTTP 200, 61 Disallow lines; blocks AI bots by name (anthropic-ai, ClaudeBot, GPTBot ...)"
-      }
-    },
-    {
-      "id": "ft",
-      "publisher": "Financial Times",
-      "host": "www.ft.com",
-      "rss_feed_ids": [
-        "ft_markets"
-      ],
-      "robots_url": "https://www.ft.com/robots.txt",
-      "sample_path": "/content/sample-article",
-      "terms": {
-        "url": "https://help.ft.com/legal-privacy/terms-and-conditions/",
-        "read_on": null,
-        "tried_on": "2026-12-18",
-        "read_by": "Claude (NR-1 builder)",
-        "verdict": "NOT_VERIFIED",
-        "clause": null,
-        "note": "Terms page not readable by Claude's fetcher on 18 Dec 2026 (SITE_BLOCKED); terms_url is the address tried, not yet confirmed as the publisher's terms page. Unread terms = TERMS_BLOCKED (fail closed, ST9-1).",
-        "description_use": false
-      },
-      "paywall_markers": [],
-      "robots": {
-        "probe_run": "50199162200",
-        "date": "2026-12-18",
-        "result": "HTTP 200, 34 Disallow lines; blocks AI bots by name"
       }
     },
     {

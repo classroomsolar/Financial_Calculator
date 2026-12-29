@@ -1,4 +1,4 @@
-"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine, FT), each read directly from the publisher.
+"""Daily headline RSS feeds (ET, Mint, CNBC-TV18, BusinessLine), each read directly from the publisher.
 
 Jay's instruction, 9 Dec 2026: the daily news from these publishers every day, from correct sources, real data
 only. The free GitHub runner reads them (probe run 48233071849, 9 Dec 2026: HTTP 200 valid RSS); the feeds and
