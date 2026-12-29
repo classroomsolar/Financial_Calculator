@@ -2,7 +2,7 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-30",
- "generated_at_ist": "2026-12-29T21:32:10+05:30",
+ "generated_at_ist": "2026-12-29T23:18:31+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "PARTIAL",
@@ -19,6 +19,17 @@
    "fetched_at_ist": "2026-12-29T21:32:10+05:30",
    "feeds": {
     "Announcements": "ok",
+    "Board Meetings": "ok",
+    "Corporate Actions": "quiet",
+    "Financial Results": "stale_source",
+    "Insider Trading": "ok",
+    "Reason For Encumbrance": "undated"
+   }
+  },
+  "late": {
+   "fetched_at_ist": "2026-12-29T23:18:31+05:30",
+   "feeds": {
+    "Announcements": "ok",
     "Financial Results": "stale_source",
     "Corporate Actions": "quiet",
     "Board Meetings": "ok",
@@ -28,7 +39,6 @@
   }
  },
  "coverage_gaps": [
-  "late fetch",
   "morning fetch"
  ],
  "feed_notes": {
@@ -77,6 +87,19 @@
    "link_kind": "feed",
    "date_kind": "published",
    "text_status": "clarification"
+  },
+  {
+   "symbol": "IIFL",
+   "company": "IIFL Finance Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "IIFL Finance Limited - IIFL Finance Limited has informed the Exchange about the details of Show Cause Notice issued by the Income Tax Department. |SUBJECT: General Updates",
+   "link": "https://nsearchives.nseindia.in/corporate/IIFL_29122026230034_SEIntimation_Receipt_of_SCN.pdf",
+   "published_ist": "2026-12-29T23:03:09+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"Show Cause Notice\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
   }
  ],
  "events": [

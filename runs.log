@@ -27,3 +27,4 @@
 2026-12-29 OK runner_rss items=0 2026-12-29T10:51:52+05:30 slot=morning run=52455644578
 2026-12-29 OK runner_rss items=0 2026-12-29T12:36:07+05:30 slot=morning run=52469678608
 2026-12-30 PARTIAL runner_rss items=3 2026-12-29T21:32:10+05:30 slot=evening run=52558836857 failed=late fetch|morning fetch
+2026-12-30 PARTIAL runner_rss items=4 2026-12-29T23:18:31+05:30 slot=late run=52578615624 failed=morning fetch
