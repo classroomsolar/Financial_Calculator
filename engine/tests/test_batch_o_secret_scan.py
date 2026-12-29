@@ -84,7 +84,7 @@ def test_a_grouped_ledger_hash_is_never_an_aadhaar_number(tmp_path):
 
 
 def test_a_uuid_in_a_news_link_is_not_an_aadhaar_number(tmp_path):
-    link = "https://www.ft.com/content/" + "-".join(["a1b2c3d4", "2345", "4789", "9123", "0a1b2c3d4e5f"])
+    link = "https://news.example/content/" + "-".join(["a1b2c3d4", "2345", "4789", "9123", "0a1b2c3d4e5f"])
     assert sc.RULES_DATA["AADHAAR_LIKE"].search(link)
     rel = plant(tmp_path, "website/data/j.json", '{"link": "%s"}' % link)
     assert sc.scan_paths([rel], tmp_path) == []

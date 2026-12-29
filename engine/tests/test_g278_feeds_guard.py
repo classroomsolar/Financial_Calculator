@@ -105,7 +105,7 @@ def test_g278_committed_news_feeds_json_still_loads_unchanged():
     assert cfg == raw                                               # the loader changes nothing
     assert [f["id"] for f in cfg["feeds"]] == [
         "et_markets", "et_stocks", "et_default", "mint_markets", "mint_companies", "cnbctv18_market",
-        "cnbctv18_latest", "businessline_markets", "ft_markets"]
+        "cnbctv18_latest", "businessline_markets"]
     assert not [f["id"] for f in cfg["feeds"] if feeds.forbidden_host(f["url"])]
     # Mint stays: the guard is host-based, not verdict-based (D32, D144)
     assert {f["id"] for f in cfg["feeds"] if f["terms"]["verdict"] == "FORBIDS"} >= {"mint_markets", "mint_companies"}

@@ -2136,6 +2136,12 @@ does not).
 * The health check does not call the second list late until 09:30; the health e-mail (script HS4) no longer advises to read again after 09:00.
 * Unchanged: the timer script, the GitHub gates, ranks and rules. The old set keeps 12:30, so the one switch still brings the old morning back.
 
+### 3A.54 Financial Times out, 29 Dec 2026 (register D239)
+
+* Jay: a British newspaper is no source for this engine. The feed `ft_markets` stands under `dropped_feeds` in `engine/config/news_feeds.json`, so the loader refuses it; its entry in `web_sources.json`, its line in the weekly probe and its name on the website are gone. 8 headline feeds are left.
+* Effect on the list: none seen. In the 15 day files of 9 to 28 Dec 2026 none of its 259 headlines named a company of the Nifty 500, so none could raise a red flag.
+* Re-plan check (D105): 1 item changed (the parked row "Full web articles" of `plan/Plan.md`: five terms pages in place of six).
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

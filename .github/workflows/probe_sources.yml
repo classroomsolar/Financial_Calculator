@@ -70,7 +70,6 @@ jobs:
           probe CNBCTV18_RSS_MARKET "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml"
           probe CNBCTV18_RSS_LATEST "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml"
           probe HBL_RSS_MARKETS "https://www.thehindubusinessline.com/markets/feeder/default.rss"
-          probe FT_RSS_MARKETS "https://www.ft.com/markets?format=rss"
           # G255 (a), D144 (19 Dec 2026): no Google News search probes - its robots.txt disallows /rss/search for every bot
           # NR-3 (G175): the masked shape of NSE's Board Meetings descriptions (date-like tokens + the word before
           # each, the meeting-date rule's verdict; no other text) - the runner's own plain request (RU-2, rule 3)
