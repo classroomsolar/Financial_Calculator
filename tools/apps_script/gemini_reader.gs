@@ -146,6 +146,7 @@ var TIMEOUT_SPLIT_AFTER = 2;              // a block that times out twice is rea
 var SO_FAR_WORDS = 'not finished when the first list was made; reading goes on';
 var BUSY_STOP_WORDS = { HARD_STOP: 'the 12:30 IST stop', BUDGET_USED: 'the daily request budget',
                         RUNTIME_CAP: 'the daily runtime cap', DONE: 'the end of reading' };
+BUSY_STOP_WORDS[SO_FAR_WORDS] = 'the time of the first list; reading goes on';
 
 // RU-1 G005 (code): the missing-paper e-mail to Jay from his own account (MailApp, at most one a day), on NSE weekdays
 // only. A daily trigger (about 07:15 IST) sets a one-off trigger at exactly REMINDER_HHMM.
