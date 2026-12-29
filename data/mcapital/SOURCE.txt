@@ -24,3 +24,15 @@ Checked on 28 Dec 2026
 - Balance sheets end at March 2025 for nearly all companies; profit runs to March 2026.
 - The "consolidated" label is not reliable: for TCI Express, marked consolidated, the figures matched the
   standalone accounts.
+
+Second file, 29 Dec 2026
+
+File:       mcapital-nifty500-yearly-figures-2026-12-29.csv
+SHA-256:    754637588df3f462538629ec692b5ee3a0d44cba30a77d6e2c45a84c3d3eb60d
+Source:     mcapital.in, its own data connector (Minerva Capital Research Solutions), read by Claude for the owner
+Read:       29 Dec 2026, 07:45 to 07:46 IST, 25 calls of 20 companies
+Holds:      the 500 companies of engine/config/universe/nifty500.csv, up to 6 years each: net profit, EPS, net worth, borrowings,
+            deposits (lenders), price and market value of 28 Dec 2026. Amounts in Rs crore, EPS in rupees.
+Why:        it has equity and debt for March 2026, which the first file lacks. 496 of the 500 have a full year that ended in
+            December 2025 or later. All 2,444 year figures that both files hold are the same.
+Status:     reference only; the engine does not read it. Batch 7 reads all companies again in the same way.
