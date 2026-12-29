@@ -12,7 +12,7 @@ by 09:00) are built since 29 Dec 2026 (Batch 1, D235) and live from the first mo
 main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D240):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (done 29 Dec 2026, D237, D238), 3 (built 29 Dec 2026 on branch `all-companies`, D240; the industry of 595 companies is left) -> Audit 1 (next) -> Batches 4, 5, 6 -> Audit 2 ->
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D240):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (done 29 Dec 2026, D237, D238), 3 (done 30 Dec 2026 on branch `all-companies`, D240) -> Audit 1 (next) -> Batches 4, 5, 6 -> Audit 2 ->
 Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
