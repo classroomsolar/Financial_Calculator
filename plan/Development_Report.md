@@ -32,7 +32,7 @@ red flags - 3C website, workflows, operations, privacy, documentation - 4 live o
 ## 1. The project in one page
 
 **What it is.** A private, India-only (NSE only) decision-support system for Jay. Every weekday at
-about 10:40 IST it should publish ONE "Today's list" on his private website (Vercel, SSO): NSE stocks to
+about 10:40 IST (by 09:00 since Batch 1, D235) it should publish ONE "Today's list" on his private website (Vercel, SSO): NSE stocks to
 consider buying, holdings to sell or trim, and why. It merges a quant rank model (50% NSE Indices
 quality-list membership + 50% volatility-adjusted momentum), an algo strategy engine and a news engine
 (FE, ET, Mint, BS newspapers read by a Claude scheduled task at 09:30 IST, plus SEBI/RBI/IBBI red flags
@@ -2117,6 +2117,16 @@ does not).
 * The 140 requirement rows have a true status and a test (`engine/tests/test_docs_records.py`); Jay's words in the first six columns are unchanged (checked by hash). Fifteen gap rows, 27 audit rows and twelve decisions were brought to their true status by script.
 * Seven of eight monitoring entries on `daily-log` closed. Proof for the night alarm (G402): health check 52405147179 of 29 Dec, 04:37 IST, no alarm before the morning.
 * `ci.yml`: a change of `README.md` or `requirements/` now runs the full tests. `health_summary.gs` links to the runbook in `README.md` (HS2; the paste comes with Batch 1). Nothing in the engine, the website or `latest.json` changed.
+
+### 3A.51 Batch 1: the list on the site by 09:00 IST, 29 Dec 2026 (register D235; gaps G383, G385)
+
+* New: `website/data/day_times.json` holds every clock time of the morning chain in two sets, "early" and "old", with one switch (`active`); `engine/ops/day_times.py` reads it for the gates.
+  Before, the same times stood by hand in 11 programs, 5 workflows, three scripts and the help texts.
+* Reader script R11: looks from 07:30, reads each paper when it is there, waits for BS and FE only, sends at 08:35 what is read so far when a paper is not finished, sends again when more is read.
+  Timer: `morningPlan` sets four one-off triggers at exact minutes; 7 daily triggers in place of 9. Health e-mail script HS3: 10:05 on trading days.
+* Gone with it: the setting READER_ALERT_AT, the function `readerAlertFire`, the cron 11:07 as a job of its own (it is the second minute of the 10:53 line now), every "about 10:40" on the website.
+* Unchanged: ranks, Buy and sell rules, red flags, the paper portfolio's rules, `latest.json` 2.1. A list made before 09:15 has the reason PRE_OPEN and no live prices.
+* Proof before the merge: the older script tests run on the old set (so the way back is tested), `test_day_times.py` runs reader, timer and health e-mail on the early set in node, a list made at 08:20, 08:50 and 09:14 passes the validator as FINAL.
 
 ### 3B.0 The news engine in one picture (plain words)
 

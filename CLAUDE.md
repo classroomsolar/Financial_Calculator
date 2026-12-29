@@ -7,19 +7,20 @@ mapped in `plan/Plan.md` section 5.
 
 **Live today:** the newspapers are read only by the Gemini reader in Jay's own Apps Script and the NSE filings come from the GitHub runner,
 both since the evening of Wed 23 Dec 2026 (D93, D142, D160); the program of the old Claude reader is deleted (D230). Simple website and
-daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are live, point 8 for the 500; 1 and 3 to 7 are decided, not
-built (papers before 08:00, site before 09:00, all main-market companies, own quality score, one test on all). The rules below describe the engine as it
+daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are live, point 8 for the 500; 1 and 3 (papers before 08:00, site
+by 09:00) are built since 29 Dec 2026 (Batch 1, D235) and live from the first morning after his three pastes; 4 to 7 are decided, not built (all
+main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D234):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (next), 2, 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D235):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (next), 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
 Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
-gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215; Batch 1; until then
-about 10:25 to 10:45). Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
+gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215, D235). Every
+clock time of the morning and the one switch back stand in `website/data/day_times.json`; never write such a time anywhere else. Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
 
-**Merging:** Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172), never between 08:00
-and 11:50 IST or while a daily run is running, and never starts `daily-run` on a branch. If a live list breaks after a merge, that merge is
+**Merging:** Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172), never between 07:30
+and 11:50 IST (D235) or while a daily run is running, and never starts `daily-run` on a branch. If a live list breaks after a merge, that merge is
 taken back the same day. The pull request that merges something also corrects every line that names it as open (D232).
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
@@ -38,7 +39,7 @@ Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
-Goal (G1): one "Today's list" on Jay's private website every NSE working day at about 10:25 to 10:45 IST (decided, not live: before 09:00, D215) -
+Goal (G1): one "Today's list" on Jay's private website every NSE working day by 09:00 IST (D215) -
 NSE stocks to consider buying, holdings to sell or trim, and why - merging the quant rank model,
 the algo trading engine and the news engine. The core runs free on GitHub Actions + Vercel
 without Claude.
