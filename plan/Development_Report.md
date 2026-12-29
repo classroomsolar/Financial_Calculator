@@ -2118,7 +2118,7 @@ does not).
 * Seven of eight monitoring entries on `daily-log` closed. Proof for the night alarm (G402): health check 52405147179 of 29 Dec, 04:37 IST, no alarm before the morning.
 * `ci.yml`: a change of `README.md` or `requirements/` now runs the full tests. `health_summary.gs` links to the runbook in `README.md` (HS2; the paste comes with Batch 1). Nothing in the engine, the website or `latest.json` changed.
 
-### 3A.51 Batch 1: the list on the site by 09:00 IST, 29 Dec 2026 (register D235; gaps G383, G385)
+### 3A.51 Batch 1: the list on the site by 09:00 IST, 29 Dec 2026 (#283, register D235; gaps G383, G385)
 
 * New: `website/data/day_times.json` holds every clock time of the morning chain in two sets, "early" and "old", with one switch (`active`); `engine/ops/day_times.py` reads it for the gates.
   Before, the same times stood by hand in 11 programs, 5 workflows, three scripts and the help texts.
@@ -2127,6 +2127,7 @@ does not).
 * Gone with it: the setting READER_ALERT_AT, the function `readerAlertFire`, the cron 11:07 as a job of its own (it is the second minute of the 10:53 line now), every "about 10:40" on the website.
 * Unchanged: ranks, Buy and sell rules, red flags, the paper portfolio's rules, `latest.json` 2.1. A list made before 09:15 has the reason PRE_OPEN and no live prices.
 * Proof before the merge: the older script tests run on the old set (so the way back is tested), `test_day_times.py` runs reader, timer and health e-mail on the early set in node, a list made at 08:20, 08:50 and 09:14 passes the validator as FINAL.
+  Fresh clone `5746 passed, 2 skipped in 1170.52s (0:19:30)`, dry run PASS schema 2.1, 795 browser vectors, all GitHub checks green. Merged 07:19 IST.
 
 ### 3B.0 The news engine in one picture (plain words)
 
