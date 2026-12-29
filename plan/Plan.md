@@ -562,7 +562,7 @@ The final handover (Tue 5 Jan) takes this section over as it stands that day. Ho
 | Item | Waits for | What must be checked |
 |---|---|---|
 | TMPV cost split (item 14, G044) | the company's letter on the split of the purchase cost (demerger of 14 Oct 2025) | The percentage printed in the letter, one reviewed `DEMERGER_COST_SPLIT` row. Matters only for shares bought before that day; prices are already right |
-| Full web articles (item 16, G015, G256, G257) - **parked by Jay on 28 Dec 2026 (D214): not looked for unless he asks** | a site whose terms allow automatic reading | Six terms pages are unread: ET, CNBC-TV18, BusinessLine, FT, FE, Moneycontrol. Only a clear permission counts; then the connection to the engine is built in the same pull request |
+| Full web articles (item 16, G015, G256, G257) - **parked by Jay on 28 Dec 2026 (D214): not looked for unless he asks** | a site whose terms allow automatic reading | Five terms pages are unread: ET, CNBC-TV18, BusinessLine, FE, Moneycontrol. Only a clear permission counts; then the connection to the engine is built in the same pull request |
 | Sector split of funds (item 26, G242) | a free, allowed source | Until then the sector limit counts stocks only, and the page says so |
 
 **Needs building (runbook part G), in this order**

@@ -90,13 +90,13 @@ timeout, no impersonation, proxy or login). [Verified: `probe_report.txt` on bra
 | CNBC-TV18 market / latest `cnbctv18.com/commonfeeds/v1/cne/rss/market.xml`, `latest.xml` | **200**, RSS (223,134 / 217,514 bytes) | `cnbctv18_market`, `cnbctv18_latest` |
 | Moneycontrol latest / market reports `moneycontrol.com/rss/latestnews.xml`, `marketreports.xml` | **200**, RSS, encoding ISO-8859-1 (15,347 / 4,979 bytes) | `moneycontrol_latest`, `moneycontrol_marketreports` |
 | BusinessLine markets `thehindubusinessline.com/markets/feeder/default.rss` | **200**, RSS (46,816 bytes) | `businessline_markets` |
-| FT markets `ft.com/markets?format=rss` | **200**, RSS (11,746 bytes) | `ft_markets` |
+| FT markets `ft.com/markets?format=rss` | **200**, RSS (11,746 bytes) | dropped on 29 Dec 2026 (D239, Jay: not an Indian newspaper). Was `ft_markets` |
 | Google News site search `news.google.com/rss/search?q=site:livemint.com+when:1d` and `site:economictimes.indiatimes.com` (hl=en-IN, gl=IN, ceid=IN:en) | **200**, RSS (255,420 / 212,260 bytes) | dropped on 19 Dec 2026 (D144: news.google.com/robots.txt forbids /rss/search). Was the route for BS and FE: `gnews_bs` (q=site:business-standard.com), `gnews_fe` (q=site:financialexpress.com), labelled "BS via Google News" / "FE via Google News"; these two exact queries are probed by name from 9 Dec 2026 (GNEWS_BS_1D, GNEWS_FE_1D) |
 | Business Standard RSS (markets-106, companies-101, latest; HTTP/2 and HTTP/1.1) | **403** Access Denied | not used directly |
 | Financial Express `/feed/`, `/market/feed/`, `/business/feed/` | **403** | not used directly |
 | NSE archive RSS (announcements, corporate actions, results, encumbrance, insider) | **timeout / connection reset** on that day | see section 14 |
 
-Nine of these feeds are in use on 29 Dec 2026 (`engine/config/news_feeds.json`: ET 3, Mint 2, CNBC-TV18 2, BusinessLine, FT); the dropped ones stand there with the reason. Websites give
+Eight of these feeds are in use since 29 Dec 2026 (`engine/config/news_feeds.json`: ET 3, Mint 2, CNBC-TV18 2, BusinessLine); the dropped ones stand there with the reason. Websites give
 headlines only (D214); a headline red flag is SUSPECTED only (D32).
 
 **Source register (current; the decision is AD10/AD13, D32):**
