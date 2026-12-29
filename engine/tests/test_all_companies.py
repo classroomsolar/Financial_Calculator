@@ -161,7 +161,12 @@ def test_the_committed_list_holds_what_jay_decided():
     # no fund and no second share class; the first 19 are the ones Jay named on 29 Dec 2026
     assert not set("BANK10BETF BIRLATOTAL CEMNTGROWW EMETAL ENERGYAXIS FARBEES HDFCNIMEG INSUREIETF IVZSENSEX LIQUIDBETA MIDBANKADD "
                    "MOMETAL MOMMIDCAP NIFTYJBLK NXT100CASE PVTBANK QGOLDHALF SBIDEFETF SILVER001 NIFTYBEES GOLDBEES "
-                   "JISLDVREQS".split()) & set(by)
+                   "JISLDVREQS GATECHDVR".split()) & set(by)
+    assert {"SUDARSHAN", "ANJALILAB"} <= set(by) and not man["left_out"]["waiting"]
+    # only shares of the last weeks have no industry; they wait for 253 sessions anyway (D217)
+    with open(ac.CONFIG_DIR / "trading_2026-12-28.csv", encoding="utf-8", newline="") as fh:
+        first = {r["symbol"]: r["first_day"] for r in csv.DictReader(fh)}
+    assert len(man["no_industry"]) == 13 and all(first[s] >= "2026-11-01" for s in man["no_industry"])
     assert by["DOLLEX"]["series"] == "BE" and "VOEPL" in by            # came from the SME platform to the main board (Jay, 29 Dec 2026)
     for s, r in five_hundred.items():                                  # what is reviewed for the 500 is never changed here
         assert (by[s]["sector"], by[s]["financial_type"], by[s]["isin"]) == (r["sector"], r["financial_type"], r["isin"])

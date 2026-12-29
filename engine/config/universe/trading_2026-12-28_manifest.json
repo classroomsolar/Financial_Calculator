@@ -1,24 +1,24 @@
 {
  "file": "trading_2026-12-28.csv",
- "sha256": "95901602cf9c7af262d7fce839352a9c205a1b8bbd7289d1ad4df29d4acad751",
+ "sha256": "db8b0fd4837bcb0a25e4fda2a8f714662c0c139bc3a2c3326ba897b440c0a5d3",
  "asof": "2026-12-28",
  "window_from": "2026-06-29",
  "window_sessions": 125,
- "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp, get_stock_history totalTradedValue; the 500 from branch market-data. One reading on GitHub, run 52463356122, 29 Dec 2026",
+ "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp, get_stock_history totalTradedValue; the 500 from branch market-data. One reading on GitHub, run 52463356122, 29 Dec 2026; DOLLEX, SUDARSHAN and ANJALILAB by Claude through the same endpoint",
  "method": "average = traded rupees / sessions since the first day in the window, a day without a trade counts as zero (engine/universe/liquidity.py)",
  "decision": "D240",
  "limits": [
   {
    "limit_crore": 1,
-   "companies": 1720,
+   "companies": 1722,
    "in_nifty500": 500,
-   "just_above_it": 129,
+   "just_above_it": 130,
    "thin_days_pct": 36.1,
-   "locked_lower_days_a_year": 2.4
+   "locked_lower_days_a_year": 2.39
   },
   {
    "limit_crore": 2,
-   "companies": 1591,
+   "companies": 1592,
    "in_nifty500": 500,
    "just_above_it": 146,
    "thin_days_pct": 13.1,
@@ -26,7 +26,7 @@
   },
   {
    "limit_crore": 3,
-   "companies": 1510,
+   "companies": 1511,
    "in_nifty500": 500,
    "just_above_it": 173,
    "thin_days_pct": 7.2,
@@ -34,7 +34,7 @@
   },
   {
    "limit_crore": 5,
-   "companies": 1383,
+   "companies": 1384,
    "in_nifty500": 500,
    "just_above_it": 233,
    "thin_days_pct": 2.5,
@@ -42,7 +42,7 @@
   },
   {
    "limit_crore": 10,
-   "companies": 1150,
+   "companies": 1151,
    "in_nifty500": 499,
    "just_above_it": 277,
    "thin_days_pct": 0.8,
@@ -50,7 +50,7 @@
   },
   {
    "limit_crore": 25.7,
-   "companies": 776,
+   "companies": 777,
    "in_nifty500": 450,
    "just_above_it": 280,
    "thin_days_pct": 0.2,

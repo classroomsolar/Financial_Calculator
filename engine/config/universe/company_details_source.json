@@ -5,15 +5,15 @@
   {
    "what": "industry_name, lender (model) of main-board companies",
    "how": "mcapital.in's own data connector, screen_stocks, read once by Claude for the owner",
-   "read_on": "2026-12-29"
+   "read_on": "2026-12-29 and, for the last 595, 2026-12-30 (100 readings a day)"
   },
   {
-   "what": "lender of the companies the connector reading did not reach: their accounts have the line \"Borrowing\", which mcapital.in uses for lenders only",
+   "what": "lender of a company the connector does not name any more: their accounts have the line \"Borrowing\", which mcapital.in uses for lenders only",
    "how": "file of 28 Dec 2026, downloaded by hand (branch data/mcapital-statements-7rj2mp)",
    "sha256": "cf1f1185b2b8c059c0e02f0f0b746c52837fa8c3639be3bf9584bac1a145e175"
   },
   {
-   "what": "fifteen companies that came from an SME platform to NSE's main board in 2026 and that mcapital.in still files under SME",
+   "what": "sixteen companies that came from an SME platform to NSE's main board in 2026 and that mcapital.in still files under SME",
    "how": "NSE's own page and letters, or the report on the listing; the source stands in each row",
    "read_on": "2026-12-29",
    "asked_by": "Jay, 29 Dec 2026, 12:08 IST (DOLLEX)"
@@ -108,6 +108,7 @@
   "FLEXIADD",
   "FMCGADD",
   "FMCGIETF",
+  "GATECHDVR",
   "GILT10BETA",
   "GILT5BETA",
   "GILT5YBEES",
