@@ -116,7 +116,7 @@ the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new
 | Live-price check (`engine/config/live_guard.json`) | look by 11 Jun 2027 | after a look, a new `as_of` and `review_by`; until then the page says that live prices were not checked |
 | NSE holiday list | NSE's circular in December; the list of 2027 is in, the list of 2028 comes in December 2027 | see "Holiday list" below |
 | Quality lists of NSE | after the June and December review | nothing to press: a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED (D163) |
-| Company figures for the quality score (decided, not live: D218, G398) | every June and December | nothing to do yet. How this is done is not decided; the steps come here when the score is live |
+| Company figures for the quality score (decided, not live: D218, D238) | every June and December | nothing to do yet. Decided on 29 Dec 2026 (D238): one file downloaded by hand from mcapital.in; the steps come here when the score is live |
 | Index lists for the algo strategies | after every March, June, September and December review | see "New index lists" below (G300) |
 | Index files (benchmarks) | every Saturday | nothing while `benchmarks-weekly` is green. Red: start it once more (part D). Red again because old numbers changed at niftyindices: Actions -> `benchmarks-probe` -> Run workflow with `commit_branch` = a new name -> Pull requests -> New -> that branch -> wait for the green `ci` check -> Merge |
 | Stock marked "check for a split or bonus" or "check by hand" | when a price jumps without a known reason | see "Price jump" below (G293) |
