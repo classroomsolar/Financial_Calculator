@@ -7604,6 +7604,10 @@
   "52545963409": {
    "milli_usd": 0,
    "minutes": 0
+  },
+  "52545963428": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
