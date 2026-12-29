@@ -37,12 +37,12 @@
 //    startDailyRead (about 07:30 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 07:15 IST; on an NSE weekday it sets the missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R11, 29 Dec 2026; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
+// UPDATE OF AN OLDER COPY (R12, 29 Dec 2026; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
 //    are still coming in): Code.gs -> select all -> delete -> paste this file -> Save -> choose checkSetup -> Run. The log must
 //    show "script version" as below and the new times. Then choose installDailyTrigger -> Run, once: the two daily triggers
 //    move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
-// To read today again after it stopped (for example after an e-mail that says so): run restartToday once.
+// To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:00 IST.
 // BAD MORNING, only when BOTH models fail (BR-1, D181): ask the saved question in AI Studio (tools/apps_script/reader_prompt_manual.md
 //    in the repo has every step), save the answer in the Drive folder as hand_ET_24-12-2026.txt (FE, ET, Mint or BS, the date of the
 //    paper) and run sendHandAnswer once. It sends nothing to Gemini. The log says TAKEN, ALREADY IN or REFUSED with the reason.
@@ -77,11 +77,12 @@
 // - A second, short question per block asks only for red flags (G348): what the first reading missed is added to the
 //   paper's facts. It starts when every paper in the queue is read once and leaves the requests a late main paper needs.
 //   Until first_facts (08:35 IST) the facts wait for it (as for the prices), never longer; what is left is asked after they are sent (to
-//   12:30 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
+//   09:00 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
 // - A paper is read as soon as it is in the folder. Reading stops when every block is read (after 08:35 IST, or as soon as BS
-//   and FE are read; ET and Mint are read when they come), at the budget, at 12:30 IST, or at the runtime cap. The facts are
-//   then sent. At 08:35 IST what is read so far is sent even when a paper is not finished (D215); the rest follows. On an NSE weekday with a main paper still missing the timer goes on looking for it until 12:30 IST (no
-//   Gemini request); such a late paper is read and the facts are sent again (05-16). If GitHub refuses the facts,
+//   and FE are read; ET and Mint are read when they come), at the budget, at 09:00 IST (last_reading), or at the runtime cap. The facts are
+//   then sent. At 08:35 IST what is read so far is sent even when a paper is not finished (D215); the rest follows. On an NSE weekday with a main paper still missing the timer goes on looking for it until 09:00 IST (no
+//   Gemini request); a paper that comes before is read and the facts are sent again (05-16). NO REQUEST GOES TO GEMINI FROM 09:00 IST ON
+//   (Jay, 29 Dec 2026, D236), so that the final list is on the website by 09:30. If GitHub refuses the facts,
 //   every tick tries again until 13:00 IST, then one e-mail says so (05-6). The summary is also the resume state.
 // - A busy Gemini server (HTTP 500/502/503/504, "high demand", "overloaded", "UNAVAILABLE", a timeout; G258) is not
 //   a reading fault: the block keeps its attempts, the run sends nothing more and a later tick tries again (next tick,
@@ -93,7 +94,7 @@
 //   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R11 2026-12-29';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R12 2026-12-29';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 // The clock times of the morning come from ONE file in the repo, website/data/day_times.json (Batch 1, D215): "active" there
 // is the switch between "early" (the list by 09:00) and "old". setTimes_ reads it once a day and sets the variables below;
@@ -106,8 +107,9 @@ var WAIT_FOR = ['BS', 'FE'];              // wait_for: the papers the first list
 var REMINDER_HHMM = '07:40';              // reminder: the missing-paper e-mail
 var PAPERS_BY = '08:00';                  // papers_by_text
 var LIST_BY = 'by 09:00 IST';             // list_by_text
-var RESERVE_UNTIL = '10:20';              // until now each main paper not uploaded yet keeps its requests (ET and Mint come late)
-var HARD_STOP = '12:30';
+var RESERVE_UNTIL = '10:20';              // old set only: until now each main paper not uploaded yet keeps its requests (in the early set to the end)
+var HARD_STOP = '09:00';                  // last_reading (D236): from now on no page is read; the facts go to the engine at once
+var FINAL_BY = '09:30';                   // final_list: the list made from them is on the website by now
 var SEND_UNTIL = '13:00';                 // 05-6: the last try to send the facts (the import starts the morning run until 13:30)
 var PAGES_PER_BLOCK = 12;
 var MAX_BLOCKS_PER_RUN = 2;
@@ -140,11 +142,11 @@ var LIST_KEYS = ['page_notes', 'market_views', 'views', 'stock_calls', 'company_
 var TRANSIENT_HTTP = [500, 502, 503, 504];
 var TRANSIENT_RE = /high demand|overloaded|\bunavailable\b|try again later/i;
 // Minutes to wait before the next request after the 1st, 2nd, 3rd and later busy answers in a row (0 = the next
-// tick). A whole busy morning (07:30-12:30) then costs about 21 requests, shared by the two models.
+// tick). A whole busy morning of five hours (the old times) then costs about 21 requests, shared by the two models.
 var TRANSIENT_WAIT_MIN = [0, 10, 15];
 var TIMEOUT_SPLIT_AFTER = 2;              // a block that times out twice is read as two smaller blocks
 var SO_FAR_WORDS = 'not finished when the first list was made; reading goes on';
-var BUSY_STOP_WORDS = { HARD_STOP: 'the 12:30 IST stop', BUDGET_USED: 'the daily request budget',
+var BUSY_STOP_WORDS = { HARD_STOP: 'the ' + HARD_STOP + ' IST stop', BUDGET_USED: 'the daily request budget',
                         RUNTIME_CAP: 'the daily runtime cap', DONE: 'the end of reading' };
 BUSY_STOP_WORDS[SO_FAR_WORDS] = 'the time of the first list; reading goes on';
 
@@ -489,15 +491,15 @@ function goodTimes_(doc) {
   var t = doc && doc.sets && doc.sets[doc.active], clock = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!t || !Array.isArray(t.wait_for) || !t.wait_for.length) return null;
   var ok = t.wait_for.every(function (c) { return MAIN_PAPERS.indexOf(c) >= 0; }) &&
-           [t.reader_start, t.first_facts, t.reminder, t.papers_by_text].every(function (x) { return clock.test(String(x)); }) &&
-           t.reader_start < t.first_facts && t.first_facts < HARD_STOP;
+           [t.reader_start, t.first_facts, t.last_reading, t.final_list, t.reminder, t.papers_by_text].every(function (x) { return clock.test(String(x)); }) &&
+           t.reader_start < t.first_facts && t.first_facts < t.last_reading && t.last_reading < t.final_list;
   return ok ? t : null;
 }
 
 function setTimes_() {
   var props = PropertiesService.getScriptProperties(), day = today_(), kept = null, now = null;
   try { kept = JSON.parse(props.getProperty('DAY_TIMES') || 'null'); } catch (e) { /* read again below */ }
-  if (!kept || kept.day !== day) {
+  if (!kept || kept.day !== day || !(kept.set || {}).last_reading) {        // a set kept by a script older than R12 has no last_reading
     try {
       var res = UrlFetchApp.fetch(DAY_TIMES_URL, { muteHttpExceptions: true });
       if (res.getResponseCode() === 200) now = goodTimes_(JSON.parse(res.getContentText()));
@@ -509,6 +511,7 @@ function setTimes_() {
   if (!t) return;
   START_HHMM = t.reader_start; NO_NEW_PAPER_CUTOFF = t.first_facts; SEND_UNFINISHED = t.send_unfinished === true;
   WAIT_FOR = t.wait_for; REMINDER_HHMM = t.reminder; PAPERS_BY = t.papers_by_text; LIST_BY = String(t.list_by_text);
+  HARD_STOP = t.last_reading || HARD_STOP; FINAL_BY = t.final_list || FINAL_BY; BUSY_STOP_WORDS.HARD_STOP = 'the ' + HARD_STOP + ' IST stop';
 }
 
 // G005: why there is no missing-paper e-mail today (null = an NSE weekday). day: 1 = Monday ... 0 = Sunday.
@@ -537,7 +540,8 @@ function reminderMail_(date, missing, present, folderName, old) {
       folderName + '": ' + missing.join(', ') + '.',
     'Please upload them by ' + PAPERS_BY + ' IST, so that they are in the list on the website ' + LIST_BY + '. The Gemini ' +
       'reader reads each paper as soon as it is there (from ' + START_HHMM + ' IST). What is read by ' + NO_NEW_PAPER_CUTOFF +
-      ' IST is in the first list; a paper that comes later makes a new list, until ' + HARD_STOP + ' IST.',
+      ' IST is in the first list, what is read by ' + HARD_STOP + ' IST in the last one, on the website by ' + FINAL_BY +
+      ' IST. After ' + HARD_STOP + ' IST no paper is read.',
     present.length ? 'Already in the folder today: ' + present.join('; ') + '.' : 'No PDF of today is in the folder yet.',
     '',
     'If a paper did not come out today, ignore this e-mail.'
@@ -1368,7 +1372,7 @@ function recheckBlock_(folder, s, w, cfg, t0) {
 }
 
 // G348: the block for the next second look for red flags: read, not looked at yet, fewest tries first, then main papers.
-// Only with requests that no paper needs: a main paper not uploaded yet keeps its own until the 12:30 IST stop (START_HHMM:
+// Only with requests that no paper needs: a main paper not uploaded yet keeps its own until HARD_STOP (START_HHMM:
 // mainReserve_ then counts it at any hour), and one more is kept back.
 function nextFlagLook_(s, cfg, now) {
   if (!cfg.flagLook || hhmmAtLeast_(now, HARD_STOP) || (s.runtime_s || 0) >= LOOK_RUNTIME_CAP_S ||
@@ -1917,7 +1921,7 @@ function mustSendAgain_(s, now) {
   return !d.ok && !d.fatal && !hhmmAtLeast_(now, SEND_UNTIL);
 }
 
-// 05-16: after DONE or NO_PAPERS on an NSE weekday the timer goes on listing the folder until 12:30 IST (no Gemini
+// 05-16: after DONE or NO_PAPERS on an NSE weekday the timer goes on listing the folder until HARD_STOP (no Gemini
 // request), so a main paper uploaded late is still read and the facts are sent again.
 function mayComeLate_(s, now) {
   return (s.state === 'DONE' || s.state === 'NO_PAPERS') && !reminderSkip_(s.date, istDay_()) &&
@@ -1979,8 +1983,9 @@ function unreadMail_(s, unread) {
   return { subject: 'MarketMind: not read today (' + s.date + '): ' + unread.map(function (x) { return x.split(' ')[0]; }).join(', '),
            body: ['Jay,', '', 'The Gemini reader has stopped for today. These main papers were not read:']
              .concat(unread.map(function (x) { return '- ' + x; }))
-             .concat(['', 'If a paper did not come out today, ignore this e-mail. To read one that you upload now: run restartToday once ' +
-                      '(before 12:30 IST).', '', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.']).join('\n') };
+             .concat(['', 'If a paper did not come out today, ignore this e-mail. ' + (hhmmAtLeast_(nowHHMM_(), HARD_STOP)
+                        ? 'After ' + HARD_STOP + ' IST no paper is read, so today there is nothing more to do.'
+                        : 'To read one that you upload now: run restartToday once (before ' + HARD_STOP + ' IST).'), '', 'Sent at most once a day by your "MarketMind Gemini reader" Apps Script.']).join('\n') };
 }
 
 // G348: the second looks left after the facts were sent; when the last one is done and flags were added, the facts are sent
@@ -2072,7 +2077,8 @@ function readerTick() {
     }
     if (nextWork_(s)) sendSoFar_(folder, s, now);
     var blocksSent = 0;
-    while (blocksSent < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS && s.requests_used < s.budget) {
+    while (blocksSent < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS && s.requests_used < s.budget &&
+           !hhmmAtLeast_(nowHHMM_(), HARD_STOP)) {      // D236: a run that began before the stop asks nothing after it
       var w = nextWork_(s, !extrasMayRun_(s, now));
       if (!w) {
         if (busyWait_(s)) break;
@@ -2097,7 +2103,7 @@ function readerTick() {
       }
       if (prep.state === 'TOO_BIG' || prep.state === 'FAILED' || prep.state === 'SKIP') { saveSummary_(folder, s); continue; }
       if (prep.state === 'WAIT') break;
-      if (Date.now() - t0 >= NEW_BLOCK_BEFORE_MS) break;
+      if (Date.now() - t0 >= NEW_BLOCK_BEFORE_MS || hhmmAtLeast_(nowHHMM_(), HARD_STOP)) break;
       var res = readBlock_(folder, s, paper, w, cfg, t0);
       blocksSent += 1;
       finishPaperIfDone_(folder, s, paper);
@@ -2108,6 +2114,7 @@ function readerTick() {
     }
     finishRun_(s);
     var left = nextWork_(s);
+    if (left && hhmmAtLeast_(nowHHMM_(), HARD_STOP)) { stopTimer_('HARD_STOP', folder, s); return; }     // D236: at once, not at the next tick
     if (left && s.requests_used >= s.budget) { stopTimer_('BUDGET_USED', folder, s); return; }
     if (left && s.runtime_s >= DAILY_RUNTIME_CAP_S) { stopTimer_('RUNTIME_CAP', folder, s); return; }
     // 10-9: with the papers of WAIT_FOR read there is nothing to wait for (a later PDF still reopens the queue)
@@ -2146,7 +2153,8 @@ function checkSetup() {
   var cfg = config_();
   Logger.log('script version: ' + SCRIPT_VERSION);
   Logger.log('time now ' + stamp_());
-  Logger.log('times (IST): reading from ' + START_HHMM + ', first facts sent by ' + NO_NEW_PAPER_CUTOFF + ', list ' + LIST_BY +
+  Logger.log('times (IST): reading from ' + START_HHMM + ', first facts sent by ' + NO_NEW_PAPER_CUTOFF + ', no reading from ' + HARD_STOP + ' on, list ' + LIST_BY +
+             ', last list by ' + FINAL_BY +
              '; the first list waits for ' + WAIT_FOR.join(' and '));
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
@@ -2208,7 +2216,8 @@ function missingPaperMail() {
   Logger.log('missing-paper e-mail sent: ' + missing.join(', '));
 }
 
-// Run by hand to read again today after the timer stopped (for example a paper uploaded after the reader stopped).
+// Run by hand to read again today after the timer stopped (for example a paper uploaded after the reader stopped). From HARD_STOP
+// on it reads nothing: it only sends the facts that are there once more (for example after a new GH_TOKEN).
 function restartToday() {
   var cfg = config_(), folder = DriveApp.getFolderById(cfg.folderId), s = loadSummary_(folder, today_());
   if (s) {

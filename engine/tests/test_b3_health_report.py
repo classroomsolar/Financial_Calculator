@@ -514,6 +514,14 @@ def test_a_morning_list_published_late_is_named_late():
     assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])
 
 
+def test_the_last_list_made_after_the_nine_o_clock_stop_is_not_called_late():
+    """D236: a second good morning run (facts sent at 09:00) publishes until 09:30; that is the plan, not a fault."""
+    two = lambda at_: build(at(11, 13, 0), latest=latest(published=f"2026-12-11T{at_}:00+05:30"), logs=GOOD_LOGS + [log("2026-12-11", "success", "morning", "2026-12-10", "12")])
+    assert two("09:14")["checks"]["morning_run"]["published_late"] is False
+    late = two("09:41")
+    assert late["checks"]["morning_run"]["published_late"] is True and any("due by 09:30" in n for n in late["notes"])
+
+
 # ============================================================================ audit finding 08-6: the store proves today was a session
 def test_unlisted_year_a_missing_list_is_red_once_the_store_shows_the_day_was_a_session():
     """Fri 1 Jan 2027, 20:29 IST, no 2027 holiday list: the verified store holds that day's close, so 'maybe an unlisted

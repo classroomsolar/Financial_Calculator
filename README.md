@@ -57,7 +57,7 @@ problem.
 | When | What | Where |
 |---|---|---|
 | 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:46, 08:50, 09:06, 09:45) | timer |
-| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. A paper that is read later, until 12:30, makes a new list | "MarketMind Gemini reader" |
+| from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. **At 09:00 reading stops** (D236): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
 | 07:40 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
 | when the facts arrive | `gemini-import` stores the facts and starts the morning list | GitHub |
 | **by 09:00 Mon-Fri** | `daily-run` mode morning: **Today's list** with newspaper facts, NSE filings and SEBI / RBI / IBBI red flags. Its prices are those of the last close, because NSE opens at 09:15; a list made after 09:15 has the live-price check too. The timer starts it at 08:46 when no list is out yet | GitHub |
@@ -82,9 +82,9 @@ at about 10:40 as before 29 Dec 2026. GitHub and the website follow at once, the
 **B. The newspapers were not read (BR-1).** You see it in the e-mail (check `reader`), in the reader's own mail, or on Today's list.
 Do the steps in this order and stop as soon as one helps.
 
-1. **Are the papers in the Drive folder?** If not, upload them. Before 12:30 the reader takes a late main paper by itself.
+1. **Are the papers in the Drive folder?** If not, upload them. Before 09:00 the reader takes a late main paper by itself; from 09:00 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
-   Run. Wait 15 minutes. It reads only what is still open. After 12:30 it cannot read any more that day.
+   Run. Wait 15 minutes. It reads only what is still open. From 09:00 on it reads nothing more: it only sends once more what was read.
 3. **Only when BOTH models fail** (the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
@@ -188,8 +188,8 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | `market_data` | the closing prices are not stored or not verified; old prices block new buys by themselves | after 15:30: Actions -> market-data -> Run workflow. Twice red: wait for the next evening |
 | `evening_run` | ranks and paper portfolio were not renewed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
 | `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
-| `reader` | no newspaper facts came today | part B: papers in Drive? then restartToday; the hand route only when both models fail |
-| `reader_1030` | the same, seen at 08:50 (the old name stayed) | part B: papers in Drive? then restartToday |
+| `reader` | no newspaper facts came today | nothing more today: from 09:00 on no paper is read. Papers were in Drive before 08:00: "MarketMind Gemini reader" -> Executions, look for a red line |
+| `reader_1030` | the same, seen at 08:50 (the old name stayed) | before 09:00: part B, papers in Drive? then restartToday |
 | `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |

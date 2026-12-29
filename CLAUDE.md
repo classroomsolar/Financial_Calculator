@@ -12,11 +12,11 @@ by 09:00) are built since 29 Dec 2026 (Batch 1, D235) and live from the first mo
 main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
-**Order of work (Jay, 28 and 29 Dec 2026, D228-D235):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (next), 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
+**Order of work (Jay, 28 and 29 Dec 2026, D228-D236):** Audit 0 (done, D233) -> old records (done 29 Dec 2026, D234) -> Batches 1 (built 29 Dec 2026, D235), 2 (next), 3 -> Audit 1 -> Batches 4, 5, 6 -> Audit 2 ->
 Batches 7, 8, 9 -> Audit 3 -> last look -> the checks that run by themselves. Strictly one after the other, plain numbers only, no dates on
 development, one fresh chat per batch; Jay starts each one. Every audit reads everything built from the start to that day. Every batch
 removes in the same step what it makes useless. After a batch: a short report to Jay with the line for the next chat. The three-day
-gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day** (point 3, D215, D235). Every
+gates P5 and P10 hold nothing back any more. **Time of the site: fresh data by 09:00 IST on every NSE working day; no newspaper is read after 09:00; the updated values are on the site by 09:30** (point 3, D215, D235, D236). Every
 clock time of the morning and the one switch back stand in `website/data/day_times.json`; never write such a time anywhere else. Do not decide the scoring rule (G397) or the June/December data (G398) without Jay.
 
 **Merging:** Claude merges a pull request himself when the fresh-clone tests and the GitHub checks are green (D172), never between 07:30
