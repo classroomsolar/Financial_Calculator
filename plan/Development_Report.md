@@ -2136,6 +2136,12 @@ does not).
 * The health check does not call the second list late until 09:30; the health e-mail (script HS4) no longer advises to read again after 09:00.
 * Unchanged: the timer script, the GitHub gates, ranks and rules. The old set keeps 12:30, so the one switch still brings the old morning back.
 
+### 3A.53 Batch 2: the quality rule, the renewal, BOSCHLTD, 29 Dec 2026 (#286; register D237, D238; gaps G397, G398 closed)
+
+* Decided, not built: the quality score of point 6 (three questions, D237) and how its figures are renewed (D238). Nothing of it runs yet; Batch 7 builds it.
+* The figures behind it: `data/mcapital/mcapital-nifty500-yearly-figures-2026-12-29.csv` on branch `data/mcapital-statements-7rj2mp` (commit `875db20`), read from mcapital.in's connector; it goes with that branch in Batch 7.
+* Live with the merge: one reviewed row for BOSCHLTD in `engine/config/series_review.json`. The jump of 23 Dec 2026 was a real move, so the stock has a rank again (108 on the close of 28 Dec); the first 40 ranks do not change.
+
 ### 3A.54 Financial Times out, 29 Dec 2026 (register D239)
 
 * Jay: a British newspaper is no source for this engine. The feed `ft_markets` stands under `dropped_feeds` in `engine/config/news_feeds.json`, so the loader refuses it; its entry in `web_sources.json`, its line in the weekly probe and its name on the website are gone. 8 headline feeds are left.

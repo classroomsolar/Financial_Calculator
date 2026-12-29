@@ -109,6 +109,15 @@
    "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: Annual General Meeting (OTHER), no share-count change, factor 1.0 is right. Raw open 771.10 vs previous close 767.10 (+0.5%), close 895.95 (+16.8%), high 920.00 (+19.9%) on volume 1,417,608 vs 26,460 the day before. A real price move inside the session; next closes 837.20, 851.50, 828.15 (past member). Series right across the date."
   },
   {
+   "symbol": "BOSCHLTD",
+   "date": "2026-12-23",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Batch 2)",
+   "reviewed_on": "2026-12-29",
+   "evidence": "market-data 42a58d0 (store to 2026-12-28), raw vs adjusted bars and the manifest corporate_actions rows. NSE rows, both with ex-date 2026-12-23: split Rs 10 to Rs 2 (factor 0.2) and bonus 3:1 (factor 0.25), together 0.05. Raw close 2026-12-22 54735 x 0.05 = adjusted 2736.75; ex-day raw open 2815.0 (+2.9% vs the adjusted previous close, so the factor fits the opening price), low 2765.0, high 3275.0, close 3270.0 (+19.5%, near the high). The residual is a real move during the ex-day session, not a factor error; next closes 2900.00 and 2765.00: the last one is 1.0% above the adjusted close before the ex-date, so both sides are on one scale. Series right across the date."
+  },
+  {
    "symbol": "PNBHOUSING",
    "date": "2023-04-05",
    "flag": "CA_RESIDUAL_ABOVE_12PCT",
