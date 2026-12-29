@@ -1829,7 +1829,7 @@ function sendToEngine_(folder, s) {
   // 200 or 204 = GitHub accepted (G118, 08-17); 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
   // three never pass by themselves: fatal, no more tries today)
   s.dispatch = { ok: sent, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
-  if (sent) { s.flags_unsent = 0; s.sent_once = true; }
+  if (sent) { s.flags_unsent = 0; s.sent_once = s.sent_once || anyRead_(s); }
   note_(s, 'gemini-import workflow ' + (sent ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
@@ -1864,12 +1864,13 @@ function closePending_(s, reason) {
   });
 }
 
+function anyRead_(s) { return (s.papers || []).some(function (p) { return (p.blocks || []).some(function (b) { return b.status === 'READ'; }); }); }
+
 // D215: at first_facts the facts read so far go to the engine although a paper is not finished, so that the list is out in
 // time. A copy of the day's state is sent; the reading itself goes on, and its end sends everything again (a new list).
-// Once a day, only while nothing has been sent yet and only when at least one block is read.
+// Once a day, only while no facts have been sent yet (a NO_PAPERS message is none) and only when at least one block is read.
 function sendSoFar_(folder, s, now) {
-  if (!SEND_UNFINISHED || s.sent_once || !hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF) || (s.so_far && s.so_far.fatal) ||
-      !s.papers.some(function (p) { return p.blocks.some(function (b) { return b.status === 'READ'; }); })) return;
+  if (!SEND_UNFINISHED || s.sent_once || !hhmmAtLeast_(now, NO_NEW_PAPER_CUTOFF) || (s.so_far && s.so_far.fatal) || !anyRead_(s)) return;
   var c = JSON.parse(JSON.stringify(s));
   c.state = 'SO_FAR';
   c.dispatch = null;
@@ -1879,7 +1880,7 @@ function sendSoFar_(folder, s, now) {
   s.manifest_file_id = c.manifest_file_id;
   s.notes = c.notes;
   s.so_far = c.dispatch;
-  if (c.dispatch && c.dispatch.ok) { s.sent_once = true; note_(s, 'the facts read so far were sent; reading goes on'); }
+  if (c.sent_once) { s.sent_once = true; note_(s, 'the facts read so far were sent; reading goes on'); }
   saveSummary_(folder, s);
 }
 

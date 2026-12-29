@@ -224,6 +224,13 @@ def test_no_paper_at_all_is_said_in_time_and_a_paper_uploaded_later_is_read():
 
 
 @needs_node
+def test_after_a_no_papers_message_a_busy_gemini_still_does_not_hold_the_facts_back():
+    r = read([(BS, "09:00"), (FE, "09:00")], busy=[{"from": "09:00", "to": "11:00", "paper": "FE"}])
+    assert [x["state"] for x in r["sent"]] == ["NO_PAPERS", "SO_FAR", "DONE"] and r["sent"][1]["at"] <= "09:10"
+    assert r["sent"][1]["papers"] == {"BS": "READ", "FE": "FAILED"} and r["sent"][2]["papers"] == {"BS": "READ", "FE": "READ"}
+
+
+@needs_node
 def test_requests_are_kept_for_et_and_mint_until_they_usually_come():
     """They came between 09:00 and 09:12 in December; with the first facts at 08:35 the reserve must not end there."""
     gs = READER.read_text(encoding="utf-8")
