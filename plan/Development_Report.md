@@ -2148,6 +2148,14 @@ does not).
 * Effect on the list: none seen. In the 15 day files of 9 to 28 Dec 2026 none of its 259 headlines named a company of the Nifty 500, so none could raise a red flag.
 * Re-plan check (D105): 1 item changed (the parked row "Full web articles" of `plan/Plan.md`: five terms pages in place of six).
 
+### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (branch `all-companies`, not on `main`; register D240; gaps G386, G399)
+
+* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,624 companies, 2 waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
+* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known: industry 2,029 of 2,624; bank, lender or insurer yes 159, no 1,896, not known 569.
+* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,383 companies.
+* `liquidity.screen` takes a limit in rupees; without one it works as before. Nothing live reads any of this.
+* For Batch 5: 296 companies were first seen after 3 Jul 2026, so many are far from 253 sessions; KALYANI had no trade in six months.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
