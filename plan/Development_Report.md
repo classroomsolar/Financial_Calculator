@@ -2150,9 +2150,9 @@ does not).
 
 ### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (branch `all-companies`, not on `main`; register D240; gaps G386, G399)
 
-* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,624 companies, 2 waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
-* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known: industry 2,029 of 2,624; bank, lender or insurer yes 159, no 1,896, not known 569.
-* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,383 companies.
+* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,625 companies, none waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
+* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known since the second reading of 30 Dec 2026, 00:25 IST: industry 2,612 of 2,625; bank, lender or insurer yes 159, no 2,454, not known 12. The 13 without an industry were first traded between 5 Nov and 28 Dec 2026.
+* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,384 companies.
 * `liquidity.screen` takes a limit in rupees; without one it works as before. Nothing live reads any of this.
 * For Batch 5: 296 companies were first seen after 3 Jul 2026, so many are far from 253 sessions; KALYANI had no trade in six months.
 
