@@ -344,7 +344,7 @@ def legs(curve: list) -> dict:
 
 
 # ------------------------------------------------------------------ MB-4: Performance page blocks (G048, G049)
-YOUR_EXECUTION_LABEL = ("fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list")
+YOUR_EXECUTION_LABEL = ("fills at the day's average price (T+1 VWAP) - closest to how you order from the morning list")
 
 
 def your_execution(report: dict) -> dict:

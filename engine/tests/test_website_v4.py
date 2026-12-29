@@ -1086,7 +1086,7 @@ def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
     by = {v["id"]: v["expect"] for v in V["freshness"]}
     assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
     fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
-    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr })" in fresh          # 09-11: the IST day AND time
+    assert "W.freshnessView(S.real, nowIst(), { loadError: S.realErr, times: S.times })" in fresh          # 09-11: the IST day AND time
     assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
     assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
 
@@ -1208,14 +1208,15 @@ def test_d13_wording_the_backtest_is_a_quality_score_not_a_lock():
 
 
 def test_stale_wording_is_gone():
-    """WEB-12: lists are published about 10:40 IST in market hours; quality = NSE Indices quality lists; pledge is a
+    """WEB-12, D215: lists are published by 09:00 IST, before the market opens; quality = NSE Indices quality lists; pledge is a
     red flag, not a gate; magazines are read too."""
     site_text = INDEX_HTML + APP + json.dumps(GLOSSARY)
     for old in ("before the 9:15 AM NSE open", "Before the 9:15 AM", "before 9:15 AM", "Before the 9:15 AM open", "by 07:30", "07:30 job",
                 "cash conversion", "no promoter pledge", "Any promoter pledge blocks a buy", "all four papers every morning",
                 "the four papers you upload", "generated today (IST).", "real 6-stock list", "preview what Step 3 will fill in"):
         assert old not in site_text, old
-    assert "about 10:40 IST" in INDEX_HTML and "about 10:40 IST" in GLOSSARY["data_asof"]["definition"]
+    assert INDEX_HTML.count("<span data-list-by>by 09:00 IST</span>") == 6 and "[data-list-by]" in APP      # the switch reaches every place
+    assert not re.search(r"10:[34]0", INDEX_HTML) and "before the market opens" in GLOSSARY["data_asof"]["definition"]
     assert "NSE Indices' quality lists" in INDEX_HTML and "magazine" in INDEX_HTML
     assert "pledge_increase" in GLOSSARY["pledge_gate"]["definition"] and "not a required input" in GLOSSARY["pledge_gate"]["definition"]
     assert "generated today" not in GLOSSARY["stale_data"]["definition"].replace("NOT stale", "")

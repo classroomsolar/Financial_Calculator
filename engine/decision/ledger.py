@@ -2,8 +2,8 @@
 
 It records what the model would have done, never what Jay owns. It lives on the data branch
 `paper-ledger` (file ledger.jsonl) and is public research. Who writes it (Jay, 9 Dec 2026): the EVENING run
-(after the market_data job, on that day's close) records buys, sells and trims; the MORNING run (~10:30 IST,
-market hours) records only red-flag exits (D22c); both may record fills of earlier orders; the weekly job records
+(after the market_data job, on that day's close) records buys, sells and trims; the MORNING run (before 09:00 IST)
+records only red-flag exits (D22c); both may record fills of earlier orders; the weekly job records
 nothing here. Every order fills at the next NSE open after it was recorded (pipeline.orders_to_record): never at
 an open that had already passed (S9), which is the backtest's T+1 open (D24) for an on-time evening run.
 

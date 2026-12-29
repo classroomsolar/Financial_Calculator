@@ -55,14 +55,14 @@
 #   and skips the run when the expected session (holiday-aware, engine definition) is already published: head
 #   VERIFIED-OK, manifest target_session on or after it, nothing pending (symbols in the manifest's
 #   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done, up to
-#   no_bar_limit; DATA-01). Those gated triggers also skip when they start inside 09:00-15:30 IST on an NSE
+#   no_bar_limit; DATA-01). Those gated triggers also skip when they start inside morning_from (day_times.json)-15:30 IST on an NSE
 #   session (AUD-A-03: a late cron or timer slot never fetches the store and starts the evening chain mid-session).
 #   Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
 #   pull_request verify runs always run. Two triggers for one slot -> ONE run: the concurrency group below queues
 #   the second until the first has finished, and its gate then finds the session published and skips (success).
 # WEEKEND RETRIES (07-1, audit 22 Dec 2026; crons only): on 18 Dec 2026 all four Friday slots failed and Monday's list lost
 #   its BUY rows. "33 2 * * 6" Sat 08:03, "27 13 * * 0" Sun 18:57 and "3 2 * * 1" Mon 07:33 IST go through the same gate:
-#   they skip in seconds when Friday is VERIFIED-OK, when they come late (after the next session's 09:00) or twice. A
+#   they skip in seconds when Friday is VERIFIED-OK, when they come late (after the next session's morning_from) or twice. A
 #   recovered store starts the evening run as on any day (orders with their real recording time, filled at the next open;
 #   the website keeps Friday's list, D62), and job `weekly-followup` starts one more weekly run when Saturday's used the
 #   older store.

@@ -4,7 +4,7 @@ red flags and the paper ledger; validate it; then write it.
   python engine/run_daily.py --dry-run          # offline, SYNTHETIC data, writes engine/reports/
   python engine/run_daily.py --mode evening --persist     # after market_data: today's close; records the paper
                                                           # ledger's buys/sells/trims (fill at the next open)
-  python engine/run_daily.py --mode morning --persist     # ~10:30 IST (market hours): news + red flags; records
+  python engine/run_daily.py --mode morning --persist     # before 09:00 IST (D215): news + red flags; records
                                                           # only red-flag exits (fill at the next open after it)
   python engine/run_daily.py --mode weekly --persist      # GitHub Saturday: rank-exit list, scorecard
   python engine/run_daily.py --out /tmp/x.json  # real run written elsewhere (CI live check on PRs);

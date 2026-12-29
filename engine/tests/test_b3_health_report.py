@@ -68,7 +68,7 @@ def test_filings_ok_is_no_problem():
 
 
 def test_before_the_due_times_everything_is_pending_not_red():
-    rec = build(at(11, 8, 0), logs=[], runs=[], manifest={"target_session": "2026-12-09"}, tags=set(), latest=None)
+    rec = build(at(11, 7, 59), logs=[], runs=[], manifest={"target_session": "2026-12-09"}, tags=set(), latest=None)
     c = rec["checks"]
     assert c["market_data"]["state"] == c["evening_run"]["state"] == c["ledger_tag"]["state"] == "PENDING"
     assert c["reader"]["state"] == "PENDING" and c["morning_run"]["state"] == "PENDING"
@@ -237,11 +237,11 @@ def test_the_morning_fetch_is_not_missed_before_the_morning():
     line = lambda failed: [{"date": "2026-12-29", "status": "PARTIAL", "failed": failed}]
     at_ = lambda h, m: dt.datetime(2026, 12, 29, h, m, tzinfo=IST)
     red = lambda rec: [x["class"] for x in rec["problems"] if x["check"] == "nse_filings"]
-    for now in (at_(0, 47), at_(9, 0), at_(11, 19)):
+    for now in (at_(0, 47), at_(8, 30), at_(9, 4)):
         rec = fbuild(now, line(["morning fetch"]))
         assert red(rec) == [] and rec["checks"]["nse_filings"]["state"] == "PENDING", now
         assert rec["checks"]["nse_filings"]["failed_feeds"] == ["morning fetch"]
-    assert red(fbuild(at_(11, 20), line(["morning fetch"]))) == ["OPERATIONAL"]
+    assert red(fbuild(at_(9, 5), line(["morning fetch"]))) == ["OPERATIONAL"]
     for failed in (["late fetch", "morning fetch"], ["Announcements"], ["Announcements", "morning fetch"], []):
         assert red(fbuild(at_(0, 47), line(failed))) == ["OPERATIONAL"], failed
 
@@ -320,8 +320,8 @@ GEMINI_LINE = {"date": "2026-12-11", "status": "PARTIAL", "kind": "gemini_script
 
 
 def test_reader_slot_1030_red_when_no_line():
-    """D64 item 7: no news-facts line for today by 10:30 IST -> OPERATIONAL (red: GitHub e-mails Jay). Yesterday's
-    line does not count. The text says the reader may still be reading late uploads (wait ladder to 10:20)."""
+    """D64 item 7: no news-facts line for today by reader_alert -> OPERATIONAL (red: GitHub e-mails Jay). Yesterday's
+    line does not count. The text says the reader may still be reading, and that the list comes again with the facts."""
     yesterday = dict(CLAUDE_LINE, date="2026-12-10")
     rec = slot(at(11, 10, 31), [yesterday])
     assert rec["slot"] == "reader_1030" and rec["ok"] is False and rec["operational"] == 1
@@ -329,8 +329,8 @@ def test_reader_slot_1030_red_when_no_line():
     c = rec["checks"]["reader_1030"]
     assert c["state"] == "PROBLEM" and c["date"] == "2026-12-11" and c["last_status"] is None
     text = rec["problems"][0]["text"]
-    assert "no news facts by 10:30" in text and "(D64)" in text
-    assert "if papers were uploaded after 10:00 the reader may still be reading (wait ladder to 10:20)" in text
+    assert "no news facts by 08:50" in text and "(D64)" in text
+    assert "the reader may still be reading" in text and "again when they come" in text
     assert set(rec["checks"]) == {"reader_1030"}              # slot mode checks only the reader line
 
 
@@ -353,8 +353,8 @@ def test_reader_slot_failed_line_is_red_and_no_papers_is_a_note():
 
 
 def test_reader_slot_before_1030_weekend_holiday_and_claude_free():
-    assert slot(at(11, 10, 10), [])["checks"]["reader_1030"]["state"] == "PENDING"
-    assert slot(at(11, 10, 10), [])["ok"]
+    assert slot(at(11, 8, 49), [])["checks"]["reader_1030"]["state"] == "PENDING"
+    assert slot(at(11, 8, 49), [])["ok"]
     sat = slot(at(12, 10, 31), [])
     assert sat["ok"] and sat["checks"]["reader_1030"]["state"] == "NOT_A_SESSION"
     hol = slot(at(11, 10, 31), [], holidays={dt.date(2026, 12, 11)})
@@ -389,14 +389,14 @@ def trun(i, path, title, ist_day, h, m):
             "created_at": created.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer attempt 1", 11, 10, 41),
-             trun(2, "health_check.yml", "health-check trigger timer slot reader_1030", 11, 10, 32),
-             trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 11, 52),
+TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer attempt 1", 11, 8, 46),
+             trun(2, "health_check.yml", "health-check trigger timer slot reader_1030", 11, 8, 50),
+             trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 9, 45),
              trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
              trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),
              trun(6, "filings_fetch.yml", "filings-fetch trigger timer", 10, 23, 24),
              trun(9, "filings_fetch.yml", "filings-fetch trigger timer", 10, 21, 28),
-             trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 10, 33)]
+             trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 8, 40)]
 
 
 def test_timer_slots_each_slot_seen_once_in_its_window():
@@ -423,18 +423,18 @@ def test_a_missing_timer_slot_is_a_note_never_red():
     assert rec["checks"]["timer_slots"]["state"] == "AMBER" and notes[0] in rec["notes"]
     assert not any(p["check"] == "timer_slots" for p in rec["problems"])
     # a run outside the window, or a manual run, does not count
-    late = [trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 12, 20)]
-    manual = [trun(3, "health_check.yml", "health-check trigger manual slot daily", 11, 11, 50)]
+    late = [trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 10, 20)]
+    manual = [trun(3, "health_check.yml", "health-check trigger manual slot daily", 11, 9, 50)]
     for r in (late, manual):
         c, _ = H.timer_slots_check(at(11, 12, 30), r)
         assert [x["state"] for x in c["slots"] if x["slot"] == "health_check"] == ["MISSING"]
 
 
 def test_timer_slots_before_a_window_closes_and_at_the_weekend():
-    c, _ = H.timer_slots_check(at(11, 11, 0), [])
+    c, _ = H.timer_slots_check(at(11, 9, 30), [])
     s = {x["slot"]: x for x in c["slots"]}
-    assert s["health_check"]["date"] == "2026-12-10" and s["health_check"]["state"] == "MISSING"   # 11:45 not closed
-    assert s["reader_alert"]["date"] == "2026-12-11" and s["reader_alert"]["state"] == "MISSING"   # closed 11:00
+    assert s["health_check"]["date"] == "2026-12-10" and s["health_check"]["state"] == "MISSING"   # health_check not closed
+    assert s["reader_alert"]["date"] == "2026-12-11" and s["reader_alert"]["state"] == "MISSING"   # closed
     sat, _ = H.timer_slots_check(at(12, 9, 50), [trun(9, "daily_run.yml",
                                                       "daily-run mode weekly trigger timer attempt 1", 12, 9, 12)])
     w = {x["slot"]: x for x in sat["slots"]}
@@ -491,9 +491,9 @@ def test_collect_timer_runs_pages_until_older_than_the_window():
     assert why is None and len(calls) <= 5          # capped
 
 
-def test_timer_slot_comment_names_the_one_off_not_every_5_minutes():
+def test_timer_slot_comment_names_the_one_offs_not_every_5_minutes():
     src = (REPO / "engine" / "ops" / "health_report.py").read_text(encoding="utf-8")
-    assert "ticks every 5 minutes" not in src and "10:31" in src.split("TIMER_SLOTS = (")[0][-900:]
+    assert "ticks every 5 minutes" not in src and "one-off" in src.split("TIMER_SLOTS = (")[0][-900:]
 
 
 def test_workflow_passes_slot_trigger_and_timer_slots():
@@ -509,8 +509,8 @@ def test_a_morning_list_published_late_is_named_late():
     rec = build(at(11, 13, 0), latest=latest(published="2026-12-11T12:41:00+05:30"))
     m = rec["checks"]["morning_run"]
     assert m["state"] == "OK" and m["published_late"] is True and rec["ok"]
-    assert any("LATE" in n and "12:41" in n and "11:20" in n for n in rec["notes"])
-    on_time = build(at(11, 13, 0))
+    assert any("LATE" in n and "12:41" in n and "09:05" in n for n in rec["notes"])
+    on_time = build(at(11, 13, 0), latest=latest(published="2026-12-11T08:52:00+05:30"))
     assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])
 
 

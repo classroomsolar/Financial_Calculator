@@ -20,7 +20,7 @@ claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 OH-2 (G008, G085, G089):
-  slot reader_1030  the outside timer's readerAlert (a one-off trigger at 10:31 IST, weekdays) runs ONLY the
+  slot reader_1030  the outside timer's readerAlert (a one-off trigger at `reader_alert`, weekdays) runs ONLY the
                     newspaper check: no line for today in news-facts runs.log (from either reader: the Claude 09:30
                     task, or the Gemini reader after GR-4) or a FAILED line = OPERATIONAL (D64 item 7); NO_PAPERS = note.
   timer_slots       (--timer-slots) every outside-timer slot's latest closed window must hold a run titled
@@ -60,17 +60,18 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
+from ops.day_times import T, plus  # noqa: E402 - one switch for the morning's times (D215)
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "health 1"
-# Due times (IST, judgement; B3-8). The store and the evening run of session S are due by 09:00 on the next calendar
-# day (runs have finished as late as 03:27 IST after GitHub cron delays); the reader by 10:45 and the morning run by
-# 11:20 of a session day (after the 10:45 timer backup). GitHub's own fallback crons can arrive until 15:30 IST (08-1):
-# a list they build after 11:20 is good, and the record says that it was late.
-STORE_DUE = dt.time(9, 0)
-READER_DUE = dt.time(10, 45)
-MORNING_DUE = dt.time(11, 20)
-# G008 (D64 item 7, Jay's own time): the outside timer's readerAlert slot checks for today's news facts at 10:30 IST.
-READER_ALERT_DUE = dt.time(10, 30)
+# Due times (IST; B3-8), from website/data/day_times.json (D215, one switch). The store and the evening run of session
+# S are due when the next morning's list may start (runs have finished as late as 03:27 IST after GitHub cron delays);
+# the newspaper facts when the timer looks for them (G008, D64 item 7: slot reader_1030, which keeps its old name), the
+# morning list at list_due of a session day. GitHub's own fallback crons can arrive until 15:30 IST (08-1): a list they
+# build after list_due is good, and the record says that it was late.
+STORE_DUE = T["morning_from"]
+READER_DUE = READER_ALERT_DUE = T["reader_alert"]
+MORNING_DUE = T["list_due"]
 SLOTS = ("daily", "reader_1030")
 # NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
 # all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
@@ -977,7 +978,7 @@ def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None,
     return block
 
 
-# ---------------------------------------------------------------- OH-2 G008: the 10:30 reader slot
+# ---------------------------------------------------------------- OH-2 G008: the reader slot (`reader_alert`)
 def reader_name(kind) -> str | None:
     """runs.log kind -> which reader wrote the line: claude_session = the Claude 09:30 task, gemini_script = the Gemini
     reader (D93; the edition's own runs.log from GR-4)."""
@@ -987,16 +988,17 @@ def reader_name(kind) -> str | None:
 def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trigger: str | None = None,
                       reader_switch: dict | None = None, list_years: set | None = None, unread=()) -> dict:
     """G008 (D64 item 7): the record of slot reader_1030 - ONLY today's line in news-facts runs.log (the edition's
-    file, whichever reader wrote it). After 10:30 IST on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
-    FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before 10:30 = PENDING. Claude-free mode (B4-8) and a
+    file, whichever reader wrote it). From READER_ALERT_DUE on, on a session day: READ / OK / PARTIAL = OK; NO_PAPERS = a note;
+    FAILED or no line = OPERATIONAL (red, GitHub e-mails Jay). Before it = PENDING. Claude-free mode (B4-8) and a
     weekday of a year the holiday list does not cover (AUD-B-05) are notes, as in the daily record's reader check."""
     now = now.astimezone(IST)
     today = now.date()
     problems, notes = [], []
+    due = f"{READER_ALERT_DUE:%H:%M}"
     rr = [x for x in runs if x["date"] == today.isoformat()]
     last = rr[-1] if rr else None
     status = last["status"] if last else None
-    chk = {"state": None, "date": today.isoformat(), "due_ist": READER_ALERT_DUE.strftime("%H:%M"),
+    chk = {"state": None, "date": today.isoformat(), "due_ist": due,
            "last_status": status, "reader": reader_name(last["kind"]) if last else None,
            "runs": [x["status"] for x in rr][-5:]}
     session_today = is_session(today, holidays)
@@ -1011,11 +1013,11 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
         unconfirmed = list_years is not None and today.year not in {int(y) for y in list_years}
         if claude_free_today(sw, today):
             chk["state"] = "CLAUDE_FREE"
-            notes.append(f"reader slot 10:30 {today}: reader not expected (news_reader.json reader_expected) - "
+            notes.append(f"reader slot {due} {today}: reader not expected (news_reader.json reader_expected) - "
                          "newspapers MISSING, expected")
         elif status in READER_NOTE_ONLY:
             chk["state"] = "NO_PAPERS"
-            notes.append(f"reader slot 10:30 {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
+            notes.append(f"reader slot {due} {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < dt.datetime.combine(today, READER_ALERT_DUE, IST):
             chk["state"] = "PENDING"
         elif last is None and "news-facts" in unread:
@@ -1023,15 +1025,15 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
             notes.append(unread_note("news-facts"))
         elif unconfirmed:
             chk["state"] = "UNCONFIRMED_SESSION"
-            notes.append(f"reader slot 10:30 {today}: no news facts; {today} is a weekday of {today.year}, which the "
+            notes.append(f"reader slot {due} {today}: no news facts; {today} is a weekday of {today.year}, which the "
                          "VERIFIED NSE holiday list does not cover - maybe an unlisted holiday (AUD-B-05)")
         else:
             chk["state"] = "PROBLEM"
             problems.append(_prob("OPERATIONAL", "reader_1030",
-                                  f"no news facts by 10:30 (D64): news-facts runs.log "
+                                  f"no news facts by {due} (D64): news-facts runs.log "
                                   + (f"last status {status} for {today}" if status else f"has no line for {today}")
-                                  + "; if papers were uploaded after 10:00 the reader may still be reading (wait ladder "
-                                    "to 10:20). The morning run still publishes with news MISSING."))
+                                  + "; the reader may still be reading, or no paper came in time. The list is published "
+                                    "without news facts and again when they come."))
     ops = [x for x in problems if x["class"] == "OPERATIONAL"]
     return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
             "slot": "reader_1030", "expected_session": None, "session_today": session_today,
@@ -1041,15 +1043,15 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
 
 # ---------------------------------------------------------------- OH-2 G085: did the outside timer start each slot?
 # One row per trigger of .github/scripts/outside_timer.gs: (slot, workflow file, run-title marker, days, window start,
-# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; readerAlert sets a one-off trigger
-# that fires at 10:31. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
+# window end) in IST. nearMinute is +/-15 minutes, plus 5 minutes of slack each side; the three morning slots are one-off
+# triggers at the exact times of day_times.json (morningPlan), here with 20 minutes of slack. "weekday" = Mon-Fri (the timer does not know NSE holidays; the workflows' gates do).
 TIMER_SLOTS = (
     ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
     ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
-    ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", (10, 25), (11, 5)),
+    ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", plus(T["backup"], -2), plus(T["backup"], 20)),
     ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
-    ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", (11, 25), (12, 5)),
-    ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", (10, 30), (11, 0)),
+    ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", plus(T["health_check"], -2), plus(T["health_check"], 20)),
+    ("reader_alert", "health_check.yml", "trigger timer slot reader_1030", "weekday", plus(T["reader_alert"], -2), plus(T["reader_alert"], 20)),
     ("filings_night", "filings_fetch.yml", "trigger timer", "weekday", (21, 10), (21, 50)),        # 08-2 / 10-1, D159
     ("filings_late", "filings_fetch.yml", "trigger timer", "weekday", (22, 55), (23, 35)),
 )
@@ -1124,7 +1126,7 @@ def collect_timer_runs(now: dt.datetime, repo: str, fetch) -> tuple[list | None,
 # ---------------------------------------------------------------- OH-2 G089: the review record on daily-log
 REVIEW_FILE = "review/issues.jsonl"
 SESSION_CHECKS = ("market_data", "evening_run", "ledger_tag")
-KEY_ALIAS = {"reader_1030": "reader"}                # the 10:30 slot and the 10:45 reader check: one issue a day
+KEY_ALIAS = {"reader_1030": "reader"}                # the reader slot and the daily record's reader check: one issue a day
 _FIX = re.compile(r"#\d+|\b[0-9a-f]{7,40}\b")        # a PR number or a commit hash
 _RUN_ID = re.compile(r"\b\d{8,}\b")                  # a GitHub Actions run id
 # G089 backfill (plan/Gaps_list.md G089, 13 Dec 2026): the 11 Dec 2026 failures. Only recorded facts; no verify run id
@@ -1264,7 +1266,7 @@ def alert_key(prob: dict, rec: dict) -> str:
     text = str(prob.get("text") or "")
     if prob.get("check") == "constants_ending":     # mailed once at 14 and once at 3 days before the end, not every day
         return f"{key}|{prob.get('level')} days"
-    if key.startswith("reader "):                    # the 10:31 slot and the 11:45 check word one fault differently
+    if key.startswith("reader "):                    # the reader slot and the daily check word one fault differently
         m = re.search(r"last status (\w+)", text)
         return f"{key}|{m.group(1) if m else 'no line'}"
     return key + "|" + re.sub(r"\d+", "#", text)

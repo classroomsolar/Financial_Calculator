@@ -19,7 +19,7 @@ def test_missing_slot_note_names_an_older_script_and_the_re_paste():
     fri = dt.date(2026, 12, 18)
     # the older script's real behaviour: health_check dispatched at 11:46 IST, but without the 'trigger timer' title
     untitled = {"id": 50238617698, "path": ".github/workflows/health_check.yml@refs/heads/main",
-                "display_title": "health-check trigger manual slot daily", "created_at": _utc(fri, 11, 46)}
+                "display_title": "health-check trigger manual slot daily", "created_at": _utc(fri, 9, 46)}
     chk, notes = H.timer_slots_check(NOW, [untitled])
     hc = [r for r in chk["slots"] if r["slot"] == "health_check"][0]
     assert hc["state"] == "MISSING" and chk["state"] == "AMBER"            # the state rule is unchanged
@@ -36,7 +36,7 @@ def test_missing_slot_note_names_an_older_script_and_the_re_paste():
 def test_titled_run_in_the_window_still_ok():
     fri = dt.date(2026, 12, 18)
     ok = {"id": 1, "path": ".github/workflows/health_check.yml@refs/heads/main",
-          "display_title": "health-check trigger timer slot daily", "created_at": _utc(fri, 11, 46)}
+          "display_title": "health-check trigger timer slot daily", "created_at": _utc(fri, 9, 46)}
     chk, notes = H.timer_slots_check(NOW, [ok])
     assert [r for r in chk["slots"] if r["slot"] == "health_check"][0]["state"] == "OK"
     assert not any(x.startswith("timer slot health_check ") for x in notes)

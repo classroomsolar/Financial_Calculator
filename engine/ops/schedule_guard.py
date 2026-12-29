@@ -12,22 +12,24 @@ through the same gate, so two triggers for one slot do the work once (the second
                                                                         same check (07-1): work only when the week's last
                                                                         session is not VERIFIED-OK; outside the weekend
                                                                         span (up to the next session's 09:00) they skip
-  daily-run morning backup 10:45 Mon-Fri    "37 5 * * 1-5"      11:07   skips when a morning run succeeded today (IST)
-                                                                        or when it starts outside 10:40-15:30 IST
-                                                                        (timer and retry: 09:00-15:30)
-    more morning fallbacks (audit finding 08-1)  MORNING_FALLBACK_CRONS: 10:53, 11:37, 12:07 and 12:27 IST, and every
+  daily-run morning backup `backup` Mon-Fri "21 3 * * 1-5"      08:51   skips when a morning run succeeded today (IST)
+                                                                        or when it starts outside cron_from-15:30 IST
+                                                                        (timer and retry: morning_from-15:30)
+    more morning fallbacks (audit finding 08-1)  MORNING_FALLBACK_CRONS: 10:53, 11:07, 11:37, 12:07, 12:27 IST, and every
                            3 hours from 13:57 the day before to 07:57, because GitHub delivers a cron 6 to 20 hours late;
-                           the same gate as 11:07, so whichever arrives first inside the window builds a missing list
+                           the same gate, so whichever arrives first inside the window builds a missing list
+    The times named backup, morning_from and cron_from stand in website/data/day_times.json (Batch 1, D215): one
+    switch there moves the whole morning chain (ops/day_times.py).
   daily-run weekly         09:05 Saturday   "57 3 * * 6"        09:27   skips when a weekly run succeeded this weekend,
-                                                                        and outside Sat 00:00-Mon 09:00 IST (AUD-B-07)
+                                                                        and outside Sat 00:00-Mon morning_from (AUD-B-07)
   daily-run    workflow_run     after every completed market-data run on main (success only) -> evening;
                                 skips when an evening run already succeeded on the same store (same data_asof),
-                                and when it starts inside 09:00-15:30 IST on an NSE session (AUD-A-03)
-  market-data  gated triggers (both crons, timer) skip inside 09:00-15:30 IST on an NSE session (AUD-A-03);
+                                and when it starts inside morning_from-15:30 IST on an NSE session (AUD-A-03)
+  market-data  gated triggers (both crons, timer) skip inside morning_from-15:30 IST on an NSE session (AUD-A-03);
                Jay's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
                publish_latest=false: daily_run.yml then keeps latest.json (never replaces the morning list).
-  daily-run    workflow_dispatch  input trigger: manual (Jay, default) and reader (the 09:30 newspaper reader's
-                                mode=morning, D36; only 09:00-15:30 on a session, 05-12) never skip because of an earlier run; timer = the outside timer (gated like the cron of its
+  daily-run    workflow_dispatch  input trigger: manual (Jay, default) and reader (gemini-import, after the
+                                newspaper facts, D36; only morning_from-15:30 on a session, 05-12) never skip because of an earlier run; timer = the outside timer (gated like the cron of its
                                 slot); retry = the automatic retry of a failed morning run (O.2, input attempt; gated
                                 like the morning backup, so it never repeats a morning run that already succeeded).
 
@@ -35,7 +37,7 @@ How "already ran" is detected (both fail OPEN: when the evidence cannot be read,
 run is harmless because the paper ledger de-duplicates order ids and fills, a missed run is not):
   * morning: the GitHub Actions API lists this workflow's successful runs; every daily-run carries its mode in
     its run name ("daily-run mode morning", workflow `run-name:`), so a successful run named "mode morning"
-    created today in IST at or after 09:00 means the morning list is out. (09:00: a backup slot that GitHub
+    created today in IST at or after morning_from means the morning list is out. (A backup slot that GitHub
     delivers many hours late, e.g. at 02:00, must not count as the next day's morning run.)
   * evening: an evening run uses the market-data store as it is when it starts. A successful run named
     "mode evening" that STARTED after the store's last "market data VERIFIED-OK run N" commit (committer time;
@@ -76,17 +78,19 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
+from ops.day_times import T  # noqa: E402 - the morning chain's clock times, one switch (D215)
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 MODES = ("morning", "evening", "weekly")
 
 # daily_run.yml schedules (the strings must match the workflow exactly; test_schedule_guard checks it). Batch O:
 # odd minutes, about 20 minutes AFTER the outside timer's slot (Apps Script nearMinute fires within +-15 minutes).
-CRON_MORNING_BACKUP = "37 5 * * 1-5"   # 11:07 IST Mon-Fri (timer 10:45)
+CRON_MORNING_BACKUP = "21 3 * * 1-5"   # 08:51 IST Mon-Fri (the timer comes first)
 CRON_WEEKLY = "57 3 * * 6"             # 09:27 IST Saturday (timer 09:05)
 # Audit finding 08-1 (21 Dec 2026): the 11:07 cron came 5h57 to 19h52 late on all 7 days (12-21 Dec), never inside the
 # window, so the list hung on the outside timer's token alone. These slots together put at least one arrival inside
-# 10:40-15:30 IST for ANY delay from none to 24 hours (test_schedule_guard); all skip when the list is already there.
-MORNING_FALLBACK_CRONS = ("23 5 * * 1-5",               # 10:53 IST Mon-Fri
+# cron_from-15:30 IST for ANY delay from none to 24 hours (test_schedule_guard); all skip when the list is already there.
+MORNING_FALLBACK_CRONS = ("23,37 5 * * 1-5",            # 10:53, 11:07 IST Mon-Fri
                           "7,37,57 6 * * 1-5",          # 11:37, 12:07, 12:27 IST Mon-Fri
                           "27 2 * * 1-5",               # 07:57 IST Mon-Fri (arrives late)
                           "27 8,11,14,17,20,23 * * 0-4")  # 13:57, 16:57, 19:57, 22:57 IST the day before, 01:57, 04:57
@@ -102,24 +106,24 @@ MD_WEEKEND_CRONS = (CRON_MD_SAT, CRON_MD_SUN, CRON_MD_MON)
 MD_CRONS = (CRON_MD_MAIN, CRON_MD_BACKUP) + MD_WEEKEND_CRONS
 # The outside timer's slots (IST, D41); .github/scripts/outside_timer.gs (OH-2, G108) uses the same times.
 TIMER_SLOTS = {"market_data.yml": [("Mon-Fri", "19:05"), ("Mon-Fri", "22:05")],
-               "daily_run.yml": [("Mon-Fri", "10:45", "morning"), ("Sat", "09:05", "weekly")]}
+               "daily_run.yml": [("Mon-Fri", f"{T['backup']:%H:%M}", "morning"), ("Sat", "09:05", "weekly")]}
 # workflow_dispatch input `trigger` (daily_run.yml: all four; market_data.yml: manual | timer)
 TRIGGERS = ("manual", "reader", "timer", "retry")
 MD_TRIGGERS = ("manual", "timer")
 MAX_ATTEMPTS = 2                       # O.2: a failed morning run is retried once (attempt 2 never retries)
 
-MORNING_COUNTS_FROM = dt.time(9, 0)    # IST; see module docstring
-MORNING_CRON_FROM = dt.time(10, 40)    # a GitHub cron never builds the list before the newspaper reader is done (08-1)
-MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a 10:45 IST backup slot delivered later than this skips
+MORNING_COUNTS_FROM = T["morning_from"]   # IST; see module docstring
+MORNING_CRON_FROM = T["cron_from"]      # a GitHub cron never builds the list before the newspaper facts were due (08-1)
+MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a backup slot delivered later than this skips
 RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
 
 
-MARKET_GUARD_FROM = dt.time(9, 0)       # AUD-A-03: no market-data fetch or evening chain in market hours (IST)
+MARKET_GUARD_FROM = T["morning_from"]    # AUD-A-03: no market-data fetch or evening chain from the morning list on (IST)
 MARKET_GUARD_UNTIL = dt.time(15, 30)
 
 
 def market_hours_now(now: dt.datetime, holidays=None) -> str | None:
-    """AUD-A-03 (audit A, 12 Dec 2026): a text when `now` is inside 09:00-15:30 IST on an NSE session (weekday not
+    """AUD-A-03 (audit A, 12 Dec 2026): a text when `now` is inside morning_from-15:30 IST on an NSE session (weekday not
     in the VERIFIED holiday list), else None. A late GitHub cron or the outside timer must not run the evening
     chain mid-session: its evening list would replace the morning list with BUY rows that never passed the
     live-price guard and record paper orders in market hours."""
@@ -133,7 +137,7 @@ def market_hours_now(now: dt.datetime, holidays=None) -> str | None:
     if t.weekday() >= 5 or t.date().isoformat() in {str(h) for h in holidays}:
         return None
     if MARKET_GUARD_FROM <= t.time() <= MARKET_GUARD_UNTIL:
-        return (f"started {t.isoformat(timespec='minutes')}, inside NSE market hours "
+        return (f"started {t.isoformat(timespec='minutes')}, inside the morning list's and NSE's market hours "
                 f"({MARKET_GUARD_FROM:%H:%M}-{MARKET_GUARD_UNTIL:%H:%M} IST on a session)")
     return None
 
@@ -220,8 +224,8 @@ def _successful(runs, mode: str, current_run_id) -> list[dict]:
 
 
 def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bool, str]:
-    """True when a successful morning run was created today (IST) at or after 09:00 IST. A GitHub cron created before 10:40
-    does not count: its gate skipped it (MORNING_CRON_FROM), and a skipped run ends green with the same title."""
+    """True when a successful morning run was created today (IST) at or after morning_from. A GitHub cron created before
+    cron_from does not count: its gate skipped it (MORNING_CRON_FROM), and a skipped run ends green with the same title."""
     now = now.astimezone(IST)
     start = dt.datetime.combine(now.date(), MORNING_COUNTS_FROM, IST)
     for r in _successful(runs, "morning", current_run_id):
@@ -235,12 +239,12 @@ def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bo
 
 
 def morning_slot_out_of_window(now: dt.datetime, cron: bool = False) -> str | None:
-    """The 10:45 IST backup slot is only worth running on its own market day: from 09:00 IST to the close
+    """The backup slot is only worth running on its own market day: from morning_from to the close
     (15:30 IST). GitHub can deliver a cron slot many hours late (on 9 Dec 2026 the 10:45 IST slot arrived at
     00:28 IST the next day and published a "morning" file for a day whose papers nobody had read yet). Outside
     the window the slot skips: after the close the evening run publishes the next file, and the next morning has
     its own reader run and its own backup slot. This needs no API, so it is checked before the fail-open path.
-    cron = a GitHub schedule (08-1): its window starts at 10:40 (never before the reader) and it never runs on a
+    cron = a GitHub schedule (08-1): its window starts at cron_from (never before the reader) and it never runs on a
     Saturday or Sunday, where a slot of the day before can arrive."""
     t = now.astimezone(IST)
     start = MORNING_CRON_FROM if cron else MORNING_COUNTS_FROM
@@ -253,7 +257,7 @@ def morning_slot_out_of_window(now: dt.datetime, cron: bool = False) -> str | No
 
 def weekly_window_start(now: dt.datetime) -> dt.datetime | None:
     """AUD-B-07 (Audit B, 12 Dec 2026): the Saturday weekly slot belongs to its own weekend - from Saturday 00:00 IST
-    to Monday 09:00 IST (GitHub can deliver a cron slot hours late). -> that Saturday 00:00 IST, or None outside the
+    to Monday morning_from (GitHub can deliver a cron slot hours late). -> that Saturday 00:00 IST, or None outside the
     window (a weekly slot delivered on a weekday must never run: it would replace the morning list in market hours)."""
     t = now.astimezone(IST)
     back = {5: 0, 6: 1}.get(t.weekday())
@@ -419,7 +423,7 @@ def _stretch_has_weekend(d: dt.date, hol: set) -> bool:
 
 def _weekend_gap(t: dt.datetime, hol: set) -> str | None:
     """D62 / G029: a text when `t` lies between the last session before a weekend (its 15:30 close) and the next
-    session's 09:00 - the span in which Friday's list must stay live - else None. Market hours are asked by the
+    session's morning_from - the span in which Friday's list must stay live - else None. Market hours are asked by the
     caller first."""
     d = t.date()
     if not _is_session_day(d, hol):
@@ -428,7 +432,7 @@ def _weekend_gap(t: dt.datetime, hol: set) -> str | None:
     if t.time() < MARKET_GUARD_FROM:
         prev = d - dt.timedelta(days=1)
         if not _is_session_day(prev, hol) and _stretch_has_weekend(prev, hol):
-            return f"{t:%Y-%m-%d %H:%M} IST is before the first session's 09:00 after a weekend (D62)"
+            return f"{t:%Y-%m-%d %H:%M} IST is before the first session's {MARKET_GUARD_FROM:%H:%M} after a weekend (D62)"
         return None
     if t.time() > MARKET_GUARD_UNTIL:
         nxt = d + dt.timedelta(days=1)
@@ -466,11 +470,11 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     """AUD-B-04 / G029 / G095 (checked by daily_run.yml's commit step at COMMIT time; fails closed there).
     "Re-run failed jobs" re-uses the gate job's outputs (publish_latest=true from the evening), so the rules are asked
     again with the clock of the commit:
-      * morning list: publishes only from 09:00 to 15:30 IST on an NSE session day; at any other time (after the
+      * morning list: publishes only from morning_from to 15:30 IST on an NSE session day; at any other time (after the
         close, before the open, a weekend or holiday) the live list is kept (G095, D62).
       * any list: never on an older close than the live list's (05-12; a run on the last verified store, G272).
       * evening / weekly list: never inside market hours (AUD-B-04); never from the close of the week's last
-        session until the next session's 09:00 - Friday's list stays live all weekend (G029, D62; the span covers
+        session until the next session's morning_from - Friday's list stays live all weekend (G029, D62; the span covers
         a Friday or Monday holiday too); and never when the list already live is a FINAL list built on the same
         close (live_status FINAL, live_close = its close date; new_close = the new list's close date, by default the
         last session closed at `now`).
@@ -487,9 +491,9 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
                                             f"live one ({str(live_close)[:10]}): kept (05-12)"}
     if mode == "morning":
         if inside:
-            return {"publish": True, "reason": "morning list: publishes in market hours by design"}
-        return {"publish": False, "reason": f"morning commit at {t:%Y-%m-%d %H:%M} IST is outside 09:00-15:30 on an "
-                                            "NSE session day: latest.json kept (G095, D62)"}
+            return {"publish": True, "reason": "morning list: publishes in its own hours by design"}
+        return {"publish": False, "reason": f"morning commit at {t:%Y-%m-%d %H:%M} IST is outside {MARKET_GUARD_FROM:%H:%M}-"
+                                            f"{MARKET_GUARD_UNTIL:%H:%M} on an NSE session day: latest.json kept (G095, D62)"}
     if inside:
         return {"publish": False, "reason": f"{mode} commit {inside}: latest.json kept (AUD-B-04); re-run after "
                                             f"{MARKET_GUARD_UNTIL:%H:%M} IST"}
@@ -504,7 +508,7 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
     if str(live_status or "").upper() == "FINAL" and str(live_close or "")[:10] == close:
         return {"publish": False, "reason": f"{mode} commit: the live list is FINAL on the same close ({close}): "
                                             "kept (G029)"}
-    return {"publish": True, "reason": f"{mode} commit outside NSE market hours and the weekend span"}
+    return {"publish": True, "reason": f"{mode} commit outside the morning list's and NSE's hours and the weekend span"}
 
 
 # ---------------------------------------------------------------- market-data crons + outside timer
@@ -672,7 +676,7 @@ def _weekly_worked(runs, run: dict) -> bool:
 
 def weekly_followup(now: dt.datetime, manifest, store_log: str | None, runs) -> dict:
     """07-1: must market_data.yml start one more weekly daily-run? Asked at the end of every market-data run between the
-    week's last close and the next session's 09:00. -> {"dispatch": bool, "reason"}. Yes only when the store is
+    week's last close and the next session's morning_from. -> {"dispatch": bool, "reason"}. Yes only when the store is
     VERIFIED-OK on that last session and either every successful weekly run since its close started before the store was
     verified (it used an older store), or none succeeded although Saturday's own slots are over. A repeat is harmless
     (the weekly run records no orders and publishes nothing, D62); without proof the answer is no."""
@@ -681,7 +685,7 @@ def weekly_followup(now: dt.datetime, manifest, store_log: str | None, runs) -> 
     def no(why):
         return {"dispatch": False, "reason": "NO: " + why}
     if _weekend_gap(t, hol) is None:
-        return no("not between the week's last close and the next session's 09:00")
+        return no(f"not between the week's last close and the next session's {MARKET_GUARD_FROM:%H:%M}")
     head = next((ln.split("\t", 1)[1] for ln in (store_log or "").splitlines() if "\t" in ln), "")
     if "VERIFIED-OK" not in head:
         return no(f"market-data head is not VERIFIED-OK ({head[:60] or 'not readable'})")

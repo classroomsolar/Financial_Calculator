@@ -389,7 +389,7 @@ def _vwap_block(rep, open_cagr, vwap_cagr):
 
 def test_verdict_has_your_execution_block():
     """G048 (D76, PLAN-4 BT-05): the T+1 VWAP result is copied as `your_execution` into the evidence doc, the
-    Performance page file and the verdict file, labelled as the fill closest to how Jay orders from the ~10:40 list;
+    Performance page file and the verdict file, labelled as the fill closest to how Jay orders from the morning list;
     the verdict basis stays next open (B8). A report without the variant gives MISSING, never a stand-in."""
     rep = _vwap_block(_report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3)), 0.1097, 0.1042)
     doc = be.build(rep, None, report_name="SYN.json")
@@ -398,7 +398,7 @@ def test_verdict_has_your_execution_block():
     assert ye["max_drawdown"] == -0.24 and ye["sharpe"] == 0.33 and ye["costs_inr"] == 57000.0
     assert ye["next_open"]["cagr"] == 0.1097 and ye["vwap_minus_open_cagr"] == round(0.1042 - 0.1097, 6)
     assert ye["verdict_information_only"] == "FAIL" and "next open" in ye["verdict_basis"]
-    assert "average price" in ye["label"] and "10:40" in ye["label"]
+    assert "average price" in ye["label"] and "morning list" in ye["label"]
     assert ye["source"] == "report execution_variants.default_50q_50m_post_tax.t1_vwap"
     site = be.site_json(doc, "loc")
     assert site["your_execution"]["cagr"] == 0.1042 and site["your_execution"]["next_open"]["cagr"] == 0.1097

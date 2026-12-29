@@ -4,6 +4,7 @@ import copy
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -536,7 +537,7 @@ def test_d12_the_title_shows_the_flag_also_without_a_company():
     assert len(x) == 1 and (x[0]["title"], x[0]["redflag_type"], x[0]["symbol"]) == (b["title"], ORDER, None)
 
 
-def test_d1_d9_the_reader_script_is_r10():
+def test_d1_d9_the_reader_script_is_r10_or_newer():
     gs = (REPO / "tools" / "apps_script" / "gemini_reader.gs").read_text(encoding="utf-8")
-    assert "var SCRIPT_VERSION = 'R10 2026-12-27'" in gs
+    assert int(re.search(r"var SCRIPT_VERSION = 'R(\d+) ", gs).group(1)) >= 10
     assert gs.count("schemaRefused_(s, r, useSchema, ") == 5          # its definition, the block (twice) and both second looks

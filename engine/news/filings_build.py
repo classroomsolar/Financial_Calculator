@@ -6,7 +6,7 @@ made after the close would be lost by a single morning fetch):
            the fallback), whatever the price job does (audit findings 08-2, 10-1)
   morning  daily_run mode morning, before the data-branch checkout
 Each fetch serves ONE file, the next morning's: evening / late -> the next NSE session; morning -> today. Window: from
-the morning fetch of the session before that date (runner/proof.log), else 09:00 IST of that session, so a filing made
+the morning fetch of the session before that date (runner/proof.log), else morning_from of that session, so a filing made
 in market hours is in the next file (06-4, audit 21 Dec 2026; before: from 15:30, and it was in no file). A filing seen
 twice is merged by its link.
 
@@ -69,6 +69,7 @@ from decision import calendar  # noqa: E402
 from news import branch_fetch  # noqa: E402
 from news import filings_fetch as ff  # noqa: E402
 from ops import nodeploy  # noqa: E402
+from ops.day_times import T  # noqa: E402
 from redflags import filings, rules, subject  # noqa: E402
 
 IST = filings.IST
@@ -83,7 +84,7 @@ STATE_SCHEMA = "filings-runner-state-1.0"
 EXACT_ROUTES = frozenset({"EXACT_SYMBOL", "EXACT_NAME", "ALIAS", "SHORT_NAME", "ALL_NSE_NAME", "ALL_NSE_SYMBOL"})
 # a feed whose every item is one event type (the feed is the disclosure itself)
 TYPE_BY_FEED = {"Reason For Encumbrance": "pledge_increase"}
-WINDOW_FROM = dt.time(9, 0)            # 06-4: the session before the file date, when its morning fetch is not recorded
+WINDOW_FROM = T["morning_from"]        # 06-4: the session before the file date, when its morning fetch is not recorded (never later than that fetch)
 MORNING_FROM = dt.time(9, 0)           # an evening / late fetch that starts after midnight but before 09:00 serves today
 PUSH_TRIES = 5
 PUSH_RETRY_SLEEP_S = 15
@@ -144,7 +145,7 @@ def _failed_in(r: dict) -> list[str]:
 
 def window_start(target: dt.date, holidays: dict | None, records=()) -> dt.datetime:
     """The first morning fetch made on the NSE session before `target` that read every feed (runner/proof.log), else
-    09:00 IST of that session (06-4): what was filed after that fetch is in no earlier file."""
+    WINDOW_FROM of that session (06-4): what was filed after that fetch is in no earlier file."""
     d = previous_session(target, holidays)
     times = [t for r in records if r.get("slot") == "morning" and r.get("target_date") == d.isoformat()
              and r.get("published") is True and not _failed_in(r) for t in [_fetched(r)] if t and t.date() == d]
