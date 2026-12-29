@@ -1538,6 +1538,53 @@
    "run_id": "52438202283",
    "alerts": [],
    "alert_mailed": false
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-29T10:33:15+05:30",
+   "trigger": "workflow_dispatch timer",
+   "slot": "reader_1030",
+   "expected_session": null,
+   "session_today": true,
+   "checks": {
+    "reader_1030": {
+     "state": "PROBLEM",
+     "date": "2026-12-29",
+     "due_ist": "08:50",
+     "last_status": null,
+     "reader": null,
+     "runs": []
+    }
+   },
+   "problems": [
+    {
+     "class": "OPERATIONAL",
+     "check": "reader_1030",
+     "text": "no news facts by 08:50 (D64): news-facts runs.log has no line for 2026-12-29; the reader may still be reading, or no paper came in time. The list is published without news facts and again when they come."
+    }
+   ],
+   "notes": [
+    "1 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: 2026-12-22-01 (constants_ending 2026-12-31) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)"
+   ],
+   "operational": 1,
+   "dev_gaps": 0,
+   "ok": false,
+   "actions_minutes": null,
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [
+     "2026-12-29-02"
+    ],
+    "open": 2,
+    "open_over_1_day": [
+     "2026-12-22-01"
+    ]
+   },
+   "run_id": "52453378466",
+   "alerts": [
+    "reader 2026-12-29|no line"
+   ],
+   "alert_mailed": true
   }
  ]
 }
