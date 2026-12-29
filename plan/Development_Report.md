@@ -2129,6 +2129,13 @@ does not).
 * Proof before the merge: the older script tests run on the old set (so the way back is tested), `test_day_times.py` runs reader, timer and health e-mail on the early set in node, a list made at 08:20, 08:50 and 09:14 passes the validator as FINAL.
   Fresh clone `5746 passed, 2 skipped in 1170.52s (0:19:30)`, dry run PASS schema 2.1, 795 browser vectors, all GitHub checks green. Merged 07:19 IST.
 
+### 3A.52 No paper is read after 09:00, the last list by 09:30, 29 Dec 2026 (register D236; gaps G383, G385)
+
+* `day_times.json` has two more times, `last_reading` (09:00) and `final_list` (09:30). Script R12 asks Gemini nothing from 09:00 on, sends what is read at once and stops; R11 went on until 12:30.
+* A run that began before 09:00 asks nothing after it, and a set of times kept by R11 the same day is read again. The missing-paper mail and the mail about unread papers say the new rule.
+* The health check does not call the second list late until 09:30; the health e-mail (script HS4) no longer advises to read again after 09:00.
+* Unchanged: the timer script, the GitHub gates, ranks and rules. The old set keeps 12:30, so the one switch still brings the old morning back.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

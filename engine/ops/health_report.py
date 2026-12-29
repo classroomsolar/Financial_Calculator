@@ -72,6 +72,7 @@ SCHEMA = "health 1"
 STORE_DUE = T["morning_from"]
 READER_DUE = READER_ALERT_DUE = T["reader_alert"]
 MORNING_DUE = T["list_due"]
+FINAL_DUE = T["final_list"]     # D236: a second morning list (papers read by last_reading) is on time until now
 SLOTS = ("daily", "reader_1030")
 # NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
 # all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
@@ -369,10 +370,12 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             st = "UNCONFIRMED_SESSION"
             notes.append(f"morning list of {today} not published; " + unconfirmed_text)
         pub_at = _ts(t.get("published_ist")) if published else None
-        late = pub_at is not None and pub_at > morning_due
+        # one good run: its list is due at list_due; with a second one the first list was out and this is the last one
+        due = FINAL_DUE if len(mo_ok) > 1 else MORNING_DUE
+        late = pub_at is not None and pub_at > dt.datetime.combine(today, due, IST)
         if late:
             notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
-                         f"{MORNING_DUE:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
+                         f"{due:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
         checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,

@@ -38,7 +38,7 @@
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS3 2026-12-29';
+var HS_VERSION = 'HS4 2026-12-29';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
@@ -63,9 +63,9 @@ var HS_WORDS = {
   ledger_tag: ['A safety copy (a tag) of the paper portfolio is missing. The list is not affected.',
     'After 15:30 IST: GitHub app -> Actions -> the last evening daily-run -> Re-run failed jobs. If it fails again, leave it.'],
   reader: ['No newspaper facts arrived today. The list still comes, with news MISSING.',
-    'Papers in the Drive folder? Open this Apps Script project -> Code.gs -> run restartToday once. No papers uploaded: nothing to do.'],
+    'Nothing more today: after 09:00 IST no paper is read. Were the papers in the Drive folder before 08:00? Then open this Apps Script project -> Executions and look for a red line.'],
   reader_1030: ['When the list was due no newspaper facts had arrived yet.',
-    'Papers in the Drive folder? Open this Apps Script project -> Code.gs -> run restartToday once. No papers uploaded: nothing to do.'],
+    'Nothing more today: after 09:00 IST no paper is read. Were the papers in the Drive folder before 08:00? Then open this Apps Script project -> Executions and look for a red line.'],
   morning_run: ['Today\'s list did not come out. The website still shows the last one. If the timer mailed you that the list is not out yet, this is the same problem.',
     'Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list.'],
   previous_session: ['The list of the last session never came out; the price data shows that it was a trading day.',
