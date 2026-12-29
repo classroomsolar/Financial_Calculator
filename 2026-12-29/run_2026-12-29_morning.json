@@ -3,20 +3,20 @@
  "kind": "redflag_run_report",
  "date": "2026-12-29",
  "mode": "morning",
- "generated_at_ist": "2026-12-29T10:52:21+05:30",
+ "generated_at_ist": "2026-12-29T12:38:03+05:30",
  "counts": {
   "official_items": 305,
-  "newspaper_facts": 83,
+  "newspaper_facts": 84,
   "filing_items": 34,
   "headlines": 16,
   "not_adverse": 66,
-  "evidence": 38,
+  "evidence": 39,
   "duplicates_merged": 9,
   "flags": 15,
   "confirmed": 1,
   "suspected": 14,
   "unresolved": 167,
-  "ignored": 249,
+  "ignored": 259,
   "items": 15,
   "newspaper_only": 0
  },
@@ -49,8 +49,8 @@
  },
  "archive": {
   "state": "OK",
-  "files": 25,
-  "items_in_window": 304,
+  "files": 26,
+  "items_in_window": 305,
   "added_to_live": 245,
   "rejected": []
  },
@@ -3051,6 +3051,106 @@
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
   {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 1,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.1",
+   "id": "BS-p1-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-3",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-4",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-5",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-6",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-7",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-8",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-9",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-29",
+   "source_ref": "BS 2026-12-29 p.2",
+   "id": "BS-p2-flag-10",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
    "source": "sebi_rss",
    "source_kind": "official",
    "title": "General Remittance Advice against: Fingravy Wealth Creation Services Private Limited (PAN: [PAN removed]), Sumit Kumar (PAN: [PAN removed]), Hemanchal Singh (PAN: [PAN removed]), Ravindra Singh (PAN: [PAN removed]) and Ashutosh Sharma (P...",
@@ -3840,86 +3940,6 @@
    "title": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15934 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Propri...",
    "link": null,
    "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15936 of 2026 dated December 15, 2026 against Manish Mishra (PAN:[PAN removed]), Dipak Dwiwedi (PAN:[PAN removed]), Vivek Chauhan (PAN:[PAN removed]), Ankur Sharma (PAN:[PAN...",
-   "link": null,
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Notice of Demand Issued under RC No. 9337 of 2026 drawn against- Avadhut Sathe Trading Academy Private Limited ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
-   "link": null,
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Notice of Demand Issued under RC No. 9338 of 2026 drawn against- Avadhut Dinkar Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
-   "link": null,
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Rationalisation and harmonisation of disclosures relating to executive remuneration by AMCs",
-   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/rationalisation-and-harmonisation-of-disclosures-relating-to-executive-remuneration-by-amcs_106292.html",
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: circular (rule-making, not one company)"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Review of Periodic Reporting format for Credit Rating Agencies",
-   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/review-of-periodic-reporting-format-for-credit-rating-agencies_106293.html",
-   "published_ist": "2026-12-15T00:00:00+05:30",
-   "reason": "not a company red flag: circular (rule-making, not one company)"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Money Market Operations as on December 14, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64195",
-   "published_ist": "2026-12-15T09:00:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Result of Yield/Price Based Auction of State Government Securities",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64197",
-   "published_ist": "2026-12-15T15:40:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 16, 2026",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64200",
-   "published_ist": "2026-12-15T19:00:00+05:30",
-   "reason": "not a company red flag: market operation"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: BANSAL ASSOCIATES PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-17-144231-bihls-12589fe765080f144a0cf433d38673dc.pdf",
-   "published_ist": "2026-12-16T00:00:00+05:30",
-   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Notice of Demand Issued under RC No. 9339 of 2026 drawn against- Gouri Avadhut Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
-   "link": null,
-   "published_ist": "2026-12-16T00:00:00+05:30",
    "reason": "not a company red flag: recovery proceedings against individuals"
   }
  ],
