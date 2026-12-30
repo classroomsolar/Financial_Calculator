@@ -769,7 +769,7 @@
         'Analysed like any candidate; at most WATCH unless the normal BUY rules pass (D65, D18: a call never makes a buy by itself).' + (total > rows.length ? ' Showing ' + rows.length + ' of ' + total + '.' : '')) +
         rtable(TL_EXPERT_HEAD, rows.map(function (r) {
           var calls = (Array.isArray(r.calls) ? r.calls : []).map(function (c) {
-            return '<small><b>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') +
+            return '<small><b>' + esc(c.call || c.action || 'call') + '</b>' + futuresText(c) + ' ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') +
               (isNum(c.target) ? ', target ' + nf(c.target) + unverifiedHtml(c) : '') + (isNum(c.stop_loss) ? ', stop ' + nf(c.stop_loss) + unverifiedHtml(c) : '') + ' ' + cite(c) + '</small>';
           });
           if (isNum(r.calls_total) && r.calls_total > calls.length) calls.push('<small>+' + (r.calls_total - calls.length) + ' more</small>');
@@ -1158,7 +1158,7 @@
       (n.status === 'MISSING' ? ' · <span' + tm('news_missing') + '>no paper of the ' + esc(n.edition || '') + ' edition was read; earlier items keep their own dates</span>' : '') + '</p>';
     if (!r) return head + '<p class="hint">No newspaper item or filing on ' + esc(sym) + ' in these editions.</p></div>';
     var li = [];
-    (r.expert_calls || []).forEach(function (c) { li.push('<li><b' + tm('stock_call') + '>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') + ': ' + esc(c.summary || '') + (c.price_status === 'UNVERIFIED' ? ' (prices' + unverifiedHtml(c) + ')' : '') + ' ' + cite(c) + '</li>'); });
+    (r.expert_calls || []).forEach(function (c) { li.push('<li><b' + tm('stock_call') + '>' + esc(c.call || c.action || 'call') + '</b>' + futuresText(c) + ' ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') + ': ' + esc(c.summary || '') + (c.price_status === 'UNVERIFIED' ? ' (prices' + unverifiedHtml(c) + ')' : '') + ' ' + cite(c) + '</li>'); });
     (r.company_news || []).forEach(function (x) { li.push('<li><span class="pill news-' + esc(String(x.polarity).toLowerCase()) + '"' + tm(NEWS_TERM[x.polarity] || 'news_status') + '>' + esc(x.polarity) + '</span> ' + esc(String(x.category || '').replace(/_/g, ' ').toLowerCase()) + ': ' + esc(x.summary || '') + ' ' + cite(x) + filingMatchHtml(x) + '</li>'); });
     (r.filings || []).forEach(function (x) { li.push('<li><span' + tm('red_flag') + '>NSE filing</span> ' + esc(x.type || '') + ': ' + (/^https:\/\//.test(x.link || '') ? '<a href="' + esc(x.link) + '" rel="noopener noreferrer" target="_blank">' + esc(x.title || 'open the filing') + '</a>' : esc(x.title || '')) + ' <small>' + esc(String(x.published_ist || '').slice(0, 10)) + '</small></li>'); });
     return head + (li.length ? '<ul class="evidence">' + li.join('') + '</ul>' : '<p class="hint">Only red flags (shown above).</p>') + '<p class="tiny">Evidence only: news never changes a rank or creates a buy.</p></div>';
@@ -2027,9 +2027,11 @@
   // (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE, AVOID / OTHER -> no call). Show both, never hide either.
   // A price (entry / target / stop) of a call read by Gemini before its prices are proven (price_status UNVERIFIED).
   function unverifiedHtml(c) { return c && c.price_status === 'UNVERIFIED' ? ' <small class="warntxt"' + tm('price_unverified') + '>unverified</small>' : ''; }
+  // audit 1 (P9-12): a futures or options idea is no call on the share; the word stands behind its call
+  function futuresText(c) { return c && c.call_type === 'derivatives' ? ' (futures or options)' : ''; }
   function callHtml(v) {
-    if (v.call && v.call_text && v.call_text !== v.call) return esc(v.call) + '<br><small' + tm('call_as_written') + '>paper: ' + esc(v.call_text) + '</small>';
-    if (v.call) return esc(v.call);
+    if (v.call && v.call_text && v.call_text !== v.call) return esc(v.call) + futuresText(v) + '<br><small' + tm('call_as_written') + '>paper: ' + esc(v.call_text) + '</small>';
+    if (v.call) return esc(v.call) + futuresText(v);
     if (v.call_text) return '<span' + tm('call_as_written') + '>' + esc(v.call_text) + ' (as written)</span>';
     return '-';
   }

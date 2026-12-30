@@ -1498,3 +1498,34 @@ Step 7 of `plan/Plan.md` 4.2, item 44: two findings, both real, both run first o
 | the list of Thu 31 Dec, made in advance from the branches of 30 Dec | - | passes its own check; `weekly_ranks` of 24 Dec, 439 ranks, 7 KB of 2.8 MB |
 
 **Limits.** (1) The rank file of 24 Dec is from before this fix and has no list of the stocks without a rank: such a holding stays on Watch until the check of Fri 1 Jan. (2) The auditor's proof prints FAULT for its second case of P12-1 (book `c`) and for P12-2 also after the fix, because its input has no run list and no rank file; with both, as in the real job, the three cases are right. (3) Whether an evening run was lost is read from the run list of the paper portfolio (the newest 60 runs, about five weeks). (4) Jay's own holdings: a stop-loss that was hit only on a day whose list never came out is not made up for on his page; the page always looks at the last close.
+
+### 18.12 Part 09, step 8: company names in headlines and papers, futures ideas, gold-loan lenders (report and proof: Project docs `claude/audit1_part09_findings.md`, `audit1_part09_proof.py`)
+
+Step 8 of `plan/Plan.md` 4.2, item 44: four findings, all real, all run first on `main` `ef617bf0`, fixed on `main` (#304, D251). No rank and no sell rule changes. Tests: `engine/tests/test_audit_1_step_8.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P9-4 | medium | A headline knew only full names and aliases, not the short names the papers are read with: the penalty notices of Bharat Petroleum (18 Dec) raised no flag, and a title on Polycab and UPL counted for UPL alone | fixed: the headlines use the same short names and the same block list |
+| P9-8 | medium | 19 names as the papers print them gave no company (Max Healthcare, Sona Comstar, Glenmark Pharma ...) | fixed but one: 64 sourced names in `aliases.csv`, each checked against all 2,625 companies; and the listed name without its last word only ("Dixon Technologies", "Solar Industries") counts by rule |
+| P9-12 | low | A futures idea counted as a call on the share in the expert's record | fixed: left out of the scorecard, shown with the words "futures or options" wherever the call stands |
+| P9-13 | low | "Gold-loan lenders" stood under Banks | fixed: finance companies (NBFC) |
+
+**Where the report was not followed.** (1) **"Colgate-Palmolive" stays open:** the bare name is the American parent's too (OPS-13, D242 (4)); "Colgate-Palmolive India" is found, as before. (2) **The short names alone would have brought new faults into headlines:** "Nuvama" and "Motilal Oswal" are there nearly always the research house that speaks, so they count only when the headline says that something was done to them and names no other company; a bare "Nestle" may be the Swiss parent; in a Title Case headline "Oil and Natural Gas Prices Rise" is no company; "TITAN" in capitals is a firm abroad (Infosys, 2 titles). (3) For P9-13 a phrase "gold loan" alone is not enough, because "lenders" stands beside it: "gold loan lenders" is a phrase of its own, and a hyphen counts as a space.
+
+**Old and new code on all stored real texts (data branches as of 31 Dec 2026, 01:15 IST):**
+
+| What | Old and new compared |
+|---|---|
+| 9,176 different headlines (every version on branch `news-feeds`) | 180 find their company for the first time, 48 now name two companies and count for none, none changes from one company to another |
+| red flags of these headlines | 27 before, all stay; 1 new: Bharat Petroleum, SUSPECTED |
+| 1,490 paper facts with a company name (24 files) | 18 find their company for the first time, none changes |
+| 144 company names of the NSE filings | no change |
+| 387 pairs of a text (of 13,894 headlines, papers, SEBI, RBI, IBBI, NSE filings) and a company with new names in it | the same event, the same negation, the same level in all |
+| 1,121 subjects of views | 5 change: three on gold-loan lenders; two on "public-sector banks", now Public Sector Bank in place of Banks |
+| all 2,625 company names in seven headlines each, and as printed names | no new wrong company |
+| calls the scorecard may price | 60 before, 58 now: two futures ideas left out; the call on Tata Motors PV of 14 Dec has its company now |
+| the lists of Wed 30 and Thu 31 Dec, made again | the same ranks, Buy lists, Watch lists, actions and red flags |
+
+**Why it matters now:** Solar Industries, Sona Comstar and Motilal Oswal stand on the Buy list of these days; bad news under those names reached nobody.
+
+**Limits.** (1) A bad headline about two companies counts for none (rule of OPS-04, unchanged). (2) Six older tests expected "SBI Life", "SBI Cards" and "Dixon Tech" to be nobody; they now expect the right company. (3) An expert's futures SELL still counts as an expert's sell call in the news score and in the case against, with the word beside it; it is no blocker of a Buy. (4) **Found beside it, not built here:** a headline that names a company only by its NSE symbol (HAL, SAIL, ONGC, BHEL, TCS, HUDCO ...) finds nothing; 149 titles of December, none with a red-flag word. It is P9-15 in step 10 (4.2, item 44).

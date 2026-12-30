@@ -57,18 +57,23 @@ WRONG = [
     ("Titan Company clears the air: no plant shutdown at Hosur", "TITAN"),
     ("Power grid failure hits northern states", "POWERGRID"),
 ]
+# audit 1 (P9-4): these two name another company of the 500 by its short name; it was nobody's news before
+RIGHT = {RECORDED_JM: "DIXON", "SBI Life gets Rs 500 crore tax penalty notice": "SBILIFE"}
 
 
 @pytest.mark.parametrize("title,was", WRONG, ids=[w[1] for w in WRONG])
 def test_ops04_wrong_headline_flags_are_gone(mapper, title, was):
     sym, typ, level = flag(mapper, title)
+    if was == "SBIN":                                          # the notice is SBI Life's own
+        assert (sym, typ, level) == ("SBILIFE", "sebi_or_regulator_order", rules.SUSPECTED)
+        return
     assert level is None, (sym, typ, level)                    # no red flag at all
     assert not (sym and typ)
 
 
 @pytest.mark.parametrize("title", [w[0] for w in WRONG[:5]] + [WRONG[-1][0]])
 def test_ops04_wrong_company_is_not_mapped(mapper, title):
-    assert mapper.map(title)[0] is None
+    assert mapper.map(title)[0] == RIGHT.get(title)
 
 
 def test_ops04_power_grid_is_matched_only_when_written_as_a_name(mapper):
@@ -147,8 +152,8 @@ def test_ops04_true_headlines_still_map_and_flag_as_suspected(mapper, title, sym
 
 
 @pytest.mark.parametrize("title,want", [
-    ("SBI Life gets tax notice", None), ("SBI shares hit record high", "SBIN"), ("SBI Q2 profit jumps", "SBIN"),
-    ("SBI Cards flags stress", None), ("L&T wins Rs 5,000 crore order", "LT"), ("L&T Finance to raise funds", "LTF"),
+    ("SBI Life gets tax notice", "SBILIFE"), ("SBI shares hit record high", "SBIN"), ("SBI Q2 profit jumps", "SBIN"),
+    ("SBI Cards flags stress", "SBICARD"), ("L&T wins Rs 5,000 crore order", "LT"), ("L&T Finance to raise funds", "LTF"),
     ("Vedanta Resources bondholders approve restructuring", None), ("Vedanta posts record output", "VEDL"),
     ("Tech Mahindra CEO Mohit Joshi on AI", "TECHM"), ("Infosys ADRs jump 4%", "INFY"),
     ("Infosys Ltd posts strong Q2", "INFY"), ("Export-Import Bank of India raises $1 billion", None),
@@ -206,6 +211,9 @@ def test_ops04_a_stored_old_flag_is_dropped_when_the_engine_reads_it():
               "feed_ids": ["cnbctv18_market"], "title": RECORDED_JM, "link": "https://example.invalid/jm",
               "published_ist": "2026-12-09T08:10:00+05:30", "symbol": "JMFINANCIL",
               "redflag_type": "debt_default_or_downgrade"}
+    assert feeds.redflag_items([{"items": [stored]}]) == []         # audit 1 (P9-4): the headline is Dixon's, not JM Financial's
+    assert feeds.news_rows({"items": [stored]})[0]["symbol"] is None
+    stored["symbol"] = "DIXON"
     items = feeds.redflag_items([{"items": [stored]}])
     assert len(items) == 1                                          # still handed to the rules ...
     r = rules.evaluate([], [], resolve, now=NOW, headline_items=items)

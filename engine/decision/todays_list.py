@@ -69,6 +69,7 @@ from pathlib import Path
 from decision import calendar as cal  # noqa: E402  (10-6: the week's last session)
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
+from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
 from decision.newsfeed import PAGE_LABEL_PATTERN  # noqa: E402  (G113 display, MG-1)
 
@@ -393,6 +394,7 @@ def _compact_call(c: dict) -> dict:
             "page": c.get("page"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date"),
             "summary": _words(c.get("summary")),
             **({"price_status": "UNVERIFIED"} if c.get("price_status") == "UNVERIFIED" else {}),
+            **({"call_type": newsfeed.FUTURES} if c.get("call_type") == newsfeed.FUTURES else {}),
             "scorecard": ({k: sc.get(k) for k in ("calls_total", "calls_resolved", "hit_rate_shrunk_pct",
                                                   "avg_excess_return_pct", "eligible_for_weight") if k in sc}
                           if sc else None)}
@@ -1210,7 +1212,7 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
         items.append({"kind": "EXPERT_CALL", "polarity": ("POSITIVE" if c.get("call") in BUY_CALLS else
                                                          "NEGATIVE" if is_sell_call(c) else "NEUTRAL"),
                       "counted": bool(counted), "rule": "D18",
-                      "text": f"{c.get('call') or c.get('action') or 'call'} call"
+                      "text": f"{c.get('call') or c.get('action') or 'call'} call" + newsfeed.futures_text(c)
                               + (f" by {c['expert']}" if c.get("expert") else "")
                               + (f" ({c['firm']})" if c.get("firm") else "")
                               + (f", target {_fmt(c.get('target'))}" if _num(c.get("target")) is not None else "")
@@ -1353,7 +1355,8 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
             continue
         calls.setdefault(sym, []).append(
             {**{k: e.get(k) for k in ("call", "action", "expert", "firm", "target", "stop_loss", "paper", "paper_name",
-                                      "page_label")}, **_pp(e), "date": e.get("date")})
+                                      "page_label")}, **_pp(e), "date": e.get("date"),
+             **({"call_type": newsfeed.FUTURES} if e.get("call_type") == newsfeed.FUTURES else {})})
     rows = []
     for sym, cs in calls.items():
         w = rows_by.get(sym)

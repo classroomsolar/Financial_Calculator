@@ -1071,7 +1071,7 @@ t("own_words", "Own-words summary", "experts", "learn-experts",
   "Respects copyright: facts only, for personal use.")
 t("scorecard", "Expert scorecard", "experts", "learn-experts",
   "A running record of how each expert's calls actually did.",
-  "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18).",
+  "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18). A futures or options idea is shown but not counted: it is no call on the share.",
   "Illustration: 34 resolved, shrunk hit rate 57%, excess +0.9% -> eligible.",
   "Rewards experts who are right, not loud.")
 t("resolved_calls", "Resolved calls", "experts", "learn-experts",

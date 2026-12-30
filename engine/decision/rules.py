@@ -63,6 +63,7 @@ import costs_tax
 from decision import calendar as cal
 from decision import order_size
 from decision import ledger as led
+from decision import newsfeed
 from decision import prices as price_mod
 
 SIDE_ORDER = {"SELL": 0, "TRIM": 1, "BUY": 2}
@@ -501,7 +502,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     def call_ev(sym):
         return [_ev("NEWSPAPER", f"{c['paper']} {c.get('page_label') or 'p.' + str(c.get('page'))}: "
-                                 f"{c.get('call_text') or c.get('call')} call"
+                                 f"{c.get('call_text') or c.get('call')} call{newsfeed.futures_text(c)}"
                                  f"{' by ' + c['expert'] if c.get('expert') else ''} (shown for context; no rank "
                                  "weight until the scorecard qualifies, D18).", f"{c['paper']} newspaper", None)
                 for c in (ctx.get("calls") or {}).get(sym, [])][:2]

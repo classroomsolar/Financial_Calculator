@@ -1988,6 +1988,13 @@
       ],
       "description": "Present only when the paper's action (2B fact.action) differs from call: the word as written. The website shows it when call is null (AVOID, OTHER) and next to the mapped call otherwise (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE)."
      },
+     "call_type": {
+      "type": "string",
+      "enum": [
+       "derivatives"
+      ],
+      "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
+     },
      "page_label": {
       "type": "string",
       "pattern": "^(?:(?:p|sec)\\.\\d{1,4}|p\\.\\d{1,4} \\(printed\\))$",
@@ -7342,6 +7349,13 @@
             "null"
            ]
           },
+          "call_type": {
+           "type": "string",
+           "enum": [
+            "derivatives"
+           ],
+           "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
+          },
           "expert": {
            "type": [
             "string",
@@ -7942,6 +7956,13 @@
             "null"
            ]
           },
+          "call_type": {
+           "type": "string",
+           "enum": [
+            "derivatives"
+           ],
+           "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
+          },
           "target": {
            "type": [
             "number",
@@ -8388,6 +8409,13 @@
          "string",
          "null"
         ]
+       },
+       "call_type": {
+        "type": "string",
+        "enum": [
+         "derivatives"
+        ],
+        "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
        },
        "target": {
         "type": [
