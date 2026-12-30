@@ -1347,4 +1347,6 @@ The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`
 | last close wrong at the end | 0 | 0 |
 | questions to NSE a night, middle and most | 55, 141 | 213, 486 |
 
+**Asked for real (30 Dec 2026, a trial on the pull request that wrote nothing):** the step from 28 to 29 Dec with NSE's own service: 131 shares asked, none without an answer, no other paper, no jump, 160 seconds for both files.
+
 The 2 that are left are TVSHLTD and SIYSIL (bonus of preference shares; they need a reviewed row before Batch 9). AVG, BONLON, CENTEXT and RELTD are "check by hand" now, rightly: each had a rights issue that the old limit did not notice. **Limit:** a dividend of about 2% to 3.5% can still be missed when the share opens hardly lower; of the 59 of 3% or more in the last year 53 are found (43 before).
