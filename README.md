@@ -187,11 +187,13 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | Check | What it means | What to do |
 |---|---|---|
 | `market_data` | the closing prices are not stored or not verified; old prices block new buys by themselves | after 15:30: Actions -> market-data -> Run workflow. Twice red: wait for the next evening |
-| `evening_run` | ranks and paper portfolio were not renewed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
+| `evening_run` | ranks and paper portfolio were not renewed; said as soon as a run has failed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
 | `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
 | `reader` | no newspaper facts came today | nothing more today: from 09:00 on no paper is read. Papers were in Drive before 08:00: "MarketMind Gemini reader" -> Executions, look for a red line |
 | `reader_1030` | the same, seen at 08:50 (the old name stayed) | before 09:00: part B, papers in Drive? then restartToday |
 | `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
+| `buy_closed` | Buy is closed on today's list because a check did not work, not because no share is good enough; the line names the check | buy nothing new from this list. Before 15:30: Actions -> daily-run -> Run workflow, mode morning: when the check works again, the new list has its Buys. Still closed: wait for the next list |
+| `papers_in_list` | the newspapers were read, but the list on the website was made without them: a red flag from a paper may be missing | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: nothing, the evening list has them |
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
 | `latest` | the website's data file cannot be read | Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back |
@@ -241,9 +243,13 @@ give one run. A start by hand (`trigger=manual`) never skips.
 through `engine/ops/day_times.py`, the website and the three Apps Script files read it themselves. The workflows' crons cannot read it; the gates decide whether a cron may work.
 
 **A failed morning run.** Job `on-failure` of `daily_run.yml` writes `website/data/run_status.json` (`engine/ops/run_status.py`; no personal data) and starts one
-retry 5 minutes later, only between 08:00 and 15:30. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
+retry 5 minutes later, only between 08:00 and 15:30. When another morning run waits in the queue already, that one is the second try and starts at once. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
 the timer's 08:46 and 09:06 starts still try. An earlier good run of the same morning does not stop them: the failed one had something new. A run that waited
 behind another one starts from the newest `main` and puts its list on top (`.github/scripts/publish_main.sh`).
+A data branch that cannot be copied in three tries stops the run (red); it never goes on without the newspapers', the filings' or the newest prices' branch.
+
+**A second import of the same morning** (`gemini-import`, 08:35 and 09:00) never takes facts away: when Drive refuses a file or fewer pages were read, the better reading of that paper
+stays, with the note "kept from the import of HH:MM IST" (`engine/news/gemini_import.py` `keep_earlier`). An import that can read nothing is red and leaves the edition as it is.
 
 **Trading days.** Every run confirms them from NSE's own price data; `engine/config/nse_holidays.json` is the cross-check
 (`engine/decision/calendar.py` `session_check`). A mismatch on the day that is being published stops the run (exit 5) and the old list stays. A special
@@ -274,6 +280,6 @@ branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_
 
 * Workflow `health-check`: after every `market-data` and `daily-run`, from the timer at 09:45 Mon-Fri, and by hand (Actions -> health-check -> Run workflow, slot daily).
 * Record: branch `daily-log`, `health/<date>.json`, one entry per check: expected session, prices, evening run, ledger tag, reader, NSE filings, morning run and list, timer
-  slots, expired numbers; `problems[]` are OPERATIONAL or DEV_GAP. Rules and due times: `engine/ops/health_report.py`.
+  slots, expired numbers, why Buy is closed, whether the papers that were read are in the list; `problems[]` are OPERATIONAL or DEV_GAP. Rules and due times: `engine/ops/health_report.py`.
 * Red = a new OPERATIONAL problem; GitHub mails it once a day. Each new one opens an entry in `review/issues.jsonl` on `daily-log`. It is closed with
   `python engine/ops/health_report.py close-issue --root <daily-log clone> --id <id> --investigate "<cause>" --fix "#<PR>" --verify "<run id>"`, then commit and push that branch.

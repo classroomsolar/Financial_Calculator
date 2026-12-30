@@ -1425,3 +1425,26 @@ Step 4 of `plan/Plan.md` 4.2, item 44: ten findings, all real, fixed on `main` (
 | the list of 30 Dec, 10:00, with a file whose MARICO row cannot be read | old: 14 new stocks to buy; new: 13, and MARICO is named as his own |
 
 **Limits.** (1) How many days Groww needs to show the new shares is not known; 5 calendar days hold a weekend and one holiday. A broker that is slower would bring the false Sell back, one that is faster only means a new file after the 6th day. (2) An ISIN from a merger or a demerger can have another company part: then the symbol is refused, unless the price is the same to the paisa and the name fits. (3) The tax line of a sell ticket still counts from the day the page is opened.
+
+### 18.9 Parts 08, 09 and 12, step 5: a morning on which something breaks (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
+
+Step 5 of `plan/Plan.md` 4.2, item 44: six findings, all real, fixed on `main` (#301, D248). No rank, no rule of the list and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_5.py`; 64 of its cases fail on the old code.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P8-2 | high, rare | When the copy of `market-data`, `news-facts` or `filings-facts` broke off, the run went on in green without it: without the papers' or the filings' red flags, or on the prices of the day before | fixed: three tries for every data branch, then the run is red and its second try follows |
+| P9-3 | high, rare | A second import of a morning that brought less replaced the good edition, a red flag with it | fixed: paper by paper the better reading stays, with the note "kept from the import of HH:MM IST"; an import that can read nothing changes nothing and is red. Two limits to the proposal: a paper read in full wins also with fewer pages (another file), and facts that prove to be of another day are not kept |
+| P8-3 | medium | The health check said nothing when a fault had closed Buy, or when the papers were read and the list was made without them; a run that died in its first job got no banner and no second try | fixed: checks `buy_closed` and `papers_in_list`, red from 09:30 to 15:30; the market brake is no fault. The failed first job now gets the banner and the second try too (named in the report, not in its proposal) |
+| P8-5 | low | `past-members`, `filings-fetch` and `gemini-import`, started by hand on another branch, wrote live data with that branch's code | fixed: each of their jobs starts with the main guard. It works on `all-companies` only when that branch has this commit |
+| P8-6 | low | A red evening run was "not due yet" until the next morning | fixed: red at once, as a failed price job; also when the run was killed before it could write its log |
+| P12-4 | low | A failed morning run held the queue for 5 minutes while another run waited in it | fixed: the pause ends when a run of the reader, the timer or Jay waits; that run is the second try. Without one, 5 minutes as before |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Result |
+|---|---|
+| all 222 health records of 11 to 30 Dec 2026, judged again on the lists, run logs and reader lines of their hour | 9 differ. 28 Dec: the 7 records from 19:23 to 22:05 name the red evening run at once. 21 Dec, 18:58 and 19:21: a note that Buy was closed by old prices. No other record changes, no problem is gone |
+| the real second imports of 24 Dec (two) and 25 Dec (one) | nothing kept, the files are the same: each brought as much or more |
+| each of the 15 papers read from 17 to 29 Dec, with a second import in which Drive refuses it | old: its red flags are gone (up to 30, BS of 28 Dec); new: every item stays, the file passes the schema |
+
+**Limits.** (1) The queue of P12-4 and the failed first job of P8-3 were tested with made-up answers of GitHub, not seen on GitHub yet. (2) When Drive refuses the main file of a paper while a supplement of it is new (ET on a Monday), the earlier reading stays and the supplement's facts are not used that day. (3) Until `health_summary.gs` (HS5) is pasted, the e-mail shows the two new checks with a general "What to do"; the line itself says what is wrong.

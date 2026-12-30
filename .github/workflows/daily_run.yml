@@ -35,7 +35,8 @@
 #    Moved 10 Dec 2026, batch O: "15 5 * * 1-5" -> "37 5 * * 1-5" and "30 3 * * 6" -> "57 3 * * 6".)
 # FAILED MORNING RUN (batch O, O.2; decision 18): job on-failure writes website/data/run_status.json (mode, failed
 # step, failed_at_ist, retry_at_ist, attempt; nothing personal; engine/ops/run_status.py) to main, so the Today page
-# names the failed step and the retry time, and dispatches ONE retry (trigger retry, attempt 2) after 5 minutes. A
+# names the failed step and the retry time, and dispatches ONE retry (trigger retry, attempt 2) after 5 minutes, unless
+# another morning run waits already (P12-4). A
 # retry that fails is not retried again; the timer's backup and `watch` and the first GitHub fallback cron that arrives by 15:30 IST
 # still run if no morning run succeeded.
 # Mode and skip decisions: engine/ops/schedule_guard.py (unit-tested offline). The mode follows the trigger, never
@@ -178,11 +179,16 @@ jobs:
   # inside morning_from-15:30 IST only. attempt 2 is never retried (no loop). GITHUB_TOKEN may start a workflow_dispatch
   # run (GitHub's exception to its no-recursion rule), so this job alone gets actions: write. The retry queues in
   # concurrency group daily-run until this run ends and goes through the same gate as the backup slot.
+  # Audit 1 (P12-4): while this job waits, the whole group waits with it. So it looks whether another morning run is in the queue
+  # already (engine/ops/run_status.py waiting_run): then it ends at once, and that run is the second try.
+  # Audit 1 (P8-3): a morning run asked for on main whose job `gate` itself failed has no outputs; it counts too (second half of `if`).
   on-failure:
     needs: [gate, run]
     if: >-
       always() && needs.gate.outputs.mode == 'morning' && needs.gate.outputs.run == 'true' &&
-      (needs.run.result == 'failure' || needs.run.result == 'cancelled')
+      (needs.run.result == 'failure' || needs.run.result == 'cancelled') ||
+      always() && needs.gate.result == 'failure' && github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'morning' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -198,12 +204,13 @@ jobs:
       - name: Write run_status.json (failed step, retry time)
         id: st
         env:
-          FAILED_STEP: ${{ needs.run.outputs.failed_step }}
+          FAILED_STEP: ${{ needs.gate.result == 'failure' && 'Mode and skip check' || needs.run.outputs.failed_step }}
           RUN_RESULT: ${{ needs.run.result }}
-          ATTEMPT: ${{ needs.gate.outputs.attempt }}
+          ATTEMPT: ${{ needs.gate.outputs.attempt || inputs.attempt }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python engine/ops/run_status.py failure --mode morning --failed-step "$FAILED_STEP" --result "$RUN_RESULT" \
-            --attempt "${ATTEMPT:-1}" --out website/data/run_status.json > /tmp/status.txt
+            --attempt "${ATTEMPT:-1}" --run-id "$GITHUB_RUN_ID" --out website/data/run_status.json > /tmp/status.txt
           cat /tmp/status.txt; cat /tmp/status.txt >> "$GITHUB_OUTPUT"
       - name: Commit run_status.json to main
         run: |
@@ -219,7 +226,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WAIT_S: ${{ steps.st.outputs.retry_wait_s }}
         run: |
-          sleep "${WAIT_S:-300}"
+          # P12-4: the pause ends early when another morning run joins the queue; a helper that breaks keeps the plain pause
+          NEXT=$(python engine/ops/run_status.py wait --seconds "${WAIT_S:-300}" --run-id "$GITHUB_RUN_ID") || { NEXT=""; sleep "${WAIT_S:-300}"; }
+          if [ -n "$NEXT" ]; then echo "run $NEXT is waiting already: it is the second try, no retry started (P12-4)"; exit 0; fi
           gh workflow run daily_run.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=morning -f trigger=retry -f attempt=2
           echo "retry dispatched: mode=morning trigger=retry attempt=2"
   run:
@@ -304,7 +313,16 @@ jobs:
             st=0; bash .github/scripts/branch_state.sh "$URL" "$b" >/dev/null || st=$?
             [ "$st" = 0 ] || [ "$st" = 2 ] || exit 1
             if [ "$st" = 0 ]; then
-              git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && echo "$b: $(git -C .data/$b rev-parse --short HEAD)"
+              # audit 1 (P8-2): a clone that breaks off is tried three times, then the run stops. `git clone ... && echo` did not
+              # stop it: the list went out in green without the newspapers' or the filings' red flags, or on yesterday's prices
+              ok=0
+              for i in 1 2 3; do
+                rm -rf ".data/$b"
+                if git clone -q --depth 1 --branch "$b" "$URL" ".data/$b"; then ok=1; break; fi
+                sleep $((${BRANCH_SLEEP_S:-5} * i))
+              done
+              [ "$ok" = 1 ] || { echo "::error::branch $b could not be copied in 3 tries: the run stops (P8-2)"; exit 1; }
+              echo "$b: $(git -C ".data/$b" rev-parse --short HEAD)"
             else
               echo "::warning::branch $b not found"
               if [ "$b" = paper-ledger ] || [ "$b" = news-feeds ] || [ "$b" = redflag-archive ]; then

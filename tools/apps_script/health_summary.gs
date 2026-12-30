@@ -38,7 +38,7 @@
 // All times in this file are IST.
 // ===================================================================================================================================
 
-var HS_VERSION = 'HS4 2026-12-29';
+var HS_VERSION = 'HS5 2026-12-30';
 var HS_TZ = 'Asia/Kolkata';
 var HS_RAW = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/';
 var HS_ACTIONS = 'https://github.com/classroomsolar/financial_calculator/actions';
@@ -58,7 +58,7 @@ var HS_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 var HS_WORDS = {
   market_data: ['The closing prices of the last session are not stored, or not verified. Old prices block new buys by themselves.',
     'After 15:30 IST: GitHub app -> Actions -> market-data -> Run workflow. If it fails twice, wait for the next evening.'],
-  evening_run: ['The evening run on the last close did not work, so the ranks and the paper portfolio were not renewed.',
+  evening_run: ['The evening run on the last close did not work (yet), so the ranks and the paper portfolio were not renewed.',
     'After 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode evening.'],
   ledger_tag: ['A safety copy (a tag) of the paper portfolio is missing. The list is not affected.',
     'After 15:30 IST: GitHub app -> Actions -> the last evening daily-run -> Re-run failed jobs. If it fails again, leave it.'],
@@ -68,6 +68,10 @@ var HS_WORDS = {
     'Nothing more today: after 09:00 IST no paper is read. Were the papers in the Drive folder before 08:00? Then open this Apps Script project -> Executions and look for a red line.'],
   morning_run: ['Today\'s list did not come out. The website still shows the last one. If the timer mailed you that the list is not out yet, this is the same problem.',
     'Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list.'],
+  buy_closed: ['Buy is closed on today\'s list because a check of the system did not work, not because no share is good enough.',
+    'Buy nothing new from this list. Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning; when the check works again, the new list has its Buys. Still closed: wait for the next list.'],
+  papers_in_list: ['The newspapers were read, but the list on the website was made without them. A red flag from a paper may be missing.',
+    'Before 15:30 IST: GitHub app -> Actions -> daily-run -> Run workflow, mode morning. After 15:30: nothing, the evening list has them.'],
   previous_session: ['The list of the last session never came out; the price data shows that it was a trading day.',
     'Nothing for that day any more. If today\'s list is out, all is well again; if not, start daily-run, mode morning.'],
   nse_filings: ['The company filings from NSE were not read in full today, so a red flag from a filing may be missing on the list.',
