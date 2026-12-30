@@ -2183,7 +2183,7 @@
    "title": "Expert scorecard",
    "category": "experts",
    "plain": "A running record of how each expert's calls actually did.",
-   "definition": "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18).",
+   "definition": "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18). A futures or options idea is shown but not counted: it is no call on the share.",
    "formula": "excess = direction x (stock return - Nifty 500 return) - 0.22%; hit = excess > 0; shrunk = (hits + 10) / (resolved + 20)",
    "example": "Illustration: 34 resolved, shrunk hit rate 57%, excess +0.9% -> eligible.",
    "why": "Rewards experts who are right, not loud.",

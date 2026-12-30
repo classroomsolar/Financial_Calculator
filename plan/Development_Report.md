@@ -2219,6 +2219,13 @@ does not).
 * `latest.json`: `weekly_ranks` (date, sale_day, ranks, no_rank), optional, on every list that is no weekly check; checked by `_check_weekly_ranks`. `wealth_core.js`: `weeklyRankSell`, used by `sellAlerts`; the alert carries `check_date` and `check_rank`.
 * Proofs: `plan/Audit_report.md` 18.11.
 
+### 3A.64 Audit 1, step 8: names in headlines and papers, futures ideas, 31 Dec 2026 (#304)
+
+* `engine/news/feeds.py` `HeadlineMapper`: `short` = `Resolver.short` without `NOT_IN_HEADLINES` and the research houses; `_plain_words` (Title Case), `houses` and `_order_on_a_house`; `engine/news/resolver.py`: `short_forms` with the names in between, three more words in `SHORT_BLOCK`; `aliases.csv`: 64 rows with the note "P9-8".
+* `engine/decision/newsfeed.py`: `futures_text`, `futures_fields`; `scorable_calls` leaves `call_type` "derivatives" out. `latest.json`: optional `call_type` on an expert call (`newspaper_views`, `stock_news`, `experts_themes`, `todays_list.expert_called`); `app.js` `futuresText`.
+* `engine/news/sector_map.json`: "gold loan", "gold loans", "gold loan lenders" -> NBFC; a hyphen counts as a space in every phrase.
+* Proofs: `plan/Audit_report.md` 18.12.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

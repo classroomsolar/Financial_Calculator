@@ -35,6 +35,9 @@ PAGE_LABEL = {"type": ["string", "null"], "pattern": PAGE_LABEL_PATTERN,
               "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text "
                              "section of a paper read from its Drive text (audit OPS-08), 'p.7 (printed)' = the "
                              "paper's own printed page number, read by the Gemini reader (G113, G262)."}
+CALL_TYPE = {"type": "string", "enum": ["derivatives"],
+             "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never "
+                            "counted in the scorecard. Absent = a share call."}
 PRINTED_PAGE = {"type": ["integer", "null"], "minimum": 1,
                 "description": "Optional (G262): the paper's own printed page number (a whole number, 1 or more) when "
                                "the reader saw it on a PDF page; page_label then reads 'p.<printed_page> (printed)'. "
@@ -78,7 +81,7 @@ SCORECARD_REF = {"type": ["object", "null"], "properties": {
     "description": "The source's scorecard record (D18) or null when it has none yet."}
 CALL = {"id": STR_N, "action": STR_N,
         "call": {"type": ["string", "null"], "enum": ["BUY", "SELL", "HOLD", "ACCUMULATE", "REDUCE", None]},
-        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "target": NUM_N, "stop_loss": NUM_N,
+        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "call_type": CALL_TYPE, "target": NUM_N, "stop_loss": NUM_N,
         "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N, "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE,
         "date": DATE_N, "summary": SUMMARY, "scorecard": SCORECARD_REF}
 
@@ -314,7 +317,7 @@ LIVE_GUARD = obj({
     "hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
     "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
-EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,
+EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "call_type": CALL_TYPE, "expert": STR_N, "firm": STR_N, "target": NUM_N,
                          "stop_loss": NUM_N, "paper": SOURCE_CODE, "paper_name": STR_N,
                          "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE},
                         ["paper", "page_label", "date"])

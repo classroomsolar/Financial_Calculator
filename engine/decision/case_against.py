@@ -46,6 +46,7 @@ from pathlib import Path
 _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
+from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 
 
 # The fixed order (DH-3b, 16 Dec 2026): only two lines show per BUY row, so the stock-specific and sector facts
@@ -136,7 +137,7 @@ def _check1(sym, c, out, skipped):
     if calls:
         x = sorted(calls, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
         who = (f" by {x['expert']}" if x.get("expert") else "") + (f" ({x['firm']})" if x.get("firm") else "")
-        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
+        out.append(_line("EXPERT_SELL", f"Expert {x.get('call') or x.get('action')} call{newsfeed.futures_text(x)}{who} on the stock ({len(calls)} SELL / REDUCE / AVOID "
                                         "call(s) in the news window); a call is information only (D18).",
                          len(calls), "branch news-facts: " + _cite(x), x.get("date")))
     elif c.get("news_overall") == "MISSING":
