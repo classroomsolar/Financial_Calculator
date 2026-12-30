@@ -12,6 +12,67 @@
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "Zerodha equity delivery brokerage is zero. Other brokers differ; override per broker. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      },
+      {
+        "value": 0.001,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 0.001,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Rs 20 or 0.1% per executed order, whichever is lower, minimum Rs 5",
+        "checked_on": "2026-12-30",
+        "note": "P4-3 (audit 1), D249: Jay's broker is Groww (D212). Share of the order's value, never less than brokerage_min_inr and never more than brokerage_max_inr; 18% GST comes on top (gst_rate). The Zerodha entry above is history. effective_from = the day the page was read."
+      }
+    ],
+    "brokerage_min_inr": [
+      {
+        "value": 5.0,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 5.0,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "minimum Rs 5",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: the least brokerage of one order, before GST."
+      }
+    ],
+    "brokerage_max_inr": [
+      {
+        "value": 20.0,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 20.0,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Rs 20 or 0.1% per executed order, whichever is lower",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: the most brokerage of one order, before GST."
       }
     ],
     "stt_buy_rate": [
@@ -227,6 +288,25 @@
         "status": "VERIFIED",
         "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
         "note": "Zerodha: Rs 3.50 CDSL + Rs 9.50 Zerodha + GST, per scrip per sell day. Broker-specific. Current value applied to the whole backtest window; past DP rates not checked."
+      },
+      {
+        "value": 23.6,
+        "effective_from": "2021-01-01",
+        "status": "ASSUMPTION",
+        "source": "https://groww.in/pricing",
+        "checked_on": "2026-12-30",
+        "note": "Groww's charge of 30 Dec 2026 used for earlier years (D249): Groww's page gives no start date and its past charges were not checked, so this is an assumption. 2021-01-01 = before the first day of the price store."
+      },
+      {
+        "value": 23.6,
+        "effective_from": "2026-12-30",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; same review day as the other trading charges.",
+        "status": "VERIFIED",
+        "source": "https://groww.in/pricing",
+        "as_printed": "Depository Rs 3.5 (male) + Groww Rs 16.5, sell side; 18% GST on DP charges",
+        "checked_on": "2026-12-30",
+        "note": "P4-3, D249: (3.50 + 16.50) x 1.18 = Rs 23.60 per share and sale, GST inside. The Zerodha entry above is history. Below Rs 100 of value Groww takes no part of its own; the engine sells nothing that small."
       }
     ],
     "slippage_rate_assumption": [

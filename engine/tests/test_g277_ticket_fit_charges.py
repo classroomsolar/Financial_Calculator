@@ -46,7 +46,7 @@ def results():
 
 def test_vector_group_present():
     ids = [v["id"] for v in V["tickets_budget_charges"]]
-    assert ids == ["TC1", "TC2", "TC3", "TC4"]
+    assert ids == ["TC1", "TC2", "TC3", "TC4", "TC5"]
 
 
 @pytest.mark.parametrize("k", range(4))

@@ -783,9 +783,9 @@ test('L.3 tickets: never above the max safe limit, DP charge only from the profi
   assert.equal(sell.limit.price, null);                                    // AUD-A-04: no limit above a gap-down
   assert.match(sell.limit.text, /limit not set - check the live price/);
   assert.match(sell.cost.text, /at the previous close \(estimate: no limit set\)/);
-  // the engine's own DP constant is never used in a ticket: the statutory part is the same with or without it
+  // the engine's own DP constant is never used in a ticket: brokerage, taxes and fees are the same with or without it
   const withDp = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, tc, dp_charge_inr: 0 });
-  assert.equal(withDp.cost.statutory_inr, sell.cost.statutory_inr);
+  assert.equal(withDp.cost.fees_inr, sell.cost.fees_inr);
   assert.equal(W.orderTicket({ side: 'HOLD', symbol: 'X' }).reason, 'SIDE_INVALID');
   const txt = W.ticketListText([buy, sell, { ok: false, text: 'x' }], { signal_close: '2026-12-10' });
   assert.match(txt, /research only/);

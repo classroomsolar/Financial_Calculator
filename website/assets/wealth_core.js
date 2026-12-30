@@ -167,6 +167,14 @@
     return { state: 'DATED', on: day, periods: periods };
   }
 
+  // One order's brokerage before GST (mirror of costs_tax.brokerage_of, audit 1 P4-3): rate x value, at most `most`, at least `least`
+  // rupees. A rate of 0 = no brokerage at all. A list from before the two amounts (null) has a plain rate.
+  function brokerageOf(value, rate, least, most) {
+    if (!(rate > 0)) return 0;
+    var fee = value * rate;
+    if (most !== null) fee = Math.min(fee, most);
+    return least !== null ? Math.max(fee, least) : fee;
+  }
   /* ---------- NSE equity-delivery trade cost (mirror of costs_tax.trade_cost) ----------
    * opts.on = the trade date (G263): the exchange charge and the IPFT contribution are taken from the dated periods
    * covering it (a lot's buy date for its buy charges, the sell date for a sell); every other charge stays at the
@@ -181,6 +189,11 @@
       'stamp_duty_buy_rate', 'gst_rate', 'dp_charge_per_scrip_sell_inr'];
     var r = {}, missing = [];
     keys.forEach(function (k) { r[k] = num(tcv(tc, k)); if (r[k] === null) missing.push(k); });
+    var limits = ['brokerage_min_inr', 'brokerage_max_inr'].map(function (k) {
+      var there = tc && tc.values && tc.values[k] && r.brokerage_rate > 0, x = there ? num(tcv(tc, k)) : null;
+      if (there && x === null) missing.push(k);
+      return x;
+    });
     var include = opts.includeSlippage !== false, bucket = opts.bucket || 'top_100';
     var slipTable = tcv(tc, 'slippage_rate_assumption');
     if (include && (!slipTable || num(slipTable[bucket]) === null)) missing.push('slippage_rate_assumption.' + bucket);
@@ -213,7 +226,7 @@
         (dr.state === 'PERIODS_NOT_LOADED' ? 'this list has no tax_constants.dated_periods' : dr.state === 'DATE_MISSING' ? 'the trade date is not known' : 'the dated periods in this list are not readable') +
         '), so an older trade\'s exchange charge and IPFT contribution may be a little off.';
     }
-    var brokerage = v * r.brokerage_rate, stt = v * (side === 'buy' ? r.stt_buy_rate : r.stt_sell_rate);
+    var brokerage = brokerageOf(v, r.brokerage_rate, limits[0], limits[1]), stt = v * (side === 'buy' ? r.stt_buy_rate : r.stt_sell_rate);
     var exch = v * r.exchange_txn_rate, ipft = v * ipftRate, sebi = v * r.sebi_fee_rate;
     var stamp = side === 'buy' ? v * r.stamp_duty_buy_rate : 0;
     var gst = r.gst_rate * (brokerage + exch + ipft + sebi);
@@ -2250,7 +2263,7 @@
    * live_prices (G245, orderTicket, floorTo). Without this month's tick the limit stays in paise, with a note.
    * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
    * used (state PASS or FAIL) and taken today (IST); otherwise the ticket says the live price is not known.
-   * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
+   * Charges: brokerage, taxes and fees from costs_tax.json (tradeCost without slippage, without the engine's DP constant) plus the
    * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
   var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995 };
   var SELL_NO_LIVE_TEXT = 'limit not set - check the live price. Urgent exit (stop-loss / CONFIRMED red flag): set the ' +
@@ -2421,12 +2434,12 @@
       var tcost = tradeCost(sideCost, costBase, o.tc, { includeSlippage: false });
       if (!tcost.ok) out.cost = { ok: false, text: 'Charges not available (' + (tcost.missing || [tcost.reason]).join(', ') + ').' };
       else {
-        var statutory = round2(tcost.total_inr - (tcost.parts_inr.dp_charge || 0));
+        var fees = round2(tcost.total_inr - (tcost.parts_inr.dp_charge || 0));
         var dpPart = sideCost === 'sell' ? (dp !== null && dp >= 0 ? round2(dp * dpN) : null) : 0;
-        out.cost = { ok: true, statutory_inr: statutory, dp_charge_inr: dpPart, total_inr: round2(statutory + (dpPart || 0)),
+        out.cost = { ok: true, fees_inr: fees, dp_charge_inr: dpPart, total_inr: round2(fees + (dpPart || 0)),
           dp_text: sideCost === 'buy' ? 'no DP charge on a buy' : dpPart === null ? 'DP charge not set (add broker.dp_charge_inr to your profile); left out' : dpN === 0 ? 'no DP charge here: the SELL ticket of the same demat already has it' :
             'DP charge ' + dpPart.toFixed(2) + ' from your profile' + (dpN > 1 ? ' (' + dpN + ' demat accounts x ' + dp.toFixed(2) + ')' : ''),
-          text: 'Charges about Rs ' + round2(statutory + (dpPart || 0)).toFixed(2) + ' (statutory ' + statutory.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' +
+          text: 'Charges about Rs ' + round2(fees + (dpPart || 0)).toFixed(2) + ' (brokerage, taxes and fees ' + fees.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' +
             (value === null ? ' at the previous close (estimate: no limit set)' : '') };
       }
     } else out.cost = { ok: false, text: 'Charges need a quantity.' };
@@ -3042,7 +3055,7 @@
   }
   // G277 (AR-W23, D128 (9)): free cash is money in the broker account, so the buy charges must fit in it too. When free
   // cash is set (OK or STALE), every ticket must also pass: quantity x limit + its buy charges <= the cash left. The
-  // charges = tradeCost('buy', quantity x limit, tc, no slippage) - the same statutory charges the order ticket shows,
+  // charges = tradeCost('buy', quantity x limit, tc, no slippage) - the same charges the order ticket shows,
   // rates only from latest.json tax_constants (engine/config/costs_tax.json). The stock-model capital is a model amount,
   // not cash, so it still caps quantity x limit only. tc missing or a rate blocked -> the charges are not counted and
   // the text says so (never a typed rate).
@@ -3086,8 +3099,9 @@
         return row1;
       }
       var qCap = full ? 0 : Math.min(q, Math.max(0, Math.floor(left / b + 1e-9))), q2 = qCap;
-      // the charges are proportional to the value (no DP charge on a buy), so start at the cash estimate and step down
-      if (cashOn && q2 > 0) q2 = Math.min(q2, Math.max(0, Math.floor(cashLeft / (b * (1 + (countCharges ? probe.total_inr / 100000 : 0))) + 1e-9)) + 1);
+      // start at the shares the cash buys without charges and step down (P4-3: brokerage has a least and a most amount, so the
+      // charges are no fixed share of the value)
+      if (cashOn && q2 > 0) q2 = Math.min(q2, Math.max(0, Math.floor(cashLeft / b + 1e-9)));
       while (q2 > 0 && !fitsCash(q2, b)) q2--;
       var byCash = full ? cutWhy === 'SUM_OVER_FREE_CASH' : q2 < qCap;   // a later ticket keeps the first cut's reason
       full = true; cutAny = true;
@@ -3105,7 +3119,7 @@
     res.text = sized ? 'The ' + sized + ' BUY ticket(s) add up to Rs ' + res.total_before_inr.toFixed(2) + ' = ' + res.total_before_pct + '% of the stock-model capital Rs ' + c.toFixed(2) +
       (cutAny ? '; each is sized on the full capital, so in rank order they were cut to fit ' + budgetText + ': now Rs ' + res.total_inr.toFixed(2) + ' = ' + res.total_pct + '% of the capital.'
         : (useCash || useLeft ? '; inside ' + budgetText + '.' : '; they fit inside it.')) : 'No BUY ticket has a quantity: nothing to add up.';
-    if (sized && cashOn) res.text += countCharges ? ' With the buy charges Rs ' + res.buy_charges_inr.toFixed(2) + ' (statutory, from tax_constants) the tickets need Rs ' + res.total_with_charges_inr.toFixed(2) + ' of ' + cashText.replace(' with the buy charges', '') + ' (G277).'
+    if (sized && cashOn) res.text += countCharges ? ' With the buy charges Rs ' + res.buy_charges_inr.toFixed(2) + ' (brokerage, taxes and fees, from tax_constants) the tickets need Rs ' + res.total_with_charges_inr.toFixed(2) + ' of ' + cashText.replace(' with the buy charges', '') + ' (G277).'
       : ' The buy charges are not counted (' + (probe && probe.missing ? 'rates not available: ' + probe.missing.join(', ') : 'tax constants not loaded') + '): keep some cash spare for them.';
     if (roomCut) res.text += ' ' + plural(roomCut, 'ticket is', 'tickets are') + ' for a stock you own and cut to the room left in it (D197).';
     if (hd && (hd.state === 'NOT_LOADED' || (hd.state === 'OK' && !useLeft))) res.text += ' ' + hd.text;
@@ -3292,7 +3306,7 @@
   }
   // items: one per lot [{id, type, buy_date, cost (total paid), value (at the latest close; null = no price), value_date,
   // dividends [{date, amount}], why_out (text: why this lot cannot be used)}]. tri = data/own_money.json tri. tc = tax_constants.
-  // A lot that cannot be used is left out and named, never estimated. Buy charges of a stock lot: the statutory charges at its
+  // A lot that cannot be used is left out and named, never estimated. Buy charges of a stock lot: brokerage, taxes and fees at its
   // buy date's rates (tradeCost, costs_tax.json; no slippage - your average cost is the price you really paid). Fund lots: no
   // charge is in the data, so none is added and the text says so.
   // The index line puts the same rupees (cost + buy charges) into the TRI on the same dates and ends on the last TRI date.
@@ -3332,7 +3346,7 @@
     out.dividends_inr = round2(divs); out.dividend_lots = divLots; out.dividends = divLots ? 'COUNTED' : 'NOT_COUNTED'; out.notes = notes;
     out.dividends_text = !divLots ? 'Dividends not counted: your file has none (optional column dividends). The TRI does count them, so your real return may be a little higher.' :
       'Dividends counted for ' + divLots + ' of ' + use.length + ' lots, as written in your file (Rs ' + round2(divs).toFixed(2) + ').' + (divLots < use.length ? ' The other lots have none written.' : '');
-    out.costs_text = 'Buy charges of the stock lots: Rs ' + round2(costs).toFixed(2) + ', statutory rates from costs_tax.json (the exchange charge of each buy date, every other rate as it is now).' + (funds ? ' ' + funds + ' fund lot' + (funds > 1 ? 's' : '') + ': no buy charge is in the data, none is added.' : '');
+    out.costs_text = 'Buy charges of the stock lots: Rs ' + round2(costs).toFixed(2) + ', brokerage, taxes and fees from costs_tax.json (the exchange charge of each buy date, every other rate as it is now).' + (funds ? ' ' + funds + ' fund lot' + (funds > 1 ? 's' : '') + ': no buy charge is in the data, none is added.' : '');
     if (daysBetween(first, last) < OWN_MONEY_MIN_DAYS) return stop('TOO_SHORT');
     var mine = xirr(buys.concat(back, end));
     if (!mine.ok) return stop('NO_RATE');

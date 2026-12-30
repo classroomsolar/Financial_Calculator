@@ -3203,6 +3203,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
     flags += exchange_rate_flags(eng.costs, start, end)      # Audit A (AUD-A-12): from the dated entries, not fixed
+    flags += costs_tax.assumed_broker_rates(eng.costs, start, end)       # P4-3: Groww's charge of today in past years
     regime_detail = eng.regime_detail(win_days, eng.check_days(base))
     if regime_detail["unknown_check_days"]:
         flags.append(f"REGIME_UNKNOWN_CHECK_DAYS:{regime_detail['unknown_check_days']}")

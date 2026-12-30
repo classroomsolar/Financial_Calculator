@@ -43,15 +43,17 @@ SAMPLE_LABEL = "SAMPLE DATA - not real"
 ASOF = "2026-12-04"          # sample session date (a Friday)
 GENERATED = "2026-12-07T07:42:00+05:30"
 NEXT_OPEN = "2026-12-07"
+SETTINGS_DAY = "2026-12-30"  # the sample reads the settings of this day: a later entry (a renewal by README.md 5.2 C) changes nothing in it
+GUARD_DATES = {"as_of": "2026-12-11", "review_by": "2027-06-11"}   # of live_guard.json on that day (its dates are renewed in place)
 CA_CHECKED_FROM = "2021-12-06"   # sample corporate-action window start (covers every sample buy date)
 TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs the official Nifty 50 TRI file "
                      "(niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.")
 
 # Keys the website reads from latest.json tax_constants (Step 3: the engine writes the same block).
-OPTIONAL_KEYS = ("nse_tick_size", "ltcg_grandfathering_acquired_before", "stt_equity_fund_redemption_rate")   # = latest21.OPTIONAL_TAX_KEYS
+OPTIONAL_KEYS = ("nse_tick_size", "ltcg_grandfathering_acquired_before", "stt_equity_fund_redemption_rate", "brokerage_min_inr", "brokerage_max_inr")   # = latest21.OPTIONAL_TAX_KEYS
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
-        "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
+        "brokerage_rate", "brokerage_min_inr", "brokerage_max_inr", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
         "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption",
         "nse_tick_size"],
     "capital_gains_listed_equity_and_equity_mf": [
@@ -62,6 +64,22 @@ TAX_KEYS = {
 }
 # G263: keys published with all their dated periods (= engine/decision/latest21.py DATED_TAX_KEYS, checked by a test)
 DATED_TAX_KEYS = {"trading_costs_equity_delivery_nse": ["exchange_txn_rate", "ipft_contribution_rate"]}
+
+
+def sample_costs() -> dict:
+    """costs_tax.json as it stood on SETTINGS_DAY: every dated entry that starts later is left out (audit 1, P8-1)."""
+    def cut(o):
+        if isinstance(o, dict):
+            return {k: cut(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [e for e in o if not (isinstance(e, dict) and str(e.get("effective_from") or "") > SETTINGS_DAY)]
+        return o
+    return cut(json.loads(COSTS.read_text(encoding="utf-8")))
+
+
+def sample_guard_cfg() -> dict:
+    from decision import live_quotes
+    return {**live_quotes.load_cfg(), **GUARD_DATES}
 
 
 def tax_constants_for(day: str, costs: dict | None = None, order_day: str | None = None) -> dict:
@@ -465,7 +483,7 @@ def build() -> dict:
                        "trim_above_weight_pct": TRIM_ABOVE, "trim_to_weight_pct": TRIM_TO, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
                        "positions": 20, "position_weight_pct": 5, "sector_cap_pct": 25, "source": "PROJECT_MASTER.md D21-D22",
                        "profit_review_goal_daily_pct": json.loads((ROOT / "engine" / "config" / "model.json").read_text())["profit_review"]["goal_daily_pct"]},
-        "tax_constants": tax_constants_for(ASOF),
+        "tax_constants": tax_constants_for(ASOF, sample_costs()),
         "watchlist": watch,
         "price_history": {"dates": dates, "closes": closes, "note": "SAMPLE random walks for fictional symbols"},
         "mf_navs": sample_mf_navs(),
@@ -496,7 +514,7 @@ def sample_paper_clock(dates: list) -> dict:
         lv[pc.N50_KEY][d] = 24000.0 * (1 + 0.0004 * i)
         lv[pc.MOM_KEY][d] = 38000.0 * (1 + 0.0006 * i)
         lv[pc.QUAL_KEY][d] = 30000.0 * (1 + 0.0003 * i)
-    costs = json.loads((ROOT / "engine" / "config" / "costs_tax.json").read_text(encoding="utf-8"))
+    costs = sample_costs()
     kw = dict(calendar=cal, persist=True, costs=costs, bench_dir=None, events=[], config=cfg, levels=lv,
               level_notes={}, nav_at=lambda d: 1_000_000.0 * (1 + 0.0005 * cal.index(d)) if d in cal else None,
               now=dt.datetime.fromisoformat(GENERATED))
@@ -586,8 +604,7 @@ def news_sections(doc: dict) -> dict:
     sample_incomplete_grade(todays)              # DH-4 (G167): one INCOMPLETE example for the layout
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
-    from decision import live_quotes
-    todays = tl.publish_guard({**doc, "stock_news": stock_news, "todays_list": todays}, cfg=live_quotes.load_cfg(),
+    todays = tl.publish_guard({**doc, "stock_news": stock_news, "todays_list": todays}, cfg=sample_guard_cfg(),
                               checked_ist=GENERATED, fetch=None)
     todays["note"] = SAMPLE_LABEL + ". " + todays["note"]
     return {"stock_news": stock_news, "experts_themes": experts_themes, "todays_list": todays}
@@ -608,7 +625,7 @@ def sample_order_data(doc) -> dict:
     import costs_tax
     from decision import prices
     top = doc["model"]["top_n"]
-    table, info = costs_tax.nse_tick_table_on(NEXT_OPEN, json.loads(COSTS.read_text(encoding="utf-8")))
+    table, info = costs_tax.nse_tick_table_on(NEXT_OPEN, sample_costs())
     cal = doc["price_history"]["dates"]
     out = {}
     for w in doc["watchlist"]:
@@ -1028,7 +1045,7 @@ def sw2_sections(doc: dict) -> dict:
     evidence = {"schema": "performance-evidence-1.0", "report": "SAMPLE report (not real)",
                 "window": {"from": "2022-12-05", "to": ASOF},
                 "switch_on_test1": {"status": "NOT_MET", "parts": {"beats_nifty50_tri": True, "beats_blend": False}}}
-    lp, _ = live_quotes.live_prices(doc, live_quotes.load_cfg(), GENERATED)
+    lp, _ = live_quotes.live_prices(doc, sample_guard_cfg(), GENERATED)
     return {"peak_staircase": latest21.peak_staircase_block(st, ASOF),
             "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp,
             "month_end_closes": sample_month_end(doc),         # DH-2b (G146), after the list

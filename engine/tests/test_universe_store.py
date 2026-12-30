@@ -577,7 +577,10 @@ def test_cleared_moves_reads_only_complete_reviewed_rows(tmp_path):
     assert ca_overrides.cleared_moves(p) == {("HALF", "2026-03-10")}
     p.write_text("not json")
     assert ca_overrides.cleared_moves(p) == set() == ca_overrides.cleared_moves(tmp_path / "none.json")
-    assert ca_overrides.cleared_moves() == set()                    # 21 Dec 2026: no live stock carries the flag
+    # the committed file: every row of this flag that says CLEARED is complete and counts (a new row is no fault, P8-1)
+    rows = json.loads(ca_overrides.SERIES_REVIEW_FILE.read_text(encoding="utf-8"))["rows"]
+    mine = [r for r in rows if r.get("flag") == "UNEXPLAINED_MOVE" and r.get("decision") == "CLEARED"]
+    assert ca_overrides.cleared_moves() == {(r["symbol"], r["date"]) for r in mine}
 
 
 def test_a_move_inside_the_price_band_never_contradicts_a_small_factor():

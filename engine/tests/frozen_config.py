@@ -45,6 +45,12 @@ def holidays(folder: Path = FROZEN) -> dict:
     return cal.load_holidays(Path(folder) / "nse_holidays.json")
 
 
+def entries_until(entries: list[dict], day: str = "2026-12-30") -> list[dict]:
+    """The dated entries that start on or before `day`: a test of what a committed entry says (its source, its printed
+    price) reads these only, so a renewal by the runbook (README.md 5.2 C, five fields and no more) stays free (P8-1)."""
+    return [e for e in entries if e["effective_from"] <= day]
+
+
 def use(monkeypatch, folder: Path = FROZEN) -> Path:
     """Point the engine's config loaders at `folder` for one test (monkeypatch undoes it)."""
     import costs_tax
@@ -58,4 +64,3 @@ def use(monkeypatch, folder: Path = FROZEN) -> Path:
     monkeypatch.setattr(run_daily, "load_holidays",
                         lambda path=None: cal.load_holidays(folder / "nse_holidays.json"))
     return folder
-

@@ -2475,6 +2475,96 @@
         "source"
        ]
       },
+      "brokerage_min_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "brokerage_max_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
       "stt_buy_rate": {
        "type": "object",
        "properties": {

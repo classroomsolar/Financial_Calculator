@@ -29,13 +29,13 @@ def stock(sym, fund=GOOD_FUND, drift=0.002, news=NEWS_OK, **kw):
 class CostsTests(unittest.TestCase):
     def test_buy_cost_worked_example(self):
         r = trade_cost("buy", 100000, "2026-03-02", include_slippage=False)
-        self.assertAlmostEqual(r["total_inr"], 118.7406, places=4)
-        self.assertEqual(r["flags"], [])
+        self.assertAlmostEqual(r["total_inr"], 142.3406, places=4)      # Groww's Rs 20 + 18% GST in it (P4-3)
+        self.assertEqual({f.split(":")[0] for f in r["flags"]}, {"ASSUMED_RATE"})   # its charge of today, used for March
 
     def test_sell_cost_includes_dp_no_stamp(self):
         r = trade_cost("sell", 100000, "2026-03-02", include_slippage=False)
         self.assertEqual(r["parts_inr"]["stamp_duty"], 0.0)
-        self.assertAlmostEqual(r["total_inr"], 119.0806, places=4)
+        self.assertAlmostEqual(r["total_inr"], 150.9406, places=4)      # brokerage 23.60, DP 23.60
 
     def test_rate_change_date(self):
         old = trade_cost("buy", 100000, "2026-02-27", include_slippage=False)

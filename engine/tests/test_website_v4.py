@@ -443,10 +443,11 @@ def test_sample_file_conforms_to_contract_and_passes_the_validator():
 def test_sample_tax_constants_are_an_exact_copy_of_costs_tax_json():
     mod = _sample_module()
     s = _load("sample_latest_2_1.json")
-    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"])
+    costs = mod.sample_costs()                          # the entries of its own day: a renewal adds later ones (P8-1)
+    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"], costs)
     v = _load("test_vectors.json")
     for day, block in v["constants"].items():
-        assert block == mod.tax_constants_for(day), day
+        assert block == mod.tax_constants_for(day, costs), day
 
 
 # ---------------- shared vectors (AD4) ----------------

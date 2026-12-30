@@ -19,7 +19,7 @@ from pathlib import Path
 
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
-        "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
+        "brokerage_rate", "brokerage_min_inr", "brokerage_max_inr", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
         "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption",
         "nse_tick_size"],
     "capital_gains_listed_equity_and_equity_mf": [
@@ -31,7 +31,8 @@ TAX_KEYS = {
 # DH-2b (G150): keys copied only when costs_tax.json has them (an older file, e.g. the tests' frozen 11 Dec 2026 copy,
 # has no tick table: the key is then absent from latest.json and the website says 'tick size not loaded').
 OPTIONAL_TAX_KEYS = frozenset({"nse_tick_size", "ltcg_grandfathering_acquired_before",
-                               "stt_equity_fund_redemption_rate"})   # RN-6 (G077): absent in older files
+                               "stt_equity_fund_redemption_rate",    # RN-6 (G077): absent in older files
+                               "brokerage_min_inr", "brokerage_max_inr"})   # P4-3 (D249): a plain rate without them
 ORDER_DAY_TAX_KEYS = frozenset({"nse_tick_size"})   # resolved on the order day (DH-2b I2); the rest on the data day
 # G263 (D139 MB-1 note): keys published with ALL their dated periods (tax_constants.dated_periods), so the browser prices
 # an old buy or sell at the periods in force on its trade date. The IPFT contribution and the exchange charge are one

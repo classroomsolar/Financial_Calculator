@@ -278,11 +278,7 @@ def test_next_years_rates_do_not_turn_the_tests_of_this_years_entries_red(monkey
     assert res.wasSuccessful(), res.failures + res.errors
     duty = costs["trading_costs_equity_delivery_nse"]["stamp_duty_buy_rate"]
     assert duty[-1]["source"].startswith("https://example.invalid")          # the renewed file really has a later entry
-    monkeypatch.setattr(test_b6c_money, "COSTS", {**costs, "trading_costs_equity_delivery_nse": {
-        **costs["trading_costs_equity_delivery_nse"], "sebi_fee_rate": test_b6c_money.COSTS[
-            "trading_costs_equity_delivery_nse"]["sebi_fee_rate"],
-        "stamp_duty_buy_rate": [{**e, "source": "https://egazette.gov.in/placeholder.pdf"} if "example.invalid" in e["source"]
-                                else e for e in duty]}})       # a renewal by the book cites a PDF of another office
+    monkeypatch.setattr(test_b6c_money, "COSTS", costs)
     test_b6c_money.test_sebi_fee_and_stamp_duty_cite_primary_sources()
 
 

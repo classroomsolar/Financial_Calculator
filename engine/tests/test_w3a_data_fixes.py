@@ -17,6 +17,7 @@ import backtest as bt
 import costs_tax
 import index_history
 from tests import backtest_fixtures as fx
+from tests.frozen_config import entries_until
 from tests.test_universe_store import F, SyntheticMcp, weekdays
 from universe import backfill
 
@@ -121,8 +122,9 @@ def test_cash_yield_on_is_point_in_time_and_never_borrows_a_later_rate():
 def test_committed_tbill_entry_is_rbi_sourced_and_self_consistent():
     e = COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"]
     assert len(e) >= 1
-    for x in e:
-        assert x["source"].startswith("https://www.rbi.org.in/") and x["effective_from"] and x["retrieved_at"]
+    assert all(x["source"].startswith("https://www.rbi.org.in/") for x in e)
+    for x in entries_until(e):                                 # a renewal by the runbook has no printed price (P8-1)
+        assert x["retrieved_at"]
         price = float(x["as_printed"]["cut_off_price_inr"])
         assert abs((100 / price - 1) * 365 / 91 - x["value"]) < 1e-6       # printed price reproduces the yield
         assert x["as_printed"]["yield"].replace("(YTM: ", "").rstrip("%)") == f"{x['value'] * 100:.4f}"

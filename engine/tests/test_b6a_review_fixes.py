@@ -27,7 +27,7 @@ def test_trade_cost_splits_stt_from_the_tax_deductible_charges():
     b = costs_tax.trade_cost("buy", 100000, "2026-03-02", include_slippage=False)
     assert b["stt_inr"] == pytest.approx(100.0)
     assert b["tax_deductible_inr"] == pytest.approx(b["total_inr"] - 100.0, abs=1e-4)
-    assert b["total_inr"] == pytest.approx(118.7406, abs=1e-4)       # the cash cost still includes STT
+    assert b["total_inr"] == pytest.approx(142.3406, abs=1e-4)       # the cash cost still includes STT
     s = costs_tax.trade_cost("sell", 110000, "2026-12-04")
     assert s["stt_inr"] == pytest.approx(110.0) and s["parts_inr"]["stt"] == pytest.approx(110.0)
     assert s["tax_deductible_inr"] == pytest.approx(s["total_inr"] - 110.0, abs=1e-4)
