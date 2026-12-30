@@ -1324,6 +1324,46 @@
    "run_id": "52669666298",
    "alerts": [],
    "alert_mailed": false
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-30T08:50:45+05:30",
+   "trigger": "workflow_dispatch timer",
+   "slot": "reader_1030",
+   "expected_session": null,
+   "session_today": true,
+   "checks": {
+    "reader_1030": {
+     "state": "NO_PAPERS",
+     "date": "2026-12-30",
+     "due_ist": "08:50",
+     "last_status": "NO_PAPERS",
+     "reader": "gemini",
+     "runs": [
+      "NO_PAPERS"
+     ]
+    }
+   },
+   "problems": [],
+   "notes": [
+    "reader slot 08:50 2026-12-30: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)",
+    "1 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: 2026-12-22-01 (constants_ending 2026-12-31) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)"
+   ],
+   "operational": 0,
+   "dev_gaps": 0,
+   "ok": true,
+   "actions_minutes": null,
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [],
+    "open": 2,
+    "open_over_1_day": [
+     "2026-12-22-01"
+    ]
+   },
+   "run_id": "52670124524",
+   "alerts": [],
+   "alert_mailed": false
   }
  ]
 }
