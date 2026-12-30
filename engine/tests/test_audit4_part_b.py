@@ -29,7 +29,7 @@ def bonus(f, ex=D2):
 
 
 def step(doc, day, quotes, client=None):
-    doc, log = op.update_closes(doc, quotes, client or Client(), now=at(day), holidays=HOL)
+    doc, log = op.update_closes(doc, Client.see(quotes), client or Client(), now=at(day), holidays=HOL)
     assert op.check_closes(doc) == []
     return doc, log
 
@@ -268,7 +268,7 @@ def test_b11_a_one_for_twenty_bonus_is_found():
     assert doc["stocks"]["AAA"]["e"] == [[D2, 0.952381]] and closes(doc, "AAA")[0][1] == pytest.approx(95.238, abs=1e-3)
     assert len(c.asked) == 1
     c = Client()
-    run([(D1, {"AAA": q(100, D1)}), (D2, {"AAA": q(97.5, D2, 100, 97.5)})], c)
+    run([(D1, {"AAA": q(100, D1)}), (D2, {"AAA": q(98.5, D2, 100, 98.5)})], c)
     assert c.asked == []                                                                       # an ordinary weak opening
 
 
