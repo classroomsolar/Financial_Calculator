@@ -24,7 +24,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
-from decision.todays_list import made_before_open  # noqa: E402
+from decision.todays_list import made_before_session  # noqa: E402
 from ops.day_times import T  # noqa: E402 - one switch for the morning's times (D215)
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -42,7 +42,7 @@ def needed(doc, now: dt.datetime) -> tuple[bool, str]:
         return False, "no real list"
     if t.get("built_by_mode") != "morning" or t.get("valid_from") != now.date().isoformat():
         return False, f"the live list is a {t.get('built_by_mode')} list for {t.get('valid_from')}, not this morning's"
-    if not made_before_open(t):
+    if not made_before_session(t):
         return False, f"the list was made after the open ({t.get('published_ist')}): it takes its own prices"
     if now.time() > CLOSE:
         return False, "the market is closed"

@@ -160,7 +160,7 @@ def test_a_list_on_an_older_close_gets_its_prices_too(tmp_path, monkeypatch):
     ("2026-12-07T19:20:00+05:30", "2026-12-08", True), ("2026-12-08T09:15:00+05:30", "2026-12-08", False),
     ("2026-12-08T08:40:00", "2026-12-08", False), (None, "2026-12-08", False), ("2026-12-08T08:40:00+05:30", None, False)])
 def test_before_the_open_is_a_question_of_the_time(made, day, before):
-    assert tl.made_before_open({"published_ist": made, "valid_from": day}) is before
+    assert tl.made_before_session({"published_ist": made, "valid_from": day}) is before
 
 
 # ---------------- audit 1, P8-8: which starts may end the waiting check ----------------

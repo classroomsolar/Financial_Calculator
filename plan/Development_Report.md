@@ -2184,7 +2184,7 @@ does not).
 
 * `website/assets/app.js`, `screenKey`: a tab that is open draws the page again when the list's hash, the time of its live prices or the state of the price history changes, not only with a new `generated_at_ist`.
 * `.github/workflows/open_check.yml`: only a start that has work to do joins the group `open-check`; every other one has a group of its own and ends nothing.
-* `engine/decision/todays_list.py`: `made_before_open` asks for the time of the list; `prices_checkable` (engine and validator) and `engine/ops/open_check.py` use it in place of the reason `PRE_OPEN`.
+* `engine/decision/todays_list.py`: `made_before_session` asks for the time of the list; `prices_checkable` (engine and validator) and `engine/ops/open_check.py` use it in place of the reason `PRE_OPEN`.
 * Help texts and contract say that live prices also come about 5 minutes after the open (D244).
 * Proofs: `plan/Audit_report.md` 18.7.
 

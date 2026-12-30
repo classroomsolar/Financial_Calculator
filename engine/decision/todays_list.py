@@ -688,7 +688,7 @@ LIVE_GUARD_RULE = (
 MARKET_OPEN, MARKET_CLOSE = "09:15", "15:30"
 
 
-def made_before_open(t: dict) -> bool:
+def made_before_session(t: dict) -> bool:
     """Was the list finished before 09:15 IST of the day it is for? Asked of its time, never of valid_reason (audit 1, P12-5):
     a list of 08:40 on an older close has the reason AFTER_CLOSE and no live prices either."""
     import datetime as _dt
@@ -711,7 +711,7 @@ def prices_checkable(t: dict, checked_ist) -> bool:
         now = _dt.datetime.fromisoformat(str(checked_ist))
     except ValueError:
         return False
-    if now.tzinfo is None or not made_before_open(t):
+    if now.tzinfo is None or not made_before_session(t):
         return False
     now = now.astimezone(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
     return now.date().isoformat() == t.get("valid_from") and MARKET_OPEN <= f"{now:%H:%M}" <= MARKET_CLOSE
