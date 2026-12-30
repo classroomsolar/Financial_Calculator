@@ -680,7 +680,7 @@
               <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Strategies that passed the backtest screen after costs are marked <b>Passed screen (not proven)</b> - passing the screen is not proof of an edge; the rest are shown greyed, information only.</li>
               <li>Algo signals are <b>not part of Today's list</b>: a BUY signal never makes a BUY candidate there. The one exception is protective: an EXIT signal of a strategy that passed its screen keeps a stock out of BUY on Today's list, and a holding you marked with the column algo_strategy still gets its algo exit.</li>
               <li>Every number says its basis: trade figures and the last 12 months are after costs and pre-tax; CAGR, drawdown and the post-tax excess are after tax. EXIT strategies show their own event study (events, mean 20-session return against the other stocks, last 12 months) and say "too few events" below the minimum sample.</li>
-              <li>Put "algo": {"capital_inr": ...} in your user_profile.json to see a research quantity; it is worked out only in this tab. Signals use the last close; check the live price. The site never places an order.</li>
+              <li>Put "algo": {"capital_inr": ...} in your user_profile.json for a research quantity; it is worked out only in this tab, and shown only when the switch-on rule is met. Signals use the last close; check the live price. The site never places an order.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-data">

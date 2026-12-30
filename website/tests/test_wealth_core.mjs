@@ -1616,8 +1616,17 @@ test('09-3: a split after the holdings file date (or no file date) turns the pri
     assert.match(W.profitReview({ ...lot, file_asof }, 200, '2026-12-22', null, 0.033, { row }).reason, /^COST_BASIS_CHECK/);
   }
   assert.match(run({ ...lot, file_asof: null }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /Set the date/);
-  // a file from the ex-date on, a lot bought after the split, or a lot written as bought: worked out as before
-  assert.equal(run({ ...lot, file_asof: '2026-12-18' }).pos.ok, true);
+  // audit 1 (P10-1): brokers show the new shares only some days after the ex-date, so a file of the ex-date or the next 5 days may be the old one too
+  for (const file_asof of ['2026-12-18', '2026-12-19', '2026-12-23']) {
+    const r = run({ ...lot, file_asof });
+    assert.deepEqual([r.v, r.pos.ok, r.pos.cb.reason, r.pos.cb.load_from], ['WATCH', false, 'HOLDINGS_FILE_TOO_SOON_AFTER_SPLIT', '2026-12-24'], file_asof);
+    assert.match(r.al.find(a => a.code === 'COST_BASIS_CHECK').text, /only some days later.*dated 24 Dec 2026 or later/);
+    assert.ok(!r.al.some(a => a.severity === 'SELL' || a.severity === 'TRIM'), file_asof);
+  }
+  assert.match(run({ ...lot, file_asof: '2026-12-16' }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /dated 24 Dec 2026 or later/);
+  // a file from the 6th day on, a lot bought after the split, or a lot written as bought: worked out as before
+  assert.equal(run({ ...lot, file_asof: '2026-12-24' }).pos.ok, true);
+  assert.equal(run({ ...lot, buy_date: '2026-12-18', file_asof: '2026-12-19' }).pos.ok, true, 'bought on the ex-date: already the new shares');
   assert.equal(run({ ...lot, buy_date: '2026-12-19', file_asof: null }).pos.ok, true);
   assert.equal(run({ ...lot, cost_basis: 'original', file_asof: '2026-12-16' }).pos.quantity, 500);
   assert.equal(run({ ...lot, buy_date: null, file_asof: null }).v, 'WATCH', 'no buy date and no file date: cannot tell');
@@ -2575,4 +2584,80 @@ test('UI-3 G392: "What did the papers say?" covers exactly the stocks on Today -
   const buy = [{ symbol: 'B', name: 'Beta Ltd' }, { symbol: 'N', name: 'New One' }, { symbol: 'M' }];
   assert.deepEqual(W.todayStocks(groups, buy), [{ id: 'A', name: 'Alpha' }, { id: 'B', name: 'Beta' }, { id: 'N', name: 'New One' }, { id: 'M', name: 'M' }]);
   assert.deepEqual(W.todayStocks([], null), []);
+});
+
+/* ---------- audit 1, step 4 (Parts 10 and 11; 30 Dec 2026) ---------- */
+const S4 = { rules: { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, hold_rank: 40, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 },
+  row: o => ({ symbol: 'X', asof: '2026-12-29', rank: 10, decision: 'BUY', reasons: [], flags: [], missing: [], corporate_actions: { checked_from: '2021-12-01', checked_to: '2026-12-29', events: [] }, ...o }),
+  lot: o => ({ type: 'STOCK', id: 'X', quantity: 100, avg_cost: 100, buy_date: '2026-01-05', cost_basis: 'broker_adjusted', file_asof: '2026-12-29', ...o }),
+  run: (h, r, close, ctx) => { const al = W.sellAlerts(h, r, close, { today: '2026-12-30', rules: S4.rules, tax: { longTermMonths: 12 }, redFlags: [], ...ctx }); return { al, codes: al.map(a => a.code), v: W.holdingVerdict(al) }; } };
+
+test('P10-1: the plain reason says from which day a new holdings file helps', () => {
+  assert.equal(W.plainPart('COST_BASIS_CHECK', { load_from: '2027-01-04' }, {}), 'A split or bonus may be missing in your file, so your buying price may be wrong. Load a file dated 4 Jan 2027 or later.');
+  assert.equal(W.plainPart('COST_BASIS_CHECK', {}, {}), 'A split or bonus may be missing in your file, so your buying price may be wrong.');
+});
+
+test('P10-3: an amount in the profile that is no number stops the plan at its step and is named', () => {
+  const rates = { FD: { value: 7, source: 's', asof: '2026-12-01' }, LIQUID: { value: 6, source: 's', asof: '2026-12-01' }, PPF: { value: 7.1, source: 's', asof: '2026-12-01' } };
+  const tax = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ppfAnnualCap: 150000, source: 'x', asof: 'y' };
+  const p = { investable_cash: 1000000, monthly_expenses: 50000, emergency_months: 6, emergency_fund_existing: 100000, short_term_need: { amount: 200000, months: 9 }, ppf_planned_this_fy: 100000, ppf_contributed_this_fy: 50000,
+    nps_planned_this_fy: 50000, equity_split: { index_pct: 70, flexi_pct: 30, satellite_pct: 0 } };
+  const run = o => W.allocate({ ...p, ...o }, rates, tax, {}), ok = run({}), n = a => a.buckets.length, code = k => 'AMOUNT_NOT_READABLE:' + k;
+  assert.deepEqual([ok.warnings, n(ok), ok.remaining], [[], 6, 0]);
+  // step -> how many buckets stand before it
+  for (const [k, o, before] of [['investable_cash', { investable_cash: '10,00,000' }, 0], ['monthly_expenses', { monthly_expenses: '50,000' }, 0], ['emergency_months', { emergency_months: 'six' }, 0],
+    ['emergency_fund_existing', { emergency_fund_existing: '1,00,000' }, 0], ['short_term_need.amount', { short_term_need: { amount: '2,00,000', months: 9 } }, 1], ['short_term_need', { short_term_need: '2,00,000' }, 1],
+    ['ppf_planned_this_fy', { ppf_planned_this_fy: '1,00,000' }, 2], ['ppf_contributed_this_fy', { ppf_contributed_this_fy: '50,000' }, 2], ['nps_planned_this_fy', { nps_planned_this_fy: 'Rs 50000' }, 3]]) {
+    const a = run(o);
+    assert.deepEqual([a.warnings, n(a)], [[code(k)], before], k);
+    assert.equal(a.buckets.some(b => /^EQUITY/.test(b.bucket)), false, 'no equity from money whose need is not known: ' + k);
+    if (k !== 'investable_cash') assert.equal(a.remaining + a.total_allocated, 1000000, k);
+  }
+  assert.deepEqual(run({ emergency_fund_existing: -5 }).warnings, [code('emergency_fund_existing')]);
+  assert.deepEqual(run({ emergency_fund_existing: '100000' }).buckets, ok.buckets, 'a plain number written as text is that number');
+  // not given = taken as 0, and said; not said when the step needs no money
+  assert.deepEqual(run({ emergency_fund_existing: undefined, ppf_contributed_this_fy: null }).warnings, ['EMERGENCY_EXISTING_NOT_GIVEN', 'PPF_CONTRIBUTED_NOT_GIVEN']);
+  assert.deepEqual(run({ ppf_contributed_this_fy: null, ppf_planned_this_fy: 0 }).warnings, []);
+  assert.deepEqual(run({ short_term_need: undefined, nps_planned_this_fy: undefined, ppf_planned_this_fy: undefined }).warnings, []);
+});
+
+test('P10-4: a price older than the list is no price: no stop-loss, no trim, no rank exit, as in the engine', () => {
+  const stale = S4.row({ asof: '2026-11-02', rank: null, decision: 'INSUFFICIENT_DATA', reasons: ['STALE_PRICES'], missing: ['price_history_current'] }), ctx = { dataAsof: '2026-12-29', weightPct: 30, quantity: 100, highest: { value: 130 } };
+  const r = S4.run(S4.lot(), stale, 80, ctx);
+  assert.equal(r.v.verdict, 'WATCH');
+  assert.deepEqual(r.codes.filter(c => /STOP|TRIM|RANK/.test(c)), []);
+  assert.match(r.al.find(a => a.code === 'PRICE_MISSING').text, /No close of 29 Dec 2026.*2 Nov 2026/);
+  assert.equal(S4.run(S4.lot(), S4.row({}), 80, ctx).v.verdict, 'SELL', 'a price of the list day counts');
+  assert.equal(S4.run(S4.lot(), stale, 80, { ...ctx, redFlags: [{ symbol: 'X', type: 'x', level: 'CONFIRMED' }] }).v.verdict, 'SELL', 'a confirmed red flag needs no price');
+  // a share outside the list has its own limit of 10 days (its file is written at night), and a caller without the date keeps the old answer
+  assert.equal(S4.run(S4.lot(), S4.row({ asof: '2026-12-28', outside_since: '2025-01-01', rank: null, decision: 'OUTSIDE_LIST' }), 80, ctx).v.verdict, 'SELL');
+  assert.equal(S4.run(S4.lot(), stale, 80, {}).v.verdict, 'SELL');
+});
+
+test('P10-5: the tax delay counts from the day of the sale, not from the day the page is opened', () => {
+  const at = (today, buy, sessionDate = '2027-01-04') => S4.run(S4.lot({ buy_date: buy }), S4.row({ asof: '2027-01-01', rank: 45, decision: 'AVOID' }), 100, { today, weeklyCheck: true, sessionDate });
+  for (const day of ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04']) assert.equal(at(day, '2026-02-02').v.verdict, 'WATCH', day);      // long-term from 3 Feb 2027 = 30 days after the sale
+  assert.match(at('2027-01-01', '2026-02-02').al.find(a => a.code === 'RANK_EXIT_DELAYED_FOR_LTCG').text, /30 days after the sale day 4 Jan 2027/);
+  assert.equal(at('2027-01-01', '2026-02-03').v.verdict, 'SELL', '31 days');
+  assert.equal(at('2027-01-01', '2026-01-02').v.verdict, 'SELL', 'long-term on the day of the sale: nothing to wait for');
+  assert.equal(at('2027-01-01', '2026-01-02', null).v.verdict, 'WATCH', 'no sale day in the file: counted from today');
+  assert.equal(at('2027-01-06', '2026-02-04').v.verdict, 'WATCH', 'an old list: today is later than its sale day');
+});
+
+test('P11-2: a share outside the list is never called free of bad news', () => {
+  const inp = { newspapers: 'READ', filings: 'OK', red_flag_check_complete: true }, named = [{ company_text: 'Elitecon International', type: 'sebi_or_regulator_order', would_be_level: 'CONFIRMED' }];
+  assert.deepEqual(W.badNewsLine([], inp, { listed: true }), { level: 'CLEAR', text: 'No bad news found.' });
+  assert.deepEqual(W.badNewsLine([], inp, { listed: false }), { level: 'PART', text: 'Not checked for bad news: this site checks only the stocks of its own list.' });
+  assert.deepEqual(W.badNewsLine([], inp, { listed: false, named }), { level: 'CHECK', text: 'Possible bad news, not proven: order from SEBI or another regulator. Read it before you decide.' });
+  const row = S4.row({ outside_since: '2025-01-01', rank: null, decision: 'OUTSIDE_LIST' }), r = S4.run(S4.lot(), row, 120, { namedFlags: named });
+  assert.deepEqual([r.v.verdict, r.v.basis], ['WATCH', ['RED_FLAG_SUSPECTED']], 'also for would_be_level CONFIRMED: no forced sale (D212 (3))');
+  assert.match(r.al.find(a => a.code === 'RED_FLAG_SUSPECTED').text, /Elitecon International/);
+  assert.equal(S4.run(S4.lot(), row, 120, {}).v.verdict, 'HOLD');
+  assert.equal(S4.run(S4.lot(), null, null, { namedFlags: named }).v.verdict, 'WATCH');
+});
+
+test('P11-3: the rows of a file that were not read, as symbol and name', () => {
+  assert.deepEqual(W.unreadHoldings(['line 3 (Marico Ltd., NSE symbol MARICO): buy date', 'line 4 (M&M): quantity', 'line 9: quantity', 'Quiet Roads Ltd: not in this site\'s list', 'the whole file: NO_HEADER']),
+    [{ symbol: 'MARICO', name: 'Marico Ltd.' }, { symbol: null, name: 'M&M' }, { symbol: null, name: 'Quiet Roads Ltd' }]);
+  assert.deepEqual(W.unreadHoldings(undefined), []);
 });

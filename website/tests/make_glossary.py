@@ -31,7 +31,7 @@ t("page_label", "Page or section", "today", "learn-experts",
   "A citation must not look more exact than it is.")
 t("red_flags_unresolved", "Red flags outside the engine's list", "today", "learn-experts",
   "Bad news the papers reported about a company the engine could not match to an NSE symbol in its list.",
-  "The model ranks the Nifty 500. A red flag about a company outside that list (or a name the engine could not match) cannot change any model action, so it is listed here instead of being dropped. 'Level if matched' is the level the same red-flag rules would give. If you hold the company, read the news and decide yourself; the engine gives no SELL for it.",
+  "The model ranks the Nifty 500. A red flag about a company outside that list (or a name the engine could not match) cannot change any model action, so it is listed here instead of being dropped. 'Level if matched' is the level the same red-flag rules would give. If you hold the company, your own stock says Wait with 'Possible bad news', on Today and on Check a stock; read the news and decide yourself, the site gives no Sell for it.",
   "Illustration: an airline outside the list whose auditor resigned, reported by two papers.",
   "A holder should still see the warning, even when the model does not follow the stock.")
 
@@ -489,7 +489,7 @@ t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "The site reads it in this browser only and never sends it anywhere. Closing the tab forgets it, unless 'Remember on this device' is on.")
 t("broker_export_file", "Your Groww files", "portfolio", "learn-privacy",
   "Groww's stocks report and mutual-fund report, read in this browser as Groww gives them (xlsx or csv). They never leave your device.",
-  "Choose one or both files at once. Stocks: the report with the columns Stock name, ISIN, Quantity, Buy date and Buy price, one row for each purchase; rows of shares you have already sold are left out, and a row with a realised P&L that does not say whether you still hold the shares is named, not counted. Funds: the report with Scheme Name, Units and Invested Value; the average cost is invested value / units. A new stocks report replaces all stocks loaded before, a new fund report all funds; the other kind stays. The date of the file is read from the file. A stock gets its NSE symbol from its ISIN (the public Nifty 500 list); a stock outside that list is asked once, and the site offers the symbol whose last NSE close is exactly the closing price in your file. Your answer is kept in your holdings file beside the ISIN; the same name with another ISIN is asked again. A fund gets its AMFI code when its full name and plan are the same in AMFI's list and its price is within 10% of AMFI's NAV. Whatever is not certain is named, never guessed. A day like 29-04-2024 is read day first; when the days of a file can be read in two ways, they are named and not used. Another broker's table still works when it is saved as CSV: it needs a quantity, an average price and an NSE symbol, ISIN or AMFI scheme code (a column Scheme Code).",
+  "Choose one or both files at once. Stocks: the report with the columns Stock name, ISIN, Quantity, Buy date and Buy price, one row for each purchase; rows of shares you have already sold are left out, and a row with a realised P&L that does not say whether you still hold the shares is named, not counted. Funds: the report with Scheme Name, Units and Invested Value; the average cost is invested value / units. A new stocks report replaces all stocks loaded before, a new fund report all funds; the other kind stays. The date of the file is read from the file. A stock gets its NSE symbol from its ISIN (the public Nifty 500 list); a stock outside that list is asked once, and the site offers the symbol whose last NSE close is exactly the closing price in your file. Your answer is kept in your holdings file beside the ISIN; the same name with another ISIN is asked again. A fund gets its AMFI code when its full name and plan are the same in AMFI's list and its price is within 10% of AMFI's NAV. Whatever is not certain is named, never guessed. A symbol you type is compared with the ISIN and the closing price of the row: another company is refused, a price that differs is asked once more. Your own notes on a lot (algo_strategy, account and the others) stay, also when a part of the lot was sold; notes that find no lot in the new file are named. Of several sheets in one file the one with the most dated purchases counts; a holding that stands only on another sheet is named as not read. A day like 29-04-2024 is read day first; when the days of a file can be read in two ways, they are named and not used. Another broker's table still works when it is saved as CSV: it needs a quantity, an average price and an NSE symbol, ISIN or AMFI scheme code (a column Scheme Code).",
   "Illustration: Stock name,ISIN,Quantity,Buy date,Buy price / SAMPLE ALPHA LTD,INZSMPL00011,120,12-05-2025,1210 -> STOCK row with the NSE symbol from the list.",
   "Typing or changing a file by hand invites mistakes; Groww's own files already hold every number.")
 t("outside_list", "Stock outside the engine's list", "portfolio", "learn-sells",
@@ -619,7 +619,7 @@ t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sel
   formula="trail stop = highest close since entry x (1 - 20/100)")
 t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
   "The site cannot tell whether the quantity and cost in your file already include every split and bonus.",
-  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. Fix: set the date of your holdings file on My money; if the file is older than the split, load a new one from your broker. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
+  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. The same for a file of the ex-date or the 5 days after it: brokers show the new shares only when they are credited, some days later. Fix: set the date of your holdings file on My money; if it is too old, load a new one, dated on or after the day the note names. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
   "Illustration: an original lot bought in 2019, while the engine's corporate-action check starts in 2021 -> 'check cost basis'.",
   "Stops a false loss or a false 'sell' caused by a bonus or split, not by a real fall.",
   formula="original lot: quantity / product of factors, cost x product of factors (total cost unchanged)")
@@ -646,7 +646,7 @@ t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
   "A rank exit can wait a few days to become long-term.",
-  "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark. Never for a stop-loss or red flag.",
+  "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark, counted from the day of the sale (the next session). Never for a stop-loss or red flag.",
   "Illustration: rank 45, long-term in 21 days -> wait, then exit.",
   "Saves tax when the signal is mild.")
 t("trim_rule", "Trim rule (D22d)", "portfolio", "learn-sells",
@@ -679,7 +679,7 @@ t("concentration", "Concentration warning", "portfolio", "learn-sells",
   "A single bad event could hurt badly.")
 t("needs_data", "NEEDS_DATA", "portfolio", "learn-triage",
   "The site cannot judge this holding: a price or model input is missing.",
-  "Price missing, symbol not in latest.json, rank/trend missing, or INSUFFICIENT_DATA. A data gap is never an exit.",
+  "Price missing, a last price older than the day of the list, symbol not in latest.json, rank/trend missing, or INSUFFICIENT_DATA. A data gap is never an exit: without a price of the day no stop-loss, trim or rank exit is checked, as in the engine.",
   "Illustration: SMPL_GAPS is not in the engine universe.",
   "Missing data is shown, not guessed. Add the symbol to the engine universe to get data.")
 t("triage", "Underwater triage (D14)", "portfolio", "learn-triage",
@@ -837,7 +837,7 @@ t("planner_page", "Planner", "planner", "learn-planner",
   "Puts safety first and shows the arithmetic for every rupee.")
 t("waterfall", "Cash waterfall", "planner", "learn-planner",
   "Fill buckets in a fixed order; each gets money only after the one before is full.",
-  "Spec section 7 layered plan: 1 emergency, 2 short-term need, 3 PPF, 4 NPS, 5 equity split.",
+  "Spec section 7 layered plan: 1 emergency, 2 short-term need, 3 PPF, 4 NPS, 5 equity split. An amount in your profile that is no plain number (1,00,000 with commas) stops the plan at its step and is named; the money after it is not placed.",
   "Illustration: no emergency fund yet -> that bucket is filled first.",
   "Safety before returns.")
 t("idle_cash", "Investable cash", "planner", "learn-planner",
@@ -1544,13 +1544,13 @@ t("algo_risk_per_share", "Risk per share", "algo", "learn-algo",
   formula="risk per share = close - stop")
 t("algo_quantity", "Suggested quantity (your browser)", "algo", "learn-algo",
   "Shares to buy so that hitting the stop loses about your chosen % of capital, capped by the maximum position weight.",
-  "Worked out only in this browser tab from your private profile (algo.capital_inr): quantity = min(floor(capital x risk% / risk per share), floor(capital x max weight% / price)), whole shares rounded down. latest.json never contains a quantity. The price used for the cap is the signal close; the real fill is the live price.",
+  "Worked out only in this browser tab from your private profile (algo.capital_inr): quantity = min(floor(capital x risk% / risk per share), floor(capital x max weight% / price)), whole shares rounded down. Shown only when the switch-on rule (D39) is MET; until then the cell says 'model only'. latest.json never contains a quantity. The price used for the cap is the signal close; the real fill is the live price.",
   "Illustration: capital 10,00,000, risk 1%, risk per share 20 -> 500 shares by risk; 10% cap at price 400 -> 250 shares; ticket 250.",
   "The same rule as the backtest, applied to your own capital without it ever leaving your device.",
   formula="quantity = min(floor(capital x risk% / 100 / risk per share), floor(capital x max weight% / 100 / price))")
 t("algo_capital", "Algo capital (profile)", "algo", "learn-algo",
   "The rupee amount you assign to algo trades, from your user_profile.json (algo.capital_inr).",
-  "Optional profile block: \"algo\": {\"capital_inr\": 500000, \"risk_per_trade_pct\": 1, \"max_position_weight_pct\": 10}. Without it the page says 'set your capital in Profile' and shows no quantity. Risk % and weight default to latest.json algo.sizing.",
+  "Optional profile block: \"algo\": {\"capital_inr\": 500000, \"risk_per_trade_pct\": 1, \"max_position_weight_pct\": 10}. Without it, and until the switch-on rule (D39) is MET, the page shows no quantity. Risk % and weight default to latest.json algo.sizing.",
   "Illustration: capital_inr 5,00,000 with the default 1% -> about Rs 5,000 at risk per trade.",
   "You decide your own amounts (D13); nothing is assumed.")
 t("algo_win_rate", "Win rate", "algo", "learn-algo",
@@ -2134,7 +2134,7 @@ t("safe_limit", "Safe limit price", "today", TL,
   "A buy limit with a ceiling stops a fast market from filling you far above the signal; an exit limit below the live price makes sure the sale happens.")
 t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "The date your holdings.csv was downloaded from your broker.",
-  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). A split or bonus after this date (or no date set) turns the stop-losses and trim of that stock off: WATCH 'check cost basis'. It is kept in this tab only.",
+  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). A split or bonus after this date or up to 5 days before it (or no date set) turns the stop-losses and trim of that stock off: WATCH 'check cost basis'. It is kept in this tab only.",
   "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
   "Rules applied to stale holdings give stale answers.")
 t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",

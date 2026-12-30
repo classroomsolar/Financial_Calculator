@@ -84,11 +84,11 @@ test('a damaged row is named, not used', () => {
 
 test('a new stocks report replaces the stocks, keeps the funds and his own notes', () => {
   const st = G.readGroww(rowsOf(STOCKS), opts({ symbols: { INZSMPL00029: 'QREXP' } })), mf = G.readGroww(rowsOf(FUNDS), opts());
-  const one = G.mergeHoldings('', [st, mf]), p = W.parseHoldingsCsv(one, '2026-12-28');
+  const one = G.mergeHoldings('', [st, mf]).text, p = W.parseHoldingsCsv(one, '2026-12-28');
   assert.deepEqual([p.rows.length, p.errors], [6, []]);
   assert.deepEqual(p.rows.filter((r) => r.type === 'MF').map((r) => r.mf_kind), ['equity', 'commodity', 'liquid']);
   const noted = 'type,id,name,quantity,avg_cost,buy_date,account,algo_strategy,mf_kind\nSTOCK,SMPL_ALPHA,A,10,1040,2024-04-29,Demat-2,donchian_55,\nSTOCK,SOLD_ONE,B,1,1,2024-01-01,,,\nMF,900009,My fund,1,1,,,,debt\n';
-  const two = W.parseHoldingsCsv(G.mergeHoldings(noted, [st]), '2026-12-28').rows;
+  const two = W.parseHoldingsCsv(G.mergeHoldings(noted, [st]).text, '2026-12-28').rows;
   assert.deepEqual(two.map((r) => r.id), ['SMPL_ALPHA', 'SMPL_ALPHA', 'QREXP', '900009']);
   assert.deepEqual([two[0].account, two[0].algo_strategy, two[1].account, two[3].mf_kind], ['Demat-2', 'donchian_55', null, 'debt']);
   assert.deepEqual([G.knownShares(one).names['QUIET ROADS EXPRESS LIMITED'], G.knownShares(one).isins], ['QREXP', { INZSMPL00011: 'SMPL_ALPHA', INZSMPL00029: 'QREXP' }]);
@@ -108,7 +108,8 @@ test('a share outside the list: the stop-loss from the buying price and from the
   assert.deepEqual(look('QREXP', '2025-11-12', 160, '2026-12-20').a, ['FILE_BEFORE_PRICES', 'OUTSIDE_LIST']);                       // a file older than the first watched day: no stop-loss
   assert.deepEqual([look('QREXP', '2025-11-12', 300, null).v, look('QREXP', '2025-11-12', 300, null).ok], ['WATCH', false]);
   assert.equal(look('SPLITCO', '2025-01-01', 200, '2026-12-22').v, 'WATCH');                                                      // a split after the file: never a false Sell
-  assert.equal(look('SPLITCO', '2025-01-01', 95, '2026-12-24').v, 'HOLD');
+  assert.equal(look('SPLITCO', '2025-01-01', 95, '2026-12-24').v, 'WATCH');                                                       // audit 1 (P10-1): one day after it: the broker may still show the old shares
+  assert.equal(look('SPLITCO', '2025-01-01', 95, '2026-12-29').v, 'HOLD');
   assert.equal(look('JUMPCO', '2025-01-01', 100, '2026-12-22').v, 'WATCH');
   assert.equal(look('NEWCO', '2026-12-23', 55, '2026-12-22').ok, true);                                                           // bought after the first watched day
 });
@@ -217,11 +218,11 @@ test('audit4 D7: the ISIN decides, the name alone is asked', () => {
   const plain = G.knownShares('type,id,name,quantity,avg_cost,buy_date\nSTOCK,QREXP,QUIET ROADS EXPRESS LIMITED,5,200,2025-11-12\n');
   assert.equal(G.readGroww(rowsOf(STOCKS), opts({ known: plain })).ask[0].before, 'QREXP');
   // confirmed once, then never asked again: his own file keeps the ISIN, and stays a holdings.csv the site reads
-  const text = G.mergeHoldings('', [G.readGroww(rowsOf(STOCKS), opts({ symbols: { INZSMPL00029: 'QREXP' } }))]);
+  const text = G.mergeHoldings('', [G.readGroww(rowsOf(STOCKS), opts({ symbols: { INZSMPL00029: 'QREXP' } }))]).text;
   const again = G.readGroww(rowsOf(STOCKS), opts({ known: G.knownShares(text) }));
   assert.deepEqual([again.ask.length, again.rows[2].id], [0, 'QREXP']);
   assert.deepEqual(W.parseHoldingsCsv(text, '2026-12-28').errors, []);
-  assert.equal(G.mergeHoldings(text, [again]), text);
+  assert.deepEqual(G.mergeHoldings(text, [again]), { text, kept: [], lost: [] });
   // two symbols for one ISIN: not known
   assert.equal(G.knownShares(text + 'STOCK,OTHER,X,1,1,,INZSMPL00029\n').isins.INZSMPL00029, null);
 });
@@ -271,4 +272,66 @@ test('audit4 D16: every way to write the path of a sheet', async () => {
     const b = book('<row r="1"><c r="A1"><v>1</v></c></row>'); b['xl/_rels/workbook.xml.rels'] = b['xl/_rels/workbook.xml.rels'].replace('worksheets/sheet1.xml', target);
     assert.equal((await G.readXlsx(zip(b)))[0].rows.length, 1, target);
   }
+});
+
+/* ---------- audit 1, step 4 (Part 11; 30 Dec 2026) ---------- */
+test('P11-4: a typed symbol is compared by ISIN and by price', () => {
+  const closes = { schema: 'nse-closes-1', dates: ['2026-12-24', '2026-12-28', '2026-12-29'], stocks: { ELITECON: { f: 0, p: [1, 4.33, 2, 4.12] }, ITC: { f: 0, p: [0, 301, 2, 298.05] }, BOSCHLTD: { f: 0, p: [2, 7100] } } };
+  const map = { INE154A01025: 'ITC', INE323A01026: 'BOSCHLTD' }, look = (sym, o) => G.checkSymbol(sym, { isin: 'INE669R01018', name: 'ELITECON INTERNATIONAL LTD', close: 4.12, ...o }, { isinMap: map, closes, day: '2026-12-29', ...(o && o.ctx) });
+  assert.deepEqual(look('ELITECON'), { state: 'OK' });
+  assert.deepEqual(look('ITC'), { state: 'OTHER_COMPANY', isin: 'INE154A01025' });
+  // the price of the day of the file, when the public file has it; else its last price, and only a wide gap is a doubt
+  assert.deepEqual(look('ELITECON', { close: 4.33, ctx: { day: '2026-12-28' } }), { state: 'OK' });
+  assert.deepEqual(look('ELITECON', { close: 4.12, ctx: { day: '2026-12-28' } }), { state: 'ASK', price: 4.33, price_day: '2026-12-28', isin: null });
+  assert.deepEqual(look('ELITECON', { close: 4.3, ctx: { day: '2026-12-24' } }), { state: 'OK' });
+  assert.deepEqual(look('ELITECON', { close: 9, ctx: { day: '2026-12-24' } }), { state: 'ASK', price: 4.12, price_day: '2026-12-29', isin: null });
+  assert.deepEqual(look('ELITECON', { close: null }), { state: 'OK' }, 'no price in the file: nothing to compare');
+  // after a split the same company has a new ISIN: its first 9 characters stay, and the symbol is right
+  const bosch = { isin: 'INE323A01034', name: 'BOSCH LIMITED', close: 7100 };
+  assert.deepEqual(look('BOSCHLTD', bosch), { state: 'OK' });
+  assert.deepEqual(look('BOSCHLTD', { ...bosch, close: 35500 }), { state: 'ASK', price: 7100, price_day: '2026-12-29', isin: null });
+  // another company code, but the same price to the paisa and a name that fits: asked, not refused
+  assert.deepEqual(look('BOSCHLTD', { ...bosch, isin: 'INE999Z01011' }), { state: 'ASK', price: 7100, price_day: '2026-12-29', isin: 'INE323A01026' });
+  assert.equal(G.checkSymbol('ITC', { isin: 'INE669R01018', name: 'X', close: 4 }, { isinMap: null, closes: null, day: null }).state, 'OK', 'no list loaded: nothing to compare');
+});
+
+test('P11-5: his notes stay on what is left of a lot; every other note that goes is named', () => {
+  const H = 'type,id,name,quantity,avg_cost,buy_date,algo_strategy,account,dividends\n', part = (...rows) => [{ kind: 'STOCK', bad: [], rows: rows.map(([id, quantity, avg_cost, buy_date]) => ({ type: 'STOCK', id, name: id, quantity, avg_cost, buy_date })) }];
+  const lot = 'STOCK,ITC,ITC,100,300,2026-11-16,donchian_55,Demat-1,2026-12-01:100;2026-12-10:50\n', read = r => W.parseHoldingsCsv(r.text, '2026-12-30');
+  const a = G.mergeHoldings(H + lot, part(['ITC', 60, 300, '2026-11-16'])), x = read(a).rows[0];
+  assert.deepEqual([x.quantity, x.algo_strategy, x.account], [60, 'donchian_55', 'Demat-1']);
+  assert.deepEqual(x.dividends.map(d => d.amount), [60, 30], 'the dividends of the 60 shares that are left');
+  assert.deepEqual([a.lost, a.kept.length, a.kept[0].id, a.kept[0].before, a.kept[0].quantity], [[], 1, 'ITC', 100, 60]);
+  // another price, another day or more shares: the note goes, and it is named
+  for (const row of [['ITC', 60, 301, '2026-11-16'], ['ITC', 60, 300, '2026-11-17'], ['ITC', 150, 300, '2026-11-16']]) {
+    const r = G.mergeHoldings(H + lot, part(row));
+    assert.equal(read(r).rows[0].algo_strategy, null, String(row));
+    assert.deepEqual([r.kept, r.lost.length, r.lost[0].id, r.lost[0].quantity, r.lost[0].buy_date, r.lost[0].notes.algo_strategy, r.lost[0].notes.account], [[], 1, 'ITC', '100', '2026-11-16', 'donchian_55', 'Demat-1']);
+  }
+  // two lots of one day and price: which one was sold is not known when their notes differ
+  const two = H + lot + 'STOCK,ITC,ITC,50,300,2026-11-16,,Demat-2,\n';
+  assert.deepEqual([G.mergeHoldings(two, part(['ITC', 40, 300, '2026-11-16'])).lost.length, G.mergeHoldings(two, part(['ITC', 60, 300, '2026-11-16'], ['ITC', 50, 300, '2026-11-16'])).lost.length], [2, 0]);
+  // a share that is not in the new file at all was sold: nothing to say. A lot without notes: nothing to say
+  assert.deepEqual(G.mergeHoldings(H + lot, part(['TCS', 1, 1, ''])).lost, []);
+  assert.deepEqual(G.mergeHoldings('type,id,name,quantity,avg_cost,buy_date\nSTOCK,ITC,ITC,100,300,2026-11-16\n', part(['ITC', 60, 301, ''])).lost, []);
+  // the share is in the new file, but its row could not be read
+  assert.equal(G.mergeHoldings(H + lot, [{ kind: 'STOCK', bad: [{ type: 'STOCK', id: 'ITC' }], rows: part(['TCS', 1, 1, ''])[0].rows }]).lost.length, 1);
+});
+
+test('P11-7: a share that stands only on a sheet that is not used is named; one on both sheets is not', () => {
+  const sheet = (rows) => G.readGroww(rowsOf(HEAD + '\n' + rows), opts()), A = 'SAMPLE ALPHA LIMITED,INZSMPL00011,10,29-04-2024,1040,10400,26-12-2026,339.85,3398.5,-7001.5,', Q = 'QUIET ROADS EXPRESS LIMITED,INZSMPL00029,5,12-11-2025,200,1000,26-12-2026,150.25,751.25,-248.75,';
+  const used = sheet(A), other = sheet(A + '\n' + Q);
+  assert.deepEqual(G.onlyOnOtherSheets([used], [{ name: 'Demat 2', read: other }]).map(b => [b.type, b.name, b.columns]), [['STOCK', 'QUIET ROADS EXPRESS LIMITED', ['it stands only on the sheet "Demat 2", which is not used']]]);
+  assert.deepEqual(G.onlyOnOtherSheets([other], [{ name: 'Demat 2', read: used }]), []);
+  assert.deepEqual(G.onlyOnOtherSheets([sheet(Q)], [{ name: 'B', read: used }]).map(b => b.id), ['SMPL_ALPHA'], 'its symbol is known: P11-3 needs it');
+});
+
+test('P11-7: a row with a name and a number that cannot be read is named, not only counted', () => {
+  const one = (r) => { const x = G.readGroww(rowsOf(HEAD + '\nSAMPLE ALPHA LIMITED,INZSMPL00011,10,29-04-2024,1040,10400,26-12-2026,339.85,3398.5,-7001.5,\n' + r), opts()); return [x.bad.map(b => [b.name, b.columns]), x.skipped]; };
+  assert.deepEqual(one('Marico Ltd.,,1O0,16-11-2026,700,,29-12-2026,700,,,'), [[['Marico Ltd.', ['isin', 'quantity']]], 0]);
+  assert.deepEqual(one('Marico Ltd.,,,,,,,700,,,'), [[['Marico Ltd.', ['isin', 'quantity', 'buy price']]], 0]);
+  for (const r of ['Total,,,,,111,,,120,,', 'Prices are of the last trading day,,,,,,,,,,', ',,,,,111,,,120,,']) assert.deepEqual(one(r), [[], 1], r);
+  const f = (r) => { const x = G.readGroww(rowsOf(FUNDS + '\n' + r), opts()); return x.bad.map(b => [b.name, b.columns]); };
+  assert.deepEqual(f('Synthetic Lost Fund Direct Growth,Synthetic Mutual Fund,Equity,ELSS,Groww,1O,x,,,'), [['Synthetic Lost Fund Direct Growth', ['units', 'invested value']]]);
+  assert.deepEqual(f('A note under the table,,,,,,,,,'), []);
 });
