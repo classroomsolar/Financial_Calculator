@@ -18,8 +18,24 @@ def at(day, hour=23):
 
 
 class Client:
-    def __init__(self, actions=None, fail=()):
-        self.actions, self.fail, self.asked = actions or {}, set(fail), []
+    """NSE's two answers. SEEN = the quotes given so far, so the history says the same as the quotes (audit 1, P6-1); `other` =
+    {(symbol, day): series} of the days on which NSE's one row is another paper; `silent` = shares whose history does not answer."""
+    SEEN: dict = {}
+
+    def __init__(self, actions=None, fail=(), other=None, silent=()):
+        self.actions, self.fail, self.asked, self.other, self.silent, self.history = actions or {}, set(fail), [], other or {}, set(silent), []
+
+    @classmethod
+    def see(cls, quotes):
+        cls.SEEN.update({(s, x["date"]): x for s, x in quotes.items()})
+        return quotes
+
+    def series_rows(self, sym, months, end):
+        self.history.append((sym, months, end))
+        if sym in self.silent:
+            raise OSError("no answer")
+        return [{"date": d, "series": self.other.get((s, d), "EQ"), "open": x["open"], "close": x["close"], "prevClose": x["prev_close"]}
+                for (s, d), x in sorted(self.SEEN.items()) if s == sym and d <= end]
 
     def corporate_actions(self, sym, a, b):
         self.asked.append((sym, a, b))
@@ -35,7 +51,7 @@ def q(close, day, prev=None, open_=None):
 def run(days, client=None):
     doc = None
     for day, quotes in days:
-        doc, log = op.update_closes(doc, quotes, client or Client(), now=at(day), holidays=HOL)
+        doc, log = op.update_closes(doc, Client.see(quotes), client or Client(), now=at(day), holidays=HOL)
         assert op.check_closes(doc) == [], op.check_closes(doc)
     return doc, log
 

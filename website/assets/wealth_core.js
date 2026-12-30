@@ -1127,7 +1127,7 @@
       }
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
       if (isDate(row.outside_since)) alerts.push({ code: 'OUTSIDE_LIST', rule: 'D212', severity: 'INFO', text: 'Not among the stocks the engine ranks: only the price rules are checked for it (the stop-loss from your buying price, the stop-loss from the highest close since ' +
-        row.outside_since + ' and the weight). It has no rank, and dividends are not taken out of its price.' });
+        row.outside_since + ' and the weight). It has no rank. A dividend is not counted as a fall when NSE names its amount.' });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
     if (w !== null && trimAbove !== null && w > trimAbove && cb.status !== 'FILE_BEFORE_SPLIT' && !jump) {

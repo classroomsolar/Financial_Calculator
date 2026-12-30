@@ -388,13 +388,23 @@
     for (var i = 0; i < p.length; i += 2) if (!W.isDate(d.dates[p[i]]) || !isNum(p[i + 1]) || !(p[i + 1] > 0) || (i && (p[i] <= p[i - 2] || p[i + 1] >= p[i - 1]))) return null;
     return W.isDate(d.dates[r.f]) ? r : null;
   }
-  // A row in the form of latest.json's watchlist, for the rules in wealth_core.js: price, splits - no rank, no gate, no decision.
+  // A row in the form of latest.json's watchlist, for the rules in wealth_core.js: price, splits, dividends - no rank, no gate, no
+  // decision. A dividend goes in as the engine writes it for the 500 (G158; audit 1, P6-5): the read factor as CASH_EVENT_FACTOR, an
+  // amount NSE's text does not give as UNADJUSTED_CASH_EVENT for UNREAD_DAYS (= the 20 sessions of model.json).
+  var UNREAD_DAYS = 28;
+  function dividendFlags(r, asof) {
+    return (Array.isArray(r.c) ? r.c : []).map(function (c) {
+      if (!Array.isArray(c) || !W.isDate(c[0]) || c[0] > asof) return null;
+      if (isNum(c[1]) && c[1] > 0 && c[1] <= 1) return 'CASH_EVENT_FACTOR ' + c[0] + ' DIVIDEND ' + c[1].toFixed(6);
+      return W.daysBetween(c[0], asof) < UNREAD_DAYS ? 'UNADJUSTED_CASH_EVENT ' + c[0] + ' DIVIDEND' : null;
+    }).filter(Boolean);
+  }
   function outsideRow(d, sym, today) {
     var r = stockOf(d, sym);
     if (!r) return null;
     var n = r.p.length, asof = d.dates[r.p[n - 2]];
     if (W.isDate(today) && (asof > today || W.daysBetween(asof, today) > MAX_PRICE_AGE_DAYS)) return null;
-    return { symbol: sym, name: null, asof: asof, source: 'NSE closing prices (data/nse_closes.json)', rank: null, decision: 'OUTSIDE_LIST', reasons: [], flags: [],
+    return { symbol: sym, name: null, asof: asof, source: 'NSE closing prices (data/nse_closes.json)', rank: null, decision: 'OUTSIDE_LIST', reasons: [], flags: dividendFlags(r, asof),
       components: { price: { close: r.p[n - 1] } }, outside_since: d.dates[r.f],
       corporate_actions: { checked_from: d.dates[r.f], checked_to: asof, events: (r.e || []).map(function (e) { return { ex_date: e[0], kind: 'SPLIT', factor: e[1] }; }) } };
   }
