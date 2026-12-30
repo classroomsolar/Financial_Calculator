@@ -91,7 +91,7 @@
     while ((m = re.exec(xml))) {
       line = parseInt(attr(m[1], 'r'), 10) || line + 1;
       if (out.length >= MAX_ROWS) throw new Error('XLSX_TOO_LARGE');
-      var cells = [], cre = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, j = -1;
+      var cells = [], days = [], cre = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, j = -1;
       while ((c = cre.exec(m[2] || ''))) {
         var ref = attr(c[1], 'r'), t = attr(c[1], 't') || 'n', body = c[2] || '', v = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(body), s = '';
         j = ref ? colOf(ref) : j + 1;
@@ -105,13 +105,14 @@
           else if (t === 'n') {
             var n = Number(s), day = isDay[parseInt(attr(c[1], 's') || '0', 10)] ? serialDate(n, d1904) : null;
             // 0.1 + 0.2: Excel shows 15 digits; an exponent (1E-3) is written out
+            if (day) days.push(j);
             s = day || (isFinite(n) && s.trim() !== '' ? plainNumber(n) : '');
           }
         }
         cells[j] = s.trim();
       }
       for (var k = 0; k < cells.length; k++) if (cells[k] === undefined) cells[k] = '';
-      if (cells.some(function (x) { return x !== ''; })) out.push({ cells: cells, line: line });
+      if (cells.some(function (x) { return x !== ''; })) out.push(days.length ? { cells: cells, line: line, days: days } : { cells: cells, line: line });
     }
     return out;
   }
@@ -207,6 +208,13 @@
     });
     return a && b ? null : a ? 'DMY' : b ? 'MDY' : slash ? null : 'DMY';
   }
+  /* audit 1 (P11-9): Groww's CSV opened in an Excel with US settings and saved as xlsx. Excel takes 05-01-2026 (5 January) for 1 May and
+   * makes it a real date; 13-04-2024 it cannot read that way, so it stays a text. cells = [{v, real}] of one column -> true when the file
+   * shows this: every real date has a day of 1 to 12, every text a first number above 12, and there are both. */
+  function excelSwapped(cells) {
+    var real = cells.filter(function (c) { return c.real; }), text = cells.map(function (c) { return c.real ? null : /^(\d{1,2})[-\/.]\d{1,2}[-\/.]\d{4}$/.exec(c.v); }).filter(Boolean);
+    return real.length > 0 && text.length > 0 && real.every(function (c) { return +c.v.slice(8, 10) <= 12; }) && text.every(function (m) { return +m[1] > 12; });
+  }
   function day(v, order) {
     var t = String(v || '').trim(), m;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(t))) return ymd(m[1], +m[2], +m[3]);
@@ -232,7 +240,7 @@
    *   sold  = rows of shares he has already sold (never a holding) */
   function readGroww(rows, opts) {
     opts = opts || {};
-    var h = null, out = null, dates = [], raw = [];
+    var h = null, out = null, dates = [], raw = [], byCol = { buy_date: [], close_date: [] };
     rows.forEach(function (r) {
       var nh = headerOf(r.cells);
       if (nh) {
@@ -243,21 +251,22 @@
       }
       if (!h) { raw.push(r); return; }
       raw.push(Object.assign({ h: h }, r));
-      if (h.kind === 'STOCK') ['buy_date', 'close_date'].forEach(function (k) { if (h.col[k] !== undefined) dates.push(r.cells[h.col[k]]); });
+      if (h.kind === 'STOCK') ['buy_date', 'close_date'].forEach(function (k) { if (h.col[k] === undefined) return; dates.push(r.cells[h.col[k]]); byCol[k].push({ v: String(r.cells[h.col[k]] || '').trim(), real: isReal(r, h.col[k]) }); });
     });
+    function isReal(r, j) { return (r.days || []).indexOf(j) >= 0; }
     if (!out) return null;
-    var order = dayOrder(dates), titleDay = null;
+    var order = dayOrder(dates), titleDay = null, swapped = excelSwapped(byCol.buy_date) || excelSwapped(byCol.close_date);
     raw.forEach(function (r) {
       var c = r.cells, col = r.h && r.h.col, at = function (k) { return col[k] === undefined ? '' : String(c[col[k]] || '').trim(); };
       if (!r.h) { c.forEach(function (x) { titleDay = titleDay || dayOfTitle(x); }); return; }
-      if (r.h.kind === 'STOCK') stockRow(r.line, at, col); else fundRow(r.line, at);
+      if (r.h.kind === 'STOCK') stockRow(r.line, at, col, function (k) { return swapped && col[k] !== undefined && isReal(r, col[k]); }); else fundRow(r.line, at);
     });
     function badRow(type, line, name, columns, id) { out.bad.push({ type: type, line: line, name: name, columns: columns, id: id || null }); }
     // audit 1 (P11-7): a line with a name and nothing else is a note under the table; with a number, a day or an ISIN beside it, it is a row
     function isNote(name, others) { return !name || isSumRow(name) || others.every(function (x) { return x === ''; }); }
     // audit #4 D7: the ISIN decides, never the name: a company that was split or merged keeps its name and gets another ISIN
     function symbolOf(isin) { var x = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || ((opts.known || {}).isins || {})[isin]; return x ? String(x).toUpperCase() : null; }
-    function stockRow(line, at, col) {
+    function stockRow(line, at, col, unsure) {
       var name = at('name').replace(/\s+/g, ' '), isin = at('isin').toUpperCase(), q = number(at('quantity')), p = number(at('price')), rawDay = at('buy_date');
       if (!/^IN[A-Z0-9]{10}$/.test(isin)) {
         var readable = q !== null && p !== null && !(!isin && isSumRow(name));
@@ -268,12 +277,13 @@
       var sale = saleOf(at, col);
       if (sale === 'SOLD') { out.sold++; return; }
       out.kinds.STOCK = 1;
-      var cd = day(at('close_date'), order);
+      var cd = unsure('close_date') ? null : day(at('close_date'), order);
       if (cd && (!out.asof || cd > out.asof)) out.asof = cd;
       var buy = rawDay ? day(rawDay, order) : null, bad = [];
       if (q === null || !(q > 0)) bad.push('quantity');
       if (p === null || !(p > 0)) bad.push('buy price');
       if (rawDay && (!buy || (opts.today && buy > opts.today))) bad.push('buy date');      // audit #4 D9: no share is bought tomorrow
+      else if (rawDay && unsure('buy_date')) bad.push('buy date: Excel seems to have swapped day and month, so load the file as Groww gives it');
       if (sale === 'UNSURE') bad.push('sold or still yours is not clear (realised P&L)');
       if (bad.length) { badRow('STOCK', line, name, bad, symbolOf(isin)); return; }
       var row = { type: 'STOCK', id: null, name: name, quantity: q, avg_cost: p, buy_date: buy, mf_kind: null, isin: isin, line: line };

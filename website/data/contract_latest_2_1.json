@@ -2406,6 +2406,10 @@
     "profit_review_goal_daily_pct": {
      "type": "number",
      "description": "G035: model.json profit_review.goal_daily_pct (D7 goal, % per calendar day, compounded since entry) - the D22e profit review test the engine (WATCH D22e) and the browser ('Review this profit') share. Optional: absent -> the page shows no prompt and says why."
+    },
+    "min_order_value_inr": {
+     "type": "number",
+     "description": "P10-6 (D139 (4)): model.json min_order_value_inr, the smallest order of the engine. The page makes no TRIM of less. Optional: absent (a list made before 31 Dec 2026) -> no minimum is checked."
     }
    },
    "required": [

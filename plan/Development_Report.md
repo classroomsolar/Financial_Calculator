@@ -2233,6 +2233,15 @@ does not).
 * `README.md` 5.2: part A (06:30, the switch only after 15:30), part B step 2.
 * Proofs: `plan/Audit_report.md` 18.13.
 
+### 3A.66 Audit 1, step 10: small faults of the website and the engine, 31 Dec 2026 (#307)
+
+* `website/assets/app.js`: `getText` (`NO_ANSWER_MS`, 20 s without a new piece; `getJson` and `help.js` read through it), `fileTurn` / `inTurn` / `dropFileTurns`, `#filesReading`; `groupDemerger` without `rank_only`.
+* `website/assets/wealth_core.js`: `trimTooSmall` and alert `TRIM_BELOW_MIN_ORDER`, `harvestPreview` (part of a lot), `factorParts`, `idleCashCompare` (printed FD rate), `mfReview` (`stale`), `enterStock`. `website/assets/groww.js`: `excelSwapped`.
+* `latest.json`: `sell_rules.min_order_value_inr` (`latest21.sell_rules`, contract, validator, sample; optional for older lists).
+* `engine/news/feeds.py`: `SYMBOL_NAMES`, `_by_symbol`, context rules for MCX, TCS, FACT, PNB. `engine/universe/store.py`: `is_dividend_event`. `engine/sources/mf_nav.py`: `dated_ahead`. `engine/ops/expiry.py`: families `live_guard`, `index_lists`.
+* `README.md` 5.2 part C: the pull request `index-lists-refresh`, the mails on the fund charges.
+* Proofs: `plan/Audit_report.md` 18.14.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

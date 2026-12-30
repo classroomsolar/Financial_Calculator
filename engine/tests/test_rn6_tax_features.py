@@ -125,6 +125,10 @@ def test_idle_cash_vectors_recomputed_from_the_costs_file():
                 continue
             r = v["rates"][p]
             growth = a * ((1 + r["value"] / 100) ** (d / 365) - 1)
+            if p == "FD":                            # P10-9: the printed rate; simple interest up to 6 months, then added every quarter
+                y, m = divmod(_on(v["today"]).month + 5, 12)
+                half_year = _on(v["today"]).replace(year=_on(v["today"]).year + y, month=m + 1)
+                growth = a * ((1 + r["value"] / 400) ** (4 * d / 365) - 1) if _on(v["today"]) + dt.timedelta(days=d) > half_year else a * r["value"] / 100 * d / 365
             load = (a + growth) * r["exit_load_pct"] / 100 if p != "FD" and r.get("exit_load_pct") is not None and d <= (r.get("exit_load_within_days") or d) else 0.0
             if p in ("FD", "LIQUID"):
                 tax = max(0.0, growth - load) * o["slabRatePct"] / 100 * (1 + sp / 100) * (1 + cess)

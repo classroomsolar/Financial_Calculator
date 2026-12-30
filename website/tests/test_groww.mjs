@@ -335,3 +335,27 @@ test('P11-7: a row with a name and a number that cannot be read is named, not on
   assert.deepEqual(f('Synthetic Lost Fund Direct Growth,Synthetic Mutual Fund,Equity,ELSS,Groww,1O,x,,,'), [['Synthetic Lost Fund Direct Growth', ['units', 'invested value']]]);
   assert.deepEqual(f('A note under the table,,,,,,,,,'), []);
 });
+
+/* ---------- audit 1, step 10 (31 Dec 2026) ---------- */
+test('P11-9: a CSV of Groww that an Excel with US settings has turned round is named, not used', async () => {
+  const day = (d) => Math.round((Date.parse(d) - Date.UTC(1899, 11, 30)) / 86400000);
+  // cells: a string = text, { d } = a real Excel date
+  const read = async (rows, o) => {
+    const c = (v, j) => (v && v.d ? `<c r="${'ABCDEFG'[j]}1" s="1"><v>${day(v.d)}</v></c>` : `<c r="${'ABCDEFG'[j]}1" t="inlineStr"><is><t>${v}</t></is></c>`);
+    const sheet = [['Stock name', 'ISIN', 'Quantity', 'Buy price', 'Buy date', 'Closing date', 'Closing price'], ...rows].map((r, i) => `<row r="${i + 1}">${r.map(c).join('')}</row>`).join('');
+    return G.readGroww((await G.readXlsx(zip({ ...book(sheet), 'xl/styles.xml': '<styleSheet><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>' })))[0].rows, opts(o));
+  };
+  const row = (buy, close = '26-12-2026') => ['SAMPLE ALPHA LIMITED', 'INZSMPL00011', '10', '100', buy, close, '110'];
+  const got = (r) => [r.rows.map((x) => x.buy_date), r.bad.map((b) => [b.name, b.id, b.columns.length]), r.asof];
+  // 05-01-2026 (5 January) became 1 May; 13-04-2024 stayed a text
+  const r = await read([row({ d: '2026-05-01' }), row('13-04-2024')]);
+  assert.deepEqual(got(r), [['2024-04-13'], [['SAMPLE ALPHA LIMITED', 'SMPL_ALPHA', 1]], '2026-12-26']);
+  assert.match(r.bad[0].columns[0], /Excel seems to have swapped day and month, so load the file as Groww gives it/);
+  // the closing date shows it too: it is then no day of the file, and the buying dates are not believed
+  assert.deepEqual(got(await read([row({ d: '2026-05-01' }, { d: '2026-05-12' }), row({ d: '2026-03-02' }, '13-12-2026')])), [[], [['SAMPLE ALPHA LIMITED', 'SMPL_ALPHA', 1], ['SAMPLE ALPHA LIMITED', 'SMPL_ALPHA', 1]], '2026-12-13']);
+  // right as before: only real dates, a real date with a day above 12, only texts, texts that decide nothing
+  assert.deepEqual(got(await read([row({ d: '2026-05-01' }), row({ d: '2024-04-13' })])), [['2026-05-01', '2024-04-13'], [], '2026-12-26']);
+  assert.deepEqual(got(await read([row({ d: '2026-05-21' }), row('13-04-2024')])), [['2026-05-21', '2024-04-13'], [], '2026-12-26']);
+  assert.deepEqual(got(await read([row('05-01-2026'), row('13-04-2024')])), [['2026-01-05', '2024-04-13'], [], '2026-12-26']);
+  assert.deepEqual(got(await read([row({ d: '2026-05-01' }), row('05-04-2024')])), [['2026-05-01', '2024-04-05'], [], '2026-12-26']);
+});

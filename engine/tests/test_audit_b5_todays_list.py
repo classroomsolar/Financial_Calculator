@@ -983,7 +983,7 @@ def test_holdings_verdicts_are_worked_out_in_the_browser_only():
     assert "var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };" in CORE
     assert set(tl.SELL_RULE_CODES) == {"STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "RED_FLAG_CONFIRMED", "RANK_EXIT"}
     # no new network call, no storage: the only reads stay the same-origin data files
-    assert "fetch(" not in CORE and APP.count("fetch(") == 2
+    assert "fetch(" not in CORE and APP.count("fetch(") == 1       # getText; getJson reads through it (P11-6)
     import re
     urls = set(re.findall(r"get(?:Json|Text)\('([^']+)'", APP))
     assert urls and all(u.startswith("data/") for u in urls), urls

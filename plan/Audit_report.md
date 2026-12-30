@@ -1528,7 +1528,7 @@ Step 8 of `plan/Plan.md` 4.2, item 44: four findings, all real, all run first on
 
 **Why it matters now:** Solar Industries, Sona Comstar and Motilal Oswal stand on the Buy list of these days; bad news under those names reached nobody.
 
-**Limits.** (1) A bad headline about two companies counts for none (rule of OPS-04, unchanged). (2) Six older tests expected "SBI Life", "SBI Cards" and "Dixon Tech" to be nobody; they now expect the right company. (3) An expert's futures SELL still counts as an expert's sell call in the news score and in the case against, with the word beside it; it is no blocker of a Buy. (4) **Found beside it, not built here:** a headline that names a company only by its NSE symbol (HAL, SAIL, ONGC, BHEL, TCS, HUDCO ...) finds nothing; 149 titles of December, none with a red-flag word. It is P9-15 in step 10 (4.2, item 44).
+**Limits.** (1) A bad headline about two companies counts for none (rule of OPS-04, unchanged). (2) Six older tests expected "SBI Life", "SBI Cards" and "Dixon Tech" to be nobody; they now expect the right company. (3) An expert's futures SELL still counts as an expert's sell call in the news score and in the case against, with the word beside it; it is no blocker of a Buy. (4) **Found beside it, not built here:** a headline that names a company only by its NSE symbol (HAL, SAIL, ONGC, BHEL, TCS, HUDCO ...) finds nothing; 149 titles of December, none with a red-flag word. It is P9-15 in step 10 (4.2, item 44): fixed, 18.14.
 
 ### 18.13 Parts 08, 09 and 12, step 9: the reader and the timer, one paste (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
 
@@ -1560,3 +1560,42 @@ Step 9 of `plan/Plan.md` 4.2, item 44: ten findings, all real, all run first on 
 **Older tests that expected the fault itself were changed:** the second sending (four in `test_day_times.py`), a 429 per minute (two), no watching on a holiday, 13:00 for the evening before (two), and three page-count cases, of which "always says 12, has 30" now reads all 30 pages (24 before).
 
 **Limits.** (1) Google's answer for a used-up day comes from its developer forum, not from Jay's own key; a 429 without details counts as passing. (2) That the file of 29 Dec was FE is very likely, not proven: it came beside BS on the morning after D213, and no other paper ever came without its name. (3) Until the paste the health check notes a missing timer slot `market_data_early`: right, and never red. (4) When nothing new is sent at 09:00, the note of the first sending stays ("reading goes on"); the e-mail about unread papers comes as before. (5) A weekly paper put in Drive before 09:00 on the day before, after all four papers of that day were read, is still not read.
+
+### 18.14 Parts 06, 07, 08, 10 and 11, step 10: the small faults of the website and the engine (reports and proofs: Project docs `claude/audit1_part06_findings.md`, `part07`, `part08`, `part10`, `part11`)
+
+Step 10 of `plan/Plan.md` 4.2, item 44: sixteen findings, all real, all run first on `main` `5e348b78` (32 of the 54 new tests fail there; the other 22 say what must stay), fixed on `main` (#307, D253). No rank, no Buy and no sell rule changes; `latest.json` has one new number (`sell_rules.min_order_value_inr`). Tests: `engine/tests/test_audit_1_step_10.py`, new cases in `test_wealth_core.mjs`, `test_groww.mjs` and `test_vectors.json`, one new browser scenario.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P11-6 | medium, rare | One small file that never answers held up the whole site: "Loading today's data" for ever, or a Groww file that loads nothing without a word | fixed: 20 seconds without a new piece = failed; "Reading your file ..." while a file of his is read |
+| P11-8 | low | Two choices of files, one after the other: the one that was ready last won | fixed: one choice after the other, in his order |
+| P11-9 | low | Groww's CSV saved again by an Excel with US settings: 5 January was loaded as 1 May | fixed: such rows are named and not loaded |
+| P11-10 | low | Enter in the search opened the first similar name ("ELITECON" -> Elecon Engineering) | fixed: only an exact symbol or a single hit |
+| P11-11 | low | After "Clear both" an open question stayed on the page, and one tap loaded the holding again | fixed: also after "Forget loaded files" |
+| P11-12 | low | Two lines of Learn were out of date since Batch 1 | corrected |
+| P10-6 | low | The page asked for a trim of Rs 402; the engine's minimum order is Rs 1,000 | fixed: Wait, "too small: no order", no ticket |
+| P10-7 | low | "Losses you could book" listed a sale that raises the tax ("down by about -2078.02") | fixed: the oldest shares that save the most, or nothing |
+| P10-8 | low | NSE's factor 0.3333 made 5,002 shares of 5,001 | fixed: read as 1/3 |
+| P10-9 | low | The FD rate a bank prints was used as a yearly yield, so the FD looked weaker than it is | fixed: interest added every quarter from 6 months on |
+| P10-10 | low, rare | Two lots bought after a demerger lost the trim check, one lot kept it | fixed |
+| P7-5 | low | A tracking difference marked old still said "no new money" for a fund | fixed: no number, no verdict |
+| P7-6 | low | A NAV dated a year ahead counted as fresh | fixed: no NAV; the second source is asked |
+| P6-8 | low | NSE's "Interim Divdend" (typing mistake, type OTHER) was neither read nor named | fixed: AEGISLOG and MOIL, 17 Feb 2022, are read |
+| P8-7 | low | Two dated settings had no reminder, one pull request was missing in the runbook, one line was wrong | fixed: `expiry.py`, `README.md` 5.2 part C |
+| P9-15 | found in step 8 | A headline that names a company only by its NSE symbol (HAL, SAIL, ONGC) found nobody | fixed: 38 symbols |
+
+**Where the reports were not followed, or more was done.** (1) **P11-6:** not 20 seconds in all but 20 seconds without a new piece; a slow phone needs longer than 20 seconds for the 2 MB list and would have lost it. (2) **P11-8:** the report drops the older choice; then shares first and funds after it would lose the shares. (3) **P11-9:** a note beside a wrong date is not enough, because tax term and highest price hang on it; the rows are not loaded. (4) **P10-9:** the page works it out itself, he types the printed rate. (5) **P9-15:** PNB got its own rule: in the first try a headline on the fraud of 2018 (Choksi) would have been bad news on the bank of today.
+
+**Old and new code compared:**
+
+| What | Result |
+|---|---|
+| 9,176 stored headlines | 94 find their company for the first time; none lost, none changed, no new red flag |
+| today's list made again from the data branches (close of 30 Dec) | the same but for the new number and one note on AEGISLOG (its dividend of 2022) |
+| 200,000 made-up holdings on the list of 30 Dec, without the new number | no verdict changes |
+| the same with the new number | 3,202 trims are now Wait (too small); 608 share counts are now exact (157.49 -> 157.5) |
+| dividends with the typing mistake in both price stores | two, AEGISLOG and MOIL; no other row changes |
+
+**Older tests that expected the old way were changed:** three counts (two `fetch` calls are now one, the block `sell_rules` has one number more), the four FD values of `test_vectors.json`, and one factor there (0.3333 is 1/3).
+
+**Limits.** (1) Until the first list made with the new code the page has no minimum order and shows small trims as before. (2) A small file that hangs still costs up to 20 seconds at the first opening. (3) P10-7 looks only at a demat that stands at a loss as a whole, as before. (4) The step "emergency fund" of the plan still compares printed rates. (5) The list of today was made again without the news websites (this place has no access to them); the news part is covered by the 9,176 headlines.
