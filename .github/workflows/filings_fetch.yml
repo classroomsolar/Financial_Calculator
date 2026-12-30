@@ -92,3 +92,18 @@ jobs:
           HM=$(date -u -d '+330 minutes' +%H%M)          # IST, without needing a time-zone file on the runner
           SLOT=late; if [ "$HM" -ge 1530 ] && [ "$HM" -lt 2230 ]; then SLOT=evening; fi
           python3 engine/news/filings_build.py run --slot "$SLOT" --publish --run-id "$GITHUB_RUN_ID"
+  # Audit 1 (P1-12): RBI's list holds only its 10 newest press releases and the daily runs read it twice a day; on 28 and 29 Dec 2026
+  # five fell out unread. Every start of this workflow reads it too, whatever the hour, and adds the new ones to branch
+  # redflag-archive (engine/redflags/archive.py). Never a red run: the daily run names what no read has seen.
+  rbi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write        # branch redflag-archive only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read RBI's press releases into redflag-archive
+        env:
+          TOKEN: ${{ github.token }}
+        run: python3 engine/redflags/archive.py read --source rbi_press_releases

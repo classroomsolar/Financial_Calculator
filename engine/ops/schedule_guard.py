@@ -35,7 +35,8 @@ through the same gate, so two triggers for one slot do the work once (the second
 
 How "already ran" is detected (both fail OPEN: when the evidence cannot be read, the run goes ahead - a second
 run is harmless because the paper ledger de-duplicates order ids and fills, a missed run is not):
-  * morning: the GitHub Actions API lists this workflow's successful runs; every daily-run carries its mode in
+  * morning: the GitHub Actions API lists this workflow's runs (a success older than today's newest failed morning run does
+    not count, audit 1, P3-2); every daily-run carries its mode in
     its run name ("daily-run mode morning", workflow `run-name:`), so a successful run named "mode morning"
     created today in IST at or after morning_from means the morning list is out. (A backup slot that GitHub
     delivers many hours late, e.g. at 02:00, must not count as the next day's morning run.)
@@ -223,18 +224,34 @@ def _successful(runs, mode: str, current_run_id) -> list[dict]:
             and str(r.get("id")) != cur and run_mode(r) == mode]
 
 
+def last_failed_morning(runs, start: dt.datetime, now: dt.datetime, current_run_id=None) -> dt.datetime | None:
+    """When the newest morning run of today that ended red (or was killed) was asked for, or None."""
+    cur = str(current_run_id or "")
+    red = [c for r in runs or [] if isinstance(r, dict) and r.get("conclusion") in ("failure", "timed_out", "cancelled", "startup_failure")
+           and str(r.get("id")) != cur and r.get("head_branch") in (None, "main") and run_mode(r) == "morning"
+           and (c := _t(r.get("created_at"))) and start <= c.astimezone(IST) <= now]
+    return max(red, default=None)
+
+
 def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bool, str]:
     """True when a successful morning run was created today (IST) at or after morning_from. A GitHub cron created before
-    cron_from does not count: its gate skipped it (MORNING_CRON_FROM), and a skipped run ends green with the same title."""
+    cron_from does not count: its gate skipped it (MORNING_CRON_FROM), and a skipped run ends green with the same title.
+    Audit 1 (P3-2): a run that is older than today's newest failed one does not count either. The failed one was asked for because
+    there was something new (the papers), so its retry and the later slots must build that list."""
     now = now.astimezone(IST)
     start = dt.datetime.combine(now.date(), MORNING_COUNTS_FROM, IST)
+    red = last_failed_morning(runs, start, now, current_run_id)
     for r in _successful(runs, "morning", current_run_id):
         c = _t(r.get("created_at"))
         if r.get("event") == "schedule" and c and c.astimezone(IST).time() < MORNING_CRON_FROM:
             continue
+        if c and red and c <= red:
+            continue
         if c and start <= c.astimezone(IST) <= now:
             return True, (f"morning run {r.get('id')} succeeded today (created "
                           f"{c.astimezone(IST).isoformat(timespec='minutes')}, event {r.get('event')})")
+    if red:
+        return False, f"no successful morning run after the failed one of {red.astimezone(IST).isoformat(timespec='minutes')}"
     return False, f"no successful morning run since {start.isoformat(timespec='minutes')}"
 
 

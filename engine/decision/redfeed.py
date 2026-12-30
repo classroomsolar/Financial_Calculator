@@ -95,6 +95,12 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
         all_items, added, archive_files = items, 0, {}
         astatus = {"state": "MISSING", "files": 0, "items": 0, "latest": None, "rejected": [],
                    "error": "official sources not read in this run mode"}
+    if read_official:
+        for sid, gone in rf_archive.never_read(all_items, cfg).items():      # audit 1 (P1-12): said on the page, never silent
+            if gone and (status.get(sid) or {}).get("status") == "ok":
+                why = (f"{len(gone)} release(s) between the first and the last known one were never read (the list holds only the newest "
+                       f"{status[sid].get('items', 0)}): {', '.join(map(str, gone[-5:]))}" + (" and earlier ones" if len(gone) > 5 else ""))
+                status[sid] = {**status[sid], "error": "; ".join(x for x in (status[sid].get("error"), why) if x)[:300]}
     astatus = {**astatus, "added_to_live": added, "live_items": len(items)}
     fdocs, fstatus = rf_filings.load_window(filings_root, now, lookback)
     doc = rf_run.build(cfg, now=now, official_items=all_items, source_status=status, newspaper_facts=facts,

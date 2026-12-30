@@ -364,7 +364,7 @@ def test_evening_only_after_a_successful_market_data_run_on_main():
     assert "github.event.workflow_run.head_branch == 'main'" in gate
     assert "github.event.workflow_run.event != 'pull_request'" in gate
     assert "needs: gate\n    if: needs.gate.outputs.run == 'true'" in DAILY
-    assert "actions: read" in DAILY and 'actions/workflows/daily_run.yml/runs?status=success' in DAILY
+    assert "actions: read" in DAILY and 'actions/workflows/daily_run.yml/runs?per_page=100' in DAILY
     assert "--run-id \"$GITHUB_RUN_ID\"" in DAILY
 
 
