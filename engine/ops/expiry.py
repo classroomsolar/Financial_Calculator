@@ -12,6 +12,9 @@ Families (each date lives in its own config file, next to the value; values are 
                   code (amber, never CONSTANT_OUT_OF_DATE, never a red health line).
   benchmarks      engine/config/benchmarks/manifest.json review_by
   quality_lists   engine/config/quality_lists/<newest>/manifest.json review_by (= effective_from + max_age_months)
+  live_guard      engine/config/live_guard.json review_by: after it no live price is checked (audit 1, P8-7)
+  index_lists     engine/config/index_lists/<newest>: the last day on which its lists count (max_age_months of
+                  quality_lists.json, as mf_tracking._expire_lists; P8-7). Its pull request normally renews it months before
 
 Only the entry IN FORCE on the day carries an end date (a superseded entry ends at the next entry).
 expired = the day is after the earlier of valid_until / review_by. What blocks what (O.4):
@@ -35,6 +38,8 @@ import sys
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
 CONFIG = ENGINE / "config"
 COSTS_FAMILIES = {"trading_costs_equity_delivery_nse": "trading_fees",
                   "capital_gains_listed_equity_and_equity_mf": "tax_rates",
@@ -124,6 +129,27 @@ def quality_rows(manifest: dict, day: dt.date, rel: str) -> list[dict]:
     return [_row("quality_lists", "quality_list_snapshot", end, kind, day, rel, manifest.get("expiry_basis"))]
 
 
+def guard_rows(doc: dict, day: dt.date) -> list[dict]:
+    end, kind = _end(doc)
+    return [_row("live_guard", "live_guard", end, kind, day, "engine/config/live_guard.json", doc.get("basis"))]
+
+
+def index_list_rows(snap: Path, day: dt.date) -> list[dict]:
+    """P8-7: the constituent lists of the fund overlap (G227, G240) say no end date; the last day on which they count is worked
+    out with the engine's own rule. A snapshot without a date gives end None."""
+    import quality_lists
+    man, end = _load(snap / "manifest.json") or {}, None
+    try:
+        made, most = _d(man["snapshot_date"]), quality_lists.load_config().get("max_age_months", 7)
+        end = made
+        while quality_lists._months_between(made, end + dt.timedelta(days=1)) <= most:
+            end += dt.timedelta(days=1)
+    except (KeyError, ValueError):
+        pass
+    return [_row("index_lists", "index_lists", end, "valid_until" if end else None, day,
+                 f"engine/config/index_lists/{snap.name}/manifest.json", "snapshot_date + max_age_months")]
+
+
 def _load(p: Path):
     try:
         return json.loads(Path(p).read_text(encoding="utf-8"))
@@ -147,6 +173,12 @@ def report(day, config: Path = CONFIG, costs: dict | None = None) -> list[dict]:
     qm = _load(snap) if snap else None
     rel = f"engine/config/quality_lists/{snap.parent.name}/manifest.json" if snap else "engine/config/quality_lists"
     rows += quality_rows(qm, day, rel) if qm else [_row("quality_lists", "quality_list_snapshot", None, None, day, rel)]
+    # P8-7: these two only when they are there (the frozen folder of the tests has neither); an unreadable file is a row without an end
+    if (config / "live_guard.json").exists():
+        rows += guard_rows(_load(config / "live_guard.json") or {}, day)
+    lists = sorted(p.parent for p in (config / "index_lists").glob("????-??-??/manifest.json"))
+    if lists:
+        rows += index_list_rows(lists[-1], day)
     return rows
 
 
@@ -157,7 +189,8 @@ def note_code(row: dict) -> str:
 def note_text(row: dict) -> str:
     what = {"trading_fees": "trading cost", "tax_rates": "tax rule", "other_rates": "rate",
             "cash_yield": "idle-cash yield", "fund_charges": "index-fund charges", "holiday_list": "NSE holiday list", "benchmarks": "benchmark files",
-            "quality_lists": "quality-list snapshot"}.get(row["family"], "constant")
+            "quality_lists": "quality-list snapshot", "live_guard": "limits of the live-price check",
+            "index_lists": "lists of the fund overlap"}.get(row["family"], "constant")
     return (f"{row['key']} ({what}, {row['source_file']}): out of date since {row['out_of_date_since']} "
             f"({row['kind']}). Every number it feeds is shown as missing until a new dated entry is added from the "
             f"official source.")[:400]

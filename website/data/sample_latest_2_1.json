@@ -4251,7 +4251,8 @@
   "position_weight_pct": 5,
   "sector_cap_pct": 25,
   "source": "PROJECT_MASTER.md D21-D22",
-  "profit_review_goal_daily_pct": 0.033
+  "profit_review_goal_daily_pct": 0.033,
+  "min_order_value_inr": 1000
  },
  "tax_constants": {
   "source_file": "engine/config/costs_tax.json",

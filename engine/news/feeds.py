@@ -33,6 +33,7 @@ anything else -> null. Never guessed. Audit of 9 Dec 2026 (OPS-04), HeadlineMapp
     in the master (then it is matched first, as a whole);
   * audit 1 (P9-4): also the short names the papers are read with (news/resolver.py, same block list), but not in a Title Case
     headline right before another capitalised word, where they may be plain words;
+  * audit 1 (P9-15): an NSE symbol the press prints as the name (SYMBOL_NAMES: "HAL", "SAIL"), in capitals, when no other company is named;
   * a broker or research house that only gives a view ("downgrade from JM Financial") is the actor, not the
     subject, like the rating agencies; a "rival" / "peer" next to the name is a related-party cue.
 Red flag: engine/redflags/rules.headline_types on the headline (same event words and negation as official items,
@@ -382,7 +383,20 @@ _HEADLINE_RELATION = re.compile(r"\b(?:rivals?|peers?|competitors?)\b", re.IGNOR
 CONTEXT_RULES = {"ACC": (re.compile(r"\b(?:cements?|ltd|limited|shares?|stocks?|adani|ambuja|q[1-4]|quarter)\b", re.I),
                          re.compile(r"\b(?:cricket\w*|cup|trophy|asian?|u-?19|t20i?|odi|bcci|pcb|naqvi|match(?:es)?)\b", re.I)),
                  # audit 1 (P9-4): "Infosys, TITAN Group enter strategic collaboration": in capitals it is a firm abroad
-                 "TITAN": (re.compile(""), re.compile(r"\bTITAN\b"))}
+                 "TITAN": (re.compile(""), re.compile(r"\bTITAN\b")),
+                 # audit 1 (P9-15): MCX is also the place where gold trades, TCS also tax collected at source, and FACT a word in capitals
+                 "MCX": (re.compile(r"\b(?:ltd|limited|shares?|stocks?|broker|buy\)|sell\)|sebi|board|q[1-4]|results|dividend|launch(?:es|ed)?|to launch)\b", re.I),
+                         re.compile(r"\b(?:gold|silver|bullion|rates?|holidays?)\b", re.I)),
+                 "TCS": (re.compile(""), re.compile(r"\b(?:tds|income[- ]tax|tax deadlines?|collected at source|lrs|remittances?|foreign tours?|tcs rates?)\b", re.I)),
+                 "PNB": (re.compile(""), re.compile(r"\b(?:choksi|nirav modi)\b", re.I)),       # the fraud on the bank of 2018, still in court
+                 "FACT": (re.compile(r"\b(?:ltd|limited|shares?|stocks?|fertili[sz]ers?|psu|q[1-4]|recommends?)\b", re.I), re.compile(r"\bfact(?:[- ]?check|s| is)\b", re.I))}
+# audit 1 (P9-15): NSE symbols that the headlines print as the company's name, in capitals. Every symbol of the 500 was looked through:
+# left out are those nobody prints, and those that mean something else too (BSE, BLS, OIL, SCI, NH, IKS, CUB, LT, IIFL the broker).
+# They count only when the headline names no other company of the list by its name: such a headline keeps its company
+SYMBOL_NAMES = frozenset("""AWL BDL BEL BHEL BPCL CAMS CDSL CONCOR FACT GRSE HAL HUDCO IEX IGL IOB IRB IRCTC IREDA IRFC JSL KPIL LTTS MCX MGL MRPL
+    NIACL OFSS ONGC PFC PGEL PNB POWERGRID RVNL SAIL TCS TMCV TMPV UBL VBL""".split())
+# "bags BHEL project", "loses two SAIL contracts", "HUDCO funding for Dharavi": the symbol is the customer or the lender of somebody else
+_CUSTOMER_AFTER = re.compile(r"^\s+(?:[\w-]+\s+){0,1}(?:orders?|contracts?|projects?|tenders?|funding|loans?)\b", re.I)
 # audit 1 (P9-4): short names of the papers (resolver.short) that a headline does not use: the feeds carry world news, and a bare
 # "Nestle" there may be the Swiss parent. The research houses (rules.BROKER_ACTORS) are left out too: they are the ones who speak,
 # unless the headline names no other company and says what was done to them ("SEBI fines Motilal Oswal", "Nuvama gets a notice")
@@ -534,6 +548,31 @@ class HeadlineMapper:
                     return sym
         return None
 
+    def _by_symbol(self, title: str, toks: list) -> tuple[list[dict], str | None]:
+        """audit 1 (P9-15): "HAL bags Rs 650 crore contract": the one company of SYMBOL_NAMES the headline is about, asked only when it
+        names no company by its name. -> (matches, why not)."""
+        if _all_capitals(toks):
+            return [], None
+        hits, others = {}, False
+        for i, t in enumerate(toks):
+            sym = re.sub(r"['’]s$", "", t.group())
+            others = others or (_is_cap(t.group()) and sym.lower() != "bse" and (norm(sym),) in self.ambiguous)
+            if sym != sym.upper() or sym not in self.symbols or sym == "BSE":
+                continue
+            need, never = CONTEXT_RULES.get(sym, (None, None))
+            if need is not None and (not need.search(title) or never.search(title)):
+                continue
+            if sym in SYMBOL_NAMES and i and _CUSTOMER_AFTER.match(title[t.end():]):
+                continue
+            hits.setdefault(sym, (i, t))
+        if len(hits) != 1 or others:                 # "Reliance, ONGC sign ...": a group word stands for a company of its own
+            return [], f"{len(hits) + others} companies in headline" if hits else None
+        sym, (i, t) = next(iter(hits.items()))
+        if sym not in SYMBOL_NAMES or _CUSTOMER_BEFORE.search(title[:t.start()]):
+            return [], None
+        longer = self._longer_name(title, toks, i, 1)
+        return ([], longer) if longer else ([{"symbol": sym, "name": sym.lower(), "start": t.start(), "end": t.end()}], None)
+
     @staticmethod
     def _plain_words(title: str, toks: list, i: int, n: int) -> bool:
         """audit 1 (P9-4): a short name in a Title Case headline with a capitalised word right behind it may be plain words or a person
@@ -621,6 +660,11 @@ class HeadlineMapper:
             return None, why_not[0]
         if not found and (house := self._order_on_a_house(title, toks, forms)):
             return house, "name in headline"
+        if not found:
+            matches, why = self._by_symbol(title, toks)
+            if why:
+                return None, why
+            found = [m["symbol"] for m in matches]
         if len(found) != 1:
             return None, "no company in headline" if not found else f"{len(found)} companies in headline"
         other = next((s for s in (self._listed_beside(title, m) for m in matches) if s), None)

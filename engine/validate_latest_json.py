@@ -1033,6 +1033,8 @@ def _check_published_constants(doc) -> list[str]:
         want = latest21.sell_rules(json.loads(MODEL_FILE.read_text(encoding="utf-8")))
         got = doc.get("sell_rules") if isinstance(doc.get("sell_rules"), dict) else {}
         for k in sorted(set(want) | set(got)):
+            if k == "min_order_value_inr" and k not in got:
+                continue                      # P10-6: a list made before 31 Dec 2026; the page then checks no minimum, as before
             if got.get(k) != want.get(k):
                 errors.append(f"FAIL sell_rules.{k} {got.get(k)!r} is not {want.get(k)!r}, the rule in "
                               "engine/config/model.json")

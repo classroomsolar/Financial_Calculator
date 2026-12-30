@@ -914,6 +914,13 @@
     var after = all.filter(function (d) { return (!isDate(buy) || d > buy) && (!asof || d <= asof) && (!checked || d >= checked); });
     return after.length ? { dates: after.sort() } : null;
   }
+  // audit 1 (P10-8): NSE prints a split or bonus factor with 4 decimals (0.3333 = 1/3). -> [old, new], the fraction of whole numbers up
+  // to 100 behind it (two of them are never both within half a step of a 4-decimal number), or null: then the number itself counts.
+  function factorParts(x) {
+    var near = Math.abs(x * 1e4 - Math.round(x * 1e4)) < 1e-6 ? 0.00005 + 1e-9 : 1e-7;
+    for (var b = 1; b <= 100; b++) { var a = Math.round(x * b); if (a >= 1 && a <= 100 && Math.abs(a / b - x) <= near) return [a, b]; }
+    return null;
+  }
   function costBasis(holding, row) {
     var cost = num(holding && holding.avg_cost), qty = num(holding && holding.quantity), buy = holding && holding.buy_date;
     var conv = holding && holding.cost_basis === 'original' ? 'original' : 'broker_adjusted';
@@ -958,21 +965,24 @@
     if (ca.checked_from > buy) { out.reason = 'CHECKED_ONLY_FROM_' + ca.checked_from; return out; }
     if (!closeDate) { out.reason = 'CLOSE_DATE_MISSING'; return out; }
     if (ca.checked_to < closeDate) { out.reason = 'CHECKED_ONLY_TO_' + ca.checked_to; return out; }
-    var f = 1, unknown = false;
+    var f = 1, unknown = false, near = 1e-6, q = qty !== null && qty > 0 ? qty : null;
     ca.events.forEach(function (ev) {
       if (!after(ev)) return;
       out.events.push(ev);
       var x = num(ev.factor);
-      if (x === null || x <= 0) unknown = true; else f *= x;
+      if (x === null || x <= 0) { unknown = true; return; }
+      var ab = factorParts(x);
+      f *= ab ? ab[0] / ab[1] : x;
+      if (!ab) near = 0.001;                         // no such fraction: the 4 decimals are all there is, so a count close to a whole one is taken as whole
+      if (q !== null) q = ab ? q * ab[1] / ab[0] : q / x;
     });
     if (unknown) { out.status = 'UNKNOWN_FACTOR'; out.reason = 'FACTOR_UNKNOWN'; out.trail_ok = false; return out; }
     out.factor = f;
     out.status = out.events.length && f !== 1 ? 'ADJUSTED' : 'NONE';
     out.usable = true;
-    // Published factors are rounded to 4 decimals (3:2 bonus = 0.6667): a share count within 0.1% of a whole
-    // number is that whole number. The total cost (quantity x avg_cost) never changes; the cost per share follows.
-    var q = qty !== null && qty > 0 ? qty / f : null;
-    if (q !== null && Math.abs(q - Math.round(q)) <= 0.001 * q) q = Math.round(q);
+    // The share count comes from the fraction behind NSE's 4 decimals. A part of a share stays as it is: it is made whole over all lots of
+    // the demat together, not in one lot. The total cost (quantity x avg_cost) never changes; the cost per share follows.
+    if (q !== null && Math.abs(q - Math.round(q)) <= near * q) q = Math.round(q);
     out.quantity = q;
     out.entry = q !== null ? qty * cost / q : cost * f;
     return out;
@@ -1218,6 +1228,8 @@
         ' of your file could not be read, so the true weight is lower: the trim is not checked until every row is loaded.' });
       else if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: w >= 100 && !cash ? 'This is the only stock or equity fund in your file, so no trim can bring it to ' + trimTo + '%: no order. Add your other holdings to the file for a correct weight.' :
         'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
+      else if (trimTooSmall(tq, close, r)) alerts.push({ code: 'TRIM_BELOW_MIN_ORDER', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is ' +
+        plural(tq, 'share', 'shares') + ' worth Rs ' + round2(tq * num(close)) + ', less than the minimum order of Rs ' + num(r.min_order_value_inr) + ': no order.' });
       else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     }
     return alerts;
@@ -1607,32 +1619,48 @@
       if (g.basis_check) { excluded.push({ id: g.id, account: g.account, reason: 'COST_BASIS_CHECK', text: 'check by hand: the cost and the price of a lot may not be comparable (see the note of this stock on Today\'s list), and a sale takes the oldest shares of this demat first' }); return; }   // G352
       if (!g.fifo_ok) { excluded.push({ id: g.id, account: g.account, reason: 'LOT_INVALID', text: 'a lot without a valid quantity, cost or buy date: the FIFO order in this demat is not known' }); return; }
       if (g.lots.some(function (l) { return !l.term; })) { excluded.push({ id: g.id, account: g.account, reason: 'TERM_NOT_KNOWN', text: 'tax term not known (long-term rule not in the data)' }); return; }
-      var sale = fifoSale(g, g.quantity), cflags = [], sellCost = null, buyCost = null, ded = 0;
-      if (g.type === 'STOCK' && withCosts) {
-        var sc = tradeCost('sell', g.value, tc, { includeSlippage: false }), bc = tradeCost('buy', g.value, tc, { includeSlippage: false });
-        if (sc.ok && bc.ok) { sellCost = sc.total_inr; buyCost = bc.total_inr; ded = sc.tax_deductible_inr; }
-        else cflags.push('COSTS_NOT_AVAILABLE');
-      } else if (g.type === 'MF') cflags.push('FUND_COSTS_NOT_INCLUDED');
-      // the deductible sell charges are shared over the lots by value; each lot is short- or long-term on its own
-      var pos = { stcg: 0, stcl: 0, ltcg: 0, ltcl: 0 }, gf = false, realisedNet = 0;
-      sale.lines.forEach(function (l) {
-        var gn = l.gain - (g.value > 0 ? ded * l.value / g.value : 0);
-        realisedNet += gn;
-        if (l.term === 'LONG_TERM') { if (gn >= 0) pos.ltcg += gn; else pos.ltcl -= gn; } else { if (gn >= 0) pos.stcg += gn; else pos.stcl -= gn; }
-        if (l.flags.indexOf('GRANDFATHERED_COST_NOT_APPLIED') >= 0) gf = true;
-      });
-      if (gf) cflags.push('GRANDFATHERED_COST_NOT_APPLIED');
-      var rt = sellCost !== null ? round2(sellCost + buyCost) : null;
+      // what a sale of the n oldest lots of this demat does. The deductible sell charges are shared over the lots by value; each lot is
+      // short- or long-term on its own
+      var tryLots = function (n) {
+        var sale = fifoSale(g, n === g.lots.length ? g.quantity : g.lots.slice(0, n).reduce(function (a, l) { return a + l.quantity; }, 0)), o = { sale: sale, cflags: [], sellCost: null, rt: null, net: 0, pos: { stcg: 0, stcl: 0, ltcg: 0, ltcl: 0 } };
+        var value = n === g.lots.length ? g.value : round2(sale.lines.reduce(function (a, l) { return a + l.value; }, 0)), ded = 0, gf = false;
+        o.value = value;
+        if (g.type === 'STOCK' && withCosts) {
+          var sc = tradeCost('sell', value, tc, { includeSlippage: false }), bc = tradeCost('buy', value, tc, { includeSlippage: false });
+          if (sc.ok && bc.ok) { o.sellCost = sc.total_inr; o.rt = round2(sc.total_inr + bc.total_inr); ded = sc.tax_deductible_inr; }
+          else o.cflags.push('COSTS_NOT_AVAILABLE');
+        } else if (g.type === 'MF') o.cflags.push('FUND_COSTS_NOT_INCLUDED');
+        sale.lines.forEach(function (l) {
+          var gn = l.gain - (value > 0 ? ded * l.value / value : 0), p = o.pos;
+          o.net += gn;
+          if (l.term === 'LONG_TERM') { if (gn >= 0) p.ltcg += gn; else p.ltcl -= gn; } else { if (gn >= 0) p.stcg += gn; else p.stcl -= gn; }
+          if (l.flags.indexOf('GRANDFATHERED_COST_NOT_APPLIED') >= 0) gf = true;
+        });
+        if (gf) o.cflags.push('GRANDFATHERED_COST_NOT_APPLIED');
+        return o;
+      };
+      var whole = tryLots(g.lots.length), realisedNet = whole.net, cflags = whole.cflags;
       if (realisedNet < 0) {
-        var after = gainsSetOff(addPos(realised, pos), carried, tc, { surchargePct: opts.surchargePct });
-        var saved = round2(base.tax_raw - after.tax_raw), cfAdd = round2((after.carry_forward.stcl + after.carry_forward.ltcl) - (base.carry_forward.stcl + base.carry_forward.ltcl));
+        // audit 1 (P10-7): newer lots with a gain can cost more tax than the loss saves. The number of oldest lots that saves the most
+        // counts (never below 0: long-term lots are the older ones, so the loss lots can be sold without the short-term gains behind
+        // them); the same saving: the larger loss carried forward; both the same: fewer shares
+        var best = null;
+        for (var n = 1; n <= g.lots.length; n++) {
+          var x = n === g.lots.length ? whole : tryLots(n);
+          if (!(x.net < 0)) continue;
+          var after = gainsSetOff(addPos(realised, x.pos), carried, tc, { surchargePct: opts.surchargePct });
+          x.saved = round2(base.tax_raw - after.tax_raw); x.cfAdd = round2((after.carry_forward.stcl + after.carry_forward.ltcl) - (base.carry_forward.stcl + base.carry_forward.ltcl));
+          if (!best || x.saved > best.saved + 0.005 || (x.saved > best.saved - 0.005 && x.cfAdd > best.cfAdd + 0.005)) best = x;
+        }
+        var saved = best.saved, cfAdd = best.cfAdd, pos = best.pos, oldest = best !== whole;
+        cflags = best.cflags;
         if (saved <= 0.005 && cfAdd <= 0.005) cflags.push('NO_SAVING_GAINS_ALREADY_EXEMPT');
-        else if (cfAdd > 0.005) cflags.push('LOSS_CARRIED_FORWARD');
+        if (cfAdd > 0.005) cflags.push('LOSS_CARRIED_FORWARD');
         allLoss = addPos(allLoss, pos);
-        losses.push({ id: g.id, account: g.account, type: g.type, quantity: g.quantity, value: g.value, realised: round2(realisedNet), st_part: round2(pos.stcg - pos.stcl), lt_part: round2(pos.ltcg - pos.ltcl),
-          tax_saved: saved, carry_forward_added: cfAdd, sell_cost: sellCost, round_trip_cost: rt, net_after_costs: rt === null ? null : round2(saved - rt), flags: cflags, sale: sale,
-          text: 'Sell all ' + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(realisedNet) + ' (' + [pos.stcl > 0 ? 'short-term' : '', pos.ltcl > 0 ? 'long-term' : ''].filter(Boolean).join(' and ') + ' loss); tax this year down by about ' + saved +
-            (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + '.' });
+        losses.push({ id: g.id, account: g.account, type: g.type, quantity: best.sale.quantity, value: best.value, realised: round2(best.net), st_part: round2(pos.stcg - pos.stcl), lt_part: round2(pos.ltcg - pos.ltcl),
+          tax_saved: saved, carry_forward_added: cfAdd, sell_cost: best.sellCost, round_trip_cost: best.rt, net_after_costs: best.rt === null ? null : round2(saved - best.rt), flags: cflags, sale: best.sale,
+          text: 'Sell ' + (oldest ? 'the oldest ' + best.sale.quantity + ' of ' : 'all ') + g.quantity + ' ' + g.id + (g.account ? ' in ' + g.account : '') + ': books ' + round2(best.net) + ' (' + [pos.stcl > 0 ? 'short-term' : '', pos.ltcl > 0 ? 'long-term' : ''].filter(Boolean).join(' and ') + ' loss); tax this year down by about ' + saved +
+            (cfAdd > 0.005 ? '; ' + cfAdd + ' carried forward (s.111, up to 8 tax years, return filed in time)' : '') + (oldest ? '. The newer shares stay: selling them too would save less' : '') + '.' });
       } else if (!lossLeft && base.exemption_unused > 0.005 && realisedNet > 0) {
         // fill the unused exemption: the oldest lots of this demat while they are long-term (FIFO), on this holding alone
         var left = base.exemption_unused, qty = 0, gain = 0;
@@ -1675,7 +1703,10 @@
       var r = rates[p], pre = rateOf(r), row = { product: p };
       if (pre === null) { rows.push(Object.assign(row, { ok: false, reason: 'RATE_MISSING' })); return; }
       if (cess === null) { rows.push(Object.assign(row, { ok: false, reason: 'CESS_MISSING' })); return; }
-      var growth = a * (Math.pow(1 + pre / 100, t) - 1), load = 0, el = num(r.exit_load_pct), ew = num(r.exit_load_within_days);
+      // audit 1 (P10-9): his FD rate is the one the bank prints. Up to 6 months an FD pays simple interest, a longer one adds the interest
+      // every quarter (HDFC Bank, FD interest rate pages, read 31 Dec 2026); a fund's return is a yearly yield.
+      var quarterly = addDays(opts.today, d) > addMonths(opts.today, 6);
+      var growth = p !== 'FD' ? a * (Math.pow(1 + pre / 100, t) - 1) : quarterly ? a * (Math.pow(1 + pre / 400, 4 * t) - 1) : a * pre / 100 * t, load = 0, el = num(r.exit_load_pct), ew = num(r.exit_load_within_days);
       if (p !== 'FD') {
         if (el !== null && (el < 0 || el > 100)) { rows.push(Object.assign(row, { ok: false, reason: 'EXIT_LOAD_INVALID' })); return; }
         if (el === null) flags.push('EXIT_LOAD_NOT_SET:' + p);
@@ -1687,7 +1718,7 @@
         gain = growth - load;
         var k = slab / 100 * (1 + sp / 100) * (1 + cess);
         tax = Math.max(0, gain) * k;
-        math = (p === 'FD' ? 'interest ' : 'gain ') + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; tax at your slab ' + slab + '% x ' + round4(1 + sp / 100) + ' x ' + round4(1 + cess) +
+        math = (p === 'FD' ? 'interest ' + (quarterly ? '(added every quarter) ' : '(simple, up to 6 months) ') : 'gain ') + round2(growth) + (load ? ' - exit load ' + round2(load) : '') + '; tax at your slab ' + slab + '% x ' + round4(1 + sp / 100) + ' x ' + round4(1 + cess) +
           (p === 'LIQUID' ? ' (specified mutual fund, s.76: short-term at the slab whatever the period)' : ' (interest at the slab)') + ' = ' + round2(tax);
       } else {
         var sttRate = num(tcv(tc, 'stt_equity_fund_redemption_rate')), cap = num(tcv(tc, 'surcharge_cap_on_these_gains')), ltm = num(tcv(tc, 'long_term_if_held_more_than_months'));
@@ -2009,7 +2040,7 @@
    * written twice), plus the three small alert makers below. */
   var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };
   var ALGO_SELL_CODES = { ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1, TRIM_BELOW_ONE_SHARE: 1 };       // not applied across a demerger (CODE-03)
+  var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1, TRIM_BELOW_ONE_SHARE: 1, TRIM_BELOW_MIN_ORDER: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
   var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1, PRICE_JUMP_CHECK: 1, FILE_BEFORE_PRICES: 1 };
@@ -2363,6 +2394,12 @@
     if (cashInBase === true) return Math.floor(q * (w - t) / w + 1e-9);
     if (w >= 100) return 0;
     return Math.floor(q * (w - t) / (w * (1 - t / 100)) + 1e-9);
+  }
+  // audit 1 (P10-6): D139 (4), as the engine (order_size.py): a trim worth less than sell_rules.min_order_value_inr is not placed, or a
+  // stock that stands just above the limit is trimmed by a few shares again and again. A list without the number (before 31 Dec 2026): no check.
+  function trimTooSmall(quantity, close, rules) {
+    var q = num(quantity), c = num(close), m = num((rules || {}).min_order_value_inr);
+    return q !== null && q > 0 && c !== null && m !== null && q * c < m;
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
   var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1, HELD_NOT_VALUED: 1 };
@@ -2962,7 +2999,7 @@
     var core = review && Array.isArray(review.core_indices) ? review.core_indices : [];
     var lists = (review && review.index_lists) || {}, checks = (review && review.funds) || {}, ports = ctx.portfolios || {};
     function navOf(code) { return navs.filter(function (n) { return n && String(n.scheme_code) === String(code); })[0] || null; }
-    function td(n) { var t = n && n.tracking_diff_1y; return t && t.status === 'OK' && num(t.pct) !== null ? num(t.pct) : null; }
+    function td(n) { var t = n && n.tracking_diff_1y; return t && t.status === 'OK' && t.stale !== true && num(t.pct) !== null ? num(t.pct) : null; }      // audit 1 (P7-5): an old number decides nothing (D168)
     var rows = (holdings || []).filter(function (h) { return h && h.type === 'MF'; }).map(function (h) {
       var code = String(h.id), n = navOf(code), tracks = n && n.tracks ? n.tracks : null, reasons = [], r = { code: code, name: h.name, nav: n, tracks: tracks };
       r.category = tracks ? 'INDEX_FUND' : (n ? 'NOT_ON_LIST' : 'NO_NAV');
@@ -3576,6 +3613,7 @@
       case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(isDate(f.check_date) ? f.check_rank : f.rank) || 'No place in the list') + (f.check_kept ? ' at the weekly check of ' + plainDate(f.check_date) : '') + (hold === null ? '' : '; your limit is number ' + hold) +
         (f.check_kept && num(f.days_to_long_term) === null ? '. The lower tax counts now; the next weekly check decides.' : '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.');
       case 'TRIM_BELOW_ONE_SHARE': return 'More than your limit is in this one stock, but the part to sell is less than one share.';
+      case 'TRIM_BELOW_MIN_ORDER': return 'A little more than your limit is in this one stock. The part to sell is too small for an order.';
       case 'TRIM_NOT_CHECKED': return 'A lot of your money may be in this one stock, but some rows of your file are not loaded yet: check by hand.';
       case 'SURVEILLANCE_SERIES_OUTSIDE': return 'NSE keeps this stock under special watch.';
       case 'NEWS_NEGATIVE': return 'Bad news in the papers. A reason to look, not to sell.';
@@ -3587,7 +3625,7 @@
   // The one reason on the row: the most serious alert that holdingVerdict() counted (its basis), in this order.
   var PLAIN_ORDER = ['RED_FLAG_CONFIRMED', 'STOP_LOSS_ENTRY', 'STOP_LOSS_TRAIL', 'RANK_EXIT', 'ALGO_EXIT', 'ALGO_STOPPED', 'ALGO_TARGET_HIT', 'ALGO_EXITED', 'ALGO_EXPIRED', 'TRIM',
     'RED_FLAG_SUSPECTED', 'PRICE_MISSING', 'NOT_IN_MODEL_DATA', 'PRICE_JUMP_CHECK', 'COST_BASIS_CHECK', 'FILE_BEFORE_PRICES', 'DEMERGER_CHECK', 'CASH_EVENT_CHECK', 'NEEDS_DATA', 'RANK_EXIT_DELAYED_FOR_LTCG', 'RANK_EXIT_PENDING',
-    'TRIM_NOT_CHECKED', 'TRIM_BELOW_ONE_SHARE', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
+    'TRIM_NOT_CHECKED', 'TRIM_BELOW_ONE_SHARE', 'TRIM_BELOW_MIN_ORDER', 'NEWS_NEGATIVE', 'SURVEILLANCE_SERIES_OUTSIDE', 'TRIAGE_REVIEW', 'ALGO_EXIT_NOT_CHECKED'];
   function plainLead(v) {
     var b = (v && v.basis) || [];
     return PLAIN_ORDER.filter(function (c) { return b.indexOf(c) >= 0; })[0] || b[0] || null;
@@ -3828,6 +3866,14 @@
       return { x: x, k: total, i: i };
     }).filter(Boolean).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).slice(0, num(max) || 8).map(function (h) { return h.x; });
   }
+  // audit 1 (P11-10): what Enter in the search opens: the stock with exactly this symbol or name, or the only one found. Several, or only
+  // similar names (ELITECON is not Elecon): null, he taps one (D224). A symbol nobody in the list is near to: its own page, which says so.
+  function enterStock(list, query) {
+    var q = String(query || '').trim(), hits = findStocks(list, q, 8), low = q.toLowerCase();
+    if (!q) return null;
+    if (hits.length) return hits.length === 1 || String(hits[0].symbol || '').toLowerCase() === low || String(hits[0].name || '').toLowerCase() === low ? hits[0].symbol : null;
+    return !similarStocks(list, q, 1).length && /^[A-Za-z0-9&_-]{1,20}$/.test(q) ? q.toUpperCase() : null;
+  }
   // D223, D225 (G393, G395): the one small line with the date of the prices. dates = the price date of every row on the page.
   function priceDateLine(dates) {
     var d = (dates || []).filter(isDate).sort();
@@ -3973,7 +4019,7 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict, shownAlerts: shownAlerts,
     algoPositionAlerts: algoPositionAlerts, algoNotCheckedAlerts: algoNotCheckedAlerts, newsPositionAlerts: newsPositionAlerts, surveillancePositionAlerts: surveillancePositionAlerts, demergerAlert: demergerAlert, priceJumpAlert: priceJumpAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
+    positionSizeHint: positionSizeHint, blockBuyRows: blockBuyRows, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, trimTooSmall: trimTooSmall, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, priceHistoryPair: priceHistoryPair, PRICE_HISTORY_SCHEMA: PRICE_HISTORY_SCHEMA, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     setupGradeView: setupGradeView, gradeStep: gradeStep, gradeSplitView: gradeSplitView,
@@ -3984,7 +4030,7 @@
     journalKey: journalKey, journalReason: journalReason, journalCsv: journalCsv, parseJournalCsv: parseJournalCsv, mergeJournal: mergeJournal, journalOutcome: journalOutcome, JOURNAL_REASON_MAX: JOURNAL_REASON_MAX, JOURNAL_DECISIONS: JOURNAL_DECISIONS,
     verdictWord: verdictWord, zoneWord: zoneWord, signalWord: signalWord, flagWords: flagWords, plainDate: plainDate, plainPct: plainPct, plainPart: plainPart, plainLead: plainLead, plainReason: plainReason,
     uncheckedState: uncheckedState, groupHoldings: groupHoldings, todaySentence: todaySentence, marketLight: marketLight, modelTestLine: modelTestLine, practiceText: practiceText, waitReason: waitReason, waitGroup: waitGroup,
-    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
+    betterThan: betterThan, strengthText: strengthText, papersPlain: papersPlain, earnLine: earnLine, goalLine: goalLine, stockAnswer: stockAnswer, similarStocks: similarStocks, enterStock: enterStock, priceDateLine: priceDateLine, symbolText: symbolText, staleLineOn: staleLineOn, todayHoldings: todayHoldings, todayStocks: todayStocks, badNewsLine: badNewsLine, findStocks: findStocks, PLAIN_ORDER: PLAIN_ORDER,
     parseMoney: parseMoney, stockCapital: stockCapital, moneyLeft: moneyLeft, cashForBase: cashForBase, weightWords: weightWords, shareForOne: shareForOne, paidForStock: paidForStock, roomInStock: roomInStock, buyForLots: buyForLots, toBuyList: toBuyList,
     isNewRow: isNewRow, newMarkNote: newMarkNote, notGoodReasons: notGoodReasons, notCheckedText: notCheckedText, keepMoney: keepMoney, readMoney: readMoney, keepFile: keepFile, readFileEntry: readFileEntry, STOCK_SHARE_PCT: STOCK_SHARE_PCT, MONEY_RANGE: MONEY_RANGE,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, gainsSetOff: gainsSetOff, taxLots: taxLots, fifoSale: fifoSale, harvestPreview: harvestPreview, idleCashCompare: idleCashCompare, HARVEST_NOTES: HARVEST_NOTES, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

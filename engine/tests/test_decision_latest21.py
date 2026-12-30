@@ -73,7 +73,8 @@ def test_sections_the_website_reads(morning):
     doc = res["doc"]
     assert doc["tax_constants"]["resolved_for"] == ASOF.isoformat()
     assert doc["sell_rules"] == {**{k: MODEL["sell_rules"][k] for k in latest21.SELL_RULE_KEYS},
-                                 "profit_review_goal_daily_pct": MODEL["profit_review"]["goal_daily_pct"]}
+                                 "profit_review_goal_daily_pct": MODEL["profit_review"]["goal_daily_pct"],
+                                 "min_order_value_inr": MODEL["min_order_value_inr"]["value"]}      # P10-6
     assert doc["performance"]["status"] == "NOT_AVAILABLE" and "TRI" in doc["performance"]["reason"]
     assert doc["paused"] is False and doc["paused_reason"] is None
     fresh = dict(doc["freshness"])

@@ -55,7 +55,8 @@ test_website_v4.py::test_sample_tax_constants_are_an_exact_copy_of_costs_tax_jso
 test_audit_1_step_6.py::test_the_public_file_is_judged_by_the_settings_of_its_own_day
 test_audit_1_step_6.py::test_a_broker_charge_past_its_date_cancels_the_buy_as_any_other
 test_audit_1_step_6.py::test_a_number_the_file_never_had_is_still_refused
-test_audit_1_step_6.py::test_browser_and_engine_charge_the_same""".split()
+test_audit_1_step_6.py::test_browser_and_engine_charge_the_same
+test_audit_1_step_10.py::test_the_live_price_check_and_the_index_lists_have_an_end_date""".split()
 
 
 def test_every_renewal_of_the_runbook_keeps_the_tests_green(tmp_path):

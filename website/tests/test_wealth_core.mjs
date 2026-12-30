@@ -2711,3 +2711,79 @@ test('P12-2: the one sentence on Today names the check', () => {
   assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: 3 }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The sale waits 3 days for the lower tax.');
   assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: null }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The lower tax counts now; the next weekly check decides.');
 });
+
+/* ---------- audit 1, step 10 (Parts 06 to 11; 31 Dec 2026) ---------- */
+test('P10-6: a trim worth less than the smallest order is no order, as in the engine', () => {
+  const rules = { ...S4.rules, min_order_value_inr: 1000 }, ctx = { weightPct: 10.05, weightExact: 10.05, cashInBase: true, quantity: 500, rules }, h = S4.lot({ quantity: 500, avg_cost: 150 });
+  const r = S4.run(h, S4.row({}), 201, ctx), a = r.al.find(x => x.rule === 'D22d');
+  assert.deepEqual([r.v.verdict, a.code], ['WATCH', 'TRIM_BELOW_MIN_ORDER']);
+  assert.match(a.text, /2 shares worth Rs 402, less than the minimum order of Rs 1000: no order/);
+  assert.equal(S4.run(h, S4.row({}), 500, ctx).v.verdict, 'TRIM', '2 x 500 = exactly 1,000');
+  assert.equal(S4.run(h, S4.row({}), 499.99, ctx).v.verdict, 'WATCH');
+  assert.equal(S4.run(h, S4.row({}), 201, { ...ctx, rules: S4.rules }).v.verdict, 'TRIM', 'a list without the number: as before');
+  assert.equal(S4.run(h, S4.row({}), 201, { ...ctx, weightPct: 10.001, weightExact: 10.001 }).al.find(x => x.rule === 'D22d').code, 'TRIM_BELOW_ONE_SHARE');
+  assert.equal(S4.run(h, S4.row({ flags: ['DEMERGER_UNADJUSTED_REVIEW 2026-03-10'] }), 201, ctx).v.verdict, 'WATCH');
+  assert.equal(W.plainPart('TRIM_BELOW_MIN_ORDER', {}, rules), 'A little more than your limit is in this one stock. The part to sell is too small for an order.');
+  assert.deepEqual([W.trimTooSmall(2, 402, rules), W.trimTooSmall(3, 402, rules), W.trimTooSmall(0, 402, rules), W.trimTooSmall(2, null, rules), W.trimTooSmall(2, 402, null)], [true, false, false, false, false]);
+});
+
+const S10 = { tc: rn6Tc({}), harvest: (lots, price, realised = {}, carried = null) => {
+  const L = W.taxLots(lots.map(([quantity, avg_cost, buy_date, account]) => ({ type: 'STOCK', id: 'X', quantity, avg_cost, buy_date, account: account || null })), { X: price }, '2026-12-30', S10.tc);
+  return W.harvestPreview(L, S10.tc, '2026-12-30', { realised: { stcg: 0, ltcg: 0, stcl: 0, ltcl: 0, ...realised }, carried, surchargePct: 0, includeCosts: false }); } };
+
+test('P10-7: only the oldest lots are offered when a newer one with a gain would cost tax', () => {
+  const r = S10.harvest([[100, 1000, '2024-01-10'], [100, 400, '2026-08-10']], 500), l = r.losses[0];
+  assert.deepEqual([l.quantity, l.realised, l.tax_saved, l.carry_forward_added, l.st_part], [100, -50000, 0, 50000, 0]);
+  assert.match(l.text, /^Sell the oldest 100 of 200 X: books -50000 \(long-term loss\); tax this year down by about 0; 50000 carried forward .*\. The newer shares stay: selling them too would save less\.$/);
+  assert.equal(r.all_losses.tax_saved, 0);
+  // with booked short-term gains: a short-term loss saves 20.8%, the newer lot with a gain would give part of it back
+  const s = S10.harvest([[100, 600, '2026-02-10'], [100, 480, '2026-08-10']], 500, { stcg: 50000 }).losses[0];
+  assert.deepEqual([s.quantity, s.tax_saved], [100, 2080]);
+  // all lots at a loss: all of them, as before
+  const a = S10.harvest([[100, 600, '2026-02-10'], [50, 520, '2026-08-10']], 500, { stcg: 50000 }).losses[0];
+  assert.deepEqual([a.quantity, a.tax_saved], [150, 2288]);
+  assert.match(a.text, /^Sell all 150 X: books -11000 \(short-term loss\); tax this year down by about 2288\.$/);
+});
+
+test('P10-7: in 3,000 random demats the offered sale never saves less than selling everything', () => {
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed >> 12) % n; }; let less = 0, n = 0;
+  for (let k = 0; k < 3000; k++) {
+    const lots = Array.from({ length: 1 + rnd(4) }, (_, i) => [10 * (1 + rnd(20)), 200 + rnd(800), `202${3 + Math.min(3, i)}-0${1 + rnd(9)}-1${rnd(10)}`]);
+    const booked = { stcg: rnd(3) * 20000, ltcg: rnd(3) * 90000, stcl: rnd(2) * 5000, ltcl: 0 }, r = S10.harvest(lots, 500, booked);
+    const base = W.gainsSetOff(booked, null, S10.tc, { surchargePct: 0 }), all = { ...booked };
+    for (const [q, c, d] of lots) { const g = q * (500 - c), lt = W.taxTerm(d, '2026-12-30', 12).term === 'LONG_TERM'; if (g >= 0) all[lt ? 'ltcg' : 'stcg'] += g; else all[lt ? 'ltcl' : 'stcl'] -= g; }
+    if (!r.losses.length) continue;
+    n++;
+    const saved = base.tax_raw - W.gainsSetOff(all, null, S10.tc, { surchargePct: 0 }).tax_raw;
+    assert.ok(r.losses[0].tax_saved >= saved - 0.02, JSON.stringify([lots, booked]));
+    if (r.losses[0].tax_saved > saved + 0.02) less++;
+    assert.ok(r.losses[0].tax_saved > -0.02, JSON.stringify([lots, booked]));
+  }
+  assert.ok(n > 800 && less > 50, `${n} losses, ${less} of them better than selling all`);
+});
+
+test('P10-8: the fraction behind a factor of 4 decimals', () => {
+  const q = (n, ...f) => W.position(S4.lot({ quantity: n, cost_basis: 'original' }), S4.row({ corporate_actions: { checked_from: '2021-12-01', checked_to: '2026-12-29', events: f.map((factor, i) => ({ ex_date: `2026-06-1${i}`, kind: 'BONUS', factor })) } })).quantity;
+  assert.deepEqual([q(1667, 0.3333), q(6668, 0.6667), q(417, 0.1667), q(700, 0.1429), q(1100, 0.7273), q(10, 0.2, 0.25), q(1667, 0.5), q(100000, 0.3333)], [5001, 10002, 2502, 4900, 1512.5, 200, 3334, 300000]);
+  assert.equal(q(7, 0.6667), 10.5, 'a half share stays: it is made whole over all lots of the demat');
+  // every bonus and split a company can give up to 1 share for 20: exact for lots of 1 to 5,000 shares
+  for (let a = 1; a <= 20; a++) for (let b = 1; b <= 20; b++) for (const n of [1, 33, 499, 1667, 5000]) assert.ok(Math.abs(q(n, Math.round(b / (a + b) * 1e4) / 1e4) - n * (a + b) / b) < 1e-6, `${a}:${b} x ${n}`);
+});
+
+test('P7-5: a tracking difference marked old decides nothing', () => {
+  const nav = (scheme_code, pct, stale) => ({ scheme_code, tracks: 'NIFTY 50', nav: 10, nav_date: '2026-12-29', tracking_diff_1y: { status: 'OK', pct, to: '2026-12-24', stale } });
+  const run = navs => W.mfReview([{ type: 'MF', id: '1', name: 'one' }], { navs, review: { core_indices: ['NIFTY 50'], funds: {}, index_lists: {} } }).rows[0];
+  assert.equal(run([nav('1', -0.9, false), nav('2', -0.1, false)]).guidance.code, 'NO_NEW_MONEY');
+  const old = run([nav('1', -0.9, true), nav('2', -0.1, true)]);
+  assert.deepEqual([old.guidance.code, old.same_index, old.tracking.pct], ['CORE_HOLD', null, -0.9], 'shown, but no fund is judged by it');
+  assert.equal(run([nav('1', -0.9, false), nav('2', -0.1, true)]).same_index.funds, 1, 'an old number of another fund does not count either');
+});
+
+test('P11-10: Enter opens a stock only on an exact match or a single hit', () => {
+  const list = [{ symbol: 'ELECON', name: 'Elecon Engineering Co. Ltd.' }, { symbol: 'TATASTEEL', name: 'Tata Steel Ltd.' }, { symbol: 'TATAPOWER', name: 'Tata Power Co. Ltd.' }, { symbol: 'TCS', name: 'Tata Consultancy Services Ltd.' }];
+  const e = q => W.enterStock(list, q);
+  assert.deepEqual(['elecon', 'TCS', 'Tata Power Co. Ltd.', 'consultancy'].map(e), ['ELECON', 'TCS', 'TATAPOWER', 'TCS']);
+  assert.deepEqual(['ELITECON', 'tata', 'Tatta Steel', '', '  '].map(e), [null, null, null, null, null], 'similar names, several hits, nothing typed');
+  assert.deepEqual(['zzquiet', 'M&M'].map(e), ['ZZQUIET', 'M&M'], 'nobody in the list is near: its own page');
+  assert.equal(e('no such firm'), null);
+});

@@ -17,6 +17,8 @@ import re
 from datetime import date as _date, timedelta as _timedelta
 from pathlib import Path
 
+from decision import order_size
+
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
         "brokerage_rate", "brokerage_min_inr", "brokerage_max_inr", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
@@ -141,6 +143,9 @@ def sell_rules(model: dict) -> dict:
     goal = (model.get("profit_review") or {}).get("goal_daily_pct")
     if isinstance(goal, (int, float)) and not isinstance(goal, bool) and goal > 0:
         out["profit_review_goal_daily_pct"] = goal
+    # audit 1 (P10-6): the smallest order (D139 (4)), so the page trims no holding by a few shares that the engine would leave alone
+    if "min_order_value_inr" in model:
+        out["min_order_value_inr"] = order_size.min_order_inr(model)
     return out
 
 

@@ -556,6 +556,16 @@ def dividend_amount(purpose: str | None) -> float | None:
     return round(total, 6)
 
 
+# audit 1 (P6-8): "Interim Divdend - Rs 2 Per Share" (AEGISLOG and MOIL, 17 Feb 2022) has the type OTHER at NSE
+DIVIDEND_TEXT_RE = re.compile(r"\b(?:interim|final|special)\s+div[a-z]*\b", re.IGNORECASE)
+
+
+def is_dividend_event(a: dict) -> bool:
+    """A corporate-action row that is a dividend: actionType DIVIDEND, or OTHER with a text that says so, also with a spelling mistake."""
+    kind = str(a.get("actionType") or "").upper()
+    return kind == "DIVIDEND" or (kind == "OTHER" and bool(DIVIDEND_TEXT_RE.search(a.get("purpose") or "")))
+
+
 def _rights_price(purpose: str | None):
     """The match of RIGHTS_PRICE_RE, or None when the text gives the price in two parts (audit #2 C3): "@ Rs 10/- + Premium
     Rs 190/-" prints the face value first, and Rs 10 alone is not the issue price. "Rs 200 (incl. premium of Rs 190)" is.
@@ -731,9 +741,12 @@ def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, 
         kind = str(a.get("actionType") or "").upper()
         # G235 (ST13-B2-6): NSE's MCP lists rights as actionType OTHER (every rights row in the market-data store,
         # read 18 Dec 2026: 15 'Rights R:N @ ...' rows, all OTHER, none RIGHTS) - the strict rights-text rule of
-        # is_rights_event decides, as for the G211 flag; any other OTHER row is not a cash event.
+        # is_rights_event decides, as for the G211 flag; a dividend with a spelling mistake (P6-8) is one too; any other OTHER row is
+        # not a cash event.
         if kind == "OTHER" and is_rights_event(a):
             kind = "RIGHTS"
+        elif is_dividend_event(a):
+            kind = "DIVIDEND"
         ex = str(a.get("exDate") or "")[:10]
         if kind not in ("DIVIDEND", "RIGHTS") or not ex or ex in set(reviewed_dates):
             continue

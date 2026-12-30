@@ -1221,7 +1221,7 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
         def load(page, *files):
             page.evaluate("document.getElementById('brokerImport').innerHTML = ''")
             page.set_input_files("#brokerFile", list(files))
-            page.wait_for_function("() => document.getElementById('brokerImport').textContent !== ''", timeout=10000)
+            page.wait_for_function("() => document.getElementById('brokerImport').textContent !== '' && !document.getElementById('filesReading')", timeout=10000)
             return page.inner_text("#brokerImport")
         left = lambda page: page.inner_text("#moneyLeft")
 
@@ -1439,7 +1439,7 @@ def audit1_step4_scenario(browser, base_doc: dict, problems: list[str]) -> list[
         def load(page, file, sel="#brokerFile"):
             page.evaluate("document.getElementById('loadStatus').textContent = ''; document.getElementById('brokerImport').textContent = ''")
             page.set_input_files(sel, file)
-            page.wait_for_function("() => document.getElementById('brokerImport').textContent + document.getElementById('loadStatus').textContent !== ''", timeout=10000)
+            page.wait_for_function("() => document.getElementById('brokerImport').textContent + document.getElementById('loadStatus').textContent !== '' && !document.getElementById('filesReading')", timeout=10000)
             return page.inner_text("#brokerImport")
 
         def go(page, hash_):
@@ -1576,6 +1576,207 @@ def audit1_step7_scenario(browser, base_doc: dict, problems: list[str]) -> list[
         srv.shutdown()
     problems += [f"audit 1, step 7: {b}" for b in bad]
     return [f"audit 1, step 7 (P12-2: the rank sell of the weekly check stays, with its date), 2 widths: {'OK' if not bad else 'FAIL'}"]
+
+
+def audit1_step10_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 1, step 10, SYNTHETIC holdings. P11-6: a small file that never answers holds up neither the first page, nor an open tab, nor his
+    own file, and a slow file that keeps coming is waited for; P11-8: two choices of files come in in their order; P11-10: Enter in the
+    search; P11-11: "Clear both" with nothing but a question open; P10-10: two lots after a demerger."""
+    bad, day = [], base_doc["data_asof"]
+    at = lambda n: (dt.date.fromisoformat(day) + dt.timedelta(days=n)).isoformat()      # noqa: E731
+    dmy = lambda x: "-".join(reversed(x.split("-")))      # noqa: E731
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None)
+    own = [w for w in d["watchlist"] if ((w.get("components") or {}).get("price") or {}).get("close")][:3]
+    for w in own:
+        w.update(flags=[], reasons=[], missing=[], rank=5, decision="BUY", asof=day, corporate_actions={"checked_from": "2021-01-01", "checked_to": day, "events": []},
+                 triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    one, two, split = own
+    split["flags"] = [f"DEMERGER_UNADJUSTED_REVIEW {at(-200)}"]
+    px = lambda w: w["components"]["price"]["close"]      # noqa: E731
+    d["paused"], d["red_flags"], d["synthetic"], d["generated_at_ist"] = False, [], False, f"{day}T20:00:00+05:30"
+    d["peak_staircase"], d["red_flags_unresolved"], d["red_flags_unresolved_total"] = None, [], 0
+    d["sell_rules"] = dict(d["sell_rules"], min_order_value_inr=1000)
+    d["pipeline_status"]["sources"]["engine_mode"] = dict(d["pipeline_status"]["sources"].get("engine_mode") or {}, weekly_check=False)
+    body = json.dumps(d).encode()
+    small = {"nse_closes": {"schema": "nse-closes-1", "asof": day, "since": at(-1), "dates": [at(-1), day], "stocks": {"ZZPAPER": {"f": 0, "p": [0, 5, 1, 4.12]}, **{w["symbol"]: {"f": 0, "p": [1, px(w)]} for w in own}}},
+             "fund_navs": {"schema": "fund-navs-1", "asof": day, "funds": [["900001", "Synthetic Fund", "D", "equity", 10, day]]}, "isin_map": {"schema": "isin-map-1", "map": {"INE100A01011": one["symbol"]}}}
+    csv = lambda *rows: {"name": "Stocks.csv", "mimeType": "text/csv", "buffer": "\n".join(["Stock name,ISIN,Quantity,Buy price,Buy date,Closing date,Closing price", *rows]).encode()}      # noqa: E731
+    mine = lambda *rows: {"name": "h.csv", "mimeType": "text/csv", "buffer": ("type,id,name,quantity,avg_cost,buy_date\n" + "\n".join(rows) + "\n").encode()}      # noqa: E731
+    alpha = f"ZZ ALPHA LIMITED,INE100A01011,10,{px(one)},{dmy(at(-30))},{dmy(day)},{px(one)}"
+    funds = {"name": "Funds.csv", "mimeType": "text/csv", "buffer": b"Scheme Name,Category,Sub-category,Units,Invested Value,Current Value\nSynthetic Fund Direct Growth,Equity,Index,10,90,100\n"}
+    want = lambda ok, what: None if ok else bad.append(what)      # noqa: E731
+    srv, base = serve(body)
+
+    def tab(hang=()):
+        """A page with a clock of its own. hang = files that never answer."""
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        page, held, errors = ctx.new_page(), {}, []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for name, doc in small.items():
+            ctx.route(f"**/data/{name}.json", lambda r, *, name=name, doc=doc: held.setdefault(name, []).append(r) if name in hang else r.fulfill(status=200, content_type="application/json", body=json.dumps(doc)))
+        for name in hang:
+            if name not in small:
+                ctx.route(f"**/data/{name}.json", lambda r, *, name=name: held.setdefault(name, []).append(r))
+        page.clock.install(time=dt.datetime.fromisoformat(f"{day}T20:30:00+05:30"))
+        return ctx, page, held, errors
+
+    def close(ctx, held):
+        for route in [r for rs in held.values() for r in rs]:
+            try:
+                route.abort()
+            except Exception:                                        # noqa: BLE001 - the page has already given it up
+                pass
+        ctx.close()
+
+    def run(page, seconds):
+        for _ in range(int(seconds)):
+            page.clock.run_for(1000)
+            page.wait_for_timeout(15)
+
+    ready = lambda page: page.evaluate("document.body.getAttribute('data-ready')") == "1"      # noqa: E731
+    text = lambda page, sel: page.evaluate("s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\\s+/g, ' ').trim() : ''; }", sel)      # noqa: E731
+    held_ids = lambda page: page.evaluate("window.MM.computePortfolio().items.map(i => i.h.id)")      # noqa: E731
+
+    def first_load():
+        for name in ("price_history", "sample_latest_2_1", "glossary"):
+            ctx, page, held, errors = tab(hang=(name,))
+            page.goto(f"{base}/index.html#/today")
+            run(page, 25)
+            want(ready(page) and "Loading" not in text(page, "#banners") and not errors, f"P11-6 {name}.json never answers: page ready {ready(page)}, {text(page, '#banners')[:60]!r}, errors {errors[:1]}")
+            close(ctx, held)
+
+    def a_slow_file_is_waited_for():
+        go_on = threading.Event()
+
+        class Slow(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                for k in range(4):
+                    self.wfile.write(body[k * len(body) // 4:(k + 1) * len(body) // 4])
+                    self.wfile.flush()
+                    go_on.wait(10)
+                    go_on.clear()
+        slow = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+        threading.Thread(target=slow.serve_forever, daemon=True).start()
+        # the page asks the slow server in place of its own for this one file (the content rules of the site stay out of the test)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, bypass_csp=True)
+        page = ctx.new_page()
+        page.add_init_script("const f = window.fetch; window.fetch = (u, o) => String(u).endsWith('latest.json') && !String(u).includes('sample') ? f('http://127.0.0.1:%d/x', {signal: o.signal}) : f(u, o);" % slow.server_address[1])
+        page.clock.install(time=dt.datetime.fromisoformat(f"{day}T20:30:00+05:30"))
+        page.goto(f"{base}/index.html#/today")
+        for _ in range(4):                                   # 15 seconds without a byte, four times: 60 seconds in all, never 20 in a row
+            run(page, 15)
+            go_on.set()
+            page.wait_for_timeout(150)
+        run(page, 3)
+        want(ready(page) and page.evaluate("window.MM.state().real"), f"P11-6 a slow latest.json that keeps coming was cut off: {text(page, '#banners')[:120]!r}")
+        ctx.close()
+        slow.shutdown()
+
+    def his_own_file():
+        ctx, page, held, errors = tab(hang=("nse_closes",))
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        page.set_input_files("#brokerFile", csv(alpha))
+        run(page, 5)
+        want("Reading your file" in text(page, "#brokerImport"), f"P11-6 no word while his file waits: {text(page, '#brokerImport')!r}")
+        run(page, 20)
+        want(held_ids(page) == [one["symbol"]] and "Reading" not in text(page, "#brokerImport"), f"P11-6 his file after 25 seconds: {held_ids(page)}, {text(page, '#brokerImport')[:80]!r}")
+        close(ctx, held)
+
+    def one_after_the_other():
+        # Groww's stocks wait for the network, then he chooses his newer holdings.csv: the newer one stays
+        ctx, page, held, errors = tab(hang=("nse_closes",))
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        page.set_input_files("#brokerFile", csv(alpha))
+        run(page, 2)
+        page.set_input_files("#holdingsFile", mine(f"STOCK,{two['symbol']},Two,5,{px(two)},{at(-30)}"))
+        run(page, 2)
+        first = held_ids(page)
+        run(page, 25)
+        want(first == [two["symbol"]] and held_ids(page) == first and "Reading" not in text(page, "#brokerImport"), f"P11-8 the file he chose last: {first}, later {held_ids(page)}")
+        close(ctx, held)
+        # stocks, then funds, both while the network is slow: both come in
+        ctx, page, held, errors = tab(hang=("nse_closes",))
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        page.set_input_files("#brokerFile", csv(alpha))
+        run(page, 2)
+        page.set_input_files("#brokerFile", funds)
+        run(page, 25)
+        want(sorted(held_ids(page)) == sorted([one["symbol"], "900001"]) and "Reading" not in text(page, "#brokerImport"), f"P11-8 stocks, then funds: {held_ids(page)}")
+        close(ctx, held)
+        # "Forget" while a file is on its way: it does not come back
+        ctx, page, held, errors = tab(hang=("nse_closes",))
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        page.set_input_files("#brokerFile", csv(alpha))
+        run(page, 2)
+        page.evaluate("document.getElementById('forgetFiles').click()")
+        run(page, 25)
+        want(held_ids(page) == [] and text(page, "#brokerImport") == "" and not errors, f"P11-8 forgotten, then loaded: {held_ids(page)}, {text(page, '#brokerImport')[:60]!r}, {errors[:1]}")
+        close(ctx, held)
+
+    def clear_both():
+        ctx, page, held, errors = tab()
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        page.set_input_files("#brokerFile", csv(f"ZZ PAPERS INTERNATIONAL LTD,INE669R01018,100,4.05,{dmy(at(-30))},{dmy(day)},4.12"))
+        run(page, 2)
+        want("ZZPAPER" in text(page, "#growwAsk"), f"P11-11 no question to clear: {text(page, '#brokerImport')[:80]!r}")
+        page.evaluate("() => { const s = document.getElementById('rememberSwitch'); s.checked = true; s.dispatchEvent(new Event('change')); document.getElementById('rememberClear').click(); }")
+        run(page, 1)
+        want(text(page, "#brokerImport") == "" and page.locator("[data-pick]").count() == 0 and "gone from this device and from this page" in text(page, "#rememberSaid"), f"P11-11 still there: {text(page, '#brokerImport')[:80]!r}")
+        close(ctx, held)
+
+    def the_search():
+        ctx, page, held, errors = tab()
+        page.goto(f"{base}/index.html#/stock")
+        run(page, 3)
+        wrong = one["symbol"][:3] + "Q" + one["symbol"][3:] if len(one["symbol"]) >= 5 else None
+        name = page.evaluate("([l, q]) => q && !WealthCore.findStocks(l, q, 8).length && WealthCore.similarStocks(l, q, 8).length > 0", [[{"symbol": w["symbol"], "name": w["name"]} for w in d["watchlist"]], wrong])
+        if name:
+            page.fill("#stockFind", wrong)
+            page.press("#stockFind", "Enter")
+            run(page, 1)
+            want(page.evaluate("location.hash") == "#/stock" and page.locator("#stockFound [data-sym]").count() > 0, f"P11-10 {wrong} + Enter went to {page.evaluate('location.hash')}")
+        page.fill("#stockFind", one["symbol"].lower())
+        page.press("#stockFind", "Enter")
+        run(page, 1)
+        want(text(page, "#stSym") == one["symbol"], f"P11-10 the exact symbol opens {text(page, '#stSym')!r}")
+        close(ctx, held)
+
+    def the_trim():
+        ctx, page, held, errors = tab()
+        page.goto(f"{base}/index.html#/portfolio")
+        run(page, 3)
+        # split = two lots, both bought after the demerger, together far above 10%: the trim counts for them as for one lot
+        page.set_input_files("#holdingsFile", mine(f"STOCK,{split['symbol']},Split,100,{px(split)},{at(-60)}", f"STOCK,{split['symbol']},Split,100,{px(split)},{at(-50)}", f"STOCK,{one['symbol']},One,{int(px(split) * 200 / px(one)) + 1},{px(one)},{at(-30)}"))
+        run(page, 2)
+        codes = page.evaluate("window.MM.computePortfolio().items.map(i => [i.h.id, i.alerts.map(a => a.code)])")
+        want("TRIM" in codes[0][1], f"P10-10 two lots bought after the demerger: {codes[0]}")
+        page.set_input_files("#holdingsFile", mine(f"STOCK,{split['symbol']},Split,100,{px(split)},{at(-60)}", f"STOCK,{split['symbol']},Split,100,{px(split)},{at(-250)}", f"STOCK,{one['symbol']},One,{int(px(split) * 200 / px(one)) + 1},{px(one)},{at(-30)}"))
+        run(page, 2)
+        codes = page.evaluate("window.MM.computePortfolio().items.map(i => [i.h.id, i.alerts.map(a => a.code)])")
+        want("TRIM" not in codes[0][1], f"P10-10 one lot from before the demerger: {codes[0]}")
+        close(ctx, held)
+    for step in (first_load, a_slow_file_is_waited_for, his_own_file, one_after_the_other, clear_both, the_search, the_trim):
+        try:
+            step()
+        except Exception as e:                                       # noqa: BLE001 - reported below
+            bad.append(f"{step.__name__}: {type(e).__name__}: {str(e)[:300]}")
+    srv.shutdown()
+    problems += [f"audit 1, step 10: {b}" for b in bad]
+    return [f"audit 1, step 10 (P11-6, P11-8, P11-10, P11-11, P10-10): {'OK' if not bad else 'FAIL'}"]
 
 
 def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
@@ -2968,6 +3169,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     out += audit4_files_scenario(browser, base_doc, problems)
     out += audit1_step4_scenario(browser, base_doc, problems)
     out += audit1_step7_scenario(browser, base_doc, problems)
+    out += audit1_step10_scenario(browser, base_doc, problems)
 
     # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows.
     for kind in ("weekly-check", "midweek"):
