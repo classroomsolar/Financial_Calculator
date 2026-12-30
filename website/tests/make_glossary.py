@@ -2107,8 +2107,8 @@ t("check_liquidity_series", "Check: liquidity and series", "today", TL,
   "Illustration: the latest bar is in series BE -> 'Liquidity & series: series BE (surveillance)' (FAIL).",
   "A stock you cannot easily trade, or one under exchange surveillance, is not a buy.")
 t("check_live_price", "Check: live price guard (LIVE_PRICE)", "today", TL,
-  "Whether the live price had already moved too far from the previous close when the morning list was published.",
-  "Batch B3 step L.2: when the morning run publishes during market hours it asks NSE's own cm-market MCP for each BUY row's live quote. Move = live / previous close - 1. PASS = inside the limits; FAIL = +3.5% or more, or -5% or less: the row is WATCH with PRICE_MOVED_TOO_FAR. A stock stopped at its circuit limit is not recognised (the band test is off: NSE's quote does not give the band). NOT CHECKED = no quote was asked for (evening list, before the open, dry run) or the quote failed or was late ('price not checked'); it blocks nothing. The limits are judgement (engine/config/live_guard.json, dated, with a review date).",
+  "Whether the live price has already moved too far from the previous close: asked when the list is published in market hours, or about 5 minutes after the open for a list from before it.",
+  "Batch B3 step L.2: when the morning run publishes during market hours, or about 5 minutes after the open for a list from before it (D244), the engine asks NSE's own cm-market MCP for each BUY row's live quote. Move = live / previous close - 1. PASS = inside the limits; FAIL = +3.5% or more, or -5% or less: the row is WATCH with PRICE_MOVED_TOO_FAR. A stock stopped at its circuit limit is not recognised (the band test is off: NSE's quote does not give the band). NOT CHECKED = no quote was asked for (evening list, before the open, dry run) or the quote failed or was late ('price not checked'); it blocks nothing. The limits are judgement (engine/config/live_guard.json, dated, with a review date).",
   "Illustration: 'Live price guard: +1.20% since the previous close (limits +3.5% / -5%)' -> PASS.",
   "A level that was right at the close can be wrong by mid-morning; check the live price in your broker app anyway.")
 t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
@@ -2411,8 +2411,8 @@ t("switch_on", "Switch-on status (D39)", "planner", "learn-planner",
   "Illustration: test 1 NOT_MET, tests 2 and 3 TOO_EARLY -> NOT_MET: 0% real money in single stocks.",
   "Real money follows proof, not hope: the model must beat simple index funds first.")
 t("live_prices", "Live prices (market hours)", "today", TL,
-  "Prices the morning run took from NSE during market hours, so sell and trim tickets can show a limit near the real price.",
-  "latest.json live_prices (SW-2, G074; D115 (6)-(7)). Only when the list is published in market hours, the engine takes one snapshot of the universe from the NSE cm-market MCP (cm_get_equity_stocks, else cm_get_stock_quote for single rows). Only fresh quotes are kept; each has its time. Status CHECKED (all read), PARTIAL (some missing) or NOT_APPLICABLE (published outside market hours: no prices). A stock without a fresh quote shows no live limit - never yesterday's close passed off as live.",
+  "Prices the engine took from NSE during market hours (about 5 minutes after the open for a list from before it), so sell and trim tickets can show a limit near the real price.",
+  "latest.json live_prices (SW-2, G074; D115 (6)-(7)). When the list is published in market hours, or about 5 minutes after the open for a list from before it (D244), the engine takes one snapshot of the universe from the NSE cm-market MCP (cm_get_equity_stocks, else cm_get_stock_quote for single rows). Only fresh quotes are kept; each has its time. Status CHECKED (all read), PARTIAL (some missing) or NOT_APPLICABLE (the market was not open yet, or an evening list: no prices). A stock without a fresh quote shows no live limit - never yesterday's close passed off as live.",
   "Illustration: published 10:38 IST, status PARTIAL - 480 of 500 quotes fresh; a holding without a quote shows 'no live price'.",
   "A sell limit far from the real price either does not fill or sells too cheap.")
 t("peak_staircase", "Highest close since your buy (staircase)", "portfolio", "learn-sells",

@@ -688,6 +688,17 @@ LIVE_GUARD_RULE = (
 MARKET_OPEN, MARKET_CLOSE = "09:15", "15:30"
 
 
+def made_before_open(t: dict) -> bool:
+    """Was the list finished before 09:15 IST of the day it is for? Asked of its time, never of valid_reason (audit 1, P12-5):
+    a list of 08:40 on an older close has the reason AFTER_CLOSE and no live prices either."""
+    import datetime as _dt
+    try:
+        made = _dt.datetime.fromisoformat(str(t.get("published_ist")))
+        return made < _dt.datetime.fromisoformat(f"{t.get('valid_from')}T{MARKET_OPEN}:00+05:30")
+    except (TypeError, ValueError):              # no time, or one without an offset: not known
+        return False
+
+
 def prices_checkable(t: dict, checked_ist) -> bool:
     """May this list carry live prices taken at checked_ist? Yes for a list published in market hours, and (audit 1, P2-6)
     for a list from before the open once the market of its own day is open. Pure: the validator asks the same question."""
@@ -700,7 +711,7 @@ def prices_checkable(t: dict, checked_ist) -> bool:
         now = _dt.datetime.fromisoformat(str(checked_ist))
     except ValueError:
         return False
-    if t.get("valid_reason") != "PRE_OPEN" or now.tzinfo is None:
+    if now.tzinfo is None or not made_before_open(t):
         return False
     now = now.astimezone(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
     return now.date().isoformat() == t.get("valid_from") and MARKET_OPEN <= f"{now:%H:%M}" <= MARKET_CLOSE

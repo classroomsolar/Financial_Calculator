@@ -3,7 +3,8 @@
 Today's list is on the site before 09:00 IST, so its run finds no live price: the market opens at 09:15. This job takes the
 prices at `open_check` of website/data/day_times.json and puts a Buy that has already moved too far under Watch, with the same
 rule and the same numbers as a list made in market hours (run_daily.check_prices, engine/config/live_guard.json). Nothing else
-of the list changes: no rank, no news, no paper order. When no price can be read, the rows say so and stay.
+of the list changes: no rank, no news, no paper order. When no price can be read, the rows say so and stay. A list from before
+the open on an older close is checked too (audit 1, P12-5): it has no Buy, but its sells need the price.
 
   python engine/ops/open_check.py wait [--now ISO] [--file FILE]   -> todo=true|false, seconds=N, reason=... ($GITHUB_OUTPUT)
   python engine/ops/open_check.py run  [--now ISO] [--file FILE] [--store DIR]   -> writes FILE; changed=true|false
@@ -23,6 +24,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
+from decision.todays_list import made_before_open  # noqa: E402
 from ops.day_times import T  # noqa: E402 - one switch for the morning's times (D215)
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -40,8 +42,8 @@ def needed(doc, now: dt.datetime) -> tuple[bool, str]:
         return False, "no real list"
     if t.get("built_by_mode") != "morning" or t.get("valid_from") != now.date().isoformat():
         return False, f"the live list is a {t.get('built_by_mode')} list for {t.get('valid_from')}, not this morning's"
-    if t.get("valid_reason") != "PRE_OPEN":
-        return False, f"the list was made in market hours ({t.get('valid_reason')}): it took its own prices"
+    if not made_before_open(t):
+        return False, f"the list was made after the open ({t.get('published_ist')}): it takes its own prices"
     if now.time() > CLOSE:
         return False, "the market is closed"
     if (t.get("live_guard") or {}).get("status") in DONE or (doc.get("live_prices") or {}).get("status") in DONE:

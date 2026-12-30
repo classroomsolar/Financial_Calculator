@@ -1133,6 +1133,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     out += todays_list_scenarios(browser, base_doc, problems)
     out += buy_row_helper_scenario(browser, base_doc, problems)
     out += tab_left_open_scenario(browser, base_doc, problems)
+    out += prices_after_the_open_scenario(browser, base_doc, problems)
     out += stale_list_scenario(browser, base_doc, problems)
     # These count the tickets of holdings only. The dry run follows the clock: after the last close of a week (24 Dec 2026, a Thursday)
     # it is a weekly check with BUY rows, whose tickets are not theirs - so they get the same file without BUY rows.
@@ -1474,6 +1475,79 @@ def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list
     ctx.close(); srv.shutdown()
     problems += [f"tab left open: {b}" for b in bad]
     return [f"tab left open for days (09-1): {'OK' if not bad else 'FAIL'}"]
+
+
+def prices_after_the_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 1, P11-1: a tab open since before the open. At 09:20 the price check (D244) puts a Buy under Watch and keeps
+    generated_at_ist: the tab shows it by itself. A price chart that failed once is there after its file has loaded. An
+    unchanged file draws nothing again."""
+    d0 = json.loads(json.dumps(base_doc))
+    d0.pop("price_history", None)
+    t, day = d0["todays_list"], d0["actions_valid_from"]["session_date"]
+    if not t["buy"]:
+        return ["prices after the open (P11-1): SKIPPED (no Buy row in the served file)"]
+    row = t["buy"][0]
+    days = [(dt.date.fromisoformat(d0["data_asof"]) - dt.timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    ph = {"dates": days, "closes": {row["symbol"]: [100.0 + i for i in range(30)]}}      # made up: only that it is there counts
+    d0["generated_at_ist"] = f"{day}T08:40:00+05:30"
+    side = {"schema": "price-history-1.0", "data_asof": d0["data_asof"], "generated_at_ist": d0["generated_at_ist"],
+            "synthetic": bool(d0.get("synthetic")), "price_history": ph}
+    d1 = json.loads(json.dumps(d0))
+    d1["todays_list"]["buy"].pop(0)
+    d1["todays_list"]["watch"].insert(0, dict(row, blocked_by=["PRICE_MOVED_TOO_FAR"]))
+    d1["todays_list"]["counts"] = dict(t["counts"], buy=len(d1["todays_list"]["buy"]), watch=len(d1["todays_list"]["watch"]))
+    d1["todays_list"]["list_hash"] = "sha256:after-the-open"
+    d2 = json.loads(json.dumps(d1))
+    d2["live_prices"] = dict(d2.get("live_prices") or {}, checked_ist=f"{day}T09:40:00+05:30")      # the same rows, newer prices
+    srv, base = serve()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, timezone_id="Asia/Kolkata")
+    page = ctx.new_page()
+    errors, live, bad = [], {"doc": d0, "history": False}, []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/data/latest.json", lambda r: r.fulfill(json=live["doc"]))
+    page.route("**/data/run_status.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/data/price_history.json", lambda r: r.fulfill(json=side) if live["history"] else r.fulfill(status=503, body=""))
+    page.clock.install(time=dt.datetime.fromisoformat(f"{day}T08:50:00+05:30"))
+    page.goto(f"{base}/index.html#/today")
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+
+    def eleven_minutes():
+        for _ in range(11):
+            page.clock.run_for(60000)
+            page.wait_for_timeout(40)
+    mark = "() => document.querySelector('#tdBuy').firstElementChild.setAttribute('data-mark', '1')"
+    marked = lambda: page.query_selector("#tdBuy [data-mark]") is not None      # noqa: E731
+    name = row.get("name") or row["symbol"]
+    if name not in page.inner_text("#tdBuy"):
+        bad.append(f"{name} is not under Buy before the open")
+    page.evaluate(mark)
+    eleven_minutes()
+    if not marked():
+        bad.append("an unchanged file: the page was drawn again")
+    live["doc"] = d1
+    eleven_minutes()
+    if marked() or name in page.inner_text("#tdBuy"):
+        bad.append(f"{name} still under Buy after the price check")
+    page.evaluate("s => { location.hash = '#/stock/' + s; }", row["symbol"])
+    page.clock.run_for(1000)
+    if "Price history not available" not in page.evaluate("document.querySelector('#stockBody').textContent"):
+        bad.append("the failed price history is not named")
+    live["history"] = True
+    eleven_minutes()
+    if "Price history not available" in page.evaluate("document.querySelector('#stockBody').textContent"):
+        bad.append("the price history has loaded and the page still says that it is not available")
+    page.evaluate("location.hash = '#/today'")
+    page.clock.run_for(1000)
+    page.evaluate(mark)
+    live["doc"] = d2
+    eleven_minutes()
+    if marked():
+        bad.append("newer live prices: the page was not drawn again")
+    if errors:
+        bad.append(f"page errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"prices after the open: {b}" for b in bad]
+    return [f"prices after the open in an open tab (P11-1): {'OK' if not bad else 'FAIL'}"]
 
 
 def stale_list_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:

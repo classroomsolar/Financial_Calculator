@@ -526,7 +526,8 @@ def test_a_list_without_its_prices_after_the_open_is_named():
         return said
     assert rec(at(11, 9, 45)) is True and rec(at(11, 9, 30)) is False
     assert rec(at(11, 9, 45), live_guard={"status": "CHECKED"}) is False
-    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS") is False
+    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is False
+    assert rec(at(11, 9, 45), valid_reason="AFTER_CLOSE") is True        # P12-5: a list of 08:52 on an older close
 
 
 def test_the_last_list_made_after_the_nine_o_clock_stop_is_not_called_late():

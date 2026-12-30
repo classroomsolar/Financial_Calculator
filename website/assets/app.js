@@ -3695,9 +3695,11 @@
   // the file, the day or the freshness changed, or when the check failed.
   // A read that hangs for 2 minutes no longer blocks the next one.
   var REFRESH_MS = 10 * 60000, REFRESH_CHECK_MS = 60000, REFRESH_HANG_MS = 2 * 60000;
+  // Audit 1, P11-1: the price check of 09:20 changes the list but not generated_at_ist (the price history is paired by it), so the
+  // list's own hash, the time of its live prices and the state of the price history count too.
   function screenKey() {
-    var f = freshness();
-    return JSON.stringify([todayIst(), S.real && S.real.generated_at_ist, S.realErr, S.refreshErr ? S.triedAt : null, S.runStatus, f.stale, f.text, f.note || '']);
+    var f = freshness(), r = S.real || {};
+    return JSON.stringify([todayIst(), r.generated_at_ist, (r.todays_list || {}).list_hash, (r.live_prices || {}).checked_ist, S.realHist && S.realHist.reason, S.realErr, S.refreshErr ? S.triedAt : null, S.runStatus, f.stale, f.text, f.note || '']);
   }
   function redrawIfChanged() {
     var before = S.shown;

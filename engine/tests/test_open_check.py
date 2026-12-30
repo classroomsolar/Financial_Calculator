@@ -6,8 +6,10 @@ import copy
 import datetime as dt
 import json
 import re
+from types import SimpleNamespace as NS
 
 import pytest
+import yaml
 
 import decision_helpers as H
 import run_daily
@@ -95,7 +97,7 @@ def test_the_validator_refuses_live_prices_from_before_the_open_or_another_day(e
 
 @pytest.mark.parametrize("change, now, why", [
     ({"built_by_mode": "evening"}, OPEN, "not this morning's"), ({"valid_from": "2026-12-08"}, OPEN, "not this morning's"),
-    ({"valid_reason": "MARKET_HOURS"}, OPEN, "its own prices"), ({}, OPEN.replace(hour=15, minute=31), "closed")])
+    ({"valid_reason": "MARKET_HOURS", "published_ist": "2026-12-07T09:18:00+05:30"}, OPEN, "its own prices"), ({}, OPEN.replace(hour=15, minute=31), "closed")])
 def test_other_lists_are_left_alone(early, change, now, why):
     doc = {**early, "todays_list": {**early["todays_list"], **change}}
     todo, reason = oc.needed(doc, now)
@@ -131,3 +133,55 @@ def test_the_job_starts_from_every_morning_run_and_only_on_the_newest_main():
     assert longest + 15 <= int(re.search(r"timeout-minutes: (\d+)", WF).group(1))
     for name in ("early", "old"):
         assert dt.time(9, 15) < day_times.load(name=name)["open_check"] < dt.time(9, 30)
+
+
+# ---------------- audit 1, P12-5: a list from before the open on an older close ----------------
+STALE, STALE_OPEN = EARLY + dt.timedelta(days=1), OPEN + dt.timedelta(days=1)      # Tuesday 08:40, the close of Monday did not come
+
+
+def test_a_list_on_an_older_close_gets_its_prices_too(tmp_path, monkeypatch):
+    doc = H.run(H.env(tmp_path, now=EARLY), now=STALE, mode="morning")["doc"]
+    run_daily.check_prices(doc, STALE.isoformat(timespec="seconds"))
+    doc.pop("synthetic", None)
+    t = doc["todays_list"]
+    assert (t["valid_reason"], t["valid_from"], t["buy"]) == ("AFTER_CLOSE", "2026-12-08", []) and doc["live_prices"]["prices"] == {}
+    assert oc.needed(doc, STALE_OPEN) == (True, "a list from before the open without live prices")
+    syms = [w["symbol"] for w in doc["watchlist"]]
+    source(monkeypatch, {s: {"ltp": 90.0, "prev_close_quote": 100.0, "quote_ts": "2026-12-08 09:19:40", "upper_band": None,
+                             "series": "EQ", "error": None, "tool": "cm_get_equity_stocks"} for s in syms})
+    new = oc.check(doc, lambda: STALE_OPEN)
+    assert new["live_prices"]["status"] == "CHECKED" and set(new["live_prices"]["prices"]) >= set(syms)
+    assert new["todays_list"]["buy"] == [] and new["todays_list"]["watch"] == t["watch"] and new["actions"] == doc["actions"]
+    assert not V.validate({**new, "synthetic": True}, require_version="2.1") and not oc.needed(new, STALE_OPEN)[0]
+
+
+@pytest.mark.parametrize("made, day, before", [
+    ("2026-12-08T08:40:00+05:30", "2026-12-08", True), ("2026-12-08T03:44:59+00:00", "2026-12-08", True),
+    ("2026-12-07T19:20:00+05:30", "2026-12-08", True), ("2026-12-08T09:15:00+05:30", "2026-12-08", False),
+    ("2026-12-08T08:40:00", "2026-12-08", False), (None, "2026-12-08", False), ("2026-12-08T08:40:00+05:30", None, False)])
+def test_before_the_open_is_a_question_of_the_time(made, day, before):
+    assert tl.made_before_open({"published_ist": made, "valid_from": day}) is before
+
+
+# ---------------- audit 1, P8-8: which starts may end the waiting check ----------------
+def _value(expression: str, github: NS):
+    """The part of GitHub's expression language this file uses, worked out in Python."""
+    e = re.sub(r"\s+", " ", expression.strip().removeprefix("${{").removesuffix("}}"))
+    e = e.replace("&&", " and ").replace("||", " or ").replace("format('open-check-{0}', github.run_id)", "'open-check-{0}'.format(github.run_id)")
+    return eval(e, {"__builtins__": {}}, {"github": github, "contains": lambda a, b: b.lower() in (a or "").lower()})   # noqa: S307
+
+
+def _start(event, conclusion="success", branch="main", title="daily-run mode morning trigger reader attempt 1"):
+    run = NS(conclusion=conclusion, head_branch=branch, display_title=title)
+    return NS(event_name=event, run_id=77, event=NS(workflow_run=run if event == "workflow_run" else None))
+
+
+@pytest.mark.parametrize("start, works", [
+    (_start("workflow_run"), True), (_start("schedule"), True), (_start("workflow_dispatch"), True),
+    (_start("workflow_run", "failure"), False), (_start("workflow_run", "cancelled"), False), (_start("workflow_run", "timed_out"), False),
+    (_start("workflow_run", title="daily-run mode evening trigger timer attempt 1"), False), (_start("workflow_run", branch="all-companies"), False)])
+def test_only_a_start_with_work_to_do_ends_the_waiting_one(start, works):
+    doc = yaml.safe_load(WF)
+    assert doc["concurrency"]["cancel-in-progress"] is True and "concurrency" not in doc["jobs"]["check"]
+    assert bool(_value(doc["jobs"]["check"]["if"], start)) is works
+    assert _value(doc["concurrency"]["group"], start) == ("open-check" if works else "open-check-77")
