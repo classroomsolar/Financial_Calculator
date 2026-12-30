@@ -4,7 +4,7 @@
 still OPEN on `main` (`4058743`, 12 Dec 2026), one row per issue, with a short proposed fix. Deep research on each fix
 is step 7; the gaps list (step 6) builds on this file. All times IST.
 
-> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built. Audits from now on (D229): Audit 0 (= AI Studio audit #4) has read `main` with everything live since 28 Dec: section 17, fixed on 29 Dec 2026; Audits 1, 2 and 3 come after Batches 3, 6 and 9. Every audit reads everything built from the start to that day (D231).
+> **28 Dec 2026:** of the 14 points (register D213-D228, `plan/Plan.md` 3y, 3z) points 2 and 9 to 14 are live since 28 Dec 2026, point 8 for the 500; points 1 and 3 to 7 are decided, not built. Audits from now on (D229): Audit 0 (= AI Studio audit #4) has read `main` with everything live since 28 Dec: section 17, fixed on 29 Dec 2026; Audits 1, 2 and 3 come after Batches 3, 6 and 9. Every audit reads everything built from the start to that day (D231). **Audit 1 (from 30 Dec 2026): section 18.**
 
 ## 0. How this report was made and how to read it
 
@@ -1169,3 +1169,124 @@ There is no B6 in the report. The severity is Claude's; the auditor's was the sa
 | A fund whose kind neither Groww nor AMFI gives counts as an equity fund, also for tax (`groww.js`) | open: G404 |
 | `market_data.yml` and `redflag_probe.yml` run a pull request's code with the right to write | left: neither writes to `main`, and only someone who can already write to the repo could use it |
 | The real Groww files were never seen by any test (they hold private data and stay with Jay) | his first load is the real check (4.2 item 9) |
+
+## 18. Audit 1 (from 30 Dec 2026), checked and fixed by Claude part by part (register D241, D242)
+
+Twelve files, each read in six rounds. AI Studio did not work on 30 Dec 2026, so the rounds are answered in Claude chats of their own that only read (D242). Claude runs every example of a report on the code before it is believed. This section grows with each report.
+
+### 18.1 Part 01: red flags and filings, rounds 1 to 3 (read: branch `all-companies` `9df02f6a`; the files are the same on `main`)
+
+| Result | Round 1 (`rules.py`, `subject.py`) | Round 2 (the other red-flag files, `redfeed.py`) | Round 3 (`filings_build.py`, `filings_fetch.py`) | Total |
+|---|---|---|---|---|
+| real, fixed | 29 | 25 | 12 | 66 |
+| no change, with the reason | 5 | 6 | 4 | 15 |
+| goes to Batch 9 | 1 | 1 | 0 | 2 |
+
+Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, and beside it the true event that must go on counting.
+
+**Old and new code compared on real data (30 Dec 2026):** 13,113 stored texts (headlines, papers, SEBI, RBI, IBBI, NSE filings of 9 to 30 Dec): the level of no listed company changes; 15 texts about raids and searches of the Enforcement Directorate are now read as such. All 597 stored red-flag inputs give the same answer. The comparison also found two faults in the first version of these fixes, both corrected. **The night fetch (round 3, number 6) had really happened:** on 17, 18, 21 and 22 Dec 2026 the late fetch ran after midnight and the file still said that nothing was missing.
+
+**Round 1**
+
+| No | Severity | What was wrong | Result |
+|---|---|---|---|
+| 1 | high | A small RBI penalty that names "fraud risk management", "without any fraud" or a cyber fraud on customers became CONFIRMED, so a sale | fixed: only a fraud the text reports about the company is a strong cue |
+| 2 | high | "Acme's MD and CEO, John Doe", "Rajesh Kumar, Acme's CFO": without "Mr." the order counted as one on the company | fixed: SUSPECTED, as D211 (1) says |
+| 3 | high | "Acme reports that Mr. X is debarred": who tells it was taken for the one it is about | fixed |
+| 4 | high | "Order against Mr. X, director on Acme's board", "based on Acme's disclosure" | fixed |
+| 5 | high | "Fraud of Rs 50 crore against Acme": the victim was read as the culprit | fixed |
+| 6 | high | An old grade D behind "(Issuer Not Cooperating)" or ";" counted as today's | fixed |
+| 7 | high | A filing about "ABC Developers", "ABC Ventures" or a vendor confirmed on the company | fixed: more firm words; in doubt SUSPECTED |
+| 8 | high | Two listed companies in one title were judged with one list of names: the complainant got the sale | fixed: each by its own names |
+| 9 | medium | A paper's text that names only Mr. X was CONFIRMED | fixed. Not reachable today: what Gemini reads never confirms (D96) |
+| 10 | medium | "Mint" and an extra file named "Mint" were two papers | fixed: one. Not reachable today either |
+| 11 | high | "Torrent" or "Gujarat" alone stood for the company, so Torrent Power's order fell on Torrent Pharmaceuticals | fixed: 68 first words that two listed companies share never count alone |
+| 12 | medium | A bank that names somebody's loan a fraud got the fraud itself | fixed |
+| 13 | medium | "is not debarred" was CONFIRMED | fixed: small step |
+| 14 | medium | No event: "non-fraudulent", "un-qualified opinion", "Non–promoter", "it surveys customers", a cost auditor who leaves | fixed |
+| 15 | medium | "Fraud by Acme against investors" was only SUSPECTED | fixed |
+| 16 | medium | "Order against the promoters", not named: only SUSPECTED | fixed (AS-30) |
+| 17 | medium | The marks IVR, BWR, IND-RA, CARE Edge and Moody's Ba1 were not known | fixed |
+| 18 | medium | "ED raids", and a registration that is revoked, gave no flag | fixed; "ED" in capitals only |
+| 19 | medium | A penalty for a breach of repo norms was dropped as a market operation | fixed |
+| 20 | low | The sentence end after "Ltd." and after "Mr. X. A." was not seen | fixed. An event of a subsidiary never forces a sale of the company |
+| 21 | medium | "(no default on bank loans)" wiped out a real default beside it | fixed: SUSPECTED |
+| 22 | medium | "has not paid", "no funds", "no stay granted" stopped a true CONFIRMED | fixed |
+| 23 | medium | A penalty in the same text made the auditor's exit small | fixed: judged for each event |
+| 24 | medium | "banking licence revoked" was read as good news | fixed |
+| 25 | medium | The word "acquired" wiped out an insolvency of the company itself | fixed |
+| 26 | low | "RBI uncovers the bank's loan fraud" was dropped | fixed: SUSPECTED |
+| 27 | low | A list in place of a text, "2026-W53-2" as a date, a line break in a code | fixed: refused, no crash |
+| 28 | medium | One item with an unreadable time stopped all red flags of the day | fixed: that item is set aside with its reason |
+| 29 | low | The reason named an unverified item | fixed |
+| - | - | Short-term grade A4 is not taken for "below investment grade" | no change: D20 speaks of long-term grades; it blocks a Buy |
+| - | - | "Disclosure of default ..." is only SUSPECTED | no change: it is NSE's fixed subject line, used for "nil" too |
+| - | - | "SFIO probe into fraud at Acme" is only SUSPECTED | no change: a probe is no finding |
+| - | - | A blank date sorts first; the 30 days begin at the hour of the run | no fault (two rows) |
+| - | - | The names come from the Nifty 500 file | Batch 9 |
+
+**Round 2**
+
+| No | Severity | What was wrong | Result |
+|---|---|---|---|
+| 1 | medium | `//content/rss/` passed as a filing's own link | fixed, also in `filings_fetch.py` (round 3) |
+| 2 | low | A line break behind a symbol, a time or a source name passed | fixed |
+| 3 | medium | "Torrent", "Adani" and "HDFC Bank Financial Services" passed as the listed company | fixed |
+| 4 | medium | A runner file that names no feed, or an unknown state, was OK | fixed: refused |
+| 5 | low | Of two equal items the plain one hid the denied one | fixed: the more careful one stays |
+| 6 | medium | "02:30 PM" was read as 02:30 in the night | fixed in both readers |
+| 7 | low | A user name in a link stayed | fixed |
+| 8, 9 | medium | A title with a tag inside was cut; an enclosure was taken for the page | fixed |
+| 10 | low | IBBI's relative links dropped the row | fixed |
+| 11 | medium | An empty list of SEBI, RBI or IBBI counted as read | fixed: failed, and the page says so. In 31 runs the lists never had fewer than 30, 10 and 20 items |
+| 12, 13 | medium | "M/s.", "Co.", "Restraining" and "Upon" hid the company | fixed |
+| 14 | low | An old symbol was not known after a rename | fixed: `symbol_renames.json` |
+| 15, 16 | low | A list in `items` crashed the run; "GEMINI" in capitals lost its mark | fixed |
+| 17, 18, 20 | low | An e-mail address or a PAN coded four times could reach the public archive; an old file kept its PAN link | fixed |
+| 19 | medium | 29 unreadable archive days of 30 still said OK | fixed: a fault, with the number of days |
+| 21 | low | The NSE link of M&M was broken | fixed |
+| 22, 23 | low | A time without a zone on the command line; a left-over temporary file | fixed |
+| 24 | medium | A day whose Board Meetings feed was lost counted as read | fixed: the row says that results cannot be ruled out. It never let a Buy through or stopped one: a skipped check does neither |
+| 25 | low | The page named the old 09:30 reader when no file was there | fixed |
+| - | - | Escaped tags are taken out of titles; a table inside IBBI's table; "its subsidiary" stays unresolved; the newest item leads a flag; names of extra files are passed on; one of three sources is enough (S7) | no change: wanted, or closed by round 1 number 10 and round 2 number 11 (six rows) |
+| - | - | "Nifty 500" in two places | Batch 9 |
+
+**Round 3**
+
+| No | Severity | What was wrong | Result |
+|---|---|---|---|
+| 1 | medium | A notice that also carries the date of the company's letter did not take the cancelled date away | fixed |
+| 2 | medium | "on 12-Jan instead of 05-Jan" left the old date | fixed |
+| 3 | medium | A cancelled meeting counted 30 days as a meeting without a date | fixed: an earlier date that the notice does not name stays |
+| 4 | medium | "quarter ending on Tuesday, 31-Dec-2026" was read as the day of the meeting | fixed |
+| 5 | medium | "Date of Board Meeting is ...", "on the 15th ...", long sentences | fixed |
+| 6 | high | A late fetch after midnight covered an evening that NSE had already dropped | fixed: the file says "late fetch" is missing |
+| 7 | medium | No answer of GitHub was taken for an empty branch: old undated pledges would come back as new | fixed: nothing is published, the run is red |
+| 8 to 12 | low | "PM", the double slash, `<item id=...>`, a namespace on `<rss>`, an impossible date in `events_off` | fixed |
+| - | - | The retired `filings_mode.py` asks only once more; no own PAN search in NSE's titles (D188 (2)); names without the symbol while building; a cancelled event stays in the file | no change: retired, decided, or put right in the next step (four rows) |
+
+### 18.2 Part 01, rounds 4 to 6 (the same files; report and proof: Project docs `claude/audit1_part01_findings.md`, `audit1_part01_proof.py`)
+
+17 findings, all real: 16 fixed here, P1-12 is open. Tests: `engine/tests/test_audit_1_part_01.py`; most run the whole way from NSE's feed to the level.
+
+**Compared again on the 13,113 stored texts:** three companies change, each rightly. MAHABANK (**CONFIRMED on the site since 22 Dec 2026**) and a text on BANKBARODA are SUSPECTED now, because hackers robbed the bank; POLYMED loses a flag about a small subsidiary that was closed.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P1-1 | critical | "SEBI has debarred Mr. X" in a filing was read as "the company is debarred"; new since Audit 0 | fixed: the party on the left counts only in the passive form |
+| P1-2 | critical | A fraud done to the company confirmed a sale (live: MAHABANK) | fixed: "by somebody against the company", hackers, cyber fraud, money siphoned from accounts = SUSPECTED at most |
+| P1-3 | high | The name of SEBI's quarterly statement on defaults was read as a default | fixed before the statements of January |
+| P1-4 | high | "Resignation of M/s. A B C & CO LLP as Statutory Auditors" gave no flag | fixed, CONFIRMED |
+| P1-5 | high | 11 companies of the 500 were not found by their own name (JK Cement lost its board meeting on 29 Dec) | fixed: initials, "Co." and "Corp.", official names in `news/aliases.csv`, and the symbol in NSE's own file name when the name agrees |
+| P1-6 | high | The end of a restriction, or a licence given back by choice, counted as the punishment | fixed |
+| P1-7 | high | A stay, a withdrawal or a payment in the next sentence was not seen | fixed: SUSPECTED at most |
+| P1-8 | high | RBI taking a bank over (supersession, administrator, moratorium) did not confirm | fixed |
+| P1-9 | high | "revised to CARE D" gave nothing; an ESG rating counted as a credit rating | fixed |
+| P1-10 | medium | Saturday's fetch hid a missing Friday evening | fixed: the evening of the last session, and one fetch for every day after it |
+| P1-11 | high | A listed name without "Ltd" was not found with it | fixed |
+| P1-12 | medium | RBI's list holds 10 items and is read twice a day; on 28 and 29 Dec five releases were never read | **open**: goes with the job files (P3-2) |
+| P1-13 | medium | "Nil", "Not Applicable", "no instances of default" blocked a Buy for 30 days | fixed: no flag; an amount in the statement keeps it |
+| P1-14 | medium | NSE's words went to the public branch without the privacy check | fixed |
+| P1-15 | medium | The cap of 2,000 filings was passed on 28 Dec (2,236) | fixed: 6,000 (D185 (4)) |
+| P1-16 | low | The closing of a subsidiary blocked the parent | fixed |
+| P1-17 | low | Four ways to move a meeting were not read | fixed |

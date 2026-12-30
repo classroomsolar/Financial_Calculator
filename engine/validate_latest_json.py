@@ -199,7 +199,7 @@ _PERCENT = re.compile(r"%[0-9A-Fa-f]{2}")
 
 def percent_decoded(text: str) -> str:
     """G361: the text with its %XX codes read ('%40' = '@'), also when a link was encoded twice ('%2540')."""
-    for _ in range(3):
+    for _ in range(10):                 # audit 1 (R2): was 3; a link coded four times kept its PAN
         if not _PERCENT.search(text):
             break
         text = unquote(text)
