@@ -1,0 +1,75 @@
+# The price check after the open (audit 1, P2-6; Jay's choice of 30 Dec 2026, D244). Today's list is on the site before 09:00 IST,
+# when there is no live price yet. Every finished morning run starts this job; it waits until `open_check` of
+# website/data/day_times.json (09:20 IST), takes the live prices from NSE's official cm-market MCP and puts a Buy that has
+# already moved too far under Watch (engine/ops/open_check.py: the rule of the morning run, nothing else changes).
+# Started by the morning run, not by a timer: GitHub's crons come hours late, and the outside timer would need a new paste.
+# The cron below is only the fallback; the job ends in seconds when there is nothing to check.
+# Reads: branch market-data (price steps for the sell limits; without it the limits stay in paise). Writes: main, website/data/latest.json only.
+# Two lists of one morning: the later start replaces the waiting one. Every try works on the newest main and pushes only on top of
+# it, so a newer list is never overwritten.
+name: open-check
+run-name: "open-check trigger ${{ github.event_name }}"
+on:
+  workflow_run:
+    workflows: [daily-run]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "57 3 * * 1-5"       # 09:27 IST Mon-Fri (fallback; comes hours late, any time until 15:30 IST is of use)
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: open-check
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 110         # a list may come at 08:00, 80 minutes before the check
+    permissions:
+      contents: write            # only for the one-file commit to main (see the guard in the step)
+    steps:
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::open-check runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - name: Is there a list to check, and how long to wait
+        id: wait
+        run: |
+          set -o pipefail
+          python engine/ops/open_check.py wait | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - name: Wait for the time of the check
+        if: steps.wait.outputs.todo == 'true'
+        env:
+          SECONDS_LEFT: ${{ steps.wait.outputs.seconds }}
+        run: sleep "$SECONDS_LEFT"
+      - name: Read-only clone of market-data
+        if: steps.wait.outputs.todo == 'true'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: git clone -q --depth 1 --branch market-data "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .data/market-data
+      - name: Take the prices and publish
+        if: steps.wait.outputs.todo == 'true'
+        run: |
+          git config user.name "open-check-bot"; git config user.email "open-check-bot@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git checkout -q --detach FETCH_HEAD || { sleep 10; continue; }
+            python engine/ops/open_check.py run > /tmp/open_check.txt 2>&1 || { cat /tmp/open_check.txt; exit 1; }
+            cat /tmp/open_check.txt; cat /tmp/open_check.txt >> "$GITHUB_STEP_SUMMARY"
+            grep -qx 'changed=true' /tmp/open_check.txt || exit 0
+            python engine/validate_latest_json.py --require 2.1 website/data/latest.json || exit 1
+            bad=$(git status --porcelain | grep -vE '^.. website/data/latest\.json$' || true)
+            if [ -n "$bad" ]; then echo "::error::refused: other files changed: $bad"; exit 1; fi
+            git add website/data/latest.json
+            git commit -q -m "data: latest.json prices after the open $(date -u +%FT%TZ)"
+            git push -q origin HEAD:main && exit 0
+            echo "main moved: try $i of 3 again from the newest list"
+          done
+          echo "::error::the prices after the open could not be put on main"; exit 1

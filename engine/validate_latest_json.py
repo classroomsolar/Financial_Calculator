@@ -638,9 +638,9 @@ def _check_live_prices(doc) -> list[str]:
     errors = []
     prices_ = lp.get("prices") if isinstance(lp.get("prices"), dict) else {}
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
-    if prices_ and (t.get("built_by_mode") != "morning" or t.get("valid_reason") != "MARKET_HOURS"):
+    if prices_ and (t.get("built_by_mode") != "morning" or not tl.prices_checkable(t, lp.get("checked_ist"))):
         errors.append(f"FAIL live_prices: live prices on a {t.get('built_by_mode')} list published "
-                      f"{t.get('valid_reason')} (morning run in market hours only)")
+                      f"{t.get('valid_reason')} (a morning list, checked in market hours only)")
     cfg = lp.get("config") if isinstance(lp.get("config"), dict) else {}
     sl = lp.get("sell_limit") if isinstance(lp.get("sell_limit"), dict) else {}
     f = _num(sl.get("sell_live_factor"))
@@ -2547,9 +2547,9 @@ def _check_live_guard(t, buy, watch) -> list[str]:
     if lg.get("status") not in tl.LIVE_GUARD_STATUS:
         errors.append(f"FAIL todays_list.live_guard.status {lg.get('status')!r}")
     quotes = lg.get("quotes") if isinstance(lg.get("quotes"), dict) else {}
-    if quotes and t.get("valid_reason") != "MARKET_HOURS":
+    if quotes and not tl.prices_checkable(t, lg.get("checked_ist")):
         errors.append(f"FAIL todays_list.live_guard: live quotes on a list published {t.get('valid_reason')} "
-                      "(the guard runs only in market hours)")
+                      f"and checked {lg.get('checked_ist')} (the guard runs only in market hours)")
     rows = {r.get("symbol"): r for r in buy + watch}
     states = []
     for sym, q in quotes.items():

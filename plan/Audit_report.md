@@ -1314,15 +1314,15 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.4 Part 02: ranking, sell rules, case against, Today's list (report and proof: Project docs `claude/audit1_part02_findings.md`, `audit1_part02_proof.py`)
 
-8 findings, all real. 5 are fixed on `main`, 2 on branch `all-companies`, 1 is Jay's choice. Tests: `engine/tests/test_audit_1_part_02.py`.
+8 findings, all real. 6 are fixed on `main`, 2 on branch `all-companies`. Tests: `engine/tests/test_audit_1_part_02.py`, `test_open_check.py`.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|
 | P2-1 | high | A results meeting on a Saturday, Sunday or holiday never counted (HDFCBANK, ICICIBANK, AXISBANK on 16 Jan 2027) | fixed: every day up to the last session of the window; the number is the first session on which the price can answer |
 | P2-2 | high | A notice was dropped after 30 days although its meeting was still to come | fixed: kept until the meeting. "No notice" is clear only after 60 days of record (30 before), because companies file up to 52 days ahead |
 | P2-3 | medium | When the algo engine failed, its exit signals vanished without a word | fixed: named on every Buy row as not checked |
-| P2-4 | high | The line for high volatility moves when all companies come in | **open, Jay's choice of the base**: 3.65% over the 500, 5.48% over all, 4.54% over those above Rs 5 crore a day (own count, close of 29 Dec 2026) |
+| P2-4 | high | The line for high volatility moves when all companies come in | **fixed on branch `all-companies`** (live with Batch 9), Jay's choice (D244): the line comes from the stocks above Rs 5 crore a day. 4.54%, against 3.65% over the 500 and 5.48% over all (own count, close of 29 Dec 2026) |
 | P2-5 | medium | A paper marked PARTIAL counted as read without a facts file | fixed |
-| P2-6 | medium | A list from before 09:15 has no live-price check | **open, Jay's choice** |
+| P2-6 | medium | A list from before 09:15 has no live-price check | fixed, Jay's choice (D244): `open-check` takes the live prices at 09:20 |
 | P2-7 | low | The tax delay also held back the trim | fixed |
-| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **open: on branch `all-companies`**, after these fixes are taken in there |
+| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **fixed on branch `all-companies`**, 30 Dec 2026 (live with Batch 9): its own reason `BELOW_TRADING_LIMIT` in the list, on the website and in the glossary |

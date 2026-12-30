@@ -7,8 +7,8 @@ mapped in `plan/Plan.md` section 5.
 
 **Live today:** the newspapers are read only by the Gemini reader in Jay's own Apps Script and the NSE filings come from the GitHub runner,
 both since the evening of Wed 23 Dec 2026 (D93, D142, D160); the program of the old Claude reader is deleted (D230). Simple website and
-daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 2 and 9 to 14 are live, point 8 for the 500; 1 and 3 (papers before 08:00, site
-by 09:00) are built since 29 Dec 2026 (Batch 1, D235) and live from the first morning after his three pastes; 4 to 7 are decided, not built (all
+daily Buy list (D189-D198). Of Jay's 14 points (D213-D226) 1, 2, 3 and 9 to 14 are live, point 8 for the 500 (1 and 3, papers before 08:00 and site
+by 09:00, since Wed 30 Dec 2026, Batch 1, D235; the live prices follow at 09:20, D244); 4 to 7 are decided, not built (all
 main-market companies, own quality score, one test on all). The rules below describe the engine as it
 runs today; each changes only when its point is live on `main`.
 
