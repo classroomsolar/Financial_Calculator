@@ -302,7 +302,7 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
         if not isinstance(doc.get("events"), list):
             return "no events list (file made before NR-2)"
         # audit 1 (R2): what no fetch of the file read. "morning fetch" loses nothing: the evening's feed holds the whole day
-        lost = [g for g in doc.get("coverage_gaps") or [] if g.startswith(fb.EVENT_FEED) or g in ("evening fetch", "late fetch")]
+        lost = [g for g in doc.get("coverage_gaps") or [] if g.startswith((fb.EVENT_FEED, "fetch of ")) or g in ("evening fetch", "late fetch")]
         if lost:
             return f"not read: {', '.join(lost)}"
         return None

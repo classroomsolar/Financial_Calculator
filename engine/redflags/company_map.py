@@ -42,11 +42,26 @@ LINK_WORDS = {"of", "on", "against", "by", "in", "for", "and", "the", "m/s", "m/
 
 
 def normalise(name: str) -> str:
-    """Upper-case words only; LTD/LTD. -> LIMITED; CO/CO. -> COMPANY; & -> AND; other punctuation dropped."""
+    """Upper-case words only; LTD/LTD. -> LIMITED; CO/CO. -> COMPANY; CORP -> CORPORATION; & -> AND; other punctuation
+    dropped; single letters stand together ("J.K. Cement" = "J K Cement" = "JK Cement", audit 1, P1-5)."""
     s = (name or "").upper().replace("&", " AND ")
     s = re.sub(r"[^A-Z0-9 ]+", " ", s)
-    words = [{"LTD": "LIMITED", "CO": "COMPANY"}.get(w, w) for w in s.split()]
-    return " ".join(words)
+    words = [{"LTD": "LIMITED", "CO": "COMPANY", "CORP": "CORPORATION"}.get(w, w) for w in s.split()]
+    return re.sub(r"\b([A-Z]) (?=[A-Z]\b)", r"\1", " ".join(words))
+
+
+ALIASES = Path(__file__).resolve().parents[1] / "news" / "aliases.csv"
+OFFICIAL = "official name"
+
+
+def official_names(symbols: set) -> list[dict]:
+    """audit 1 (P1-5): the names the companies carry themselves where the Nifty 500 file writes them short or wrong ("Kirloskar Oil Eng
+    Ltd."): the rows of engine/news/aliases.csv whose note begins with "official name". Full names only, never a short form."""
+    if not ALIASES.exists():
+        return []
+    with ALIASES.open(newline="", encoding="utf-8") as fh:
+        return [{"symbol": r["symbol"], "company_name": r["alias"]} for r in csv.DictReader(fh)
+                if (r.get("note") or "").startswith(OFFICIAL) and r["symbol"] in symbols]
 
 
 @lru_cache(maxsize=1)
@@ -72,7 +87,7 @@ class Universe:
             name = (r.get("company_name") or "").strip()
             if not sym or not name:
                 continue
-            self.by_symbol[sym] = name
+            self.by_symbol.setdefault(sym, name)         # the list's own name stays the one that is shown
             self.by_name.setdefault(normalise(name), set()).add(sym)
         # longest names first, so "Tata Motors Limited" wins over a shorter name inside it
         self._names = sorted(self.by_name, key=len, reverse=True)
@@ -90,7 +105,7 @@ class Universe:
         need = {"symbol", "company_name"}
         if rows and not need <= set(rows[0]):
             raise ValueError(f"{p}: needs columns {sorted(need)}, has {sorted(rows[0])}")
-        return cls(rows, source=str(p))
+        return cls(rows + official_names({(r.get("symbol") or "").strip().upper() for r in rows}), source=str(p))
 
     # ----- resolution -----
     def symbol_ok(self, symbol: str | None) -> str | None:
@@ -105,8 +120,8 @@ class Universe:
         if not n:
             return None
         cands = set(self.by_name.get(n, set()))
-        if not n.endswith(" LIMITED"):
-            cands |= self.by_name.get(n + " LIMITED", set())
+        # audit 1 (P1-11): the list may leave the word out just as the text may
+        cands |= self.by_name.get(n.removesuffix(" LIMITED") if n.endswith(" LIMITED") else n + " LIMITED", set())
         return next(iter(cands)) if len(cands) == 1 else None
 
     def find_in_text(self, text: str) -> list[str]:
@@ -121,8 +136,15 @@ class Universe:
         tokens = list(re.finditer(r"[A-Za-z0-9&/.']+", text))
         norm_tokens = [normalise(t.group()) for t in tokens]
         # normalised token sequence with each token's index, skipping tokens that normalise to nothing
-        seq = [(i, w) for i, t in enumerate(norm_tokens) for w in t.split()]
-        words = [w for _, w in seq]
+        seq, ends = [], []
+        for i, w in ((i, w) for i, t in enumerate(norm_tokens) for w in t.split()):
+            if len(w) == 1 and w.isalpha() and seq and seq[-1][2] and ends[-1] == i - 1:      # "J K Cement": the letters stand together
+                seq[-1] = (seq[-1][0], seq[-1][1] + w, True)
+                ends[-1] = i
+            else:
+                seq.append((i, w, len(w) == 1 and w.isalpha()))
+                ends.append(i)
+        words = [w for _, w, _s in seq]
         joined = " " + " ".join(words) + " "
         for name in self._names:
             start = 0
@@ -142,7 +164,7 @@ class Universe:
                 taken.append(span)
                 syms = self.by_name[name]
                 if len(syms) == 1:
-                    last = seq[span[1] - 1][0]
+                    last = ends[span[1] - 1]
                     found.append({"symbol": next(iter(syms)), "name": name,
                                   "start": tokens[tok_i].start(), "end": tokens[last].end()})
         return found

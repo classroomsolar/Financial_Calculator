@@ -1174,7 +1174,7 @@ There is no B6 in the report. The severity is Claude's; the auditor's was the sa
 
 Twelve files, each read in six rounds. AI Studio did not work on 30 Dec 2026, so the rounds are answered in Claude chats of their own that only read (D242). Claude runs every example of a report on the code before it is believed. This section grows with each report.
 
-### 18.1 Red flags and filings, rounds 1 to 3 (read: branch `all-companies` `9df02f6a`; the files are the same on `main`)
+### 18.1 Part 01: red flags and filings, rounds 1 to 3 (read: branch `all-companies` `9df02f6a`; the files are the same on `main`)
 
 | Result | Round 1 (`rules.py`, `subject.py`) | Round 2 (the other red-flag files, `redfeed.py`) | Round 3 (`filings_build.py`, `filings_fetch.py`) | Total |
 |---|---|---|---|---|
@@ -1264,3 +1264,29 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 | 7 | medium | No answer of GitHub was taken for an empty branch: old undated pledges would come back as new | fixed: nothing is published, the run is red |
 | 8 to 12 | low | "PM", the double slash, `<item id=...>`, a namespace on `<rss>`, an impossible date in `events_off` | fixed |
 | - | - | The retired `filings_mode.py` asks only once more; no own PAN search in NSE's titles (D188 (2)); names without the symbol while building; a cancelled event stays in the file | no change: retired, decided, or put right in the next step (four rows) |
+
+### 18.2 Part 01, rounds 4 to 6 (the same files; report and proof: Project docs `claude/audit1_part01_findings.md`, `audit1_part01_proof.py`)
+
+17 findings, all real: 16 fixed here, P1-12 is open. Tests: `engine/tests/test_audit_1_part_01.py`; most run the whole way from NSE's feed to the level.
+
+**Compared again on the 13,113 stored texts:** three companies change, each rightly. MAHABANK (**CONFIRMED on the site since 22 Dec 2026**) and a text on BANKBARODA are SUSPECTED now, because hackers robbed the bank; POLYMED loses a flag about a small subsidiary that was closed.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P1-1 | critical | "SEBI has debarred Mr. X" in a filing was read as "the company is debarred"; new since Audit 0 | fixed: the party on the left counts only in the passive form |
+| P1-2 | critical | A fraud done to the company confirmed a sale (live: MAHABANK) | fixed: "by somebody against the company", hackers, cyber fraud, money siphoned from accounts = SUSPECTED at most |
+| P1-3 | high | The name of SEBI's quarterly statement on defaults was read as a default | fixed before the statements of January |
+| P1-4 | high | "Resignation of M/s. A B C & CO LLP as Statutory Auditors" gave no flag | fixed, CONFIRMED |
+| P1-5 | high | 11 companies of the 500 were not found by their own name (JK Cement lost its board meeting on 29 Dec) | fixed: initials, "Co." and "Corp.", official names in `news/aliases.csv`, and the symbol in NSE's own file name when the name agrees |
+| P1-6 | high | The end of a restriction, or a licence given back by choice, counted as the punishment | fixed |
+| P1-7 | high | A stay, a withdrawal or a payment in the next sentence was not seen | fixed: SUSPECTED at most |
+| P1-8 | high | RBI taking a bank over (supersession, administrator, moratorium) did not confirm | fixed |
+| P1-9 | high | "revised to CARE D" gave nothing; an ESG rating counted as a credit rating | fixed |
+| P1-10 | medium | Saturday's fetch hid a missing Friday evening | fixed: the evening of the last session, and one fetch for every day after it |
+| P1-11 | high | A listed name without "Ltd" was not found with it | fixed |
+| P1-12 | medium | RBI's list holds 10 items and is read twice a day; on 28 and 29 Dec five releases were never read | **open**: goes with the job files (P3-2) |
+| P1-13 | medium | "Nil", "Not Applicable", "no instances of default" blocked a Buy for 30 days | fixed: no flag; an amount in the statement keeps it |
+| P1-14 | medium | NSE's words went to the public branch without the privacy check | fixed |
+| P1-15 | medium | The cap of 2,000 filings was passed on 28 Dec (2,236) | fixed: 6,000 (D185 (4)) |
+| P1-16 | low | The closing of a subsidiary blocked the parent | fixed |
+| P1-17 | low | Four ways to move a meeting were not read | fixed |

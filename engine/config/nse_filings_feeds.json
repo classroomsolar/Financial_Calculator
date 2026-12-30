@@ -8,7 +8,7 @@
   "retries": 1,
   "retry_sleep_s": 5,
   "second_try_after_s": 90,
-  "max_items_per_feed": 2000,
+  "max_items_per_feed": 6000,
   "feed_terms": {
     "url": "https://www.nseindia.com/rss-feed",
     "served_from": "https://www.nseindia.in/static/rss-feed",

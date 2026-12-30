@@ -162,6 +162,7 @@ def universe_names(path=None) -> dict:
 def _name_norm(text: str) -> str:
     t = re.sub(r"[^a-z0-9]+", " ", (text or "").lower().replace("&", " and ")).strip()
     t = re.sub(r"\bcompany\b", "co", re.sub(r"\bcorporation\b", "corp", t))
+    t = re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", t)
     return re.sub(r"(\s+(?:ltd|limited))+$", "", t).strip()
 
 

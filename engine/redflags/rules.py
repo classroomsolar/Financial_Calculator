@@ -113,8 +113,15 @@ _I = re.IGNORECASE
 _CHIEF = r"(?:managing director|md|promoters?|founder|chairman|chairperson|chief executive(?: officer)?|ceo|cfo)"
 _RESTRAINT = (r"\b(?:sebi|rbi|reserve bank|regulator)\b[^.;]{0,80}\brestrain\w*\b[^.;]{0,80}\bfrom\b|"
               r"\brestrain\w*\b[^.;]{0,80}\bfrom\b[^.;]{0,40}\b(?:securities|capital) market")
+_AGENCY = r"(?:\[icra\]|\b(?:crisil|icra|care(?: ?edge)?|ind(?:-ra)?|acuite|brickwork|bwr|ivr|infomerics)\b\]?)"      # with their own short marks (audit 1, R1)
+_GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 # audit 1 (R1): a regulator that takes the registration away, in both of the words it uses
 _CANCELS = (r"(?:cancel\w*|revok\w*|revocation) (?:of )?(?:the |its )?(?:(?:banking )?licen[cs]e|certificate of registration)")
+# audit 1 (P1-8): how RBI takes a bank over ("Supersession of the Board of Directors - Appointment of Administrator")
+_TAKEN_OVER = [r"\bsupers(?:ed|ess)\w* (?:of )?(?:the )?board", r"\b(?:placed|put|kept) under (?:a |an )?moratorium\b", r"\bappoint\w* (?:of )?(?:an? )?administrator\b"]
+# audit 1 (P1-4): NSE's usual line puts the audit firm in between: "Resignation of M/s. A B C & CO LLP as Statutory Auditors"
+_FIRM_RESIGNS = [r"\bresignation (?:of|by|from) [^.;]{3,100}? as (?:the |its |one of the )?(?:joint |statutory |central ){1,3}auditors?\b",
+                 r"\bresignation (?:of|by|from) [^.;]{0,90}?\b(?:llp|co|associates|company|chartered accountants)\b\)?,\s*(?:the |its )?(?:joint |statutory |central ){1,3}auditors?\b"]
 KEYWORDS = {
     "fraud_or_forensic": [
         # a product that finds fraud is not a fraud (06-8)
@@ -133,7 +140,7 @@ KEYWORDS = {
         r"(?<!high[- ])(?<!highest[- ])(?<!strong[- ])\bconviction\b(?! (?:ideas?|picks?|buys?|bets?|calls?|list))", r"search and seizure",
         r"enforcement directorate", r"directions? under section 35 ?a\b", r"\bsection 35 ?a directions?\b", r"business restrictions",
         _CANCELS,
-        r"supersed\w* (?:the )?board", r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
+        *_TAKEN_OVER, r"attach\w* (?:of )?(?:the )?(?:assets|properties|bank accounts?)",
         r"\bsebi (?:bars|orders|slaps|fines|penalises|penalizes|probe)", r"\bsettlement order", r"monetary penalty",
         # audit 21 Dec 2026 (06-6): true events the table had no word for
         r"directorate of enforcement", # G346: not NSE's fixed subject line "Granting/withdrawal/surrender/cancellation/suspension of key licenses"
@@ -152,7 +159,7 @@ KEYWORDS = {
     "auditor_resignation": [
         r"auditors?\b[^.;]{0,40}\b(?:resign\w*|quit\w*|step(?:s|ped)? down)",
         r"resignation of (?:the )?(?:statutory |joint |internal )?auditors?",
-        r"\bresign\w* as (?:the |its |one of the )?(?:joint |statutory ){0,2}auditors?\b"],
+        r"\bresign\w* as (?:the |its |one of the )?(?:joint |statutory ){0,2}auditors?\b", *_FIRM_RESIGNS],
     "qualified_audit_opinion": [
         r"(?<!un)(?<!un-)(?<!un )qualified (?:audit )?opinion", r"adverse (?:audit )?opinion", r"disclaimer of opinion",
         r"auditors?\b[^.;]{0,30}(?<!un-)(?<!un )\bqualif\w*"],
@@ -160,7 +167,9 @@ KEYWORDS = {
         r"\bdefault(?:s|ed)?\b", r"\bdefaulter", r"missed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)",
         r"delay\w* in (?:debt |interest |loan )?(?:servicing|repayment)", r"\bdowngrad", r"rating (?:cut|lowered)",
         r"non[- ]investment grade", r"below investment grade", r"\bjunk\b", r"watch with negative",
-        r"non[- ]?payment of (?:the )?(?:interest|principal|dues|coupon|instal\w*|loans?)"],
+        r"non[- ]?payment of (?:the )?(?:interest|principal|dues|coupon|instal\w*|loans?)",
+        # audit 1 (P1-9): the agencies write "revised to CARE D", without the word downgrade
+        rf"\bto\s+['\"\u2018\u201c]?{_AGENCY}\s*{_GRADE}"],
     "pledge_increase": [r"\bpledg", r"\bencumb", r"invocation of pledge"],
     "promoter_exit_or_large_sale": [
         # "non-promoter" / "non promoter" / "not (the) promoters" is the opposite of a promoter: never the keyword
@@ -188,10 +197,10 @@ KEYWORDS = {
 # itself names the event (see classify). "clarif*" is NOT a negation: see UNVERIFIED.
 NEGATION_WINDOW_WORDS = 6
 NEGATION_GENERAL = [
-    r"\bno (?:such )?(?:default|downgrade|fraud|resignation|pledge|irregularit\w*|wrongdoing|shutdown)",
+    r"\bno (?:such |instances? of |events? of )?(?:default|downgrade|fraud|resignation|pledge|irregularit\w*|wrongdoing|shutdown)",
     r"\bwithout (?:any )?(?:fraud|default|irregularit\w*|wrongdoing)",               # audit 1 (R1)
     r"\b(?:has|have|had|did|does|is|was|will) not (?:resign\w*|quit\w*|stepped down|step down|default\w*|been involved|committed)",
-    r"\bnot (?:resign\w*|default\w*)",
+    r"\bnot (?:resign\w*|default\w*)", r"\bnot (?:been )?(?:declared )?(?:as )?(?:an? )?(?:wilful )?defaulter\b", r"\bnot have any default",
     # AS-17 (AI Studio audit #1): a downgrade or default that did not happen
     r"\b(?:not|never) (?:been )?downgraded?\b", r"\bnot in (?:any )?default\b", r"\bnever (?:been in default|defaulted)\b",
     # AS-16: "no evidence of fraud" is the same statement as "no fraud"
@@ -206,7 +215,8 @@ NEGATION_GENERAL = [
     # audit 21 Dec 2026 (06-8): cleared, dropped, lifted, stayed
     r"\bclean chit\b", r"\b(?:allegations?|charges?|case|proceedings|petition|plea) (?:\w+ ){0,2}?(?:dismissed|dropped|quashed)\b",
     r"\bdrop(?:s|ped)? (?:\w+ ){0,3}?(?:charges?|case|proceedings|probe|allegations?)\b",
-    r"\blift(?:s|ed|ing)? (?:\w+ ){0,4}?(?:restrictions?|ban|curbs|suspension|embargo|order|import alert|moratorium)\b",
+    # audit 1 (P1-6): ... removed, relaxed, ended
+    r"\b(?:lift|remov|relax|eas|discontinu|ceas|end)(?:s|es|ed|d|ing|e)? (?:\w+ ){0,4}?(?:restrictions?|ban|curbs|suspension|embargo|order|import alert|moratorium)\b",
     r"\bdismiss\w*\b[^.;]{0,30}\bappeal", r"\bstays\b (?=(?:\w+ ){0,3}?(?:insolvency|proceedings|order|demand|penalty|notice))",
     r"\bstaying\b", r"\b(?:wins?|won|gets?|got|secures?|secured|obtains?|obtained|grants?|granted) (?:an? |the )?(?:interim )?stay\b",
 ]
@@ -219,7 +229,10 @@ HEADLINE_NEGATION = [
     r"\bcleared the air\b", r"\brules? out\b", r"\bruled out\b",
 ]
 NEGATION_BY_TYPE = {
-    "debt_default_or_downgrade": [r"\bnil\b[^.;]{0,40}\bdefault", r"\bdefaults?\b[^.;]{0,60}[(:\-] ?nil\b", r"\bby default\b", r"\bupgrad\w*", r"\breaffirm\w*", r"outlook (?:revised|changed) to (?:positive|stable)",
+    "debt_default_or_downgrade": [r"\besg\b",                  # an ESG rating is no credit rating (P1-9)
+                                  # SEBI's quarterly statement with nothing in it (P1-13); an amount in it is a real default
+                                  r"\bdefaults? (?:on|in) (?:the )?payments? of interest\b(?![^;]*\b(?:rs|inr|crores?|lakhs?)\b)[^;]{0,500}?\b(?:nil|not applicable|n\.?a)\b",
+                                  r"\bnil\b[^.;]{0,40}\bdefault", r"\bdefaults?\b[^.;]{0,60}[(:\-] ?nil\b", r"\bby default\b", r"\bupgrad\w*", r"\breaffirm\w*", r"outlook (?:revised|changed) to (?:positive|stable)",
                                   r"no (?:delay|default)"],
     "pledge_increase": [r"release of (?:the )?pledge", r"pledge (?:released|revoked|reduced)", r"\brevocation of",
                         r"reduc\w* (?:the )?pledge", r"zero pledge", r"pledge[- ]free", r"\bno pledge",
@@ -248,7 +261,8 @@ NEGATION_BY_TYPE = {
                                          (r"\bmaintenance (?:shut ?down|closure|break)\b", "ACCIDENT")],
     "guidance_cut": [r"(?:rais\w*|maintain\w*|reiterat\w*|retain\w*)\b[^.;]{0,20}\bguidance",
                      r"guidance\b[^.;]{0,15}\b(?:raised|maintained|unchanged|retained)"],
-    "sebi_or_regulator_order": [r"\bexemption\b", r"\bno penalty\b", r"\bissued under RC[- ]?(?:no\.? ?)?\d", r"\bdrawn against\b"],
+    "sebi_or_regulator_order": [r"\bvoluntar(?:y|ily) surrender", r"\bsurrender(?:ed|s|ing)? (?:of )?(?:the |its )?(?:certificate|registration|licen[cs]e)",
+                                r"\bexemption\b", r"\bno penalty\b", r"\bissued under RC[- ]?(?:no\.? ?)?\d", r"\bdrawn against\b"],
     "fraud_or_forensic": [r"(?<!failed )(?<!fails )(?<!failure )\bto (?:detect|prevent|combat|fight|curb|tackle|stop|counter) (?:\w+ ){0,3}?fraud"],
     "auditor_resignation": [(r"\b(?:cost|secretarial|tax) auditors?\b", "FINANCIAL_AUDITOR")],
 }
@@ -318,10 +332,13 @@ MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary p
          r"\bfined\b", r"\bfines\b", r"\bfine of\b"]            # a fine is a monetary penalty (audit 9 Dec 2026)
 STRONG = [r"\bdebar", r"\brestrain\w* from", _RESTRAINT, r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory)(?: ex[- ]?parte)? order",
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
-          _CANCELS, r"supersed\w* (?:the )?board",
+          _CANCELS, *_TAKEN_OVER,
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bconviction\b"]
 # audit 1 (R1): "fraud" is a strong cue only when the text reports one (KEYWORDS, not negated) that is not the usual fraud on
 # a bank's customers: "penalty for non-compliance with fraud risk management norms" is a small step
+# a break-in from outside or a fraud on accounts: the company is the victim, never a forced sale (P1-2; the case of MAHABANK, 22 Dec 2026)
+_BREAK_IN = re.compile(r"\b(?:cyber|online|digital|phishing|upi)[- ]?(?:\w+[- ]){0,2}?(?:frauds?|attacks?|breach\w*|heists?|crimes?)\b|\bhack(?:ers?|ed|ing)\b|"
+                       r"\bfraudsters?\b|\bsiphon\w*\b[^.;]{0,40}\baccounts?\b", re.IGNORECASE)
 _FRAUD_ON_CUSTOMERS = r"\b(?:cyber|online|digital|electronic|upi|internet|phishing|card|atm)[- ](?:\w+[- ]){0,2}?frauds?\b"
 # "is not debarred" is no debarment; what is left of the order is then a small step
 _NOT_BARRED = r"\bnot (?:been |being )?(?:debarred|restrained|barred|prohibited)\b"
@@ -345,7 +362,7 @@ def is_minor(text: str, found: dict, typ: str = "sebi_or_regulator_order") -> bo
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
 # 06-2: an official order counts as one against the company only when the company is the party named in it
 NOTICEE = (r"\b(?:in the matter of|in respect of|against|by|upon|on|to|vs\.?|versus|debar\w*|restrain\w*|bar(?:s|red|ring)|"
-           r"prohibit\w*|penali[sz]\w*|supersed\w*|direct(?:s|ed|ing)|licen[cs]e of|registration of|board of)\s+(?:the |M/s\.? )?@C@|^@C@")
+           r"prohibit\w*|penali[sz]\w*|supersed\w*|direct(?:s|ed|ing)|licen[cs]e of|registration of|board of(?: directors of)?)\s+(?:the |M/s\.? )?@C@|^@C@")
 _ORDER_ELSEWHERE = r"\border\b[^.;]{0,30}?\b(?:against|in respect of)\s+(?!@C@)\S[^;]{0,80}\bin the matter of\b"
 _AGAINST_ELSE = r"@C@\s+against\s+(?!@C@)"
 
@@ -451,10 +468,12 @@ def _parties(text: str, start: int, sure: bool = True) -> list[str | None]:
 
 _ORDER_AT = re.compile(r"\b(?:orders?|directions?)\b([^.;]{0,30}?)\b(?:against|in respect of)\s+", _I)
 _SANCTION_AT = re.compile(rf"\b{_SANCTION}\s+", _I)
-_OURS_AT = re.compile(r"\b(?:(?:licen[cs]e|board|properties|assets|accounts?|registration) of|(fraud\w*)(?: [\w-]+){0,3}? (?:by|at))\s+", _I)
+_OURS_AT = re.compile(r"\b(?:(?:licen[cs]e|board(?: of directors)?|properties|assets|accounts?|registration) of|(fraud\w*)(?: [\w-]+){0,3}? (?:by|at))\s+", _I)
 _BY_ELSE = re.compile(rf"(?:an? )?(?!(?:the )?(?:company|firm)\b){_ELSE_ROLE}", _I)           # "fraud by a former director"
 _LOOSE_AT = re.compile(r"\b(against|upon|on)\s+", _I)
-_DONE_TO = re.compile(r"\s(?:debarred|restrained|barred)\b", _I)             # "Mr. X and Acme are debarred"
+# "Mr. X and Acme are debarred", "Acme debarred from ...". Not "SEBI has debarred Mr. X": there the party stands behind (P1-1)
+_DONE_TO = re.compile(r"\s(?:(?:is|are|was|were|be|been|being|stands?|gets?|got)\s+(?:also |hereby |now |further )?(?:debarred|restrained|barred)\b|"
+                      r"(?<!has )(?<!have )(?<!had )(?:debarred|restrained|barred)\s+(?:from|by|for|till|until)\b)", _I)
 _DONE_FROM = re.compile(rf"@C@|\b{_TITLE}", _I)
 # audit 1 (R1): "Acme reports that Mr. X is debarred": who tells it is not whom it is about
 _TOLD = re.compile(r"@C@\s+(?:has |have |had )?(?:reports?|reported|informs?|informed|says?|said|states?|stated|announces?|announced|"
@@ -463,7 +482,7 @@ _TOLD = re.compile(r"@C@\s+(?:has |have |had )?(?:reports?|reported|informs?|inf
 _ALSO_US = re.compile(rf"\b{_SANCTION}\s[^.;]{{1,200}}?\b(?:markets?|years?|months?)(?:,|,? and)\s+(?:M/s\.? )?@C@\s+(?:from|for)\b", _I)
 # "fraud by Mr. X against Acme", "fraud against Acme": the company is the victim. "Charges of fraud against Acme" accuse it, and
 # a fraud by its own promoters or directors, not named, stays a flag on it (AS-30)
-_ACCUSED = r"(?:alleg\w*|charges?|cases?|complaints?|proceedings|probe\w*|investigat\w*|findings?|notices?|action)"
+_ACCUSED = r"(?:allegations?|charges?|cases?|complaints?|proceedings|probe\w*|investigat\w*|findings?|notices?|action)"
 _VICTIM = re.compile(rf"(\b{_ACCUSED}\s+(?:\w+\s+){{0,2}}?)?\b(?:fraud\w*|cheating|embezzlement|misappropriation|forgery)\s+"
                      r"(?:(?:committed|perpetrated|played)\s+)?(?:(?:of|worth)\s+(?:about |over |nearly |around )?(?:rs|inr|usd|\u20b9|\$)\s*[\d.,]+\s*(?:(?:lakh|crore|million|billion|cr|mn|bn)\s+)*)?(?:by\s+(?!(?:the )?(?:sebi|rbi|regulator|ed|cbi|sfio)\b)([^.;]{1,80}?)\s+)?"
                      r"against\s+(?:the )?(?:M/s\.? )?(?=@C@)", _I)
@@ -473,7 +492,7 @@ def _targets(marked: str) -> set[str]:
     """What the order words of a marked text say: "us" (the company is a target), "loose" (only "on / against the company"),
     "role" (its people, not named) and "else" (somebody else is a target)."""
     said, victim = set(), {
-        m.end() for m in _VICTIM.finditer(marked) if not m.group(1) and _party(m.group(2) or "", False) not in ("own", "role")}
+        m.end() for m in _VICTIM.finditer(marked) if (m.group(2) or not m.group(1)) and _party(m.group(2) or "", False) not in ("own", "role")}      # "... by Mr. X against": the victim
     if victim:
         said.add("else")
     for m in _SANCTION_AT.finditer(marked):
@@ -550,6 +569,11 @@ def names_only_a_person(text: str, names=()) -> bool:
 
 # audit 1 (R1): "No default by Acme Ltd. Its subsidiary XYZ defaulted": an event of a relative never forces a sale of the company
 _RELATIVE = re.compile(r"\b(?:subsidiar(?:y|ies)|step[- ]down|associate (?:company|firm)|joint venture|sister (?:company|concern)|parent)\b", _I)
+
+
+def done_to_the_company(typ: str, text: str) -> bool:
+    """A cyber fraud, hackers, money siphoned from accounts: the company or its customers are the victims."""
+    return typ == "fraud_or_forensic" and bool(_BREAK_IN.search(_undot(text)))
 
 
 def event_of_a_relative(typ: str, text: str, names=()) -> bool:
@@ -661,12 +685,10 @@ def headline_types(title: str, names=()) -> dict:
         found = {t: f for t, f in found.items() if t != "debt_default_or_downgrade"}
     return found
 
-_GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 # audit #2 A-F1: "from CARE BB+" is the OLD grade ("revised from CARE BB+ to CARE A-"): it proves nothing about today
 # audit #3 A14: a list of old grades too ("from CARE BB+ / CARE D to CARE A-"); it ends before the word "to"
 # audit #4 A5: an old grade may be any grade ("from CARE A- / CARE D to CARE BBB+"), with its outlook. A list ends before a
 # grade that is given now ("from CARE BBB+ and CARE D assigned to the new loan")
-_AGENCY = r"(?:\[icra\]|\b(?:crisil|icra|care(?: ?edge)?|ind(?:-ra)?|acuite|brickwork|bwr|ivr|infomerics)\b\]?)"      # with their own short marks (audit 1, R1)
 _NOT_COOPERATING = r"(?:\s*[;/]?\s*\(?issuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co[- ]?operat\w+\*?\)?)?"
 _ONE_GRADE = rf"['\"\u2018\u201c]?(?:{_AGENCY}\s*)?"
 _ANY_GRADE = (r"(?:a{1,3}|b{1,3}|c{1,3}|d|a[1-4])[+-]?(?![a-z0-9+-])['\"\u2019\u201d]?"
@@ -894,7 +916,7 @@ FILING_CONFIRMS = {
     "auditor_resignation": [
         r"\bresignation (?:of|by) (?:the |its |m/s )?(?:statutory|joint(?: statutory)?) auditors?\b",
         r"\b(?:statutory|joint(?: statutory)?) auditors?\b[^.;]{0,60}\b(?:has|have|had)? ?(?:resign(?:ed|s)|tendered)",
-        r"\bresign(?:ed|s|ation) as (?:the |one of the )?(?:joint |statutory ){1,2}auditors?\b"],
+        r"\bresign(?:ed|s|ation) as (?:the |one of the )?(?:joint |statutory ){1,2}auditors?\b", *_FIRM_RESIGNS],
     "insolvency_or_nclt": [
         r"\b(?:admi(?:ts|tted|tting|ssion)|commence(?:s|d|ment)|initiat(?:es|ed|ion))\b[^.;]{0,60}\b(?:cirp|insolvency|liquidation)\b",
         r"\b(?:cirp|insolvency resolution process|liquidation)\b[^.;]{0,40}\b(?:admitted|commenced|initiated|ordered)\b",
@@ -909,6 +931,9 @@ FILING_CONFIRMS = {
     "sebi_or_regulator_order": [
         r"\b(?:sebi|rbi|reserve bank|enforcement directorate)\b[^.;]{0,80}\b(?:debar\w*|restrain\w*|bar(?:s|red)|impound\w*|"
         r"attach\w*|supersed\w*|(?:cancel|revok)\w*[^.;]{0,30}(?:licen[cs]e|registration)|business restrictions)",
+        # audit 1 (P1-8): RBI takes the bank over
+        r"\bsupers(?:ed|ess)\w* (?:of )?(?:the )?board\b[^.;]{0,120}\b(?:rbi|reserve bank)\b", r"\b(?:rbi|reserve bank)\b[^.;]{0,120}\bunder (?:a )?moratorium\b",
+        r"\bunder (?:a )?moratorium\b[^.;]{0,60}\b(?:by|of) (?:the )?(?:rbi|reserve bank)\b",
         r"\b(?:debarred|restrained|barred)\b[^.;]{0,60}\b(?:by|from)\b[^.;]{0,40}\b(?:sebi|rbi|securities market|capital market)"],
     "fraud_or_forensic": [
         r"\b(?:sebi|rbi|sfio|cbi|enforcement directorate|serious fraud investigation office)\b[^.;]{0,80}\bfraud",
@@ -919,7 +944,7 @@ FILING_NOT_ITS_OWN = (r"\b(?:scheme|merger|amalgamation|demerger|arrangement|sub
                       r"resolution applicant|resolution plan|"
                       r"borrowers?|customers?|vendors?|suppliers?|dealers?|distributors?|contractors?|nil|no|not|without|stay(?:s|ed)?|"
                       r"set\w* aside|quash\w*|withdraw\w*|withdrawn|dismiss\w*|reject\w*|favou?r|lifted|vacat\w*|"
-                      r"detect\w*|prevent\w*|software|disclosure of|report(?:ing|ed) (?:of|to)|upgrad\w*|"
+                      r"cured|regulari[sz]ed|12a|detect\w*|prevent\w*|software|disclosures?(?: \w+){0,4}? (?:of|on|regarding)|report(?:ing|ed) (?:of|to)|upgrad\w*|"
                       r"may|might|could|if|possible|potential|likely|proposed|seeking|application for|"
                       r"completion of (?:term|tenure)|rotation|from (?:below|non|sub)[- ]investment)\b")
 # words that make the whole filing an unproven report (the exchange asks, the company answers or denies)
@@ -940,7 +965,7 @@ _FIRM_WITHOUT_LTD = (r"\b(?:against|of|by|in respect of|on) (?!@C@)(?:M/s\.? )?"
 # audit #2 A-F3: the agencies' fixed label "Issuer Not Cooperating" is no "not" about the event
 # audit 1 (R1): these say that the event stands, not that it did not happen
 _STILL_STANDS = re.compile(r"\b(?:has|have|had|could) not (?:been )?(?:paid|repaid|serviced)\b|\bno (?:funds?|money)\b|"
-                           r"\bno (?:interim )?stay(?: (?:was |has been |is )?(?:granted|given|allowed))?\b|\bno pending (?:fees|dues)\b", _I)
+                           r"\b(?:no|refus\w* (?:to grant )?(?:an? )?|declin\w* (?:to grant )?(?:an? )?)\s*(?:interim )?(?:stay|relief)(?: (?:was |has been |is )?(?:granted|given|allowed))?\b|\bno pending (?:fees|dues)\b|\band (?:has |have )?(?:simultaneously )?withdr\w+ the ratings?\b", _I)
 _ISSUER_LABEL = re.compile(r"\(?\bissuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co[- ]?operat\w+\*?\)?", _I)
 
 
@@ -949,8 +974,29 @@ _ISSUER_LABEL = re.compile(r"\(?\bissuers?\s+(?:is\s+|are\s+)?(?:not|non)[- ]+co
 # not whom the regulator acts on; "by" and "at" count only for the fraud itself ("fraud by the Company")
 
 
+# audit 1 (P1-3): the name of SEBI's quarterly statement on defaults is no default
+_STATEMENT = re.compile(r"\b(?:disclosures?|statements?|status|format|details|information|certificate|declaration)\b[^.;]{0,80}\bdefaults?\b|"
+                        r"\bdefaults?\b[^;]{0,300}\b(?:quarter|half[- ]year|year|month|period) (?:ended|ending)\b|"
+                        r"\bpayments? of interest ?/ ?(?:re)?payment of principal\b", _I)
+# audit 1 (P1-7): said in another sentence of the same text: the event is stayed, over, paid or settled
+_OVER = re.compile(r"\b(?:stay(?:ed|s)?|set\w* aside|withdr[ae]w\w*|12a|cured|settled|quash\w*|revers(?:ed|es|al)|vacat\w*|repaid|regulari[sz]ed|terminat\w*)\b|"
+                   r"\b(?:case|matter|proceedings?|petition|default)\b[^.;]{0,30}\bclosed\b", _I)
+
+
+def _is_over(typ: str, text: str, names=()) -> bool:
+    """Does any sentence of the text take the event back? A plea that was refused, and a rating that is withdrawn after a D, do not."""
+    for cl in map(_undot, clauses(text)):
+        cl = _STILL_STANDS.sub("", cl)
+        for m in _OVER.finditer(cl):
+            if typ == "debt_default_or_downgrade" and re.match(WITHDRAW_CUE, m.group(0), _I):
+                continue
+            if not subject.cue_is_void(cl, m.start(), m.end(), names):
+                return True
+    return False
+
+
 def _regulator_on_us(cl: str) -> bool:
-    return bool({"us", "loose"} & _targets(cl)) or any(
+    return bool(re.search(r"@C@ (?:is |has been |was |to be )?(?:placed|put) under|\bsupers(?:ed|ess)\w* (?:of )?(?:the )?board(?! of directors of (?!@C@)| of (?!directors|@C@))", cl, _I)) or bool({"us", "loose"} & _targets(cl)) or any(
         _parties(cl, m.end())[0] in ("us", "own") for m in _OURS_AT.finditer(cl))
 
 
@@ -967,6 +1013,8 @@ def filing_confirms(typ: str, text: str, names=()) -> bool:
     clause that says so has nothing that turns it round and names no other company as the one it happened to, and
     nothing in the text makes it an unproven report. A text cut with '...' may have lost those words: never."""
     if "..." in text or "\u2026" in text or filing_text_status(text) != "plain":
+        return False
+    if _is_over(typ, text, names) or (typ == "debt_default_or_downgrade" and _STATEMENT.search(text)):
         return False
     for cl in map(_undot, clauses(subject.mark(_without_old_grade(typ, text), names))):
         cl = re.sub(r"\bset\w* aside (?:the )?resolution plan\b", "", cl, flags=_I)
@@ -1023,7 +1071,8 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
         own = _names_in({**m, "symbols": [sym]}, item.get("subject")) if len(m["symbols"]) > 1 else names
         for typ, f in adverse.items():
             ev.append({**base, "symbol": sym, "type": typ, "keyword": f["keyword"], "minor": is_minor(text, found, typ),
-                       "person_level": about_a_person_or_matter(typ, text, own) or event_of_a_relative(typ, text, own),
+                       "person_level": about_a_person_or_matter(typ, text, own) or event_of_a_relative(typ, text, own)
+                       or done_to_the_company(typ, text),
                        "unverified": f["unverified"],
                        "hard": is_hard(typ, text) and not f["unverified"], "resolved_by": m["how"]})
     return ev, [], []
@@ -1136,8 +1185,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
                  "clarification sought or given")
         w_minor = is_minor(summary, found, typ)
         would = {"type": typ, "unverified": w_why is not None, "unverified_why": w_why, "minor": w_minor,
-                 "hard": (w_why is None) and (not w_minor) and (not order_is_on_others(typ, summary, names))
-                 and is_hard(typ, summary), "person_level": order_is_on_others(typ, summary, names)}
+                 "hard": (w_why is None) and (not w_minor) and (not order_is_on_others(typ, summary, names)) and not done_to_the_company(typ, summary)
+                 and is_hard(typ, summary), "person_level": order_is_on_others(typ, summary, names) or done_to_the_company(typ, summary)}
         return [], [{**base, "types": [typ], "reason": m["how"], "would_be": would}], []
     # AI proposes, code decides (AD6; audit 9 Dec 2026, OPS-02): the reader's type and hard_event flag count only
     # when the summary's own words show the event. No summary, or a summary without the type's keywords ->
@@ -1155,7 +1204,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     minor = is_minor(summary, found, typ)          # as for official items
     # audit #2 A-F6: the same test as for an official item (D20); audit 1 (R1): also when only a person is named
     person = (order_is_on_others(typ, summary, names) or names_only_a_person(summary, names) and typ in _REGULATOR_TYPES
-              or event_of_a_relative(typ, summary, names))
+              or event_of_a_relative(typ, summary, names) or done_to_the_company(typ, summary))
     hard = (not unverified) and (not minor) and (not person) and is_hard(typ, summary)
     return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if typ in found else None,
              "minor": minor, "person_level": person, "unverified": unverified, "unverified_why": why,
@@ -1236,7 +1285,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
            "the filing title does not show the stated event type (only the reader's summary does)" if typ in found
            else "neither the filing title nor the summary shows the stated event type")
     minor = is_minor(text, found, typ)
-    person = order_is_on_others(typ, text, names) or (
+    person = order_is_on_others(typ, text, names) or done_to_the_company(typ, text) or (
         typ in _REGULATOR_TYPES and names_only_a_person(text, names))     # audit #3 A3
     # NF-1 G120: an item with no filing link of its own (the feed URL or a listing page is cited) or with no date in
     # the feed (the fetch time is used) cannot be checked on the filing itself: SUSPECTED only, never a forced sale.
@@ -1338,7 +1387,7 @@ def two_papers(typ: str, news: list[dict]) -> tuple[list[str], str | None]:
     elif typ not in HARD_ALWAYS | HARD_CONDITIONAL:
         why = "not a serious event type (Dec3)"
     elif len(names) < 2:
-        why = ("an order against somebody else in a matter of the company (D20)" if any(e.get("person_level") for e in ok)
+        why = ("the company is not the one accused, or the order is on somebody else (D20)" if any(e.get("person_level") for e in ok)
                else "a small regulatory step (Dec13)")
     else:
         return names, None

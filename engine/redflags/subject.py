@@ -62,6 +62,10 @@ def names_of(symbol: str | None, *names) -> tuple[str, ...]:
                 break
             n = short
         first = n.split()[0] if n else ""
+        # audit 1 (P1-5): the list writes "Co." and "Corp.", the regulators the whole word
+        out += [w for x in out for w in [re.sub(r"\bCorp\b\.?", "Corporation", re.sub(r"\bCo\b\.?", "Company", x))] if w != x]
+        out += [w for x in out if (m := re.match(r"(?:[A-Z]\.\s*){2,}|(?:[A-Z]\s){2,}", x))      # "J.K. Cement" = "JK Cement" = "J K Cement"
+                for w in (sep.join(re.findall("[A-Z]", m[0])) + " " + x[m.end():].strip() for sep in ("", " "))]
         if len(first) >= 4 and first.isalpha() and first.lower() not in _NOT_ALONE | _SHARED_FIRST:
             out.append(first)
     if sym:
@@ -209,6 +213,8 @@ _CLAUSE_CUES = [
      r"\b(?:insolvency|cirp|bankruptcy|liquidation)\b[^.;]{0,40}\b(?:against|of|on) @C@|\bfac(?:es|ed|ing) (?:an? )?(?:insolvency|bankruptcy|liquidation)\b"),
     # an NCLT step of a merger: the tribunal, not an insolvency
     ({"insolvency_or_nclt"}, r"\b(?:merger|amalgamation|demerger|scheme of arrangement|composite scheme|de-?merg\w*)\b", _INSOLVENCY_WORD),
+    # audit 1 (P1-16): the end of a small subsidiary ("Completion of liquidation of Medistream")
+    ({"insolvency_or_nclt"}, r"\b(?:completion of (?:the )?(?:\w+ )?liquidation|dissolution of)\b", r"\b(?:liquidation|dissolution) of @C@"),
     ({"insolvency_or_nclt"}, r"\bliquidation of (?:an? |the |its )?(?:\w+ ){0,2}?(?:dormant|inactive|non-?operat\w+|defunct)\b", None),
     # somebody else's plant
     ({"plant_shutdown_or_major_accident"}, r"\b(?:suppliers?|vendors?|rivals?|competitors?)'?s?\s+(?:\w+\s+)?"
