@@ -2166,6 +2166,12 @@ does not).
 * **For Batch 5:** 1,115 companies have the full five years; 1,655 have 253 sessions or more, 470 have fewer and wait. 220 of these came to NSE on two days, 20 Apr 2026 (92) and 17 Aug 2026 (128). 70 companies came from the SME platform.
 * **Known gaps, named in `coverage.csv` and `verify.txt`:** the gap rule keeps out AARTISURF, KALYANI, MITTAL and RADIOCITY; NSE's corporate actions could not be read for SIYSIL and TVSHLTD; five old price jumps are unexplained (KEEPLEARN, MASKINVEST, SUMEETINDS, TIL, UEL), so no Buy for them until reviewed.
 
+### 3A.57 Audit 1, Part 06, step 1: share prices of My money, 30 Dec 2026 (#297, register D245)
+
+* `engine/sources/own_prices.py` asks NSE's history (it names the series) before it believes a large move, and takes only the share's own close. `NseMcpClient.series_rows` is new; `corporate_actions` refuses an answer with `error` or without a list.
+* `website/data/nse_closes.json`: a row can hold `c`, its dividends as [ex-date, factor]. `groww.js` hands them to the rules of the 500 (`CASH_EVENT_FACTOR`, `UNADJUSTED_CASH_EVENT`). 7,305 dividends of 1,515 shares were filled in once from `market-data` and `market-data-all`; the file has 300 KB (117 KB before).
+* The comparison over 164 real nights and the limit that is left: `plan/Audit_report.md` 18.5.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

@@ -1326,3 +1326,27 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 | P2-6 | medium | A list from before 09:15 has no live-price check | fixed, Jay's choice (D244): `open-check` takes the live prices at 09:20 |
 | P2-7 | low | The tax delay also held back the trim | fixed |
 | P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **fixed on branch `all-companies`**, 30 Dec 2026 (live with Batch 9): its own reason `BELOW_TRADING_LIMIT` in the list, on the website and in the glossary |
+
+### 18.5 Part 06, step 1: share prices of My money (report and proof: Project docs `claude/audit1_part06_findings.md`, `audit1_part06_proof.py`)
+
+The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`plan/Plan.md` 4.2, item 44). Step 1 is these three, all real, fixed on `main` (#297, D245). They touch only `own-prices` and My money: no rank, no Buy list, no `latest.json`. Tests: `engine/tests/test_audit_1_part_06.py`; its Sell checks run the site's own rules.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P6-1 | high | NSE keeps one row per share and day. On some days it is a preference share or a block deal, and that price counted as the share's close (AARTISURF 29 Jun 2026: 244.35, the share stood at 373.75), so the site said Sell | fixed: before a large move is believed, and when the quote's previous close is not the file's last close, NSE's history is asked, which names the series. Another paper = no close that day. No answer = check by hand, asked again by the next run |
+| P6-3 | high | A failed lookup of splits with an empty list counted as "no split" | fixed: an answer with `error`, or without a list, is no answer |
+| P6-5 | medium | For a share outside the 500 a dividend counted as a loss (FMGOETZE, Rs 94 on 4 Sep 2026: Sell twice) | fixed: a dividend whose amount NSE names is taken off the old closes and the buying price, as for the 500. More than the report asked: the 7,305 dividends that the two price stores hold (1,515 shares, up to 29 Dec 2026) were put into the file once, because a share bought before 28 Dec 2026 had none of them |
+
+**Old and new code compared on real data (30 Dec 2026):** the job replayed for 164 nights, 4 May to 29 Dec 2026, 2,626 shares.
+
+| | Old | New |
+|---|---|---|
+| shares set to "check by hand" because of another paper | 8 | 0 |
+| highest close wrong by more than 5% | 11 | 2 |
+| highest close wrong by more than 3% | 38 | 6 |
+| last close wrong at the end | 0 | 0 |
+| questions to NSE a night, middle and most | 55, 141 | 213, 486 |
+
+**Asked for real (30 Dec 2026, a trial on the pull request that wrote nothing):** the step from 28 to 29 Dec with NSE's own service: 131 shares asked, none without an answer, no other paper, no jump, 160 seconds for both files.
+
+The 2 that are left are TVSHLTD and SIYSIL (bonus of preference shares; they need a reviewed row before Batch 9). AVG, BONLON, CENTEXT and RELTD are "check by hand" now, rightly: each had a rights issue that the old limit did not notice. **Limit:** a dividend of about 2% to 3.5% can still be missed when the share opens hardly lower; of the 59 of 3% or more in the last year 53 are found (43 before).
