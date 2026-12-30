@@ -1254,10 +1254,14 @@ def _case_stats(ps, watch, asof, status):
     from decision import case_against, prices
     try:
         syms = [w["symbol"] for w in watch if w.get("symbol")]
+        # audit 1 (P2-4): with a trading limit in rupees the line for high volatility comes from the stocks above it
+        thin = {w["symbol"] for w in watch if {"BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING"} & set(w.get("reasons") or [])}
+        limit = any("BELOW_TRADING_LIMIT" in (w.get("reasons") or []) for w in watch)
         # Q1 audit (17 Dec 2026): check 4's ATR starts after an unadjusted demerger / CA residual (G001)
         st = case_against.price_stats({s: ps.adj(s) for s in syms}, asof,
                                       source="NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
-                                      cuts={s: prices.series_cut(ps.entry(s) or {}, asof) for s in syms})
+                                      cuts={s: prices.series_cut(ps.entry(s) or {}, asof) for s in syms},
+                                      cut_base=set(syms) - thin if limit else None)
         status["case_against_stats"] = {"status": "ok", "error": None, "asof": asof, "atr_n": st.get("atr_n")}
         return st
     except Exception as e:  # noqa: BLE001

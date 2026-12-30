@@ -205,8 +205,14 @@ def test_a_stock_below_the_trading_limit_gets_its_own_reason_in_the_list(tmp_pat
         return real(root, symbols, asof, min_value_rs=limit["rs"], **kw)
 
     monkeypatch.setattr(prices.liquidity, "screen", in_rupees)
+    from decision import case_against
+    stats, seen_base = case_against.price_stats, []
+    monkeypatch.setattr(case_against, "price_stats", lambda bars, asof, **kw: seen_base.append((set(bars), kw["cut_base"])) or stats(bars, asof, **kw))
     doc = run(env(tmp_path))["doc"]
     rows = {w["symbol"]: w for w in doc["watchlist"]}
+    # P2-4: the line for high volatility is taken over the stocks above the limit only (today, without a limit, over all: None)
+    asked, base = seen_base[0]
+    assert base == {s for s in asked if not {"BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING"} & set(rows[s]["reasons"])} < asked
     assert limit["thin"] and limit["thin"] <= set(rows)
     for s in limit["thin"]:
         assert (rows[s]["decision"], rows[s]["rank"], rows[s]["reasons"], rows[s]["missing"]) == \

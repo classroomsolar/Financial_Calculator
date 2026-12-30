@@ -78,7 +78,7 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3
         "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
-        "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
+        "of the universe (where the list has a trading limit in rupees: of the stocks above it), with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
         "negative news fact on the stock; (7) sector against - the sector's NSE index (or the average of its stocks, "
         "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check "
         "uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
@@ -443,12 +443,14 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
             "algo_missing": algo_missing(doc), "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
 
 
-def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | None = None) -> dict:
+def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | None = None, cut_base=None) -> dict:
     """Checks 3 and 4 from the store's split/bonus-adjusted bars ({symbol: [{date, high, low, close}]}), on bars
     dated on or before `asof` only (no look-ahead). Per symbol: stretch {pct, p95, sma50, n, from} and atr {atr, pct,
     close}, or {skip: reason} when the last bar is not dated `asof`, the history is short or high / low is missing.
     atr_cut_pct = the top-fifth cut-off of ATR(14) / close over the symbols that have one (None with atr_reason when
-    fewer than SETTINGS['atr_universe_min']). cuts = {symbol: prices.series_cut date or None} (Q1 audit, 17 Dec 2026):
+    fewer than SETTINGS['atr_universe_min']). cut_base (audit 1, P2-4; Jay, D244) = the symbols the cut-off is taken over,
+    None = all: with the list of all companies only those above the trading limit of D240, because the thinly traded ones swing
+    more and would lift the line until it stops hardly anything. Every stock is still measured against it. cuts = {symbol: prices.series_cut date or None} (Q1 audit, 17 Dec 2026):
     the ATR starts on that date (an unadjusted demerger / CA residual, G001) and reads only the last prices.ATR_WINDOW
     bars - the same rule as the order helpers (prices.atr_window); too few bars after the cut -> {skip: SERIES_REVIEW
     reason naming the date}, shown as a skipped HIGH_VOLATILITY check. G225 (DH-4): the stretch of check 3 starts on
@@ -499,7 +501,8 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | No
         else:
             pct = round(a / closes[-1] * 100, 2)
             rec["atr"] = {"atr": round(a, 2), "pct": pct, "close": closes[-1]}
-            atr_vals.append(pct)
+            if cut_base is None or sym in cut_base:
+                atr_vals.append(pct)
         out[sym] = rec
     need = SETTINGS["atr_universe_min"]
     cut = _rank_value(atr_vals, SETTINGS["atr_top_share"]) if len(atr_vals) >= need else None
