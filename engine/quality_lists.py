@@ -185,7 +185,7 @@ def load_snapshot(snap_dir: Path | None, config: dict | None = None, today: dt.d
     verified_on; None = from snapshot_date (the old behaviour)."""
     config = config or load_config()
     today = today or dt.date.today()
-    res = {"status": "QUALITY_LISTS_MISSING", "error": None, "lists": {}, "manifest": None,
+    res = {"status": "QUALITY_LISTS_MISSING", "error": None, "lists": {}, "isins": {}, "manifest": None,
            "dir": str(snap_dir) if snap_dir else None}
     if not snap_dir or not (Path(snap_dir) / "manifest.json").exists():
         res["error"] = "no quality-list snapshot"
@@ -211,6 +211,7 @@ def load_snapshot(snap_dir: Path | None, config: dict | None = None, today: dt.d
             problems.append(f"{key}: " + "; ".join(probs)[:200])
             continue
         res["lists"][key] = syms
+        res["isins"][key] = {r["symbol"]: r["isin"] for r in constituents.parse(data)}
     if problems:
         res["error"] = "; ".join(problems)[:600]
         res["lists"] = {}
@@ -573,14 +574,37 @@ def _display_dir(snap_dir) -> str | None:
         return p.name
 
 
-def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[str, dict]:
+def _is_member(snap: dict, isins: dict | None, renames: dict | None):
+    """audit 1 (P7-1): -> member(symbol, list). A company is on a list under its symbol, under its old or new symbol of a
+    reviewed rename, or by its ISIN; a new symbol must not cost it the list. A split changes the ISIN and not the symbol, so
+    one of the two is enough. isins {symbol: ISIN} of the company file; renames {old: new} (ledger.rename_map())."""
+    isins, ren, ids = isins or {}, renames or {}, snap.get("isins") or {}
+    names = {k: {ren.get(s, s) for s in v} for k, v in snap["lists"].items()}
+    numbers = {k: set((ids.get(k) or {}).values()) - {None, ""} for k in names}
+    return lambda sym, key: ren.get(sym, sym) in names[key] or isins.get(sym) in numbers[key]
+
+
+def members_without_row(symbols: list[str], snap: dict, config: dict | None = None, isins: dict | None = None,
+                        renames: dict | None = None) -> list[str]:
+    """The members of the quality lists that no row of the company file stands for: gone from the Nifty 500, or renamed
+    without a rename row and with another ISIN. Named in the status, so that a lost member is never silent (P7-1)."""
+    config, ren, ids = config or load_config(), renames or {}, snap.get("isins") or {}
+    rows, numbers = {ren.get(s, s) for s in symbols}, {(isins or {}).get(s) for s in symbols} - {None, ""}
+    return sorted({s for key, spec in config["lists"].items() if spec["role"] == "quality" for s in snap["lists"].get(key, ())
+                   if ren.get(s, s) not in rows and (ids.get(key) or {}).get(s) not in numbers})
+
+
+def score(symbols: list[str], snap: dict, config: dict | None = None, isins: dict | None = None,
+          renames: dict | None = None) -> dict[str, dict]:
     """{SYM: {"score": float|None, "status", "members": [...], "applicable": [...], "source", "asof",
-    "effective_from"}} for every symbol. A bad snapshot gives score None with its status for all."""
+    "effective_from"}} for every symbol. A bad snapshot gives score None with its status for all.
+    isins, renames: see _is_member."""
     config = config or load_config()
     man = snap.get("manifest") or {}
     src = f"NSE Indices quality lists snapshot {man.get('snapshot_date')} ({_display_dir(snap.get('dir'))})"
     extra = {k: snap[k] for k in ("location", "verified_on", "pending_review", "unreviewed", "note") if k in snap}
     out = {}
+    member = _is_member(snap, isins, renames)
     for sym in symbols:
         if snap["status"] != "ok":
             out[sym] = {"score": None, "status": snap["status"], "error": snap["error"], "members": [],
@@ -594,10 +618,9 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
             rule = spec["applies"]
             # applicable if the parent list holds the symbol OR the symbol is a member of this quality
             # list: a member never loses credit because the parent was reconstituted at another time
-            if rule == "all" or (rule.startswith("member_of:") and sym in snap["lists"][rule.split(":", 1)[1]]) \
-                    or sym in snap["lists"][key]:
+            if rule == "all" or (rule.startswith("member_of:") and member(sym, rule.split(":", 1)[1])) or member(sym, key):
                 applicable.append(key)
-        members = [k for k in applicable if sym in snap["lists"][k]]
+        members = [k for k in applicable if member(sym, k)]
         out[sym] = {"score": round(len(members) / len(applicable), 6), "status": "ok", "error": None,
                     "members": members, "applicable": applicable, "source": src,
                     "asof": man.get("snapshot_date"), "effective_from": man.get("effective_from"), **extra}
@@ -605,14 +628,16 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
 
 
 def score_universe(symbols: list[str], today: dt.date | None = None, config: dict | None = None,
-                   snap_dir: Path | None = None, store_root: Path | None = None) -> dict[str, dict]:
+                   snap_dir: Path | None = None, store_root: Path | None = None, isins: dict | None = None,
+                   renames: dict | None = None) -> dict[str, dict]:
     """Scores for the engine. snap_dir given -> that snapshot (old behaviour). Otherwise select_snapshot: the
     newest valid snapshot of the market-data store (store_root = <checkout>/quality_lists) or engine/config,
-    staleness from its latest verification; no store snapshot -> the newest committed snapshot, as before."""
+    staleness from its latest verification; no store snapshot -> the newest committed snapshot, as before.
+    isins, renames: see _is_member; every entry also carries `members_without_row` of the whole snapshot."""
     config = config or load_config()
-    if snap_dir:
-        return score(symbols, load_snapshot(snap_dir, config, today), config)
-    return score(symbols, select_snapshot(config, today, store_root), config)
+    snap = load_snapshot(snap_dir, config, today) if snap_dir else select_snapshot(config, today, store_root)
+    lost = members_without_row(symbols, snap, config, isins, renames)
+    return {s: {**e, "members_without_row": lost} for s, e in score(symbols, snap, config, isins=isins, renames=renames).items()}
 
 
 def coverage(scores: dict[str, dict], eligible: set[str] | None = None) -> dict:
@@ -667,16 +692,19 @@ def main(argv=None) -> int:
         print(json.dumps(rep, indent=1))
         return 0
     with open(a.universe, encoding="utf-8", newline="") as fh:
-        syms = [r["symbol"].strip().upper() for r in csv.DictReader(fh) if (r.get("symbol") or "").strip()]
+        isins = {r["symbol"].strip().upper(): (r.get("isin") or "").strip() for r in csv.DictReader(fh) if (r.get("symbol") or "").strip()}
+    syms = list(isins)
     elig = None
     if a.liquidity:
         with open(a.liquidity, encoding="utf-8", newline="") as fh:
             elig = {r["symbol"].strip().upper() for r in csv.DictReader(fh) if r.get("status") == "KEEP"}
     today = dt.date.fromisoformat(a.today) if a.today else None
-    sc = score_universe(syms, today, store_root=Path(a.store) / STORE_SUBDIR if a.store else None)
+    from decision.ledger import rename_map
+    sc = score_universe(syms, today, store_root=Path(a.store) / STORE_SUBDIR if a.store else None, isins=isins, renames=rename_map())
     any_s = next(iter(sc.values()), {})
     print(json.dumps({"snapshot": any_s.get("asof"), "location": any_s.get("location"),
                       "verified_on": any_s.get("verified_on"), "status": any_s.get("status"),
+                      "members_without_row": any_s.get("members_without_row"),
                       **coverage(sc, elig)}, indent=1))
     return 0
 

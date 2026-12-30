@@ -1494,7 +1494,7 @@ t("algo_outside_screen", "Outside the liquidity screen", "algo", "learn-algo",
   formula="No formula - rule: exit rules run on every universe stock with clean data; a row outside the screen carries this tag")
 t("algo_exit_not_checked", "Exit signals not checked", "algo", "learn-algo",
   "Stocks whose algo exit rules could not be checked at the last close, with the reason.",
-  "Reasons are the stock's own data faults (for example missing sessions), no close on the day, a demerger inside the look-back, or a failed check. On a holding it is a note; on a row you marked as an algo position the verdict is WATCH. It is never a sale.",
+  "Reasons are the stock's own data faults (for example missing sessions), no close on the day, a demerger inside the look-back, or a failed check; for the signal you bought on also a day without a price or an unreadable file of tracked signals. On a holding it is a note; on a row you marked as an algo position the verdict is WATCH. It is never a sale.",
   "Illustration: PRICE_GAPS_IN_LOOKBACK (days missing in the price history) on a stock you hold -> look at its chart and exit rule yourself.",
   "Silence is not an all-clear when nothing was checked.",
   formula="No formula - rule: listed = universe stock with a data fault, no bar on the close, a demerger window or a failed check")
@@ -2024,7 +2024,7 @@ t("alert_algo_exit_info", "Algo exit signal (information only)", "today", "learn
   "A strategy that failed its screen should not move your holdings.")
 t("alert_algo_closed", "Tracked algo signal closed", "today", "learn-algo",
   "A BUY signal the engine was tracking on this stock has hit its stop, its target or its exit rule.",
-  "The engine tracks each actionable signal until the close hits the stop (STOPPED), the target (TARGET_HIT), the opposite signal (EXITED) or the time limit (EXPIRED). If you marked the row with the same strategy and bought on or after the signal and before it closed, the exit applies to you: SELL. Otherwise it is a watch note.",
+  "The engine tracks each actionable signal until the close hits the stop (STOPPED), the target (TARGET_HIT), the opposite signal (EXITED) or the time limit (EXPIRED). If you marked the row with the same strategy and bought on or after the signal and before it closed, the exit applies to you: SELL. Otherwise it is a watch note. The SELL stays until the holding is gone from your file, for up to 250 trading days.",
   "Illustration: you bought on the signal three days after it fired; it is STOPPED today -> SELL.",
   "The exit is part of the signal you acted on.")
 t("alert_news_negative", "Negative news on a holding", "today", TL,

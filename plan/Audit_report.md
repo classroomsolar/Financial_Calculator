@@ -1350,3 +1350,28 @@ The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`
 **Asked for real (30 Dec 2026, a trial on the pull request that wrote nothing):** the step from 28 to 29 Dec with NSE's own service: 131 shares asked, none without an answer, no other paper, no jump, 160 seconds for both files.
 
 The 2 that are left are TVSHLTD and SIYSIL (bonus of preference shares; they need a reviewed row before Batch 9). AVG, BONLON, CENTEXT and RELTD are "check by hand" now, rightly: each had a rights issue that the old limit did not notice. **Limit:** a dividend of about 2% to 3.5% can still be missed when the share opens hardly lower; of the 59 of 3% or more in the last year 53 are found (43 before).
+
+### 18.6 Parts 05, 06 and 07, step 2: tracked algo signals, price answers, renamed quality members (reports and proofs: Project docs `claude/audit1_part05_findings.md`, `part06`, `part07`)
+
+Step 2 of `plan/Plan.md` 4.2, item 44: seven findings, all real, fixed on `main` (#298, D246). Tests: `engine/tests/test_audit_1_part_05.py`, `test_audit_1_part_06.py`, `test_audit_1_part_07.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P7-1 | high | The quality lists were matched by symbol only: after a new NSE symbol the quality score fell to 0 | fixed: a company is on a list under its symbol, its old or new symbol of a reviewed rename, or its ISIN; also when the list has the new name first. Members that no row stands for are named in the status and the run |
+| P5-1 | high | A share that only the algo tracker or a paper book holds got no more prices once it left the company file, and nobody said so; a renamed one was frozen for good | fixed: the price job fetches them too, both files follow the new symbol (event RENAME; old lines stay as they were), and a day without a price shows DATA_CHECK. A holding marked with that strategy is Watch then |
+| P5-2 | medium | The Sell of a closed signal was gone after 10 sessions | fixed: 250 sessions, in the new short list `algo.closed_signals`. Not as proposed (gone when the strategy signals the share again): the exit belongs to the shares bought, and it would never have come back |
+| P5-3 | medium | A damaged tracker or paper-book file counted as "no file yet" and was written over | fixed: named (`ALGO_FILE_DAMAGED`, Algo engine: failed), never written over; the healthy one of the two goes on; how to put it back: `README.md` section 5 |
+| P5-5 | low | From the review day of the index lists the weekly test makes every algo BUY strategy Information only, the daily run did not | fixed: the same rule in the daily run, first on the list of 31 Dec 2026. Lists that cannot be read count as old |
+| P5-7 | low | The tracker rounded stop and target to 2 places | fixed: kept in full, rounded on the page only. Signals that were open on the day of the merge keep their rounded stop |
+| P6-6 | medium | An error or a short answer of NSE was stored as "no price that day" | fixed: only NSE's own "Symbol not found" and "No data" mean that there is nothing. Every other error fails the share, twice an evening, then the 22:05 slot asks again. Before a share counts as not traded, NSE's quote is asked once; if it has a price of the day, the share stays open (`short_answers`). The same when the share's own row behind a debenture or block deal could not be asked |
+
+**Old and new code compared on real data (30 Dec 2026):**
+
+| Run | Result |
+|---|---|
+| evening of 29 Dec 2026, all of `latest.json` | the same but for three new fields; Today's list has the same hash, the 17 paper books are the same |
+| 145 evenings, 1 Jun to 29 Dec 2026, tracker and paper books | 757 signals, no state differs; 17 books, no difference; 482 closed signals would have lost their Sell |
+| the same evening, ANANDRATHI with a made-up new symbol | old: rank 1 -> 62, Avoid, its tracked signal frozen under the old name. New: rank 1, Buy, tracked under the new name |
+| NSE's quote of 30 Dec for the 14 companies without a price of 29 Dec | MANCREDIT traded on 29 Dec (269.95, 89,694 shares), the other 13 did not |
+
+**Limits.** (1) Eight signals closed from 10 to 14 Dec 2026 had left the file before the fix and do not come back: TMCV, TBOTEK, HFCL, CARTRADE, TATACAP, GMRAIRPORT (`ema200_rising`), TATAELXSI, KPITTECH (`donchian_55`). It matters only for a holding marked with that strategy. (2) `algo.closed_signals` grows to about 100 KB of `latest.json` in a year: counts in G400. (3) The first load of past members (`past_members.walk_history`) still takes an error for an empty window: with P6-7, before the test of Batch 8.

@@ -87,6 +87,9 @@ class SyntheticMcp:
             return {"symbol": a["symbol"], "actions": acts}
         if tool == "get_ltp_by_date":
             return px(a["symbol"], dt.date.fromisoformat(a["date"]))
+        if tool == "get_bulk_quote":            # the newest day with a price, as NSE answers for a share that did not trade
+            day = {s: max(d for d in weekdays(self.last - dt.timedelta(days=30), self.last) if (s, d) not in self.holes) for s in a["symbols"]}
+            return {"quotes": [{"symbol": s, "close": px(s, d), "date": d.isoformat()} for s, d in day.items()]}
         raise AssertionError(tool)
 
 

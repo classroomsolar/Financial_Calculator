@@ -2172,6 +2172,14 @@ does not).
 * `website/data/nse_closes.json`: a row can hold `c`, its dividends as [ex-date, factor]. `groww.js` hands them to the rules of the 500 (`CASH_EVENT_FACTOR`, `UNADJUSTED_CASH_EVENT`). 7,305 dividends of 1,515 shares were filled in once from `market-data` and `market-data-all`; the file has 300 KB (117 KB before).
 * The comparison over 164 real nights and the limit that is left: `plan/Audit_report.md` 18.5.
 
+### 3A.58 Audit 1, step 2: tracked algo signals, price answers, renamed quality members, 30 Dec 2026 (#298, register D246)
+
+* `engine/algo/live.py`: `load_ledger_file` (missing, whole or damaged), `tracked_symbols` (for the price job), the short list `closed_signals`, full stops and targets, `renames`, `lists_flag`. `engine/algo/subledger.py`: event RENAME; books that ran are never started again.
+* `engine/universe/backfill.py`: `Fetcher.rows` tells an empty answer from a failed one; `_quoted_on` asks NSE's quote before a share counts as not traded; manifest `short_answers`; `held_model_symbols` adds the shares of the tracker and the paper books.
+* `engine/quality_lists.py`: `_is_member` (symbol, rename, ISIN) and `members_without_row`; `prices.load_universe` hands the ISIN on.
+* `latest.json` (additive): `algo.closed_signals`, `algo.open_signals_status`, `pipeline_status.sources.quality_lists.members_without_row`. `wealth_core.js` and `todays_list.py` read the first, `algoNotCheckedAlerts` the second.
+* The comparison on real data and the limits: `plan/Audit_report.md` 18.6.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
