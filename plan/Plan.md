@@ -477,7 +477,7 @@ row of `plan/Gaps_list.md` (68), every NOT DONE decision and section 4 above. **
 | 8 | [x] | 19 lender companies against the RBI list: Jay downloads one file and gives it to Claude, Claude checks the 19 names, Jay says yes. **Checked Sun 27 Dec 2026** in the RBI list as on 30 Sep 2026: all 12 `nbfc` companies are in it by their own name, none of the 7 `other_financial` companies is (only group companies of theirs); all 19 rows are right as they stand. **Jay's yes: 27 Dec 2026, 16:34.** | G103 | done, merged 28 Dec 2026 (#268) | no VERIFY row left |
 | 9 | [ ] | Load the broker file and fill "Money for stocks" | G080 | any time | the holdings show; since D212 (step 10h) Groww's files go in as they are |
 | 10 | [ ] | Keyboard and screen-reader check, after the daily Buy list has changed the screens | G076 | any time after a list | PASS / FAIL lines in `plan/Audit_report.md` |
-| 11 | [ ] **switched on 30 Dec 2026 (Jay, 14:45 IST)** | GitHub setting "full-length commit SHA" (the code part G097 is closed). Every `uses:` on `main` and `all-companies` is pinned (checked 30 Dec) | - | the first `ci` run after it | the next `ci` run is green |
+| 11 | [x] **30 Dec 2026** (switched on by Jay, 14:45 IST) | GitHub setting "full-length commit SHA" (the code part G097 is closed). Every `uses:` on `main` and `all-companies` is pinned (checked 30 Dec) | - | done 30 Dec 2026: `ci` run 52725052676 of #298 is green | the next `ci` run is green |
 | 11b | [x] | Project instructions: Jay pasted the whole new text, with the D194 line in it (G368 is closed) | - | **done 27 Dec 2026** | the line is there |
 
 **C. Waits for time or for others: section 6** (items 12 to 16).
