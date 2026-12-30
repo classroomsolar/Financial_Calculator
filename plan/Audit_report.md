@@ -1532,7 +1532,7 @@ Step 8 of `plan/Plan.md` 4.2, item 44: four findings, all real, all run first on
 
 ### 18.13 Parts 08, 09 and 12, step 9: the reader and the timer, one paste (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
 
-Step 9 of `plan/Plan.md` 4.2, item 44: ten findings, all real, all run first on `main` `f7cba91e` (37 of the 57 new tests fail there), fixed on `main` (#305, D252). They live in `gemini_reader.gs` (R13) and `outside_timer.gs`, so **they work only after Jay's paste** (`plan/Plan.md` section 4, first row). No rank, no Buy, no sell rule and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_9.py`.
+Step 9 of `plan/Plan.md` 4.2, item 44: ten findings, all real, all run first on `main` `f7cba91e` (37 of the 57 new tests fail there), fixed on `main` (#305, D252). They live in `gemini_reader.gs` (R13) and `outside_timer.gs`, so they work since Jay's paste of 31 Dec 2026, about 04:08 IST (`plan/Plan.md` section 4, first row). No rank, no Buy, no sell rule and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_9.py`.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|
