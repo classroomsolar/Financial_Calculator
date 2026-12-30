@@ -1973,7 +1973,7 @@
     var st = (algo && algo.open_signals_status) || {}, sig = ((algo && algo.open_signals) || []).filter(function (o) {
       return o && o.symbol === p.id && o.strategy === p.algo_strategy && o.state === 'VALID' && (o.blocked_by || []).indexOf('DATA_CHECK') >= 0; })[0];
     if (p.algo_strategy && (sig || st.status === 'failed')) out.push({ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: 'WATCH',
-      text: 'The stop, target and exit of the algo signal ' + p.algo_strategy + ' were NOT checked for this row: ' + (sig ? sig.state_reason : st.error) + '. Check them yourself.' });
+      text: 'The stop, target and exit of the algo signal ' + p.algo_strategy + ' were NOT checked for this row: ' + (sig ? sig.state_reason : st.error + '; check them yourself') + '.' });
     if (!r) return out;
     return out.concat([{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
       text: 'The algo exit signals were NOT checked for this stock at the last close (' + ((r.reasons || []).join(', ') || 'no reason given') + '): no exit signal here does not mean all clear.' +

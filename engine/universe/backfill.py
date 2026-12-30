@@ -176,7 +176,8 @@ def read_universe_symbols(path: Path) -> list[str]:
 
 def held_model_symbols(ledger_dir, symbols: list[str], log=print) -> list[str]:
     """01-1: the stocks the paper MODEL, the algo tracker or a paper book holds, tracks or has ordered (branch paper-ledger,
-    under their current names) that are not in the universe file - an index change must not stop their prices, or their stop-loss and rank exit stop too. Only
+    under their current names) that are not in the universe file - an index change must not stop their prices, or their
+    stop-loss and exits stop too. Only
     `run` fetches them (verify judges the universe). No or a broken ledger: none, with a warning - never a failed job."""
     if not ledger_dir:
         return []
@@ -825,7 +826,9 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         e.pop("short_answer_for", None)
         if target in (e.get("series_repair_pending") or []) and e.get("last_date") != target:
             e["short_answer_for"] = target         # P6-6: the lookup of the share's own row of the day failed
-        if (e.get("status") in ("ok", QUARANTINED) and _rev_ok(e) and e.get("ca_checked_through") == target
+        if e.get("short_answer_for"):
+            e.pop("no_bar_for_target", None)
+        elif (e.get("status") in ("ok", QUARANTINED) and _rev_ok(e) and e.get("ca_checked_through") == target
                 and e.get("last_date") and e["last_date"] < target):
             e["no_bar_for_target"] = target
             log(f"{sym}: NO BAR for {target} (last stored {e['last_date']}); corporate actions checked through "

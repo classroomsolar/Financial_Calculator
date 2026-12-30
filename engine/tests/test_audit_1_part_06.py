@@ -343,10 +343,12 @@ def test_p6_6_a_fault_while_asking_for_the_other_series_is_tried_again(stored):
                     raise SourceDataError("temporary fault")
                 r = super().call(tool, a)
                 return r if a["months"] == 1 else {**r, "data": [{**q, "series": "BL"} if q["date"] == LAST.isoformat() else q for q in r["data"]]}
+            if tool == "get_bulk_quote":
+                raise SourceDataError("down too")
             return super().call(tool, a)
     f = Fault()
     rc, m = evening(stored, f)
-    assert rc == 10 and m["pending"] == ["Y"] and m["symbols"]["Y"]["series_unresolved_dates"] == []
+    assert rc == 10 and m["pending"] == m["short_answers"] == ["Y"] and m["symbols"]["Y"]["series_unresolved_dates"] == []
     f.down = False
     rc, m = evening(stored, f)
     assert rc == 0 and m["pending"] == [] and m["symbols"]["Y"]["last_date"] == LAST.isoformat()
