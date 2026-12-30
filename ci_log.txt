@@ -1,42 +1,43 @@
-ci tests skipped on this push | commit ba78463ec8c55729bcb873f8091e94d1edb8a013 | run 52713510485 | 2026-12-30T08:39:09Z | same tree already tested by green pull_request run 52711111557
+ci tests skipped on this push | commit 02e475052f2f1b4ec7ef8952180c4113057a5cd3 | run 52732059331 | 2026-12-30T10:35:57Z | same tree already tested by green pull_request run 52729388100
 --- log text of that pull_request run follows
-ci success | commit d686c802be74bf271a2121b18a8b8851cc6bc685 | run 52711111557 | 2026-12-30T08:37:48Z
+ci success | commit f646763a4c032ea8d968531f047383c273848c24 | run 52729388100 | 2026-12-30T10:34:32Z
 --- pytest (last 25 lines)
-........................................................................ [ 77%]
 ........................................................................ [ 78%]
 ........................................................................ [ 79%]
+........................................................................ [ 80%]
 ........................................................................ [ 81%]
 ........................................................................ [ 82%]
-........................................................................ [ 83%]
 ........................................................................ [ 84%]
 ........................................................................ [ 85%]
+........................................................................ [ 86%]
 ........................................................................ [ 87%]
 ........................................................................ [ 88%]
-........................................................................ [ 89%]
 ........................................................................ [ 90%]
 ........................................................................ [ 91%]
+........................................................................ [ 92%]
 ........................................................................ [ 93%]
 ........................................................................ [ 94%]
-........................................................................ [ 95%]
 ........................................................................ [ 96%]
 ........................................................................ [ 97%]
+........................................................................ [ 98%]
 ........................................................................ [ 99%]
-.......................................................                  [100%]
+.........................                                                [100%]
 =========================== short test summary info ============================
 SKIPPED [1] engine/tests/test_backtest_index_history.py:114: real market-data checkout not present
 SKIPPED [1] engine/tests/test_batch_o_expiry.py:54: base commit not in this clone
-6029 passed, 2 skipped in 859.16s (0:14:19)
+6071 passed, 2 skipped in 891.90s (0:14:51)
 pytest exit=0
 --- dry run
 DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.
 paper ledger: appended 4 event(s) (3 orders, 1 fills/cancels)
-paper ledger: 21 event(s), head 6210-37f4-1dbc-0b07-c92b-f4d9-f2b7-8d0a-d5ba-3e0a-0d6d-6808-90d6-8a6b-c763-0870, anchor checked
+paper ledger: 21 event(s), head bc5b-6793-2702-23dc-5895-6ab6-404d-f78a-0516-1344-dcd8-9f45-183a-79dc-c91c-0ead, anchor checked
 price_history.json written: /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.price_history.json (141 symbols x 260 sessions)
 mode evening
+NOTE AFTER_CLOSE: finished 2026-12-30T16:04:31+05:30, after the 2026-12-30 15:30 close; actions valid from the 2026-12-31 open
 data_asof 2026-12-29 (expected session 2026-12-29), regime RISK_ON, paused False, no_new_buys none
 watchlist AVOID 97, BUY 17, HOLD 23, INSUFFICIENT_DATA 5 | ranked 121 | MF NAVs 1 | news 7
 actions SELL D22b x1, SELL D22c x1, TRIM D22d x1, WATCH D20 x4 | red flags 5 | newspapers FE=READ ET=READ Mint=PARTIAL BS=READ
-actions valid MARKET_HOURS: session 2026-12-30 (planned 2026-12-30; signal close 2026-12-29; finished 2026-12-30T14:07:47+05:30); paper orders fill at 2026-12-31
+actions valid AFTER_CLOSE: session 2026-12-31 (planned 2026-12-30; signal close 2026-12-29; finished 2026-12-30T16:04:31+05:30); paper orders fill at 2026-12-31
 todays_list PROVISIONAL (evening): BUY 10 (no New marks) [SYN067:5/8, SYN113:5/8, SYN109:5/8, SYN108:5/8, SYN055:5/8, SYN081:5/8, SYN056:5/8, SYN064:5/8, SYN094:5/8, SYN027:5/8] (checks passed) | paper portfolio buys on this close (weekly check) no | WATCH 10 (not good enough 7, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:nninhmekpnoc
 sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=ok, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, order_helpers=ok, news_layer=ok, todays_list=ok, month_end_closes=ok, market_context=disabled
 PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 10 BUY, 10 WATCH, news PARTIAL
