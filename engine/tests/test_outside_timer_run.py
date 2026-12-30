@@ -40,6 +40,11 @@ const ctx = { Logger: { log: x => W.log.push(String(x)) }, encodeURIComponent, J
       W.asked = (W.asked || 0) + 1;
       const doc = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')); doc.active = S.set || 'early';
       return { getResponseCode: () => S.set === 'gone' ? 404 : 200, getContentText: () => JSON.stringify(doc) }; }
+    if (/nse_holidays\.json$/.test(u)) return { getResponseCode: () => S.holidays ? 200 : 404, getContentText: () => JSON.stringify(S.holidays) };
+    if (/\/actions\/runs\/\d+\/jobs/.test(u)) {           // P8-4: S.jobs[run id] = what its job `run` came to (default: it made a list)
+      const id = u.split('/runs/')[1].split('/')[0], c = (S.jobs || {})[id] || 'success'; (W.jobs = W.jobs || []).push(id);
+      return { getResponseCode: () => c === 'gone' ? 500 : 200, getContentText: () => JSON.stringify({ jobs: [{ name: 'gate', conclusion: 'success' },
+        { name: 'run', conclusion: c }, { name: 'on-failure', conclusion: 'skipped' }] }) }; }
     W.calls.push(get ? 'GET ' + u.split('/workflows/')[1].split('?')[0] : u.split('/workflows/')[1].split('/')[0] + ' ' + o.payload);
     const c = codes.length > 1 ? codes.shift() : codes[0]; if (c === 'throw') throw new Error('timeout');
     const code = get ? (S.get_code || 200) : c;
@@ -172,13 +177,13 @@ def test_install_removes_the_old_evening_filings_trigger_and_no_foreign_one():
     function is gone (it would fail every evening)."""
     w = world(("install", t("20:00")), old_triggers=["filingsEvening", "readerAlertFire", "morningBackup", "filingsLate", "somebodyElse"])
     names = sorted(x["h"] for x in w["trig"])
-    assert not {"filingsEvening", "readerAlertFire", "morningBackup"} & set(names) and "somebodyElse" in names and len(names) == 8 and names.count("filingsLate") == 1
+    assert not {"filingsEvening", "readerAlertFire", "morningBackup"} & set(names) and "somebodyElse" in names and len(names) == 9 and names.count("filingsLate") == 1
 
 
 def test_install_twice_leaves_one_set_of_triggers_and_the_right_days():
     w = world(("install", t("08:00")), ("install", t("08:01")))
     names = [x["h"] for x in w["trig"]]
-    assert len(names) == len(set(names)) == 7 and "installed 7 triggers (7 expected)" in w["log"][-1]
+    assert len(names) == len(set(names)) == 8 and "installed 8 triggers (8 expected)" in w["log"][-1]
     fns = names + ["morningBackup", "readerAlert", "morningWatch", "healthCheck"]
     sat = world(*[(f, t("10:40", "2026-12-26")) for f in fns])["calls"]
     assert sat == ['daily_run.yml {"ref":"main","inputs":{"mode":"weekly","trigger":"timer"}}',

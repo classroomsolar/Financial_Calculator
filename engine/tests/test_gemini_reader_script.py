@@ -495,15 +495,16 @@ return {calls: env.generateCalls.length, state: s.state, timers: env.readerTrigg
 
 
 def test_ar_n41_per_minute_429_does_not_stop_the_day(tmp_path):
+    """P9-2: it waits for the next run and costs the block no try (before, it was asked again at once and lost one)."""
     r = run_scenario(tmp_path, r"""
 const env = H.makeEnv({totalPages: 24, gemini: (n) => n === 1 ? {code: 429, body: {error: {message: 'Quota exceeded: requests per minute'}}} : null});
 env.addPdf('BS 16-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
 const ctx = H.load(GS, env);
 await tick(env, ctx);
 const s = env.summary();
-return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers()};
+return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers(), attempts: s.papers[0].blocks[0].attempts};
 """)
-    assert r["state"] == "RUNNING" and r["timers"] == 1 and r["calls"] == 2
+    assert r["state"] == "RUNNING" and r["timers"] == 1 and r["calls"] == 1 and r["attempts"] == 0
 
 
 # ---------------------------------------------------------------- AR-N42: split failures keep their real cause
@@ -749,7 +750,7 @@ async function day(env, ctx, until) {          // one tick every 5 minutes from 
 
 
 def test_g258_transient_kind_is_recognised(helpers_ru1):
-    assert helpers_ru1["kinds"] == ["503", "500", "502", "504", "busy", None, None, "timeout", None, None, None,
+    assert helpers_ru1["kinds"] == ["503", "500", "502", "504", "busy", None, None, "timeout", None, "429", None,
                                     None, "busy"]
 
 

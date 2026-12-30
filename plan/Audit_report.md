@@ -1529,3 +1529,34 @@ Step 8 of `plan/Plan.md` 4.2, item 44: four findings, all real, all run first on
 **Why it matters now:** Solar Industries, Sona Comstar and Motilal Oswal stand on the Buy list of these days; bad news under those names reached nobody.
 
 **Limits.** (1) A bad headline about two companies counts for none (rule of OPS-04, unchanged). (2) Six older tests expected "SBI Life", "SBI Cards" and "Dixon Tech" to be nobody; they now expect the right company. (3) An expert's futures SELL still counts as an expert's sell call in the news score and in the case against, with the word beside it; it is no blocker of a Buy. (4) **Found beside it, not built here:** a headline that names a company only by its NSE symbol (HAL, SAIL, ONGC, BHEL, TCS, HUDCO ...) finds nothing; 149 titles of December, none with a red-flag word. It is P9-15 in step 10 (4.2, item 44).
+
+### 18.13 Parts 08, 09 and 12, step 9: the reader and the timer, one paste (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
+
+Step 9 of `plan/Plan.md` 4.2, item 44: ten findings, all real, all run first on `main` `f7cba91e` (37 of the 57 new tests fail there), fixed on `main` (#305, D252). They live in `gemini_reader.gs` (R13) and `outside_timer.gs`, so **they work only after Jay's paste** (`plan/Plan.md` section 4, first row). No rank, no Buy, no sell rule and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_9.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P9-1 | high, rare | A Drive fault of a few seconds used all three tries of a paper in one run; the paper was lost for the day, and neither a new upload nor `restartToday` brought it back | fixed: one try a run (07:30, 07:35, 07:40); a new upload of a paper that FAILED or was TOO_BIG takes its place; `restartToday` takes up FAILED blocks and a PDF that could not be cut |
+| P9-2 | high, rare | Google's "free requests of the day are used up" was not recognised, so the second model was never asked; a limit per minute burned the three tries | fixed: the name of the limit is read (`quotaId`); every other 429 costs no try and goes to the other model, else to the next run |
+| P9-5 | medium | An answer in which no page was noted counted as read; after an empty first block without a page count the rest was never asked | fixed: asked once more, then EMPTY and named; the rest is asked |
+| P9-6 | medium, rare | "8 pages", with pages 1 to 12 noted, was believed: pages 13 to 30 were never asked and a fraud flag on page 11 was dropped | fixed: a page that was read exists, so the count is at least that page, and the next pages are asked as proof |
+| P9-7 | medium | On Saturday, Sunday and NSE holidays reading ended as soon as BS and FE were read | fixed: every day until 09:00 (D213, D236 (5)); still no e-mail on such a day |
+| P9-9 | medium | "Delhi-December-29-2026.pdf" was taken for a magazine and FE called missing | fixed: a name of only a city of FE and a date is FE; any other word in it ends the rule |
+| P9-10 | low | The facts were sent a second time with nothing new in them, against D236 (3) | fixed: not sent again |
+| P9-11 | low | A weekly paper put in Drive between 09:00 and 13:00 the day before was never read | fixed: counted from 09:00, when reading ends |
+| P12-3 | low, rare | After an evening on which all four tries failed nothing tried again before the list | fixed: one more try at 06:30, Monday to Friday, through the same gate |
+| P8-4 | medium | The look at 09:06 counted a run that GitHub had skipped as a list: no list, no mail | fixed: GitHub is asked whether the job `run` worked; else mail and a new start. Runbook: turn the switch only after 15:30 |
+
+**Where the reports were not followed, or more was done.** (1) **P8-4 as proposed would have sent a false alarm on every NSE holiday:** on Fri 25 Dec 2026 the timer's run was green and skipped too. So the timer reads the holiday list first. (2) **P12-3 runs on Monday too** (the report: Tuesday to Friday): the weekend has only GitHub's own late clocks; the gate skips it in seconds. (3) **P9-1, beside it:** a BS of 66.8 MB (29 Dec) must be cut; one HTTP 503 while cutting lost it for the day. Such a passing fault is now tried three times. (4) **P9-6:** only pages noted as read prove a page; one noted as UNREADABLE can be a page that does not exist. (5) **P9-10:** a paper that came after a "no papers" message is sent once even when it could not be read, because "no PDF today" would be wrong on the site.
+
+**Old and new code compared:**
+
+| What | Result |
+|---|---|
+| 3,000 made-up mornings (two models, busy answers from 0 to 75%, papers at different times, 18 to 34 pages) | the same requests, the same facts, the same mails in all 3,000; 400 have one sending less, and there the last sending held every fact |
+| real runs of 25 and 30 Dec 2026 on GitHub | jobs `gate`, `run`, `on-failure`: 08:37 `run` success (the list), 08:46 and 09:04 `run` skipped |
+| time of a real price job | 17 minutes (30 Dec, 19:11 to 19:28): started at 06:45 at the latest it ends before the first papers |
+
+**Older tests that expected the fault itself were changed:** the second sending (four in `test_day_times.py`), a 429 per minute (two), no watching on a holiday, 13:00 for the evening before (two), and three page-count cases, of which "always says 12, has 30" now reads all 30 pages (24 before).
+
+**Limits.** (1) Google's answer for a used-up day comes from its developer forum, not from Jay's own key; a 429 without details counts as passing. (2) That the file of 29 Dec was FE is very likely, not proven: it came beside BS on the morning after D213, and no other paper ever came without its name. (3) Until the paste the health check notes a missing timer slot `market_data_early`: right, and never red. (4) When nothing new is sent at 09:00, the note of the first sending stays ("reading goes on"); the e-mail about unread papers comes as before. (5) A weekly paper put in Drive before 09:00 on the day before, after all four papers of that day were read, is still not read.

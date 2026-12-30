@@ -1133,6 +1133,7 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
 TIMER_SLOTS = (
     ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
     ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
+    ("market_data_early", "market_data.yml", "market-data trigger timer", "weekday", (6, 10), (6, 50)),        # P12-3
     ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", plus(T["backup"], -2), plus(T["backup"], 20)),
     ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
     ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", plus(T["health_check"], -2), plus(T["health_check"], 20)),

@@ -2226,6 +2226,13 @@ does not).
 * `engine/news/sector_map.json`: "gold loan", "gold loans", "gold loan lenders" -> NBFC; a hyphen counts as a space in every phrase.
 * Proofs: `plan/Audit_report.md` 18.12.
 
+### 3A.65 Audit 1, step 9: reader R13 and the timer, 31 Dec 2026 (#305; live with Jay's paste)
+
+* `tools/apps_script/gemini_reader.gs` R13: `errorText_` (names of the limits), `transientKind_` (429), `nextWork_(.., skip)` with `RUN.skip`, `lost_`, `newPaper_`, `s.replaced`, `PASSING_FAULT_RE` with `split_tries`, `topPageRead_`, `part.at_least`, `readSoFar_` with `s.sent_read`, `reopenPaper_`; `mayComeLate_` asks only for the time; FE pattern for city and date (the same in `engine/config/news_reader.json`).
+* `.github/scripts/outside_timer.gs`: `marketDataEarly` (06:30, 8 triggers), `madeList_`, `holiday_`; slot `market_data_early` in `engine/ops/health_report.py`, `06:30` in `schedule_guard.TIMER_SLOTS`.
+* `README.md` 5.2: part A (06:30, the switch only after 15:30), part B step 2.
+* Proofs: `plan/Audit_report.md` 18.13.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
