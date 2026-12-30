@@ -2,14 +2,28 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-29",
- "updated_at_ist": "2026-12-29T19:22:17+05:30",
+ "updated_at_ist": "2026-12-30T08:38:26+05:30",
  "counts": {
-  "items": 11,
+  "items": 12,
   "by_source": {
-   "rbi_press_releases": 11
+   "rbi_press_releases": 11,
+   "sebi_rss": 1
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Advertisement Code for Online Bond Platform Providers (OBPPs)",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/advertisement-code-for-online-bond-platform-providers-obpps-_106527.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Advertisement Code for Online Bond Platform Providers (OBPPs)",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T08:38:26+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
