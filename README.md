@@ -56,6 +56,7 @@ problem.
 
 | When | What | Where |
 |---|---|---|
+| 06:30 Mon-Fri | `market-data` once more, only when every try of the evening before failed (else it ends in seconds): it takes about 20 minutes, so the list of the morning stands on the right closing prices | timer |
 | 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:46, 08:50, 09:06, 09:45) | timer |
 | from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. **At 09:00 reading stops** (D236): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
 | 07:40 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
@@ -76,7 +77,9 @@ problem.
 Vercel shows whatever is on `main`; nothing to do there. On a day without a paper the list still comes; it then has no newspaper
 facts and says so.
 
-**Back to the old times (one switch, D215).** If the early list makes trouble: on GitHub open `website/data/day_times.json` -> pencil (Edit) ->
+**Back to the old times (one switch, D215).** **Turn it after 15:30, never in the morning of a trading day:** GitHub goes by it at once, the
+scripts only from the next morning, so on that morning the two do not fit together and the list comes late (the timer sees it at 09:06, mails you
+and starts the list). If the early list makes trouble: on GitHub open `website/data/day_times.json` -> pencil (Edit) ->
 change `"active": "early"` to `"active": "old"` -> Commit changes -> new branch and pull request -> green `ci` check -> Merge. The list then comes
 at about 10:40 as before 29 Dec 2026. GitHub and the website follow at once, the scripts from the next morning; nothing has to be pasted.
 
@@ -85,7 +88,7 @@ Do the steps in this order and stop as soon as one helps.
 
 1. **Are the papers in the Drive folder?** If not, upload them. Before 09:00 the reader takes a late main paper by itself; from 09:00 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
-   Run. Wait 15 minutes. It reads only what is still open. From 09:00 on it reads nothing more: it only sends once more what was read.
+   Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:00 on it reads nothing more: it only sends once more what was read.
 3. **Only when BOTH models fail** (the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one

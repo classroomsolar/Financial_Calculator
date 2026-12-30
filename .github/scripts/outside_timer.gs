@@ -4,12 +4,14 @@
 //
 // What it does. GitHub's own cron is often hours late, so this timer starts each slot first. Its timer functions only
 // ask GitHub to START a workflow (workflow_dispatch with input trigger=timer); the workflows' own gates decide whether
-// there is work (NSE holiday, session already published, run already done, late slot), so NSE holidays need no list
-// here. GitHub's crons stay as the fallback; they often come hours late. All times IST (Asia/Kolkata).
+// there is work (NSE holiday, session already published, run already done, late slot). Only morningWatch reads the holiday list
+// (engine/config/nse_holidays.json), because on a holiday no list is right. GitHub's crons stay as the fallback; they often come hours late. All times IST (Asia/Kolkata).
 //
 //   function        IST (Apps Script window)       workflow            inputs
 //   marketDataMain  19:05 Mon-Fri (18:50-19:20)    market_data.yml     trigger=timer
 //   marketDataRetry 22:05 Mon-Fri (21:50-22:20)    market_data.yml     trigger=timer
+//   marketDataEarly 06:30 Mon-Fri (06:15-06:45)    market_data.yml     trigger=timer (P12-3: one more try before the list when
+//                                                  every try of the evening failed; else its gate skips it in seconds)
 //   morningPlan     about 07:00 Mon-Fri, and morningPlanAgain about 07:30 (the same once more, should Google miss the first):
 //                   reads the clock times of website/data/day_times.json from the repo (D215) and sets four one-off triggers for
 //                   exactly these times of the active set (early / old):
@@ -17,7 +19,8 @@
 //     readerAlert     reader_alert  08:50 / 10:31  health_check.yml    trigger=timer, slot=reader_1030 (G008, D64: red when
 //                                                  no newspaper facts have come today; the slot keeps its old name)
 //     morningWatch    watch         09:06 / 11:21  reads GitHub's run list; e-mails Jay and starts daily_run.yml once more
-//                                                  only when no morning run succeeded today (08-8)
+//                                                  only when no morning run made a list today (08-8; P8-4: a run that its
+//                                                  gate skipped is green too, and made none)
 //     healthCheck     health_check  09:45 / 11:45  health_check.yml    trigger=timer, slot=daily (G085)
 //   weeklySaturday  09:05 Saturday (08:50-09:20)   daily_run.yml       mode=weekly, trigger=timer
 //   filingsNight    21:30 Mon-Fri (21:15-21:45)    filings_fetch.yml   trigger=timer (these two never wait for the
@@ -28,7 +31,7 @@
 // nearMinute is plus or minus 15 minutes, so the four morning times use one-off triggers made each weekday morning (exact
 // time), not a 5-minute trigger: Google's daily trigger-runtime quota (about 90 minutes) is per USER, and
 // the Gemini reader may use up to about 70 of it (D99 (9)). Each one-off trigger deletes itself when it runs.
-// That is 7 triggers in this project (Google's limit: 20 per user per script), plus the four one-off ones on a weekday morning.
+// That is 8 triggers in this project (Google's limit: 20 per user per script), plus the four one-off ones on a weekday morning.
 //
 // A dispatch GitHub accepts answers HTTP 200 or 204 (GitHub's REST docs, read 12 Dec 2026, give 200 with the run id; 204 is the older
 // answer; G118). Any
@@ -51,7 +54,7 @@
 // 5. Approve once. Editor -> choose checkSetup -> Run -> Google asks to allow "connect to an external service", "send
 //    email as you" and "allow this application to run when you are not present" -> approve with your own account.
 //    The log must say HTTP 200.
-// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 7 triggers (four more on a weekday
+// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 8 triggers (four more on a weekday
 //    morning, set by morningPlan; each deletes itself when it runs).
 // 7. Check. The next weekday: the Executions page shows "-> HTTP 200" (or 204) lines; GitHub Actions shows runs named
 //    "... trigger timer ..." (market-data, daily-run, health-check, filings-fetch) and, about 20 minutes later, the
@@ -63,21 +66,23 @@
 //    b. Left side: Editor (< >) -> Code.gs -> click in the code, Ctrl+A, Delete -> paste this whole file -> Save (Ctrl+S).
 //    c. Top bar: choose checkSetup in the function list -> Run. If Google asks: Review permissions -> your account ->
 //       Allow. The Execution log must say "HTTP 200".
-//    d. Top bar: choose install -> Run. The log must say "installed 7 triggers (7 expected)". The old daily triggers of the
+//    d. Top bar: choose install -> Run. The log must say "installed 8 triggers (8 expected)". The old daily triggers of the
 //       morning go by themselves. Not between 07:00 and 10:00 IST on a weekday: that morning's one-off triggers would go too
 //       (then run morningPlan once by hand; it sets those that are still to come).
-//    e. Left side: Triggers (clock) -> these 7: marketDataMain, marketDataRetry, morningPlan, morningPlanAgain,
+//    e. Left side: Triggers (clock) -> these 8: marketDataMain, marketDataRetry, marketDataEarly, morningPlan, morningPlanAgain,
 //       weeklySaturday, filingsNight, filingsLate.
 // To stop the timer: delete its triggers (or the project); GitHub's crons keep running on their own.
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
+var RUNS_API = API.replace('workflows/', 'runs/');
 var TZ = 'Asia/Kolkata';
+var HOLIDAYS_URL = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/main/engine/config/nse_holidays.json';
 var TIMES_URL = 'https://raw.githubusercontent.com/classroomsolar/financial_calculator/main/website/data/day_times.json';
 // The early set of that file, used only when it has never been read (a test keeps both equal).
 var BUILT_IN = { morning_from: '08:00', cron_from: '08:45', backup: '08:46', reader_alert: '08:50', watch: '09:06', health_check: '09:45' };
 // one-off handler -> its key in day_times.json
 var MORNING = { morningBackup: 'backup', readerAlert: 'reader_alert', morningWatch: 'watch', healthCheck: 'health_check' };
 // The handlers of THIS script; install() deletes only triggers that run one of them, or an old one of this script.
-var HANDLERS = ['marketDataMain', 'marketDataRetry', 'morningPlan', 'morningPlanAgain', 'weeklySaturday', 'filingsNight', 'filingsLate'].concat(Object.keys(MORNING));
+var HANDLERS = ['marketDataMain', 'marketDataRetry', 'marketDataEarly', 'morningPlan', 'morningPlanAgain', 'weeklySaturday', 'filingsNight', 'filingsLate'].concat(Object.keys(MORNING));
 var OLD_HANDLERS = ['filingsEvening', 'readerAlertFire'];   // triggers of earlier versions: install() removes them too
 
 // Today's date in IST (yyyy-MM-dd) and the minutes since IST midnight.
@@ -162,6 +167,8 @@ function isWeekday_() { var day = istDay_(); return day >= 1 && day <= 5; }
 
 function marketDataMain() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
 function marketDataRetry() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
+// P12-3: when all four tries of an evening failed, nothing tried again before the next list; from 08:00 on the gate refuses it.
+function marketDataEarly() { if (isWeekday_()) dispatch_('market_data.yml', { trigger: 'timer' }); }
 
 // About 07:00 and 07:30 on a weekday: the four one-off triggers of the morning, each at its exact time. A time that is over is
 // left out; running it again only replaces them.
@@ -190,9 +197,11 @@ function morningBackup() { deleteTriggers_('morningBackup'); if (isWeekday_()) d
 // and the retry. So once a weekday, at `watch`, this asks GitHub for today's morning runs. One succeeded, or one is
 // still building and none failed: nothing to do. Otherwise it e-mails Jay (once a day, its own flag) and starts the
 // morning run once more; the workflow's gate skips that run when a list came out meanwhile.
+// P8-4: a run that the workflow's gate skipped ends green without a list (for example when the switch of day_times.json was turned the
+// same morning, so that this timer and GitHub go by different times). So "succeeded" is asked of the job `run`, not of the title.
 function morningWatch() {
   deleteTriggers_('morningWatch');
-  if (!isWeekday_()) return;
+  if (!isWeekday_() || holiday_()) return;
   var t = times_(), from = at_(t.morning_from).getTime(), cronFrom = at_(t.cron_from).getTime();
   var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
   if (!token) { mailOnce_('daily_run.yml', 'no token', 'GH_TOKEN is not set in Script Properties'); return; }
@@ -205,22 +214,49 @@ function morningWatch() {
       'out. Look at the website, or at ' + page);
     return;
   }
-  var ok = 0, failed = 0, going = 0;
+  var green = [], failed = 0, going = 0;
   (JSON.parse(got.res.getContentText()).workflow_runs || []).forEach(function (r) {
     if (String(r.display_title).indexOf('mode morning') < 0) return;
     // before morning_from: not today's list; a GitHub cron before cron_from: its gate skipped it, green but without a list
     if (Date.parse(r.created_at) < (r.event === 'schedule' || /trigger schedule/.test(r.display_title) ? cronFrom : from)) return;
-    if (r.status !== 'completed') { going++; } else if (r.conclusion === 'success') { ok++; } else { failed++; }
+    if (r.status !== 'completed') { going++; } else if (r.conclusion === 'success') { green.push(r.id); } else { failed++; }
   });
-  Logger.log('morning runs today: ' + ok + ' succeeded, ' + failed + ' failed, ' + going + ' running');
-  if (ok > 0 || (going > 0 && failed === 0)) return;
+  var skipped = 0, unknown = 0, made = false;
+  for (var i = 0; i < green.length && !made; i++) {
+    var did = madeList_(green[i], token);
+    if (did) { made = true; } else if (did === false) { skipped++; } else { unknown++; }
+  }
+  Logger.log('morning runs today: ' + (made ? 'a list was made' : 'no list proven') + ', ' + skipped + ' skipped by the gate, ' + unknown +
+             ' not readable, ' + failed + ' failed, ' + going + ' running');
+  // a run whose jobs GitHub does not show counts as before: it was green
+  if (made || unknown > 0 || (going > 0 && failed === 0)) return;
   var again = dispatch_('daily_run.yml', { mode: 'morning', trigger: 'timer' });
-  mailOnceA_('MORNING_MAIL_DAY', 'MarketMind: today\'s list is not out yet (' + (failed ? 'the morning run failed' : 'no morning run started') + ')',
-    (failed ? failed + ' morning run(s) failed today.' : 'GitHub shows no morning run today.') + '\n' +
+  mailOnceA_('MORNING_MAIL_DAY', 'MarketMind: today\'s list is not out yet (' + (failed ? 'the morning run failed' : skipped ? 'GitHub skipped the morning run' : 'no morning run started') + ')',
+    (failed ? failed + ' morning run(s) failed today.' : skipped ? skipped + ' morning run(s) started and were skipped by their own check, so no list was made. ' +
+     'This happens when the switch of day_times.json was turned this morning.' : 'GitHub shows no morning run today.') + '\n' +
     (again ? 'The timer has just started it once more; the list comes in about 5 to 10 minutes if that works.'
            : 'The timer could not start it again either.') + '\nRuns: ' + page + '\n' +
     'The website keeps showing the last list that was published.');
 }
+
+// P8-4: did this green run make a list? true / false (its job `run` was skipped) / null (GitHub does not say).
+function madeList_(id, token) {
+  var got = fetchRetry_(RUNS_API + id + '/jobs?per_page=30', { muteHttpExceptions: true, headers: headers_(token) }), jobs = null;
+  if (got.code === 200) { try { jobs = JSON.parse(got.res.getContentText()).jobs; } catch (e) { jobs = null; } }
+  if (!Array.isArray(jobs)) return null;
+  return jobs.some(function (j) { return j.name === 'run' && j.conclusion === 'success'; });
+}
+
+// Is today in the VERIFIED holiday list of the repo? Not readable = false: the day counts as a trading day.
+function holiday_() {
+  var got = fetchRetry_(HOLIDAYS_URL, { muteHttpExceptions: true }), day = today_();
+  if (got.code !== 200) { Logger.log('NSE holiday list not read (code ' + got.code + ')'); return false; }
+  try {
+    var doc = JSON.parse(got.res.getContentText());
+    return doc.status === 'VERIFIED' && (doc.years[day.slice(0, 4)] || []).some(function (r) { return r.date === day; });
+  } catch (e) { return false; }
+}
+
 function weeklySaturday() { var day = istDay_(); if (day === 6) dispatch_('daily_run.yml', { mode: 'weekly', trigger: 'timer' }); }
 // AUD-B-03 / G085: the daily health check (read-only, writes one record to branch daily-log; red = GitHub e-mails Jay).
 function healthCheck() { deleteTriggers_('healthCheck'); if (isWeekday_()) dispatch_('health_check.yml', { trigger: 'timer', slot: 'daily' }); }
@@ -246,7 +282,7 @@ function checkSetup() {
   Logger.log('times (IST): ' + Object.keys(MORNING).map(function (h) { return h + ' ' + t[MORNING[h]]; }).join(', '));
 }
 
-// Run once by hand: (re)creates the 7 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this
+// Run once by hand: (re)creates the 8 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this
 // project's triggers, and only those running one of HANDLERS or OLD_HANDLERS are deleted, so the Gemini reader's own triggers (another
 // Apps Script project, D93) are never touched.
 function install() {
@@ -255,10 +291,11 @@ function install() {
   });
   ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('marketDataEarly').timeBased().atHour(6).nearMinute(30).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('morningPlan').timeBased().atHour(7).nearMinute(0).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('morningPlanAgain').timeBased().atHour(7).nearMinute(30).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('filingsNight').timeBased().atHour(21).nearMinute(30).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('filingsLate').timeBased().atHour(23).nearMinute(15).everyDays(1).inTimezone(TZ).create();
-  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers (7 expected)');
+  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers (8 expected)');
 }

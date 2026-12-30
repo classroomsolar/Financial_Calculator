@@ -1,6 +1,6 @@
 {
  "schema": "day-times 1",
- "_note": "Every clock time of the morning chain, in one place (Batch 1, register D215, gap G385). All times IST. THE SWITCH: 'active' names the set in force. To go back to the old times change \"early\" to \"old\" here, on main - nothing else, and nothing has to be pasted again: the GitHub gates and the website use it at once, the three Apps Script projects (reader, timer, health e-mail) from the next morning on. Read by engine/ops/day_times.py, website/assets/app.js, tools/apps_script/gemini_reader.gs, tools/apps_script/health_summary.gs and .github/scripts/outside_timer.gs.",
+ "_note": "Every clock time of the morning chain, in one place (Batch 1, register D215, gap G385). All times IST. THE SWITCH: 'active' names the set in force. To go back to the old times change \"early\" to \"old\" here, on main - nothing else, and nothing has to be pasted again: the GitHub gates and the website use it at once, the three Apps Script projects (reader, timer, health e-mail) from the next morning on. So turn it after 15:30, never in the morning of a trading day. Read by engine/ops/day_times.py, website/assets/app.js, tools/apps_script/gemini_reader.gs, tools/apps_script/health_summary.gs and .github/scripts/outside_timer.gs.",
  "active": "early",
  "sets": {
   "early": {

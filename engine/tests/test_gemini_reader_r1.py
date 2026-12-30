@@ -252,13 +252,14 @@ return {first: first, papers: s.papers.map(p => [p.code, p.status]), sent: %s, t
 
 
 @pytest.mark.parametrize("date,dow", [("2026-12-19", "6"), ("2026-12-25", "5")])
-def test_05_16_no_late_watch_and_no_mail_on_a_day_without_a_session(tmp_path, date, dow):
+def test_05_16_a_day_without_a_session_is_watched_too_but_brings_no_mail(tmp_path, date, dow):
+    """P9-7: papers are read every day until last_reading (D213, D236 (5)); here on the old set, until 12:30."""
     r = scenario(tmp_path, r"""
 const env = H.makeEnv({date: '%s', dow: '%s', props: TOKEN, hhmm: '10:15'}); start(env);
 const ctx = H.load(GS, env); const s = await run(env, ctx, '12:55');
 return {state: s.state, at: env.clock.hhmm, mails: env.mails.length, timers: env.readerTriggers()};
 """ % (date, dow))
-    assert r == {"state": "NO_PAPERS", "at": "10:25", "mails": 0, "timers": 0}
+    assert r == {"state": "NO_PAPERS", "at": "12:35", "mails": 0, "timers": 0}
 
 
 def test_10_9_the_facts_are_sent_as_soon_as_all_four_main_papers_are_read(tmp_path):
@@ -367,9 +368,10 @@ return {before: x.r.status, after: s.papers[0].status, sent: %s};
 
 # ---------------------------------------------------------------- 05-14: the page count
 @pytest.mark.parametrize("said,real,pages,status,counts", [
-    ([12], 30, 24, "PARTIAL", True),                # always says 12; pages 13-24 exist: said, and never READ
+    ([12], 30, 30, "PARTIAL", True),                # always says 12; the pages noted prove more: asked on to the end (P9-6), and never READ
     ([12, 30, 30, 30], 30, 30, "PARTIAL", True), ([12], 12, 12, "READ", False), ([30], 30, 30, "READ", False),
-    ([22, 30, 30], 30, 30, "PARTIAL", True), ([30, 22, 22], 30, 30, "PARTIAL", True)])
+    ([22, 30, 30], 30, 30, "PARTIAL", True), ([30, 22, 22], 30, 30, "READ", False),
+    ([30, 26, 30], 30, 30, "PARTIAL", True)])       # 22 with page 24 noted is a slip (P9-6); 26 may be true, so it is said
 def test_05_14_the_page_count_of_every_answer_is_compared(tmp_path, said, real, pages, status, counts):
     r = scenario(tmp_path, r"""
 const said = %s;
@@ -530,7 +532,7 @@ const go = async (pages, said) => { const env = H.makeEnv({totalPages: pages, pr
 return [await go(12), await go(24)];
 """)
     assert r[0] == {"asked": ["1-12", "13-24", "13-24", "13-18"], "status": "READ", "notes": 12}, r[0]
-    assert r[1] == {"asked": ["1-12", "13-24", "13-24", "13-18", "19-24"], "status": "PARTIAL", "notes": 24}, r[1]
+    assert r[1] == {"asked": ["1-12", "13-24", "13-24", "13-18", "19-24", "25-36"], "status": "PARTIAL", "notes": 24}, r[1]
 
 
 # ---------------------------------------------------------------- AS-7: a budget of 0 is 0
@@ -583,9 +585,9 @@ def test_as76_the_day_before_is_right_over_a_month_and_a_year_end(tmp_path):
 const list = (date, up, at, name) => { const env = H.makeEnv({date: date, hhmm: '09:40'}); env.addPdf(name, 1e6, {date: up, hhmm: at});
   const ctx = H.load(GS, env); return ctx.listTodaysPdfs_(ctx.DriveApp.getFolderById(H.FOLDER_ID), date).length; };
 return [list('2027-01-01', '2026-12-31', '23:59', 'BS 01-01-2027.pdf'), list('2027-03-01', '2027-02-28', '13:00', 'BS 01-03-2027.pdf'),
-        list('2027-03-01', '2027-02-27', '23:40', 'BS 01-03-2027.pdf'), list('2027-03-01', '2027-02-28', '12:59', 'BS 01-03-2027.pdf')];
+        list('2027-03-01', '2027-02-27', '23:40', 'BS 01-03-2027.pdf'), list('2027-03-01', '2027-02-28', '12:29', 'BS 01-03-2027.pdf')];
 """)
-    assert r == [1, 1, 0, 0]          # before 13:00 IST the reader of the day before could still take it: never twice
+    assert r == [1, 1, 0, 0]          # before last_reading (12:30 in the old set, P9-11) the reader of the day before could still take it: never twice
 
 
 # ---------------------------------------------------------------- the script's own files through the engine's import

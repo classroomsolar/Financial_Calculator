@@ -8,6 +8,8 @@ through the same gate, so two triggers for one slot do the work once (the second
   slot                     timer (IST)      GitHub cron (UTC)   = IST
   market-data main         19:05 Mon-Fri    "57 13 * * 1-5"     19:27   skips when the expected session is published
   market-data retry        22:05 Mon-Fri    "57 16 * * 1-5"     22:27   same check
+  market-data early        06:30 Mon-Fri    -                           same check (audit 1, P12-3): one more try before the
+                                                                        list when all four of the evening failed
   market-data weekend      -                "33 2 * * 6", "27 13 * * 0", "3 2 * * 1" = Sat 08:03, Sun 18:57, Mon 07:33
                                                                         same check (07-1): work only when the week's last
                                                                         session is not VERIFIED-OK; outside the weekend
@@ -106,7 +108,7 @@ CRON_MD_MON = "3 2 * * 1"              # 07:33 IST Monday
 MD_WEEKEND_CRONS = (CRON_MD_SAT, CRON_MD_SUN, CRON_MD_MON)
 MD_CRONS = (CRON_MD_MAIN, CRON_MD_BACKUP) + MD_WEEKEND_CRONS
 # The outside timer's slots (IST, D41); .github/scripts/outside_timer.gs (OH-2, G108) uses the same times.
-TIMER_SLOTS = {"market_data.yml": [("Mon-Fri", "19:05"), ("Mon-Fri", "22:05")],
+TIMER_SLOTS = {"market_data.yml": [("Mon-Fri", "19:05"), ("Mon-Fri", "22:05"), ("Mon-Fri", "06:30")],
                "daily_run.yml": [("Mon-Fri", f"{T['backup']:%H:%M}", "morning"), ("Sat", "09:05", "weekly")]}
 # workflow_dispatch input `trigger` (daily_run.yml: all four; market_data.yml: manual | timer)
 TRIGGERS = ("manual", "reader", "timer", "retry")
@@ -651,7 +653,7 @@ def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, 
 
 
 def market_data_gated(event, schedule="", trigger="") -> bool:
-    """Batch O: the GitHub crons (19:27 and 22:27 IST, and since 07-1 the three weekend ones) and the outside timer's dispatches (19:05, 22:05) skip when
+    """Batch O: the GitHub crons (19:27 and 22:27 IST, and since 07-1 the three weekend ones) and the outside timer's dispatches (19:05, 22:05, 06:30) skip when
     the expected session is already published; Jay's manual dispatch and pull_request verify runs always run."""
     if event == "schedule":
         return schedule in MD_CRONS

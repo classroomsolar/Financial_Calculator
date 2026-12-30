@@ -28,7 +28,8 @@
       "name": "Financial Express",
       "patterns": [
         "financial[ _.-]*express",
-        "(?<![a-z0-9])fe(?![a-z])"
+        "(?<![a-z0-9])fe(?![a-z])",
+        "^(?:new[ _.-]*)?(?:ahmedabad|bengaluru|chandigarh|chennai|delhi|hyderabad|kochi|kolkata|lucknow|mumbai|pune)[ _.-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ _.-]+[0-9]{1,2}[ _.,-]+20[0-9]{2}(?:[ _.-]*(?:[(][0-9]+[)]|extracted[ _.-]*[0-9]+))*(?:[.]pdf)?$"
       ]
     },
     "ET": {

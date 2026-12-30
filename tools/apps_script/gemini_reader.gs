@@ -37,12 +37,13 @@
 //    startDailyRead (about 07:30 IST; every day, weekends too, it starts a 5-minute timer, readerTick, that stops
 //    itself; Script Property READ_WEEKENDS = no turns the weekend reading off) and
 //    scheduleReminder (about 07:15 IST; on an NSE weekday it sets the missing-paper e-mail check).
-// UPDATE OF AN OLDER COPY (R12, 29 Dec 2026; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
+// UPDATE OF AN OLDER COPY (R13, 31 Dec 2026; about 3 minutes, not while it reads: 07:15 to about 09:00 IST, or while papers
 //    are still coming in): Code.gs -> select all -> delete -> paste this file -> Save -> choose checkSetup -> Run. The log must
-//    show "script version" as below and the new times. Then choose installDailyTrigger -> Run, once: the two daily triggers
-//    move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
+//    show "script version" as below and the times. Coming from R12 that is all. From an older copy: choose installDailyTrigger -> Run,
+//    once: the two daily triggers move to the early morning. No new permission or Script Property is needed. (A copy older than 18 Dec 2026 also needs "Send email as you" and
 //    "See your primary Google Account email address" approved, and installDailyTrigger run once.)
-// To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:00 IST.
+// To read today again after it stopped (for example after an e-mail that says so): run restartToday once, before 09:00 IST. It also
+//    takes up a paper that FAILED or could not be cut (P9-1); so does a new upload of that paper, by itself, until 09:00 IST.
 // BAD MORNING, only when BOTH models fail (BR-1, D181): ask the saved question in AI Studio (tools/apps_script/reader_prompt_manual.md
 //    in the repo has every step), save the answer in the Drive folder as hand_ET_24-12-2026.txt (FE, ET, Mint or BS, the date of the
 //    paper) and run sendHandAnswer once. It sends nothing to Gemini. The log says TAKEN, ALREADY IN or REFUSED with the reason.
@@ -80,7 +81,7 @@
 //   09:00 IST at most), and when that finds a missed flag the facts are sent once more at its end. At most two tries per block.
 // - A paper is read as soon as it is in the folder. Reading stops when every block is read (after 08:35 IST, or as soon as BS
 //   and FE are read; ET and Mint are read when they come), at the budget, at 09:00 IST (last_reading), or at the runtime cap. The facts are
-//   then sent. At 08:35 IST what is read so far is sent even when a paper is not finished (D215); the rest follows. On an NSE weekday with a main paper still missing the timer goes on looking for it until 09:00 IST (no
+//   then sent. At 08:35 IST what is read so far is sent even when a paper is not finished (D215); the rest follows, when anything new was read (P9-10). With a main paper still missing the timer goes on looking for it until 09:00 IST, every day (no
 //   Gemini request); a paper that comes before is read and the facts are sent again (05-16). NO REQUEST GOES TO GEMINI FROM 09:00 IST ON
 //   (Jay, 29 Dec 2026, D236), so that the final list is on the website by 09:30. If GitHub refuses the facts,
 //   every tick tries again until 13:00 IST, then one e-mail says so (05-6). The summary is also the resume state.
@@ -94,7 +95,7 @@
 //   that day; the other one goes on (G350). A backup the key may not use is left out for the day.
 // - Each page's printed page number (G113) is read beside the PDF page: printed_pages in the facts file.
 
-var SCRIPT_VERSION = 'R12 2026-12-29';     // shown by checkSetup and in every run report, so a missed paste is seen
+var SCRIPT_VERSION = 'R13 2026-12-31';     // shown by checkSetup and in every run report, so a missed paste is seen
 var TZ = 'Asia/Kolkata';
 // The clock times of the morning come from ONE file in the repo, website/data/day_times.json (Batch 1, D215): "active" there
 // is the switch between "early" (the list by 09:00) and "old". setTimes_ reads it once a day and sets the variables below;
@@ -128,6 +129,7 @@ var MAX_RANGE_DAYS = 14;                  // G358: a longer 'range' in a file na
 var MAX_ATTEMPTS = 3;
 var BLOCKS_PER_PAPER = 3;                 // a main paper of up to 36 pages (30 on 21 Dec 2026): 3 requests
 var MAX_PAGES = 1000;
+var PASSING_FAULT_RE = /HTTP (?:429|5\d\d)\b|timed? ?out|unavailable|Service error|server error/i;   // P9-1: while a PDF is cut
 var WORK_FOLDER = '_gemini_work';
 var GITHUB_API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
 var IMPORT_WORKFLOW = 'gemini_import.yml';
@@ -180,7 +182,9 @@ var TEXT_MAX = {"market_views":{"market_text":80,"levels_text":160,"horizon_text
 var PAPER_RULES = [
   { code: 'BS', patterns: ['business[ _.-]*standard', '(?<![a-z0-9])bs(?![a-z])'] },
   { code: 'ET', patterns: ['economic[ _.-]*times', '(?<![a-z0-9])et(?![a-z])'] },
-  { code: 'FE', patterns: ['financial[ _.-]*express', '(?<![a-z0-9])fe(?![a-z])'] },
+  { code: 'FE', patterns: ['financial[ _.-]*express', '(?<![a-z0-9])fe(?![a-z])',
+    // P9-9: the free FE e-paper is saved under its city and date only ('Delhi-December-29-2026.pdf'); any other word in the name = not this rule
+    '^(?:new[ _.-]*)?(?:ahmedabad|bengaluru|chandigarh|chennai|delhi|hyderabad|kochi|kolkata|lucknow|mumbai|pune)[ _.-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ _.-]+[0-9]{1,2}[ _.,-]+20[0-9]{2}(?:[ _.-]*(?:[(][0-9]+[)]|extracted[ _.-]*[0-9]+))*(?:[.]pdf)?$'] },
   { code: 'Mint', patterns: ['live[ _.-]*mint', '(?<![a-z0-9])mint(?![a-z])'] }
 ];
 var PAPER_ORDER = ['BS', 'ET', 'FE', 'Mint'];
@@ -402,6 +406,20 @@ function mergeChunk_(a, b) {
   return out;
 }
 
+// P9-2: the text of a Google error. Which limit was reached stands only in error.details[].violations[].quotaId
+// ('GenerateRequestsPerDayPerProjectPerModel-FreeTier'); the message itself just says 'You exceeded your current quota ...'. The
+// names go first, so that no cut of the text loses them.
+function errorText_(body) {
+  var err = (body && body.error) || {}, ids = [];
+  (Array.isArray(err.details) ? err.details : []).forEach(function (d) {
+    (d && Array.isArray(d.violations) ? d.violations : []).forEach(function (v) {
+      var id = String((v && v.quotaId) || '');
+      if (id && ids.indexOf(id) < 0) ids.push(id);
+    });
+  });
+  return ids.concat(err.message ? [String(err.message)] : []).join(': ');
+}
+
 // A Gemini 429 that names a per-day limit means the day's free requests are used up.
 function isPerDayQuota_(msg) { return /per\s*day|perday/i.test(String(msg || '')); }
 
@@ -410,9 +428,11 @@ function transientKind_(code, msg) {
   var m = String(msg || '');
   if (TRANSIENT_HTTP.indexOf(Number(code)) >= 0) return String(code);
   if (Number(code) === 0 && /time[d ]?\s*out/i.test(m)) return 'timeout';
-  // the busy words count only on a 429, a 5xx or no HTTP answer; another 4xx (bad request, expired file) never does
+  // P9-2: any 429 but the day's limit is one that passes (a limit per minute): no reading fault, the other model is asked
   var c = Number(code);
-  if ((c === 0 || c === 429 || c >= 500) && TRANSIENT_RE.test(m)) return 'busy';
+  if (c === 429) return isPerDayQuota_(m) ? null : TRANSIENT_RE.test(m) ? 'busy' : '429';
+  // the busy words count only on a 5xx or no HTTP answer; another 4xx (bad request, expired file) never does
+  if ((c === 0 || c >= 500) && TRANSIENT_RE.test(m)) return 'busy';
   return null;
 }
 
@@ -577,8 +597,9 @@ function extrasMayRun_(s, now) { return s.budget - s.requests_used > mainReserve
 // The next block to read: papers in summary order, the first PENDING block of each PENDING paper. Main papers always
 // before supplements and magazines (05-11); then a paper without Drive or upload failures (05-7); then the block with
 // the fewest busy-server answers (G258), so a block that keeps getting 5xx does not hold up the others.
-// mainOnly = true: supplements and magazines wait (extrasMayRun_).
-function nextWork_(summary, mainOnly) {
+// mainOnly = true: supplements and magazines wait (extrasMayRun_). skip (P9-1) = {file ID: true}: files that Drive could not open
+// in this run; they wait for the next one, so that a fault of a few seconds never uses all three tries.
+function nextWork_(summary, mainOnly, skip) {
   var papers = (summary && summary.papers) || [], best = null, bestKey = null;
   for (var i = 0; i < papers.length; i++) {
     var p = papers[i];
@@ -587,6 +608,7 @@ function nextWork_(summary, mainOnly) {
     for (var j = 0; j < blocks.length; j++) {
       if (blocks[j].status === 'PENDING' && (blocks[j].attempts || 0) < MAX_ATTEMPTS) {
         var part = (p.parts || [])[blocks[j].part] || {};
+        if (skip && skip[part.file_id]) continue;
         var key = (p.rank || 0) * 1e6 + (part.upload_failures || 0) * 1e3 + Math.min(blocks[j].transient || 0, 999);
         if (!best || key < bestKey) { best = { paperIndex: i, blockIndex: j }; bestKey = key; }
         break;
@@ -915,8 +937,8 @@ function note_(s, text) { if (s) s.notes.push(stamp_() + ' ' + text); Logger.log
 
 // Today's PDFs directly in the folder (created or last updated today, IST). The work subfolder is not listed. 05-3: a PDF
 // named for an earlier day is not today's edition: it is left out and named in out.old. AS-76: a PDF with today's date in
-// its name also counts when it was uploaded the day before after SEND_UNTIL (13:00 IST; the reader of that day had
-// stopped, so it was never read then). G358: a date range that holds today ('21-27 Dec') counts as today's date.
+// its name also counts when it was uploaded the day before after HARD_STOP (P9-11; no paper is read from then on, so it was
+// never read that day). G358: a date range that holds today ('21-27 Dec') counts as today's date.
 function listTodaysPdfs_(folder, date) {
   var out = [], old = [], it = folder.getFilesByType(MimeType.PDF);
   var dayBefore = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10);      // calendar arithmetic only
@@ -927,7 +949,7 @@ function listTodaysPdfs_(folder, date) {
     var updated = Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd');
     var dates = editionDates_(name, date);
     var eve = created === dayBefore && (dates.indexOf(date) >= 0 || rangeCovers_(name, date)) &&
-              hhmmAtLeast_(Utilities.formatDate(f.getDateCreated(), TZ, 'HH:mm'), SEND_UNTIL);
+              hhmmAtLeast_(Utilities.formatDate(f.getDateCreated(), TZ, 'HH:mm'), HARD_STOP);
     if (created !== date && updated !== date && !eve) continue;
     if (dates.length && dates[dates.length - 1] < date) { old.push({ id: f.getId(), name: name, dated: dates[dates.length - 1] }); continue; }
     out.push({ id: f.getId(), name: name, size: f.getSize() });
@@ -936,12 +958,31 @@ function listTodaysPdfs_(folder, date) {
   return out;
 }
 
-// New PDFs join today's queue with stable codes; papers are kept main first, supplements last.
+// P9-1: a paper of today with no page read, which a new upload may replace (not one whose pages say an earlier day).
+function lost_(p) {
+  return (p.status === 'FAILED' || p.status === 'TOO_BIG') && !!p.code && p.reason_code !== 'NOT_TODAYS_EDITION';
+}
+
+function newPaper_(f) {
+  return { file_id: f.id, file_name: f.name, size_bytes: f.size, code: f.code, file_index: f.file_index,
+           code_hint: f.code_hint, rank: f.rank, supplement: f.supplement, status: 'PENDING', total_pages: null,
+           parts: [{ file_id: f.id, offset: 0, pages: null, half: false }],
+           blocks: [{ part: 0, first: 1, last: PAGES_PER_BLOCK, status: 'PENDING', attempts: 0, probe: true }],
+           unread_pages: [], split_attempted: false, split_done: false, output_file_id: null, error: null,
+           added_at: stamp_() };
+}
+
+// New PDFs join today's queue with stable codes; papers are kept main first, supplements last. P9-1: a new upload of a paper that
+// FAILED or was TOO_BIG takes its place (same code and number); the old file is not looked at again (s.replaced).
 function mergeNewFiles_(s, files) {
   var known = {}, skipped = s.skipped || (s.skipped = {});
   var skip = function (f, why) { if (!skipped[f.id]) { skipped[f.id] = why; note_(s, f.name + ': ' + why); } };
   var key = function (code, supplement, size) { return (code || '?') + '|' + !!supplement + '|' + size; };
-  s.papers.forEach(function (p) { known[p.file_id] = true; known[key(p.code_hint, p.supplement, p.size_bytes)] = p.file_name; });
+  Object.keys(s.replaced || {}).forEach(function (id) { known[id] = true; });
+  s.papers.forEach(function (p) {
+    known[p.file_id] = true;
+    if (!lost_(p)) known[key(p.code_hint, p.supplement, p.size_bytes)] = p.file_name;
+  });
   (files.old || []).forEach(function (f) { skip(f, "not today's edition (the file name says " + f.dated + ') - not read'); });
   // 05-13: the same PDF uploaded twice (same paper, same size to the byte) is read once
   var fresh = files.filter(function (f) {
@@ -952,13 +993,21 @@ function mergeNewFiles_(s, files) {
     return true;
   });
   if (!fresh.length) return 0;
-  assignCodes_(orderPapers_(fresh), s.papers).forEach(function (f) {
-    var p = { file_id: f.id, file_name: f.name, size_bytes: f.size, code: f.code, file_index: f.file_index,
-              code_hint: f.code_hint, rank: f.rank, supplement: f.supplement, status: 'PENDING', total_pages: null,
-              parts: [{ file_id: f.id, offset: 0, pages: null, half: false }],
-              blocks: [{ part: 0, first: 1, last: PAGES_PER_BLOCK, status: 'PENDING', attempts: 0, probe: true }],
-              unread_pages: [], split_attempted: false, split_done: false, output_file_id: null, error: null,
-              added_at: stamp_() };
+  var joining = orderPapers_(fresh).filter(function (f) {
+    for (var i = 0; i < s.papers.length; i++) {
+      var p = s.papers[i];
+      // a magazine has no name to go by: only the same size to the byte is the same one
+      if (!lost_(p) || p.code_hint !== f.code_hint || !!p.supplement !== !!f.supplement || (!f.code_hint && p.size_bytes !== f.size)) continue;
+      note_(s, f.name + ': uploaded again, takes the place of ' + p.file_name + ' (' + p.status + ': ' + String(p.error || 'not read').slice(0, 80) + ')');
+      (s.replaced || (s.replaced = {}))[p.file_id] = true;
+      f.code = p.code; f.file_index = p.file_index;
+      s.papers[i] = newPaper_(f);
+      return false;
+    }
+    return true;
+  });
+  assignCodes_(joining, s.papers).forEach(function (f) {
+    var p = newPaper_(f);
     if (!p.code) { p.status = 'FAILED'; p.error = 'more than 9 extra sources (contract C1 has MAG1..MAG9)'; p.blocks = []; }
     if (f.ambiguous) note_(s, f.name + ': matches two papers, read as ' + p.code);
     s.papers.push(p);
@@ -983,7 +1032,7 @@ function jsonAnswer_(res) {
 }
 
 function uploadError_(what, res) {
-  var body = jsonAnswer_(res), msg = body && body.error && body.error.message;
+  var msg = errorText_(jsonAnswer_(res));
   return { ok: false, code: res.getResponseCode(),
            error: (what + ' HTTP ' + res.getResponseCode() + (msg ? ': ' + msg : '')).slice(0, 200) };
 }
@@ -1043,7 +1092,7 @@ function generate_(cfg, uri, prompt, useSchema, timeoutS, schema) {
     });
     var code = res.getResponseCode(), body = {};
     try { body = JSON.parse(res.getContentText() || '{}'); } catch (e) { body = {}; }
-    if (code !== 200) return { code: code, error: String((body.error && body.error.message) || ('HTTP ' + code)).slice(0, 300) };
+    if (code !== 200) return { code: code, error: (errorText_(body) || 'HTTP ' + code).slice(0, 300) };
     var cand = (body.candidates || [])[0];
     if (!cand) {
       var why = body.promptFeedback && body.promptFeedback.blockReason;
@@ -1145,10 +1194,18 @@ function splitPdf_(folder, paper, s) {
     paper.blocks = parts.map(function (p, i) { return block_(i, { first: p.offset + 1, last: p.offset + p.pages }); });
     paper.total_pages = total;
     paper.split_done = true;
+    paper.error = null;
     note_(s, paper.file_name + ': over 50 MB, cut in ' + parts.length + ' parts (' +
           parts.map(function (p) { return p.pages; }).join(' + ') + ' pages)');
   }).catch(function (e) {
     trashHalves_({ parts: parts }, true);
+    // P9-1: a short fault of Drive or of the pdf-lib server is tried again by the next run, three times in all
+    if (PASSING_FAULT_RE.test(String(e)) && (paper.split_tries = (paper.split_tries || 0) + 1) < MAX_ATTEMPTS) {
+      paper.split_attempted = false;
+      paper.error = 'not cut yet: ' + String(e).slice(0, 160);
+      note_(s, paper.file_name + ': ' + paper.error);
+      return;
+    }
     markTooBig_(folder, s, paper, 'split failed: ' + String(e).slice(0, 160));
   });
 }
@@ -1180,18 +1237,19 @@ function preparePaper_(folder, s, paper, w, cfg) {
   var part = paper.parts[paper.blocks[w.blockIndex].part];
   if (!part.gemini_name) {
     var file, size, blob;
-    // 05-7: a PDF that Drive cannot open (deleted, damaged, a Drive fault) costs this paper 3 tries, never the run
+    // 05-7: a PDF that Drive cannot open (deleted, damaged, a Drive fault) costs this paper 3 tries, one a run (P9-1), never the run
     try { file = DriveApp.getFileById(part.file_id); size = file.getSize(); blob = file.getBlob(); } catch (e) {
       part.upload_failures = (part.upload_failures || 0) + 1;
       paper.error = 'Drive could not open the PDF: ' + String(e).slice(0, 120);
       note_(s, paper.file_name + ': ' + paper.error);
       if (part.upload_failures >= MAX_ATTEMPTS) { failPaper_(folder, s, paper, paper.error); return { state: 'FAILED' }; }
+      RUN.skip[part.file_id] = true;                   // P9-1: the next try is the next run's
       return { state: 'SKIP' };
     }
     var up = uploadPdf_(cfg, blob, paper.code + ' ' + s.date + ' ' + paper.file_index + '.' + (paper.parts.indexOf(part) + 1), size);
     if (!up.ok) {
       // AS-2: a 429 on an upload (it costs no request of the budget) also waits, except the day's quota
-      var upKind = transientKind_(up.code, up.error) || (up.code === 429 && !isPerDayQuota_(up.error) ? '429' : null);
+      var upKind = transientKind_(up.code, up.error);
       if (upKind) { markBusy_(s, paper, upKind, up.error, false); return { state: 'WAIT' }; }   // G258
       part.upload_failures = (part.upload_failures || 0) + 1;
       paper.error = up.error;
@@ -1200,6 +1258,7 @@ function preparePaper_(folder, s, paper, w, cfg) {
       return { state: 'WAIT' };
     }
     part.gemini_name = up.name; part.gemini_uri = up.uri; part.state = up.state; part.uploaded_at = stamp_();
+    paper.error = null;                                // what an earlier try said is over
   }
   if (part.state !== 'ACTIVE') part.state = waitActive_(cfg, part.gemini_name, 30000);
   if (part.state === 'ACTIVE') return { state: 'READY' };
@@ -1243,9 +1302,9 @@ function readBlock_(folder, s, paper, w, cfg, t0) {
     }
     return out;
   }
-  // G258: a busy server (5xx, "high demand", "overloaded", "UNAVAILABLE", a timeout) is not a reading fault. A
-  // per-day 429 is the day's quota, never transient.
-  var busyKind = (r.code === 200 || (r.code === 429 && isPerDayQuota_(r.error))) ? null : transientKind_(r.code, r.error);
+  // G258: a busy server (5xx, "high demand", "overloaded", "UNAVAILABLE", a timeout) or a limit per minute (429, P9-2) is not a
+  // reading fault. A per-day 429 is the day's quota, never transient.
+  var busyKind = r.code === 200 ? null : transientKind_(r.code, r.error);
   if (busyKind) {
     block.attempts -= 1;                             // the attempt is given back
     block.transient = (block.transient || 0) + 1;
@@ -1463,6 +1522,14 @@ function saveOutput_(folder, s, paper, chunk, printed, first, last) {
   }
 }
 
+// P9-6: the highest page of [first, last] (pages of the file) that an answer says it has read; 0 when there is none.
+function topPageRead_(notes, first, last) {
+  return (Array.isArray(notes) ? notes : []).reduce(function (top, n) {
+    var p = n && handOk_(n.status) ? parseInt(n.page, 10) : 0;
+    return p >= first && p <= last && p > top ? p : top;
+  }, 0);
+}
+
 function applyAnswer_(folder, s, paper, blockIndex, data) {
   var block = paper.blocks[blockIndex], part = paper.parts[block.part];
   var seenDate = /^\d{4}-\d\d-\d\d$/.test(String(data.edition_date)) ? data.edition_date : null;
@@ -1470,7 +1537,14 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     paper.edition_dates = paper.edition_dates || [];
     if (paper.edition_dates.indexOf(seenDate) < 0) paper.edition_dates.push(seenDate);
   }
-  var total = parseInt(data.total_pages, 10);
+  var total = parseInt(data.total_pages, 10) || 0;
+  // P9-6: a page that was read exists. A page count below it is wrong: the page counts, as the least the file can have, and when no
+  // later block is planned the next pages are asked for as proof (below)
+  var top = topPageRead_(data.page_notes, block.first - part.offset, block.last - part.offset), doubt = total > 0 && top > total;
+  if (doubt) {
+    note_(s, paper.file_name + ' pages ' + block.first + '-' + block.last + ': the answer says ' + total + ' pages but has read page ' + top + ': its count is not used');
+    total = Math.max(top, part.pages || 0);
+  }
   // 05-14: the question 'are there pages after the reported end?' (block.proof): no page came back = the count is right
   if (block.proof) {
     var beyond = (Array.isArray(data.page_notes) ? data.page_notes : []).map(function (n) { return n ? parseInt(n.page, 10) : 0; })
@@ -1484,12 +1558,16 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
     block.proof = false;
     total = Math.max.apply(null, [total || 0].concat(beyond));
   }
-  if (part.pages === null && total > 0) part.pages = Math.min(total, MAX_PAGES);
+  if (part.pages === null && total > 0) { part.pages = Math.min(total, MAX_PAGES); part.at_least = doubt; }
   else if (part.pages !== null && !part.half && total > 0 && total !== part.pages) {
-    // every answer repeats the total: a larger one adds the missing blocks, any difference is said (PARTIAL)
-    paper.page_counts = paper.page_counts || [part.pages];
-    if (paper.page_counts.indexOf(total) < 0) paper.page_counts.push(total);
-    note_(s, paper.file_name + ': page count ' + total + ' in this answer, ' + part.pages + ' before');
+    // every answer repeats the total: a larger one adds the missing blocks, any difference is said (PARTIAL); a count that was only
+    // "at least" (P9-6) is no difference
+    if (!(part.at_least && total > part.pages)) {
+      paper.page_counts = paper.page_counts || [part.pages];
+      if (paper.page_counts.indexOf(total) < 0) paper.page_counts.push(total);
+    }
+    note_(s, paper.file_name + ': page count ' + total + ' in this answer, ' + (part.at_least ? 'at least ' : '') + part.pages + ' before');
+    part.at_least = doubt;
     total = Math.min(total, MAX_PAGES);
     var known = Math.max.apply(null, paper.blocks.filter(function (b) { return b.part === block.part; })
       .map(function (b) { return b.last; }));
@@ -1508,18 +1586,20 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
   var printed = normalisePrinted_(data.printed_pages, part.offset, block.first, effLast);    // G113
   // 05-2: pages noted READ but no item in any list = nothing came back for them. Asked once more; empty again = these
   // pages are not read (block EMPTY, paper PARTIAL). 8 or more pages of a main paper that all 'hold nothing' are asked
-  // again too when requests are to spare, then believed.
+  // again too when requests are to spare, then believed. P9-5: no page of the block noted at all (every list empty, or the pages
+  // numbered from 1 again) is the same case.
   var gave = LIST_KEYS.some(function (k) { return k !== 'page_notes' && norm.chunk[k].length > 0; });
   var saidRead = norm.chunk.page_notes.filter(function (n) { return n.status === 'READ'; });
+  var lastNoted = norm.chunk.page_notes.reduce(function (m, n) { return Math.max(m, n.page); }, 0);      // 0 = no page noted
   var allNothing = paper.rank === 0 && !saidRead.length && norm.chunk.page_notes.length >= 8 && extrasMayRun_(s, nowHHMM_());
-  if (!gave && !block.empty_retry && (saidRead.length || allNothing)) {
+  if (!gave && !block.empty_retry && (saidRead.length || allNothing || !lastNoted)) {
     block.empty_retry = true;
     block.attempts = Math.min(block.attempts || 0, MAX_ATTEMPTS - 1);
     block.error = 'no fact came back';
     note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back, asked once more');
     return;
   }
-  var isEmpty = !gave && saidRead.length > 0;
+  var isEmpty = !gave && (saidRead.length > 0 || !lastNoted);
   if (isEmpty) {
     norm.chunk.page_notes = norm.chunk.page_notes.filter(function (n) { return n.status !== 'READ'; });
     note_(s, paper.file_name + ' pages ' + block.first + '-' + effLast + ': no fact came back twice - not counted as read');
@@ -1543,17 +1623,18 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
         paper.blocks.splice(blockIndex + 1, 0, ask);
       }
     } else {
-      // no total_pages in the answer: go on while the block's last page exists
-      var seen = norm.chunk.page_notes.some(function (n) { return n.page === block.last; });
-      more = seen && !queued.length ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
-      if (seen && queued.length) queued[0].probe = true;
-      if (!seen) part.pages = Math.max(0, Math.max.apply(null, [0].concat(norm.chunk.page_notes.map(function (n) { return n.page; }))) - part.offset);
+      // no total_pages in the answer: go on while the block's last page exists; also after a first block that came back empty twice
+      // (P9-5: before, the rest of the paper was never asked). Nothing noted later on = the end is not known, and said
+      var goOn = lastNoted === block.last || (!lastNoted && block.first === part.offset + 1);
+      more = goOn && !queued.length ? [{ first: block.last + 1, last: block.last + PAGES_PER_BLOCK }] : [];
+      if (goOn && queued.length) queued[0].probe = true;
+      if (!goOn && lastNoted) part.pages = lastNoted - part.offset;
     }
     // AS-5: queued pieces after the end of the file: for a main paper they are the 05-14 question (when that is asked, or
     // when no page count came back), else they are not asked
     var end = part.pages !== null ? part.offset + part.pages : null;
     if (end !== null && queued.some(function (b) { return b.first > end; })) {
-      var asProof = paper.rank === 0 && (end === block.last || !(total > 0));
+      var asProof = doubt || paper.rank === 0 && (end === block.last || !(total > 0));
       paper.blocks = paper.blocks.filter(function (b) {
         if (queued.indexOf(b) < 0 || b.first <= end) return true;
         b.proof = asProof;
@@ -1566,6 +1647,13 @@ function applyAnswer_(folder, s, paper, blockIndex, data) {
       if (part.pages === null) nb.probe = true;
       paper.blocks.splice(at + i, 0, nb);
     });
+  }
+  // P9-6: count and pages disagreed and nothing later is planned: are there more pages?
+  if (doubt && !part.half && part.offset + part.pages <= block.last &&
+      !paper.blocks.some(function (b) { return b.part === block.part && b.first > block.last; })) {
+    var after = block_(block.part, { first: block.last + 1, last: block.last + PAGES_PER_BLOCK });
+    after.proof = true;
+    paper.blocks.splice(blockIndex + 1, 0, after);
   }
   if (paper.parts.every(function (p) { return p.pages !== null; })) {
     paper.total_pages = paper.parts.reduce(function (t, p) { return t + p.pages; }, 0);
@@ -1799,6 +1887,17 @@ function sharePaperFile_(fileId) {
   DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 }
 
+// P9-10 (D236 (3)): what the engine would get to read, as one text: per paper the blocks read, the flags added, the second readings and the
+// issue dates. Equal to the last sending = nothing new was read. A paper that came after a "no papers" message is something new, also
+// when it could not be read: "no PDF today" would be wrong.
+function readSoFar_(s) {
+  return JSON.stringify([s.papers.length > 0].concat(s.papers.map(function (p) {
+    return [p.file_id, p.blocks.filter(function (b) { return b.status === 'READ'; }).map(function (b) { return [b.first, b.last]; }),
+            (p.missed_flags || []).length, (p.call_rechecks || []).length, (p.hand || []).length, (p.edition_dates || []).length,
+            p.reason_code === 'NOT_TODAYS_EDITION'];
+  }).filter(function (x) { return x[1].length; })));
+}
+
 // When the timer stops (and at first_facts for what is read so far, sendSoFar_): share every facts file and the day manifest view-only by link, then start
 // the gemini-import workflow with the manifest's file ID. GH_TOKEN only from Script Properties (Bearer header).
 function sendToEngine_(folder, s) {
@@ -1833,12 +1932,12 @@ function sendToEngine_(folder, s) {
   // 200 or 204 = GitHub accepted (G118, 08-17); 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo (these
   // three never pass by themselves: fatal, no more tries today)
   s.dispatch = { ok: sent, at: stamp_(), http: code, fatal: code === 401 || code === 403 || code === 404 };
-  if (sent) { s.flags_unsent = 0; s.sent_once = s.sent_once || anyRead_(s); }
+  if (sent) { s.flags_unsent = 0; s.sent_once = s.sent_once || anyRead_(s); s.sent_read = readSoFar_(s); }
   note_(s, 'gemini-import workflow ' + (sent ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
 // ---------------------------------------------------------------- triggers and the 5-minute run
-var RUN = { t0: 0, counted: true };
+var RUN = { t0: 0, counted: true, skip: {} };
 
 function finishRun_(s) {
   if (s && !RUN.counted) { s.runtime_s = (s.runtime_s || 0) + Math.round((Date.now() - RUN.t0) / 1000); RUN.counted = true; }
@@ -1884,6 +1983,7 @@ function sendSoFar_(folder, s, now) {
   s.manifest_file_id = c.manifest_file_id;
   s.notes = c.notes;
   s.so_far = c.dispatch;
+  s.sent_read = c.sent_read;
   if (c.sent_once) { s.sent_once = true; note_(s, 'the facts read so far were sent; reading goes on'); }
   saveSummary_(folder, s);
 }
@@ -1901,7 +2001,12 @@ function stopTimer_(reason, folder, s) {
   s.state = reason;
   s.unread_blocks = listUnread_(s, reason);
   s.stopped_at = stamp_();
-  try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
+  if (s.sent_read && s.sent_read === readSoFar_(s)) {
+    if (!(s.dispatch && s.dispatch.ok)) s.dispatch = { ok: true, at: stamp_(), nothing_new: true };
+    note_(s, 'nothing new was read since the facts were sent: not sent again (D236)');
+  } else {
+    try { sendToEngine_(folder, s); } catch (e) { sendFailed_(s, e); }
+  }
   finishRun_(s);
   s.stopping = null;
   saveSummary_(folder, s);
@@ -1921,10 +2026,10 @@ function mustSendAgain_(s, now) {
   return !d.ok && !d.fatal && !hhmmAtLeast_(now, SEND_UNTIL);
 }
 
-// 05-16: after DONE or NO_PAPERS on an NSE weekday the timer goes on listing the folder until HARD_STOP (no Gemini
-// request), so a main paper uploaded late is still read and the facts are sent again.
+// 05-16: after DONE or NO_PAPERS the timer goes on listing the folder until HARD_STOP (no Gemini request), so a main paper
+// uploaded late is still read and the facts are sent again. P9-7: every day of the week, holidays too (D213, D236 (5)).
 function mayComeLate_(s, now) {
-  return (s.state === 'DONE' || s.state === 'NO_PAPERS') && !reminderSkip_(s.date, istDay_()) &&
+  return (s.state === 'DONE' || s.state === 'NO_PAPERS') &&
          !hhmmAtLeast_(now, HARD_STOP) && s.requests_used < s.budget && (s.runtime_s || 0) < DAILY_RUNTIME_CAP_S &&
          notReadMainPapers_(s).length > 0;
 }
@@ -2052,7 +2157,7 @@ function readerTick() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) { Logger.log('the previous run is still working: this run does nothing'); return; }
   setTimes_();
-  RUN = { t0: Date.now(), counted: false };
+  RUN = { t0: Date.now(), counted: false, skip: {} };
   var t0 = RUN.t0, asyncSplit = null, folder = null, s = null;
   try {
     var now = nowHHMM_();
@@ -2079,7 +2184,7 @@ function readerTick() {
     var blocksSent = 0;
     while (blocksSent < MAX_BLOCKS_PER_RUN && Date.now() - t0 < NEW_BLOCK_BEFORE_MS && s.requests_used < s.budget &&
            !hhmmAtLeast_(nowHHMM_(), HARD_STOP)) {      // D236: a run that began before the stop asks nothing after it
-      var w = nextWork_(s, !extrasMayRun_(s, now));
+      var w = nextWork_(s, !extrasMayRun_(s, now), RUN.skip);
       if (!w) {
         if (busyWait_(s)) break;
         var again = nextRecheck_(s, now);
@@ -2216,29 +2321,39 @@ function missingPaperMail() {
   Logger.log('missing-paper e-mail sent: ' + missing.join(', '));
 }
 
+// Every block of a paper that is not read is PENDING again. Left as they are: a paper of another day; a PDF over 50 MB that was not cut
+// when it is over 100 MB (never possible) or holds pages by hand (a failed cut would mark the whole paper TOO_BIG).
+function reopenPaper_(p) {
+  var uncut = p.size_bytes > MAX_PDF_BYTES && !p.split_done, again = false;
+  if (p.reason_code === 'NOT_TODAYS_EDITION') return;
+  if (uncut && (p.size_bytes > 2 * MAX_PDF_BYTES || p.blocks.some(function (b) { return b.status === 'READ'; }))) return;
+  p.blocks.forEach(function (b, i) {
+    if (b.status !== 'UNREAD' && b.status !== 'EMPTY' && b.status !== 'FAILED') return;
+    b.status = 'PENDING'; b.attempts = 0; b.busy = false; b.empty_retry = false; b.save_failures = 0; b.timeouts = 0; again = true;
+    // the length of the file is still not known: its last block asks for it again and adds the later ones
+    if (p.parts[b.part].pages === null && !p.blocks.some(function (x, j) { return j > i && x.part === b.part; })) b.probe = true;
+    p.unread_pages = p.unread_pages.filter(function (n) { return n < b.first || n > b.last; });
+  });
+  p.parts.forEach(function (x) { x.upload_failures = 0; });
+  if (!again || p.status === 'READ' || p.status === 'PENDING') return;
+  p.status = 'PENDING'; p.reason_code = null; p.error = null;
+  if (uncut) { p.split_attempted = false; p.split_tries = 0; }
+  trashHalves_(p, false);                    // AR-N42: the halves trashed at the stop are read again
+}
+
 // Run by hand to read again today after the timer stopped (for example a paper uploaded after the reader stopped). From HARD_STOP
-// on it reads nothing: it only sends the facts that are there once more (for example after a new GH_TOKEN).
+// on it reads nothing: it only sends the facts that are there once more (for example after a new GH_TOKEN). P9-1: a FAILED block and a
+// PDF that could not be cut are taken up again too, with fresh tries.
 function restartToday() {
+  setTimes_();
   var cfg = config_(), folder = DriveApp.getFolderById(cfg.folderId), s = loadSummary_(folder, today_());
   if (s) {
     s.state = 'RUNNING';
     s.stopping = null;
     s.dispatch = null;              // GR-2: the re-read is sent to the engine again when it stops
     serverAnswered_(s);             // G258: a restart by hand tries at once, without the busy wait
-    s.papers.forEach(function (p) {
-      var again = false;
-      p.blocks.forEach(function (b) {
-        if (b.status === 'UNREAD' || b.status === 'EMPTY') {
-          b.status = 'PENDING'; b.attempts = 0; b.busy = false; b.empty_retry = false; again = true;
-          p.unread_pages = p.unread_pages.filter(function (n) { return n < b.first || n > b.last; });
-        }
-      });
-      if (again && (p.status === 'PARTIAL' || p.status === 'FAILED')) {
-        p.status = 'PENDING';
-        p.reason_code = null;
-        trashHalves_(p, false);                    // AR-N42: the halves trashed at the stop are read again
-      }
-    });
+    s.sent_read = null;             // by hand: sent also when nothing new was read
+    if (!hhmmAtLeast_(nowHHMM_(), HARD_STOP)) s.papers.forEach(reopenPaper_);
     note_(s, 'restarted by hand');
     saveSummary_(folder, s);
   }

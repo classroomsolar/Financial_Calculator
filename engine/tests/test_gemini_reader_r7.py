@@ -271,10 +271,10 @@ const W = 'ET Wealth 21-27 Dec.pdf', env = H.makeEnv({date: '2026-12-21', dow: '
 env.addPdf(W, 1e6, {date: '2026-12-20', hhmm: '21:15'}); start(env); const ctx = H.load(GS, env), s = await run(env, ctx, '12:55');
 const day1 = s.papers.map(p => [p.file_name, p.status]); env.clock = {date: '2026-12-22', hhmm: '09:40', dow: '2'}; start(env);
 return {day1, day2: (await run(env, ctx, '10:30')).papers.length,
-        list: [list('2026-12-21', '2026-12-20', '12:59', W), list('2026-12-20', '2026-12-20', '21:15', W), list('2026-12-28', '2026-12-27', '21:15', W), list('2026-12-23', '2026-12-22', '18:00', W)]};
+        list: [list('2026-12-21', '2026-12-20', '12:29', W), list('2026-12-20', '2026-12-20', '21:15', W), list('2026-12-28', '2026-12-27', '21:15', W), list('2026-12-23', '2026-12-22', '18:00', W)]};
 """)
     assert r["day1"] == [["ET Wealth 21-27 Dec.pdf", "READ"]] and r["day2"] == 0
-    assert r["list"] == [0, 1, 0, 1]      # before 13:00 the day before could still take it; an expired week is not read
+    assert r["list"] == [0, 1, 0, 1]      # before 12:30 (old set, P9-11) the day before could still take it; an expired week is not read
 
 
 def test_g358_the_import_takes_such_a_paper_as_todays(tmp_path):
