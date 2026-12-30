@@ -108,7 +108,8 @@ def test_a_nan_quote_is_not_a_live_price():
 
 def test_expired_thresholds_check_nothing():
     later = dt.datetime(2027, 6, 14, 10, 35, tzinfo=H.IST).isoformat()
-    ev = tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": "2027-06-14 10:33:00"}, CFG, later)
+    old = {**CFG, "as_of": "2026-12-11", "review_by": "2027-06-11"}          # its dates are renewed in place (P8-1)
+    ev = tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": "2027-06-14 10:33:00"}, old, later)
     assert ev["state"] == "NOT_CHECKED" and "out of date since 2027-06-11" in ev["why"]
     assert tl.guard_eval({"ltp": 101, "prev_close": 100, "quote_ts": TS}, {**CFG, "basis": "measured"}, CHECKED)["state"] \
         == "NOT_CHECKED"

@@ -1448,3 +1448,30 @@ Step 5 of `plan/Plan.md` 4.2, item 44: six findings, all real, fixed on `main` (
 | each of the 15 papers read from 17 to 29 Dec, with a second import in which Drive refuses it | old: its red flags are gone (up to 30, BS of 28 Dec); new: every item stays, the file passes the schema |
 
 **Limits.** (1) The queue of P12-4 and the failed first job of P8-3 were tested with made-up answers of GitHub, not seen on GitHub yet. (2) When Drive refuses the main file of a paper while a supplement of it is new (ET on a Monday), the earlier reading stays and the supplement's facts are not used that day. (3) Until `health_summary.gs` (HS5) is pasted, the e-mail shows the two new checks with a general "What to do"; the line itself says what is wrong.
+
+### 18.10 Parts 04, 05 and 08, step 6: renewals, the broker's charges, the algo test (reports and proofs: Project docs `claude/audit1_part04_findings.md`, `part05`, `part08`)
+
+Step 6 of `plan/Plan.md` 4.2, item 44: four findings, all real, fixed on `main` (#302, D249). No rank and no rule of the list changes. Tests: `engine/tests/test_audit_1_step_6.py`, `runbook_renewals.py`; shared vectors for the browser.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P8-1 | high | A renewal typed in from the runbook turned `ci` red (T-bill, tax and STT, live-price check, trading charges, both answers to a price jump), and from 1 Feb 2027 `ci` was red with nothing changed. "Red check = do not merge", so the yield and the tax could never have been renewed | fixed: tests of what an entry says read the entries of 30 Dec 2026 or the frozen copy; the public file is judged by the settings of its own day, any other number is still refused; the sample is built with the settings of 30 Dec 2026. One test now types in every renewal of the runbook, word for word from `README.md`, quarter by quarter, and runs these tests on that day |
+| P4-3 | medium | The charges were Zerodha's (no brokerage, DP Rs 15.34); Jay's broker is Groww | fixed: new dated entries from groww.in/pricing: 0.1% of the order, at least Rs 5, at most Rs 20, DP Rs 20 a sale, all + 18% GST. They count in every test, both paper portfolios and on the website. For the years before 30 Dec 2026 they are marked as an assumption |
+| P5-4 | medium | The algo test bought shares in series BE and BZ, the live list never does | fixed: no entry when the bar of the signal day is in BE or BZ, the same in the random runs (made again: version 5) |
+| P5-6 | low | The exit rules counted part months | fixed: full months whose events are all measured |
+
+**Old and new code on real data (30 Dec 2026, prices to 29 Dec):**
+
+| Run | Old | New |
+|---|---|---|
+| Rs 50,000 bought and sold, without price loss | Rs 126.58 | Rs 182.04 |
+| Rs 5,000 bought and sold, without price loss | Rs 26.46 | Rs 46.52 |
+| model, 16 Dec 2022 to 11 Dec 2026, after tax | 11.52% a year, costs Rs 60,849 | 11.32% a year, costs Rs 71,463; the same criteria fail (1 and 3) |
+| `ma_cross_20_50` (passed) | 201 trades, profit factor 1.26 | 206 trades, 1.23; the mark is 1.20 |
+| `gap_up_hold` (passed) | 377 trades, 1.27 | 374 trades, 1.29; 11 signals in BE or BZ left out |
+| all 20 strategies | 2 Buy and 3 exit rules passed | the same five |
+| `trend_break`, t-value | 3.88 over 49 months | 3.72 over 47 months; no test of the evidence bar changes for it |
+| the whole suite on a copy with every renewal typed in, clock of 3 Jan 2028 | 13 red (the auditor's count) | none red from a renewal |
+| the whole suite with nothing renewed, clock of 1 Feb 2027 | red | green |
+
+**Limits.** (1) Groww's page names no start date; its charges of past years were not checked. (2) The page `performance` and the verdict line still show the run of 22 Dec with the old charges: with P4-1 (step 12) they say so, the new figures come with Batch 8. (3) A paper buy or sale booked before the merge keeps its old cost. (4) The order ticket on Today still takes the DP charge only from Jay's profile (R10); without it the ticket says "DP charge not set".

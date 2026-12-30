@@ -769,7 +769,7 @@ t("after_cost_check", "After-cost check", "portfolio", "learn-goal",
 t("trade_costs", "Trading costs (NSE delivery)", "portfolio", "learn-tax",
   "Charges paid on every buy or sell besides the share price.",
   "Brokerage, STT, exchange transaction charge, SEBI fee, stamp duty (buy), GST, DP charge (sell) and assumed slippage, all from engine constants.",
-  "Illustration: a Rs 1,00,000 buy costs about Rs 119 in statutory charges (engine worked example, 2 Mar 2026).",
+  "Illustration: a Rs 1,00,000 buy costs about Rs 142 in brokerage, taxes and fees (engine worked example, 2 Mar 2026).",
   "Frequent trading must beat this hurdle.")
 t("stt", "STT (securities transaction tax)", "portfolio", "learn-tax",
   "A tax on every share trade.",
@@ -798,7 +798,7 @@ t("gst", "GST on charges", "portfolio", "learn-tax",
   "Small, included for exactness.")
 t("dp_charge", "DP charge", "portfolio", "learn-tax",
   "A flat fee per stock per day you sell from your demat.",
-  "{tax:dp_charge_per_scrip_sell_inr} per scrip, demat account and sell day in the site's cost checks (broker-specific; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
+  "{tax:dp_charge_per_scrip_sell_inr} per scrip, demat account and sell day in the site's cost checks (Groww's charge with GST; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
   "Illustration: selling one stock on one day pays it once.",
   "Hurts small sales the most.")
 t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
@@ -815,9 +815,9 @@ t("cost_drag", "Cost drag (yearly)", "portfolio", "learn-tax",
   formula="cost drag % = the year's trade costs / the average of the model's curve values that year x 100")
 t("brokerage", "Brokerage", "portfolio", "learn-tax",
   "Your broker's fee.",
-  "{tax:brokerage_rate} for delivery in the engine constants (broker-specific).",
-  "Illustration: zero-brokerage delivery at many discount brokers.",
-  "Override if your broker charges.")
+  "Groww, delivery: {tax:brokerage_rate} of the order, at least {tax:brokerage_min_inr} and at most {tax:brokerage_max_inr} for each order; GST comes on top. Read from Groww's price page on 30 Dec 2026; for earlier years the same charge is an assumption.",
+  "Illustration: a very big order pays the most amount, however big it is; a very small one pays the least amount.",
+  "A small order pays a larger share of its value than a big one.")
 t("sector_cap", "Sector cap (25%)", "portfolio", "learn-sells",
   "No more than a quarter of the model portfolio in one sector.",
   "D21: buys that would push a sector above 25% are blocked.",
@@ -2118,7 +2118,7 @@ t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
   "It keeps a morning list from sending you after a price that has already run away.")
 t("order_ticket", "Order ticket (yours)", "today", TL,
   "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
-  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). When one lot of a stock is sold on the same day, its shares count towards the trim and only the rest gets a TRIM ticket. Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). When one lot of a stock is sold on the same day, its shares count towards the trim and only the rest gets a TRIM ticket. Charges = brokerage, taxes and fees (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
   "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
 t("price_unverified", "Unverified call price", "experts", "learn-experts",
@@ -2765,7 +2765,7 @@ t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
 # ---------------- Batch I (24 Dec 2026; G268, G269, G270; D178) ----------------
 t("own_money_return", "Yearly return of my own money", "portfolio", "learn-portfolio",
   "What your own rupees earned a year, counting when you put each amount in and how large it was.",
-  "G268. The XIRR of your holdings.csv in this tab: each lot is money out on its buy date (quantity x average cost + the buy charges), and its value at the latest close is money back. Buy charges of a stock lot are the statutory ones from engine/config/costs_tax.json, with the exchange charge of the buy date; no slippage is added, because your average cost is the price you paid. A fund lot has no buy charge in the data, so none is added. Dividends count only when you wrote them in the optional dividends column; else the card says 'Dividends not counted'. Left out and named, never estimated: a lot marked 'check by hand' (a demerger, a dividend or rights issue that was not read, an unexplained jump), a lot without a buy date or a price, and a row that was not read. No rate is shown when the first buy is less than 30 days before the latest price; under a year the card says that a short time is stretched. Before tax. No rule and no rank reads it.",
+  "G268. The XIRR of your holdings.csv in this tab: each lot is money out on its buy date (quantity x average cost + the buy charges), and its value at the latest close is money back. Buy charges of a stock lot are brokerage, taxes and fees from engine/config/costs_tax.json, with the exchange charge of the buy date; no slippage is added, because your average cost is the price you paid. A fund lot has no buy charge in the data, so none is added. Dividends count only when you wrote them in the optional dividends column; else the card says 'Dividends not counted'. Left out and named, never estimated: a lot marked 'check by hand' (a demerger, a dividend or rights issue that was not read, an unexplained jump), a lot without a buy date or a price, and a row that was not read. No rate is shown when the first buy is less than 30 days before the latest price; under a year the card says that a short time is stretched. Before tax. No rule and no rank reads it.",
   "Illustration: Rs 1,00,000 put in on 2 Jan 2025 and worth Rs 1,21,000 about two years later -> about 10% a year, not 21%.",
   "The gain in rupees does not say how long the money worked. This does, so you can hold it against an index fund or an FD.",
   formula="sum(CF_i / (1 + r)^(days_i / 365)) = 0; CF = -(quantity x average cost + buy charges) on each buy date, +value at the latest close, +dividends in your file")
@@ -2885,7 +2885,7 @@ FORMULA_FILL = {
     'blocked_by': 'No formula - rule: lists each gate that failed (stale data, paused, regime not RISK_ON, suspected red flag, sector cap)',
     'broker_export_file': "No formula - rule: a stock by its ISIN (Nifty 500 list) or the symbol you confirm; a fund by its full name, plan and price in AMFI's list; average cost of a fund = invested value / units; anything unclear is named, never guessed",
     'outside_list': 'stop hit when close <= buying price x (1 - {rule:stop_loss_from_entry_pct} / 100), or close <= highest close since you bought x (1 - {rule:stop_loss_from_high_pct} / 100)',
-    'brokerage': 'brokerage = trade value x {tax:brokerage_rate}',
+    'brokerage': 'brokerage = trade value x {tax:brokerage_rate}, not less than {tax:brokerage_min_inr} and not more than {tax:brokerage_max_inr} for each order',
     'buy_blocked': 'No formula - rule: any day-wide block (regime, kill switch, stale data, store incomplete, red-flag check incomplete) sets buy_status BLOCKED',
     'call_action': 'direction = +1 for BUY / ACCUMULATE / ADD, -1 for SELL / REDUCE / BOOK_PROFIT / AVOID; HOLD / OTHER not scored',
     'call_as_written': 'No formula - rule: ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE; AVOID and OTHER have no call and are shown as written',

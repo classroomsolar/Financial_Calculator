@@ -150,14 +150,41 @@ def _finite_positive(x, name):
     return float(x)
 
 
+def assumed_broker_rates(costs: dict, start: str, end: str) -> list[str]:
+    """['ASSUMED_RATE:<key>:<from>..<to>'] for each stretch of a backtest window in which the broker's own charge is an
+    assumption: today's charge used for past years, because its past was not checked (audit 1, P4-3, D249)."""
+    out = []
+    for key in ("brokerage_rate", "dp_charge_per_scrip_sell_inr"):
+        ents = sorted(costs["trading_costs_equity_delivery_nse"].get(key) or [], key=lambda e: e["effective_from"])
+        for i, e in enumerate(ents):
+            last = (_d(ents[i + 1]["effective_from"]) - dt.timedelta(days=1)).isoformat() if i + 1 < len(ents) else str(end)
+            lo, hi = max(str(start), e["effective_from"]), min(str(end), last)
+            if e.get("status") == "ASSUMPTION" and lo <= hi:
+                out.append(f"ASSUMED_RATE:{key}:{lo}..{hi}")
+    return out
+
+
+def brokerage_of(value: float, rate: float, least: float | None = None, most: float | None = None) -> float:
+    """One order's brokerage before GST: rate x value, at most `most` and at least `least` rupees (Groww: 0.1%, Rs 5 to
+    Rs 20; audit 1, P4-3). A rate of 0 is a broker without brokerage: no least amount either."""
+    if rate <= 0:
+        return 0.0
+    fee = value * rate
+    if most is not None:
+        fee = min(fee, most)
+    return max(fee, least) if least is not None else fee
+
+
 def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_100",
                include_slippage: bool = True, slippage_multiplier: float = 1.0,
                constants: dict | None = None) -> dict:
     """Rupee cost of one NSE equity-delivery trade (one scrip, one day).
 
     Worked example (Rs 1,00,000 buy on 2026-03-02, no slippage):
-      STT 100.00 + exchange 3.07 (IPFT inside it since 1 Mar 2026) + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
-      total = 118.74, i.e. about 0.1187%.
+      brokerage 20.00 (0.1% = 100, at most Rs 20) + STT 100.00 + exchange 3.07 (IPFT inside it since 1 Mar 2026) + SEBI 0.10
+      + stamp 15.00 + GST 18% of (20 + 3.07 + 0.10) = 4.17 -> total = 142.34, i.e. about 0.1423%.
+    The broker's own charges (brokerage, DP charge) are those of Jay's broker (D249). ASSUMED_RATE:<key> = the entry in force
+    on that day is an assumption (today's charge used for a past year).
     A rate in force past its entry's `verified_until` (a known later change whose value was not readable) gives
     APPROXIMATE_RATE:<key> like a date before the first entry (MB-1, G059: one rule for every caller)."""
     if side not in ("buy", "sell"):
@@ -172,13 +199,18 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
         v, info = rate_on(c[key], on)
         if info["approximate"]:
             flags.append(f"APPROXIMATE_RATE:{key}")
+        if info["status"] == "ASSUMPTION" and key != "slippage_rate_assumption":
+            flags.append(f"ASSUMED_RATE:{key}")
         if info["expired"]:
             # batch O (O.4): the caller must not use this total as a current number (rules.py cancels the paper
             # fill; the website never shows it). The value is never changed here.
             flags.append(f"EXPIRED_RATE:{key}:{info['expired_since']}")
         return v
 
-    brokerage = value * r("brokerage_rate")
+    rate = r("brokerage_rate")
+    # P4-3: a costs file without the two amounts (from before D249) has a plain rate
+    least, most = (r(k) if rate > 0 and k in c else None for k in ("brokerage_min_inr", "brokerage_max_inr"))
+    brokerage = brokerage_of(value, rate, least, most)
     stt = value * r("stt_buy_rate" if side == "buy" else "stt_sell_rate")
     exchange = value * r("exchange_txn_rate")
     # MB-1 (G060): NSE's IPFT contribution, its own dated key, charged with the transaction charges and inside the
@@ -219,9 +251,9 @@ def taxable_gain(sale_value: float, sell_cost: dict | None, purchase_value: floa
 
     sale_value - (sell charges without STT) - share x (purchase value + buy charges without STT).
     sell_cost / buy_cost: trade_cost() results (None = no charge). STT never enters (STT_TAX_RULE).
-    Worked example (no slippage): buy Rs 1,00,000 on 2026-03-02 (charges 118.74, of which STT 100) and sell
-    Rs 1,10,000 on 2026-12-04 (charges 129.45, of which STT 110): 1,10,000 - 19.45 - (1,00,000 + 18.74) =
-    9,961.80 (with STT inside it would be 9,751.80)."""
+    Worked example (no slippage): buy Rs 1,00,000 on 2026-03-02 (charges 142.34, of which STT 100) and sell
+    Rs 1,10,000 on 2026-12-04 (charges 161.31, of which STT 110): 1,10,000 - 51.31 - (1,00,000 + 42.34) =
+    9,906.35 (with STT inside it would be 9,696.35)."""
     sd = float((sell_cost or {}).get("tax_deductible_inr") or 0.0)
     bd = float((buy_cost or {}).get("tax_deductible_inr") or 0.0)
     return float(sale_value) - sd - float(share) * (float(purchase_value) + bd)

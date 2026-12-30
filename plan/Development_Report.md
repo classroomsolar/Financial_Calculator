@@ -1529,7 +1529,7 @@ to confirm. I found no document that records this difference.
 
 | Section | Content (entry in force today; end date) |
 |---|---|
-| `trading_costs_equity_delivery_nse` | brokerage 0 (zerodha page; `review_by` 2027-12-06); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 15.34 per sale; slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
+| `trading_costs_equity_delivery_nse` | brokerage 0.1% of an order, Rs 5 to 20 (Groww, D249; Zerodha's 0 until 30 Dec 2026); STT 0.1% each side (valid until 2027-03-31); exchange charge, 4 dated entries: 3.45e-5 from 2021-01-01, 3.25e-5 from 2023-04-01, 2.97e-5 from 2024-10-01, 3.07e-5 from 2026-03-01; SEBI fee 1e-6 (0.5e-6 for 1 Jun 2020 - 31 Mar 2021); stamp duty 0.015% on the buyer; GST 18%; DP charge Rs 23.60 per sale with GST (Groww; Rs 15.34 before); slippage 0.05% for the top 100, 0.15% for the rest (an ASSUMPTION) |
 | `capital_gains_listed_equity_and_equity_mf` | long-term after 12 months; STCG 15% before 23 Jul 2024, then 20%; LTCG 10%, then 12.5%; exemption Rs 1 lakh, then Rs 1.25 lakh from 2024-04-01 (SECONDARY); cess 4%; surcharge cap 15%; 87A rebate not allowed on these gains; 8-year carry-forward; `stt_deductible_in_capital_gains` false. All valid until 2027-03-31 |
 | `other_instruments` | `ppf_rate` 7.1% (SECONDARY, Business Standard page, **valid until 2026-12-31**); `fd_tds_threshold_inr` Rs 50,000 general and Rs 1,00,000 senior (valid until 2027-03-31) |
 | `risk_free_and_cash_yield` | 91-day T-bill: 5.5199% from 2026-09-30, then 6.1449% from 2026-12-09 (valid until 2027-03-10); the weekly history comes from `tbill_91d_history.json` |
@@ -2204,6 +2204,13 @@ does not).
 * `engine/ops/health_report.py`: checks `buy_closed` and `papers_in_list` (new); `evening_run` red at once.
 * `past_members.yml`, `filings_fetch.yml`, `gemini_import.yml`: main guard. `tools/apps_script/health_summary.gs` HS5: words for the two checks, live after Jay's paste (step 9).
 * Proofs: `plan/Audit_report.md` 18.9.
+
+### 3A.62 Audit 1, step 6: renewals, Groww's charges, the algo test, 30 Dec 2026 (#302)
+
+* `engine/config/costs_tax.json`: `brokerage_min_inr`, `brokerage_max_inr` (new), Groww's entries of `brokerage_rate` and `dp_charge_per_scrip_sell_inr`; `engine/costs_tax.py`: `brokerage_of`, `assumed_broker_rates` (new); `wealth_core.js`: `brokerageOf`; `latest.json` carries the two amounts, and a list without them has a plain rate.
+* `engine/algo/data.py`: `in_surveillance`; `engine/algo/algo_backtest.py`: no entry in BE / BZ, `exit_months`, `PLACEBO_VERSION` 5.
+* `engine/tests/runbook_renewals.py`: types in the renewals of `README.md` 5.2 C on a copy of the repo and moves its clock; `decision_helpers.to_todays_settings`, `frozen_config.entries_until`; `make_sample_data.py`: `sample_costs`, `sample_guard_cfg`.
+* Proofs: `plan/Audit_report.md` 18.10.
 
 ### 3B.0 The news engine in one picture (plain words)
 

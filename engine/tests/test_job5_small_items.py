@@ -16,6 +16,7 @@ sys.path.insert(0, str(ENGINE / "tests"))
 import costs_tax  # noqa: E402
 import test_filings_build as T  # noqa: E402
 import validate_latest_json as V  # noqa: E402
+from frozen_config import entries_until  # noqa: E402
 from decision import redfeed, todays_list as tl  # noqa: E402
 from news.resolver import SectorMap  # noqa: E402
 from ops import expiry, health_report as H  # noqa: E402
@@ -183,11 +184,11 @@ def test_sebi_fee_gst_only_from_2022_07_18(day, inside):
 
 def test_g142_is_a_new_dated_entry_with_its_circular_and_no_old_entry_changed():
     live = costs_tax.load_constants()[SECTION]
-    before, now = live["sebi_fee_share_in_gst_base"]
+    before, now = entries_until(live["sebi_fee_share_in_gst_base"])            # a renewal comes behind them (P8-1)
     assert (before["effective_from"], before["value"]) < ("2022-07-18", 1.0) and (now["effective_from"], now["value"]) == ("2022-07-18", 1.0)
     assert before["value"] == 0.0 and "SEBI/HO/GSD/TAD/CIR/P/2022/0097" in now["source_title"]
     assert now["source"].startswith("https://www.sebi.gov.in/") and now["status"] == before["status"] == "VERIFIED"
-    assert [(e["effective_from"], e["value"]) for e in live["gst_rate"]] == [("2017-07-01", 0.18)]
+    assert [(e["effective_from"], e["value"]) for e in entries_until(live["gst_rate"])] == [("2017-07-01", 0.18)]
 
 
 def test_g142_a_costs_file_without_the_key_works_as_before():
@@ -195,7 +196,7 @@ def test_g142_a_costs_file_without_the_key_works_as_before():
     del old[SECTION]["sebi_fee_share_in_gst_base"]
     for day in ("2021-06-01", "2026-12-24"):
         p = costs_tax.trade_cost("buy", 1e7, day, constants=old)["parts_inr"]
-        assert p["gst"] == pytest.approx(0.18 * (p["exchange_txn"] + p["ipft"] + p["sebi_fee"]), abs=1e-4)
+        assert p["gst"] == pytest.approx(0.18 * (p["brokerage"] + p["exchange_txn"] + p["ipft"] + p["sebi_fee"]), abs=1e-4)
 
 
 def test_g142_no_backtest_number_can_change():

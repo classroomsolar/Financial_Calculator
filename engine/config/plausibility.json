@@ -4,8 +4,18 @@
  "bounds": {
   "trading_costs_equity_delivery_nse.brokerage_rate": {
    "min": 0,
-   "max": 0.001,
-   "basis": "file value 0.0 (zero brokerage on delivery, 2020-01-01 entry); ceiling = the STT rate in the same file (0.001): a delivery brokerage above STT is a typo"
+   "max": 0.003,
+   "basis": "entries in costs_tax.json on 30 Dec 2026: 0.0 (Zerodha), 0.001 (Groww, D249); min = no brokerage, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.brokerage_min_inr": {
+   "min": 1.67,
+   "max": 15.0,
+   "basis": "entries in costs_tax.json on 30 Dec 2026: 5 (Groww, D249); min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.brokerage_max_inr": {
+   "min": 6.67,
+   "max": 60.0,
+   "basis": "entries in costs_tax.json on 30 Dec 2026: 20 (Groww, D249); min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
   },
   "trading_costs_equity_delivery_nse.stt_buy_rate": {
    "min": 0.000333,
@@ -55,7 +65,7 @@
   "trading_costs_equity_delivery_nse.dp_charge_per_scrip_sell_inr": {
    "min": 5.11,
    "max": 46.0,
-   "basis": "entries in costs_tax.json on 17 Dec 2026: 15.34; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 15.34 (30 Dec 2026: 23.6, Groww, D249, is inside the same bounds); min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
   },
   "capital_gains_listed_equity_and_equity_mf.long_term_if_held_more_than_months": {
    "min": 4.0,

@@ -74,14 +74,15 @@ def test_split_parity_on_the_synthetic_engine_fixture(tmp_path):
     recorded one (sha256 of the sorted JSON) and include=None changes nothing. "grade" recorded again on 22 Dec 2026:
     the sector line is a chained average now (audit 02-2), so some sector checks changed; "grade_price_only" did not.
     Both recorded again on 26 Dec 2026 (G374): the volatility cut is taken over every index member, as live, so one buy's
-    volatility check changed (SYN002, 2024-05-31: WEAK -> PASS); with the cut over the ranked stocks the old ones come back."""
+    volatility check changed (SYN002, 2024-05-31: WEAK -> PASS); with the cut over the ranked stocks the old ones come back.
+    Both recorded again on 30 Dec 2026 (P4-3): Groww's charges; with Zerodha's two entries alone the old ones come back."""
     eng, info = tb.make_engine(tmp_path, name="g4")
     st = tb.settings()
     eng.set_window(eng.weekly_days[60], info["sessions"][-1])
     res = eng.simulate(st, pay_tax=True)
     grades = gr.replay(eng, st, res["trades"])
-    pin = {"grade": "597e89440a83bfebac1a048a7b4a967eeedf5e15582518832e75ad0a378721e8",
-           "grade_price_only": "b25bee861233771566d8b7be8abc15522b39d41425ba5a9977fcce4efe6e920d"}
+    pin = {"grade": "f7a95ab179be58dbbf20c7a82d3c5fc918527f9628da6791a10ab9847c21da4c",
+           "grade_price_only": "da5addfce0a6e2f7576d7c8510deefef65d68591e43d45c4113564948a093a8b"}
     for k, h in pin.items():
         a = gr.split(res["trades"], grades, key=k)
         assert hashlib.sha256(json.dumps(a, sort_keys=True).encode()).hexdigest() == h, k
