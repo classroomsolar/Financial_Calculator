@@ -64,9 +64,10 @@ SELL_CALLS = ("SELL", "REDUCE")
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
             "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
             "regime_near_pct": 2.0, "sector_min_picks": 3,
-            # NR-2 (G173, registered before use): the board-meeting record must cover this many calendar days of
-            # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
-            "events_cover_days": 30}
+            # NR-2 (G173): the board-meeting record must cover this many calendar days of sessions without a gap before "no
+            # notice" counts as clear. Audit 1 (P2-2): 60 in place of 30, because companies file up to 52 days before the
+            # meeting (Hindalco, 22 Dec 2026 for 12 Feb 2027); a dated notice is kept for events_keep_days, until its meeting
+            "events_cover_days": 60, "events_keep_days": 180}
 RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3, 4, 6, 7 and 9 of the nine checks "
         "take the Buy away; such a stock is under WATCH as not good enough, with every reason. The other checks are "
         "display only. A BUY row shows one or two lines on why the pick could go wrong - the "
@@ -152,15 +153,20 @@ def _check2(sym, row, c, out, skipped):
         skipped.append(_skip("RESULTS_SOON", f"the next {n} NSE sessions are not known (holiday list missing)"))
         return
     window = list(nxt[:n])
-    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") in window),
-                  key=lambda e: e["date"])
+    # audit 1 (P2-1): every day after the signal close up to the last session of the window, also a Saturday, a Sunday or a
+    # holiday: many banks meet on a Saturday. The number is the first session on which the price can answer
+    after = str(c.get("asof") or "")[:10]
+    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and isinstance(e.get("date"), str)
+                   and (e["date"] in window or after and after < e["date"] <= window[-1])), key=lambda e: e["date"])
     if hits:
         e = hits[0]
-        k = window.index(e["date"]) + 1
+        k = next(i for i, d in enumerate(window, 1) if d >= e["date"])
         what = "Results" if e.get("kind") == "RESULTS" else "Board meeting"
-        out.append(_line("RESULTS_SOON", f"{what} on {e['date']}, {k} session(s) after the signal close: the price "
-                                         "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
-                         c.get("asof")))
+        when = (f"{what} on {e['date']}, {k} session(s) after the signal close: the price can jump either way on the day."
+                if e["date"] in window else
+                f"{what} on {e['date']}, a day without trading; the price can jump either way on {window[k - 1]}, {k} session(s) "
+                "after the signal close.")
+        out.append(_line("RESULTS_SOON", when, k, str(e.get("source") or "NSE filings"), c.get("asof")))
         return
     # an undated notice filed the same day as a dated one of the stock is its twin (NSE lists a PDF and an XBRL item)
     dated_days = {e.get("feed_date") for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date")}

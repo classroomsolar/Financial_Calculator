@@ -150,7 +150,7 @@ jobs:
           NEED=$(python engine/ops/schedule_guard.py needs-evidence --workflow daily --event "$EVENT" --schedule "$SCHED" \
             --trigger "$TRIGGER" --input-mode "$INPUT_MODE")
           if [ "$NEED" = yes ]; then
-            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?status=success&per_page=50" > /tmp/runs.json; then
+            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?per_page=100" > /tmp/runs.json; then
               RUNS=/tmp/runs.json
             else
               echo "::warning::Actions run list not readable; the run goes ahead (fail open)"
@@ -190,6 +190,8 @@ jobs:
       actions: write         # dispatch the one retry of daily_run.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main          # audit 1 (P3-2): the newest main, not the state of the moment the run was asked for
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
@@ -253,6 +255,8 @@ jobs:
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: checkout
+        with:
+          ref: main          # audit 1 (P3-2): a run that waited behind another one starts from what that one published
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         id: python
         with:
@@ -373,7 +377,9 @@ jobs:
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
         id: validate
-        run: python engine/validate_latest_json.py --require 2.1 website/data/latest.json | tee -a run.txt
+        run: |
+          set -o pipefail          # audit 1 (P3-10): tee must not hide a file that failed
+          python engine/validate_latest_json.py --require 2.1 website/data/latest.json 2>&1 | tee -a run.txt
       # ORDER (audit 9 Dec 2026, CODE-07): the paper ledger is pushed BEFORE latest.json is committed. If this push
       # fails the run stops here (red) and the website keeps the previous file - it can never say "N paper orders
       # recorded" for orders that are not on branch paper-ledger.
@@ -414,18 +420,14 @@ jobs:
             echo "::notice::latest.json kept: $(printf '%s\n' "$PC" | sed -n 's/^reason=//p' | head -1)"; exit 0
           fi
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
-          git add website/data/latest.json
-          # SW-2 (G082 part 2): the separate price history travels with the latest.json it was written (and validated) for
-          # AR-W18 (Check 2): run_daily deleted it when no fresh one could be written -> stage the deletion too, so a
-          # file of an older data_asof never stays on main beside the new latest.json
-          if [ -f website/data/price_history.json ]; then git add website/data/price_history.json
-          else git rm -q --cached --ignore-unmatch website/data/price_history.json; fi
+          # SW-2 (G082 part 2): the separate price history travels with the latest.json it was written (and validated) for.
+          # AR-W18 (Check 2): run_daily deleted it when no fresh one could be written -> the script takes it off main too, so a
+          # file of an older data_asof never stays beside the new latest.json
+          FILES="website/data/latest.json website/data/price_history.json"
           # G268 / G269 (D178): the TRI values and fund TERs for My Portfolio and the Planner (changes about once a week)
-          if [ -f website/data/own_money.json ]; then git add website/data/own_money.json; fi
-          if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi
-          git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
-          exit 1
+          if [ -f website/data/own_money.json ]; then FILES="$FILES website/data/own_money.json"; fi
+          # audit 1 (P3-2): every try starts from the newest main and puts these files on top; never a rebase of one-line JSON
+          bash .github/scripts/publish_main.sh "$MODE" "data: latest.json $MODE $(date -u +%FT%TZ)" "$(tail -12 run.txt)" $FILES
       # O.8 (batch O): the free substitute for branch protection (chosen when the repo was private). After the evening
       # run pushed paper-ledger, the annotated tag ledger-<close date> marks that commit; its message holds the chain
       # head hash, the date, the event count and the MODEL NAV (ledger_anchor.json). Never moved: same content ->
@@ -462,6 +464,8 @@ jobs:
       - name: Push official red-flag archive to redflag-archive branch (never deploys)
         if: always()
         continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           cd .data/redflag-archive || exit 0
           # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
@@ -475,11 +479,9 @@ jobs:
             echo "red-flag archive: nothing to archive yet"; exit 0
           fi
           git commit -q -m "red-flag archive $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
-          for i in 1 2 3; do
-            git push -q origin HEAD:refs/heads/redflag-archive && exit 0
-            sleep 10
-            if ! git pull -q --rebase origin redflag-archive; then echo "pull before retry failed"; fi
-          done
+          git push -q origin HEAD:refs/heads/redflag-archive && exit 0
+          # audit 1 (P1-12): the RBI reads of filings_fetch.yml write here too: this run's items go on top of the newest state
+          cd ../.. && python engine/redflags/archive.py merge --from .data/redflag-archive && exit 0
           echo "::warning::redflag-archive push failed (the engine run itself is not affected)"
       # MG-1 (G081 part 2, D-08): the dated history of the list. A trimmed copy of the latest.json this run built and
       # validated (no price_history, news or watchlist[].components; the validator's privacy walk) goes to the orphan
@@ -533,7 +535,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
+          { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $(git rev-parse HEAD 2>/dev/null || echo "$GITHUB_SHA") | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
             echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
             echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning|::error)" filings_runner.txt 2>/dev/null | head -8

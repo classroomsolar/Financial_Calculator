@@ -1,5 +1,5 @@
 """AR-N36 (Check 2, 16 Dec 2026; register D118 (9), gap G173): the case against's check 2 (RESULTS_SOON) may say
-'no notice' (checked and clear) only after 30 days of a gap-free NSE board-meeting record. A day counts as read ONLY
+'no notice' (checked and clear) only after 60 days (30 until audit 1, P2-2) of a gap-free NSE board-meeting record. A day counts as read ONLY
 when the file's Board Meetings feed state is `ok` or `quiet` AND the file carries an `events` list. A frozen feed
 (`stale_source`), a failed / missing / unknown state, or a pre-NR-2 runner file without `events` (the live 17 Dec
 2026 file was fetched at 19:21, before NR-2 merged) is not a read day - missing is never shown as clear.
@@ -33,8 +33,8 @@ def _file(root, day, *, bm_state="ok", events=True):
 
 
 def _sessions():
-    """Every NSE session in the 30 calendar days up to NOW (2026-11-07 .. 2026-12-07)."""
-    out, d = [], dt.date(2026, 11, 7)
+    """Every NSE session in the 60 calendar days up to NOW (2026-10-08 .. 2026-12-07)."""
+    out, d = [], dt.date(2026, 10, 8)
     while d <= NOW.date():
         if d.weekday() < 5 and d not in H.HOLIDAYS["dates"]:
             out.append(d.isoformat())

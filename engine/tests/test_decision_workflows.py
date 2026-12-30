@@ -3,6 +3,7 @@ from pathlib import Path
 
 WF = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 DAILY = (WF / "daily_run.yml").read_text()
+PUBLISH = (WF.parent / "scripts" / "publish_main.sh").read_text()      # audit 1 (P3-2); run for real in test_audit_1_part_03.py
 CI = (WF / "ci.yml").read_text()
 
 
@@ -31,7 +32,7 @@ def test_mode_comes_from_the_trigger_not_the_clock():
 
 def test_no_secrets_and_only_latest_json_and_data_branches_written():
     assert "secrets." not in DAILY and "secrets." not in CI
-    assert "git add website/data/latest.json" in DAILY and "git add -A" in DAILY.split("Push paper ledger")[1]
+    assert "bash .github/scripts/publish_main.sh" in DAILY and "git add -A" in DAILY.split("Push paper ledger")[1]
     # audit 9 Dec 2026, OPS-20: read-only by default; the gate job reads, only the run job writes
     assert "\npermissions:\n  contents: read\n" in DAILY
     assert "    permissions:\n      contents: read\n      actions: read" in DAILY.split("\n  gate:\n")[1].split("\n  run:\n")[0]
@@ -45,7 +46,7 @@ def test_no_secrets_and_only_latest_json_and_data_branches_written():
 
 
 def test_validator_requires_2_1_before_any_commit():
-    assert DAILY.index("validate_latest_json.py --require 2.1") < DAILY.index("git add website/data/latest.json")
+    assert DAILY.index("validate_latest_json.py --require 2.1") < DAILY.index("bash .github/scripts/publish_main.sh")
     assert "validate_latest_json.py --require 2.1 --strict-size /tmp/live_latest.json" in CI
     assert "--persist" not in CI                                                 # a live check never writes the ledger
 
@@ -60,16 +61,15 @@ def test_price_history_committed_with_latest_json():
     """SW-2 (G082 part 2): price_history.json is written next to latest.json by run_daily; the commit step adds it
     together with latest.json, after the publish gates, and nothing else from website/data."""
     blk = DAILY[DAILY.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
-    assert blk.index("git add website/data/latest.json") < blk.index("git add website/data/price_history.json")
-    assert blk.index("publish-check") < blk.index("git add website/data/price_history.json")
-    assert "git add website/data/*" not in blk and "git add -A" not in blk
+    assert 'FILES="website/data/latest.json website/data/price_history.json"' in blk and "$FILES website/data/own_money.json" in blk
+    assert blk.index("publish-check") < blk.index("bash .github/scripts/publish_main.sh")
+    assert "website/data/*" not in blk and "git add -A" not in blk + PUBLISH
 
 
 def test_a_removed_price_history_is_removed_on_main_too():
     """AR-W18 (Check 2): run_daily deletes price_history.json when it cannot write a fresh one; the commit step must
-    then stage that deletion (git rm --cached), else a tracked file of an older data date stays on main beside the
+    then take it off main too (publish_main.sh), else a tracked file of an older data date stays on main beside the
     new latest.json."""
     blk = DAILY[DAILY.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
-    i = blk.index("git add website/data/price_history.json")
-    assert "git rm -q --cached --ignore-unmatch website/data/price_history.json" in blk[i:]
-    assert blk.index("publish-check") < blk.index("git rm -q --cached")
+    assert blk.index("publish-check") < blk.index("website/data/price_history.json")
+    assert 'rm -q --ignore-unmatch -- "$f"' in PUBLISH

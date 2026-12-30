@@ -125,7 +125,7 @@ _FIRM_RESIGNS = [r"\bresignation (?:of|by|from) [^.;]{3,100}? as (?:the |its |on
 KEYWORDS = {
     "fraud_or_forensic": [
         # a product that finds fraud is not a fraud (06-8)
-        r"(?<!anti-)(?<!anti )(?<!non-)(?<!non )\bfraud\w*(?![- ](?:detection|prevention|management|monitoring|analytics|protection|risk)\b)",
+        r"(?<!anti-)(?<!anti )(?<!non-)(?<!non )\bfraud\w*(?![- ](?:detection|prevention|management|monitoring|analytics|protection|risks?)\b)",
         r"forensic (?:audit|review|investigation)", r"\bsiphon", r"\bembezzl", r"misappropriat",
         r"divert\w* (?:of )?(?:the )?funds", r"diversion of funds", r"fund diversion",
         r"(?:accounting|financial) irregularit", r"fudg\w* (?:of )?(?:the )?(?:accounts|books)", r"round[- ]tripping",
@@ -676,9 +676,27 @@ def headline_credit_event(title: str) -> bool:
     return bool(re.search(r"\bratings?\b", t, _I))
 
 
+# audit 1 (P3-5): "Banks may tighten security as cyber fraud rises: IndusInd Bank": the company speaks about all banks. Only when the
+# sentence begins with such a group and nothing in it points back at the company; in every other case the flag stays (SUSPECTED)
+_ALL_OF_THEM = (r"(?:(?:the|all|most|many|some|several|more|other|indian|india's|global|foreign|private|public|psu|state-run|state-owned|large|small|"
+                r"mid-sized|sector) ){0,3}(?:banks|lenders|nbfcs|insurers|brokers|brokerages|companies|firms|corporates|exporters|manufacturers)\b")
+_SPEAKER = r"@C@(?:'s)?(?: (?-i:[A-Z][\w.'-]*|&|and|of)){0,6}"
+_SPEAKS = [re.compile(rf"^\W*(?P<said>{_ALL_OF_THEM}.*?)\s*(?::|[,;-] ?says?|[,;-] ?said|[,;-] ?according to)\s*{_SPEAKER}\s*$", _I),
+           re.compile(rf"^\W*{_SPEAKER}\s*(?::|(?:says?|said|sees|expects|warns)(?: that)?)\s+(?P<said>{_ALL_OF_THEM}.*)$", _I)]
+_OF_ITSELF = re.compile(r"@C@|\b(?:our|we|us|its|own|ourselves|itself)\b", _I)
+
+
+def only_speaks(title: str, names=()) -> bool:
+    """Headlines only: the company is the speaker of a sentence about all banks, lenders or companies."""
+    marked = subject.mark(title or "", names)
+    return any(m and not _OF_ITSELF.search(m["said"]) for m in (p.match(marked) for p in _SPEAKS))
+
+
 def headline_types(title: str, names=()) -> dict:
     """classify() for a daily RSS headline (D32): the headline-only negation cues apply, and a
-    debt_default_or_downgrade that is not a credit event (headline_credit_event) is dropped."""
+    debt_default_or_downgrade that is not a credit event (headline_credit_event) is dropped. None when the company only speaks."""
+    if names and only_speaks(title, names):
+        return {}
     found = classify(title or "", headline=True, names=names)
     if "debt_default_or_downgrade" in found and not found["debt_default_or_downgrade"]["negated"] \
             and not headline_credit_event(title or ""):

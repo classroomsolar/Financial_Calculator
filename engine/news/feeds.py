@@ -57,6 +57,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -352,6 +353,17 @@ NOT_NAME_BEFORE = {
 # a place name between the company and one of these is the company's own site ("Tata Steel Jamshedpur plant")
 _SITE_WORDS = {"plant", "unit", "factory", "facility", "refinery", "mine", "mines", "campus", "office", "site",
                "mill", "works", "warehouse", "store", "branch"}
+# audit 1 (P3-1): the only words in capitals that are no part of the name before them. Any other one is ("Cyient DLM" is not Cyient):
+# roles, issues of shares and bonds, figures, countries, regulators and plain terms, all seen after a name in the stored headlines
+_ABBREVIATIONS = frozenset("""ceo cfo coo cto cio cmd md evp vp chro ipo fpo ofs qip ncd ncds adr adrs gdr gdrs fd fds etf esop esops esg agm egm
+    drhp rhp ebitda pat eps aum nim npa npas gnpa nnpa casa roe arpu gmv pe us usa uk uae eu ai it ev evs suv suvs upi otp atm atms lng lpg cng png
+    ppa ppas jv jvs mou mous sebi rbi nclt nclat sat ed cbi cci sfio gst nse bse fpi fpis fii fiis dii diis usfda fda irdai trai dgca r&d
+    rs inr usd bess epc oem capex hq lcv hcv cv""".split())
+# audit 1 (P3-1): companies of NSE's main market whose name begins with or holds the name of one of the 500, and that a headline In Title
+# Case would give away (every name of all_companies.csv tried, 30 Dec 2026). Batch 9 matches against all names and takes this list away
+_OTHER_LISTED = re.compile(r"\b(?:cyient dlm|beml land|dalmia bharat sugar|deepak builders(?: (?:and|&) engineers(?: india)?)?|"
+                           r"eih associated|emami paper|indigo paints|jay bharat maruti|"
+                           r"shipping corporation of india land|sun pharma(?:ceutical)? advanced|usha martin education)\b", re.IGNORECASE)
 _PERIOD_TAG = re.compile(r"^(?:Q[1-4](?:FY\d{2,4})?|[1-4]Q(?:FY\d{2,4})?|FY\d{2,4}|H[12](?:FY\d{2,4})?|CY\d{2,4})$")
 # Public institutions whose name CONTAINS a listed company's name ("Reserve Bank of India" holds "Bank of India").
 # They are the regulator or a state body in a headline, never the listed company, and never "another company" that
@@ -392,6 +404,12 @@ def _title_case(toks: list, skip: range) -> bool:
     words = [t.group() for k, t in enumerate(toks) if k not in skip and k > 0 and t.group().isalpha()
              and len(t.group()) >= 4]
     return len(words) >= 2 and sum(1 for w in words if w[:1].isupper()) >= 0.6 * len(words)
+
+
+def _all_capitals(toks: list) -> bool:
+    """True when the whole headline is written IN CAPITALS (then capitals say nothing about names)."""
+    words = [t.group() for t in toks if t.group().isalpha() and len(t.group()) >= 4]
+    return len(words) >= 3 and sum(1 for w in words if w.isupper()) >= 0.8 * len(words)
 
 
 def _tok_forms(tok: str) -> set[str]:
@@ -442,10 +460,13 @@ class HeadlineMapper:
         """The matched words toks[i:i+n] are part of a longer name -> why; None when the match can stand.
         A capitalised word directly before or after the match (only spaces between, no possessive) extends the
         name ("SBI Life", "L&T Tech", "Reserve Bank of India"). Not an extension: a role, a results tag, "India",
-        "Ltd", an ACRONYM (CEO, IPO, ADRs), a place before "plant"/"unit", a question or order word or a regulator
+        "Ltd", a known abbreviation (_ABBREVIATIONS: CEO, IPO, ADRs), a place before "plant"/"unit", a question or order word or a regulator
         before the name, the first word of the headline, and any other word in a Title Case headline - unless the
         word is on the fixed lists NAME_EXTENDERS / NAME_PRECEDERS, which always refuse."""
         name = title[toks[i].start():toks[i + n - 1].end()]
+        for m in _OTHER_LISTED.finditer(title):
+            if m.start() < toks[i + n - 1].end() and toks[i].start() < m.end():
+                return f"LONGER_NAME: '{m.group(0)}' is not {name}"
         title_case = _title_case(toks, range(i, i + n))
         last = toks[i + n - 1]
         if i + n < len(toks) and not _possessive(last.group()):
@@ -457,9 +478,11 @@ class HeadlineMapper:
                 base = low[:-2] if low.endswith("'s") else low
                 if base in NAME_EXTENDERS:
                     return f"LONGER_NAME: '{name} {w}' is not {name}"
-                acronym = w.isupper() or (w[:-1].isupper() and w.endswith("s"))      # CEO, IPO, ADRs, NCDs
+                known = base in _ABBREVIATIONS or len(w) == 1 or _all_capitals(toks)      # one letter: "Infosys U.S."
+                if w.isupper() and not (base in NOT_NAME_AFTER or known or _PERIOD_TAG.match(w)):
+                    return f"LONGER_NAME: '{name} {w}' is not {name}"                      # also in a Title Case headline
                 site = i + n + 1 < len(toks) and toks[i + n + 1].group().lower() in _SITE_WORDS
-                if not (base in NOT_NAME_AFTER or acronym or _PERIOD_TAG.match(w) or site or title_case):
+                if not (base in NOT_NAME_AFTER or known or _PERIOD_TAG.match(w) or site or title_case):
                     return f"LONGER_NAME: '{name} {w}' is not {name}"
         if i > 0:
             prv = toks[i - 1]
@@ -871,11 +894,12 @@ def news_rows(doc: dict | None) -> list[dict]:
         return []
     out = []
     for it in doc.get("items") or []:
-        typ = it.get("redflag_type") if it.get("symbol") else None
-        if typ and redflag_type_holds(it["title"], typ, it.get("symbol")) is False:
+        sym = it.get("symbol") if symbol_holds(it["title"], it.get("symbol")) else None
+        typ = it.get("redflag_type") if sym else None
+        if typ and redflag_type_holds(it["title"], typ, sym) is False:
             typ = None                        # code decides at the time of use (AD6): same re-check as the red-flag rules
         row = {"kind": "headline", "title": it["title"], "link": it["link"], "source": it["source"],
-               "published_ist": it["published_ist"], "symbol": it.get("symbol"),
+               "published_ist": it["published_ist"], "symbol": sym,
                "type": typ,
                "also_reported_by": it.get("sources") or [it["source"]], "feed_ids": it.get("feed_ids") or [it["feed_id"]],
                "duplicates": max(0, len(it.get("feed_ids") or [it["feed_id"]]) - 1)}
@@ -885,12 +909,28 @@ def news_rows(doc: dict | None) -> list[dict]:
     return out
 
 
+@lru_cache(maxsize=1)
+def _mapper_now() -> HeadlineMapper:
+    return HeadlineMapper.from_files()
+
+
+def symbol_holds(title: str, symbol: str | None) -> bool:
+    """Does the headline still belong to this company under today's rules (audit 1, P3-1)? A stored file may have been written by
+    older ones. Only a clear No counts: the headline names a longer name, another company or several. A symbol that is not in the
+    symbol master is left as it is."""
+    m = _mapper_now()
+    if not symbol or symbol not in m.symbols:
+        return True
+    now, how = m.map(title)
+    return now == symbol or (now is None and how == "no company in headline")
+
+
 def redflag_items(docs: list[dict]) -> list[dict]:
     """Headlines with an NSE symbol and a red-flag type -> rules.evaluate headline inputs (SUSPECTED only)."""
     seen, out = set(), []
     for doc in docs:
         for it in doc.get("items") or []:
-            if not (it.get("symbol") and it.get("redflag_type")):
+            if not (it.get("symbol") and it.get("redflag_type")) or not symbol_holds(it["title"], it["symbol"]):
                 continue
             key = (it["link"], it["symbol"], it["redflag_type"])
             if key in seen:

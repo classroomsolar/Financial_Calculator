@@ -120,8 +120,8 @@ def test_a_fault_keeps_the_file_of_before_and_never_stops_the_run(tmp_path, monk
 
 def test_the_daily_workflow_commits_it_with_the_list():
     step = DAILY.split("- name: Commit latest.json only")[1].split("\n      - name:")[0]
-    assert "if [ -f website/data/own_money.json ]; then git add website/data/own_money.json; fi" in step
-    assert step.index("git add website/data/latest.json") < step.index("own_money.json") < step.index("git diff --cached --quiet")
+    assert 'if [ -f website/data/own_money.json ]; then FILES="$FILES website/data/own_money.json"; fi' in step
+    assert step.index('FILES="website/data/latest.json') < step.index("own_money.json") < step.index("bash .github/scripts/publish_main.sh")      # audit 1, P3-2
     src = (ROOT / "engine" / "run_daily.py").read_text(encoding="utf-8")
     assert src.count("write_own_money(out, ") == 1
 

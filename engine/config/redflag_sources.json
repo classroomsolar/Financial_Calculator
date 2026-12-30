@@ -43,6 +43,8 @@
         "website.rbi.org.in"
       ],
       "naive_dates_are_ist": true,
+      "number_in_link": "prid=(\\d+)",
+      "number_note": "RBI numbers its releases one after the other: a number that no read has seen was never read (audit 1, P1-12). The list holds only 10 releases, so filings_fetch.yml reads it on every one of its slots too.",
       "naive_dates_note": "RBI pubDate carries no time zone (e.g. 'Mon, 07 Dec 2026 11:40:00'). Read as IST (RBI is in Mumbai). VERIFY against the press-release page time.",
       "enabled": true,
       "probe": [
