@@ -514,6 +514,21 @@ def test_a_morning_list_published_late_is_named_late():
     assert on_time["checks"]["morning_run"]["published_late"] is False and not any("LATE" in n for n in on_time["notes"])
 
 
+def test_a_list_without_its_prices_after_the_open_is_named():
+    """audit 1 (P2-6): the list from before the open gets its live prices at 09:20; when that did not happen the health check says so."""
+    def rec(at_, **t):
+        doc = latest(published="2026-12-11T08:52:00+05:30")
+        doc["todays_list"].update({"built_by_mode": "morning", "valid_from": "2026-12-11", "valid_reason": "PRE_OPEN",
+                                    "live_guard": {"status": "NOT_APPLICABLE"}, **t})
+        r = build(at_, latest=doc)
+        said = any("open-check" in n for n in r["notes"])
+        assert r["checks"]["morning_run"]["prices_after_open_missing"] is said and r["ok"]
+        return said
+    assert rec(at(11, 9, 45)) is True and rec(at(11, 9, 30)) is False
+    assert rec(at(11, 9, 45), live_guard={"status": "CHECKED"}) is False
+    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS") is False
+
+
 def test_the_last_list_made_after_the_nine_o_clock_stop_is_not_called_late():
     """D236: a second good morning run (facts sent at 09:00) publishes until 09:30; that is the plan, not a fault."""
     two = lambda at_: build(at(11, 13, 0), latest=latest(published=f"2026-12-11T{at_}:00+05:30"), logs=GOOD_LOGS + [log("2026-12-11", "success", "morning", "2026-12-10", "12")])

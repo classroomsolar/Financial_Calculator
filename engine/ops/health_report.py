@@ -61,6 +61,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
 from ops.day_times import T, plus  # noqa: E402 - one switch for the morning's times (D215)
+from ops import open_check  # noqa: E402
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "health 1"
@@ -376,7 +377,13 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         if late:
             notes.append(f"morning list of {today} was LATE: published {pub_at.astimezone(IST):%H:%M} IST, due by "
                          f"{due:%H:%M} IST - the outside timer or the first run did not deliver it (08-1)")
-        checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
+        # audit 1 (P2-6): a list from before the open gets its live prices about 5 minutes after it (open-check)
+        prices_missing = published and now >= dt.datetime.combine(today, T["open_check"], IST) + dt.timedelta(minutes=15) \
+            and open_check.needed(latest, now)[0]
+        if prices_missing:
+            notes.append(f"the list of {today} has no live prices after the open (open-check did not run or found none): "
+                         "its rows say 'price not checked'")
+        checks["morning_run"] = {"state": st, "prices_after_open_missing": prices_missing, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "published_late": late,
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,
                                  "runs": [x["run_id"] for x in mo][-3:]}

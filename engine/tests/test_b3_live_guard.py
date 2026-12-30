@@ -203,7 +203,7 @@ def test_publish_guard_paths(base):
     assert dry["buy"] == base["todays_list"]["buy"] and len(calls) == 1
     pre = copy.deepcopy(base)
     pre["todays_list"]["valid_reason"] = "PRE_OPEN"
-    out = tl.publish_guard(pre, cfg=CFG, checked_ist=CHECKED, fetch=fetch)
+    out = tl.publish_guard(pre, cfg=CFG, checked_ist="2026-12-07T08:40:00+05:30", fetch=fetch)      # after the open: test_open_check.py
     assert out["live_guard"]["status"] == "NOT_APPLICABLE" and out["live_guard"]["quotes"] == {} and len(calls) == 1
 
     def boom(symbols, cfg):
@@ -230,7 +230,7 @@ def test_validator_catches_a_tampered_guard(base):
     # 3. quotes on a list not published in market hours
     bad = copy.deepcopy(t)
     d = published(base, bad)
-    d["todays_list"]["valid_reason"] = "PRE_OPEN"
+    d["todays_list"]["valid_reason"] = "AFTER_CLOSE"
     assert any("market hours" in e for e in V.validate(d, "2.1"))
     # 4. thresholds not labelled judgement
     bad = copy.deepcopy(t)
