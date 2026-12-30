@@ -446,6 +446,8 @@ def test_c11_a_lost_row_from_before_a_rename_is_asked_under_the_old_symbol():
     asked = []
 
     class F:
+        rows = backfill.Fetcher.rows
+
         def call(self, tool, args):
             asked.append((args["symbol"], args["endDate"]))
             day = {"TATAMOTORS": "2024-08-26", "TMPV": "2025-10-20"}[args["symbol"]]

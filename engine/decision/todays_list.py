@@ -1874,11 +1874,14 @@ def algo_position_alerts(position: dict, algo: dict | None, asof: str | None) ->
                         "strategy": s.get("strategy"),
                         "text": f"Algo exit signal {s.get('strategy')} of an information-only strategy (it did not "
                                 "pass the activation screen). A watch note, never a sale."})
-    for o in sorted(a.get("open_signals") or [], key=lambda o: (str(o.get("strategy")), str(o.get("since")))):
+    old = [{**o, "old": True} for o in a.get("closed_signals") or []]        # audit 1 (P5-2): closed more than 10 sessions ago
+    for o in sorted((a.get("open_signals") or []) + old, key=lambda o: (str(o.get("strategy")), str(o.get("since")))):
         if o.get("symbol") != sym or o.get("state") not in ALGO_CLOSED:
             continue
         mine = bool(marked) and o.get("strategy") == marked and isinstance(buy, str) and bool(buy) \
             and str(o.get("signal_at") or "") <= buy <= str(o.get("since") or "")
+        if o.get("old") and not mine:
+            continue                                                             # an old signal of others is no news
         out.append({"code": "ALGO_" + str(o.get("state")), "rule": "W5", "severity": "SELL" if mine else "WATCH",
                     "algo_position": mine, "strategy": o.get("strategy"),
                     "text": f"Algo {o.get('strategy')} signal of {o.get('signal_at')} is {o.get('state')} since the "

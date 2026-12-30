@@ -2795,7 +2795,7 @@
     var op = a.open_signals || [];
     el('algoOpen').innerHTML = op.length ? table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
       ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) +
-      '<p class="hint">' + esc(a.open_signals_source || '') + '</p>' : empty('No tracked algo signal.');
+      '<p class="hint">' + esc(a.open_signals_source || '') + '</p>' : empty((a.open_signals_status || {}).status === 'failed' ? 'The tracked signals could not be read: ' + a.open_signals_status.error + '. No stop, target or exit of them was checked.' : 'No tracked algo signal.');
     el('algoAlarms').innerHTML = safeHtml(algoAlarmsHtml, 'The losing-streak alarms')(a);
     el('algoSubledgers').innerHTML = safeHtml(algoSubledgersHtml, 'The paper sub-ledgers')(a);
     el('algoScaleOut').innerHTML = safeHtml(algoScaleOutHtml, 'The whole-exit vs half-at-1R table')(a);

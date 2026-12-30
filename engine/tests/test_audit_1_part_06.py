@@ -217,3 +217,145 @@ def test_p6_5_a_damaged_list_of_dividends_is_named(bad):
     doc, _ = run([(D1, {"AAA": q(100, D1)}), (D2, {"AAA": q(99, D2, 100)})])
     doc["stocks"]["AAA"]["c"] = bad
     assert op.check_closes(doc)
+
+
+# ---------------------------------------------------------------- P6-6: a failed or short answer is no "no price that day"
+import datetime as dt  # noqa: E402
+
+import test_universe_store as tus  # noqa: E402
+from sources.nse_mcp import McpError, SourceDataError  # noqa: E402
+from universe import backfill, store  # noqa: E402
+
+PREV, LAST = dt.date(2026, 12, 3), dt.date(2026, 12, 4)
+QUIET = {"log": lambda *_: None}
+
+
+class Nse(tus.SyntheticMcp):
+    """SYNTHETIC. error: {symbol: text} for the history; short: the history lacks the day although the quote has it."""
+    def __init__(self, error=None, short=(), answers=99, quote_down=None, beside=False, **kw):
+        super().__init__(holes={(s, LAST) for s in short}, **kw)
+        self.error, self.short, self.answers, self.quote_down, self.beside, self.asked = error or {}, set(short), answers, quote_down, beside, []
+
+    def call(self, tool, a):
+        if tool == "get_stock_history":
+            sym = a["symbol"]
+            if sym in self.error and self.answers > 0:
+                self.answers -= 1
+                if self.beside:
+                    return {"error": self.error[sym], "data": []}
+                raise SourceDataError(f"{tool}{a}: {self.error[sym]}")
+            if sym in self.short:
+                self.answers -= 1
+                if self.answers <= 0:
+                    self.holes = set()
+        if tool == "get_bulk_quote":
+            self.asked.append(list(a["symbols"]))
+            if self.quote_down:
+                raise self.quote_down
+            return {"quotes": [{"symbol": s, "close": 100.0, "date": (LAST if s in self.short else PREV).isoformat()} if s != "GONE"
+                               else {"symbol": s, "error": "not found"} for s in a["symbols"]]}
+        return super().call(tool, a)
+
+
+def evening(st, mcp, syms=("X", "Y", "Z"), run_id="2"):
+    return backfill.run(st, list(syms), tus.F(mcp), run_id=run_id, **QUIET), tus.manifest(st)
+
+
+@pytest.fixture
+def stored(tmp_path):
+    assert backfill.run(tmp_path, ["X", "Y", "Z"], tus.F(tus.SyntheticMcp(last=PREV)), run_id="1", **QUIET) == 0
+    return tmp_path
+
+
+@pytest.mark.parametrize("beside", [False, True])
+def test_p6_6_an_error_is_a_failed_lookup_and_is_asked_again(stored, beside):
+    rc, m = evening(stored, Nse(error={"Y": "temporary fault, try again"}, beside=beside))
+    assert rc == 10 and m["pending"] == ["Y"] and m["no_bar_for_target"] == [] and m["symbols"]["Y"]["status"] == "failed"
+    assert len(store.read_bars(store.raw_path(stored, "Y"))) > 1000                                    # nothing stored is lost
+    rc, m = evening(stored, Nse(error={"Y": "temporary fault, try again"}, beside=beside))
+    assert rc == 0 and m["pending"] == ["Y"]                          # twice in one evening, then the next slot of the evening
+    rc, m = evening(stored, Nse(), run_id="3")
+    assert rc == 0 and m["pending"] == [] and m["symbols"]["Y"]["status"] == "ok" and m["symbols"]["Y"]["last_date"] == LAST.isoformat()
+
+
+@pytest.mark.parametrize("text", ["Symbol not found: Y", "No data for index 'Y' between 2021-12-14 and 2022-12-14"])
+def test_p6_6_nse_saying_that_there_is_nothing_is_an_answer(stored, text):
+    rc, m = evening(stored, Nse(error={"Y": text}))
+    assert rc == 0 and m["no_bar_for_target"] == ["Y"] and m["pending"] == [] and m["symbols"]["Y"]["status"] == "ok"
+
+
+def test_p6_6_a_day_that_the_quote_has_and_the_history_lacks_stays_open(stored):
+    """MANCREDIT, 24 to 29 Dec 2026: NSE's quote had 269.95 of 29 Dec, the stored history ended on 23 Dec with status ok."""
+    n = Nse(short=["Y"])
+    rc, m = evening(stored, n)
+    assert rc == 10 and m["pending"] == ["Y"] and m["no_bar_for_target"] == [] and m["short_answers"] == ["Y"] and n.asked == [["Y"]]
+    rc, m = evening(stored, n)
+    assert rc == 0 and m["pending"] == ["Y"] and m["symbols"]["Y"]["status"] == "ok"          # the loop of the job ends
+    from ops import schedule_guard as sg
+    done, why = sg.market_data_published(m, "market data VERIFIED-OK run 1", LAST)
+    assert not done and "still pending" in why                                                 # so the next slot asks again
+    rc, m = evening(stored, tus.SyntheticMcp(), run_id="3")
+    assert rc == 0 and m["pending"] == m["short_answers"] == [] and m["symbols"]["Y"]["last_date"] == LAST.isoformat()
+
+
+def test_p6_6_a_share_that_did_not_trade_is_done_and_asked_about_once(stored):
+    n = Nse()
+    n.holes = {("Y", LAST), ("GONE", LAST)}
+    rc, m = evening(stored, n)
+    assert rc == 0 and m["no_bar_for_target"] == ["Y"] and m["pending"] == [] and n.asked == [["Y"]]
+    rc, m = evening(stored, n)
+    assert rc == 0 and n.asked == [["Y"]]
+
+
+@pytest.mark.parametrize("down", [SourceDataError("x"), McpError("x")])
+def test_p6_6_no_quote_is_said_and_the_evening_goes_on(stored, down):
+    lines = []
+    n = Nse(quote_down=down)
+    n.holes = {("Y", LAST)}
+    rc = backfill.run(stored, ["X", "Y", "Z"], tus.F(n), run_id="2", log=lines.append)
+    m = tus.manifest(stored)
+    assert rc == 0 and m["no_bar_for_target"] == ["Y"] and any("::warning::" in x and "Y" in x for x in lines)
+
+
+def test_p6_6_another_paper_on_the_day_is_no_short_answer(stored):
+    """The day of a debenture or block-deal row (DATA-03): the quote shows that row too, there is no close of the share to wait for."""
+    n = Nse(short=["Y"])
+    n.holes = set()
+
+    class Bond(type(n)):
+        def call(self, tool, a):
+            r = super().call(tool, a)
+            if tool == "get_stock_history" and a["symbol"] == "Y":
+                r = {**r, "data": [{**q, "series": "N3"} if q["date"] == LAST.isoformat() else q for q in r["data"]]}
+            return r
+    n.__class__ = Bond
+    rc, m = evening(stored, n)
+    assert rc == 0 and m["no_bar_for_target"] == ["Y"] and m["pending"] == [] and n.asked == []
+
+
+def test_p6_6_a_fault_while_asking_for_the_other_series_is_tried_again(stored):
+    class Fault(tus.SyntheticMcp):
+        down = True
+
+        def call(self, tool, a):
+            if tool == "get_stock_history" and a["symbol"] == "Y":
+                if a["months"] == 1 and self.down:
+                    raise SourceDataError("temporary fault")
+                r = super().call(tool, a)
+                return r if a["months"] == 1 else {**r, "data": [{**q, "series": "BL"} if q["date"] == LAST.isoformat() else q for q in r["data"]]}
+            if tool == "get_bulk_quote":
+                raise SourceDataError("down too")
+            return super().call(tool, a)
+    f = Fault()
+    rc, m = evening(stored, f)
+    assert rc == 10 and m["pending"] == m["short_answers"] == ["Y"] and m["symbols"]["Y"]["series_unresolved_dates"] == []
+    f.down = False
+    rc, m = evening(stored, f)
+    assert rc == 0 and m["pending"] == [] and m["symbols"]["Y"]["last_date"] == LAST.isoformat()
+
+
+def test_p6_6_short_answers_share_the_limit_of_the_bad_symbols():
+    rep = {"universe_symbols": 500, "symbols_missing_or_failed": [{"symbol": "S0", "status": "failed"}], "no_bar_for_target": {"symbols": ["S1"]},
+           "short_answers": [f"S{i}" for i in range(2, 16)]}
+    assert backfill.verify_failures(rep)[0].startswith("TOO_MANY_BAD_SYMBOLS 16 ")
+    assert backfill.verify_failures({**rep, "short_answers": rep["short_answers"][1:]}) == []

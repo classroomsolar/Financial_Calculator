@@ -1955,9 +1955,12 @@
         else out.push({ code: 'ALGO_EXIT_INFO', rule: 'W5', severity: 'WATCH', algo_position: false, strategy: s.strategy,
           text: 'Algo exit signal ' + s.strategy + ' of an information-only strategy (it did not pass the activation screen). A watch note, never a sale.' });
       });
-    (algo.open_signals || []).filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
+    // audit 1 (P5-2): closed_signals = closed more than 10 sessions ago; only the holding bought on that signal still hears of it
+    var old = algo.closed_signals || [];
+    (algo.open_signals || []).concat(old).filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
       .sort(function (a, b) { return cmpStr(a.strategy, b.strategy) || cmpStr(a.since, b.since); }).forEach(function (o) {
         var mine = !!marked && o.strategy === marked && typeof buy === 'string' && !!buy && String(o.signal_at || '') <= buy && buy <= String(o.since || '');
+        if (!mine && old.indexOf(o) >= 0) return;
         out.push({ code: 'ALGO_' + o.state, rule: 'W5', severity: mine ? 'SELL' : 'WATCH', algo_position: mine, strategy: o.strategy,
           text: 'Algo ' + o.strategy + ' signal of ' + o.signal_at + ' is ' + o.state + ' since the close of ' + o.since + (mine ? ': you marked this row as bought on that strategy, so its exit rule applies.' : '. Not matched to a position you marked as bought on it: a watch note.') });
       });
@@ -1967,11 +1970,16 @@
   // "No exit signal" would then be silence, not an all-clear: WATCH for a row marked as an algo position, else a note.
   function algoNotCheckedAlerts(position, algo) {
     var p = position || {}, l = algo && algo.exit_not_checked;
-    var r = Array.isArray(l) ? l.filter(function (x) { return x && x.symbol === p.id; })[0] : null;
-    if (!r) return [];
-    return [{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
+    var r = Array.isArray(l) ? l.filter(function (x) { return x && x.symbol === p.id; })[0] : null, out = [];
+    // audit 1 (P5-1, P5-3): the signal this row was bought on could not be checked: no price of the day, or the file is damaged
+    var st = (algo && algo.open_signals_status) || {}, sig = ((algo && algo.open_signals) || []).filter(function (o) {
+      return o && o.symbol === p.id && o.strategy === p.algo_strategy && o.state === 'VALID' && (o.blocked_by || []).indexOf('DATA_CHECK') >= 0; })[0];
+    if (p.algo_strategy && (sig || st.status === 'failed')) out.push({ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: 'WATCH',
+      text: 'The stop, target and exit of the algo signal ' + p.algo_strategy + ' were NOT checked for this row: ' + (sig ? sig.state_reason : st.error + '; check them yourself') + '.' });
+    if (!r) return out;
+    return out.concat([{ code: 'ALGO_EXIT_NOT_CHECKED', rule: 'W5', severity: p.algo_strategy ? 'WATCH' : 'INFO',
       text: 'The algo exit signals were NOT checked for this stock at the last close (' + ((r.reasons || []).join(', ') || 'no reason given') + '): no exit signal here does not mean all clear.' +
-        (p.algo_strategy ? ' This row is marked as an algo position: check its exit rule yourself.' : '') }];
+        (p.algo_strategy ? ' This row is marked as an algo position: check its exit rule yourself.' : '') }]);
   }
   // NR-3 (G022 rest): a held symbol OUTSIDE the store whose NSE series is BE / BZ (trade-for-trade, surveillance)
   // in latest.json surveillance_series (from the NF-3 symbol master): a WATCH note, never a sale. A stock inside the

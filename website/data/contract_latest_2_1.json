@@ -1086,6 +1086,49 @@
       "null"
      ]
     },
+    "open_signals_status": {
+     "type": "object",
+     "description": "Optional (audit 1, P5-3): {status ok|failed, error}. failed = the tracker's file is damaged: open_signals and closed_signals are empty, the file is not written over and a holding marked with algo_strategy is WATCH."
+    },
+    "closed_signals": {
+     "type": "array",
+     "description": "Optional (audit 1, P5-2): tracked signals closed more than 10 and at most 250 sessions ago, in short. Not listed on the page; a holding that was bought on that signal (algo_strategy, signal_at <= buy date <= since) keeps its SELL until it is sold.",
+     "items": {
+      "type": "object",
+      "required": [
+       "symbol",
+       "strategy",
+       "state",
+       "signal_at",
+       "since"
+      ],
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "strategy": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string",
+        "enum": [
+         "STOPPED",
+         "TARGET_HIT",
+         "EXITED",
+         "EXPIRED"
+        ]
+       },
+       "signal_at": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "since": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       }
+      }
+     }
+    },
     "counts": {
      "type": "object"
     },
