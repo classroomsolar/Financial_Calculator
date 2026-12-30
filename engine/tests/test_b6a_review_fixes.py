@@ -207,7 +207,7 @@ def _with(doc, t):
 def test_a_list_that_is_not_a_weekly_check_keeps_its_buy_rows(base):
     d = copy.deepcopy(base)
     d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
-    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]        # the model buys only at the check too
+    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY" and a["rule"] not in ("D22a", "D22f")]     # the model buys and rank-sells only at the check too
     t = _rebuild(d)
     weekly = _rebuild(base)
     assert [r["symbol"] for r in t["buy"]] == [r["symbol"] for r in weekly["buy"]] and t["buy"] and t["buy_status"] == "OPEN"

@@ -67,7 +67,7 @@ problem.
 | **10:05 Mon-Fri, 11:50 Sat** | **the daily health e-mail (HS-1)**, not on an NSE holiday (part E) | "MarketMind Gemini reader" |
 | 19:05 Mon-Fri, again 22:05 | `market-data` stores the closing prices; then `daily-run` mode evening makes ranks, sell rules, algo signals and the paper portfolio | GitHub |
 | 23:43 Mon-Fri and 06:43 Tue-Sat (GitHub can be hours late; that does no harm) | `own-prices` makes the prices of the My money page: the last close of every NSE share and the NAV of every growth fund (D212). The list does not need it; when it is red, My money shows the older day | GitHub |
-| 21:30 Mon-Fri and 23:15 every day | `filings-fetch` reads the NSE company filings (once more in every morning run) | GitHub |
+| 21:30 Mon-Fri and 23:15 every day | `filings-fetch` reads the NSE company filings (once more in every morning run). At every start, also those that come at another hour, it reads RBI's list of press releases | GitHub |
 | 09:05 Sat | `daily-run` mode weekly: the weekly check for Monday | GitHub |
 | 10:43 and 11:13 Sat | `algo-stats` (strategy statistics) and `benchmarks-weekly` (index files) | GitHub |
 | 06:45 and 07:10 Mon | `probe-sources` and `redflag-probe`: does every free source still answer? | GitHub |
@@ -241,7 +241,8 @@ through `engine/ops/day_times.py`, the website and the three Apps Script files r
 
 **A failed morning run.** Job `on-failure` of `daily_run.yml` writes `website/data/run_status.json` (`engine/ops/run_status.py`; no personal data) and starts one
 retry 5 minutes later, only between 08:00 and 15:30. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
-the timer's 08:46 and 09:06 starts still try.
+the timer's 08:46 and 09:06 starts still try. An earlier good run of the same morning does not stop them: the failed one had something new. A run that waited
+behind another one starts from the newest `main` and puts its list on top (`.github/scripts/publish_main.sh`).
 
 **Trading days.** Every run confirms them from NSE's own price data; `engine/config/nse_holidays.json` is the cross-check
 (`engine/decision/calendar.py` `session_check`). A mismatch on the day that is being published stops the run (exit 5) and the old list stays. A special

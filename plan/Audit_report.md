@@ -1290,3 +1290,39 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 | P1-15 | medium | The cap of 2,000 filings was passed on 28 Dec (2,236) | fixed: 6,000 (D185 (4)) |
 | P1-16 | low | The closing of a subsidiary blocked the parent | fixed |
 | P1-17 | low | Four ways to move a meeting were not read | fixed |
+
+### 18.3 Part 03: daily run, latest.json, validator, paper portfolio (report and proof: Project docs `claude/audit1_part03_findings.md`, `audit1_part03_proof.py`)
+
+11 findings, all real. 10 are fixed on `main`; P3-3 goes with Batch 6. Tests: `engine/tests/test_audit_1_part_03.py`; the publish step runs there on a real throw-away repository.
+
+**Old and new code compared on real data (30 Dec 2026):** 13,382 stored texts and the red flags of all 17 stored days. Only two flags change, each rightly: CYIENT (guidance cut) and INDUSINDBK (fraud) are gone. Of 8,759 stored headlines the company changes in 7, all about Cyient DLM.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P3-1 | high | "Cyient DLM" counted as Cyient (live from 24 to 30 Dec 2026) | fixed: a word in capitals behind a name belongs to the name unless it is on a fixed list; a stored headline is read again by today's rules. All 2,125 other companies tried in three headlines each: 11 names were taken for one of the 500, now none |
+| P3-2 | high | A run that waited behind another one could not publish, and its retry was skipped | fixed: it starts from the newest `main` and puts its files on top (`publish_main.sh`); only a success after the failure stops the retry. Of the other jobs that write to `main`, each writes files of its own and starts from the newest `main`: no change |
+| P3-3 | medium | The block for the stop "20% below the highest close" is left out when all companies are in | **goes with Batch 6** (G400): its limit is named there |
+| P3-4 | medium | A missed weekly check did not say that the rank sells were not checked | fixed: in the text and on the holding, with the date |
+| P3-5 | medium | "Banks may ...: IndusInd Bank" gave the bank a fraud flag | fixed: no flag when the company speaks about all banks. Not as proposed (every name behind a colon): "Received SEBI notice: Yes Bank" is about the bank itself and keeps its flag |
+| P3-6 | medium | A damaged or lost paper clock started again without a word | fixed: it stops with the reason |
+| P3-7 | low | A refused paper portfolio still gave a weekly file, as if it were empty | fixed: no file |
+| P3-8 | low | Rank sells and the sector limit were not checked a second time | fixed. A sell that is missing cannot be seen from the file (it does not hold the paper positions): no change |
+| P3-9 | low | Ranks moved by a refused scorecard stayed | fixed: the list is built again without it |
+| P3-10 | low | "Validate again before commit" could never fail | fixed |
+| P3-11 | low | A list that should come without buys did not come at all | fixed: the list is built again without today's papers |
+| P1-12 (Part 01) | medium | RBI's list of 10 is read twice a day; six releases were never read (64164, 64258 to 64261, 64273) | fixed: every start of `filings-fetch` reads it too, and a number no read has seen is named on the page |
+
+### 18.4 Part 02: ranking, sell rules, case against, Today's list (report and proof: Project docs `claude/audit1_part02_findings.md`, `audit1_part02_proof.py`)
+
+8 findings, all real. 5 are fixed on `main`, 2 on branch `all-companies`, 1 is Jay's choice. Tests: `engine/tests/test_audit_1_part_02.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P2-1 | high | A results meeting on a Saturday, Sunday or holiday never counted (HDFCBANK, ICICIBANK, AXISBANK on 16 Jan 2027) | fixed: every day up to the last session of the window; the number is the first session on which the price can answer |
+| P2-2 | high | A notice was dropped after 30 days although its meeting was still to come | fixed: kept until the meeting. "No notice" is clear only after 60 days of record (30 before), because companies file up to 52 days ahead |
+| P2-3 | medium | When the algo engine failed, its exit signals vanished without a word | fixed: named on every Buy row as not checked |
+| P2-4 | high | The line for high volatility moves when all companies come in | **open, Jay's choice of the base**: 3.65% over the 500, 5.48% over all, 4.54% over those above Rs 5 crore a day (own count, close of 29 Dec 2026) |
+| P2-5 | medium | A paper marked PARTIAL counted as read without a facts file | fixed |
+| P2-6 | medium | A list from before 09:15 has no live-price check | **open, Jay's choice** |
+| P2-7 | low | The tax delay also held back the trim | fixed |
+| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **open: on branch `all-companies`**, after these fixes are taken in there |

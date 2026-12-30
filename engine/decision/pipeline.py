@@ -315,8 +315,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
         redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None,
-        market_context_call="default", store_check: dict | None = None, prev_doc: dict | None = None) -> dict:
+        market_context_call="default", store_check: dict | None = None, prev_doc: dict | None = None,
+        leave_out: tuple = ()) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
+
+    leave_out (audit 1, P3-9, P3-11): parts the publish gate refused, "papers" (today's reading record) or "scorecard". The list is
+    then worked out from the start as if they were not there, so nothing in it still rests on them.
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
     quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
@@ -460,6 +464,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 3. newspapers + red flags ----------
     edition = cal.edition_date(now.date(), newsfeed.available_days(news_dir), holidays).isoformat()
     fdoc, frep, ferr = newsfeed.load_day(news_dir, edition)
+    if "papers" in leave_out:
+        fdoc, frep, ferr = None, None, "today's reading record contradicted itself, so no paper of today counts as read"
     papers = newsfeed.newspapers_section(edition, fdoc, frep, ferr)
     status["newspaper_reader"] = newsfeed.status_entry(edition, fdoc, frep, ferr)
     lookback = float(redflag_cfg.get("lookback_days", 30))
@@ -587,7 +593,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                          index_bars=ps.index(prices.BENCHMARK_INDEX_FILE), calendar=calendar, asof=asof,
                          cfg=model["scorecard"])
     sc["rules"]["calls_held_back_unverified"] = sc_held
-    tilts = scorecard.rank_tilts(sc, {r["symbol"]: r["rank"] for r in ranked}, model["scorecard"])
+    if "scorecard" in leave_out:
+        sc["rows"] = []
+    tilts = {} if "scorecard" in leave_out else scorecard.rank_tilts(sc, {r["symbol"]: r["rank"] for r in ranked}, model["scorecard"])
     if tilts:
         _relabel(ranked, tilts, cfg, reg["state"])
 
@@ -875,7 +883,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                         "or whose line `events` has another hash, is refused (LEDGER_INVALID)."}
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
-    if mode == "weekly" and persist:
+    if mode == "weekly" and persist and "LEDGER_INVALID" in nnb:
+        # audit 1 (P3-7): a weekly file of an empty portfolio would look real and start the count of weeks without data again
+        notes.append("WEEKLY_FILE_NOT_WRITTEN: the paper ledger failed its check")
+    elif mode == "weekly" and persist:
         state_now = led.replay((ledger.current() if ledger else []) + fills, start_value, income=income)
         total, _ = rules.nav(state_now, ps, asof)
         side[f"weekly/{asof}.json"] = {

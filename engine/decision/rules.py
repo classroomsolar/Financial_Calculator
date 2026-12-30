@@ -634,6 +634,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  order={"side": "SELL", "fraction": 1.0})
             selling.add(sym)
             continue
+        delayed = False
         if ctx["weekly"] and not rank_guard:
             rank = (r or {}).get("rank")
             if r is None or (r.get("decision") != "INSUFFICIENT_DATA" and (rank is None or rank > hold_rank)):
@@ -650,15 +651,18 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                           _ev("RULE", "Tax-aware delay only for rank exits ranked 41-50 within 30 days of 12 months; "
                                       "never for stop-loss or red flags.", src, asof)]
                          + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+                    if dem or other_ev:
+                        continue
+                    delayed = True                  # audit 1 (P2-7): only the rank exit waits; the trim below goes ahead (D22d)
+                else:
+                    emit(sym, "SELL", "D22a", f"Weekly check: {why}; sell at the next open.",
+                         [_ev("RANK", f"Rank {rank if rank is not None else 'none'} (previous "
+                                      f"{(r or {}).get('prev_rank') or 'not recorded'}), hold buffer {hold_rank}.", src, asof),
+                          _ev("RULE", "Rank exit at the weekly check: rank worse than 40 (D22a).", src, asof)]
+                         + sector_ev(sym), order={"side": "SELL", "fraction": 1.0})
+                    selling.add(sym)
                     continue
-                emit(sym, "SELL", "D22a", f"Weekly check: {why}; sell at the next open.",
-                     [_ev("RANK", f"Rank {rank if rank is not None else 'none'} (previous "
-                                  f"{(r or {}).get('prev_rank') or 'not recorded'}), hold buffer {hold_rank}.", src, asof),
-                      _ev("RULE", "Rank exit at the weekly check: rank worse than 40 (D22a).", src, asof)]
-                     + sector_ev(sym), order={"side": "SELL", "fraction": 1.0})
-                selling.add(sym)
-                continue
-        watched = False
+        watched = delayed
         gap_reasons = None
         if ctx["weekly"] and not rank_guard and r is not None and r.get("decision") == "INSUFFICIENT_DATA":
             gap_reasons = [str(x) for x in r.get("reasons") or []] or ["no reason given"]
@@ -768,7 +772,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                          + flag_ev(susp), order={"side": "TRIM", "fraction": round(frac, 6)})
                     suspected_row(sym, susp, watched)       # 01-6: the trim goes ahead, the flag keeps its own row
                     continue
-        if ctx["weekly"] and isinstance(ctx.get("profit_review"), dict):
+        if ctx["weekly"] and not delayed and isinstance(ctx.get("profit_review"), dict):
             # D22e (ST7-8, G035): weekly profit sell-review; never an order. SELL / TRIM rows above `continue` first
             pr = profit_review(pos, m, asof, ex, ctx["costs"], ctx["profit_review"],
                                liquidity_bucket((ctx.get("liq_rank") or {}).get(sym)))
