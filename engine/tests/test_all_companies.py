@@ -189,3 +189,29 @@ def test_the_trading_limit_is_the_measured_one():
     enough = [s for s, v in value.items() if v >= model["min_avg_daily_value_rs"]]
     row = next(x for x in man["limits"] if x["limit_crore"] * 1e7 == model["min_avg_daily_value_rs"])
     assert len(enough) == row["companies"] and all(s in enough for s, r in lst.items() if r["in_nifty500"] == "yes")
+
+
+def test_a_stock_below_the_trading_limit_gets_its_own_reason_in_the_list(tmp_path, monkeypatch):
+    """Audit 1, P2-8: the screen says BELOW_TRADING_LIMIT with the limit in rupees (D240). The pipeline knew only the old
+    word, so about 950 thinly traded companies would have stood in the list as 'data missing'."""
+    from decision_helpers import env, run
+    from decision import prices, todays_list
+    real, limit = liquidity.screen, {}
+
+    def in_rupees(root, symbols, asof, **kw):
+        seen = sorted((r["avg_daily_traded_value_rs"], r["symbol"]) for r in real(root, symbols, asof, **kw)["rows"]
+                      if r["avg_daily_traded_value_rs"] is not None)
+        limit.update(rs=seen[2][0], thin={s for v, s in seen if v < seen[2][0]})
+        return real(root, symbols, asof, min_value_rs=limit["rs"], **kw)
+
+    monkeypatch.setattr(prices.liquidity, "screen", in_rupees)
+    doc = run(env(tmp_path))["doc"]
+    rows = {w["symbol"]: w for w in doc["watchlist"]}
+    assert limit["thin"] and limit["thin"] <= set(rows)
+    for s in limit["thin"]:
+        assert (rows[s]["decision"], rows[s]["rank"], rows[s]["reasons"], rows[s]["missing"]) == \
+            ("AVOID", None, ["BELOW_TRADING_LIMIT"], [])
+        i = todays_list.check_inputs(doc, s, None)
+        assert i["liquidity"] == "BELOW_LIMIT"
+        assert {p["id"]: p["state"] for p in todays_list.checks_passed(i)["pills"]}["LIQUIDITY_SERIES"] == "FAIL"
+    assert not any(s in rows and rows[s]["reasons"] == ["BELOW_TRADING_LIMIT"] for s in set(rows) - limit["thin"])

@@ -2729,6 +2729,17 @@
    "india": null,
    "learn": "learn-ranks"
   },
+  "code_below_trading_limit": {
+   "title": "BELOW_TRADING_LIMIT",
+   "category": "rankings",
+   "plain": "Fewer shares of it are traded each day than the limit asks, so the model does not rank or buy it.",
+   "definition": "D240: with the list of all companies the screen is a limit in rupees (6-month average of the traded value a day), not the bottom 10%. The row stays in the list with no rank and AVOID, so a holder still sees it and gets the rank-exit alert.",
+   "formula": "6-month average traded value a day (rupees) < the trading limit in engine/config/model.json",
+   "example": "Illustration: the limit is Rs 5 crore a day and the stock trades Rs 2 crore a day -> not ranked, shown as AVOID.",
+   "why": "Thinly traded stocks cost more to buy and sell, and cannot always be sold at the stop-loss.",
+   "india": null,
+   "learn": "learn-ranks"
+  },
   "code_liquidity_data_missing": {
    "title": "LIQUIDITY_DATA_MISSING",
    "category": "rankings",

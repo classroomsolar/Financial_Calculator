@@ -88,7 +88,7 @@ def is_sell_call(c: dict) -> bool:
     return c.get("call") in SELL_CALLS or c.get("action") == "AVOID"
 
 
-LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
+LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "BELOW_TRADING_LIMIT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
               "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
               "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "CA_RESIDUAL_REVIEW")
@@ -531,7 +531,7 @@ def checks_passed(inp: dict) -> dict:
     """The "Checks passed" pills (CHECKS_RULE) from flat inputs - the same function as wealth_core.checksPassed:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
-    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
+    CONFIRMED; red_flag_check_complete bool; official_failed (only when some: the official feeds not read, 02-5); data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | BELOW_LIMIT | MISSING | None;
     series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
     live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | PARTIAL | STALE | FAILED | MISSING
@@ -577,6 +577,8 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("LIQUIDITY_SERIES", "FAIL", f"Liquidity & series: series {ser} (surveillance)"))
     elif liq == "BOTTOM_10PCT":
         out.append(_pill("LIQUIDITY_SERIES", "FAIL", "Liquidity & series: bottom 10% by traded value"))
+    elif liq == "BELOW_LIMIT":
+        out.append(_pill("LIQUIDITY_SERIES", "FAIL", "Liquidity & series: below the daily trading limit"))
     elif liq == "OK":
         out.append(_pill("LIQUIDITY_SERIES", "PASS", "Liquidity & series: OK"))
     else:
@@ -649,7 +651,7 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
     stale = fr.get("is_stale") is True or bool(store_block(doc)) or "STORE_INCOMPLETE" in (fr.get("no_new_buys_reasons") or []) \
         or any(r in STALE_DATA_GATES for r in reasons)
     liq = None if w is None else "BOTTOM_10PCT" if "LIQUIDITY_BOTTOM_10PCT" in reasons else \
-        "MISSING" if "LIQUIDITY_DATA_MISSING" in reasons else "OK"
+        "BELOW_LIMIT" if "BELOW_TRADING_LIMIT" in reasons else "MISSING" if "LIQUIDITY_DATA_MISSING" in reasons else "OK"
     n = news or {}
     papers = news_effective(n) if n else "MISSING"
     sn = ((doc.get("stock_news") or {}).get("symbols") or {}).get(sym)

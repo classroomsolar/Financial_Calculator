@@ -49,7 +49,7 @@
     BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
     REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
     STALE_DATA_NO_NEW_BUYS: 'code_stale_data_no_new_buys', PAUSED_NO_NEW_BUYS: 'code_paused_no_new_buys', RED_FLAG_CHECK_INCOMPLETE: 'code_red_flag_check_incomplete',
-    LEDGER_INVALID: 'code_ledger_invalid', LIQUIDITY_BOTTOM_10PCT: 'code_liquidity_bottom_10pct', LIQUIDITY_DATA_MISSING: 'code_liquidity_data_missing',
+    LEDGER_INVALID: 'code_ledger_invalid', LIQUIDITY_BOTTOM_10PCT: 'code_liquidity_bottom_10pct', BELOW_TRADING_LIMIT: 'code_below_trading_limit', LIQUIDITY_DATA_MISSING: 'code_liquidity_data_missing',
     PRICE_SOURCE_FAILED: 'code_price_source_failed', CORPORATE_ACTIONS_UNVERIFIED: 'code_corporate_actions_unverified', STALE_PRICES: 'code_stale_prices',
     PRICE_GAPS_IN_LOOKBACK: 'code_price_gaps_in_lookback', LENDER_TYPE_UNRESOLVED: 'code_lender_type_unresolved',
     NEWS_UNAVAILABLE: 'code_news_unavailable', FUNDAMENTALS_STALE: 'code_fundamentals_stale', SOURCE_SERIES_COLLISION: 'code_source_series_collision',
@@ -1878,7 +1878,7 @@
     var sel = el('rankSector'), cur = sel.value;
     sel.innerHTML = '<option value="">All sectors</option>' + Object.keys(sectors).sort().map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
     var counts = {}; wr.rows.forEach(function (r) { counts[r.w.decision] = (counts[r.w.decision] || 0) + 1; });
-    var liqDropped = wr.rows.filter(function (r) { return (r.w.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0; }).length;
+    var liqDropped = wr.rows.filter(function (r) { return (r.w.reasons || []).some(function (x) { return x === 'LIQUIDITY_BOTTOM_10PCT' || x === 'BELOW_TRADING_LIMIT'; }); }).length;
     var pctMode = hasPct(wr.rows);
     el('rankKpis').innerHTML = kpi('Stocks listed', 'universe', String(wr.rows.length), 'ranked by the engine: ' + esc(m.ranked_count === undefined ? 'n/a' : m.ranked_count) + (liqDropped ? ' · ' + liqDropped + ' dropped by the liquidity screen' : '') + ' ' + badge(wr.o)) +
       kpi('Buy zone', 'top_20', String(counts.BUY || 0), 'rank 1-' + esc(m.top_n || 20)) +

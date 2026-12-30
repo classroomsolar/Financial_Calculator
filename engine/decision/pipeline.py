@@ -43,6 +43,8 @@ from sources.nse_mcp import IST, check_session
 
 SCHEMA_VERSION = "2.1"
 MODES = ("morning", "evening", "weekly")
+OUT_BY_TRADING = {"DROP_BOTTOM_10PCT": "LIQUIDITY_BOTTOM_10PCT",      # too little traded: AVOID, no rank (D12)
+                  "BELOW_TRADING_LIMIT": "BELOW_TRADING_LIMIT"}       # the limit in rupees (D240), from Batch 9 on
 GATE_REASONS = {"BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED", "REGIME_NO_NEW_BUYS", "REGIME_UNKNOWN_NO_NEW_BUYS"}
 
 
@@ -554,9 +556,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         if lc is not None:
             history_syms.add(sym)          # price_history also for unranked rows with a usable close (D22b trail)
         src = f"{label} get_stock_history (market-data store, split/bonus adjusted)"
-        if lr.get("status") == "DROP_BOTTOM_10PCT":
+        if lr.get("status") in OUT_BY_TRADING:
             # G157 (AR-E16): every excluded row keeps the price flags (demerger, cash event...) the browser reads
-            excluded.append(_excluded(sym, m, ["LIQUIDITY_BOTTOM_10PCT"], [], src, p["last"], "AVOID",
+            excluded.append(_excluded(sym, m, [OUT_BY_TRADING[lr["status"]]], [], src, p["last"], "AVOID",
                                       [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"] + p["flags"], close=lc))
             continue
         if lr.get("status") != "KEEP":

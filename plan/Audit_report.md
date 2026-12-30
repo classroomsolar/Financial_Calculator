@@ -1325,4 +1325,4 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 | P2-5 | medium | A paper marked PARTIAL counted as read without a facts file | fixed |
 | P2-6 | medium | A list from before 09:15 has no live-price check | **open, Jay's choice** |
 | P2-7 | low | The tax delay also held back the trim | fixed |
-| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **open: on branch `all-companies`**, after these fixes are taken in there |
+| P2-8 | medium | A stock below the trading limit of D240 was called "data missing" | **fixed on branch `all-companies`**, 30 Dec 2026 (live with Batch 9): its own reason `BELOW_TRADING_LIMIT` in the list, on the website and in the glossary; test in `engine/tests/test_all_companies.py` |

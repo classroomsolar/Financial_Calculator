@@ -221,6 +221,11 @@ test('rank exit on a liquidity-dropped row (rank null, AVOID) says why it has no
   const a = W.sellAlerts(h, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: true });
   const ex = a.find(x => x.code === 'RANK_EXIT');
   assert.ok(ex && ex.severity === 'SELL' && ex.text.includes('dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT'), JSON.stringify(a));
+  // audit 1 (P2-8): the limit in rupees (D240) has its own reason, never 'data missing'
+  const lim = Object.assign({}, row, { reasons: ['BELOW_TRADING_LIMIT'] });
+  assert.ok(W.sellAlerts(h, lim, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: true })
+    .some(x => x.code === 'RANK_EXIT' && x.text.includes('dropped by the liquidity screen, BELOW_TRADING_LIMIT')));
+  assert.equal(W.stockAnswer(lim).text, 'No place in the list: too little of it is traded.');
   const daily = W.sellAlerts(h, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: false });
   // audit 1 (P3-4): a weekly check that did not take place is said on the holding too
   const missed = W.sellAlerts(h, row, 100, { today: '2026-12-21', rules: { hold_rank: 40 }, weeklyCheck: false, weeklyMissed: '2026-12-18' });

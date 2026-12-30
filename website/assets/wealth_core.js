@@ -1152,6 +1152,7 @@
   function unrankedWhy(row) {
     var rs = (row && row.reasons) || [];
     if (rs.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0) return 'dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT';
+    if (rs.indexOf('BELOW_TRADING_LIMIT') >= 0) return 'dropped by the liquidity screen, BELOW_TRADING_LIMIT';
     return rs.length ? 'gate failed: ' + rs.join(', ') : 'gate failed';
   }
 
@@ -1843,6 +1844,7 @@
       : i.data === 'MISSING' ? pill('DATA', 'NOT_CHECKED', "Data: not in the engine's data") : pill('DATA', 'FAIL', 'Data: stale or incomplete'));
     if (SURVEILLANCE_SERIES[i.series]) out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: series ' + i.series + ' (surveillance)'));
     else if (i.liquidity === 'BOTTOM_10PCT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: bottom 10% by traded value'));
+    else if (i.liquidity === 'BELOW_LIMIT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: below the daily trading limit'));
     else if (i.liquidity === 'OK') out.push(pill('LIQUIDITY_SERIES', 'PASS', 'Liquidity & series: OK'));
     else out.push(pill('LIQUIDITY_SERIES', 'NOT_CHECKED', 'Liquidity & series: not checked'));
     var lp = i.live_price, lw = typeof i.live_why === 'string' && i.live_why ? i.live_why : null;
@@ -1907,7 +1909,7 @@
         || ((w.triage_inputs || {}).red_flags || []).length || reasons.indexOf('NEWS_VETO_REVIEW_REQUIRED') >= 0)) lvl = 'SUSPECTED';
     var stale = fr.is_stale === true || storeBlocked(d) || nnb.indexOf('STORE_INCOMPLETE') >= 0 ||
       reasons.some(function (r) { return STALE_DATA_GATES[r]; });
-    var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
+    var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('BELOW_TRADING_LIMIT') >= 0 ? 'BELOW_LIMIT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
     var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
@@ -3624,7 +3626,7 @@
   // Why a candidate waits: the first code with plain words.
   var WAIT_WORDS = [['RED_FLAG_CONFIRMED', 'Bad news, confirmed.'], ['RED_FLAG_SUSPECTED', 'Possible bad news, not proven.'], ['NEWS_VETO_REVIEW_REQUIRED', 'Possible bad news, not proven.'],
     ['ALGO_EXIT_ACTIVE', 'An exit signal is on it.'], ['SURVEILLANCE_SERIES', 'NSE keeps it under special watch.'], ['PRICE_MOVED_TOO_FAR', 'Its price has moved too far since the list was made.'],
-    ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
+    ['LIQUIDITY_BOTTOM_10PCT', 'Too little of it is traded.'], ['BELOW_TRADING_LIMIT', 'Too little of it is traded.'], ['LIQUIDITY_DATA_MISSING', 'How much of it is traded is not known.'], ['BELOW_OWN_EMA200', 'Its price is below its own 200-day average.'],
     ['DEMERGER_UNADJUSTED_REVIEW', 'The company was split up, so its old prices do not compare.'], ['CA_RESIDUAL_REVIEW', 'Its price history has a jump that is not explained.'], ['UNIVERSE_REMOVED_PENDING_REVIEW', 'It has left the Nifty 500.'],
     ['NOT_IN_UNIVERSE', 'It is not in the list of stocks this site follows.'], ['INSUFFICIENT_DATA', 'Some of its figures are missing.'], ['PLEDGE_GATE', 'The owners pledged more of their shares.'], ['QUANT_NOT_BUY', 'Not strong enough for the buy zone.'],
     ['STALE_DATA', 'This list is old.'], ['PAUSED', 'Buying is paused.'], ['REGIME_RISK_OFF', 'The market light is red.'], ['REGIME_UNKNOWN', 'The market light is not known.'], ['RED_FLAG_CHECK_INCOMPLETE', 'The bad-news check is not complete.']];
@@ -3675,7 +3677,7 @@
     if (row.decision === 'BUY') return { zone: 'BUY', word: 'Strong.', text: place };
     if (row.decision === 'HOLD') return { zone: 'HOLD', word: 'Fair.', text: place + (held ? ' One of its checks failed.' : '') };
     if (row.decision === 'INSUFFICIENT_DATA') return { zone: 'INSUFFICIENT_DATA', word: 'Cannot say.', text: 'Some of its figures are missing.' };
-    if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
+    if (rank === null) return { zone: 'AVOID', word: 'Weak.', text: (row.reasons || []).some(function (r) { return r === 'LIQUIDITY_BOTTOM_10PCT' || r === 'BELOW_TRADING_LIMIT'; }) ? 'No place in the list: too little of it is traded.' : 'No place in the list: one of its checks failed.' };
     return { zone: 'AVOID', word: 'Weak.', text: place };
   }
   // The bad-news line of Check a stock: flags = latest.json red_flags[] of this stock, inp = checkInputs(latest, symbol).
