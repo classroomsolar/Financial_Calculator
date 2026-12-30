@@ -202,8 +202,10 @@ def test_a_stale_quote_is_never_published_as_live(base):
 def test_outside_market_hours_and_dry_run_ask_nothing(base):
     pre = copy.deepcopy(base)
     pre["todays_list"]["valid_reason"] = "PRE_OPEN"
-    for doc, kw in ((pre, {}), (base, {"dry_run": True})):
-        block, raw = live_quotes.live_prices(doc, CFG, CHECKED, fetch_bulk=no_fetch, fetch=no_fetch, **kw)
+    late = copy.deepcopy(base)
+    late["todays_list"]["valid_reason"] = "AFTER_CLOSE"
+    for doc, when, kw in ((pre, "2026-12-07T08:40:00+05:30", {}), (late, CHECKED, {}), (base, CHECKED, {"dry_run": True})):
+        block, raw = live_quotes.live_prices(doc, CFG, when, fetch_bulk=no_fetch, fetch=no_fetch, **kw)
         assert block["status"] == "NOT_APPLICABLE" and block["prices"] == {} and raw == {} and block["calls"] == 0
         assert V._check_live_prices(with_block(doc, block)) == []      # (pre: the edited list itself is not valid)
     assert V.validate(with_block(base, block), "2.1") == []

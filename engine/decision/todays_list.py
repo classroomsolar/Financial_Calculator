@@ -676,12 +676,34 @@ LIVE_GUARD_SOURCE = ("NSE cm-market MCP https://mcp.nseindia.in/cmmkt/mcp (the m
                      "cm_get_equity_stocks; else cm_get_stock_quote)")
 LIVE_GUARD_RULE = (
     "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run "
-    "publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = "
+    "publishes during market hours, or about 5 minutes after the open for a list from before it, each BUY row's live "
+    "quote is taken from the NSE cm-market MCP. intraday move = "
     "live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within "
     "near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with "
     "PRICE_MOVED_TOO_FAR. So does a previous close in the quote more than 1% away from the close this list is built "
     "on (a split, bonus or other price change: the row's close, stop reference and lows are then on another scale). A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
     "and blocks nothing: check the live price yourself.")
+
+
+MARKET_OPEN, MARKET_CLOSE = "09:15", "15:30"
+
+
+def prices_checkable(t: dict, checked_ist) -> bool:
+    """May this list carry live prices taken at checked_ist? Yes for a list published in market hours, and (audit 1, P2-6)
+    for a list from before the open once the market of its own day is open. Pure: the validator asks the same question."""
+    import datetime as _dt
+    if not isinstance(t, dict):
+        return False
+    if t.get("valid_reason") == "MARKET_HOURS":
+        return True
+    try:
+        now = _dt.datetime.fromisoformat(str(checked_ist))
+    except ValueError:
+        return False
+    if t.get("valid_reason") != "PRE_OPEN" or now.tzinfo is None:
+        return False
+    now = now.astimezone(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
+    return now.date().isoformat() == t.get("valid_from") and MARKET_OPEN <= f"{now:%H:%M}" <= MARKET_CLOSE
 
 
 BASIS_TOLERANCE_PCT = 1.0       # audit 02-4: quote previous close against the list's own signal close
@@ -1010,7 +1032,7 @@ def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, 
         if dry_run:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
                                     why_not="dry run (SYNTHETIC data): no live quote is asked for")
-        if t.get("valid_reason") != "MARKET_HOURS":
+        if not prices_checkable(t, checked_ist):
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
                                     why_not=f"published outside market hours ({t.get('valid_reason')}): no live price")
         syms = [r["symbol"] for r in t.get("buy") or []]

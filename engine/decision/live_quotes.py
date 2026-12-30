@@ -213,7 +213,7 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
              "sell_limit": {"basis": "judgement", "sell_live_factor": _num(lp.get("sell_live_factor")),
                             "rule": str(lp.get("sell_rule") or "limit not set - check the live price")},
              "prices": {},
-             "note": "Live prices at the time of the morning run, for Jay's SELL / TRIM tickets in the browser. "
+             "note": "Live prices at the time of the check (checked_ist), for Jay's SELL / TRIM tickets in the browser. "
                      "Prices move: check the live price in your broker app before ordering."}
     raw: dict = {}
     try:
@@ -222,7 +222,7 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
             block["reason"] = "dry run (SYNTHETIC data): no live price is asked for"
             return block, {}
         if not isinstance(t, dict) or t.get("built_by_mode") not in (None, "morning") \
-                or t.get("valid_reason") != "MARKET_HOURS":
+                or not tl.prices_checkable(t, checked_ist):
             why = t.get("valid_reason") if isinstance(t, dict) else "no list"
             block["reason"] = f"published outside market hours ({why}): no live price"
             return block, {}

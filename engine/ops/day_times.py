@@ -12,7 +12,7 @@ from pathlib import Path
 
 FILE = Path(__file__).resolve().parents[2] / "website" / "data" / "day_times.json"
 TEXT_KEYS = ("list_by_text", "papers_by_text")
-CLOCK_KEYS = ("reader_start", "reminder", "first_facts", "last_reading", "final_list", "morning_from", "cron_from", "backup", "reader_alert",
+CLOCK_KEYS = ("reader_start", "reminder", "first_facts", "last_reading", "final_list", "open_check", "morning_from", "cron_from", "backup", "reader_alert",
               "list_due", "watch", "health_check", "health_mail")
 
 
