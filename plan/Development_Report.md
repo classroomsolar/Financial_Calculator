@@ -2180,6 +2180,14 @@ does not).
 * `latest.json` (additive): `algo.closed_signals`, `algo.open_signals_status`, `pipeline_status.sources.quality_lists.members_without_row`. `wealth_core.js` and `todays_list.py` read the first, `algoNotCheckedAlerts` the second.
 * The comparison on real data and the limits: `plan/Audit_report.md` 18.6.
 
+### 3A.59 Audit 1, step 3: the price check after the open, 30 Dec 2026 (#299)
+
+* `website/assets/app.js`, `screenKey`: a tab that is open draws the page again when the list's hash, the time of its live prices or the state of the price history changes, not only with a new `generated_at_ist`.
+* `.github/workflows/open_check.yml`: only a start that has work to do joins the group `open-check`; every other one has a group of its own and ends nothing.
+* `engine/decision/todays_list.py`: `made_before_open` asks for the time of the list; `prices_checkable` (engine and validator) and `engine/ops/open_check.py` use it in place of the reason `PRE_OPEN`.
+* Help texts and contract say that live prices also come about 5 minutes after the open (D244).
+* Proofs: `plan/Audit_report.md` 18.7.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
