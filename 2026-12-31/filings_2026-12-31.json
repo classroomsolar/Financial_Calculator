@@ -1,0 +1,225 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-31",
+ "generated_at_ist": "2026-12-30T21:31:58+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "coverage": {
+  "evening": {
+   "fetched_at_ist": "2026-12-30T21:31:58+05:30",
+   "feeds": {
+    "Announcements": "ok",
+    "Financial Results": "stale_source",
+    "Corporate Actions": "quiet",
+    "Board Meetings": "ok",
+    "Reason For Encumbrance": "undated",
+    "Insider Trading": "ok"
+   }
+  }
+ },
+ "coverage_gaps": [
+  "late fetch",
+  "morning fetch"
+ ],
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 82",
+  "Corporate Actions": "newest item 2026-12-30T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 130",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "JIOFIN",
+   "company": "Jio Financial Services Limited",
+   "type": "fraud_or_forensic",
+   "title": "Jio Financial Services Limited - The Exchange has sought clarification from Jio Financial Services Limited with respect to recent news item captioned Jio Payments Bank cyber fraud: Rs.3.63 crore si...",
+   "link": "https://nsearchives.nseindia.in/corporate/JIOFINANCIAL_30122026113239_JFSL.pdf",
+   "published_ist": "2026-12-30T11:33:30+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a fraud or forensic-audit finding (keyword \"fraud\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "clarification"
+  },
+  {
+   "symbol": "ASIANPAINT",
+   "company": "Asian Paints Limited",
+   "type": "sebi_or_regulator_order",
+   "title": "Asian Paints Limited - Find enclosed details with respect to Order dated 29th December 2026 passed by Additional Commissioner of Central Tax, Bengaluru, Karnataka imposing penalty. |SUBJECT: Action...",
+   "link": "https://nsearchives.nseindia.in/corporate/ASIANPAINT_30122026170906_SE_Intimation_-_Reg_30_-_imposition_of_fine_-_Karnataka-_final.pdf",
+   "published_ist": "2026-12-30T17:09:31+05:30",
+   "summary": "Built by code from NSE's Announcements feed: the filing text shows a regulator order or action (keyword \"penalty\"). The engine's rules set the level; verify on the NSE link.",
+   "source": "NSE-RSS Announcements",
+   "link_kind": "filing",
+   "date_kind": "published",
+   "text_status": "plain"
+  }
+ ],
+ "events": [
+  {
+   "symbol": "TARC",
+   "company": "TARC Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-02",
+   "date_text": "02-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/TARC_30122026205902_BoardMeetingIntimation.pdf",
+   "feed_date": "2026-12-30T20:59:24+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-02. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ATGL",
+   "company": "Adani Total Gas Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-19",
+   "date_text": "19-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_16864_WebXMLFile_20261230_183259411.xml",
+   "feed_date": "2026-12-30T18:33:01+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-19. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "ATGL",
+   "company": "Adani Total Gas Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-19",
+   "date_text": "19-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/ATGL2024_30122026183442_ATGL_SE_BM_Intimation_30122026.pdf",
+   "feed_date": "2026-12-30T18:36:39+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-19. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "SMLMAH",
+   "company": "SML Mahindra Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-19",
+   "date_text": "19-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/SML_30122026131700_BMIntimationCLosureTW30122026SdPM.pdf",
+   "feed_date": "2026-12-30T13:18:25+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-19. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "J&KBANK",
+   "company": "The Jammu & Kashmir Bank Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-01-22",
+   "date_text": "22-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_1675_WebXMLFile_20261230_131516830.xml",
+   "feed_date": "2026-12-30T13:15:18+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-01-22. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "J&KBANK",
+   "company": "The Jammu & Kashmir Bank Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-01-22",
+   "date_text": "22-Jan-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/MARYA_30122026130723_Notice_Financials_Dec.pdf",
+   "feed_date": "2026-12-30T13:08:33+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-01-22. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "RAIN",
+   "company": "Rain Industries Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2027-02-26",
+   "date_text": "26-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_959_WebXMLFile_20261230_112100050.xml",
+   "feed_date": "2026-12-30T11:21:02+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2027-02-26. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  },
+  {
+   "symbol": "RAIN",
+   "company": "Rain Industries Limited",
+   "kind": "RESULTS",
+   "meeting_date": "2027-02-26",
+   "date_text": "26-Feb-2027",
+   "link": "https://nsearchives.nseindia.com/corporate/RAIN_30122026110854_RAIN_Board_Meeting_Intimation.pdf",
+   "feed_date": "2026-12-30T11:10:47+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting to consider financial results on 2027-02-26. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "Crop Life Science Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/CROPLIFE_30122026124035_IntimationofBoardmeeting.pdf",
+   "feed_date": "2026-12-30T12:41:49+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Crop Life Science Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_21915_WebXMLFile_20261230_124324509.xml",
+   "feed_date": "2026-12-30T12:43:26+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Acetech E-Commerce Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/ACETECHINC_30122026164300_BM_Intimation_SD.pdf",
+   "feed_date": "2026-12-30T16:43:32+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Acetech E-Commerce Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_26948_WebXMLFile_20261230_164525196.xml",
+   "feed_date": "2026-12-30T16:45:27+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Bkm Industries Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/BKMINDST_30122026192310_Exchange_Intimations-S.pdf",
+   "feed_date": "2026-12-30T19:25:23+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Rane Holdings Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/RANEHOLDIN_30122026192938_RHLSETWCDec2026_SD.pdf",
+   "feed_date": "2026-12-30T19:30:39+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Rane (Madras) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/RML_30122026193957_RMLSETWCDec2026_SD.pdf",
+   "feed_date": "2026-12-30T19:42:11+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Rane Holdings Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_358_WebXMLFile_20261230_194804316.xml",
+   "feed_date": "2026-12-30T19:48:06+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Rane (Madras) Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_2317_WebXMLFile_20261230_194900454.xml",
+   "feed_date": "2026-12-30T19:49:03+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
