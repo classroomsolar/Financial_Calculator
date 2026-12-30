@@ -2188,6 +2188,14 @@ does not).
 * Help texts and contract say that live prices also come about 5 minutes after the open (D244).
 * Proofs: `plan/Audit_report.md` 18.7.
 
+### 3A.60 Audit 1, step 4: the sell rules and the files on the site, 30 Dec 2026 (#300)
+
+* `website/assets/wealth_core.js`: `costBasis` (`SPLIT_CREDIT_DAYS`, `load_from`), `sellAlerts` (new `dataAsof`, `sessionDate`, `namedFlags`), `allocate` (`AMOUNT_NOT_READABLE:<field>`, `EMERGENCY_EXISTING_NOT_GIVEN`, `PPF_CONTRIBUTED_NOT_GIVEN`), `badNewsLine` (a stock outside the list), `unreadHoldings` (new).
+* `website/assets/groww.js`: `checkSymbol` and `onlyOnOtherSheets` (new); `mergeHoldings` gives the text, the lots whose notes stay after a part sale and the notes that go; a damaged row with a name is always named.
+* `website/assets/app.js`: one test for "is this printed name that company" (holdings, red flags, unread rows); a Buy he owns whose row was not read is no new Buy; the question before another symbol is taken; no quantity in the Algo Lab while the switch-on rule is not met.
+* Help texts of eight terms and one line of Learn.
+* Proofs: `plan/Audit_report.md` 18.8.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

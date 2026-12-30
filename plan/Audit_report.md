@@ -1397,3 +1397,31 @@ Step 3 of `plan/Plan.md` 4.2, item 44: three findings, all real, fixed on `main`
 | list of 30 Dec 08:40 on the close of 29 Dec | checked | the same |
 
 **Limit.** The group rule of P8-8 was worked out from the file for eight kinds of start; a failed morning run while a check waits has not been seen on GitHub yet.
+
+### 18.8 Parts 10 and 11, step 4: the sell rules and the files on the site (reports and proofs: Project docs `claude/audit1_part10_findings.md`, `part11`)
+
+Step 4 of `plan/Plan.md` 4.2, item 44: ten findings, all real, fixed on `main` (#300, D247). Website only: no rank, no Buy list, no `latest.json` changes. Tests: `website/tests/test_wealth_core.mjs`, `test_groww.mjs`; in a real browser `audit1_step4_scenario` and `old_holdings_file_scenario` of `website/tests/playwright_check.py`. The new tests fail on the old code for each finding.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P10-1 | high | A holdings file from the ex-date of a split or bonus on counted as already adjusted; brokers show the new shares some days later, so the site said Sell | fixed: Wait for a file up to 5 calendar days after the ex-date, with the day from which a new file helps |
+| P11-2 | high | For a share outside the list Check a stock said "No bad news found", also when the file names the company under a red flag | fixed: "Not checked for bad news", or "Possible bad news" with the words of the flag; a holding with that name says Wait on Today too. No Sell |
+| P11-3 | medium | A stock he owns whose row could not be read stood under "New stocks to buy", and Check a stock said "You do not own it" | fixed: the symbol stays with the unread row; no new Buy, and both pages say why. With unread rows or the SAMPLE file the site no longer says "You do not own it" |
+| P11-4 | medium | A typed symbol was compared with nothing | fixed: another company is refused, a price that differs is asked once more. Not as proposed (any other ISIN refused): after a split a company has a new ISIN, and the list of ISINs on the site can be older; so the company part of the ISIN is compared |
+| P11-5 | medium | His notes on a lot were gone after a part sale, without a word | fixed: they stay on what is left; notes that find no lot are named |
+| P11-7 | medium | A holding on a second sheet, or a damaged row without an ISIN, was lost without a word | fixed: both are named as not read, so "Money left" no longer looks complete. A note under the table (a name and nothing else) is still no row. The same for a damaged fund row (more than asked) |
+| P10-2 | medium | A share quantity in the Algo Lab while the switch-on rule is not met | fixed: "model only" (Jay, 30 Dec 2026, 13:41 IST; D198 (2)) |
+| P10-3 | medium | "1,00,000" in the profile was read as Rs 0 and the plan moved the money | fixed: the plan stops at that step and names the field. More than asked: with a warning alone the money needed soon would still go into equity funds |
+| P10-4 | medium | The page compared a price that is older than the list; the engine does not | fixed: no stop-loss, trim or rank exit; Wait |
+| P10-5 | medium | The tax delay counted from the day the page is opened | fixed: from the day of the sale (`actions_valid_from.session_date`), as the engine |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Result |
+|---|---|
+| the list of 30 Dec, 19:30: all 500 stocks x 1,296 made-up lots (buying price, buying day, day of the file, weekly check, weight) = 648,000 cases | 3 stocks differ: BOSCHLTD (split and bonus 23 Dec) and CHOICEIN (bonus 18 Dec) for files up to 5 days after the ex-date, DIVISLAB (no close of 30 Dec in the list). 864 Sells are gone, no new Sell |
+| the auditor's two proofs, the ten findings | old: FAULT in each; new: OK in each |
+| Elitecon International, named by the papers of 30 Dec | old: "No bad news found", Keep; new: "Possible bad news, not proven: order from SEBI or another regulator", Wait |
+| the list of 30 Dec, 10:00, with a file whose MARICO row cannot be read | old: 14 new stocks to buy; new: 13, and MARICO is named as his own |
+
+**Limits.** (1) How many days Groww needs to show the new shares is not known; 5 calendar days hold a weekend and one holiday. A broker that is slower would bring the false Sell back, one that is faster only means a new file after the 6th day. (2) An ISIN from a merger or a demerger can have another company part: then the symbol is refused, unless the price is the same to the paisa and the name fits. (3) The tax line of a sell ticket still counts from the day the page is opened.

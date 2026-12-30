@@ -1168,18 +1168,19 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
 
 
 
-def xlsx_bytes(rows: list[list]) -> bytes:
-    """A small xlsx with one sheet, written by hand (no package needed): numbers as numbers, everything else as text."""
+def xlsx_bytes(*sheets: list[list]) -> bytes:
+    """A small xlsx, written by hand (no package needed), one list of rows for each sheet: numbers as numbers, everything else as text."""
     import io
     import zipfile
     from xml.sax.saxutils import escape
     cell = lambda v: f"<c><v>{v}</v></c>" if isinstance(v, (int, float)) else f'<c t="inlineStr"><is><t>{escape(str(v))}</t></is></c>'
-    sheet = "".join("<row>" + "".join(cell(v) for v in r) + "</row>" for r in rows)
+    nos = range(1, len(sheets) + 1)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("xl/workbook.xml", '<workbook xmlns:r="r"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
-        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
-        z.writestr("xl/worksheets/sheet1.xml", f"<worksheet><sheetData>{sheet}</sheetData></worksheet>")
+        z.writestr("xl/workbook.xml", '<workbook xmlns:r="r"><sheets>' + "".join(f'<sheet name="Sheet{i}" sheetId="{i}" r:id="rId{i}"/>' for i in nos) + '</sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", '<Relationships>' + "".join(f'<Relationship Id="rId{i}" Target="worksheets/sheet{i}.xml"/>' for i in nos) + '</Relationships>')
+        for i, rows in zip(nos, sheets):
+            z.writestr(f"xl/worksheets/sheet{i}.xml", "<worksheet><sheetData>" + "".join("<row>" + "".join(cell(v) for v in r) + "</row>" for r in rows) + "</sheetData></worksheet>")
     return buf.getvalue()
 
 
@@ -1192,9 +1193,9 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
     d1, d2 = (day - dt.timedelta(days=5)).isoformat(), (day - dt.timedelta(days=1)).isoformat()
     # ZZLIST is on the site's list; ZZSPLIT was split 1:2 after the day of the first file; ZZSMALL is outside the list
     closes = {"schema": "nse-closes-1", "asof": d2, "since": d1, "dates": [d1, d2], "stocks": {
-        "ZZLIST": {"f": 0, "p": [0, 101, 1, 100]}, "ZZSPLIT": {"f": 0, "p": [0, 1000, 1, 500], "e": [[d2, 0.5]]}, "ZZSMALL": {"f": 0, "p": [0, 61, 1, 60]}}}
+        "ZZLIST": {"f": 0, "p": [0, 101, 1, 100]}, "ZZSPLIT": {"f": 0, "p": [0, 1000, 1, 500], "e": [[d2, 0.5]]}, "ZZSMALL": {"f": 0, "p": [0, 61, 1, 60]}, "ZZBIG": {"f": 0, "p": [0, 501, 1, 500]}}}
     funds = {"schema": "fund-navs-1", "asof": d2, "funds": [["900001", "Synthetic Tax Saver Fund", "D", "equity", 110, d2]]}
-    isin = {"schema": "isin-map-1", "map": {"INZSMPL00011": "ZZLIST", "INZSMPL00045": "ZZSPLIT"}}
+    isin = {"schema": "isin-map-1", "map": {"INZSMPL00011": "ZZLIST", "INZSMPL00045": "ZZSPLIT", "INZSMPL00052": "ZZBIG"}}
     head = "Stock name,ISIN,Quantity,Buy price,Closing date,Closing price"
     dmy = "-".join(reversed(d2.split("-")))
     listed, small = f"ZZ LIST LIMITED,INZSMPL00011,100,120,{dmy},100", f"ZZ SMALL CAP LIMITED,INZSMPL00029,500,60,{dmy},60"
@@ -1270,8 +1271,8 @@ def audit4_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[
         def no_sale_from_a_weight_without_all_rows():
             # seen with D2: one share is 83% of the rows that came in, but a third one is still open
             ctx, page, errors = start()
-            big = f"ZZ SPLIT LIMITED,INZSMPL00045,100,450,{dmy},500"
-            row = lambda: page.locator("#mmPlain .prow", has_text="Split").or_(page.locator("#mmPlain .prow", has_text="SPLIT")).first.locator("summary").inner_text()
+            big = f"ZZ BIG LIMITED,INZSMPL00052,100,450,{dmy},500"
+            row = lambda: page.locator("#mmPlain .prow", has_text="ZZ BIG").first.locator("summary").inner_text()
             load(page, csv("Stocks.csv", head, listed, big, small))
             want("Sell" not in row() and "Wait" in row(), f"a sale from a weight that is too high: {row()!r}")
             load(page, csv("Stocks.csv", head, listed, big))
@@ -1389,6 +1390,142 @@ def groww_files_scenario(browser, base_doc: dict, problems: list[str]) -> list[s
         ctx.close(); srv.shutdown()
     problems += [f"Groww files: {b}" for b in bad]
     return [f"Groww's own xlsx files, both at once (D212): one question, price, stop-loss, NAV, reload, second file, 2 widths: {'OK' if not bad else 'FAIL'}"]
+
+
+def audit1_step4_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 1, step 4 (Parts 10 and 11), as Jay sees it, SYNTHETIC holdings. P11-2: a share outside the list that the papers name under a
+    red flag; P11-3: a Buy he owns whose row cannot be read; P11-4: a symbol that is another company or has another price; P11-5: his notes
+    after a part sale; P11-7: a second sheet and a damaged row; P10-2: no algo quantity; P10-3: an amount with commas; P10-4: a price older
+    than the list; P10-5: the tax delay from the day of the sale."""
+    bad, day = [], base_doc["data_asof"]
+    at = lambda n: (dt.date.fromisoformat(day) + dt.timedelta(days=n)).isoformat()      # noqa: E731
+    dmy = lambda x: "-".join(reversed(x.split("-")))      # noqa: E731
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None)
+    if not d["todays_list"]["buy"]:
+        return ["audit 1, step 4: SKIPPED (no Buy row in the served file)"]
+    buy, own = d["todays_list"]["buy"][0], [w for w in d["watchlist"] if ((w.get("components") or {}).get("price") or {}).get("close") and w["symbol"] != d["todays_list"]["buy"][0]["symbol"]][:3]
+    for w in own:
+        w.update(flags=[], reasons=[], missing=[], rank=5, decision="BUY", asof=day, corporate_actions={"checked_from": "2021-01-01", "checked_to": day, "events": []},
+                 triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    calm, old, late = own
+    px = lambda w: w["components"]["price"]["close"]      # noqa: E731
+    old.update(asof=at(-40), rank=None, decision="INSUFFICIENT_DATA", reasons=["STALE_PRICES"], missing=["price_history_current"])
+    late.update(rank=45, decision="AVOID")
+    d["paused"], d["red_flags"], d["synthetic"], d["generated_at_ist"] = False, [], False, f"{day}T20:00:00+05:30"
+    d["algo"] = dict(d.get("algo") or {}, open_signals=[], closed_signals=[], exit_not_checked=[])
+    d["pipeline_status"]["sources"]["engine_mode"] = dict(d["pipeline_status"]["sources"].get("engine_mode") or {}, weekly_check=True)
+    d["actions_valid_from"] = dict(d["actions_valid_from"], session_date=at(3), reason="PRE_OPEN")
+    d["switch_on"], d["peak_staircase"] = {"status": "NOT_MET", "tests": []}, None
+    d["red_flags_unresolved"] = [{"company_text": "Zz Papers International", "type": "sebi_or_regulator_order", "would_be_level": "CONFIRMED", "refs": ["ET p.1"], "summary": "Synthetic."}]
+    d["red_flags_unresolved_total"] = 1
+    closes = {"schema": "nse-closes-1", "asof": day, "since": at(-1), "dates": [at(-1), day], "stocks": {"ZZPAPER": {"f": 0, "p": [0, 5, 1, 4.12]}, "ZZQUIET": {"f": 0, "p": [0, 91, 1, 90]}, **{w["symbol"]: {"f": 0, "p": [1, px(w)]} for w in own}}}
+    isin = {"schema": "isin-map-1", "map": {"INE100A01011": calm["symbol"], "INE200A01012": buy["symbol"]}}
+    head = ["Stock name", "ISIN", "Quantity", "Buy price", "Buy date", "Closing date", "Closing price"]
+    row = lambda name, isin_, q, p, c, when=at(-30): [name, isin_, q, p, dmy(when), dmy(day), c]      # noqa: E731
+    calm_row, paper = row("ZZ CALM LIMITED", "INE100A01011", 100, px(calm), px(calm)), row("ZZ PAPERS INTERNATIONAL LTD", "INE669R01018", 100, 4.05, 4.12)
+    csv = lambda *rows: {"name": "Stocks.csv", "mimeType": "text/csv", "buffer": "\n".join(",".join(str(c) for c in r) for r in rows).encode()}      # noqa: E731
+    mine = lambda *rows: {"name": "h.csv", "mimeType": "text/csv", "buffer": ("type,id,name,quantity,avg_cost,buy_date,algo_strategy,account\n" + "\n".join(rows) + "\n").encode()}      # noqa: E731
+    for w_, h_ in VIEWPORTS:
+        srv, base = serve(json.dumps(d).encode())
+        want = lambda ok, what: None if ok else bad.append(f"{w_}: {what}")      # noqa: E731
+
+        def start(hash_="portfolio"):
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/{hash_}", w_, h_)
+            for name, doc in (("nse_closes", closes), ("fund_navs", {"schema": "fund-navs-1", "asof": day, "funds": [["900001", "Synthetic Fund", "D", "equity", 10, day]]}), ("isin_map", isin)):
+                ctx.route(f"**/data/{name}.json", lambda r, *, doc=doc: r.fulfill(status=200, content_type="application/json", body=json.dumps(doc)))
+            return ctx, page, errors
+
+        def load(page, file, sel="#brokerFile"):
+            page.evaluate("document.getElementById('loadStatus').textContent = ''; document.getElementById('brokerImport').textContent = ''")
+            page.set_input_files(sel, file)
+            page.wait_for_function("() => document.getElementById('brokerImport').textContent + document.getElementById('loadStatus').textContent !== ''", timeout=10000)
+            return page.inner_text("#brokerImport")
+
+        def go(page, hash_):
+            page.evaluate("h => { location.hash = h; }", f"#/{hash_}")
+            page.wait_for_function("p => document.querySelector('#page-' + p).classList.contains('active')", arg=hash_.split("/")[0])
+
+        def done(ctx, page, errors, where):
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            want(sw <= cw and not errors, f"{where}: sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+            ctx.close()
+
+        def a_company_the_papers_name():
+            ctx, page, errors = start()
+            load(page, csv(head, calm_row, paper))
+            page.fill('[data-symfor="INE669R01018"]', calm["symbol"]); page.click('[data-pick=""]')
+            want("is another company" in page.inner_text("#growwAskNote") and page.evaluate("window.MM.state().holdings") == 1, f"P11-4 the symbol of another company: {page.inner_text('#growwAskNote')!r}")
+            page.fill('[data-symfor="INE669R01018"]', "ZZQUIET"); page.click('[data-pick=""]')
+            note = page.inner_text("#growwAskNote")
+            want("Rs 4.12" in note.replace("\u20b9", "Rs ") and "90" in note and page.evaluate("window.MM.state().holdings") == 1, f"P11-4 another price: {note!r}")
+            page.fill('[data-symfor="INE669R01018"]', "ZZPAPER"); page.click('[data-pick=""]')
+            page.wait_for_function("() => window.MM.state().holdings === 2", timeout=10000)
+            go(page, "today")
+            mine_ = page.locator("#tdKeep .prow", has_text="ZZ PAPERS").first.locator("summary").inner_text()
+            want("Wait" in mine_ and "Possible bad news" in mine_ and "ZZ PAPERS" in page.inner_text("#tdFlagged"), f"P11-2 Today: {mine_!r}")
+            go(page, "stock/ZZPAPER")
+            want("Possible bad news" in page.inner_text("#stNews"), f"P11-2 Check a stock: {page.inner_text('#stNews')!r}")
+            go(page, "stock/ZZQUIET")
+            want("Not checked for bad news" in page.inner_text("#stNews") and page.inner_text("#stNotOwned") == "You do not own it.", f"P11-2 a stock outside the list: {page.inner_text('#stockPlain')!r}")
+            done(ctx, page, errors, "P11-2")
+
+        def a_buy_he_owns():
+            ctx, page, errors = start()
+            load(page, csv(head, calm_row, ["ZZ OTHER NAME LTD", "INE200A01012", 5, 10, "12-03-25", dmy(day), 10]))
+            go(page, "today")
+            name = buy.get("name") or buy["symbol"]
+            want(name not in (page.inner_text("#tdBuy") if page.locator("#tdBuy").count() else ""), f"P11-3 {name} still stands under the new stocks to buy")
+            want(name in page.inner_text("#tdUnreadBuy"), "P11-3 the Buy he owns is not named beside the row")
+            go(page, f"stock/{buy['symbol']}")
+            want("You own it, but its row" in page.inner_text("#stNotOwned"), f"P11-3 Check a stock: {page.inner_text('#stockPlain')!r}")
+            go(page, "stock/ZZQUIET")
+            want("1 row of your file is not loaded" in page.inner_text("#stNotOwned"), f"P11-3 another stock: {page.inner_text('#stNotOwned')!r}")
+            done(ctx, page, errors, "P11-3")
+
+        def notes_and_lost_rows():
+            ctx, page, errors = start()
+            load(page, mine(f"STOCK,{calm['symbol']},Calm,100,{px(calm)},{at(-30)},donchian_55,Demat-1"), "#holdingsFile")
+            txt = load(page, csv(head, [*calm_row[:2], 60, *calm_row[3:]]))
+            held = lambda: page.evaluate("window.MM.computePortfolio().items.map(i => [i.h.id, i.h.quantity, i.h.algo_strategy, i.h.account])")      # noqa: E731
+            want(held() == [[calm["symbol"], 60, "donchian_55", "Demat-1"]] and "60 of 100 shares" in txt, f"P11-5 after a part sale: {held()} {txt!r}")
+            txt = load(page, csv(head, row("ZZ CALM LIMITED", "INE100A01011", 60, px(calm), px(calm), at(-20))))
+            want("not taken over" in txt and "donchian_55" in txt, f"P11-5 notes that go: {txt!r}")
+            two = xlsx_bytes([head, calm_row, calm_row], [head, calm_row, row("ZZ LOST LIMITED", "INE200A01012", 5, 10, 10)])
+            txt = load(page, {"name": "two.xlsx", "mimeType": "application/octet-stream", "buffer": two})
+            want("ZZ LOST LIMITED" in txt and "Sheet2" in txt and "ZZ CALM" not in txt.split("could not be read")[-1], f"P11-7 a second sheet: {txt!r}")
+            txt = load(page, csv(head, calm_row, ["ZZ Torn Ltd.", "", "1O0", 700, "", "", 700]))
+            want("ZZ Torn" in txt, f"P11-7 a damaged row: {txt!r}")
+            done(ctx, page, errors, "P11-5")
+
+        def the_rules():
+            ctx, page, errors = start()
+            # the sale is on the next session (3 days on); long-term from 30 days after it = 33 days from today
+            bought = next(x for x in (at(-n) for n in range(320, 345)) if page.evaluate("([b, t]) => WealthCore.taxTerm(b, t, 12).days_to_long_term", [x, at(3)]) == 30)
+            load(page, mine(f"STOCK,{old['symbol']},Old,10,{px(old) * 1.4:.2f},{at(-100)},,", f"STOCK,{late['symbol']},Late,10,{px(late)},{bought},,", f"STOCK,{calm['symbol']},Calm,10,{px(calm)},{at(-100)},,"), "#holdingsFile")
+            v = dict(page.evaluate("window.MM.computePortfolio().items.map(i => [i.h.id, i.alerts.map(a => a.code)])"))
+            want("PRICE_MISSING" in v[old["symbol"]] and not any(c.startswith("STOP") for c in v[old["symbol"]]), f"P10-4 a price of 40 days ago: {v[old['symbol']]}")
+            want("RANK_EXIT_DELAYED_FOR_LTCG" in v[late["symbol"]] and "RANK_EXIT" not in v[late["symbol"]], f"P10-5 the sale waits: {v[late['symbol']]}")
+            prof = json.loads((SITE / "data" / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8"))
+            prof["allocation"]["short_term_need"]["amount"] = "2,00,000"
+            page.set_input_files("#profileFile", {"name": "p.json", "mimeType": "application/json", "buffer": json.dumps(prof).encode()})
+            page.wait_for_function("() => window.MM.state().profile_origin === 'USER'")
+            go(page, "planner")
+            plan = page.inner_text("#planOut")
+            want("short_term_need.amount" in plan and "The plan stops at this step" in plan and "index fund core" not in plan, f"P10-3 the plan: {plan!r}")
+            go(page, "algo")
+            page.select_option("#algoFilter", "all")
+            cells = page.evaluate("Array.from(document.querySelectorAll('#algoSignals td[data-term=algo_quantity]')).map(e => e.innerText.trim())")
+            want(cells and not any(any(ch.isdigit() for ch in c) for c in cells) and "0% real money until switch-on" in page.inner_text("#algoCapitalNote") and not page.inner_text("#algoExposure"), f"P10-2 a share quantity in the Algo Lab: {cells[:5]}")
+            done(ctx, page, errors, "P10")
+        for step in (a_company_the_papers_name, a_buy_he_owns, notes_and_lost_rows, the_rules):
+            try:
+                step()
+            except Exception as e:                                       # noqa: BLE001 - reported below
+                bad.append(f"{w_} {step.__name__}: {type(e).__name__}: {str(e)[:300]}")
+        srv.shutdown()
+    problems += [f"audit 1, step 4: {b}" for b in bad]
+    return [f"audit 1, step 4 (P10-2 to P10-5, P11-2 to P11-5, P11-7), 2 widths: {'OK' if not bad else 'FAIL'}"]
 
 
 def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
@@ -1580,15 +1717,16 @@ def stale_list_scenario(browser, base_doc: dict, problems: list[str]) -> list[st
 
 
 def old_holdings_file_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
-    """Audit 21 Dec 2026, 09-3: a holdings file dated before a 1-to-5 split (or with no date) never gives a SELL or a ticket;
-    a file dated on the ex-date is worked out as before."""
+    """Audit 21 Dec 2026, 09-3, and audit 1, P10-1: a holdings file dated before a 1-to-5 split, on its ex-date or up to 5 days after it
+    (or with no date) never gives a SELL or a ticket; a file of the 6th day on is worked out as before."""
     d = json.loads(json.dumps(base_doc))
     d.pop("price_history", None)
     w = next(x for x in d["watchlist"] if isinstance((x.get("components") or {}).get("price", {}).get("close"), (int, float))
              and isinstance(x.get("rank"), int) and x["rank"] <= 40 and x.get("asof") == d["data_asof"]
              and not any(str(f).startswith(("DEMERGER", "ADVERSE", "UNADJUSTED", "CA_")) for f in x.get("flags") or []) and x["symbol"] not in {f.get("symbol") for f in d.get("red_flags") or []})
     close, asof = w["components"]["price"]["close"], dt.date.fromisoformat(d["data_asof"])
-    ex = (asof - dt.timedelta(days=1)).isoformat()
+    day = lambda n: (asof - dt.timedelta(days=n)).isoformat()      # noqa: E731
+    ex = day(8)
     w["corporate_actions"] = {"checked_from": "2021-01-01", "checked_to": asof.isoformat(), "events": [{"ex_date": ex, "kind": "SPLIT", "factor": 0.2}]}
     srv, base = serve(json.dumps(d).encode("utf-8"))
     ctx, page, errors = open_page(browser, f"{base}/index.html?today={asof.isoformat()}#/portfolio")
@@ -1596,7 +1734,7 @@ def old_holdings_file_scenario(browser, base_doc: dict, problems: list[str]) -> 
                          f"type,id,name,quantity,avg_cost,buy_date\nSTOCK,{w['symbol']},X,100,{close * 5:.2f},{(asof - dt.timedelta(days=100)).isoformat()}\n".encode()})
     page.wait_for_function("() => window.MM.state().holdings === 1")
     bad = []
-    for filed, want in ((None, "WATCH"), ((asof - dt.timedelta(days=5)).isoformat(), "WATCH"), (ex, "SELL")):
+    for filed, want in ((None, "WATCH"), (day(9), "WATCH"), (ex, "WATCH"), (day(3), "WATCH"), (day(2), "SELL")):
         show(page, "portfolio")
         if filed:
             page.fill("#holdingsAsOf", filed)
@@ -2265,6 +2403,7 @@ def check_b8_pages(browser, base_doc: dict, problems: list[str]) -> list[str]:
                         "model_portfolio": {"label": "SYNTHETIC model", "return_pct_post_tax": 9.0}, "index_fund": {"label": "SYNTHETIC fund", "return_pct_post_tax": 6.0},
                         "series": [{"date": old, "model": 108.0, "index_fund": 105.0}, {"date": asof.isoformat(), "model": 109.0, "index_fund": 106.0}]}
     buy_doc = json.loads(json.dumps(d))
+    d["switch_on"] = {"status": "MET", "tests": [{"id": i, "status": "MET"} for i in (1, 2, 3)]}      # audit 1 (P10-2): no algo quantity without it
     buy_doc["todays_list"], buy_doc["switch_on"] = sample["todays_list"], {"status": "NOT_MET"}
     served = [serve(json.dumps(x).encode("utf-8")) for x in (d, buy_doc)]
     base, buy_base = served[0][1], served[1][1]
@@ -2773,6 +2912,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     out.append(f"broker export import in the browser (ISIN list, unmapped row listed, fund code kept, one GET): {'OK' if not bad else 'FAIL'}")
     out += groww_files_scenario(browser, base_doc, problems)
     out += audit4_files_scenario(browser, base_doc, problems)
+    out += audit1_step4_scenario(browser, base_doc, problems)
 
     # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows.
     for kind in ("weekly-check", "midweek"):
