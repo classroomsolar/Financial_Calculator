@@ -18,6 +18,7 @@ import validate_latest_json as V
 from algo import algo_backtest as ab
 from algo.signals import SignalEngine
 from decision import latest21
+from frozen_config import entries_until
 from test_algo import CFG, STRATS, data_for, fx  # noqa: F401  (fixture)
 
 REPO = Path(__file__).resolve().parents[2]
@@ -51,6 +52,8 @@ test_scoring_costs_tax.py
 test_universe_store.py::test_cleared_moves_reads_only_complete_reviewed_rows
 test_w3a_data_fixes.py::test_committed_tbill_entry_is_rbi_sourced_and_self_consistent
 test_website_v4.py::test_sample_tax_constants_are_an_exact_copy_of_costs_tax_json
+test_audit_1_step_6.py::test_the_public_file_is_judged_by_the_settings_of_its_own_day
+test_audit_1_step_6.py::test_a_broker_charge_past_its_date_cancels_the_buy_as_any_other
 test_audit_1_step_6.py::test_a_number_the_file_never_had_is_still_refused
 test_audit_1_step_6.py::test_browser_and_engine_charge_the_same""".split()
 
@@ -75,15 +78,17 @@ def test_every_renewal_of_the_runbook_keeps_the_tests_green(tmp_path):
         assert r.returncode == 0, f"{day}, after {[n for _, n in steps[quarter]]}:\n{r.stdout[-3000:]}{r.stderr[-1000:]}"
 
 
-def _renewed_today(costs, day):
-    """Every number of the public file renewed on the very day of that file, with another value where it has one."""
+def _of_the_day(costs, day, renewed=False):
+    """The costs file as it stood on `day`; renewed = every number renewed on that very day, with another value where it has one."""
     c = copy.deepcopy(costs)
     for sec in c.values():
         for v in (sec.values() if isinstance(sec, dict) else ()):
-            if isinstance(v, list) and v and isinstance(v[0], dict) and "effective_from" in v[0] and v[-1]["effective_from"] < day:
-                val = v[-1]["value"]
-                v.append({"value": val * 2 if isinstance(val, float) else val, "effective_from": day, "valid_until": "2099-12-31",
-                          "status": "VERIFIED", "source": "https://example.invalid/TEST"})
+            if isinstance(v, list) and v and isinstance(v[0], dict) and "effective_from" in v[0]:
+                v[:] = entries_until(v, day)
+                if renewed and v and v[-1]["effective_from"] < day:
+                    val = v[-1]["value"]
+                    v.append({"value": val * 2 if isinstance(val, float) else val, "effective_from": day, "valid_until": "2099-12-31",
+                              "status": "VERIFIED", "source": "https://example.invalid/TEST"})
     return c
 
 
@@ -92,14 +97,16 @@ def _live():
 
 
 def test_the_public_file_is_judged_by_the_settings_of_its_own_day(monkeypatch):
-    doc, live = H.to_todays_settings(_live()), costs_tax.load_constants()
-    before = [e for e in V.validate(copy.deepcopy(doc), "2.1") if "published_rates" in e]
-    assert before == []
-    new = _renewed_today(live, doc["tax_constants"]["resolved_for"])
-    monkeypatch.setattr(costs_tax, "load_constants", lambda *a, **k: copy.deepcopy(new))
-    red = [e for e in V.validate(copy.deepcopy(doc), "2.1") if "published_rates" in e]
-    assert len(red) > 15                                     # the publish gate itself is as strict as before
-    assert [e for e in V.validate(H.to_todays_settings(copy.deepcopy(doc)), "2.1") if "published_rates" in e] == []
+    live, day = costs_tax.load_constants(), _live()["tax_constants"]["resolved_for"]
+
+    def rates(doc):
+        return [e for e in V.validate(copy.deepcopy(doc), "2.1") if "published_rates" in e]
+    monkeypatch.setattr(costs_tax, "load_constants", lambda *a, **k: _of_the_day(live, day))
+    doc = H.to_todays_settings(_live())
+    assert rates(doc) == []
+    monkeypatch.setattr(costs_tax, "load_constants", lambda *a, **k: _of_the_day(live, day, renewed=True))
+    assert len(rates(doc)) > 15                                          # the publish gate itself is as strict as before
+    assert rates(H.to_todays_settings(doc)) == []
 
 
 @pytest.mark.parametrize("key,wrong", [("stcg_rate", 0.02), ("brokerage_max_inr", 200.0), ("dp_charge_per_scrip_sell_inr", 2.36)])
@@ -158,6 +165,7 @@ def test_past_years_say_that_the_charge_is_an_assumption():
 
 def test_a_broker_charge_past_its_date_cancels_the_buy_as_any_other():
     c = copy.deepcopy(costs_tax.load_constants())
+    c[FEES]["brokerage_max_inr"] = entries_until(c[FEES]["brokerage_max_inr"])
     c[FEES]["brokerage_max_inr"][-1]["review_by"] = "2027-01-31"
     flags = costs_tax.trade_cost("buy", 50_000, "2027-02-01", constants=c)["flags"]
     assert "EXPIRED_RATE:brokerage_max_inr:2027-01-31" in flags
