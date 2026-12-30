@@ -2252,6 +2252,226 @@
    "run_id": "52735612620",
    "alerts": [],
    "alert_mailed": false
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-30T18:28:45+05:30",
+   "trigger": "workflow_run daily-run mode morning trigger schedule attempt 1 success run 52754806756",
+   "slot": "daily",
+   "expected_session": "2026-12-30",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "PENDING",
+     "session": "2026-12-30",
+     "verified_ok": true,
+     "target_session": "2026-12-29",
+     "detail": "store target_session 2026-12-29 is before the expected session 2026-12-30"
+    },
+    "evening_run": {
+     "state": "PENDING",
+     "session": "2026-12-30",
+     "ran": false,
+     "succeeded": false,
+     "runs": []
+    },
+    "ledger_tag": {
+     "state": "PENDING",
+     "tag": "ledger-2026-12-30"
+    },
+    "reader": {
+     "state": "NO_PAPERS",
+     "date": "2026-12-30",
+     "last_status": "NO_PAPERS",
+     "runs": [
+      "NO_PAPERS"
+     ],
+     "claude_free": false,
+     "last_expected_day": "9999-12-31"
+    },
+    "morning_run": {
+     "state": "OK",
+     "prices_after_open_missing": false,
+     "date": "2026-12-30",
+     "ran": true,
+     "succeeded": true,
+     "published_late": false,
+     "list_published": true,
+     "replaced_by_a_later_list": false,
+     "runs": [
+      "52668306885"
+     ]
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2026-12-29",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "OK",
+     "date": "2026-12-30",
+     "failed_feeds": [],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "OK",
+     "route_expected": true,
+     "route": "github_runner"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-30T08:38:26+05:30",
+     "data_asof": "2026-12-29",
+     "list_mode": "morning",
+     "list_status": "FINAL",
+     "buy": 14,
+     "watch": 6,
+     "list_hash": "sha256:pgddjdhcmliboiebamefjmpoaopbdkcdcgngiepjljingpckhefdkcnndpbpfona",
+     "live_guard": "CHECKED",
+     "red_flags": 17
+    },
+    "run_status": {
+     "status": "FAILED",
+     "failed_step": "Planted failure (PF-1 rehearsal)",
+     "failed_at_ist": "2026-12-24T09:22+05:30",
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    },
+    "paper_ledger": {
+     "state": "OK",
+     "out_of_date_fills": 0,
+     "last_date": null
+    },
+    "quality_snapshot": {
+     "state": "AMBER",
+     "pending_review": "store/2026-12-28",
+     "unreviewed": false
+    },
+    "strategy_streaks": {
+     "state": "OK",
+     "alarms": []
+    },
+    "own_prices": {
+     "state": "OK",
+     "closes_asof": "2026-12-29",
+     "closes_behind": 1,
+     "navs_asof": "2026-12-29",
+     "navs_behind": 1
+    },
+    "timer_slots": {
+     "state": "OK",
+     "slots": [
+      {
+       "slot": "market_data_main",
+       "workflow": "market_data.yml",
+       "date": "2026-12-29",
+       "window_ist": "18:45-19:25",
+       "state": "OK",
+       "run_id": 52531556755
+      },
+      {
+       "slot": "market_data_retry",
+       "workflow": "market_data.yml",
+       "date": "2026-12-29",
+       "window_ist": "21:45-22:25",
+       "state": "OK",
+       "run_id": 52565641878
+      },
+      {
+       "slot": "morning_backup",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-30",
+       "window_ist": "08:44-09:06",
+       "state": "OK",
+       "run_id": 52669620422
+      },
+      {
+       "slot": "weekly_saturday",
+       "workflow": "daily_run.yml",
+       "date": "2026-12-26",
+       "window_ist": "08:45-09:25",
+       "state": "NOT_RECENT",
+       "run_id": null
+      },
+      {
+       "slot": "health_check",
+       "workflow": "health_check.yml",
+       "date": "2026-12-30",
+       "window_ist": "09:43-10:05",
+       "state": "OK",
+       "run_id": 52677471332
+      },
+      {
+       "slot": "reader_alert",
+       "workflow": "health_check.yml",
+       "date": "2026-12-30",
+       "window_ist": "08:48-09:10",
+       "state": "OK",
+       "run_id": 52670124524
+      },
+      {
+       "slot": "filings_night",
+       "workflow": "filings_fetch.yml",
+       "date": "2026-12-29",
+       "window_ist": "21:10-21:50",
+       "state": "OK",
+       "run_id": 52558836857
+      },
+      {
+       "slot": "filings_late",
+       "workflow": "filings_fetch.yml",
+       "date": "2026-12-29",
+       "window_ist": "22:55-23:35",
+       "state": "OK",
+       "run_id": 52578615624
+      }
+     ]
+    }
+   },
+   "problems": [],
+   "notes": [
+    "reader 2026-12-30: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)",
+    "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: store/2026-12-28 (effective 2026-12-28) waits for review (merging its copy PR, ST8-4); the reviewed snapshot stays in use until then, or for 7 days (D163)",
+    "GitHub Actions: 9260 minutes this month; public repo - standard runners are free (D87)",
+    "2 review issue(s) open for more than 1 day in daily-log review/issues.jsonl: 2026-12-22-01 (constants_ending 2026-12-31); 2026-12-29-02 (reader_1030 2026-12-29) - Claude's next session closes each with investigate / fix (PR or commit) / verify (run id) (G089)",
+    "renew by 31 Dec 2026: ppf_rate (engine/config/costs_tax.json); after that day the numbers they feed are blocked until a new dated entry from the official source is added"
+   ],
+   "operational": 0,
+   "dev_gaps": 0,
+   "ok": true,
+   "actions_minutes": {
+    "month": "2026-12",
+    "minutes": 9260,
+    "cost_usd": 50.976,
+    "budget_usd": 12.0,
+    "percent_of_budget": 424.8,
+    "runs_counted": 2019,
+    "complete": true,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute",
+    "repo_visibility": "public",
+    "budget_applies": false
+   },
+   "review": {
+    "file": "review/issues.jsonl",
+    "opened": [],
+    "open": 2,
+    "open_over_1_day": [
+     "2026-12-22-01",
+     "2026-12-29-02"
+    ]
+   },
+   "run_id": "52754854624",
+   "alerts": [],
+   "alert_mailed": false
   }
  ]
 }
