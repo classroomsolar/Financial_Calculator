@@ -7856,6 +7856,146 @@
   "52672155590": {
    "milli_usd": 6,
    "minutes": 1
+  },
+  "52677471332": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52680785293": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52686409364": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52686409400": {
+   "milli_usd": 154,
+   "minutes": 27
+  },
+  "52689081984": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "52689081986": {
+   "milli_usd": 74,
+   "minutes": 13
+  },
+  "52690390003": {
+   "milli_usd": 112,
+   "minutes": 20
+  },
+  "52690390018": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "52692350475": {
+   "milli_usd": 136,
+   "minutes": 24
+  },
+  "52692350502": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "52693850635": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52693850650": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "52695754541": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52695754546": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "52698025667": {
+   "milli_usd": 136,
+   "minutes": 24
+  },
+  "52702066909": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "52702066929": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52702183115": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "52706699419": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "52707411427": {
+   "milli_usd": 160,
+   "minutes": 28
+  },
+  "52707411441": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52710601420": {
+   "milli_usd": 54,
+   "minutes": 11
+  },
+  "52710601499": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "52711086636": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "52711086642": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52711111557": {
+   "milli_usd": 124,
+   "minutes": 22
+  },
+  "52711111595": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52713510445": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "52713510485": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "52722727658": {
+   "milli_usd": 34,
+   "minutes": 7
+  },
+  "52722727993": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "52723077233": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "52723383302": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "52723426763": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "52723426834": {
+   "milli_usd": 0,
+   "minutes": 0
   }
  },
  "schema": "actions_minutes 1"
