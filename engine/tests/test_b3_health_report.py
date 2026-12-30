@@ -131,7 +131,8 @@ def test_readers_parse_the_real_formats(tmp_path):
         "--- run_daily\nmode evening\ndata_asof 2026-12-10 (expected session 2026-12-10), regime RISK_ON\n", encoding="utf-8")
     (d / "notes.txt").write_text("not a run log", encoding="utf-8")
     assert H.daily_logs(tmp_path) == [{"date": "2026-12-11", "run_id": "48656829507", "file": "2026-12-11_48656829507.txt",
-                                       "status": "success", "mode": "evening", "data_asof": "2026-12-10"}]
+                                       "status": "success", "mode": "evening", "data_asof": "2026-12-10",
+                                       "at": "2026-12-10T21:57:35Z"}]
     runs = H.reader_runs("2026-12-07 SECRETS_MISSING run 47779767249 (pull_request)\n"
                          "2026-12-10 NO_PAPERS claude_session 2026-12-10T10:20:25+05:30\n\ngarbage\n")
     assert [r["status"] for r in runs] == ["SECRETS_MISSING", "NO_PAPERS"] and runs[1]["kind"] == "claude_session"
