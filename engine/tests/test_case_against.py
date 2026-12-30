@@ -399,8 +399,8 @@ def test_an_undated_twin_of_a_dated_notice_does_not_block_check_2():
 
 
 def test_a_short_events_record_is_never_read_as_clear():
-    note = "the NSE board-meeting record covers 2026-12-04 only (needs 30 days); an earlier notice could be missing"
-    # no notice for the stock and a record shorter than 30 days: skipped with the record's own reason
+    note = "the NSE board-meeting record covers 2026-12-04 only (needs 60 days); an earlier notice could be missing"
+    # no notice for the stock and a record shorter than 60 days: skipped with the record's own reason
     d = ca.case_against_detail(row(), ctx(events={}, next_sessions=NXT, events_note=note))
     assert {x["code"]: x["reason"] for x in d["skipped"]}["RESULTS_SOON"] == note
     # a notice inside the window is shown even then
@@ -459,8 +459,8 @@ def test_load_events_reads_the_runner_route_in_proof_mode_and_the_edition_in_sou
 
 
 def test_load_events_coverage_and_undated_notices(tmp_path):
-    # 30 days of runner files (every session 2026-11-07 .. 2026-12-07) with one gap-free run: complete
-    d = _dt.date(2026, 11, 7)
+    # 60 days of runner files (every session 2026-10-08 .. 2026-12-07; audit 1, P2-2) with one gap-free run: complete
+    d = _dt.date(2026, 10, 8)
     while d <= NOW_EV.date():
         if d.weekday() < 5 and d not in H.HOLIDAYS["dates"]:
             _events_file(tmp_path, d.isoformat())
@@ -479,7 +479,7 @@ def test_load_events_coverage_and_undated_notices(tmp_path):
     # a session whose file has the Board Meetings feed failed breaks the record: incomplete, with the reason
     _events_file(tmp_path, "2026-12-02", bm_state="failed")
     ev2, info2 = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
-    assert info2["complete"] is False and "2026-12-03" in info2["note"] and "30 days" in info2["note"]
+    assert info2["complete"] is False and "2026-12-03" in info2["note"] and "60 days" in info2["note"]
     # today's file missing: incomplete too
     (tmp_path / "runner" / "2026-12-07" / "filings_2026-12-07.json").unlink()
     _ev3, info3 = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
