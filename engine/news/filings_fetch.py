@@ -70,11 +70,13 @@ def parse_pubdate(text: str | None) -> dt.datetime | None:
     if not text:
         return None
     t = " ".join(text.split())
-    for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y %H:%M", "%d-%b-%Y"):
+    for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y %H:%M", "%d-%b-%Y", "%d-%b-%Y %I:%M:%S %p", "%d %b %Y %I:%M:%S %p"):
         try:
             return dt.datetime.strptime(t, fmt).replace(tzinfo=IST)
         except ValueError:
             pass
+    if re.search(r"\d\s*[AP]\.?M\b", t, re.I):
+        return None                    # audit 1 (R3): Python's reader drops "PM" without a word: no time is better than 12 hours off
     try:
         d = parsedate_to_datetime(t)
         return (d if d.tzinfo else d.replace(tzinfo=IST)).astimezone(IST)
@@ -107,7 +109,7 @@ def link_kind(link: str) -> str:
     """'filing' = a file on an NSE archive host (not the RSS feed itself); 'feed' = anything else (G120)."""
     u = urlparse(link or "")
     host = (u.hostname or "").lower()
-    if u.scheme == "https" and host in ARCHIVE_HOSTS and not u.path.lower().startswith("/content/rss/"):
+    if u.scheme == "https" and host in ARCHIVE_HOSTS and not re.sub(r"/+", "/", u.path.lower()).startswith("/content/rss/"):
         return "filing"
     return "feed"
 
@@ -140,13 +142,18 @@ def _scan(body: bytes) -> tuple[list[dict] | None, str | None, bool]:
         if "<item" not in text.lower():
             return None, f"not RSS (no <item>; XML error {str(e)[:60]})", False
         raw = []
-        for blk in re.findall(r"<item>(.*?)</item>", text, flags=re.S | re.I):
+        for blk in re.findall(r"<item(?:\s[^>]*)?>(.*?)</item>", text, flags=re.S | re.I):
             g = lambda tag: (re.search(rf"<{tag}>(.*?)</{tag}>", blk, re.S | re.I) or [None, ""])[1]  # noqa: E731
             raw.append({k: _xml_text(g(k)) for k in _FIELDS})
         if not re.search(r"</rss>\s*$", text, flags=re.I):
             return raw, (f"body cut before its end ({len(body):,} bytes, XML error {str(e)[:60]}): "
                          f"{len(raw)} complete item(s) read by item scan, the rest unread"), True
         return raw, f"loose XML ({str(e)[:60]}): read by item scan", False
+    if root.tag.startswith("{"):           # audit 1 (R3): a default namespace on <rss> changes no name
+        ns = root.tag.split("}")[0] + "}"
+        for el in root.iter():
+            if isinstance(el.tag, str) and el.tag.startswith(ns):
+                el.tag = el.tag[len(ns):]
     if root.tag.split("}")[-1].lower() not in ("rss", "rdf", "feed") or root.find(".//channel") is None:
         return None, f"not RSS (root <{root.tag}>, e.g. an Access Denied page)", False
     return [{k: (it.findtext(k) or "").strip() for k in _FIELDS} for it in root.iter("item")], None, False

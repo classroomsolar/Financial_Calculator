@@ -345,7 +345,10 @@ def official_http(now: dt.datetime, fail=()):
            f"<pubDate>{day.strftime('%a, %d %b %Y')} 11:00:00</pubDate></item></channel></rss>")
     ibbi = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>Last date of Submission</th>"
             "<th>Name of Corporate Debtor</th><th>Name of Applicant</th><th>Name of Insolvency Professional</th>"
-            "<th>Public Announcement</th><th>Remarks</th></tr></table>")
+            "<th>Public Announcement</th><th>Remarks</th></tr>"
+            # one row, as the real list is never empty: a private company and no adverse event
+            f"<tr><td>Public Announcement of Voluntary Liquidation Process</td><td>{day.strftime('%d-%m-%Y')}</td><td></td>"
+            "<td>SYNTHETIC UNLISTED PRIVATE LIMITED</td><td></td><td></td><td></td><td></td></tr></table>")
     bodies = {"sebi.gov.in": ("sebi_rss", sebi), "rbi.org.in": ("rbi_press_releases", rbi),
               "ibbi.gov.in": ("ibbi_public_announcements", ibbi)}
 

@@ -23,15 +23,19 @@ from redflags import archive  # noqa: E402
 from sources import net  # noqa: E402
 
 DAILY = (ENGINE.parent / ".github" / "workflows" / "daily_run.yml").read_text(encoding="utf-8")
-EMPTY_RSS = "<?xml version='1.0'?><rss version='2.0'><channel><title>SYNTHETIC</title></channel></rss>"
-EMPTY_IBBI = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>Last date of Submission</th>"
+QUIET_RSS = ("<?xml version='1.0'?><rss version='2.0'><channel><title>SYNTHETIC</title>"
+             "<item><title>SYNTHETIC notice</title><link>{link}</link><pubDate>01 Oct 2026 10:00:00 +0530</pubDate></item></channel></rss>")
+QUIET_IBBI = ("<table><tr><th>Type of PA</th><th>Date of Announcement</th><th>Last date of Submission</th>"
               "<th>Name of Corporate Debtor</th><th>Name of Applicant</th><th>Name of Insolvency Professional</th>"
-              "<th>Public Announcement</th><th>Remarks</th></tr></table>")
+              "<th>Public Announcement</th><th>Remarks</th></tr>"
+              "<tr><td>Public Announcement of Voluntary Liquidation Process</td><td>01-10-2026</td><td></td>"
+              "<td>SYNTHETIC QUIET PRIVATE LIMITED</td><td></td><td></td><td></td><td></td></tr></table>")
 
 
 def rolled_on(url):
     """The publishers' feeds some days later: they answer, but the old items are no longer listed."""
-    return 200, {}, EMPTY_IBBI if "ibbi.gov.in" in url else EMPTY_RSS
+    host = "https://www.sebi.gov.in/x" if "sebi.gov.in" in url else "https://www.rbi.org.in/x"
+    return 200, {}, QUIET_IBBI if "ibbi.gov.in" in url else QUIET_RSS.replace("{link}", host)
 
 
 def all_down(url):
@@ -75,8 +79,8 @@ def test_official_flags_outlive_the_feed_for_the_30_day_lookback(day1):
     assert flags(gone) == {}
     doc2, s2 = build(e, later, rolled_on, arch)
     assert flags(doc2) == f1                                        # same stocks, same types, same levels
-    assert s2["archive"]["added_to_live"] == 2 and s2["archive"]["live_items"] == 0 and s2["archive"]["files"] == 1
-    assert s2["archive_files"] == {}                                # nothing new to archive
+    assert s2["archive"]["added_to_live"] == 3 and s2["archive"]["live_items"] == 3 and s2["archive"]["files"] == 1
+    assert list(s2["archive_files"]) == ["2026-10-01/official_2026-10-01.json"]                                # nothing new to archive
     assert sorted(s2["official_ok"]) == sorted(s1["official_ok"])   # the sources answered today
 
 
@@ -114,7 +118,7 @@ def test_engine_run_reads_the_archive_and_reports_it(day1):
     res = run(e, redflag_http=rolled_on, redflag_archive_dir=arch)
     d = valid(res)
     st = d["pipeline_status"]["sources"]["red_flags_archive"]
-    assert st["status"] == "ok" and st["items"] == 2 and st["added_to_live"] == 2 and st["files"] == 1
+    assert st["status"] == "ok" and st["items"] == 3 and st["added_to_live"] == 3 and st["files"] == 1
     assert st["asof"] == (NOW.date() - dt.timedelta(days=1)).isoformat()
     for (sym, typ), level in flags(doc1).items():
         assert any(r["symbol"] == sym and r["type"] == typ and r["level"] == level for r in d["red_flags"])
@@ -130,7 +134,7 @@ def test_day_files_are_per_publication_date_merged_and_stable(day1):
     e, arch, _, s1, written = day1
     doc = json.loads((arch / written[0]).read_text(encoding="utf-8"))
     assert doc["kind"] == archive.KIND and doc["schema_version"] == 1 and doc["date"] == written[0][:10]
-    assert doc["counts"] == {"items": 2, "by_source": {"rbi_press_releases": 1, "sebi_rss": 1}}
+    assert doc["counts"] == {"items": 3, "by_source": {"ibbi_public_announcements": 1, "rbi_press_releases": 1, "sebi_rss": 1}}
     for it in doc["items"]:
         assert set(it) == set(archive.ITEM_KEYS) | {"first_seen_ist"}
         assert it["link"].startswith("https://") and it["published_ist"].endswith("+05:30")
@@ -139,13 +143,13 @@ def test_day_files_are_per_publication_date_merged_and_stable(day1):
     before = (arch / written[0]).read_bytes()
     live = [dict(i) for i in doc["items"]]
     assert archive.merge_live(arch, live, NOW + dt.timedelta(hours=9), RF_CFG) == {}      # nothing new: no rewrite
-    new = {**live[0], "title": "SEBI order in the matter of Another Synthetic Limited",
+    new = {**next(i for i in live if i["source"] == "sebi_rss"), "title": "SEBI order in the matter of Another Synthetic Limited",
            "link": "https://www.sebi.gov.in/enforcement/orders/another-synthetic.html"}
     files = archive.merge_live(arch, live + [new], NOW + dt.timedelta(hours=9), RF_CFG)
-    assert list(files) == [written[0]] and files[written[0]]["counts"]["items"] == 3
+    assert list(files) == [written[0]] and files[written[0]]["counts"]["items"] == 4
     firsts = {i["title"]: i["first_seen_ist"] for i in files[written[0]]["items"]}
     assert firsts[new["title"]] != NOW.isoformat(timespec="seconds")
-    assert sum(v == NOW.isoformat(timespec="seconds") for v in firsts.values()) == 2      # old items keep theirs
+    assert sum(v == NOW.isoformat(timespec="seconds") for v in firsts.values()) == 3      # old items keep theirs
     assert (arch / written[0]).read_bytes() == before                                       # merge_live writes nothing
 
 
@@ -243,7 +247,7 @@ def test_bad_day_files_are_rejected_whole_and_reported(tmp_path):
     write_day(arch, "2026-10-01", [item(published_ist="2026-10-01T10:00:00+05:30")])  # outside the window: not read
     items, st = archive.load_window(arch, now, 30, RF_CFG)
     assert [i["published_ist"][:10] for i in items] == ["2026-12-06"]
-    assert st["state"] == "OK" and st["files"] == 2 and st["items"] == 1 and st["latest"] == "2026-12-06"
+    assert st["state"] == "PARTIAL" and st["files"] == 2 and st["items"] == 1 and st["latest"] == "2026-12-06"
     assert len(st["rejected"]) == 3 and "official_2026-12-05.json: holds an item published on 2026-12-06" in st["rejected"]
     assert archive.load_window(tmp_path / "missing", now, 30, RF_CFG)[1]["state"] == "MISSING"
     assert archive.load_window(None, now, 30, RF_CFG) == ([], archive.load_window(None, now, 30, RF_CFG)[1])

@@ -400,12 +400,13 @@ def test_a_failed_or_missing_fetch_is_partial_not_checked_today(remote, tmp_path
     run_slot(clone, "evening", EVENING, bad, cfg=_source())
     run_slot(clone, "late", night, bodies(()), cfg=_source())
     run_slot(clone, "morning", MORNING, bodies(()), cfg=_source())
-    assert state("a") == ("PARTIAL", ["Announcements on 2026-12-16"])       # NSE's feed was reset at midnight
+    # NSE's feed was reset at midnight, so the fetch of 03:36 is no late fetch of that evening (audit 1, R3)
+    assert state("a") == ("PARTIAL", ["late fetch", "Announcements on 2026-12-16"])
     doc = json.loads(show(rem, "2026-12-17/filings_2026-12-17.json"))
     assert list(doc["coverage"]) == ["evening", "late", "morning"]
     assert doc["coverage"]["evening"]["feeds"]["Announcements"] == "failed"
     assert health_report.filings_runs(show(rem, "runs.log"))[-1] == {
-        "date": "2026-12-17", "status": "PARTIAL", "failed": ["Announcements on 2026-12-16"]}
+        "date": "2026-12-17", "status": "PARTIAL", "failed": ["late fetch", "Announcements on 2026-12-16"]}
 
 
 def _state(rem, dest, now, mode="source"):
@@ -474,7 +475,7 @@ def test_coverage_rules():
     assert gaps(r("evening", ev), r("late", late), r("morning", mo)) == []
     assert gaps(r("evening", ev), r("late", late)) == ["morning fetch"]     # until the morning has run
     assert gaps(r("evening", ev), r("morning", mo)) == ["late fetch"]
-    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch"]
+    assert gaps(r("late", "2026-12-17T03:36"), r("morning", mo)) == ["evening fetch", "late fetch"]      # audit 1 (R3)
     # the late fetch of the same day read the whole day again: nothing is lost
     assert gaps(r("evening", ev, "failed"), r("late", late), r("morning", mo)) == []
     assert gaps(r("late", late), r("morning", mo)) == []

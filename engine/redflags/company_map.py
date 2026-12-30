@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import re
+from functools import lru_cache
 from pathlib import Path
 
 # Words that make the matched company a related party of the real subject (checked RELATION_WINDOW words
@@ -34,15 +35,29 @@ RELATION_WINDOW = 3
 COMPANY_NAME = re.compile(r"(?:[A-Z0-9&][\w&'.\-/]*\s+){1,8}?(?i:private\s+limited|pvt\.?\s*ltd|limited|ltd)\b\.?")
 
 LINK_WORDS = {"of", "on", "against", "by", "in", "for", "and", "the", "m/s", "m/s.", "vs", "vs.", "v.", "v",
-              "re", "to", "from", "with", "at", "between"}
+              "re", "to", "from", "with", "at", "between", "upon",
+              # audit 1 (R2): the verbs of an order, which a title writes with a capital ("SEBI Order Restraining Acme Limited")
+              "restraining", "restrains", "debarring", "debars", "barring", "bars", "prohibiting", "prohibits", "penalising",
+              "penalises", "penalizing", "penalizes", "directing", "directs", "fining", "fines", "raids", "raiding"}
 
 
 def normalise(name: str) -> str:
-    """Upper-case words only; LTD/LTD. -> LIMITED; & -> AND; other punctuation dropped."""
+    """Upper-case words only; LTD/LTD. -> LIMITED; CO/CO. -> COMPANY; & -> AND; other punctuation dropped."""
     s = (name or "").upper().replace("&", " AND ")
     s = re.sub(r"[^A-Z0-9 ]+", " ", s)
-    words = ["LIMITED" if w == "LTD" else w for w in s.split()]
+    words = [{"LTD": "LIMITED", "CO": "COMPANY"}.get(w, w) for w in s.split()]
     return " ".join(words)
+
+
+@lru_cache(maxsize=1)
+def _renamed() -> dict:
+    """{old symbol: symbol now} of the reviewed rows of engine/config/symbol_renames.json."""
+    from universe import renames
+    now = {r["old"]: new for new, r in renames.load()["accepted"].items()}
+    for old in now:
+        for _ in range(len(now)):
+            now[old] = now.get(now[old], now[old])
+    return now
 
 
 class Universe:
@@ -80,12 +95,13 @@ class Universe:
     # ----- resolution -----
     def symbol_ok(self, symbol: str | None) -> str | None:
         s = (symbol or "").strip().upper()
+        s = s if s in self.by_symbol else _renamed().get(s, s)          # audit 1 (R2): an old symbol in a stored fact
         return s if s in self.by_symbol else None
 
     def by_exact_name(self, name: str | None) -> str | None:
         """A name given on its own (IBBI debtor, newspaper 'company'): exact normalised match, with or
         without a trailing LIMITED. Two symbols for one name -> None (ambiguous)."""
-        n = normalise(name or "")
+        n = normalise(re.sub(r"^\s*M/s\b\.?\s*", "", name or "", flags=re.I))           # audit 1 (R2): IBBI writes "M/s."
         if not n:
             return None
         cands = set(self.by_name.get(n, set()))

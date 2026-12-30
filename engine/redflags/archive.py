@@ -67,6 +67,17 @@ def without_pan(node):
     return PAN_RE.sub(PAN_MARK, node)
 
 
+def _public_link(link: str) -> str:
+    """audit 1 (R2): the branch is public: a link that holds an e-mail address or the like keeps only its page address."""
+    link = without_pan(link)
+    if latest21.refused_text(link):
+        link = link.split("?")[0].split("#")[0]
+        if latest21.refused_text(link):
+            p = urlsplit(link)
+            link = f"https://{p.hostname}/"
+    return link
+
+
 def item_key(it: dict) -> str:
     return f"{it.get('source')}|{without_pan(it.get('link'))}|{it.get('title')}"
 
@@ -108,7 +119,7 @@ def clean_item(it, allowed: dict) -> dict | None:
     if raw is not None and (not isinstance(raw, str) or len(raw) > rf_sources.RAW_TEXT_MAX):
         return None
     out = {"source": it["source"], "source_name": it.get("source_name") if isinstance(it.get("source_name"), str) else it["source"],
-           "source_kind": "official", "title": latest21._clean(title), "link": without_pan(link),
+           "source_kind": "official", "title": latest21._clean(title), "link": _public_link(link),
            "published_ist": when.astimezone(IST).isoformat(), "date_only": bool(it.get("date_only")),
            "raw_text": latest21._clean(raw or ""),
            "category": it.get("category") if isinstance(it.get("category"), str) else None,
@@ -166,9 +177,10 @@ def load_window(root, now: dt.datetime, lookback_days: float, cfg: dict) -> tupl
             files += 1
             latest = day
         items += got
-    state = "FAILED" if rejected and not files else "OK"
+    # audit 1 (R2): a day that could not be read is a day whose flags are lost: said as a fault, never "OK"
+    state = "OK" if not rejected else "PARTIAL" if files else "FAILED"
     return items, {"state": state, "files": files, "items": len(items), "latest": latest, "rejected": rejected[:10],
-                   "error": ("; ".join(rejected[:3]) if rejected else None)}
+                   "error": (f"{len(rejected)} day file(s) not readable: " + "; ".join(rejected[:3]) if rejected else None)}
 
 
 def combine(live: list[dict], archived: list[dict], cfg: dict) -> tuple[list[dict], int]:
@@ -200,12 +212,12 @@ def merge_live(root, live: list[dict], now: dt.datetime, cfg: dict) -> dict:
         old, err = load_day(root, day, allowed) if root is not None else ([], None)
         if err:
             continue
-        first_seen = {}
+        first_seen, raw_items = {}, []
         p = day_file(root, day) if root is not None else None
         if p is not None and p.exists():
             try:
-                first_seen = {item_key(i): i.get("first_seen_ist") for i in json.loads(p.read_text(encoding="utf-8"))["items"]
-                              if isinstance(i, dict)}
+                raw_items = [i for i in json.loads(p.read_text(encoding="utf-8"))["items"] if isinstance(i, dict)]
+                first_seen = {item_key(i): i.get("first_seen_ist") for i in raw_items}
             except (OSError, ValueError, KeyError, TypeError):
                 first_seen = {}
         merged, seen = [], set()
@@ -215,7 +227,8 @@ def merge_live(root, live: list[dict], now: dt.datetime, cfg: dict) -> dict:
                 continue
             seen.add(k)
             merged.append({**it, "first_seen_ist": first_seen.get(k) or stamp})
-        if len(merged) == len(old):
+        stored = json.dumps(raw_items, ensure_ascii=False)
+        if len(merged) == len(old) and without_pan(stored) == stored:           # audit 1 (R2): an old PAN link is written anew
             continue                            # nothing new for that day: no rewrite, no git diff
         merged.sort(key=lambda i: (i["published_ist"], i["source"], i["link"], i["title"]))
         out[f"{day}/official_{day}.json"] = {

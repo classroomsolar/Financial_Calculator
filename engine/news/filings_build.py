@@ -196,6 +196,9 @@ def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
     "failed_try" {fetched_at_ist, read_until {feed: time of its last good read}} says until when it holds."""
     recs = sorted((r for r in records if r.get("target_date") == target.isoformat() and r.get("slot") in SLOTS
                    and r.get("published") is True and _fetched(r)), key=_fetched)
+    # audit 1 (R3): an evening or late fetch that GitHub started after midnight saw only the new day's feed: what NSE filed that
+    # evening is in no file, so it does not count as that fetch (the same rule as judge_proof)
+    by_night = {r["slot"] for r in recs if r["slot"] == "morning" or _fetched(r).time() >= MORNING_FROM}
     cov, days = {}, {}
     for r in recs:
         feeds = {n: (f or {}).get("state") for n, f in (r.get("feeds") or {}).items()}
@@ -203,10 +206,10 @@ def coverage(target: dt.date, records: list[dict]) -> tuple[dict, list[str]]:
         for n, st in feeds.items():
             days.setdefault(_fetched(r).date(), {})[n] = st
     gaps = []
-    late_same_day = any(r["slot"] == "late" and _fetched(r).date() < target for r in recs)
-    if "evening" not in cov and not late_same_day:
+    late_same_day = any(r["slot"] == "late" and _fetched(r).date() < target and _fetched(r).time() >= MORNING_FROM for r in recs)
+    if "evening" not in by_night and not late_same_day:
         gaps.append("evening fetch")
-    if "late" not in cov:
+    if "late" not in by_night:
         gaps.append("late fetch")
     if not any(r["slot"] == "morning" and _fetched(r).date() == target for r in recs):
         gaps.append("morning fetch")
@@ -360,11 +363,12 @@ _DATE_PATTERNS = (
     (re.compile(r"\b(\d{1,2})[\-/.](\d{1,2})[\-/.](\d{4})\b"), ("d", "n", "y")),      # Indian order: day first
 )
 # the words just before a date that make it the meeting date ("held on", "scheduled on", "meeting date:")
-_TIED = re.compile(r"meeting\b[^.;|]{0,80}?(?:\bon|\bdate\s*[:\-]?)\s*"
-                   r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+_DAY = r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(?:the\s+)?"       # "on Tuesday, the 12th January" (audit 1, R3)
+_TIED = re.compile(r"(?:meeting\b[^.;|]{0,160}?(?:\bon|\bdate\s*[:\-]?)|\bdate of (?:the )?(?:board )?meeting(?:\s+is|\s*[:\-])?)\s*"
+                   + _DAY + "$", re.I)
 # a date right after these words is a period end, a record date or the letter's own date, never the meeting date
 _NOT_MEETING = re.compile(r"\b(?:ended|ending|period|quarter|year|half|record|ex-?date|closure|dated|letter|"
-                          r"intimation|submitted|published)\b[^.;|]{0,12}$", re.I)
+                          r"intimation|submitted|published)\b(?:[^.;|]{0,12}|\s+(?:on\s+)?" + _DAY + ")$", re.I)
 _RESULTS = re.compile(r"\bresults?\b", re.I)
 # audit #3 D3: the meeting itself is called off or moved ("cancellation of shares", "deferred tax" are other things)
 # audit #4 D6: "deferred tax" and "deferred revenue" are items of the accounts, nobody moves a meeting with them
@@ -386,14 +390,16 @@ _MOVED = re.compile(rf"\bmeeting\b[^.;|]{{0,160}}?\b{_MOVED_WORD}\b|\b{_MOVED_WO
 # the words before a date that is the OLD one in such a notice, and before the new one
 _OLD_DATE = re.compile(r"\b(?:from|instead of|earlier|originally|previously|in place of|in lieu of)\b[^.;|\d]{0,40}$|"
                        r"(?<!re-)(?<!now )\bscheduled (?:for|on|to be held on)\s*$", re.I)
-_NEW_DATE = re.compile(r"\b(?:to|till|until|on|for|now)\s*(?:be held on\s*)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+_NEW_DATE = re.compile(r"\b(?:to|till|until|on|for|now)\s*(?:be held on\s*)?" + _DAY + "$", re.I)
+# audit 1 (R3): "to be held on 12-Jan-2027 instead of 05-Jan-2027": moved, without a word for it
+_INSTEAD_OF = re.compile(r"\b(?:instead of|in place of|in lieu of)\s*(?:on\s+)?" + _DAY + "$", re.I)
 
 
 # audit #4 D6: "the record date is changed to 05-Jan-2027": a date these words speak of, up to the next "meeting"
 _OTHER_DATE = re.compile(r"\b(?:record date|ex-?date|book closure|trading window|cut-?off date|payment date)\b"
                          r"(?:(?!\bmeeting\b)[^.;|]){0,60}$", re.I)
 _NAMED = re.compile(r"\bmeeting\b[^.;|]{0,80}?(?<!\bas )(?:\b(?:on|of|for|from)|\bdate\s*[:\-]?)\s*"
-                    r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?$", re.I)
+                    + _DAY + "$", re.I)
 
 
 def _other(before: str) -> bool:
@@ -478,11 +484,16 @@ def _read_meeting(text: str, feed_date: dt.date | None) -> tuple[tuple, list[str
         return (None, "NO_DESCRIPTION", None), []
     dates = [x for x in _dates_in(text) if x[2] is not None]
     tied, named = {}, {}
+    plain, swapped = set(), set()                       # dates of no other thing; dates another one takes the place of
     for s, _e, d, words in dates:
         before = text[max(0, s - 120):s]
         if _other(before):
             continue
-        if _TIED.search(before):
+        plain.add(d)
+        if _INSTEAD_OF.search(before) and tied:
+            swapped.add(d)
+            continue
+        if _TIED.search(text[max(0, s - 220):s]):
             tied.setdefault(d, words)
         if _NAMED.search(before) or _OLD_DATE.search(before):
             named[d] = named.get(d, True) and bool(re.search(r"\bdate\s*[:\-]?\s*$", before, re.I))
@@ -491,11 +502,13 @@ def _read_meeting(text: str, feed_date: dt.date | None) -> tuple[tuple, list[str
     if called_off:                                       # audit #3 D3: no meeting, so no date
         # audit #4 D6: also when the meeting that is off was moved before; only a date given in its place counts
         tied = {d: w for d, w in {**(moved or {}), **instead}.items() if d not in off}
-        if not off and len({x[2] for x in dates}) == 1:
+        if not off and len(plain) == 1:                  # audit 1 (R3): the date of the company's own letter does not count
             off = set(named)                             # "The meeting was to be held on ... . The meeting has been cancelled."
     elif moved is not None:                              # never the old date: the new one, or none when it is not given
         # a bare "MEETING DATE: ..." field of a moved meeting can be the old or the new one: not known, so it is not off
         tied, off = moved, {d for d, field in named.items() if not field}
+    elif swapped:
+        off = swapped
     off = sorted(d.isoformat() for d in off - set(tied))
     if not tied:
         why = "MEETING_CANCELLED" if called_off else "NO_DATE_IN_TEXT" if not dates else \
@@ -677,6 +690,13 @@ def _merge_off(old: list, new: list) -> list[dict]:
     return sorted(out.values(), key=lambda o: (o["feed_date"], o["symbol"], o["meeting_date"]))[-EVENTS_MAX:]
 
 
+def _is_date(text: str) -> bool:
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", text)) and dt.date.fromisoformat(text) is not None
+    except ValueError:
+        return False
+
+
 def check_events(doc: dict) -> list[str]:
     """Problems with the optional events / events_skipped / events_off of a filings file ([] = valid; a file without them, e.g.
     the Claude edition, is valid)."""
@@ -718,7 +738,7 @@ def check_events(doc: dict) -> list[str]:
         return probs + [f"events_off must be a list of {EVENTS_MAX} or fewer"]
     for i, o in enumerate(off):
         if not isinstance(o, dict) or set(o) != set(OFF_FIELDS) or not all(isinstance(x, str) and x for x in o.values()) \
-                or not filings.SYMBOL_RE.match(o["symbol"]) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", o["meeting_date"]) \
+                or not filings.SYMBOL_RE.match(o["symbol"]) or not _is_date(o["meeting_date"]) \
                 or not filings.IST_RE.match(o["feed_date"]) or o["feed_date"][:10] > day:
             probs.append(f"events_off[{i}]: needs exactly the fields {list(OFF_FIELDS)}: an NSE symbol, a date and an IST time "
                          f"on or before {day}")
@@ -886,11 +906,18 @@ def _git(args, cwd, runner=subprocess.run):
     return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
 
 
+class BranchUnreadable(RuntimeError):
+    """The remote gave no answer: not the same as "no such branch"."""
+
+
 def read_branch(repo: Path, remote: str, paths, runner=subprocess.run, sleep=time.sleep) -> dict:
     """{path: text or None} from the remote filings-facts head (None = branch or file not there)."""
     out = {p: None for p in paths}
     # audit #4 D15: asked again after a network fault - without the seen ids the old undated filings come back as new
-    if branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep) != "ok":
+    state = branch_fetch.fetch(repo, remote, BRANCH, runner=runner, sleep=sleep)
+    if state == "error":                   # audit 1 (R3): still no answer after every try
+        raise BranchUnreadable(BRANCH)
+    if state != "ok":
         return out
     for p in paths:
         r = _git(["show", f"FETCH_HEAD:{p}"], repo, runner)
@@ -1009,7 +1036,14 @@ def run(slot: str, *, now: dt.datetime | None = None, cfg: dict | None = None, o
     day = target.isoformat()
     facts_path = (f"{PROOF_DIR}/{day}/filings_{day}.json" if mode == "proof" else f"{day}/filings_{day}.json")
     if publish:
-        got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner, sleep)
+        try:
+            got = read_branch(repo, remote, [STATE_PATH, PROOF_LOG], runner, sleep)
+        except BranchUnreadable:
+            # without the seen ids every old undated filing would come back as a new red flag: nothing is published, the run is
+            # red, and the next fetch reads the same feeds again
+            why = f"branch {BRANCH} could not be read (no answer from the remote)"
+            print(f"{'::warning::' if mode == 'proof' else '::error::'}NSE filings runner ({mode} mode) not published: {why}")
+            return (0 if mode == "proof" else 1), {"slot": slot, "mode": mode, "target_date": day, "published": False, "publish_note": why}
         state, past = _json_or_none(got[STATE_PATH]), proof_records(got[PROOF_LOG])
     else:
         out_dir = Path(out_dir or tempfile.mkdtemp(prefix="filings_runner_out_"))

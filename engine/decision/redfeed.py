@@ -272,7 +272,9 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
                  "source": f"{fb.EVENT_SOURCE}, notice of {e['feed_date'][:10]}"})
             info["events"] += 1
         for s in docs[day].get("events_skipped") or []:
-            if not s.get("symbol") or s.get("reason") == "UNRESOLVED":
+            # audit 1 (R3): a meeting that is called off is no meeting whose date is missing; an earlier date that the notice
+            # does not name stays and goes on blocking
+            if not s.get("symbol") or s.get("reason") in ("UNRESOLVED", "MEETING_CANCELLED"):
                 continue
             k = (s["symbol"], s.get("link"), "undated")
             if k in seen:
@@ -299,6 +301,10 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
             return f"Board Meetings feed {state or 'missing'}"
         if not isinstance(doc.get("events"), list):
             return "no events list (file made before NR-2)"
+        # audit 1 (R2): what no fetch of the file read. "morning fetch" loses nothing: the evening's feed holds the whole day
+        lost = [g for g in doc.get("coverage_gaps") or [] if g.startswith(fb.EVENT_FEED) or g in ("evening fetch", "late fetch")]
+        if lost:
+            return f"not read: {', '.join(lost)}"
         return None
 
     def covered(d):
@@ -483,8 +489,8 @@ def filings_status(summary: dict) -> dict:
             **({"note": " ".join(notes)} if notes else {}),
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [], "truncated_feeds": cut,
-            "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else
-                       "branch filings-facts (09:30 reader task, filings step)")}
+            "source": ("branch filings-facts (09:30 reader task, filings step)" if f.get("mode") == rf_filings.MODE else
+                       "branch filings-facts (GitHub runner)")}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:

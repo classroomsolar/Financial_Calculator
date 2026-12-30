@@ -28,7 +28,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from sources import net
 
@@ -97,6 +97,13 @@ def parse_date(text: str, naive_is_ist: bool = True) -> tuple[dt.datetime, bool]
             tz = dt.timezone(sign * dt.timedelta(hours=int(zone[1:3]), minutes=int(zone[3:5])))
         t = dt.datetime(int(y), MONTHS[mon.lower()], int(d), int(hh or 0), int(mm or 0), int(ss or 0), tzinfo=tz)
         return t.astimezone(IST), hh is None
+    pm = re.fullmatch(r"(.*?\d{1,2}:\d{2}(?::\d{2})?)\s*([AP])\.?M\.?(.*)", s, re.I)
+    if pm:                                      # audit 1 (R2): Python's reader drops "PM" without a word: 12 hours early
+        t, date_only = parse_date((pm[1] + pm[3]).strip(), naive_is_ist)
+        hh = int(re.findall(r"(\d{1,2}):\d{2}", pm[1])[0])
+        if not 1 <= hh <= 12:
+            raise ValueError(f"unknown date format: {s!r}")
+        return t + dt.timedelta(hours=(12 if pm[2].upper() == "P" else 0) - (12 if hh == 12 else 0)), date_only
     try:
         t = email.utils.parsedate_to_datetime(s)
     except (TypeError, ValueError, IndexError):
@@ -129,7 +136,8 @@ def clean_link(link: str, allowed_hosts) -> str:
     if parts.scheme not in ("https", "http"):
         raise ValueError(f"not a web link: {s!r}")
     path = re.sub(r"/{2,}", "/", parts.path)
-    return urlunsplit(("https", parts.netloc, path, parts.query, ""))
+    # without a user name or password in front of the host (audit 1, R2)
+    return urlunsplit(("https", host + (f":{parts.port}" if parts.port else ""), path, parts.query, ""))
 
 
 def _local(tag: str) -> str:
@@ -139,7 +147,7 @@ def _local(tag: str) -> str:
 def _child_text(el, name):
     for c in el:
         if _local(c.tag) == name:
-            return (c.text or "").strip()
+            return "".join(c.itertext()).strip()         # audit 1 (R2): "Order on <b>Acme</b> Limited" whole
     return ""
 
 
@@ -175,10 +183,8 @@ def parse_rss(body: str, cfg: dict) -> tuple[list[dict], dict]:
             continue
         link = _child_text(el, "link")
         if not link:
-            for c in el:
-                if _local(c.tag) == "link" and c.get("href"):
-                    link = c.get("href")
-                    break
+            hrefs = [(c.get("rel") or "alternate", c.get("href")) for c in el if _local(c.tag) == "link" and c.get("href")]
+            link = next((h for rel, h in hrefs if rel == "alternate"), hrefs[0][1] if hrefs else "")    # not the enclosure (R2)
         date_txt = _child_text(el, "pubdate") or _child_text(el, "updated") or _child_text(el, "published") \
             or _child_text(el, "date")
         try:
@@ -264,7 +270,7 @@ def parse_ibbi_html(body: str, cfg: dict) -> tuple[list[dict], dict]:
             continue
         hrefs = r[cols["pa"]][1]
         try:
-            link = clean_link(hrefs[0] if hrefs else cfg["url"], cfg.get("allowed_hosts", []))
+            link = clean_link(urljoin(cfg.get("url") or "", hrefs[0]) if hrefs else cfg["url"], cfg.get("allowed_hosts", []))
         except ValueError:
             counts["bad_link"] += 1
             continue
@@ -309,7 +315,9 @@ def read_source(cfg: dict, *, http=None, clock=time.monotonic) -> tuple[list[dic
     if skipped:
         err = (f"{skipped} item(s) skipped (bad date {counts['bad_date']}, bad link {counts['bad_link']}, "
                f"no title {counts['no_title']})")
-    if counts["items_total"] and not items:
+    if not counts["items_total"]:               # audit 1 (R2): these lists are never empty: nothing was read, and the page says so
+        err = "the source answered with an empty list"
+    if not items:
         return [], {"status": "failed", "error": err, "items": 0, **counts, "elapsed_s": round(clock() - t0, 2)}
     return items, {"status": "ok", "error": err, "items": len(items), "newest_ist": newest, **counts,
                    "elapsed_s": round(clock() - t0, 2)}
