@@ -97,7 +97,7 @@
     universe_list: 'Nifty 500 list (universe check)', red_flags_archive: 'Red flags: official items of the last 30 days (archive)',
     benchmark_tri: 'NIFTY 50 TRI file (benchmark)',
     // audit batch 5
-    news_layer: 'Per-stock news (papers of the last 5 editions)', todays_list: 'Today\'s list' };
+    news_layer: 'Per-stock news (papers of the last 5 editions)', todays_list: 'Today\'s list', weekly_ranks: 'Ranks of the last weekly check' };
   // Plain words for the planner's warning codes (WEB-19). An unknown code is shown as it is, never hidden.
   var PLAN_WARNING_WORDS = { INVESTABLE_CASH_MISSING: 'Your profile has no investable cash amount (allocation.investable_cash).',
     TAX_INPUTS_UNSOURCED: 'Tax inputs have no source or date (profile tax.source / tax.asof), so post-tax figures are not trusted.',
@@ -1084,7 +1084,7 @@
       var n = {};
       hv.forEach(function (x) { n[x.v.verdict] = (n[x.v.verdict] || 0) + 1; });
       own.innerHTML = '<p class="hint" id="tlOwnCounts"><b>' + ['SELL', 'TRIM', 'WATCH', 'BUY', 'HOLD', 'NOT_RATED'].filter(function (k) { return n[k]; }).map(function (k) { return n[k] + ' ' + k.replace('_', ' '); }).join(' · ') +
-        '.</b> <span' + tm('verdict_sell') + '>SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked as an algo position</span>; above the trim level is TRIM; everything in doubt is WATCH. <span' + tm('verdict_buy') + '>BUY only when the stock is on today\'s Buy list, no other rule speaks and there is room under your share for one stock</span>.' +
+        '.</b> <span' + tm('verdict_sell') + '>SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check (it stays until the next one), or an algo exit on a row you marked as an algo position</span>; above the trim level is TRIM; everything in doubt is WATCH. <span' + tm('verdict_buy') + '>BUY only when the stock is on today\'s Buy list, no other rule speaks and there is room under your share for one stock</span>.' +
         (newsMissing(t) ? ' <span' + tm('check_newspapers') + '>Newspapers were not read today</span>: that is its own pill, not a penalty on the others.' : '') + ' <span' + tm('algo_strategy_column') + '>Mark an algo position</span> with the optional column algo_strategy.</p>' +
         rtable(TL_OWN_HEAD, holdingRows(hv), 'todaystable') + '<p class="tiny"' + tm('research_label') + '>Research labels. You decide and place any order yourself.</p>';
     }
@@ -1373,7 +1373,7 @@
         var multi = it.groupRows.length > 1;
         var wTrim = multi ? (it.groupFirst && !it.groupUnpriced && !it.groupDemerger && it.groupWeight !== null ? Math.round(it.groupWeight * 100) / 100 : null)
           : (it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100);
-        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: wTrim, weightExact: multi ? it.groupWeight : it.weight, cashInBase: tot.cash_counted, notRead: S.holdNotRead.length, quantity: multi ? it.groupQty : (it.pos.ok ? it.pos.quantity : null), highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, namedFlags: it.named, weeklyCheck: weekly, weeklyMissed: (sec('todays_list').v || {}).weekly_check_missed,
+        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: wTrim, weightExact: multi ? it.groupWeight : it.weight, cashInBase: tot.cash_counted, notRead: S.holdNotRead.length, quantity: multi ? it.groupQty : (it.pos.ok ? it.pos.quantity : null), highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, namedFlags: it.named, weeklyCheck: weekly, weeklyRanks: it.o === 'SAMPLE' ? null : sec('weekly_ranks').v, weeklyMissed: (sec('todays_list').v || {}).weekly_check_missed,
           dataAsof: it.o === 'SAMPLE' ? (S.sample || {}).data_asof : sec('data_asof').v, sessionDate: it.o === 'SAMPLE' ? null : (validFrom() || {}).session_date });      // audit 1 (P10-4, P10-5)
         if (multi) it.alerts.push({ code: 'TRIM_PER_STOCK', rule: 'D22d', severity: 'INFO', text: it.groupFirst ?
           (it.groupDemerger ? 'TRIM not checked: one of the ' + it.groupRows.length + ' lots of this stock has a demerger check (the weight is per stock).' :
@@ -1519,7 +1519,8 @@
       ['Value', 'market_value', 'num'], ['P&L', 'unrealised_pnl', 'num'], ['P&L %', 'pnl_pct', 'num'], ['Weight', 'weight', 'num'], ['Tax status', 'tax_term'], ['Days to LTCG', 'days_to_ltcg', 'num'],
       ['Room to entry stop', 'stop_loss_entry', 'num'], ['Room to trailing stop', 'stop_loss_trailing', 'num'], ['Rank', 'rank', 'num'], ['Alerts', 'sell_alert', 'num']], rows, 'wide');
     el('sellAlerts').innerHTML = (pf.weekly === true ? '<p class="hint">This file is the weekly check (the week\'s last close): the rank exit (D22a) applies today.</p>'
-      : '<p class="hint"><span' + tm('rank_exit_pending') + '>Rank exit is a weekly rule</span>: this file is ' + (pf.weekly === false ? 'not the weekly check' : 'not marked as the weekly check') + ', so a rank worse than the hold rank is a WATCH today, not a SELL.</p>') + alertsHtml(pf, false) +
+      : '<p class="hint"><span' + tm('rank_exit_pending') + '>Rank exit is a weekly rule</span>: this file is ' + (pf.weekly === false ? 'not the weekly check' : 'not marked as the weekly check') + ', so a rank worse than the hold rank is a WATCH today, not a SELL.' +
+        (W.isDate((sec('weekly_ranks').v || {}).date) ? ' The rank sells of the last weekly check, ' + esc(W.plainDate(sec('weekly_ranks').v.date)) + ', stay until the next one.' : '') + '</p>') + alertsHtml(pf, false) +
       (pf.profitGoalMissing ? '<p class="hint"><span' + tm('profit_review') + '>Review this profit: not checked</span> - this data file has no profit-review goal (sell_rules.profit_review_goal_daily_pct); the goal is never typed in the page.</p>' : '');
     el('triageTable').innerHTML = table([['Holding', 'triage'], ['P&L %', 'pnl_pct', 'num'], ['Term', 'tax_term'], ['Result', 'triage'], ['Step', 'triage_step', 'num'], ['Harvest value', 'harvest_value', 'num'], ['Reasons and notes', 'triage']],
       pf.items.map(function (it) {
@@ -2888,7 +2889,8 @@
   function holdingFacts(x) {
     var it = x.it, h = it.h, st = it.stop || {}, rules = sec('sell_rules').v || {}, row = it.row;
     var fl = (sec('red_flags').v || []).filter(function (f) { return f && f.symbol === h.id; });
-    return { below_entry_pct: st.below_entry_pct, entry_adjusted: h.type === 'STOCK' && !!row && W.cashEntryFactor(h, row) !== 1, below_high_pct: st.below_high_pct, high_partial: !!(it.high && it.high.partial),
+    var chk = (it.alerts || []).filter(function (a) { return a.check_date; })[0] || {};      // P12-2: the weekly check a rank sell comes from
+    return { check_date: chk.check_date, check_rank: chk.check_rank, check_kept: !!chk.check_date && weeklyCheck() !== true, below_entry_pct: st.below_entry_pct, entry_adjusted: h.type === 'STOCK' && !!row && W.cashEntryFactor(h, row) !== 1, below_high_pct: st.below_high_pct, high_partial: !!(it.high && it.high.partial),
       weight_pct: it.groupRows && it.groupRows.length > 1 ? it.groupWeight : it.weight, rank: row && isNum(row.rank) ? row.rank : null, pnl_pct: it.tri ? it.tri.pnl_pct : null,
       flags_confirmed: fl.filter(function (f) { return f.level === 'CONFIRMED'; }).map(function (f) { return f.type; }),
       flags_suspected: fl.filter(function (f) { return f.level !== 'CONFIRMED'; }).concat(it.named || []).map(function (f) { return f.type; }).concat(((row && row.triage_inputs) || {}).red_flags || []),

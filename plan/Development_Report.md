@@ -1167,7 +1167,7 @@ Points visible in the code:
 A strict validator must pass before the file is written. There are three modes:
 
 * **evening**: after the market-data job; it records the paper orders;
-* **morning**: about 10:30 IST, during market hours; it records only red-flag exits and runs the live-price guard;
+* **morning**: about 10:30 IST, during market hours; it records only red-flag exits, and the sells of a close without an evening run (D250), and runs the live-price guard;
 * **weekly**: Saturday; it writes the weekly lists.
 
 **Where it lives.**
@@ -1193,8 +1193,8 @@ A strict validator must pass before the file is written. There are three modes:
   `engine/config/*`.
 * **Writes:**
   * `website/data/latest.json` on `main`;
-  * on `paper-ledger`: `ledger.jsonl`, `ledger_anchor.json`, `ranks/<asof>.json` (morning and weekly runs only,
-    `pipeline.py:634`), `weekly/<asof>.json`, `algo/open_signals.json` and `paper_clock.json`;
+  * on `paper-ledger`: `ledger.jsonl`, `ledger_anchor.json`, `ranks/<asof>.json` (morning and weekly runs, and
+    every run on a week's last close, D250), `weekly/<asof>.json`, `algo/open_signals.json` and `paper_clock.json`;
   * the red-flag archive files.
 
 **How the rules use the red-flag levels.**
@@ -2211,6 +2211,13 @@ does not).
 * `engine/algo/data.py`: `in_surveillance`; `engine/algo/algo_backtest.py`: no entry in BE / BZ, `exit_months`, `PLACEBO_VERSION` 5.
 * `engine/tests/runbook_renewals.py`: types in the renewals of `README.md` 5.2 C on a copy of the repo and moves its clock; `decision_helpers.to_todays_settings`, `frozen_config.entries_until`; `make_sample_data.py`: `sample_costs`, `sample_guard_cfg`.
 * Proofs: `plan/Audit_report.md` 18.10.
+
+### 3A.63 Audit 1, step 7: a lost evening run, the rank sells of the week, 31 Dec 2026 (#303)
+
+* `engine/decision/pipeline.py`: `missed_closes`, `weekly_ranks` (new), `missed_evening_run` for every close; every run on a week's last close writes `ranks/<asof>.json`, now with `no_rank`; `engine/decision/ledger.py`: `last_recorded_close` (new).
+* `engine/decision/rules.py`: `missed_stops` (new) asks `decide` again for each lost close; an order of such a close carries its `signal_date` and `catch_up`.
+* `latest.json`: `weekly_ranks` (date, sale_day, ranks, no_rank), optional, on every list that is no weekly check; checked by `_check_weekly_ranks`. `wealth_core.js`: `weeklyRankSell`, used by `sellAlerts`; the alert carries `check_date` and `check_rank`.
+* Proofs: `plan/Audit_report.md` 18.11.
 
 ### 3B.0 The news engine in one picture (plain words)
 

@@ -139,18 +139,20 @@ def test_an_evening_run_that_ordered_nothing_is_not_second_guessed(tmp_path):
     assert all(o["rule"] == "D22c" for o in orders_of(mor))
 
 
-def test_no_catch_up_outside_the_weekly_check_or_in_other_modes(tmp_path):
+def test_catch_up_off_the_weekly_check_records_no_buy_and_other_modes_have_none(tmp_path):
+    """Since D250 (audit 1, P12-1) a lost evening run of any day is made up for: its sells and trims, never a buy."""
     e = env(tmp_path, now=T("2026-12-03", 7, 30), asof=dt.date(2026, 12, 2), evening_ran=False)
     res = run(e, now=T("2026-12-03", 7, 30), mode="morning", persist=True, model=ON)          # Wednesday close: not weekly
     assert valid(res)["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] is False
-    assert all(o["rule"] == "D22c" for o in orders_of(res))
+    assert {o["side"] for o in orders_of(res)} <= {"SELL", "TRIM"} and {"D22b", "D22c"} <= {o["rule"] for o in orders_of(res)}
+    assert all(o["catch_up"] == "no evening run recorded on the 2026-12-02 close" for o in orders_of(res) if o["rule"] != "D22c")
     e2 = env(tmp_path / "w", evening_ran=False)
     wk = run(e2, now=T("2026-12-05", 9, 0), mode="weekly", persist=True)            # Jay: the weekly job records none
     assert wk["ledger_events"] == []
     lg = led.Ledger(e2["ledger"])
     assert pipeline.missed_evening_run("weekly", True, lg, FRIDAY) is None
     assert pipeline.missed_evening_run("evening", True, lg, FRIDAY) is None
-    assert pipeline.missed_evening_run("morning", False, lg, FRIDAY) is None
+    assert pipeline.missed_evening_run("morning", False, lg, FRIDAY) == f"no evening run recorded on the {FRIDAY} close"
     assert pipeline.missed_evening_run("morning", True, None, FRIDAY) is None
     assert pipeline.missed_evening_run("morning", True, lg, FRIDAY)
     assert orders_of(run(e2, mode="morning", persist=False)) == []                   # not persisted: nothing recorded

@@ -34,7 +34,7 @@ again with fresh hashes. Every persisted run therefore also writes `ledger_ancho
 the branch's commit message). On load, a ledger that is shorter than the anchor, or whose line number `events`
 has another hash, is refused (LedgerError -> LEDGER_INVALID: no actions, no new buys). A longer ledger is fine
 (the anchor is written after the append). No anchor file = first run: accepted. The anchor's `runs` list (newest
-60) records which run mode persisted on which close; the morning run uses it to see a missed evening run (CODE-07).
+60) records which run mode persisted on which close; every run uses it to see a lost evening run (CODE-07; P12-1, D250).
 
 Renames (01-1): a line keeps the symbol it was written with. The engine reads the events through Ledger.current(), which
 shows a company renamed by an accepted engine/config/symbol_renames.json row under its current symbol; nothing on disk
@@ -109,6 +109,13 @@ def evening_recorded(anchor: dict | None, asof: str) -> bool | None:
     seen = [r for r in (anchor or {}).get("runs") or []
             if isinstance(r, dict) and r.get("mode") == "evening" and r.get("data_asof") == asof]
     return any(r.get("weekly_check") is not False for r in seen) if seen else None
+
+
+def last_recorded_close(anchor: dict | None) -> str | None:
+    """P12-1 (D250): the newest close whose paper orders a run has recorded (an evening run, or a morning run that made up for
+    it), from the anchor's run list. None = the list names no such run: not known, and nothing is caught up from it."""
+    return max((r["data_asof"] for r in (anchor or {}).get("runs") or [] if isinstance(r, dict)
+                and isinstance(r.get("data_asof"), str) and (r.get("mode") == "evening" or r.get("catch_up"))), default=None)
 
 
 class Ledger:

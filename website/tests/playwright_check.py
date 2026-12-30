@@ -1528,6 +1528,56 @@ def audit1_step4_scenario(browser, base_doc: dict, problems: list[str]) -> list[
     return [f"audit 1, step 4 (P10-2 to P10-5, P11-2 to P11-5, P11-7), 2 widths: {'OK' if not bad else 'FAIL'}"]
 
 
+def audit1_step7_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit 1, step 7 (P12-2, D250), as Jay sees it, SYNTHETIC holdings: on a list in the middle of the week the rank sell of the last weekly
+    check still says Sell, with the date of the check, also when the rank is good again; a lot bought after it, and a rank that got weak
+    since, do not."""
+    bad, day = [], base_doc["data_asof"]
+    at = lambda n: (dt.date.fromisoformat(day) + dt.timedelta(days=n)).isoformat()      # noqa: E731
+    d = json.loads(json.dumps(base_doc))
+    d.pop("price_history", None)
+    own = [w for w in d["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float))][:4]
+    for w in own:
+        w.update(flags=[], reasons=[], missing=[], rank=5, decision="HOLD", asof=day, corporate_actions={"checked_from": "2021-01-01", "checked_to": day, "events": []},
+                 triage_inputs={"rank": 5, "below_200dma": False, "return_12m_pct": 5.0, "red_flags": []})
+    kept, better, later, weak = own
+    kept.update(rank=60, decision="AVOID"), weak.update(rank=70, decision="AVOID")
+    px = lambda w: w["components"]["price"]["close"]      # noqa: E731
+    d["paused"], d["red_flags"], d["synthetic"], d["generated_at_ist"] = False, [], False, f"{day}T20:00:00+05:30"
+    d["algo"] = dict(d.get("algo") or {}, open_signals=[], closed_signals=[], signals=[], exit_not_checked=[])
+    d["pipeline_status"]["sources"]["engine_mode"] = dict(d["pipeline_status"]["sources"].get("engine_mode") or {}, weekly_check=False)
+    d["switch_on"], d["peak_staircase"], d["stock_news"] = {"status": "NOT_MET", "tests": []}, None, None
+    d["weekly_ranks"] = {"date": at(-4), "sale_day": at(-1), "ranks": {kept["symbol"]: 57, better["symbol"]: 60, later["symbol"]: 61, weak["symbol"]: 8}, "no_rank": []}
+    said = dt.date.fromisoformat(at(-4)).strftime("%-d %b %Y")
+    rows = "".join(f"STOCK,{w['symbol']},Own {i},10,{px(w)},{at(-2) if w is later else at(-500)}\n" for i, w in enumerate(own))
+    for w_, h_ in VIEWPORTS:
+        srv, base = serve(json.dumps(d).encode())
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={day}#/portfolio", w_, h_)
+        want = lambda ok, what: None if ok else bad.append(f"{w_}: {what}")      # noqa: E731
+        try:
+            page.set_input_files("#holdingsFile", {"name": "h.csv", "mimeType": "text/csv", "buffer": ("type,id,name,quantity,avg_cost,buy_date\n" + rows + "MF,120716,Fund,999999,900,2024-01-01\n").encode()})
+            page.wait_for_function("() => window.MM.state().holdings === 5", timeout=10000)
+            v = dict(page.evaluate("window.MM.computePortfolio().items.map(i => [i.h.id, i.alerts.map(a => a.code).filter(c => /^RANK/.test(c)).join()])"))
+            want([v[x["symbol"]] for x in own] == ["RANK_EXIT", "RANK_EXIT", "", "RANK_EXIT_PENDING"], f"the alerts: {v}")
+            hint = page.locator("#sellAlerts .hint").first.text_content()
+            want(said in hint and "stay until the next one" in hint, f"My money: {hint!r}")
+            page.evaluate("location.hash = '#/today'")
+            page.wait_for_function("document.querySelector('#page-today').classList.contains('active')")
+            text = lambda i: page.locator("#page-today .prow", has_text=f"Own {i}").first.locator("summary").first.inner_text()      # noqa: E731
+            first, second, third, fourth = (text(i) for i in range(4))
+            want("Sell" in first and f"Number 57 in the list at the weekly check of {said}. Your limit is number 40." in first, f"Today, still weak: {first!r}")
+            want("Sell" in second and f"Number 60 in the list at the weekly check of {said}." in second and "Today it is number 5;" in second, f"Today, good again: {second!r}")
+            want("Sell" not in third and "Sell" not in fourth and "It counts only at the weekly check" in fourth, f"Today, bought later / weak since: {third!r} {fourth!r}")
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            want(sw <= cw and not errors, f"sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+        except Exception as e:                                       # noqa: BLE001 - reported below
+            bad.append(f"{w_}: {type(e).__name__}: {str(e)[:300]}")
+        ctx.close()
+        srv.shutdown()
+    problems += [f"audit 1, step 7: {b}" for b in bad]
+    return [f"audit 1, step 7 (P12-2: the rank sell of the weekly check stays, with its date), 2 widths: {'OK' if not bad else 'FAIL'}"]
+
+
 def tab_left_open_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """Audit 21 Dec 2026, 09-1: a tab opened on day D and shown again on D+3. The live files are read again (latest,
     price history, run status), at most once in 10 minutes; an unchanged file shows the stale banner; a failed read keeps
@@ -2799,7 +2849,10 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     d = page.evaluate(LIST_DOM_JS)
     if sorted(d["own"]) != sorted(w["symbol"] for w in top + far):
         bad.append(f"holdings verdicts not shown without the list: {d['own']}")
-    if any(v[1].strip() == "SELL" for v in d["verdicts"]) and not (real["pipeline_status"]["sources"].get("engine_mode") or {}).get("weekly_check"):
+    # P12-2 (D250): on a day in the week only a rank sell of the last weekly check (weekly_ranks) may stand
+    chk, limit = real.get("weekly_ranks") or {}, (real.get("sell_rules") or {}).get("hold_rank", 40)
+    kept = {x for x, n in (chk.get("ranks") or {}).items() if n > limit} | set(chk.get("no_rank") or [])
+    if any(v[1].strip() == "SELL" and v[0] not in kept for v in d["verdicts"]) and not (real["pipeline_status"]["sources"].get("engine_mode") or {}).get("weekly_check"):
         bad.append(f"a SELL verdict from a daily rank or with no rule: {d['verdicts']}")
     sent = [m for m in methods if m[0] != "GET" or m[2] or not m[1].startswith(base)]
     if sent:
@@ -2839,6 +2892,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     big, marked, plain = good[0], good[1], good[2]
     weak = weak_rows[0]
     doc["pipeline_status"]["sources"].setdefault("engine_mode", {})["weekly_check"] = False       # a daily file
+    doc.pop("weekly_ranks", None)                                                                 # P12-2 has its own scenario
     exit_strat = next(x for x in doc["algo"]["strategies"] if x["side"] != "BUY")
     exit_strat["status"] = "ACTIVE"
     doc["algo"]["signals"] = [x for x in doc["algo"]["signals"] if x["symbol"] not in (marked["symbol"], plain["symbol"]) or x["side"] == "BUY"]
@@ -2913,6 +2967,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     out += groww_files_scenario(browser, base_doc, problems)
     out += audit4_files_scenario(browser, base_doc, problems)
     out += audit1_step4_scenario(browser, base_doc, problems)
+    out += audit1_step7_scenario(browser, base_doc, problems)
 
     # (f2) BL-2 (D195): the same file on the weekly check and midweek - the same BUY rows.
     for kind in ("weekly-check", "midweek"):

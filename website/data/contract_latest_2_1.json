@@ -59,6 +59,7 @@
    "algo.exit_not_checked",
    "sell_rules",
    "pipeline_status.sources.engine_mode.weekly_check",
+   "weekly_ranks",
    "watchlist",
    "red_flags",
    "regime",
@@ -93,7 +94,8 @@
    "watchlist[].corporate_actions",
    "pipeline_status.sources.engine_mode.weekly_check",
    "peak_staircase",
-   "live_prices"
+   "live_prices",
+   "weekly_ranks"
   ],
   "Planner": [
    "tax_constants",
@@ -10114,6 +10116,39 @@
     "valuation",
     "mood"
    ]
+  },
+  "weekly_ranks": {
+   "type": "object",
+   "properties": {
+    "date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sale_day": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ranks": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "no_rank": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "date",
+    "sale_day",
+    "ranks",
+    "no_rank"
+   ],
+   "description": "Optional, additive (audit 1, P12-2; D250): the ranks of the last weekly check, on every list that is no weekly check itself. A holding whose rank was worse than the hold rank on `date` stays SELL, with that date, until the next check (D22a); the tax delay (D22f) is worked out for sale_day, the session after it. ranks = {symbol: rank}; no_rank = stocks a gate had taken out of the ranking (a rank sell too). In neither = not checked on that day. Absent = not known: a weak rank is then only WATCH."
   }
  },
  "x-size-budget": {

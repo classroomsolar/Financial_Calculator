@@ -1475,3 +1475,26 @@ Step 6 of `plan/Plan.md` 4.2, item 44: four findings, all real, fixed on `main` 
 | the whole suite with nothing renewed, clock of 1 Feb 2027 | red | green |
 
 **Limits.** (1) Groww's page names no start date; its charges of past years were not checked. (2) The page `performance` and the verdict line still show the run of 22 Dec with the old charges: with P4-1 (step 12) they say so, the new figures come with Batch 8. (3) A paper buy or sale booked before the merge keeps its old cost. (4) The order ticket on Today still takes the DP charge only from Jay's profile (R10); without it the ticket says "DP charge not set".
+
+### 18.11 Part 12, step 7: a lost evening run, and the rank sells of the week (report and proof: Project docs `claude/audit1_part12_findings.md`, `audit1_part12_proof.py`)
+
+Step 7 of `plan/Plan.md` 4.2, item 44: two findings, both real, both run first on `main` `424c4b81` (three times FAULT), fixed on `main` (#303, D250). No rank, no Buy and no sell rule changes. Tests: `engine/tests/test_audit_1_step_7.py`, `test_wealth_core.mjs`, browser scenario "audit 1, step 7".
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P12-1 | medium | When the evening run of a weekday was lost, the paper portfolio never made that day's stop-loss sale, and nobody was told | fixed: the morning run records the sells and trims of that close; the next evening or morning run checks the stop-loss of every close since the last recorded run and sells at the next open; the page says that an evening run was lost, also when nothing was hit |
+| P12-2 | medium, rare | The rank sells of a week stood on Monday's morning list only. From Monday evening on they were "Watch"; without that one list the owner never saw them | fixed after Jay's decision of 30 Dec 2026: every list until the next weekly check carries the ranks of the last one, and the sell stays with its date. The evening run of the week's last close stores the ranks, so nothing hangs on Monday's list |
+
+**The report agreed with, but for two points.** (1) The report names the evening run for the older closes; the morning run does it too, because after two lost evenings in a row it is the first one that can. (2) A trim of an older close is not made up for: the weight of today decides, and it is checked today.
+
+**Old and new code on real data:**
+
+| Run | Old | New |
+|---|---|---|
+| IKS, stop hit on 28 Dec, evening of 28 Dec lost | no order | morning of 29 Dec: sold at the open of 29 Dec, as the evening run would have done |
+| the same, prices of 28 Dec only on the evening of 29 Dec | no order, no word | sold at the open of 30 Dec, the order names the close of 28 Dec |
+| FINCABLES, rank 45 at the check of 24 Dec, list of Monday evening, no list on Monday morning | Watch | Sell, "at the weekly check of 24 Dec 2026"; a lot bought on 28 Dec: Watch |
+| all 32 real runs of the paper portfolio from 11 to 30 Dec, each from its own book | - | the same ranks, Buy lists, actions and orders in all 32. New are only the texts: the lost evening of 18 Dec is named on 21 Dec (no stop was hit) |
+| the list of Thu 31 Dec, made in advance from the branches of 30 Dec | - | passes its own check; `weekly_ranks` of 24 Dec, 439 ranks, 7 KB of 2.8 MB |
+
+**Limits.** (1) The rank file of 24 Dec is from before this fix and has no list of the stocks without a rank: such a holding stays on Watch until the check of Fri 1 Jan. (2) The auditor's proof prints FAULT for its second case of P12-1 (book `c`) and for P12-2 also after the fix, because its input has no run list and no rank file; with both, as in the real job, the three cases are right. (3) Whether an evening run was lost is read from the run list of the paper portfolio (the newest 60 runs, about five weeks). (4) Jay's own holdings: a stop-loss that was hit only on a day whose list never came out is not made up for on his page; the page always looks at the last close.

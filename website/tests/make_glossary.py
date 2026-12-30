@@ -641,7 +641,7 @@ t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
   "The same rules as the model portfolio, applied privately to your own holdings.")
 t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "The stock fell out of the top 40 at the weekly check.",
-  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The rule is weekly: on any other day a weak rank on your holding is only a WATCH (see Rank exit pending).",
+  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The sell stays on every list, with the date of the check, until the next weekly check (latest.json weekly_ranks, D250), also when the rank gets better in between; not for a lot you bought after that close. The rule is weekly: a rank that gets weak on any other day is only a WATCH (see Rank exit pending).",
   "Illustration: rank 52 at the weekly check.",
   "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
@@ -1126,7 +1126,7 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
+  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). When an evening run is lost, the next run makes up for its sells, at the next open (D250). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
   "Illustration: Friday's evening run records BUY SMPL_GAMMA; the line for Monday records the fill at Monday's open, 5% weight, costs included.",
   "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
@@ -1735,7 +1735,7 @@ t("mf_kind", "Fund kind (mf_kind)", "portfolio", "learn-tax",
   "Stops a debt fund from being taxed on screen as if it were an equity fund.")
 t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-sells",
   "Today's rank is worse than the hold rank, but the rank exit is decided only at the weekly check.",
-  "D22a is a weekly rule: rank worse than {rule:hold_rank} at the week's last close (you see it on the next morning list, normally Monday) -> sell at the next open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
+  "D22a is a weekly rule: rank worse than {rule:hold_rank} at the week's last close (you see it on the next morning list, normally Monday) -> sell at the next open. On any other day the site shows WATCH, not SELL; only a sell of the last weekly check itself stays (see Rank exit). The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
   "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on Monday's morning list.",
   "A rank can dip for a day; the rule Jay decided acts only on the weekly list.")
 t("company_news", "Company news", "experts", "learn-experts",
@@ -3111,7 +3111,7 @@ FORMULA_FILL = {
     'quantity': 'No formula - rule: the share or unit count from your holdings.csv (cost_basis original: adjusted by the split / bonus factor)',
     'rank': 'rank = position after sorting the combined score (0.5 x quality pct + 0.5 x momentum pct), best first; blank when a gate failed',
     'rank_buffer': 'No formula - rule: enter at rank <= {rule:buy_top_n}; exit only when worse than {rule:hold_rank} at the weekly check',
-    'rank_exit': 'No formula - rule: rank worse than {rule:hold_rank} (or null with AVOID) at the weekly check -> SELL at the next session; any other day only WATCH (D22a)',
+    'rank_exit': 'No formula - rule: rank worse than {rule:hold_rank} (or null with AVOID) at the weekly check -> SELL at the next session, and it stays until the next check; a weak rank of any other day only WATCH (D22a, D250)',
     'rank_exit_pending': 'No formula - rule: rank worse than {rule:hold_rank} on a non-weekly day = WATCH; at the weekly check = SELL (D22a)',
     'rank_method': 'composite = 0.5 x quality_pct + 0.5 x momentum_pct (percentile method)',
     'rankings_page': 'score = 0.5 x quality percentile + 0.5 x momentum percentile; rank = position after sorting the score (best = 1)',
