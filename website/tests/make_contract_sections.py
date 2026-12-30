@@ -310,8 +310,8 @@ LIVE_GUARD = obj({
                    "down_move_pct": NUM_N, "near_upper_band_pct": NUM_N, "max_quote_age_s": NUM_N}, ["basis"]),
     "quotes": {"type": "object", "additionalProperties": LIVE_QUOTE},
     "moved": arr(STR)}, ["status", "source", "checked_ist", "config", "quotes", "moved"],
-    "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in "
-    "market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
+    "Additive (batch B3, step L.2): the live-price guard of the morning list: when it is published in market "
+    "hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
     "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
 EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,

@@ -6931,7 +6931,7 @@
     },
     "live_guard": {
      "type": "object",
-     "description": "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement (engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.",
+     "description": "Additive (batch B3, step L.2): the live-price guard of the morning list: when it is published in market hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement (engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.",
      "properties": {
       "status": {
        "type": "string",
@@ -8795,7 +8795,7 @@
   },
   "live_prices": {
    "type": "object",
-   "description": "Optional, additive (SW-2, G074; PLAN-V057, AUD-A-04): one live-price snapshot of the universe from the NSE cm-market MCP (bulk tool cm_get_equity_stocks, paged by symbol prefix; fallback cm_get_stock_quote for the list's BUY rows and the model's SELL / TRIM rows within max_symbols), taken by the morning run only when it publishes in market hours. Holdings stay in the browser: the website applies sell_limit to Jay's own SELL / TRIM tickets (limit = live x sell_live_factor) and prints 'price not checked' for a symbol without a price here. Only fresh quotes (today, not older than config.max_quote_age_s) are published; status NOT_APPLICABLE outside market hours or in a dry run, NOT_CHECKED when no price could be used (never blocks the list).",
+   "description": "Optional, additive (SW-2, G074; PLAN-V057, AUD-A-04): one live-price snapshot of the universe from the NSE cm-market MCP (bulk tool cm_get_equity_stocks, paged by symbol prefix; fallback cm_get_stock_quote for the list's BUY rows and the model's SELL / TRIM rows within max_symbols), taken when the morning list is published in market hours, or about 5 minutes after the open for a list from before it (D244). Holdings stay in the browser: the website applies sell_limit to Jay's own SELL / TRIM tickets (limit = live x sell_live_factor) and prints 'price not checked' for a symbol without a price here. Only fresh quotes (today, not older than config.max_quote_age_s) are published; status NOT_APPLICABLE outside market hours or in a dry run, NOT_CHECKED when no price could be used (never blocks the list).",
    "properties": {
     "status": {
      "type": "string",

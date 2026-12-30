@@ -1329,7 +1329,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.5 Part 06, step 1: share prices of My money (report and proof: Project docs `claude/audit1_part06_findings.md`, `audit1_part06_proof.py`)
 
-The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`plan/Plan.md` 4.2, item 44). Step 1 is these three, all real, fixed on `main` (#297, D245). They touch only `own-prices` and My money: no rank, no Buy list, no `latest.json`. Tests: `engine/tests/test_audit_1_part_06.py`; its Sell checks run the site's own rules.
+The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`plan/Plan.md` 4.2, item 44; since that evening it holds Parts 04 to 12 in twelve steps). Step 1 is these three, all real, fixed on `main` (#297, D245). They touch only `own-prices` and My money: no rank, no Buy list, no `latest.json`. Tests: `engine/tests/test_audit_1_part_06.py`; its Sell checks run the site's own rules.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|
@@ -1375,3 +1375,25 @@ Step 2 of `plan/Plan.md` 4.2, item 44: seven findings, all real, fixed on `main`
 | NSE's quote of 30 Dec for the 14 companies without a price of 29 Dec | MANCREDIT traded on 29 Dec (269.95, 89,694 shares), the other 13 did not |
 
 **Limits.** (1) Eight signals closed from 10 to 14 Dec 2026 had left the file before the fix and do not come back: TMCV, TBOTEK, HFCL, CARTRADE, TATACAP, GMRAIRPORT (`ema200_rising`), TATAELXSI, KPITTECH (`donchian_55`). It matters only for a holding marked with that strategy. (2) `algo.closed_signals` grows to about 100 KB of `latest.json` in a year: counts in G400. (3) The first load of past members (`past_members.walk_history`) still takes an error for an empty window: with P6-7, before the test of Batch 8.
+
+### 18.7 Parts 08, 11 and 12, step 3: the price check after the open (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part11`, `part12`)
+
+Step 3 of `plan/Plan.md` 4.2, item 44: three findings, all real, fixed on `main` (#299). They all come from the price check of 09:20 (P2-6, D244), merged the same day (#296). No decision changes. Tests: `engine/tests/test_open_check.py`, `test_b3_health_report.py`; in a real browser `prices_after_the_open_scenario` of `website/tests/playwright_check.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P11-1 | high | A tab open since before 09:20 went on showing the list without its live prices, so a Buy that had moved too far stayed Buy on the screen; a price chart that failed once stayed "not available" | fixed: the page is drawn again when the list's hash, the time of the live prices or the state of the price history changes. It reads the files every 10 minutes, as before |
+| P8-8 | low | A failed or cancelled morning run ended the waiting price check and was then skipped itself | fixed: only a start that has work to do joins the group. Not as proposed (group in the job): GitHub's documents name the values that a group may use, but not whether a skipped job counts for its group |
+| P12-5 | low | A list of 08:40 on an older close counted as "made in market hours", so its sells got no live price and the health check said nothing | fixed: engine, validator and health check ask whether the list was finished before 09:15 of its day, not for the reason word. The step that asks NSE and the validator had the same limit and use the same question now; with `open_check.py` alone no price would have been asked |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Old | New |
+|---|---|---|
+| Today open since 08:50, list of 30 Dec, first Buy opens 5% higher | 09:35: 14 Buys, ANANDRATHI among them | 13 Buys, ANANDRATHI under Watch |
+| the same, nobody moved too far | the rows stay without prices | drawn with the prices |
+| the same file read again | not drawn again | not drawn again |
+| list of 31 Dec 08:40 on the close of 29 Dec (engine on the real price store; made-up quotes) | nothing to do | 500 prices, no Buy, only `todays_list`, `live_prices` and `pipeline_status` change; validator PASS |
+| list of 30 Dec 08:40 on the close of 29 Dec | checked | the same |
+
+**Limit.** The group rule of P8-8 was worked out from the file for eight kinds of start; a failed morning run while a check waits has not been seen on GitHub yet.
