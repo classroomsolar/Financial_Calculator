@@ -1,4 +1,4 @@
-{"schema":"nse-closes-1","asof":"2026-12-29","since":"2026-12-28","updated_at_ist":"2026-12-30T04:59:06+05:30","source":"NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp","note":"Every share of NSE's equity list; nobody's holdings. Official closes, splits and bonuses applied, dividends not.","dates":["2026-12-28","2026-12-29"],
+{"schema":"nse-closes-1","asof":"2026-12-29","since":"2026-12-28","updated_at_ist":"2026-12-30T13:23:09+05:30","source":"NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp","note":"Every share of NSE's equity list; nobody's holdings. Official closes, splits and bonuses applied, dividends not.","dates":["2026-12-28","2026-12-29"],
 "stocks":{
 "20MICRONS":{"f":0,"p":[1,162.4]},
 "21STCENMGM":{"f":0,"p":[0,51.85,1,51.49]},
