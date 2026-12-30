@@ -2196,6 +2196,15 @@ does not).
 * Help texts of eight terms and one line of Learn.
 * Proofs: `plan/Audit_report.md` 18.8.
 
+### 3A.61 Audit 1, step 5: a morning on which something breaks, 30 Dec 2026 (#301)
+
+* `.github/workflows/daily_run.yml`: step "Check out data branches" tries each copy three times and then stops; job `on-failure` also after a failed job `gate`, and it looks into the queue.
+* `engine/ops/run_status.py`: `waiting_run`, `github_runs`, `look`, `wait_for_retry` (new), commands `failure --run-id` and `wait`.
+* `engine/news/gemini_import.py`: `keep_earlier`, `day_status` (new); the run report has `files_use` (which file of a paper gave facts) and `kept_from_before`.
+* `engine/ops/health_report.py`: checks `buy_closed` and `papers_in_list` (new); `evening_run` red at once.
+* `past_members.yml`, `filings_fetch.yml`, `gemini_import.yml`: main guard. `tools/apps_script/health_summary.gs` HS5: words for the two checks, live after Jay's paste (step 9).
+* Proofs: `plan/Audit_report.md` 18.9.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
