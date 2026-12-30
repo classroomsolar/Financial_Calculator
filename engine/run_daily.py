@@ -433,6 +433,20 @@ def publish_gate(doc: dict) -> tuple[list[str], list[str]]:
     return validate_latest_json.validate(doc, require_version="2.1"), lines
 
 
+def rebuild_without(doc: dict, errors: list[str], lines: list[str]) -> set:
+    """audit 1 (P3-9, P3-11): what the list must be built again without, because the gate took it out of the file but something else
+    still rests on it: ranks moved by a refused scorecard, or a red-flag check that has no source left once today's papers go (then no
+    new buys, rule S7; before, the whole list was refused and the old one stayed)."""
+    out = set()
+    if any(ln.startswith("WARNING optional display field scorecard dropped") for ln in lines) and any(
+            str(f).startswith("SCORECARD_TILT") for w in doc.get("watchlist") or [] for f in w.get("flags") or []):
+        out.add("scorecard")
+    if any(ln.startswith("WARNING optional display field news_basis dropped") for ln in lines) and any(
+            "RED_FLAG_CHECK_INCOMPLETE" in e for e in errors):
+        out.add("papers")
+    return out
+
+
 DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
                         ("--news-feeds", "news_feeds"), ("--redflag-archive", "redflag_archive"),
                         ("--filings-facts", "filings_facts"))
@@ -545,63 +559,70 @@ def main(argv=None) -> int:
         kw["store_check"] = store_verify.engine_view(store_verify.load_check(a.store_check))
         print(f"market-data store check: {kw['store_check']['state']} "
               f"({(kw['store_check']['source'].get('error') or 'verified')[:160]})")
-    try:
-        # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
-        clock = None if a.now else (lambda: dt.datetime.now(IST))
-        res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
-                           red_flags_file=a.red_flags, benchmarks_dir=BENCHMARKS_DIR, clock=clock,
-                           news_feeds_cfg=nf_cfg, prev_doc=previous_doc(out, dry_run=a.dry_run), **kw)
-    except prices.StoreError as e:
-        print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
-        print(f"RESULT not written; previous {out} kept (exit 3)")
-        return 3
-    doc = res["doc"]
-    # Batch O (O.3): the NSE MCP sessions and the holiday list disagree on the day this run would publish -> fail
-    # closed in a real run: nothing written (no latest.json, no ledger), the previous file stays, the run is red.
-    sc = (doc.get("pipeline_status") or {}).get("sources", {}).get("session_check") or {}
-    if sc.get("blocking") and not a.dry_run:
-        print(f"SESSION_MISMATCH: {sc.get('error')}")
-        print(f"RESULT not written; previous {out} kept (exit 5: session check failed closed)")
-        return 5
-    # Batch B3 (L.2): live-price guard at publish time, morning run only. Live quotes are asked only by a real run
-    # whose list is published in market hours; a failed quote says "price not checked" and never blocks the list.
-    if mode == "morning" and isinstance(doc.get("todays_list"), dict):
-        from decision import live_quotes, todays_list as tl_mod
-        checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
-        lg_cfg = live_quotes.load_cfg()
-        # SW-2 (G074): one live-price snapshot of the universe for Jay's SELL / TRIM tickets (market hours only);
-        # the BUY guard reuses it. A fault leaves the block out (status failed) and never stops the run.
-        raw_live = {}
+    leave_out: tuple = ()
+    while True:                   # a second round only when the gate took out a part that the list was built on (audit 1, P3-9, P3-11)
         try:
-            lp, raw_live = live_quotes.live_prices(doc, lg_cfg, checked.isoformat(timespec="seconds"),
-                                                   fetch_bulk=live_quotes.fetch_bulk, fetch=live_quotes.fetch,
-                                                   dry_run=a.dry_run, ticks=res.get("live_ticks"))
-            doc["live_prices"] = lp
-            doc["pipeline_status"]["sources"]["live_prices"] = {
-                "status": {"CHECKED": "ok", "PARTIAL": "stale", "NOT_CHECKED": "failed"}.get(lp["status"], "disabled"),
-                "error": None if lp["status"] == "CHECKED" else lp.get("reason"), "asof": lp.get("signal_close"),
-                "asked": lp.get("asked"), "priced": len(lp.get("prices") or {}), "calls": lp.get("calls")}
-            print(f"live prices {lp['status']}: {lp.get('reason')}")
-        except Exception as e:                       # noqa: BLE001 - a display block never stops the list
-            doc.pop("live_prices", None)
+            # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
+            clock = None if a.now else (lambda: dt.datetime.now(IST))
+            res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
+                               red_flags_file=a.red_flags, benchmarks_dir=BENCHMARKS_DIR, clock=clock,
+                               news_feeds_cfg=nf_cfg, prev_doc=previous_doc(out, dry_run=a.dry_run), leave_out=leave_out, **kw)
+        except prices.StoreError as e:
+            print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
+            print(f"RESULT not written; previous {out} kept (exit 3)")
+            return 3
+        doc = res["doc"]
+        # Batch O (O.3): the NSE MCP sessions and the holiday list disagree on the day this run would publish -> fail
+        # closed in a real run: nothing written (no latest.json, no ledger), the previous file stays, the run is red.
+        sc = (doc.get("pipeline_status") or {}).get("sources", {}).get("session_check") or {}
+        if sc.get("blocking") and not a.dry_run:
+            print(f"SESSION_MISMATCH: {sc.get('error')}")
+            print(f"RESULT not written; previous {out} kept (exit 5: session check failed closed)")
+            return 5
+        # Batch B3 (L.2): live-price guard at publish time, morning run only. Live quotes are asked only by a real run
+        # whose list is published in market hours; a failed quote says "price not checked" and never blocks the list.
+        if mode == "morning" and isinstance(doc.get("todays_list"), dict):
+            from decision import live_quotes, todays_list as tl_mod
+            checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
+            lg_cfg = live_quotes.load_cfg()
+            # SW-2 (G074): one live-price snapshot of the universe for Jay's SELL / TRIM tickets (market hours only);
+            # the BUY guard reuses it. A fault leaves the block out (status failed) and never stops the run.
             raw_live = {}
-            doc["pipeline_status"]["sources"]["live_prices"] = {
-                "status": "failed", "asof": None, "error": f"live prices not built ({type(e).__name__}: {str(e)[:120]})"}
-            print(f"WARNING live prices not built ({type(e).__name__}); tickets say price not checked")
-        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=lg_cfg, checked_ist=checked.isoformat(timespec="seconds"),
-                                                  fetch=live_quotes.fetch, dry_run=a.dry_run, prefetched=raw_live)
-        st_tl = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
-        if isinstance(st_tl, dict) and st_tl.get("status") == "ok":
-            st_tl.update(buy=doc["todays_list"]["counts"]["buy"], watch=doc["todays_list"]["counts"]["watch"],
-                         list_hash=doc["todays_list"]["list_hash"])
-        lg = doc["todays_list"].get("live_guard") or {}
-        print(f"live-price guard {lg.get('status')}: {lg.get('reason')}"
-              + (f"; moved too far: {', '.join(lg.get('moved') or [])}" if lg.get("moved") else ""))
-    if a.red_flags_out:
-        redfeed.write(res["red_flags_doc"], a.red_flags_out)
-    errors, dropped = publish_gate(doc)            # AR-E19: optional display fields never stop the list
-    for line in dropped:
-        print(line)
+            try:
+                lp, raw_live = live_quotes.live_prices(doc, lg_cfg, checked.isoformat(timespec="seconds"),
+                                                       fetch_bulk=live_quotes.fetch_bulk, fetch=live_quotes.fetch,
+                                                       dry_run=a.dry_run, ticks=res.get("live_ticks"))
+                doc["live_prices"] = lp
+                doc["pipeline_status"]["sources"]["live_prices"] = {
+                    "status": {"CHECKED": "ok", "PARTIAL": "stale", "NOT_CHECKED": "failed"}.get(lp["status"], "disabled"),
+                    "error": None if lp["status"] == "CHECKED" else lp.get("reason"), "asof": lp.get("signal_close"),
+                    "asked": lp.get("asked"), "priced": len(lp.get("prices") or {}), "calls": lp.get("calls")}
+                print(f"live prices {lp['status']}: {lp.get('reason')}")
+            except Exception as e:                       # noqa: BLE001 - a display block never stops the list
+                doc.pop("live_prices", None)
+                raw_live = {}
+                doc["pipeline_status"]["sources"]["live_prices"] = {
+                    "status": "failed", "asof": None, "error": f"live prices not built ({type(e).__name__}: {str(e)[:120]})"}
+                print(f"WARNING live prices not built ({type(e).__name__}); tickets say price not checked")
+            doc["todays_list"] = tl_mod.publish_guard(doc, cfg=lg_cfg, checked_ist=checked.isoformat(timespec="seconds"),
+                                                      fetch=live_quotes.fetch, dry_run=a.dry_run, prefetched=raw_live)
+            st_tl = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
+            if isinstance(st_tl, dict) and st_tl.get("status") == "ok":
+                st_tl.update(buy=doc["todays_list"]["counts"]["buy"], watch=doc["todays_list"]["counts"]["watch"],
+                             list_hash=doc["todays_list"]["list_hash"])
+            lg = doc["todays_list"].get("live_guard") or {}
+            print(f"live-price guard {lg.get('status')}: {lg.get('reason')}"
+                  + (f"; moved too far: {', '.join(lg.get('moved') or [])}" if lg.get("moved") else ""))
+        if a.red_flags_out:
+            redfeed.write(res["red_flags_doc"], a.red_flags_out)
+        errors, dropped = publish_gate(doc)            # AR-E19: optional display fields never stop the list
+        for line in dropped:
+            print(line)
+        again = rebuild_without(doc, errors, dropped) - set(leave_out)
+        if not again:
+            break
+        leave_out = tuple(sorted({*leave_out, *again}))
+        print(f"WARNING the list is built again without: {', '.join(leave_out)} (audit 1)")
     if errors:
         print("\n".join(errors[:50]))
         print(f"RESULT FAIL {len(errors)} problem(s); {out} NOT written, ledger untouched")

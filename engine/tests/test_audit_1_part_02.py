@@ -1,15 +1,22 @@
 """Audit 1, Part 02 (30 Dec 2026): findings P2-1 to P2-8. SYNTHETIC data, no network."""
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 
 import pytest
 
+import decision_helpers as H
+import test_decision_rules as T
+import validate_latest_json as V
+from algo import live
 from decision import calendar as cal
 from decision import case_against as ca
+from decision import newsfeed
 from decision import pipeline as pl
-from decision import redfeed
+from decision import redfeed, rules
+from decision import todays_list as tl
 
 HOL = cal.load_holidays()
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -92,3 +99,53 @@ def test_an_undated_notice_is_named_as_long_as_the_record_must_reach(tmp_path):
     root = _record(tmp_path, "2026-12-17", "2027-03-01", skipped=[s])
     assert "no meeting date" in _check(root, "ABC", "2027-01-08")[1][0]
     assert _check(root, "ABC", "2027-02-25")[1] == []
+
+
+# ---------------------------------------------------------------- the whole engine on made-up data
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    return H.run(H.env(tmp_path_factory.mktemp("p02")))["doc"]
+
+
+def _list(doc):
+    t = doc["todays_list"]
+    return tl.build(doc, mode="morning", finished_ist=t["published_ist"], stock_news=doc.get("stock_news"), themes_by_symbol={},
+                    news=t["news_status"], verdict=tl.load_verdict())
+
+
+# ---------------------------------------------------------------- P2-3: the algo engine failed
+def test_a_buy_row_names_the_exit_signals_that_nobody_checked(built):
+    d = copy.deepcopy(built)
+    d["algo"], _, d["pipeline_status"]["sources"]["algo_engine"] = live.not_available(d["data_asof"], "algo engine error: ValueError: x")
+    d["todays_list"] = {**d["todays_list"], **_list(d)}
+    rows = d["todays_list"]["buy"] + [r for r in d["todays_list"]["watch"] if r.get("not_good_enough")]
+    assert d["todays_list"]["buy"] and all("ALGO_EXIT" in [k["code"] for k in r["case_against_skipped"]] for r in rows)
+    assert not [e for e in V.validate(d, "2.1") if "algo" in e.lower() or "case_against" in e]
+    d["todays_list"]["buy"][0]["case_against_skipped"] = [k for k in d["todays_list"]["buy"][0]["case_against_skipped"] if k["code"] != "ALGO_EXIT"]
+    assert any("does not name ALGO_EXIT" in e for e in V.validate(d, "2.1"))
+
+
+def test_nothing_is_named_when_the_algo_engine_worked(built):
+    d = copy.deepcopy(built)
+    d["algo"]["status"] = "OK"
+    assert all("ALGO_EXIT" not in [k["code"] for k in r.get("case_against_skipped") or []] for r in _list(d)["buy"])
+
+
+# ---------------------------------------------------------------- P2-5: a paper without a facts file was not read
+@pytest.mark.parametrize("status", ["READ", "PARTIAL"])
+def test_a_paper_without_a_facts_file_is_failed(status):
+    rep = {"papers": [{"paper": "BS", "status": status, "pages_read": 10, "pages_total": 20}]}
+    s = newsfeed.newspapers_section("2026-12-30", None, rep, "facts file failed its check")
+    assert s["papers"][[p["paper"] for p in s["papers"]].index("BS")]["status"] == "FAILED" and not newsfeed.any_paper_read(s)
+
+
+# ---------------------------------------------------------------- P2-7: the tax delay holds back the rank exit only
+@pytest.mark.parametrize("price,weekly,want", [(240.0, True, [("WATCH", "D22f"), ("TRIM", "D22d")]), (240.0, False, [("TRIM", "D22d")]),
+                                                (130.0, True, [("WATCH", "D22f")])])
+def test_the_trim_goes_ahead_beside_the_tax_delay(price, weekly, want):
+    entry = next(d for d in T.S if d >= "2025-12-20")
+    ps = T.FakeStore({"AAA": T.flat(len(T.S) - T.S.index(entry), lambda i, k: 100.0 if i == 0 else price)})
+    st = {"cash": 880000.0, "pending": [], "positions": {"AAA": {"entry_date": entry, "invested_inr": 50000.0, "fraction": 1.0, "order_id": "x",
+                                                                "raw_open": None, "sector": "Power"}}}
+    a, o = rules.decide(T.ctx(ps=ps, rows={"AAA": T.row("AAA", 45)}, state=st, weekly=weekly))
+    assert sorted((x["action"], x["rule"]) for x in a) == sorted(want) and [x["side"] for x in o] == [x for x, _ in want if x == "TRIM"]

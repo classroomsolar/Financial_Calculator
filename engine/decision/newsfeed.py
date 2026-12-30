@@ -279,7 +279,7 @@ def newspapers_section(day: str, doc: dict | None, rep: dict | None, err: str | 
             row["uploaded_at_ist"] = r.get("uploaded_at_ist")
         elif TEXT_ROUTE_PREFIX in str(r.get("note") or ""):
             row["unit"] = "text sections"
-        if doc is None and row["status"] == "READ":
+        if doc is None and row["status"] in ("READ", "PARTIAL"):        # audit 1 (P2-5): no fact arrived, so nothing was read
             row["status"], row["note"] = "FAILED", (err or "facts file missing")
         out.append(row)
     return {"date": day, "papers": out}

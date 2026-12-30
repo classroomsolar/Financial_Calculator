@@ -1086,6 +1086,15 @@ def weekly_check(doc: dict) -> bool:
     return (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check") is True
 
 
+def missed_weekly_check(text: str | None) -> str | None:
+    """The date of the missed weekly check that weekly_check_text names, or None (one place decides: the text)."""
+    m = re.search(r"The weekly check of (\d{4}-\d{2}-\d{2}) was missed", text or "")
+    return m[1] if m else None
+
+
+RANK_SELLS_MISSED = " The rank sells (a rank worse than the hold rank) were not checked for that week either."
+
+
 def weekly_check_text(asof, session, runs=None) -> str:
     """Why the paper portfolio buys nothing on this list's close (10-6; D195: the Buy list itself is made every trading
     day). session = the session this list is for (actions_valid_from.session_date): when the last week-end close before it
@@ -1100,14 +1109,14 @@ def weekly_check_text(asof, session, runs=None) -> str:
         last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
             text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so the paper portfolio "
-                     "makes no buys for that week unless a later run of today brings that close.")
+                     "makes no buys for that week unless a later run of today brings that close." + RANK_SELLS_MISSED)
         else:
             rows = [r for r in runs or [] if isinstance(r, dict) and isinstance(r.get("data_asof"), str)]
             if any(r["data_asof"] < last for r in rows) and not any(
                     r["data_asof"] == last and r.get("mode") in ("evening", "morning") and r.get("weekly_check") is not False
                     for r in rows):
                 text += (f" The weekly check of {last} was missed: no run of the paper portfolio was made on that close, so it "
-                         "makes no buys this week.")
+                         "makes no buys this week." + RANK_SELLS_MISSED)
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1696,7 +1705,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "valid_note": v.get("note"), "live_price_note": LIVE_PRICE_NOTE.format(close=asof),
             "news_status": news, "buy_status": "BLOCKED" if gblock else "OPEN",
             "buy_blocked_reasons": gblock, "buy_blocked_text": blocked_text,
-            "weekly_check": weekly, "weekly_check_text": weekly_text, "previous_list": previous,
+            "weekly_check": weekly, "weekly_check_text": weekly_text, "weekly_check_missed": missed_weekly_check(weekly_text),
+            "previous_list": previous,
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
             "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
