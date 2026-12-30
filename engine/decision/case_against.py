@@ -53,9 +53,13 @@ if str(_ENGINE) not in sys.path:
 # 9 MOMENTUM_ONLY). Checks 1-5 unchanged; MARKET_FALL (0) is the fallback when none applies.
 CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "NEGATIVE_NEWS",
          "SECTOR_AGAINST", "SECTOR_CROWDED", "MOMENTUM_ONLY", "MARKET_FALL")
+# audit 1 (P2-3): not one of the nine checks, only named when it could not be made: a stock with an active exit signal is kept out of
+# Buy before the case against is asked (todays_list.algo_exits), so when the algo engine fails nobody has looked
+ALGO_CODE = "ALGO_EXIT"
+SKIP_CODES = CODES + (ALGO_CODE,)
 CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4,
             "REGIME_NEAR": 5, "NEGATIVE_NEWS": 6, "SECTOR_AGAINST": 7, "SECTOR_CROWDED": 8, "MOMENTUM_ONLY": 9,
-            "MARKET_FALL": 0}
+            "MARKET_FALL": 0, ALGO_CODE: 10}
 # D196 (Jay, 25 Dec 2026): the six points that take the Buy away, in the fixed order of the checks. STRETCHED uses the
 # registered line below (top 5% of the stock's own history), the number Jay fixed on 25 Dec 2026 after BL-1.
 BUY_BLOCKERS = ("RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MOMENTUM_ONLY")
@@ -64,9 +68,10 @@ SELL_CALLS = ("SELL", "REDUCE")
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
             "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
             "regime_near_pct": 2.0, "sector_min_picks": 3,
-            # NR-2 (G173, registered before use): the board-meeting record must cover this many calendar days of
-            # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
-            "events_cover_days": 30}
+            # NR-2 (G173): the board-meeting record must cover this many calendar days of sessions without a gap before "no
+            # notice" counts as clear. Audit 1 (P2-2): 60 in place of 30, because companies file up to 52 days before the
+            # meeting (Hindalco, 22 Dec 2026 for 12 Feb 2027); a dated notice is kept for events_keep_days, until its meeting
+            "events_cover_days": 60, "events_keep_days": 180}
 RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3, 4, 6, 7 and 9 of the nine checks "
         "take the Buy away; such a stock is under WATCH as not good enough, with every reason. The other checks are "
         "display only. A BUY row shows one or two lines on why the pick could go wrong - the "
@@ -79,7 +84,7 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85; D196): checks 2, 3
         "uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
         "concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with "
         "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed; it "
-        "does not take the Buy away (D198).")
+        "does not take the Buy away (D198). The same list names the algo exit signals when the algo engine failed.")
 
 
 # ---------------------------------------------------------------- small helpers
@@ -152,15 +157,20 @@ def _check2(sym, row, c, out, skipped):
         skipped.append(_skip("RESULTS_SOON", f"the next {n} NSE sessions are not known (holiday list missing)"))
         return
     window = list(nxt[:n])
-    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") in window),
-                  key=lambda e: e["date"])
+    # audit 1 (P2-1): every day after the signal close up to the last session of the window, also a Saturday, a Sunday or a
+    # holiday: many banks meet on a Saturday. The number is the first session on which the price can answer
+    after = str(c.get("asof") or "")[:10]
+    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and isinstance(e.get("date"), str)
+                   and (e["date"] in window or after and after < e["date"] <= window[-1])), key=lambda e: e["date"])
     if hits:
         e = hits[0]
-        k = window.index(e["date"]) + 1
+        k = next(i for i, d in enumerate(window, 1) if d >= e["date"])
         what = "Results" if e.get("kind") == "RESULTS" else "Board meeting"
-        out.append(_line("RESULTS_SOON", f"{what} on {e['date']}, {k} session(s) after the signal close: the price "
-                                         "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
-                         c.get("asof")))
+        when = (f"{what} on {e['date']}, {k} session(s) after the signal close: the price can jump either way on the day."
+                if e["date"] in window else
+                f"{what} on {e['date']}, a day without trading; the price can jump either way on {window[k - 1]}, {k} session(s) "
+                "after the signal close.")
+        out.append(_line("RESULTS_SOON", when, k, str(e.get("source") or "NSE filings"), c.get("asof")))
         return
     # an undated notice filed the same day as a dated one of the stock is its twin (NSE lists a PDF and an XBRL item)
     dated_days = {e.get("feed_date") for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date")}
@@ -330,6 +340,8 @@ def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
     _check_sector_against(row, ctx, out, skipped)      # 7
     _check_sector_crowded(row, ctx, out, skipped)      # 8
     _check_momentum_only(sym, ctx, out, skipped)       # 9
+    if ctx.get("algo_missing"):
+        skipped.append(_skip(ALGO_CODE, ctx["algo_missing"]))
     return out, skipped
 
 
@@ -401,6 +413,14 @@ def trend_stat(dates: list, closes: list, asof: str, start: str | None = None) -
 
 
 # ---------------------------------------------------------------- inputs
+def algo_missing(doc: dict) -> str | None:
+    """audit 1 (P2-3): why today's algo exit signals are not known, or None. A file without an algo section says nothing."""
+    algo = doc.get("algo")
+    if not isinstance(algo, dict) or algo.get("status") == "OK":
+        return None
+    return f"the algo engine gave no signals today, so an exit signal cannot be ruled out ({algo.get('reason') or algo.get('status')})"[:240]
+
+
 def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: dict, case_stats: dict | None = None,
             events: dict | None = None, next_sessions: list | None = None, events_note: str | None = None,
             sector_trends: dict | None = None) -> dict:
@@ -420,7 +440,7 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
             "news_overall": overall, "edition": news.get("edition"), "events": events, "events_note": events_note,
             "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": sector_counts(buy_rows),
             "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
-            "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
+            "algo_missing": algo_missing(doc), "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
 
 
 def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | None = None) -> dict:

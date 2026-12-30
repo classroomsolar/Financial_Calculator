@@ -74,6 +74,7 @@ def norm(text: str) -> str:
     t = re.sub(r"^the\s+", "", t)
     t = re.sub(r"\bcompany\b", "co", t)
     t = re.sub(r"\bcorporation\b", "corp", t)
+    t = re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", t)          # "J.K. Cement" = "JK Cement" (audit 1, P1-5)
     for _ in range(2):
         t = _SUFFIX.sub("", t).strip()
     return t

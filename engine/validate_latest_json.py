@@ -45,6 +45,7 @@ index fund (G123 re-check: NAME_MISMATCH).
 """
 from __future__ import annotations
 
+import collections
 import datetime as dt
 import json
 import math
@@ -199,7 +200,7 @@ _PERCENT = re.compile(r"%[0-9A-Fa-f]{2}")
 
 def percent_decoded(text: str) -> str:
     """G361: the text with its %XX codes read ('%40' = '@'), also when a link was encoded twice ('%2540')."""
-    for _ in range(3):
+    for _ in range(10):                 # audit 1 (R2): was 3; a link coded four times kept its PAN
         if not _PERCENT.search(text):
             break
         text = unquote(text)
@@ -1054,12 +1055,26 @@ def _check_actions_and_flags(doc) -> list[str]:
     rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
     sr = doc.get("sell_rules") or {}
     acts = [a for a in doc.get("actions") or [] if isinstance(a, dict)]
+    weekly = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check")
+    # audit 1 (P3-8): the buys of one run alone never pass the sector limit (what is held already is not in this file)
+    cap, weight = _num(sr.get("sector_cap_pct")), _num(sr.get("position_weight_pct"))
+    by_sector = collections.Counter(a.get("sector") for a in acts if a.get("action") == "BUY" and a.get("sector"))
+    for sec, n in sorted(by_sector.items()) if cap and weight else []:
+        if n * weight > cap + 1e-9:
+            errors.append(f"FAIL actions: {n} BUY rows of {weight:g}% each in {sec} are above the sector limit of {cap:g}% (D21)")
     for i, a in enumerate(acts):
         p, w = f"actions[{i}] {a.get('symbol')}", rows.get(a.get("symbol")) or {}
         # 01-1: a held stock that left the universe file has no watchlist row; its name and sector come from NSE's lists
         for k in ("rank", "name", "sector") if w else ("rank",):
             if a.get(k) != w.get(k) and doc.get("sample") is not True:      # the hand-made sample has loose rows
                 errors.append(f"FAIL {p}: {k} {a.get(k)!r} is not {w.get(k)!r}, the value of its watchlist row")
+        # audit 1 (P3-8): the rank exit worked out a second time: only at the weekly check, only for a rank worse than the hold rank
+        if a.get("rule") in ("D22a", "D22f") and doc.get("sample") is not True:
+            hold, rank = _num(sr.get("hold_rank")), _num(a.get("rank"))
+            if weekly is not True:
+                errors.append(f"FAIL {p}: rule {a['rule']} only at the weekly check (engine_mode.weekly_check is {weekly!r})")
+            if hold is not None and rank is not None and rank <= hold:
+                errors.append(f"FAIL {p}: rule {a['rule']} with rank {rank:g}, not worse than the hold rank {hold:g}")
         m = _CLOSE_IS.search(str(a.get("reason") or "")) if a.get("rule") == "D22b" and a.get("action") == "SELL" else None
         if m:
             close, base = float(m.group(1)), float(m.group(4))
@@ -2337,15 +2352,17 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
         if checks != sorted(checks) or len(set(checks)) != len(checks):
             errors.append(f"FAIL {p}: lines out of the fixed check order {checks}")
         sk = r.get("case_against_skipped") or []
-        if not isinstance(sk, list) or any(not isinstance(k, dict) or k.get("code") not in ca.CODES or not k.get("reason")
+        if not isinstance(sk, list) or any(not isinstance(k, dict) or k.get("code") not in ca.SKIP_CODES or not k.get("reason")
                                            for k in sk):
             errors.append(f"FAIL {p}_skipped: each entry needs a known code and its reason")
         elif {k["code"] for k in sk} & {x.get("code") for x in lines if isinstance(x, dict)}:
             errors.append(f"FAIL {p}: a check is both skipped and shown")
+        elif ca.algo_missing(doc) and ca.ALGO_CODE not in {k["code"] for k in sk}:          # audit 1 (P2-3)
+            errors.append(f"FAIL {p}_skipped does not name {ca.ALGO_CODE} although the algo engine gave no signals")
     for r in watch:
         sk = r.get("case_against_skipped") if "not_good_enough" in r else None
         if sk is not None and (not isinstance(sk, list) or any(
-                not isinstance(k, dict) or k.get("code") not in ca.CODES or not k.get("reason")
+                not isinstance(k, dict) or k.get("code") not in ca.SKIP_CODES or not k.get("reason")
                 or k.get("code") in (r.get("blocked_by") or []) for k in sk)):
             errors.append(f"FAIL todays_list.watch {r.get('symbol')}: case_against_skipped needs a known code and its reason, "
                           "and never a point that applied")

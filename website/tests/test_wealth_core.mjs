@@ -222,6 +222,10 @@ test('rank exit on a liquidity-dropped row (rank null, AVOID) says why it has no
   const ex = a.find(x => x.code === 'RANK_EXIT');
   assert.ok(ex && ex.severity === 'SELL' && ex.text.includes('dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT'), JSON.stringify(a));
   const daily = W.sellAlerts(h, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 }, weeklyCheck: false });
+  // audit 1 (P3-4): a weekly check that did not take place is said on the holding too
+  const missed = W.sellAlerts(h, row, 100, { today: '2026-12-21', rules: { hold_rank: 40 }, weeklyCheck: false, weeklyMissed: '2026-12-18' });
+  assert.match(missed.find((x) => x.code === 'RANK_EXIT_PENDING').text, /weekly check of 2026-12-18 was missed, so this rule was not checked/);
+  assert.doesNotMatch(daily.find((x) => x.code === 'RANK_EXIT_PENDING').text, /was missed/);
   const pend = daily.find(x => x.code === 'RANK_EXIT_PENDING');
   assert.ok(pend && pend.severity === 'WATCH' && pend.text.includes('LIQUIDITY_BOTTOM_10PCT') && !daily.some(x => x.severity === 'SELL'), JSON.stringify(daily));
 });
@@ -2426,6 +2430,7 @@ test('BL-2: a check that could not be made is named in plain words', () => {
   assert.equal(W.notCheckedText([{ code: 'STRETCHED', reason: 'x' }]), 'Not checked today: if its price has run far ahead.');
   for (const c of ['EXPERT_SELL', 'RESULTS_SOON', 'STRETCHED', 'HIGH_VOLATILITY', 'REGIME_NEAR', 'NEGATIVE_NEWS', 'SECTOR_AGAINST', 'SECTOR_CROWDED', 'MOMENTUM_ONLY']) {
     const s = W.notCheckedText([{ code: c }]); assert.doesNotMatch(s, RULE_CODE); assert.doesNotMatch(s, /one more check/, c); }
+  assert.equal(W.notCheckedText([{ code: 'ALGO_EXIT' }]), 'Not checked today: if a trading rule says sell.');
   assert.equal(W.notCheckedText([{ code: 'NEW_ONE' }]), 'Not checked today: one more check.');
   for (const x of [null, undefined, [], 'x']) assert.equal(W.notCheckedText(x), '');
 });

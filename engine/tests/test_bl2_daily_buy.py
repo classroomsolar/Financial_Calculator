@@ -36,7 +36,7 @@ def midweek(doc):
     """The same day as a list that is not a weekly check (the paper portfolio then buys nothing either)."""
     d = copy.deepcopy(doc)
     d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
-    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]
+    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY" and a["rule"] not in ("D22a", "D22f")]     # nor the rank exit (audit 1, P3-8)
     return d
 
 
@@ -237,6 +237,7 @@ def test_the_other_points_stay_notes(clean):
     d["regime"].update(close=round(d["regime"]["ema200"] * 1.01, 2))
     sym = d["todays_list"]["buy"][0]["symbol"]
     sectors_to(d, lambda s: "Capital Goods")
+    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]         # 17 buys in one sector would pass the limit (audit 1, P3-8)
     d["stock_news"]["symbols"][sym] = {"expert_calls": [
         {"id": "c1", "call": "SELL", "action": "SELL", "expert": None, "firm": None, "paper": "FE", "paper_name": "FE", "page": 5, "page_label": "p.5",
          "date": d["todays_list"]["news_status"]["edition"], "summary": "Weak.", "target": None, "stop_loss": None, "scorecard": None}],

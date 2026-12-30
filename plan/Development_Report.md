@@ -2150,19 +2150,21 @@ does not).
 
 ### 3A.55 Batch 3: the list of all companies, 29 Dec 2026 (branch `all-companies`, not on `main`; register D240; gaps G386, G399)
 
-* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,624 companies, 2 waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
-* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known: industry 2,029 of 2,624; bank, lender or insurer yes 159, no 1,896, not known 569.
-* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,383 companies.
+* `engine/universe/all_companies.py` builds `engine/config/universe/all_companies.csv` from NSE's equity list of 28 Dec 2026 (3,191 symbols): 2,625 companies, none waiting, the rest funds, index values of funds and rights. The same columns as `nifty500.csv`, so the engine's own reader can read it, plus `in_nifty500` and `lender_or_insurer`. No SME share: checked against NSE's list of 573.
+* Sources with their dates: `company_details.csv` and `company_details_source.json` (mcapital.in, credit there; NSE's own page for companies that came from an SME platform). Known since the second reading of 30 Dec 2026, 00:25 IST: industry 2,612 of 2,625; bank, lender or insurer yes 159, no 2,454, not known 12. The 13 without an industry were first traded between 5 Nov and 28 Dec 2026.
+* Trading: `trading_2026-12-28.csv`, six months of NSE's traded value of every company (one reading on GitHub, run 52463356122, 36 minutes). Half of the companies trade less than Rs 6.6 crore a day, a quarter less than Rs 0.35 crore. Limit Rs 5 crore in `model.json`: 1,384 companies.
 * `liquidity.screen` takes a limit in rupees; without one it works as before. Nothing live reads any of this.
 * For Batch 5: 296 companies were first seen after 3 Jul 2026, so many are far from 253 sessions; KALYANI had no trade in six months.
 
-### 3A.56 Batch 4: prices of all companies, started 29 Dec 2026 (branch `all-companies`, not on `main`; D216, D240; gap G386)
+### 3A.56 Batch 4: prices of all companies, done 30 Dec 2026 (branch `all-companies`, not on `main`; D216, D240; gap G386)
 
 * `.github/workflows/all_prices.yml` with `engine/universe/all_prices.py` and `.github/scripts/all_prices_store.sh`: five years of prices for the 2,124 companies outside the 500, from NSE's official MCP endpoint, into branch `market-data-all`. The fetching, the checks and the format are those of the live store (`backfill.py`). Nothing live reads the branch.
 * It asks NSE only from 11:30 to 18:50 and from 23:30 to 07:20 IST and waits in between; five parts one after the other, 40 companies a pass, pushed after every pass, so a stopped run loses little. Then `verify` with 60 spot checks and `coverage.csv`, one row per company.
 * Changed in `store.py` and `backfill.py`: a row of the series SM or ST (the company's own SME time) does not count, is not asked again and is no gap; the manifest names the days (`sme_sessions`).
 * Trial on GitHub before the load, three companies: 20MICRONS 1,233 sessions from 29 Dec 2021, LLOYDSME 850, DOLLEX 72 from 11 Sep 2026 with 835 SME sessions left out. 145 readings in 94 seconds.
-* **Open:** the job's result. Done when the head of `market-data-all` says VERIFIED-OK; the companies without prices are named in `coverage.csv`.
+* **Result:** run 52560668050, 23:30 to 05:06 IST, 2,124 companies; run 52639863117 added ANJALILAB and SUDARSHAN. Head of `market-data-all`: VERIFIED-OK. All 2,125 companies have prices up to the close of 29 Dec 2026 or their last trade; 60 of 60 spot checks agree with NSE; 95 MB. GATECHDVR is still in the store, but off the list, and is not used.
+* **For Batch 5:** 1,115 companies have the full five years; 1,655 have 253 sessions or more, 470 have fewer and wait. 220 of these came to NSE on two days, 20 Apr 2026 (92) and 17 Aug 2026 (128). 70 companies came from the SME platform.
+* **Known gaps, named in `coverage.csv` and `verify.txt`:** the gap rule keeps out AARTISURF, KALYANI, MITTAL and RADIOCITY; NSE's corporate actions could not be read for SIYSIL and TVSHLTD; five old price jumps are unexplained (KEEPLEARN, MASKINVEST, SUMEETINDS, TIL, UEL), so no Buy for them until reviewed.
 
 ### 3B.0 The news engine in one picture (plain words)
 

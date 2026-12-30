@@ -4300,6 +4300,14 @@
       "null"
      ]
     },
+    "weekly_check_missed": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "description": "Audit 1 (P3-4): the date of a weekly check that did not take place (weekly_check_text says why), else null: neither the paper portfolio's buys nor the rank sells were checked."
+    },
     "previous_list": {
      "type": "object",
      "description": "BL-2 (D195): what the New marks compare with - the Buy list of the trading day before (the list whose valid_from is this list's signal_close), as published after the live-price guard. FIRST_LIST = the file before was in the old weekly format; MISSING = no such list: then no row carries is_new. Every list from BL-2 on has this block (a list without it is in the old format). note = one plain sentence for the page.",
@@ -5365,7 +5373,8 @@
             "SECTOR_AGAINST",
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
-            "MARKET_FALL"
+            "MARKET_FALL",
+            "ALGO_EXIT"
            ]
           },
           "check": {
@@ -6547,7 +6556,8 @@
             "SECTOR_AGAINST",
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
-            "MARKET_FALL"
+            "MARKET_FALL",
+            "ALGO_EXIT"
            ]
           },
           "check": {

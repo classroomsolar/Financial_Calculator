@@ -26,13 +26,23 @@ no longer opens, so engine/decision/redfeed.py shows no link for it.
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from decision import latest21
+from ops import nodeploy
 from redflags import sources as rf_sources
 from validate_latest_json import percent_decoded
 
@@ -65,6 +75,17 @@ def without_pan(node):
         if PAN_RE.search(plain):
             node = plain
     return PAN_RE.sub(PAN_MARK, node)
+
+
+def _public_link(link: str) -> str:
+    """audit 1 (R2): the branch is public: a link that holds an e-mail address or the like keeps only its page address."""
+    link = without_pan(link)
+    if latest21.refused_text(link):
+        link = link.split("?")[0].split("#")[0]
+        if latest21.refused_text(link):
+            p = urlsplit(link)
+            link = f"https://{p.hostname}/"
+    return link
 
 
 def item_key(it: dict) -> str:
@@ -108,7 +129,7 @@ def clean_item(it, allowed: dict) -> dict | None:
     if raw is not None and (not isinstance(raw, str) or len(raw) > rf_sources.RAW_TEXT_MAX):
         return None
     out = {"source": it["source"], "source_name": it.get("source_name") if isinstance(it.get("source_name"), str) else it["source"],
-           "source_kind": "official", "title": latest21._clean(title), "link": without_pan(link),
+           "source_kind": "official", "title": latest21._clean(title), "link": _public_link(link),
            "published_ist": when.astimezone(IST).isoformat(), "date_only": bool(it.get("date_only")),
            "raw_text": latest21._clean(raw or ""),
            "category": it.get("category") if isinstance(it.get("category"), str) else None,
@@ -166,9 +187,10 @@ def load_window(root, now: dt.datetime, lookback_days: float, cfg: dict) -> tupl
             files += 1
             latest = day
         items += got
-    state = "FAILED" if rejected and not files else "OK"
+    # audit 1 (R2): a day that could not be read is a day whose flags are lost: said as a fault, never "OK"
+    state = "OK" if not rejected else "PARTIAL" if files else "FAILED"
     return items, {"state": state, "files": files, "items": len(items), "latest": latest, "rejected": rejected[:10],
-                   "error": ("; ".join(rejected[:3]) if rejected else None)}
+                   "error": (f"{len(rejected)} day file(s) not readable: " + "; ".join(rejected[:3]) if rejected else None)}
 
 
 def combine(live: list[dict], archived: list[dict], cfg: dict) -> tuple[list[dict], int]:
@@ -183,6 +205,19 @@ def combine(live: list[dict], archived: list[dict], cfg: dict) -> tuple[list[dic
             seen.add(k)
             extra.append(a)
     return list(live) + extra, len(extra)
+
+
+def never_read(items: list[dict], cfg: dict) -> dict[str, list[int]]:
+    """audit 1 (P1-12): {source id: numbers between the first and the last known one that no read has seen}, for a source that numbers
+    its items (number_in_link). Its list is short, so on a busy day some fall out between two reads."""
+    out = {}
+    for s in cfg.get("sources", []):
+        if not s.get("enabled") or not s.get("number_in_link"):
+            continue
+        known = {int(m[1]) for i in items if i.get("source") == s["id"] and (m := re.search(s["number_in_link"], i.get("link") or ""))}
+        if known:
+            out[s["id"]] = [n for n in range(min(known), max(known)) if n not in known]
+    return out
 
 
 def merge_live(root, live: list[dict], now: dt.datetime, cfg: dict) -> dict:
@@ -200,12 +235,12 @@ def merge_live(root, live: list[dict], now: dt.datetime, cfg: dict) -> dict:
         old, err = load_day(root, day, allowed) if root is not None else ([], None)
         if err:
             continue
-        first_seen = {}
+        first_seen, raw_items = {}, []
         p = day_file(root, day) if root is not None else None
         if p is not None and p.exists():
             try:
-                first_seen = {item_key(i): i.get("first_seen_ist") for i in json.loads(p.read_text(encoding="utf-8"))["items"]
-                              if isinstance(i, dict)}
+                raw_items = [i for i in json.loads(p.read_text(encoding="utf-8"))["items"] if isinstance(i, dict)]
+                first_seen = {item_key(i): i.get("first_seen_ist") for i in raw_items}
             except (OSError, ValueError, KeyError, TypeError):
                 first_seen = {}
         merged, seen = [], set()
@@ -215,7 +250,8 @@ def merge_live(root, live: list[dict], now: dt.datetime, cfg: dict) -> dict:
                 continue
             seen.add(k)
             merged.append({**it, "first_seen_ist": first_seen.get(k) or stamp})
-        if len(merged) == len(old):
+        stored = json.dumps(raw_items, ensure_ascii=False)
+        if len(merged) == len(old) and without_pan(stored) == stored:           # audit 1 (R2): an old PAN link is written anew
             continue                            # nothing new for that day: no rewrite, no git diff
         merged.sort(key=lambda i: (i["published_ist"], i["source"], i["link"], i["title"]))
         out[f"{day}/official_{day}.json"] = {
@@ -263,3 +299,78 @@ def write_files(root, files: dict) -> list[str]:
         tmp.replace(p)
         done.append(rel)
     return done
+
+
+# ---------------------------------------------------------------- reads between the daily runs (audit 1, P1-12)
+def push_items(remote: str, items: list[dict], now: dt.datetime, cfg: dict, *, runs: dict | None = None, message: str,
+               tries: int = 5, pause_s: float = 10) -> str:
+    """Put items (and run reports {relative path: text}) on top of the newest state of the branch and push it, without force. Every
+    try starts from a fresh copy, so two jobs that write at the same time lose nothing. -> what was done; raises after the last try."""
+    def git(cwd, *a):
+        return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout
+    last = None
+    for k in range(tries):
+        if k:
+            time.sleep(pause_s)
+        with tempfile.TemporaryDirectory() as t:
+            try:
+                git(t, "clone", "-q", "--depth", "1", "--branch", BRANCH, remote, "b")
+                b = Path(t) / "b"
+                write_files(b, merge_live(b, items, now, cfg))
+                for rel, text in (runs or {}).items():
+                    (b / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (b / rel).write_text(text, encoding="utf-8")
+                nodeploy.write(b)
+                git(b, "add", "-A")
+                if not git(b, "status", "--porcelain"):
+                    return "nothing new"
+                git(b, "-c", "user.name=redflag-bot", "-c", "user.email=redflag-bot@users.noreply.github.com", "commit", "-q", "-m", message)
+                git(b, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}")
+                return "pushed: " + ", ".join(git(b, "show", "--name-only", "--format=", "HEAD").split())
+            except subprocess.CalledProcessError as e:
+                last = (e.stderr or "").strip().splitlines()[-1:] or [str(e.returncode)]
+    raise RuntimeError(f"branch {BRANCH} not pushed after {tries} tries: {re.sub(r'//[^@/]*@', '//', last[0])[:200]}")
+
+
+def _remote() -> str:
+    if os.environ.get("ARCHIVE_REMOTE"):
+        return os.environ["ARCHIVE_REMOTE"]
+    if os.environ.get("TOKEN") and os.environ.get("GITHUB_REPOSITORY"):
+        return f"https://x-access-token:{os.environ['TOKEN']}@github.com/{os.environ['GITHUB_REPOSITORY']}.git"
+    raise SystemExit("set ARCHIVE_REMOTE, or TOKEN and GITHUB_REPOSITORY")
+
+
+def main(argv=None, *, http=None) -> int:
+    ap = argparse.ArgumentParser(description="read a short official list between the daily runs, or join a run's archive to the newest one")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("read")
+    r.add_argument("--source", required=True)
+    m = sub.add_parser("merge")
+    m.add_argument("--from", dest="src", required=True)
+    a = ap.parse_args(argv)
+    cfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "redflag_sources.json").read_text(encoding="utf-8"))
+    now = dt.datetime.now(IST)
+    runs = {}
+    if a.cmd == "read":
+        src = next(s for s in cfg["sources"] if s["id"] == a.source)
+        items, st = rf_sources.read_source(src, http=http)
+        print(f"{a.source}: {st['status']}, {len(items)} items" + (f" ({st['error']})" if st.get("error") else ""))
+        if st["status"] != "ok":
+            return 1
+    else:
+        root, items = Path(a.src), []
+        for p in sorted(root.glob("*/official_*.json")):
+            items += load_day(root, p.parent.name, allowed_sources(cfg))[0]
+        runs = {str(p.relative_to(root)): p.read_text(encoding="utf-8") for p in root.glob("*/run_*.json")
+                if p.parent.name >= (now - dt.timedelta(days=2)).date().isoformat()}
+    try:
+        print(push_items(_remote(), items, now, cfg, runs=runs, message=f"red-flag archive {a.cmd} {now.isoformat(timespec='seconds')}",
+                         pause_s=float(os.environ.get("ARCHIVE_SLEEP_S", 10))))
+    except RuntimeError as e:
+        print(f"::warning::{e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

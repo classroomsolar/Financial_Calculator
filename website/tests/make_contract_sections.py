@@ -165,7 +165,7 @@ CASE_LINE = obj({
     ["code", "check", "text", "number", "source", "asof"],
     "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL "
     "line of a row without a close.")
-CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES}, "check": {"type": "integer"}, "reason": STR},
+CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES + ["ALGO_EXIT"]}, "check": {"type": "integer"}, "reason": STR},
                 ["code", "check", "reason"], "A check that could not run for missing data, and why (never guessed).")
 SECTOR_TREND = obj({
     "state": {"type": "string", "enum": ["UP", "FLAT", "FALLING", "SHORT_HISTORY", "NO_DATA"]},
@@ -346,6 +346,8 @@ TODAYS_LIST = obj({
                                            "(pipeline_status.sources.engine_mode.weekly_check): the paper portfolio "
                                            "buys on this close. The Buy list itself is made every trading day (D195)."),
     "weekly_check_text": STR_N,
+    "weekly_check_missed": dict(DATE_N, description="Audit 1 (P3-4): the date of a weekly check that did not take place (weekly_check_text "
+                                                    "says why), else null: neither the paper portfolio's buys nor the rank sells were checked."),
     "previous_list": obj({
         "state": {"type": "string", "enum": ["OK", "FIRST_LIST", "MISSING"]}, "session": DATE_N, "signal_close": DATE_N,
         "status": {"type": ["string", "null"], "enum": ["FINAL", "PROVISIONAL", None]}, "symbols": arr(STR), "note": STR},

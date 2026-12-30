@@ -99,7 +99,8 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     """A new push step must be added to the list above on purpose (and get the marker)."""
     counts = {n: len([1 for b in steps(t) for _ in push_lines(b)]) for n, t in TEXT.items()}
     # algo_stats.yml 1: batch B2 (BT-06) weekly push of engine/config/algo_stats.json to main
-    # daily_run.yml 5: batch O added job on-failure's push of website/data/run_status.json to main (HEAD:main)
+    # daily_run.yml 4: batch O added job on-failure's push of website/data/run_status.json to main (HEAD:main); audit 1 (P3-2):
+    # the list itself is pushed by .github/scripts/publish_main.sh
     # gemini_import.yml 0: GR-2 pushes news-facts from engine/news/gemini_import.py publish (marker via nodeploy)
     # benchmarks_weekly.yml 1: B4-9 weekly append-only push of engine/config/benchmarks/ to main (HEAD:main)
     # web_articles.yml 1: NR-1 (G015) push of <date>/web_facts_<date>.json to web-facts (marker, whitelist)
@@ -107,7 +108,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # own_prices.yml 1: D212 (G381, G382) nightly push of website/data/nse_closes.json and fund_navs.json to main (HEAD:main)
     # all_prices.yml 0: Batch 4 (G386) pushes market-data-all from .github/scripts/all_prices_store.sh (marker there)
     # benchmarks_probe.yml 2: MB-1 (G227, G240) adds the constituent-snapshot commit to the same input branch
-    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
+    assert counts == {"benchmarks_probe.yml": 2, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 4, "direct_push_check.yml": 0, "filings_fetch.yml": 0,
                       "gemini_import.yml": 0, "health_check.yml": 1, "algo_stats.yml": 1, "market_data.yml": 2, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1, "web_articles.yml": 1, "own_prices.yml": 1, "all_prices.yml": 0}
 

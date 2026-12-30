@@ -95,6 +95,12 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
         all_items, added, archive_files = items, 0, {}
         astatus = {"state": "MISSING", "files": 0, "items": 0, "latest": None, "rejected": [],
                    "error": "official sources not read in this run mode"}
+    if read_official:
+        for sid, gone in rf_archive.never_read(all_items, cfg).items():      # audit 1 (P1-12): said on the page, never silent
+            if gone and (status.get(sid) or {}).get("status") == "ok":
+                why = (f"{len(gone)} release(s) between the first and the last known one were never read (the list holds only the newest "
+                       f"{status[sid].get('items', 0)}): {', '.join(map(str, gone[-5:]))}" + (" and earlier ones" if len(gone) > 5 else ""))
+                status[sid] = {**status[sid], "error": "; ".join(x for x in (status[sid].get("error"), why) if x)[:300]}
     astatus = {**astatus, "added_to_live": added, "live_items": len(items)}
     fdocs, fstatus = rf_filings.load_window(filings_root, now, lookback)
     doc = rf_run.build(cfg, now=now, official_items=all_items, source_status=status, newspaper_facts=facts,
@@ -203,7 +209,7 @@ def events_route(mode: str) -> tuple[str, str]:
     return ("runner", "runner/") if mode != "source" else ("", "top-level")
 
 
-def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, lookback_days: float = 30,
+def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, lookback_days: float | None = None,
                 cover_days: int | None = None) -> tuple[dict | None, dict]:
     """Dated results / board-meeting events for the case against's check 2 -> (events by symbol or None, info).
 
@@ -212,11 +218,14 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
     symbol). info {status ok | disabled, route, files, events, undated, bad, cover_from, cover_to, complete, note}:
     complete = every NSE session of the last `cover_days` (case_against SETTINGS events_cover_days) up to the latest
     session has a valid file whose Board Meetings feed was read; otherwise note says what is missing, and a stock
-    with no notice is skipped with that note (a notice is filed days before the meeting). Display only (D111)."""
+    with no notice is skipped with that note (a notice is filed days before the meeting).
+    lookback_days (default: case_against SETTINGS events_keep_days): how far back dated notices are read, so that one stays until
+    its meeting is over (audit 1, P2-2). A notice without a date is named for cover_days."""
     from decision import calendar as cal
     from decision import case_against
     from news import filings_build as fb
     cover_days = int(cover_days if cover_days is not None else case_against.SETTINGS["events_cover_days"])
+    lookback_days = float(lookback_days if lookback_days is not None else case_against.SETTINGS["events_keep_days"])
     sub, label = events_route(mode)
     info = {"status": "disabled", "route": label, "files": 0, "events": 0, "undated": 0, "bad": [],
             "cover_from": None, "cover_to": None, "complete": False, "note": None}
@@ -271,8 +280,10 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
                 {"kind": e["kind"], "date": e["meeting_date"], "link": e["link"], "feed_date": e["feed_date"][:10],
                  "source": f"{fb.EVENT_SOURCE}, notice of {e['feed_date'][:10]}"})
             info["events"] += 1
-        for s in docs[day].get("events_skipped") or []:
-            if not s.get("symbol") or s.get("reason") == "UNRESOLVED":
+        for s in (docs[day].get("events_skipped") or []) if day > today - dt.timedelta(days=cover_days) else []:
+            # audit 1 (R3): a meeting that is called off is no meeting whose date is missing; an earlier date that the notice
+            # does not name stays and goes on blocking
+            if not s.get("symbol") or s.get("reason") in ("UNRESOLVED", "MEETING_CANCELLED"):
                 continue
             k = (s["symbol"], s.get("link"), "undated")
             if k in seen:
@@ -299,6 +310,10 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
             return f"Board Meetings feed {state or 'missing'}"
         if not isinstance(doc.get("events"), list):
             return "no events list (file made before NR-2)"
+        # audit 1 (R2): what no fetch of the file read. "morning fetch" loses nothing: the evening's feed holds the whole day
+        lost = [g for g in doc.get("coverage_gaps") or [] if g.startswith((fb.EVENT_FEED, "fetch of ")) or g in ("evening fetch", "late fetch")]
+        if lost:
+            return f"not read: {', '.join(lost)}"
         return None
 
     def covered(d):
@@ -483,8 +498,8 @@ def filings_status(summary: dict) -> dict:
             **({"note": " ".join(notes)} if notes else {}),
             "files": f.get("files", 0), "items": f.get("items", 0),
             "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [], "truncated_feeds": cut,
-            "source": ("branch filings-facts (GitHub runner)" if f.get("mode") == rf_filings.RUNNER_MODE else
-                       "branch filings-facts (09:30 reader task, filings step)")}
+            "source": ("branch filings-facts (09:30 reader task, filings step)" if f.get("mode") == rf_filings.MODE else
+                       "branch filings-facts (GitHub runner)")}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:

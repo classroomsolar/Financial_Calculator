@@ -80,7 +80,8 @@ def main(argv=None, http=None) -> int:
     if (ENGINE / "inputs") in out.parents:
         print("REFUSED: engine/inputs/ is the daily job's input; Step 3 wires red flags in.", file=sys.stderr)
         return 2
-    now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
+    now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now(IST)
+    now = now.astimezone(IST) if now.tzinfo else now.replace(tzinfo=IST)          # no offset = IST, whatever the machine's zone
     cfg = load_config(a.config)
     facts, pre_ignored = [], []
     if a.newspaper_facts:

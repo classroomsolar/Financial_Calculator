@@ -80,7 +80,7 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
                          f"(this adapter reads {' and '.join(repr(v) for v in SCHEMA_VERSIONS)})")
     extra_names = {x.get("paper"): x.get("name") for x in doc.get("extra_sources") or []
                    if isinstance(x, dict) and x.get("paper")}
-    items = (doc.get("items") or {}).get("red_flags")
+    items = doc["items"].get("red_flags") if isinstance(doc.get("items"), dict) else None
     if not isinstance(items, list):
         raise ValueError("facts_file has no items.red_flags list")
     text_route = {x.get("paper") for x in list(doc.get("papers") or []) + list(doc.get("extra_sources") or [])
@@ -115,7 +115,7 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
             flat["printed_page"] = pp
         cc = it.get("copy_check")
         flat["copy_check_status"] = cc.get("status") if isinstance(cc, dict) and cc.get("status") else None
-        if src.get("reader") == "gemini":          # GR-2 (D96): Gemini items stay SUSPECTED (rules.copy_check_why)
+        if str(src.get("reader") or "").strip().lower() == "gemini":          # GR-2 (D96): Gemini items stay SUSPECTED (rules.copy_check_why)
             flat["reader"] = "gemini"
         if paper in extra_names:
             flat["source_name"] = extra_names[paper] or paper

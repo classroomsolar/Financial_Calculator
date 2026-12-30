@@ -23,6 +23,8 @@ import datetime as dt
 import json
 from pathlib import Path
 
+from urllib.parse import quote
+
 from redflags.rules import CONFIRMED, LABELS, PAPERS
 
 SCHEMA = "redflags-1.0"
@@ -40,7 +42,7 @@ def newspaper_link(symbol: str, cfg: dict) -> str | None:
     pattern = cfg.get("nse_quote_url_pattern") or ""
     if not pattern.startswith("https://") or "{symbol}" not in pattern:
         return None
-    return pattern.format(symbol=symbol)
+    return pattern.format(symbol=quote(symbol, safe=""))          # M&M (audit 1, R2)
 
 
 def _summary(group: dict) -> str:
