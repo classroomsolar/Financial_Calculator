@@ -85,7 +85,8 @@ def load_universe(path) -> list[dict]:
                 raise ValueError(f"duplicate symbol {sym} in {p}")
             seen.add(sym)
             fin = (r.get("is_financial") or "").strip().lower() in ("yes", "true", "1")
-            out.append({"symbol": sym, "name": (r.get("company_name") or "").strip() or None,
+            out.append({"symbol": sym, "isin": (r.get("isin") or "").strip().upper() or None,
+                        "name": (r.get("company_name") or "").strip() or None,
                         "sector": (r.get("sector") or "").strip() or None,
                         "industry": (r.get("industry") or "").strip() or None,
                         "macro_sector": (r.get("macro_sector") or "").strip() or None,

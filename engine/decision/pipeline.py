@@ -437,7 +437,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if quality_source == "nse_quality_lists":
         # newest valid snapshot of the market-data store (weekly refresh, quality_lists/) or engine/config
         qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(
-            syms, today=now.date(), store_root=Path(store_dir) / quality_lists.STORE_SUBDIR)
+            syms, today=now.date(), store_root=Path(store_dir) / quality_lists.STORE_SUBDIR,
+            isins={u["symbol"]: u.get("isin") for u in universe}, renames=led.rename_map())      # audit 1, P7-1
         any_q = next(iter(qsc.values()), {}) if qsc else {}
         q_state = any_q.get("status") or "QUALITY_LISTS_MISSING"
         status["quality_lists"] = {"status": "ok" if q_state == "ok" else
@@ -452,7 +453,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
                                    # and whether the one in use is unreviewed (7 days passed, D163, or the reviewed one went stale)
                                    "pending_review": _public_pending(any_q.get("pending_review")),
-                                   "unreviewed": bool(any_q.get("unreviewed"))}
+                                   "unreviewed": bool(any_q.get("unreviewed")),
+                                   # P7-1: members of the quality lists that no row of the company file stands for
+                                   "members_without_row": list(any_q.get("members_without_row") or [])}
+        if any_q.get("members_without_row"):
+            notes.append(f"QUALITY_MEMBER_WITHOUT_ROW: {', '.join(any_q['members_without_row'])} - on a quality list, but in no row "
+                         "of the company file: gone from the Nifty 500, or a new symbol without a row in symbol_renames.json")
         q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
@@ -841,6 +847,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
         nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
         persist=persist, label=label, stats_file=algo_stats_file, data_gate=data_gate, removed=removed)
+    notes += [f"ALGO_FILE_DAMAGED: {why}; it is not written over (README section 5)" for why in status["algo_engine"].get("damaged_files") or []]
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
@@ -1473,6 +1480,15 @@ def _headline_rows(nf_doc, st: dict | None = None, notes: list | None = None) ->
     return out
 
 
+def _lists_flag(asof: str) -> str | None:
+    """audit 1 (P5-5): D154 (6) for the daily run, with the rule of the weekly test. Lists that cannot be read are not current."""
+    import index_history
+    try:
+        return index_history.stale_flag(index_history.current_sets()[1], asof)
+    except Exception:  # noqa: BLE001 - fail closed: no algo BUY, the exit warnings stay
+        return "MEMBERSHIP_STALE:not readable"
+
+
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
                   ledger_dir, mode, persist, label, stats_file=None, data_gate=None, removed=None):
     """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
@@ -1491,16 +1507,10 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                 stats_err = f"{sp.name} missing: no strategy can pass its screen (run engine/algo/algo_backtest.py)"
         except (OSError, ValueError) as e:
             stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can pass its screen"
-        open_doc = sub_doc = None
-        if ledger_dir is not None:
-            try:
-                open_doc = algo_live.load_json(Path(ledger_dir) / algo_live.OPEN_FILE)
-            except (OSError, ValueError):
-                open_doc = None
-            try:                                     # RN-3 (G068): per-strategy paper sub-ledgers
-                sub_doc = algo_live.load_json(Path(ledger_dir) / algo_live.SUBLEDGER_FILE)
-            except (OSError, ValueError):
-                sub_doc = None
+        open_doc = open_err = sub_doc = sub_err = None
+        if ledger_dir is not None:                   # audit 1 (P5-3): a damaged file is no empty file
+            open_doc, open_err = algo_live.load_ledger_file(Path(ledger_dir) / algo_live.OPEN_FILE, algo_live.OPEN_SCHEMA)
+            sub_doc, sub_err = algo_live.load_ledger_file(Path(ledger_dir) / algo_live.SUBLEDGER_FILE, algo_live.SL.SCHEMA)
         levels = {}
         for sym, rows in (flags_by or {}).items():
             levels[sym] = "CONFIRMED" if any(r.get("level") == "CONFIRMED" for r in rows) else "SUSPECTED"
@@ -1517,7 +1527,9 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
                               sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
                               bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
                               red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
-                              label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc)
+                              label=label, stats=stats, stats_error=stats_err, subledger_doc=sub_doc,
+                              renames=led.rename_map(universe), lists_flag=_lists_flag(asof), open_error=open_err,
+                              subledger_error=sub_err)
         if data_gate is not None and out[0].get("strategies"):
             _add_outside_exits(out[0], out[2], ps=ps, asof=asof, inside={r["symbol"] for r in scored},
                                universe=universe, data_gate=data_gate, model=model, bcfg=bcfg, paused=paused, label=label)

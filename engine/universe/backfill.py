@@ -23,6 +23,9 @@ that means the source has probably not published the session yet, so they stay `
 every symbol not yet tried for this target, oldest attempt first. The next session's run fetches from the last
 stored date, so a bar that arrives late is still picked up. The engine's `min_store_coverage` gate (model.json)
 still protects the ranking.
+FAILED OR SHORT ANSWER (audit 1, P6-6): only NSE's own "Symbol not found" / "No data" means that there is nothing; any other
+error fails the symbol, and it is asked again. Before a symbol counts as having no bar, NSE's quote is asked once: when the
+quote has a price of the target session, the history was short, and the symbol stays `pending` (manifest `short_answers`).
 Exit codes of `verify` (audit 22 Dec 2026, 07-1): 0 = clean, or only faults the engine itself tolerates (printed as
 VERIFY_WARNING lines); 4 = the store as a whole is not trusted:
   * more bad symbols (failed / not fetched / quarantined + no bar on the target session) than the engine's own
@@ -46,6 +49,7 @@ import datetime as dt
 import hashlib
 import json
 import random
+import re
 import sys
 import time
 from calendar import monthrange
@@ -56,7 +60,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
 from sources import net  # noqa: E402
-from sources.nse_mcp import (IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
+from sources.nse_mcp import (BULK_MAX, IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
                              adjust_for_corporate_actions)
 from universe import ca_overrides, constituents, renames, store  # noqa: E402
 
@@ -99,6 +103,9 @@ def today_ist(now: dt.datetime | None = None) -> dt.date:
     return (now or dt.datetime.now(dt.timezone.utc)).astimezone(IST).date()
 
 
+NOTHING_THERE = re.compile(r"\b(symbol not found|no data)\b", re.I)       # NSE's two answers for "there are no rows"
+
+
 class Fetcher:
     """Thin wrapper around NseMcpClient.call with a polite pause and a call counter."""
 
@@ -111,19 +118,30 @@ class Fetcher:
         self.calls += 1
         return self.client.call(tool, args)
 
+    def rows(self, tool: str, args: dict) -> tuple[dict, str | None]:
+        """-> (reply with its `data` rows, NSE's words when it says that there are none). audit 1 (P6-6): any other error, also
+        one beside an empty list, is a failed lookup: SourceDataError, never "no price that day"."""
+        try:
+            data = self.call(tool, args)
+            if data.get("error") or not isinstance(data.get("data"), list):
+                raise SourceDataError(f"{tool}{args}: {data.get('error') or 'the reply holds no list'}")
+            return data, None
+        except SourceDataError as e:
+            if NOTHING_THERE.search(str(e)):
+                return {"data": []}, str(e)
+            raise
+
     def chunks(self, tool: str, key: str, name: str, chunk_months: int, end: str, stop_at: str) -> tuple[list, list]:
         """Walk back in chunks from `end` until a row on/before `stop_at` is seen, the window is
-        exhausted, or MAX_EMPTY_CHUNKS chunks in a row bring nothing. -> (rows, notes)."""
+        exhausted, or MAX_EMPTY_CHUNKS chunks in a row bring nothing. -> (rows, notes); SourceDataError: see rows()."""
         rows, notes, empty = [], [], 0
         cur = end
         stop = dt.date.fromisoformat(stop_at)
         for _ in range(HISTORY_MONTHS // chunk_months + 2):
-            try:
-                data = self.call(tool, {key: name, "months": chunk_months, "endDate": cur})
-                got = [r for r in (data.get("data") or []) if r.get("date")]
-            except SourceDataError as e:
-                data, got = {}, []
-                notes.append(f"chunk ending {cur}: {str(e)[:160]}")
+            data, none = self.rows(tool, {key: name, "months": chunk_months, "endDate": cur})
+            got = [r for r in data["data"] if r.get("date")]
+            if none:
+                notes.append(f"chunk ending {cur}: {none[:160]}")
             if got:
                 empty = 0
                 rows.extend(got)
@@ -157,20 +175,30 @@ def read_universe_symbols(path: Path) -> list[str]:
 
 
 def held_model_symbols(ledger_dir, symbols: list[str], log=print) -> list[str]:
-    """01-1: the stocks the paper MODEL holds or has ordered (branch paper-ledger, under their current names) that are not
-    in the universe file - an index change must not stop their prices, or their stop-loss and rank exit stop too. Only
+    """01-1: the stocks the paper MODEL, the algo tracker or a paper book holds, tracks or has ordered (branch paper-ledger,
+    under their current names) that are not in the universe file - an index change must not stop their prices, or their stop-loss and rank exit stop too. Only
     `run` fetches them (verify judges the universe). No or a broken ledger: none, with a warning - never a failed job."""
     if not ledger_dir:
         return []
+    from algo import live as algo_live
     from decision import ledger as led
+    names: set[str] = set()
     try:
-        extra = [s for s in led.open_symbols(ledger_dir, symbols) if s not in set(symbols)]
+        names |= set(led.open_symbols(ledger_dir, symbols))
     except (led.LedgerError, OSError, KeyError, ValueError) as e:
         log(f"::warning::paper ledger not read ({type(e).__name__}: {str(e)[:160]}); held stocks outside the universe "
             "file are not fetched this run")
-        return []
+    try:                                          # audit 1 (P5-1): the tracked algo signals and the paper books need theirs too
+        ren = led.rename_map(symbols)
+        tracked, bad = algo_live.tracked_symbols(ledger_dir)
+        names |= {ren.get(s, s) for s in tracked}
+    except (AttributeError, TypeError) as e:      # a file of the right schema with something else inside
+        bad = [f"{type(e).__name__}: {str(e)[:120]}"]
+    for why in bad:
+        log(f"::warning::algo files of the paper ledger: {why}; their stocks outside the universe file are not fetched this run")
+    extra = sorted(names - set(symbols))
     if extra:
-        log(f"held or ordered model stocks outside the universe file, fetched too: {', '.join(extra)}")
+        log(f"held, ordered or tracked stocks outside the universe file, fetched too: {', '.join(extra)}")
     return extra
 
 
@@ -569,7 +597,7 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     if entry.get("store_rev") == 2:          # rev 2 marked dates unresolved without trying them all
         carried, tried = carried | tried, set()
     todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
-    fixed, unresolved, pending, calls = [], [], [], 0
+    fixed, unresolved, pending, faults, calls = [], [], [], [], 0
     left = list(todo)
     sf = entry.get("stitched_from") or {}
     while left:
@@ -585,10 +613,12 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
             lo = max(lo, sf["last_old_session"])
         window = [d for d in left if lo < d <= end]
         try:
-            data = f.call("get_stock_history", {"symbol": sf["old"] if old_name else sym, "months": 1, "endDate": end})
-            rows = [r for r in (data.get("data") or []) if r.get("date") in set(window)]
-        except SourceDataError:
-            rows = []
+            data, _ = f.rows("get_stock_history", {"symbol": sf["old"] if old_name else sym, "months": 1, "endDate": end})
+            rows = [r for r in data["data"] if r.get("date") in set(window)]
+        except SourceDataError:                       # P6-6: not an answer about these dates: they are asked again
+            faults += window
+            left = [d for d in left if d not in set(window)]
+            continue
         good, _ = store.normal_series(store.bars_from_mcp(rows))
         got = {b["date"]: b for b in good}
         for d in window:
@@ -603,7 +633,7 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     all_unresolved = sorted((tried | set(unresolved)) - ({b["date"] for b in keep} - _pc_dates(entry)))
     info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
             "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
-            "series_unresolved_dates": all_unresolved, "series_repair_pending": pending}
+            "series_unresolved_dates": all_unresolved, "series_repair_pending": sorted({*pending, *faults})}
     if all_unresolved and last:
         info["unresolved_asked_on"] = asked_on or last
     info["flags_series"] = []
@@ -713,6 +743,15 @@ def new_manifest() -> dict:
             "symbols": {}, "indices": {}}
 
 
+def _quoted_on(f: Fetcher, symbols: list[str], target: str) -> set[str]:
+    """P6-6: which of these symbols NSE's quote has a price for on the target session (one call for 50 of them)."""
+    out = set()
+    for i in range(0, len(symbols), BULK_MAX):
+        got = f.call("get_bulk_quote", {"symbols": symbols[i:i + BULK_MAX]})
+        out |= {q.get("symbol") for q in got.get("quotes") or [] if q.get("date") == target and q.get("close")}
+    return out & set(symbols)
+
+
 def latest_session(f: Fetcher) -> str:
     snap = f.call("get_index_snapshot", {"date": "today", "filter": "Nifty 50"})
     d = snap.get("date")
@@ -783,6 +822,9 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         t = e.get("tries") or {}
         e["tries"] = {"key": run_key, "n": int(t.get("n") or 0) + 1 if t.get("key") == run_key else 1}
         _hold_quarantined(st, sym, e)
+        e.pop("short_answer_for", None)
+        if target in (e.get("series_repair_pending") or []) and e.get("last_date") != target:
+            e["short_answer_for"] = target         # P6-6: the lookup of the share's own row of the day failed
         if (e.get("status") in ("ok", QUARANTINED) and _rev_ok(e) and e.get("ca_checked_through") == target
                 and e.get("last_date") and e["last_date"] < target):
             e["no_bar_for_target"] = target
@@ -805,11 +847,23 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
                                   "for earlier windows under every listed name). Older index levels and all TRI "
                                   "must come from niftyindices manual downloads (PROJECT_MASTER section 5).")
     man["universe_symbols"] = len(symbols)
+    # P6-6: "no price that day" is NSE's word only when its quote has none either. A day whose row is another paper
+    # (series_unresolved_dates) is known already; a symbol is asked about in the pass that fetched it, never twice for nothing.
+    ask = [s for s in symbols if _no_bar(e := man["symbols"].get(s, {}), target) and int(e.get("attempt_seq") or 0) > seq0
+           and target not in (e.get("series_unresolved_dates") or [])]
+    try:
+        for s in sorted(_quoted_on(f, ask, target)):
+            man["symbols"][s].pop("no_bar_for_target")
+            man["symbols"][s]["short_answer_for"] = target
+            log(f"{s}: SHORT ANSWER: NSE's quote has a price of {target}, its history ends {man['symbols'][s]['last_date']}; asked again")
+    except (McpError, net.HttpError, SourceDataError) as ex:
+        log(f"::warning::NSE's quote did not answer ({str(ex)[:120]}): not known whether {', '.join(ask[:20])} traded on {target}")
     no_bar = [s for s in symbols if _no_bar(man["symbols"].get(s, {}), target)]
     accepted = len(no_bar) <= limit
     pending = [s for s in symbols if not _complete(man["symbols"].get(s, {}), target)
                and not (accepted and s in set(no_bar))]
-    failed_this_target = [s for s in pending if man["symbols"].get(s, {}).get("status") == "failed"
+    short = man["short_answers"] = [s for s in pending if man["symbols"].get(s, {}).get("short_answer_for") == target]
+    failed_this_target = [s for s in pending if (man["symbols"].get(s, {}).get("status") == "failed" or s in short)
                           and int(man["symbols"][s].get("attempt_seq") or 0) > seq0]      # tried in THIS run
     man["pending"] = pending
     # symbols with no bar on the target session: done for this target when at most no_bar_limit (else also pending)
@@ -824,7 +878,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     # attempt in the same job run (a single transient fault on the last symbol used to end the evening)
     again = [s for s in failed_this_target if run_id and man["symbols"][s]["tries"]["n"] < MAX_ATTEMPTS_PER_RUN]
     if again:
-        log(f"target {target}: {len(again)} failed symbol(s) get one more attempt in this run: {', '.join(again[:10])}")
+        log(f"target {target}: {len(again)} symbol(s) with a failed or short answer get one more attempt in this run: {', '.join(again[:10])}")
     left = [s for s in pending if s not in failed_this_target or s in again]
     # 11 Dec 2026 fix: the one-time dividend re-read (batch B2) must also keep the pass loop alive, else only the
     # first batch of a run gets it (the run of 11 Dec filled 40 of 500). Kept apart from `pending` (the skip gate and
@@ -948,10 +1002,10 @@ def sessions_without_source_bars(cal: list[str], path: Path | None = None) -> li
 
 
 def _bad_symbols(rep: dict) -> tuple[list[dict], int, int | None]:
-    """-> (symbols not ok, bad symbols in all = those + no bar on the target session, the limit or None when the report
+    """-> (symbols not ok, bad symbols in all = those + no bar on the target session or a short answer, the limit or None when the report
     does not say how many symbols the universe has: then any bad symbol fails, as before 07-1)."""
     rows = rep.get("symbols_missing_or_failed") or []
-    no_bar = set((rep.get("no_bar_for_target") or {}).get("symbols") or [])
+    no_bar = {*((rep.get("no_bar_for_target") or {}).get("symbols") or []), *(rep.get("short_answers") or [])}
     n = rep.get("universe_symbols")
     return rows, len({m["symbol"] for m in rows} | no_bar), bad_symbol_limit(n) if isinstance(n, int) else None
 
@@ -1331,7 +1385,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20, 
                                     "symbols": list(man.get("no_bar_for_target") or []),
                                     "limit": man.get("no_bar_limit"),
                                     "last_stored": {s: (man["symbols"].get(s) or {}).get("last_date")
-                                                    for s in man.get("no_bar_for_target") or []}}}
+                                                    for s in man.get("no_bar_for_target") or []}},
+              "short_answers": list(man.get("short_answers") or [])}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
     cov_rows, gated, residual_rows, override_rows, rights_rows = [], [], [], [], []
     extra_sessions = sessions_without_source_bars(cal)

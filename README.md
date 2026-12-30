@@ -263,6 +263,9 @@ the verdict of each Buy row. Limits: `engine/config/live_guard.json`.
 
 **Paper portfolio.** After the evening run the tag `ledger-<date>` is set on branch `paper-ledger` (`engine/ops/ledger_tag.py`); it holds the head hash and is never moved. Check:
 `git ls-remote --tags origin 'ledger-*'`. Every recorded run also renews `paper_clock.json` there (`engine/decision/paper_clock.py`, settings `engine/config/paper_clock.json`).
+`ALGO_FILE_DAMAGED` in the run (Algo engine: failed on the site) = `algo/open_signals.json` or `algo/subledgers.json` on that branch cannot be read. The engine never writes over it. To put
+it back: open the newest tag `ledger-<date>` whose file is whole, copy the file, and on branch `paper-ledger` paste it over the damaged one (Edit -> Commit). The next evening run
+catches up the days between. Never delete the file: without one the 17 paper books start again at Rs 10 lakh.
 
 **Size of the repo.** `python engine/ops/repo_size.py report --repo <clone with the data branches>`; `rotate --repo <clone> --branch <b>` squashes old history of a log
 branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_CONFIRM="rotate <b>"` are given, never touches `paper-ledger` or `backtest-log`, and no workflow starts it.

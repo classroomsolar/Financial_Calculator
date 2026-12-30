@@ -45,7 +45,7 @@ from . import rebase as RB
 FILE = "algo/subledgers.json"
 SCHEMA = "algo-subledgers-1.0"
 MIN_VALUE_INR = 1000.0          # as algo_backtest.simulate: less than Rs 1,000 free = no position
-EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE", "DIVIDEND")
+EVENTS = ("ORDER", "FILL", "CANCEL", "REBASE", "DIVIDEND", "RENAME")
 BASIS = ("paper, model only (never Jay's holdings); after costs (costs_tax.trade_cost) and with dividends, "
          "pre-tax; fills at the next open after the signal close; algo.json sizing on the notional")
 
@@ -90,9 +90,22 @@ def new_book(sid: str, notional: float, started: str) -> dict:
             "skipped_no_cash": 0, "events": []}
 
 
+def symbols(doc: dict | None) -> set[str]:
+    """Every share a book holds or has an order for, under the name in the file."""
+    out = set()
+    for b in ((doc or {}).get("books") or {}).values():
+        out |= set((b or {}).get("positions") or {}) | {o.get("symbol") for o in (b or {}).get("pending") or []}
+    return out - {None}
+
+
 def load_checked(doc: dict | None) -> dict:
-    """A deep copy of the stored document with every book's chain checked (a broken book -> status BROKEN)."""
-    out = copy.deepcopy(doc) if isinstance(doc, dict) and doc.get("schema") == SCHEMA else new_doc()
+    """A deep copy of the stored document with every book's chain checked (a broken book -> status BROKEN). None = no file
+    yet: new books. ValueError (audit 1, P5-3) for anything else that is not this file: books that ran are never started again."""
+    if doc is not None and (not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(doc.get("books"), dict)):
+        raise ValueError(f"the stored paper books are not a {SCHEMA} file")
+    if doc is not None and doc.get("last_asof") and not doc["books"]:
+        raise ValueError(f"the stored file ran until {doc['last_asof']} but holds no paper book")
+    out = copy.deepcopy(doc) if doc is not None else new_doc()
     for sid, b in (out.get("books") or {}).items():
         why = chain_ok(b.get("events") or [])
         if why:
@@ -153,6 +166,21 @@ def streak_level(current: int, p95, mx) -> str | None:
 
 
 LEVELS = ("entry_price", "stop", "stop0", "target", "high_close", "last_close", "effective_stop")
+
+
+def _rename(book: dict, renames: dict, day: str) -> None:
+    """audit 1 (P5-1): a held or ordered share goes on under its new symbol. The event list says so and keeps the old name in
+    its old lines. A book that holds both names keeps them apart: the old one has no prices and stays frozen."""
+    for old in sorted(symbols({"books": {"b": book}}) & set(renames)):
+        new = renames[old]
+        if new in symbols({"books": {"b": book}}):
+            continue
+        if old in book["positions"]:
+            book["positions"][new] = book["positions"].pop(old)
+        for o in book["pending"]:
+            if o["symbol"] == old:
+                o["symbol"] = new
+        _append(book, {"event": "RENAME", "strategy": book["strategy"], "symbol": old, "new_symbol": new, "date": day})
 
 
 def _rebase(book: dict, d, day: str) -> None:
@@ -394,7 +422,7 @@ def _session(book: dict, st: dict, eng, day: str, prev_day: str | None, *, sizin
 
 # ============================================================================ the evening step
 def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: dict, notional: float,
-            cash_rate=None, mode: str = "evening", late_hits: dict | None = None) -> dict:
+            cash_rate=None, mode: str = "evening", late_hits: dict | None = None, renames: dict | None = None) -> dict:
     """Walk every BUY strategy's book forward through each store session after its last close up to `asof`.
     hits: {strategy id: [entry signals at the close of asof, not blocked by the live hard rules, strongest first,
     each {symbol, stop, target, reasons}]}; late_hits {day: the same} = the signals of evenings whose own run never
@@ -415,6 +443,7 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
             ([asof] if asof in eng.d.cal_pos else [])
         prev = b["last_asof"]
         if days and prev:
+            _rename(b, renames or {}, days[0])
             _rebase(b, eng.d, days[0])
         for day in days:
             _session(b, st, eng, day, prev, sizing=cfg["sizing"], costs=costs, cash_rate=cash_rate,
@@ -422,6 +451,10 @@ def advance(doc: dict | None, *, eng, cfg: dict, asof: str, hits: dict, costs: d
             prev = day
         if days:
             b["last_asof"] = days[-1]
+            for p in b["positions"].values():             # P5-1: said on the page; judged again by the next run (_rebase)
+                last = p.get("last_date") or p["entry_date"]
+                if last < days[-1]:
+                    p.setdefault("data_check", f"the store has no price of {days[-1]} for this stock, the last one is of {last}")
     out["last_asof"] = asof
     out["written_by"] = mode
     return out
