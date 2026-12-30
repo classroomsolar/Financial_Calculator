@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-29",
- "updated_at_ist": "2026-12-30T08:38:26+05:30",
+ "updated_at_ist": "2026-12-30T19:30:14+05:30",
  "counts": {
-  "items": 12,
+  "items": 15,
   "by_source": {
    "rbi_press_releases": 11,
-   "sebi_rss": 1
+   "sebi_rss": 4
   }
  },
  "items": [
@@ -23,6 +23,45 @@
    "category": "legal/circulars",
    "subject": null,
    "first_seen_ist": "2026-12-30T08:38:26+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Securities and Exchange Board of India (Employees' Service) Regulations, 2001 [Last amended on December 29, 2026]",
+   "link": "https://www.sebi.gov.in/legal/regulations/dec-2026/securities-and-exchange-board-of-india-employees-service-regulations-2001-last-amended-on-december-29-2026-_106530.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Securities and Exchange Board of India (Employees' Service) Regulations, 2001 [Last amended on December 29, 2026]",
+   "category": "legal/regulations",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Securities and Exchange Board of India (Foreign Portfolio Investors) Regulations, 2019 [Last amended on December 29, 2026]",
+   "link": "https://www.sebi.gov.in/legal/regulations/dec-2026/securities-and-exchange-board-of-india-foreign-portfolio-investors-regulations-2019-last-amended-on-december-29-2026-_106543.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Securities and Exchange Board of India (Foreign Portfolio Investors) Regulations, 2019 [Last amended on December 29, 2026]",
+   "category": "legal/regulations",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Securities and Exchange Board of India (Foreign Portfolio Investors) (Second Amendment) Regulations, 2026",
+   "link": "https://www.sebi.gov.in/legal/regulations/dec-2026/securities-and-exchange-board-of-india-foreign-portfolio-investors-second-amendment-regulations-2026_106533.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Securities and Exchange Board of India (Foreign Portfolio Investors) (Second Amendment) Regulations, 2026",
+   "category": "legal/regulations",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
   },
   {
    "source": "rbi_press_releases",

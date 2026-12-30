@@ -2,14 +2,41 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-30",
- "updated_at_ist": "2026-12-30T19:03:28+05:30",
+ "updated_at_ist": "2026-12-30T19:30:14+05:30",
  "counts": {
-  "items": 5,
+  "items": 7,
   "by_source": {
-   "rbi_press_releases": 5
+   "rbi_press_releases": 5,
+   "sebi_rss": 2
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Order in Respect of Wealth Factor Proprietor Mr. Snehil Sharma",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/order-in-respect-of-wealth-factor-proprietor-mr-snehil-sharma_106538.html",
+   "published_ist": "2026-12-30T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Order in Respect of Wealth Factor Proprietor Mr. Snehil Sharma",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Securities and Exchange Board of India (Employees' Service) (Third Amendment) Regulations, 2026",
+   "link": "https://www.sebi.gov.in/legal/regulations/dec-2026/securities-and-exchange-board-of-india-employees-service-third-amendment-regulations-2026_106531.html",
+   "published_ist": "2026-12-30T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Securities and Exchange Board of India (Employees' Service) (Third Amendment) Regulations, 2026",
+   "category": "legal/regulations",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",

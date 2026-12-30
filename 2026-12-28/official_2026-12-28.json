@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-28",
- "updated_at_ist": "2026-12-29T19:22:17+05:30",
+ "updated_at_ist": "2026-12-30T19:30:14+05:30",
  "counts": {
-  "items": 16,
+  "items": 18,
   "by_source": {
    "ibbi_public_announcements": 1,
    "rbi_press_releases": 11,
-   "sebi_rss": 4
+   "sebi_rss": 6
   }
  },
  "items": [
@@ -76,6 +76,32 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank Accounts issued against Naresh Mitta (PAN:[PAN removed]) under RC No. 9332 of 2026 drawn in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-accounts-issued-against-naresh-mitta-pan-panremoved-under-rc-no-9332-of-2026-drawn-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst_106540.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank Accounts issued against Naresh Mitta (PAN:[PAN removed]) under RC No. 9332 of 2026 drawn in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Accounts and Mutual Fund Folios issued against Naresh Mitta (PAN:[PAN removed]) under RC No. 9332 of 2026 drawn in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-and-mutual-fund-folios-issued-against-naresh-mitta-pan-panremoved-under-rc-no-9332-of-2026-drawn-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst_106542.html",
+   "published_ist": "2026-12-28T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Demat Accounts and Mutual Fund Folios issued against Naresh Mitta (PAN:[PAN removed]) under RC No. 9332 of 2026 drawn in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
   },
   {
    "source": "rbi_press_releases",

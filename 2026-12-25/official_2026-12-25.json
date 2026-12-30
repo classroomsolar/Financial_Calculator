@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-25",
- "updated_at_ist": "2026-12-29T19:22:17+05:30",
+ "updated_at_ist": "2026-12-30T19:30:14+05:30",
  "counts": {
-  "items": 3,
+  "items": 4,
   "by_source": {
-   "ibbi_public_announcements": 2,
+   "ibbi_public_announcements": 3,
    "rbi_press_releases": 1
   }
  },
@@ -36,6 +36,19 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "SUUMAYA INDUSTRIES LIMITED",
    "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: Ratgeber Private Limited",
+   "link": "https://ibbi.gov.in/uploads/announcement/b8fc4879e8c79f65deb8237b0bf8f526.pdf",
+   "published_ist": "2026-12-25T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: Ratgeber Private Limited.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "Ratgeber Private Limited",
+   "first_seen_ist": "2026-12-30T19:30:14+05:30"
   },
   {
    "source": "rbi_press_releases",
