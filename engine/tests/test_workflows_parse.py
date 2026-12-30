@@ -48,8 +48,9 @@ def test_filings_fetch_workflow_parses_as_the_light_evening_fetch():
     assert job["permissions"] == {"contents": "write", "actions": "read"}
     runs = [s.get("run", "") for s in job["steps"]]
     assert any('filings_build.py run --slot "$SLOT" --publish' in r for r in runs)
-    assert job["steps"][0]["id"] == "gate" and job["steps"][0]["if"] == "github.event_name == 'schedule'"
-    assert all(s.get("if") == "steps.gate.outputs.skip != 'yes'" for s in job["steps"][1:])
+    assert "Guard - main only" in job["steps"][0]["name"]               # audit 1 (P8-5), test_audit_1_step_5.py
+    assert job["steps"][1]["id"] == "gate" and job["steps"][1]["if"] == "github.event_name == 'schedule'"
+    assert all(s.get("if") == "steps.gate.outputs.skip != 'yes'" for s in job["steps"][2:])
     assert on["workflow_dispatch"]["inputs"]["trigger"]["options"] == ["manual", "timer"]
 
 
