@@ -2661,3 +2661,53 @@ test('P11-3: the rows of a file that were not read, as symbol and name', () => {
     [{ symbol: 'MARICO', name: 'Marico Ltd.' }, { symbol: null, name: 'M&M' }, { symbol: null, name: 'Quiet Roads Ltd' }]);
   assert.deepEqual(W.unreadHoldings(undefined), []);
 });
+
+/* ---------- audit 1, step 7 (P12-2, D250; Jay, 30 Dec 2026): a rank sell of the weekly check stays, with its date, until the next one ---------- */
+const S7 = { wr: { date: '2026-12-24', sale_day: '2026-12-28', ranks: { X: 60, GOOD: 12 }, no_rank: ['GATED'] },
+  run: (h, r, ctx) => S4.run(S4.lot({ buy_date: '2025-06-02', ...h }), r && S4.row(r), 100, { weeklyCheck: false, weeklyRanks: S7.wr, dataAsof: '2026-12-29', ...ctx }) };
+
+test('P12-2: the sell of the weekly check stays SELL with the date of the check, also when the rank is good again', () => {
+  for (const rank of [60, 45, 12]) {
+    const r = S7.run({}, { rank, decision: rank > 40 ? 'AVOID' : 'BUY' }), a = r.al.filter(x => /^RANK/.test(x.code));
+    assert.deepEqual([r.v.verdict, a.length, a[0].code, a[0].rule, a[0].check_date, a[0].check_rank], ['SELL', 1, 'RANK_EXIT', 'D22a', '2026-12-24', 60], String(rank));
+    assert.match(a[0].text, new RegExp(`^Rank 60 is worse than 40 at the weekly check of 24 Dec 2026\\. It stays a sell until the next weekly check.*today: rank ${rank}`));
+  }
+  assert.match(S7.run({ id: 'GATED' }, { symbol: 'GATED', rank: 3 }).al.find(a => a.code === 'RANK_EXIT').text, /^Rank none \(out of the ranking on that day\) is worse than 40 at the weekly check of 24 Dec 2026/);
+  assert.equal(S7.run({}, null).v.verdict, 'SELL', 'also when the stock has left the list since');
+  assert.equal(S7.run({}, { asof: '2026-12-20', rank: null, decision: 'INSUFFICIENT_DATA' }).v.verdict, 'SELL', 'the check was made with a price of its own day');
+});
+
+test('P12-2: no sale from a daily rank, from a lot bought later, or from a file without the check', () => {
+  const pend = (h, r, ctx) => { const x = S7.run(h, r, ctx); return [x.v.verdict, x.codes.filter(c => /^RANK/.test(c)).join()]; }, weak = { rank: 60, decision: 'AVOID' };
+  assert.deepEqual(pend({ id: 'GOOD' }, { ...weak, symbol: 'GOOD' }), ['WATCH', 'RANK_EXIT_PENDING'], 'good at the check, weak today');
+  assert.deepEqual(pend({ id: 'NEW' }, { ...weak, symbol: 'NEW' }), ['WATCH', 'RANK_EXIT_PENDING'], 'not checked on that day');
+  assert.deepEqual(pend({ buy_date: '2026-12-28' }, weak), ['WATCH', 'RANK_EXIT_PENDING'], 'bought after that close');
+  assert.deepEqual(pend({ buy_date: '2026-12-28' }, { rank: 5 }), ['HOLD', '']);
+  assert.deepEqual(pend({ buy_date: '2026-12-24' }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'bought on that day: held at the close');
+  assert.deepEqual(pend({ buy_date: null }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'no buy date');
+  for (const wr of [undefined, null, [], 'x', { ranks: { X: 60 } }, { ...S7.wr, sale_day: null }, { ...S7.wr, ranks: null }, { ...S7.wr, ranks: { X: '60x' } }]) assert.deepEqual(pend({}, weak, { weeklyRanks: wr }), ['WATCH', 'RANK_EXIT_PENDING'], JSON.stringify(wr));
+  assert.deepEqual(pend({}, { rank: 12 }, { weeklyCheck: true }), ['HOLD', ''], 'the next weekly check decides anew');
+});
+
+test('P12-2: the tax delay is the one of the check, all week', () => {
+  const wr = { ...S7.wr, ranks: { X: 45 } }, at = (buy, today) => { const r = S7.run({ buy_date: buy }, { rank: 45, decision: 'AVOID' }, { weeklyRanks: wr, today }); return [r.v.verdict, r.al.find(a => /^RANK/.test(a.code))]; };
+  for (const today of ['2026-12-28', '2026-12-31']) {
+    assert.equal(at('2026-01-26', today)[0], 'WATCH', '30 days after the sale day');
+    assert.match(at('2026-01-26', today)[1].text, /^Rank 45 at the weekly check of 24 Dec 2026 \(worse than 40\).*the next weekly check decides/);
+    assert.equal(at('2026-01-27', today)[0], 'SELL', '31 days, also when only 28 are left');
+    assert.equal(at('2025-12-29', today)[1].code, 'RANK_EXIT_DELAYED_FOR_LTCG', 'long-term in between: no new sale before the next check');
+  }
+  const stop = S4.run(S4.lot({ buy_date: '2026-01-26' }), S4.row({ rank: 45, decision: 'AVOID' }), 80, { weeklyRanks: wr });
+  assert.ok(stop.codes.includes('RANK_EXIT') && stop.codes.includes('STOP_LOSS_ENTRY'), 'never beside a stop-loss');
+});
+
+test('P12-2: the one sentence on Today names the check', () => {
+  const f = { check_date: '2026-12-24', check_rank: 60, check_kept: true, rank: 60 }, r = { hold_rank: 40 };
+  assert.equal(W.plainPart('RANK_EXIT', f, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, rank: 12 }, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40. Today it is number 12; the sell stays until the next weekly check.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, check_rank: null }, r), 'It no longer has a place in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, check_kept: false }, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  const late = { check_date: '2026-12-24', check_rank: 45, check_kept: true, rank: 50 };
+  assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: 3 }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The sale waits 3 days for the lower tax.');
+  assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: null }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The lower tax counts now; the next weekly check decides.');
+});

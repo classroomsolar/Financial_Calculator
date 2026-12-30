@@ -1128,13 +1128,14 @@ def missed_weekly_check(text: str | None) -> str | None:
 RANK_SELLS_MISSED = " The rank sells (a rank worse than the hold rank) were not checked for that week either."
 
 
-def weekly_check_text(asof, session, runs=None) -> str:
+def weekly_check_text(asof, session, runs=None, ranks_date=None) -> str:
     """Why the paper portfolio buys nothing on this list's close (10-6; D195: the Buy list itself is made every trading
     day). session = the session this list is for (actions_valid_from.session_date): when the last week-end close before it
     is newer than this list's own close, that weekly check is missing, and the text says so. runs = the paper-ledger
     anchor's run list (rows {data_asof, mode, weekly_check}, one per persisted run): on a later list of the week it shows
     whether a run that records the weekly buys (evening, or the morning catch-up) ever used that close. No run list, or one
-    that does not reach back before that close = not known, and nothing is claimed."""
+    that does not reach back before that close = not known, and nothing is claimed.
+    ranks_date (P12-2, D250) = the date of latest.json weekly_ranks: when it is that check, its rank sells are on the list."""
     text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the paper portfolio "
             "buys nothing on it. It buys only once a week, at the weekly check. The Buy list itself is made every trading "
             "day.")
@@ -1142,14 +1143,14 @@ def weekly_check_text(asof, session, runs=None) -> str:
         last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
             text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so the paper portfolio "
-                     "makes no buys for that week unless a later run of today brings that close." + RANK_SELLS_MISSED)
+                     "makes no buys for that week unless a later run of today brings that close." + (RANK_SELLS_MISSED if ranks_date != last else ""))
         else:
             rows = [r for r in runs or [] if isinstance(r, dict) and isinstance(r.get("data_asof"), str)]
             if any(r["data_asof"] < last for r in rows) and not any(
                     r["data_asof"] == last and r.get("mode") in ("evening", "morning") and r.get("weekly_check") is not False
                     for r in rows):
                 text += (f" The weekly check of {last} was missed: no run of the paper portfolio was made on that close, so it "
-                         "makes no buys this week." + RANK_SELLS_MISSED)
+                         "makes no buys this week." + (RANK_SELLS_MISSED if ranks_date != last else ""))
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1681,10 +1682,11 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     browser = {"computed": "in your browser only; your file never leaves it and nothing about it is in this file",
                "inputs": ["watchlist[] rank / decision / triage_inputs / corporate_actions / flags / "
                           "components.price.close", "red_flags[]", "sell_rules", "price_history",
-                          "pipeline_status.sources.engine_mode.weekly_check", "algo.signals (EXIT) and "
+                          "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "algo.signals (EXIT) and "
                           "algo.open_signals", "stock_news.symbols", "todays_list.news_status (checks)"],
                "rules": ["SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold "
-                         "rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position "
+                         "rank at the weekly check (D22a, unless the LTCG delay D22f applies), which stays with the date of the "
+                         "check until the next one (weekly_ranks, D250); or, on a position "
                          "you marked as an algo position (optional column algo_strategy), an algo EXIT signal of a "
                          f"strategy marked '{PASSED_SCREEN}' or that strategy's tracked signal closed by its stop, "
                          "target or exit rule.",
@@ -1699,7 +1701,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     if gblock:
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
-    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs)
+    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs,
+                                                             (doc.get("weekly_ranks") or {}).get("date"))
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),

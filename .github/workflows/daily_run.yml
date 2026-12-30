@@ -243,7 +243,7 @@ jobs:
     env:
       MODE: ${{ needs.gate.outputs.mode }}
       PUBLISH_LATEST: ${{ needs.gate.outputs.publish_latest }}   # false = manual evening run in market hours (AUD-A-03)
-      PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
+      PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits (and the sells of a lost evening, D250); weekly: rank/weekly files
       # fast smoke subset (< 30 s); the full suite runs in ci.yml on every pull request and push to main
       SMOKE_TESTS: >-
         engine/tests/test_schedule_guard.py engine/tests/test_decision_workflows.py

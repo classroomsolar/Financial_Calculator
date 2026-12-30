@@ -1101,15 +1101,26 @@
   //        redFlags: latest.json 2.1 red_flags[] rows,
   //        weeklyCheck: latest.json pipeline_status.sources.engine_mode.weekly_check (true only when the file's
   //                     close is the week's last session),
+  //        weeklyRanks: latest.json weekly_ranks (P12-2, D250: the ranks of the last weekly check, on every other list),
   //        weeklyMissed: todays_list.weekly_check_missed (the date of a weekly check that did not take place),
   //        dataAsof: the close date of the list this row stands in (P10-4), sessionDate: actions_valid_from.session_date, the day
   //        a sale of this list takes place (P10-5), namedFlags: red_flags_unresolved[] rows that name this company (P11-2) }
   // Rank exit (D22a, audit WEB-07): the rule is WEEKLY (the week's last close, sold at the next open). The daily rank is only a
   // warning: outside the weekly check a rank worse than hold_rank is WATCH "exit applies if still worse at the
-  // weekly check"; SELL (or the D22f LTCG delay) only when weeklyCheck is true.
+  // weekly check"; SELL (or the D22f LTCG delay) only when weeklyCheck is true, or when the last weekly check itself said so:
+  // Jay, 30 Dec 2026 (D250): a rank sell of the weekly check stays, with the date of that check, until the next one.
   // Red flags (D20 as amended 8 Dec 2026, contract C3): only a 2.1 red_flags[] row for this symbol
   // with level CONFIRMED is a SELL (D22c). A SUSPECTED row, or a 2.0 triage_inputs.red_flags entry
   // (which has no level), is WATCH: it blocks new buys and needs confirmation, never a sale.
+  // P12-2: what the last weekly check said about this holding -> { date, rank (null = no rank), sale_day } when its rank was
+  // worse than the hold rank on that day, else null (also: not checked then, or bought after that close).
+  function weeklyRankSell(holding, wr, hold) {
+    if (!wr || typeof wr !== 'object' || !isDate(wr.date) || !isDate(wr.sale_day) || hold === null) return null;
+    if (isDate(holding.buy_date) && holding.buy_date > wr.date) return null;
+    var has = wr.ranks && Object.prototype.hasOwnProperty.call(wr.ranks, holding.id), rank = has ? num(wr.ranks[holding.id]) : null;
+    if (rank !== null ? rank > hold : Array.isArray(wr.no_rank) && wr.no_rank.indexOf(holding.id) >= 0) return { date: wr.date, rank: rank, sale_day: wr.sale_day };
+    return null;
+  }
   function sellAlerts(holding, row, close, ctx) {
     ctx = ctx || {};
     var r = ctx.rules || {}, alerts = [];
@@ -1163,23 +1174,31 @@
       cb.later_events.map(function (e) { return e.ex_date + (num(e.factor) !== null ? ' x' + round4(e.factor) : ', factor not published'); }).join('; ') +
       '). Quantity and average cost are read as your broker shows them today (already adjusted) and are not multiplied. If this row is the lot as you bought it, add the column cost_basis=original.' +
       (cb.trail_ok ? '' : ' The trailing stop is not checked: the factor is not published, so the price history may be unadjusted.') });
+    // The rank sell of a weekly check. at = { date, rank, sale_day }: the check and the first day on which its sale takes place.
+    // D22f: the LTCG delay never applies to a stop-loss (D22b) or a CONFIRMED red flag (D22c).
+    function rankSale(at, none, more) {
+      var band = r.ltcg_delay_rank_band || [], days = num(r.ltcg_delay_days), tt = taxTerm(holding.buy_date, at.sale_day, ctx.tax && ctx.tax.longTermMonths);
+      var hardSell = alerts.some(function (a) { return a.code === 'STOP_LOSS_ENTRY' || a.code === 'STOP_LOSS_TRAIL' || a.code === 'RED_FLAG_CONFIRMED'; });
+      var when = isDate(at.date) ? { check_date: at.date, check_rank: at.rank } : {}, of = isDate(at.date) ? ' of ' + plainDate(at.date) : '';
+      if (!hardSell && at.rank !== null && band.length === 2 && at.rank >= band[0] && at.rank <= band[1] && tt.term === 'SHORT_TERM' && days !== null && tt.days_to_long_term <= days) {
+        alerts.push(Object.assign({ code: 'RANK_EXIT_DELAYED_FOR_LTCG', rule: 'D22f', severity: 'WATCH', text: 'Rank ' + at.rank + (more ? ' at the weekly check' + of : '') + ' (worse than ' + hold + ') but long-term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days' + (at.sale_day !== ctx.today ? ' after the sale day ' + plainDate(at.sale_day) : '') + '): the rank exit waits for LTCG' + (more ? '; the next weekly check decides.' : '.') }, when));
+      } else alerts.push(Object.assign({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (at.rank === null ? 'none' + none : at.rank) + ' is worse than ' + hold + ' at the weekly check' + of + '.' + (more || '') }, when));
+    }
+    var kept = ctx.weeklyCheck === true ? null : weeklyRankSell(holding, ctx.weeklyRanks, hold);
+    if (kept) {
+      var now = row && !old ? num(row.rank) : null;
+      rankSale(kept, ' (out of the ranking on that day)', ' It stays a sell until the next weekly check, also when the rank gets better' + (now === null ? '.' : ' (today: rank ' + now + ').'));
+    }
     if (row && hold !== null) {
       var rank = num(row.rank);
       var worse = !old && ((rank !== null && rank > hold) || (rank === null && row.decision === 'AVOID'));
-      if (worse && ctx.weeklyCheck !== true) {
+      if (worse && ctx.weeklyCheck !== true && !kept) {
         alerts.push({ code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank + ' today') +
           ' is worse than ' + hold + '. The rank exit is a weekly rule: it applies only if the rank is still worse than ' + hold + ' at the weekly check (the week\'s last close; you see it on the next morning list, normally Monday). ' +
           (isDate(ctx.weeklyMissed) ? 'The weekly check of ' + ctx.weeklyMissed + ' was missed, so this rule was not checked for that week. ' : '') + 'Watch it; no sale from the daily rank.' });
-      } else if (worse) {
-        var band = r.ltcg_delay_rank_band || [], days = num(r.ltcg_delay_days);
+      } else if (worse && ctx.weeklyCheck === true) {
         // audit 1 (P10-5): the sale is at the next session, so the days to long-term count from that day, as in the engine
-        var saleDay = isDate(ctx.sessionDate) && isDate(ctx.today) && ctx.sessionDate > ctx.today ? ctx.sessionDate : ctx.today;
-        var tt = taxTerm(holding.buy_date, saleDay, ctx.tax && ctx.tax.longTermMonths);
-        // D22f: the LTCG delay never applies to a stop-loss (D22b) or a CONFIRMED red flag (D22c).
-        var hardSell = alerts.some(function (a) { return a.code === 'STOP_LOSS_ENTRY' || a.code === 'STOP_LOSS_TRAIL' || a.code === 'RED_FLAG_CONFIRMED'; });
-        if (!hardSell && rank !== null && band.length === 2 && rank >= band[0] && rank <= band[1] && tt.term === 'SHORT_TERM' && days !== null && tt.days_to_long_term <= days) {
-          alerts.push({ code: 'RANK_EXIT_DELAYED_FOR_LTCG', rule: 'D22f', severity: 'WATCH', text: 'Rank ' + rank + ' (worse than ' + hold + ') but long-term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days' + (saleDay !== ctx.today ? ' after the sale day ' + plainDate(saleDay) : '') + '): the rank exit waits for LTCG.' });
-        } else alerts.push({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank) + ' is worse than ' + hold + ' at the weekly check.' });
+        rankSale({ date: ctx.dataAsof, rank: rank, sale_day: isDate(ctx.sessionDate) && isDate(ctx.today) && ctx.sessionDate > ctx.today ? ctx.sessionDate : ctx.today }, ' (' + unrankedWhy(row) + ')');
       }
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
       if (isDate(row.outside_since)) alerts.push({ code: 'OUTSIDE_LIST', rule: 'D212', severity: 'INFO', text: 'Not among the stocks the engine ranks: only the price rules are checked for it (the stop-loss from your buying price, the stop-loss from the highest close since ' +
@@ -3536,7 +3555,9 @@
         return (p === null ? 'It fell too far below its highest price.' : (f.high_partial ? 'At least ' : '') + p + ' below its highest price.') + limitText(r.stop_loss_from_high_pct);
       case 'TRIM': p = plainPct(f.weight_pct, r.trim_above_weight_pct);
         return (p === null ? 'Too much of your money is in this one stock.' : p + ' of your money is in this one stock.') + limitText(r.trim_above_weight_pct);
-      case 'RANK_EXIT': return (rankText(f.rank) || 'It no longer has a place in the list') + ' at the weekly check.' + (hold === null ? '' : ' Your limit is number ' + hold + '.');
+      // P12-2 (D250): the rank and the date of the check; today's place when it is good again
+      case 'RANK_EXIT': return (rankText(isDate(f.check_date) ? f.check_rank : f.rank) || 'It no longer has a place in the list') + ' at the weekly check' + (isDate(f.check_date) ? ' of ' + plainDate(f.check_date) : '') + '.' + (hold === null ? '' : ' Your limit is number ' + hold + '.') +
+        (isDate(f.check_date) && f.check_kept && hold !== null && num(f.rank) !== null && num(f.rank) <= hold ? ' Today it is number ' + num(f.rank) + '; the sell stays until the next weekly check.' : '');
       case 'ALGO_EXIT': return 'The algo rule you bought it on now says exit.';
       case 'ALGO_STOPPED': return 'The algo rule you bought it on has hit its stop price.';
       case 'ALGO_TARGET_HIT': return 'The algo rule you bought it on has reached its target.';
@@ -3552,7 +3573,8 @@
       case 'PRICE_JUMP_CHECK': return 'Its price jumped without a known reason: a split or bonus may be missing.';
       case 'CASH_EVENT_CHECK': return 'It paid a dividend or gave rights of an unknown amount, so its price fall cannot be judged.';
       case 'RANK_EXIT_PENDING': return (rankText(f.rank) || 'No place in the list') + ' today' + (hold === null ? '.' : '; your limit is number ' + hold + '.') + ' It counts only at the weekly check.';
-      case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(f.rank) || 'No place in the list') + (hold === null ? '' : '; your limit is number ' + hold) + '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.';
+      case 'RANK_EXIT_DELAYED_FOR_LTCG': return (rankText(isDate(f.check_date) ? f.check_rank : f.rank) || 'No place in the list') + (f.check_kept ? ' at the weekly check of ' + plainDate(f.check_date) : '') + (hold === null ? '' : '; your limit is number ' + hold) +
+        (f.check_kept && num(f.days_to_long_term) === null ? '. The lower tax counts now; the next weekly check decides.' : '. The sale waits' + (num(f.days_to_long_term) === null ? '' : ' ' + plural(num(f.days_to_long_term), 'day', 'days')) + ' for the lower tax.');
       case 'TRIM_BELOW_ONE_SHARE': return 'More than your limit is in this one stock, but the part to sell is less than one share.';
       case 'TRIM_NOT_CHECKED': return 'A lot of your money may be in this one stock, but some rows of your file are not loaded yet: check by hand.';
       case 'SURVEILLANCE_SERIES_OUTSIDE': return 'NSE keeps this stock under special watch.';

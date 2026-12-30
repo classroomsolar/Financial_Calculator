@@ -580,7 +580,14 @@ MF_REVIEW = obj({
 
 REASON_KEY = dict(STR_N, description="Why the section is absent from this file (the website shows it instead of "
                                      "the section; never SAMPLE text).")
-SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
+WEEKLY_RANKS = dict(obj({"date": DATE, "sale_day": DATE, "ranks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+                         "no_rank": arr(STR)}, ["date", "sale_day", "ranks", "no_rank"]),
+                    description="Optional, additive (audit 1, P12-2; D250): the ranks of the last weekly check, on every list that is no weekly "
+                                "check itself. A holding whose rank was worse than the hold rank on `date` stays SELL, with that date, until the "
+                                "next check (D22a); the tax delay (D22f) is worked out for sale_day, the session after it. ranks = {symbol: rank}; "
+                                "no_rank = stocks a gate had taken out of the ranking (a rank sell too). In neither = not checked on that day. "
+                                "Absent = not known: a weak rank is then only WATCH.")
+SECTIONS = {"weekly_ranks": WEEKLY_RANKS, "todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
 ALGO_FROZEN_POSITIONS = {      # G359
@@ -601,8 +608,9 @@ ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol",
     "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
                    "algo.exit_not_checked",
-                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
+                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "watchlist", "red_flags",
                    "regime", "freshness"],
+         "My Portfolio": ["weekly_ranks"],
          "Stock detail": ["stock_news", "stock_news_reason"],
          "Experts & Market": ["experts_themes", "experts_themes_reason"],
          "Planner": ["mf_navs", "mf_review"]}

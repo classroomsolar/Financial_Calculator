@@ -1151,7 +1151,7 @@ def test_weight_base_exemption_and_exposure_vectors_match_python():
 def test_rank_exit_is_weekly_on_the_page():
     """WEB-07: D22a is a weekly rule (engine/decision/rules.py). The page reads the file's weekly_check."""
     assert "st.engine_mode ? st.engine_mode.weekly_check === true : null" in APP and "weeklyCheck: weekly" in APP
-    assert "if (worse && ctx.weeklyCheck !== true) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
+    assert "if (worse && ctx.weeklyCheck !== true && !kept) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
     assert "RANK_EXIT_PENDING: 'rank_exit_pending'" in APP
     pipe = (ROOT / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
     assert '"weekly_check": weekly' in pipe and "weekly = cal.is_week_end_session(asof, holidays)" in pipe
