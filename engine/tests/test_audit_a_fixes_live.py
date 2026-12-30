@@ -302,7 +302,7 @@ def test_a03_workflow_keeps_latest_json_when_the_gate_says_so():
     assert "publish_latest: ${{ steps.gate.outputs.publish_latest }}" in wf
     assert "PUBLISH_LATEST: ${{ needs.gate.outputs.publish_latest }}" in wf
     blk = wf[wf.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
-    assert blk.index('if [ "$PUBLISH_LATEST" = false ]') < blk.index("git add website/data/latest.json")
+    assert blk.index('if [ "$PUBLISH_LATEST" = false ]') < blk.index("bash .github/scripts/publish_main.sh")
 
 
 # ============================================================================ AUD-A-13 CI timeout

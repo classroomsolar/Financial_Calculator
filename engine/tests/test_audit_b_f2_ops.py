@@ -170,7 +170,7 @@ def _commit_step() -> str:
 def test_commit_step_rechecks_before_it_stages_latest_json():
     body = _commit_step()
     assert "schedule_guard.py publish-check --mode \"$MODE\"" in body
-    assert body.index("publish-check") < body.index("git add website/data/latest.json")
+    assert body.index("publish-check") < body.index("bash .github/scripts/publish_main.sh")
 
 
 def _recheck_snippet() -> str:
