@@ -490,30 +490,49 @@ def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | N
 UNEXPLAINED_LOW, UNEXPLAINED_HIGH = 0.72, 1.40     # 07-2: open AND close beyond this = no market move seen in the store
 
 
+def _beyond(lost_days: int) -> tuple[float, float]:
+    """The limits of unexplained_moves; each session on which NSE's service holds only another paper of the company (the share
+    traded, its price is not known) widens them by one 20% band."""
+    return (min(UNEXPLAINED_LOW, (1 - PRICE_BAND) ** (lost_days + 1)), max(UNEXPLAINED_HIGH, (1 + PRICE_BAND) ** (lost_days + 1)))
+
+
 def unexplained_moves(raw: list[dict], adj: list[dict], known=(), dividend_shares: dict | None = None,
-                      tol: float = PREV_CLOSE_TOL) -> list[dict]:
-    """07-2: session-to-session jumps that look like a split or bonus NSE's list leaves out (INFIBEAM 2022-03-14: close
-    44.75 -> open and close 21.50, no event). On the adjusted series BOTH the open and the close stand below 0.72 or
-    above 1.40 of the close before (a real crash opens nearer to it, or is far smaller), the two bars are adjacent (the
-    later one's own raw prev_close = the earlier raw close), and the date is not in `known` (demerger dates and dates
-    the residual check already flags). A cash dividend whose amount NSE's text gives is taken out first
-    (dividend_shares = date -> share of the T-1 close). A smaller bonus (1:3 = 0.75, 1:4 = 0.80 ...) is NOT found.
-    -> [{"date", "prev_date", "prev_close", "open", "close", "open_move", "close_move"}] (adjusted prices)."""
-    raw_by, out = {b["date"]: b for b in raw}, []
+                      tol: float = PREV_CLOSE_TOL, other_series=()) -> list[dict]:
+    """07-2: jumps between two stored bars that look like a split, a bonus or a merger of shares that NSE's list leaves out
+    (INFIBEAM 2022-03-14: close 44.75 -> open and close 21.50, no event). On the adjusted series one of:
+      * BOTH the open and the close stand below 0.72 or above 1.40 of the close before (a real crash opens nearer to it, or is
+        far smaller). Since audit 1 (P6-2) also when days lie between the two bars or NSE changed the previous close: for a
+        merger of shares trading stops for some days and NSE sets a new base (CCAVENUE 13.83 on 12 Oct 2026, base 138.30 and
+        open 135.65 on 19 Oct);
+      * NSE's own previous close stands beyond the same limits from the close before: NSE changed the base and no listed event
+        says why (audit 1, P6-2; TVVISION 2023-10-12). Not asked over a split, bonus or merger of shares that is applied: NSE's
+        base after a stop of trading can be anything (SHEKHAWATI 2024-09-10: 2.10, open 86.43).
+    other_series = the dates on which NSE's service holds only another paper of the company: the share may have moved on them,
+    so each one between the two bars widens the limits by one 20% band (not when the earlier bar is NSE's previous close).
+    Not returned: a jump over a date in `known` (demerger dates and dates the residual check already flags). A cash dividend
+    whose amount NSE's text gives is taken out first (dividend_shares = date -> share of the T-1 close). A smaller bonus
+    (1:3 = 0.75, 1:4 = 0.80 ...) is NOT found. A long suspension that ends far away from the old price is returned too: a
+    person looks at it.
+    -> [{"date", "prev_date", "prev_close", "open", "close", "open_move", "close_move", "nse_base_move"}] (adjusted prices)."""
+    raw_by, out, lost_days = {b["date"]: b for b in raw}, [], sorted(set(other_series or ()))
     for p, c in zip(adj, adj[1:]):
         a, o, k = _num(p.get("close")), _num(c.get("open")), _num(c.get("close"))
         if not a or not o or not k or c["date"] in known:
             continue
-        rp, rc = _num(raw_by[p["date"]].get("close")), _num(raw_by[c["date"]].get("prev_close"))
-        if rp is None or rc is None or abs(rp - rc) > tol:
-            continue
-        base = a * (1 - ((dividend_shares or {}).get(c["date"]) or 0.0))
+        rp, rc, ac = _num(raw_by[p["date"]].get("close")), _num(raw_by[c["date"]].get("prev_close")), _num(c.get("prev_close"))
+        moved = bool(rp and rc) and abs(rp - rc) > tol          # else the bar before is NSE's last close: no price is lost between
+        low, high = _beyond(sum(1 for d in lost_days if p["date"] < d < c["date"]) if moved else 0)
+        base = a * (1 - sum(v or 0.0 for d, v in (dividend_shares or {}).items() if p["date"] < d <= c["date"]))
         if base <= 0:          # audit #2 C4: a payout of the whole price or more is a misread amount: nothing is taken out
             base = a
         mo, mk = o / base, k / base
-        if max(mo, mk) < UNEXPLAINED_LOW or min(mo, mk) > UNEXPLAINED_HIGH:
+        same_shares = p.get("adj_factor") == c.get("adj_factor")        # else a known factor lies between them: the prices decide
+        based = [x / y for x, y in ((rc, rp), (ac, a), (ac, base)) if x and y] if moved and same_shares else []
+        new_base = bool(based) and (max(based) < low or min(based) > high)
+        if max(mo, mk) < low or min(mo, mk) > high or new_base:
             out.append({"date": c["date"], "prev_date": p["date"], "prev_close": round(a, 4), "open": round(o, 4),
-                        "close": round(k, 4), "open_move": round(o / a, 4), "close_move": round(k / a, 4)})
+                        "close": round(k, 4), "open_move": round(o / a, 4), "close_move": round(k / a, 4),
+                        "nse_base_move": round(rc / rp, 4) if rp and rc else None})
     return out
 
 

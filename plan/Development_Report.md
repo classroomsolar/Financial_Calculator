@@ -2242,6 +2242,12 @@ does not).
 * `README.md` 5.2 part C: the pull request `index-lists-refresh`, the mails on the fund charges.
 * Proofs: `plan/Audit_report.md` 18.14.
 
+### 3A.67 Audit 1, step 11: mergers of shares, renamed companies, groups that lend, 31 Dec 2026 (#308 and branch `all-companies`)
+
+* `main`: `engine/universe/store.py` `unexplained_moves` (`other_series`, `_beyond`, `nse_base_move`), called in `backfill._adjusted`; five `EQUITY_FACTOR` rows in `corporate_action_overrides.json`; `README.md` 5.2 part C (price jump: a merger of shares too).
+* Branch `all-companies`: `engine/universe/renames.py` (`load_holidays` with NSE Indices' trading days, `candidates`, `ended_and_began`, command `find`), 89 rows and 6 `not_joined` in `symbol_renames.json`; `backfill.py` (every quarter, `WALK_REV`, `--whole-walk`, `_ca_override_rows` with the old symbol); `all_companies.py` (`renamed`, `rename_to_review`, `not_in_segment`, `lending_groups`, `--store`, `--first-quotes`); `lending_groups.csv`; `all_prices.py` (`left`, `in_order`) and `all_prices.yml` (trial with CCAVENUE).
+* Proofs: `plan/Audit_report.md` 18.15.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Jay uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

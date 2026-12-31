@@ -544,7 +544,7 @@ def test_a_halving_without_any_event_is_flagged_unexplained_move(tmp_path):
         assert _flags_of(tmp_path, _halving(d), [dict(act, exDate=d)])[0] == [], act
     assert _flags_of(tmp_path, _halving(d), [{"exDate": d, "actionType": "DIVIDEND", "purpose": "Dividend - Rs 1 Per Share"}])[0]
     assert _flags_of(tmp_path, _halving(d, 0.75), [])[0] == []                                # an ordinary crash limit
-    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == []                           # a lost bar in between
+    assert _flags_of(tmp_path, _halving(d, prev=80.0), [])[0] == [f"UNEXPLAINED_MOVE {d}"]    # audit 1, P6-2: also with another base of NSE
     crash = _halving(d)
     crash[[b["date"] for b in crash].index(d)]["open"] = 95.0                                 # fell during the day: real
     assert _flags_of(tmp_path, crash, [])[0] == []
