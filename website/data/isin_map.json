@@ -1,7 +1,7 @@
 {
 "schema": "isin-map-1",
 "source": "engine/config/universe/nifty500.csv (niftyindices.com ind_nifty500list.csv: Symbol, ISIN Code)",
-"asof": "2026-12-16",
+"asof": "2026-12-31",
 "note": "Public list. Used only in the browser to read the ISIN column of a broker holdings export; an ISIN outside it is listed for you to fill in, never matched by name.",
 "count": 500,
 "map": {
@@ -31,6 +31,7 @@
 "INE019A01038": "JSWSTEEL",
 "INE019C01026": "HSCL",
 "INE01EA01019": "VMM",
+"INE01NH01023": "DHOOTTRANS",
 "INE01TY01017": "CANHLIFE",
 "INE020B01018": "RECLTD",
 "INE021A01026": "ASIANPAINT",
@@ -262,7 +263,7 @@
 "INE320J01015": "RITES",
 "INE321T01012": "DOMS",
 "INE322A01010": "GILLETTE",
-"INE323A01026": "BOSCHLTD",
+"INE323A01034": "BOSCHLTD",
 "INE324A01032": "JINDALSAW",
 "INE324D01010": "LGEINDIA",
 "INE325A01013": "TIMKEN",
@@ -356,7 +357,6 @@
 "INE531F01023": "NUVAMA",
 "INE536H01010": "CIEINDIA",
 "INE540L01014": "ALKEM",
-"INE545A01024": "HEGAM",
 "INE545U01014": "BANDHANBNK",
 "INE548A01028": "HFCL",
 "INE548C01032": "EMAMILTD",

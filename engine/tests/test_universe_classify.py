@@ -340,7 +340,7 @@ def test_symbol_master_merges_duplicate_rows_when_every_row_is_covered(tmp_path)
 
 def test_committed_snapshot_has_the_nf3_industry_coverage():
     """G017 (Jay's NF-3): the committed nifty500.csv was rebuilt from the market-data job's list bytes
-    (lists_2026-12-16, run 49808423448): industry 195 of 500 rows, basic industry 63 (before: 143 / 44)."""
+    (since G300 lists_2026-12-31, run 52973370377): industry 195 of 500 rows, basic industry 63 (before NF-3: 143 / 44)."""
     rows = classify.read_universe(constituents.CONFIG_DIR / "nifty500.csv")
     assert len(rows) == 500
     assert sum(1 for r in rows if r["industry"]) >= 195

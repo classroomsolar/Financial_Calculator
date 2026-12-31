@@ -270,12 +270,12 @@ def test_pipeline_publishes_the_block_and_never_stops_on_a_fault(tmp_path, monke
     from sources import mf_tracking
     navs = [{"scheme_code": "152859", "tracks": "NIFTY200 Quality 30"}]
     doc, status, notes = {}, {}, []
-    now = dt.datetime(2026, 12, 21, 10, 30)
+    now = dt.datetime(2027, 1, 4, 10, 30)                         # after the newest committed snapshot (G300)
     pipeline._mf_review(doc, navs, None, tmp_path, now, status, notes)
     blk = doc["mf_review"]
     assert blk["status"] == "NOT_COMPUTED" and status["mf_review"]["status"] == "stale"
     q = blk["index_lists"]["NIFTY200 Quality 30"]                 # the committed niftyindices snapshot
-    assert q["status"] == "OK" and len(q["members"]) == 30 and q["asof"] >= "2026-12-08"
+    assert q["status"] == "OK" and len(q["members"]) == 30 and q["asof"] >= "2026-12-31"
     assert vlj.check_mf_review({"mf_navs": [{**navs[0], "scheme_name": "x"}], "mf_review": blk}) == []
     pipeline._mf_review(doc2 := {}, [{"scheme_code": "1", "tracks": None}], None, tmp_path, now, status2 := {}, notes)
     assert doc2 == {} and status2 == {}                           # nothing tracked: no block

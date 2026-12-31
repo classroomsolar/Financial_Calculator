@@ -128,7 +128,7 @@ rule); the next batch is ready to start at once, the same day.
 | 10a | **BL-2** = changes 7 to 9: daily Buy list with "New", Buy means no "but", Buy on a stock I own (D195-D197). Only after gate P5 has passed (the STRETCHED number is fixed: 5%); then gate P10 | **DONE 28 Dec 2026** (#260) |
 | 10b | **G377**: a line that only tells one day's price fall is not bad news (D204). Engine, small | **DONE 28 Dec 2026** (#263) |
 | 10c | **G378**: the new index lists are looked for every evening from 31 Dec on (D205). Engine, small | **DONE 28 Dec 2026** (#264) |
-| 10d | **G300**: the December index lists | **Prepared 26 Dec 2026** (branch `data/g300-december-review`); last step Thu 31 Dec evening or Fri 1 Jan, steps in `plan/Gaps_list.md` 18.1 G300 |
+| 10d | **G300**: the December index lists | **Lists in 31 Dec 2026**; the one run of the algo statistics follows the merge. Prepared 26 Dec 2026, steps in `plan/Gaps_list.md` 18.1 G300 |
 | 10e | **G374**: the grade replay reads the live definitions. Research files only, no list changes | **DONE 28 Dec 2026** (#265); the page numbers come with Batch 8 |
 | 10f | Fair-price test (G379) | **CLOSED 27 Dec 2026** (D207): not built, now or later; no work for the handover |
 | 10h | **My money: Groww's own files, a price for every NSE share, the NAV of every fund** (D212; G080, G381, G382). Website and one job of its own; no engine, list or reader file | **DONE 28 Dec 2026** (#270) |
@@ -205,7 +205,7 @@ A chat reads this part, the rows of `plan/Gaps_list.md` it names and the files i
 | **Audit 3** (the next audit; there is no Audit 2, D258) | Everything from the start to Batch 9, in the same way; the mark "new" counts from Audit 1, so Batches 5 to 9 and the fixes of Audit 1 are looked at twice | - | four chats that only read, one per file (Claude chats as long as AI Studio does not work, D242) | as Audit 0 |
 | **Last look** | Only a check that nothing was left behind (D230); final records, skills, Project instructions | - | save the skills, paste the instructions | nothing open without a line in section 6 |
 
-Tied to a day from outside, not to a batch: NSE's December index lists (G300) exist only after the price job of Thu 31 Dec, 19:05; one small chat takes them in and runs the algo statistics once.
+Tied to a day from outside, not to a batch: NSE's December index lists (G300) came with the price job of Thu 31 Dec, 19:00, and are in since the same evening; the one run of the algo statistics follows the merge.
 Only if time is left, after Audit 3: rights-issue factor, same-driver map, government news (section 6), the kind of a fund (G404).
 
 **B. Afterwards, by itself (no development, nothing for Jay to do)**
