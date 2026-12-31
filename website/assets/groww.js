@@ -91,7 +91,7 @@
     while ((m = re.exec(xml))) {
       line = parseInt(attr(m[1], 'r'), 10) || line + 1;
       if (out.length >= MAX_ROWS) throw new Error('XLSX_TOO_LARGE');
-      var cells = [], cre = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, j = -1;
+      var cells = [], days = [], cre = /<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g, c, j = -1;
       while ((c = cre.exec(m[2] || ''))) {
         var ref = attr(c[1], 'r'), t = attr(c[1], 't') || 'n', body = c[2] || '', v = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(body), s = '';
         j = ref ? colOf(ref) : j + 1;
@@ -105,13 +105,14 @@
           else if (t === 'n') {
             var n = Number(s), day = isDay[parseInt(attr(c[1], 's') || '0', 10)] ? serialDate(n, d1904) : null;
             // 0.1 + 0.2: Excel shows 15 digits; an exponent (1E-3) is written out
+            if (day) days.push(j);
             s = day || (isFinite(n) && s.trim() !== '' ? plainNumber(n) : '');
           }
         }
         cells[j] = s.trim();
       }
       for (var k = 0; k < cells.length; k++) if (cells[k] === undefined) cells[k] = '';
-      if (cells.some(function (x) { return x !== ''; })) out.push({ cells: cells, line: line });
+      if (cells.some(function (x) { return x !== ''; })) out.push(days.length ? { cells: cells, line: line, days: days } : { cells: cells, line: line });
     }
     return out;
   }
@@ -207,6 +208,13 @@
     });
     return a && b ? null : a ? 'DMY' : b ? 'MDY' : slash ? null : 'DMY';
   }
+  /* audit 1 (P11-9): Groww's CSV opened in an Excel with US settings and saved as xlsx. Excel takes 05-01-2026 (5 January) for 1 May and
+   * makes it a real date; 13-04-2024 it cannot read that way, so it stays a text. cells = [{v, real}] of one column -> true when the file
+   * shows this: every real date has a day of 1 to 12, every text a first number above 12, and there are both. */
+  function excelSwapped(cells) {
+    var real = cells.filter(function (c) { return c.real; }), text = cells.map(function (c) { return c.real ? null : /^(\d{1,2})[-\/.]\d{1,2}[-\/.]\d{4}$/.exec(c.v); }).filter(Boolean);
+    return real.length > 0 && text.length > 0 && real.every(function (c) { return +c.v.slice(8, 10) <= 12; }) && text.every(function (m) { return +m[1] > 12; });
+  }
   function day(v, order) {
     var t = String(v || '').trim(), m;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(t))) return ymd(m[1], +m[2], +m[3]);
@@ -226,13 +234,13 @@
    *          known: knownShares(his file before), today }
    * -> null when it is not one of Groww's two reports, else { kind, rows, ask, skipped, bad, sold, asof }
    *   rows  = [{type, id, name, quantity, avg_cost, buy_date, mf_kind}]
-   *   ask   = what is not certain: [{line, name, isin, reason, quantity, avg_cost, buy_date, close, suggest, before}] - never guessed
-   *   bad   = rows with a number or a day that cannot be read: [{type, line, name, columns}]
+   *   ask   = what is not certain: [{line, name, isin, reason, quantity, avg_cost, buy_date, close, close_day, suggest, before}] - never guessed
+   *   bad   = rows with a number or a day that cannot be read: [{type, line, name, columns, id}], id = its NSE symbol when the ISIN says it
    *   old_nav = funds that are read, but whose last NAV in the list is too old to be shown: [{name, nav_date}]
    *   sold  = rows of shares he has already sold (never a holding) */
   function readGroww(rows, opts) {
     opts = opts || {};
-    var h = null, out = null, dates = [], raw = [];
+    var h = null, out = null, dates = [], raw = [], byCol = { buy_date: [], close_date: [] };
     rows.forEach(function (r) {
       var nh = headerOf(r.cells);
       if (nh) {
@@ -243,43 +251,50 @@
       }
       if (!h) { raw.push(r); return; }
       raw.push(Object.assign({ h: h }, r));
-      if (h.kind === 'STOCK') ['buy_date', 'close_date'].forEach(function (k) { if (h.col[k] !== undefined) dates.push(r.cells[h.col[k]]); });
+      if (h.kind === 'STOCK') ['buy_date', 'close_date'].forEach(function (k) { if (h.col[k] === undefined) return; dates.push(r.cells[h.col[k]]); byCol[k].push({ v: String(r.cells[h.col[k]] || '').trim(), real: isReal(r, h.col[k]) }); });
     });
+    function isReal(r, j) { return (r.days || []).indexOf(j) >= 0; }
     if (!out) return null;
-    var order = dayOrder(dates), titleDay = null;
+    var order = dayOrder(dates), titleDay = null, swapped = excelSwapped(byCol.buy_date) || excelSwapped(byCol.close_date);
     raw.forEach(function (r) {
       var c = r.cells, col = r.h && r.h.col, at = function (k) { return col[k] === undefined ? '' : String(c[col[k]] || '').trim(); };
       if (!r.h) { c.forEach(function (x) { titleDay = titleDay || dayOfTitle(x); }); return; }
-      if (r.h.kind === 'STOCK') stockRow(r.line, at, col); else fundRow(r.line, at);
+      if (r.h.kind === 'STOCK') stockRow(r.line, at, col, function (k) { return swapped && col[k] !== undefined && isReal(r, col[k]); }); else fundRow(r.line, at);
     });
-    function badRow(type, line, name, columns) { out.bad.push({ type: type, line: line, name: name, columns: columns }); }
-    function stockRow(line, at, col) {
+    function badRow(type, line, name, columns, id) { out.bad.push({ type: type, line: line, name: name, columns: columns, id: id || null }); }
+    // audit 1 (P11-7): a line with a name and nothing else is a note under the table; with a number, a day or an ISIN beside it, it is a row
+    function isNote(name, others) { return !name || isSumRow(name) || others.every(function (x) { return x === ''; }); }
+    // audit #4 D7: the ISIN decides, never the name: a company that was split or merged keeps its name and gets another ISIN
+    function symbolOf(isin) { var x = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || ((opts.known || {}).isins || {})[isin]; return x ? String(x).toUpperCase() : null; }
+    function stockRow(line, at, col, unsure) {
       var name = at('name').replace(/\s+/g, ' '), isin = at('isin').toUpperCase(), q = number(at('quantity')), p = number(at('price')), rawDay = at('buy_date');
       if (!/^IN[A-Z0-9]{10}$/.test(isin)) {
-        if (q === null || p === null || (!isin && isSumRow(name)) || saleOf(at, col) === 'SOLD') out.skipped++; else badRow('STOCK', line, name, ['isin']);
+        var readable = q !== null && p !== null && !(!isin && isSumRow(name));
+        if (saleOf(at, col) === 'SOLD' || (!readable && isNote(name, [isin, at('quantity'), at('price'), rawDay, at('close')]))) out.skipped++;
+        else badRow('STOCK', line, name, ['isin'].concat(q === null ? 'quantity' : [], p === null ? 'buy price' : []));
         return;
       }
       var sale = saleOf(at, col);
       if (sale === 'SOLD') { out.sold++; return; }
       out.kinds.STOCK = 1;
-      var cd = day(at('close_date'), order);
+      var cd = unsure('close_date') ? null : day(at('close_date'), order);
       if (cd && (!out.asof || cd > out.asof)) out.asof = cd;
       var buy = rawDay ? day(rawDay, order) : null, bad = [];
       if (q === null || !(q > 0)) bad.push('quantity');
       if (p === null || !(p > 0)) bad.push('buy price');
       if (rawDay && (!buy || (opts.today && buy > opts.today))) bad.push('buy date');      // audit #4 D9: no share is bought tomorrow
+      else if (rawDay && unsure('buy_date')) bad.push('buy date: Excel seems to have swapped day and month, so load the file as Groww gives it');
       if (sale === 'UNSURE') bad.push('sold or still yours is not clear (realised P&L)');
-      if (bad.length) { badRow('STOCK', line, name, bad); return; }
+      if (bad.length) { badRow('STOCK', line, name, bad, symbolOf(isin)); return; }
       var row = { type: 'STOCK', id: null, name: name, quantity: q, avg_cost: p, buy_date: buy, mf_kind: null, isin: isin, line: line };
-      // audit #4 D7: the ISIN decides, never the name: a company that was split or merged keeps its name and gets another ISIN
-      var known = opts.known || {}, sym = (opts.isinMap || {})[isin] || (opts.symbols || {})[isin] || (known.isins || {})[isin] || null;
-      if (sym) { row.id = String(sym).toUpperCase(); out.rows.push(row); return; }
+      var known = opts.known || {}, sym = symbolOf(isin);
+      if (sym) { row.id = sym; out.rows.push(row); return; }
       var close = number(at('close'));
-      out.ask.push(Object.assign(row, { close: close, reason: opts.isinMap ? 'OUTSIDE_LIST' : 'MAP_NOT_LOADED', suggest: suggestSymbols(name, close, opts.closes), before: (known.names || {})[name.toUpperCase()] || null }));
+      out.ask.push(Object.assign(row, { close: close, close_day: cd, reason: opts.isinMap ? 'OUTSIDE_LIST' : 'MAP_NOT_LOADED', suggest: suggestSymbols(name, close, opts.closes), before: (known.names || {})[name.toUpperCase()] || null }));
     }
     function fundRow(line, at) {
       var name = at('name').replace(/\s+/g, ' '), u = number(at('units')), inv = number(at('invested')), cur = number(at('current'));
-      if (!name || (u === null && inv === null) || isSumRow(name)) { out.skipped++; return; }
+      if (isNote(name, [at('units'), at('invested'), at('current')])) { out.skipped++; return; }
       out.kinds.MF = 1;
       var bad = [];
       if (u === null || !(u > 0)) bad.push('units');
@@ -297,6 +312,20 @@
     out.kind = out.kinds.STOCK && out.kinds.MF ? 'BOTH' : out.kinds.STOCK ? 'STOCK' : out.kinds.MF ? 'MF' : null;
     return out;
   }
+  /* audit 1 (P11-7): of several sheets of one file only one counts. used = what is read from the file, others = [{name, read}] the sheets
+   * that are not used -> a bad row for every holding that stands only there: never lost without a word. */
+  function onlyOnOtherSheets(used, others) {
+    var seen = {}, out = [], all = function (g) { return g.rows.concat(g.ask, g.bad); }, keys = function (x) { return [x.isin, x.id, String(x.name || '').toUpperCase()].filter(Boolean).map(function (k) { return x.type + '|' + k; }); };
+    used.forEach(function (g) { all(g).forEach(function (x) { keys(x).forEach(function (k) { seen[k] = 1; }); }); });
+    others.forEach(function (o) {
+      all(o.read).forEach(function (x) {
+        if (keys(x).some(function (k) { return seen[k]; })) return;
+        keys(x).forEach(function (k) { seen[k] = 1; });
+        out.push({ type: x.type, line: x.line, name: x.name, columns: ['it stands only on the sheet "' + o.name + '", which is not used'], id: x.id || null });
+      });
+    });
+    return out;
+  }
   /* The NSE symbol of a share that no ISIN list of this site holds: only a suggestion he confirms with one tap. Two things must
    * both fit: the closing price in Groww's file is this symbol's own last close to the paisa, and the letters of the symbol stand in
    * the company's name in that order (SMPLEXP: SaMPLe EXPress). */
@@ -310,6 +339,23 @@
     var st = closesOk(doc) ? doc.stocks : null;
     if (!st || !isNum(close)) return [];
     return Object.keys(st).filter(function (s) { var p = st[s].p; return Math.abs(p[p.length - 1] - close) < 0.005 && lettersFit(s, name); }).sort();
+  }
+  /* audit 1 (P11-4): does the symbol he names fit the row of his file? row = {isin, name, close}, o = {isinMap, closes, day: the day of the
+   * file}. OTHER_COMPANY = the list has this symbol with the ISIN of another company: refused. ASK = something does not fit: asked once
+   * more, with both prices. The first 9 characters of an ISIN are the company and the kind of paper; after a split only the rest
+   * changes, so a new ISIN of the same company is no fault. */
+  var FAR_PRICE = 0.10;      // against a price of another day: a wider gap than this is a doubt
+  function checkSymbol(sym, row, o) {
+    var map = o.isinMap || {}, own = Object.keys(map).filter(function (i) { return map[i] === sym; }), r = stockOf(o.closes, sym), price = null, day = null, exact = false;
+    var other = own.length && !own.some(function (i) { return i.slice(0, 9) === String(row.isin).slice(0, 9); }) ? own[0] : null;
+    if (r) {
+      for (var i = 0; i < r.p.length; i += 2) if (o.closes.dates[r.p[i]] === o.day) { price = r.p[i + 1]; day = o.day; exact = true; }
+      if (!exact) { price = r.p[r.p.length - 1]; day = o.closes.dates[r.p[r.p.length - 2]]; }
+    }
+    var known = isNum(row.close) && price !== null, same = known && Math.abs(price - row.close) < 0.005;
+    if (other && !(same && lettersFit(sym, row.name))) return { state: 'OTHER_COMPANY', isin: other };
+    if (other || (known && !same && (exact || Math.abs(row.close / price - 1) > FAR_PRICE))) return { state: 'ASK', price: price, price_day: day, isin: other };
+    return { state: 'OK' };
   }
   /* A fund by its name. Both names lose the words that say nothing ("Fund", "Plan", "Growth"), "Fund of Fund" is "FoF", and then
    * they must be the same letter for letter; the plan (Direct or Regular) must be the same too; and the price in Groww's file
@@ -336,34 +382,52 @@
   }
 
   /* ---------- holdings.csv from the parts ----------
-   * parts = [{kind, rows}] of one choice of files; old = the holdings.csv text in use (or ''). A stocks report replaces every share
+   * parts = [{kind, rows, bad}] of one choice of files; old = the holdings.csv text in use (or ''). A stocks report replaces every share
    * of the old file, a fund report every fund; the other kind stays as it was. A lot that is in both keeps the notes he wrote
-   * himself (cost_basis, algo_strategy, account, cost_basis_checked, dividends). */
+   * himself (cost_basis, algo_strategy, account, cost_basis_checked, dividends).
+   * audit 1 (P11-5): so does what is left of a lot after a part of it was sold: same share, day and price, fewer shares; of the dividends
+   * the part of those shares. -> { text, kept: [{id, buy_date, before, quantity, notes}] such lots,
+   *   lost: [{id, buy_date, quantity, notes}] lots whose notes found no lot in the new file } - a share that is gone from it was sold. */
   var NOTES = ['cost_basis', 'algo_strategy', 'cost_basis_checked', 'account', 'dividends'];
+  function notesOf(o) { var n = {}; NOTES.forEach(function (k) { if (o[k]) n[k] = o[k]; }); return n; }
+  function partOfDividends(cell, share) {
+    return cell.split(';').map(function (x) { var m = /^(.*:)\s*(\d+(?:\.\d+)?)\s*$/.exec(x), a = m && Math.round(m[2] * share * 100) / 100; return m ? (a > 0 ? m[1] + a : '') : x; }).filter(Boolean).join(';');
+  }
   function mergeHoldings(old, parts) {
-    var t = old ? W.csvRows(old).rows : [], head = t.length ? t[0].cells.map(function (x) { return x.toLowerCase(); }) : [], isNew = {}, seen = {}, keep = [];
-    parts.forEach(function (p) { p.rows.forEach(function (r) { isNew[r.type] = 1; }); });
+    var t = old ? W.csvRows(old).rows : [], head = t.length ? t[0].cells.map(function (x) { return x.toLowerCase(); }) : [], isNew = {}, still = {}, lots = [], keep = [], kept = [];
+    parts.forEach(function (p) {
+      p.rows.forEach(function (r) { isNew[r.type] = 1; });
+      p.rows.concat(p.bad || []).forEach(function (r) { if (r.id) still[r.type + '|' + r.id] = 1; });
+    });
     t.slice(1).forEach(function (r) {
       var o = {}; head.forEach(function (h, j) { o[h] = r.cells[j] === undefined ? '' : r.cells[j]; });
-      if (!isNew[String(o.type).toUpperCase()]) keep.push(o);
-      else { var k = lotKey(o); (seen[k] = seen[k] || []).push(o); }
+      if (isNew[String(o.type).toUpperCase()]) lots.push(o); else keep.push(o);
     });
-    var fresh = [];
-    parts.forEach(function (p) {
-      p.rows.forEach(function (r) {
-        var o = { type: r.type, id: r.id, name: r.name, isin: r.isin || '', quantity: String(r.quantity), avg_cost: String(r.avg_cost), buy_date: r.buy_date || '', mf_kind: r.type === 'MF' && r.mf_kind !== 'equity' ? r.mf_kind : '' };
-        var was = (seen[lotKey(o)] || []).shift();
-        if (was) NOTES.forEach(function (n) { if (was[n]) o[n] = was[n]; });
-        fresh.push(o);
-      });
+    var fresh = [].concat.apply([], parts.map(function (p) {
+      return p.rows.map(function (r) { return { type: r.type, id: r.id, name: r.name, isin: r.isin || '', quantity: String(r.quantity), avg_cost: String(r.avg_cost), buy_date: r.buy_date || '', mf_kind: r.type === 'MF' && r.mf_kind !== 'equity' ? r.mf_kind : '' }; });
+    }));
+    var left = fresh.filter(function (o) {
+      var k = lotKey(o) + '|' + Number(o.quantity), was = lots.filter(function (x) { return lotKey(x) + '|' + Number(x.quantity) === k; })[0];
+      if (was) { lots.splice(lots.indexOf(was), 1); Object.assign(o, notesOf(was)); }
+      return !was;
     });
+    left.forEach(function (o) {
+      var from = lots.filter(function (x) { return lotKey(x) === lotKey(o) && Number(x.quantity) > Number(o.quantity); }), n = from.map(notesOf);
+      if (!from.length || n.some(function (x) { return JSON.stringify(x) !== JSON.stringify(n[0]); })) return;      // two lots with other notes: which one was sold is not known
+      lots.splice(lots.indexOf(from[0]), 1);
+      if (n[0].dividends) n[0].dividends = partOfDividends(n[0].dividends, Number(o.quantity) / Number(from[0].quantity));
+      Object.assign(o, n[0]);
+      if (Object.keys(n[0]).length) kept.push({ id: o.id, buy_date: o.buy_date, before: Number(from[0].quantity), quantity: Number(o.quantity), notes: n[0] });
+    });
+    var lost = lots.filter(function (o) { return Object.keys(notesOf(o)).length && still[String(o.type).toUpperCase() + '|' + String(o.id).toUpperCase()]; })
+      .map(function (o) { return { id: String(o.id).toUpperCase(), buy_date: o.buy_date || '', quantity: o.quantity, notes: notesOf(o) }; });
     var stocks = function (o) { return String(o.type).toUpperCase() === 'STOCK'; }, all = fresh.concat(keep);
     all = all.filter(stocks).concat(all.filter(function (o) { return !stocks(o); }));
     // audit #4 D7: the ISIN of a share stands in his file too, so a share he confirmed once is known again by it
     var cols = W.HOLDINGS_COLUMNS.concat(W.OPTIONAL_HOLDINGS_COLUMNS.concat('isin').filter(function (c) { return all.some(function (o) { return o[c]; }); }));
-    return [cols.join(',')].concat(all.map(function (o) { return cols.map(function (c) { return W.csvCell(o[c] === undefined ? '' : o[c]); }).join(','); })).join('\n') + '\n';
+    return { text: [cols.join(',')].concat(all.map(function (o) { return cols.map(function (c) { return W.csvCell(o[c] === undefined ? '' : o[c]); }).join(','); })).join('\n') + '\n', kept: kept, lost: lost };
   }
-  function lotKey(o) { return [String(o.type).toUpperCase(), String(o.id).toUpperCase(), Number(o.quantity), Number(o.avg_cost), o.buy_date || ''].join('|'); }
+  function lotKey(o) { return [String(o.type).toUpperCase(), String(o.id).toUpperCase(), Number(o.avg_cost), o.buy_date || ''].join('|'); }      // a lot but for its number of shares
   /* What his file before says of his shares -> { isins: {ISIN: symbol}, names: {NAME AS GROWW WRITES IT: symbol} }. The same ISIN is
    * the same share: not asked again. The same name with another ISIN (or in a file without ISINs) is only a suggestion he confirms. */
   function knownShares(text) {
@@ -425,7 +489,7 @@
     return { scheme_code: String(f[0]), scheme_name: f[1], nav: f[4], nav_date: f[5], source: 'AMFI (data/fund_navs.json)' };
   }
 
-  var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownShares: knownShares, suggestSymbols: suggestSymbols, fundKey: fundKey, findFund: findFund,
+  var api = { readXlsx: readXlsx, readGroww: readGroww, mergeHoldings: mergeHoldings, knownShares: knownShares, suggestSymbols: suggestSymbols, checkSymbol: checkSymbol, onlyOnOtherSheets: onlyOnOtherSheets, fundKey: fundKey, findFund: findFund,
     outsideRow: outsideRow, outsideHigh: outsideHigh, fundNav: fundNav, closesOk: closesOk, fundsOk: fundsOk, dayOrder: dayOrder, MAX_PRICE_AGE_DAYS: MAX_PRICE_AGE_DAYS };
   root.GrowwFiles = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

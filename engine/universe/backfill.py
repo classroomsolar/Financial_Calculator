@@ -529,12 +529,12 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
                                 "unchecked_gap": [r["ex_date"] for r in res if r["status"] == "UNCHECKED_GAP"]}
         flags += [f"CA_RESIDUAL_ABOVE_12PCT {r['ex_date']}" for r in ca["residual_check"]["flagged"]]
         adj = store.adjust(raw, ca["applied"] + pf)
-        # 07-2: a jump no listed event explains (a split or bonus NSE's list leaves out, or a real crash): the engine gives
+        # 07-2, P6-2: a jump no listed event explains (a split, bonus or merger of shares NSE's list leaves out, a real crash): the engine gives
         # no BUY and no stop-loss SELL across it until it is reviewed (series_review.json CLEARED or an EQUITY_FACTOR row)
         shares = {c["ex_date"]: c["share"] for c in store.unadjusted_cash_events(raw, ca.get("dividend_events"), [], 0.0)
                   if c["share"]}
-        moves = store.unexplained_moves(raw, adj, set(demergers) | {r["ex_date"] for r in ca["residual_check"]["flagged"]},
-                                        shares)
+        moves = store.unexplained_moves(raw, adj, set(demergers) | {r["ex_date"] for r in ca["residual_check"]["flagged"]}, shares,
+                                        other_series={*(entry.get("series_unresolved_dates") or []), *(entry.get("series_repair_pending") or [])})
         if moves:
             ca["unexplained_moves"] = moves
         flags += [f"{ca_overrides.UNEXPLAINED_MOVE} {m['date']}" for m in moves]
@@ -1073,8 +1073,9 @@ def verify_warnings(rep: dict) -> list[str]:
         if c.get("status") in STORE_ERRORS + ("LOOKUP_DISAGREES",) and f" {_mismatch_line(c)}" not in failed:
             out.append(f"SPOT_CHECK_{c['status']} " + _mismatch_line(c))
     out += [f"QUARANTINE_RELEASED {x}" for x in rep.get("quarantine_released") or []]
-    out += [f"UNEXPLAINED_MOVE {m['symbol']} {m['date']}: close {m['prev_close']} -> open {m['open']}, close {m['close']}; "
-            "check for a split or bonus NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)"
+    out += [f"UNEXPLAINED_MOVE {m['symbol']} {m['date']}: close {m['prev_close']} on {m['prev_date']} -> open {m['open']}, close {m['close']}; "
+            f"NSE's previous close x{m.get('nse_base_move')}; "
+            "check for a split, bonus or merger of shares NSE's list leaves out (no BUY, no stop-loss SELL until reviewed)"
             for m in (rep.get("unexplained_moves") or {}).get("open") or []]
     ch = rep.get("prev_close_chain") or {}
     if ch.get("symbols") and "PREV_CLOSE_CHAIN" not in failed:
@@ -1517,8 +1518,9 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20, 
                 f"action stay in jump_check (limit {store.JUMP_LIMIT:.0%}).",
         "limit_pct": store.RESIDUAL_LIMIT * 100, "count": len(residual_rows), "rows": residual_rows}
     report["unexplained_moves"] = {
-        "rule": f"07-2: open and close both below {store.UNEXPLAINED_LOW} or above {store.UNEXPLAINED_HIGH} of the close "
-                "before, adjacent bars, no listed split, bonus, demerger or large dividend on the date. The engine treats "
+        "rule": f"07-2, P6-2: open and close, or NSE's own previous close, below {store.UNEXPLAINED_LOW} or above {store.UNEXPLAINED_HIGH} "
+                "of the close before (wider over sessions of which NSE's service holds only another paper), and no listed split, bonus, "
+                "demerger or large dividend between the two bars. The engine treats "
                 "an open one like a residual (no BUY, WATCH DATA) until series_review.json says CLEARED or a reviewed "
                 "EQUITY_FACTOR row adjusts it",
         "open": [m for m in moves if not m["cleared"]], "cleared": [m for m in moves if m["cleared"]]}

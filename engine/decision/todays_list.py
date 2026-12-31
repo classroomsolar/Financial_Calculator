@@ -69,6 +69,7 @@ from pathlib import Path
 from decision import calendar as cal  # noqa: E402  (10-6: the week's last session)
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
+from decision import newsfeed  # noqa: E402  (P9-12: the word behind a futures idea)
 from decision import setup_grade  # noqa: E402  (DH-4, G167)
 from decision.newsfeed import PAGE_LABEL_PATTERN  # noqa: E402  (G113 display, MG-1)
 
@@ -393,6 +394,7 @@ def _compact_call(c: dict) -> dict:
             "page": c.get("page"), "page_label": c.get("page_label"), **_pp(c), "date": c.get("date"),
             "summary": _words(c.get("summary")),
             **({"price_status": "UNVERIFIED"} if c.get("price_status") == "UNVERIFIED" else {}),
+            **({"call_type": newsfeed.FUTURES} if c.get("call_type") == newsfeed.FUTURES else {}),
             "scorecard": ({k: sc.get(k) for k in ("calls_total", "calls_resolved", "hit_rate_shrunk_pct",
                                                   "avg_excess_return_pct", "eligible_for_weight") if k in sc}
                           if sc else None)}
@@ -690,6 +692,17 @@ LIVE_GUARD_RULE = (
 MARKET_OPEN, MARKET_CLOSE = "09:15", "15:30"
 
 
+def made_before_session(t: dict) -> bool:
+    """Was the list finished before 09:15 IST of the day it is for? Asked of its time, never of valid_reason (audit 1, P12-5):
+    a list of 08:40 on an older close has the reason AFTER_CLOSE and no live prices either."""
+    import datetime as _dt
+    try:
+        made = _dt.datetime.fromisoformat(str(t.get("published_ist")))
+        return made < _dt.datetime.fromisoformat(f"{t.get('valid_from')}T{MARKET_OPEN}:00+05:30")
+    except (TypeError, ValueError):              # no time, or one without an offset: not known
+        return False
+
+
 def prices_checkable(t: dict, checked_ist) -> bool:
     """May this list carry live prices taken at checked_ist? Yes for a list published in market hours, and (audit 1, P2-6)
     for a list from before the open once the market of its own day is open. Pure: the validator asks the same question."""
@@ -702,7 +715,7 @@ def prices_checkable(t: dict, checked_ist) -> bool:
         now = _dt.datetime.fromisoformat(str(checked_ist))
     except ValueError:
         return False
-    if t.get("valid_reason") != "PRE_OPEN" or now.tzinfo is None:
+    if now.tzinfo is None or not made_before_session(t):
         return False
     now = now.astimezone(_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
     return now.date().isoformat() == t.get("valid_from") and MARKET_OPEN <= f"{now:%H:%M}" <= MARKET_CLOSE
@@ -1119,13 +1132,14 @@ def missed_weekly_check(text: str | None) -> str | None:
 RANK_SELLS_MISSED = " The rank sells (a rank worse than the hold rank) were not checked for that week either."
 
 
-def weekly_check_text(asof, session, runs=None) -> str:
+def weekly_check_text(asof, session, runs=None, ranks_date=None) -> str:
     """Why the paper portfolio buys nothing on this list's close (10-6; D195: the Buy list itself is made every trading
     day). session = the session this list is for (actions_valid_from.session_date): when the last week-end close before it
     is newer than this list's own close, that weekly check is missing, and the text says so. runs = the paper-ledger
     anchor's run list (rows {data_asof, mode, weekly_check}, one per persisted run): on a later list of the week it shows
     whether a run that records the weekly buys (evening, or the morning catch-up) ever used that close. No run list, or one
-    that does not reach back before that close = not known, and nothing is claimed."""
+    that does not reach back before that close = not known, and nothing is claimed.
+    ranks_date (P12-2, D250) = the date of latest.json weekly_ranks: when it is that check, its rank sells are on the list."""
     text = (f"Not a weekly-check list: the signal close {asof} is not the week's last session, so the paper portfolio "
             "buys nothing on it. It buys only once a week, at the weekly check. The Buy list itself is made every trading "
             "day.")
@@ -1133,14 +1147,14 @@ def weekly_check_text(asof, session, runs=None) -> str:
         last = cal.week_end_on_or_before(dt.date.fromisoformat(str(session)[:10]) - dt.timedelta(days=1), cal.load_holidays()).isoformat()
         if dt.date.fromisoformat(str(asof)[:10]).isoformat() < last:
             text += (f" The weekly check of {last} was missed: this list uses the close of {asof}, so the paper portfolio "
-                     "makes no buys for that week unless a later run of today brings that close." + RANK_SELLS_MISSED)
+                     "makes no buys for that week unless a later run of today brings that close." + (RANK_SELLS_MISSED if ranks_date != last else ""))
         else:
             rows = [r for r in runs or [] if isinstance(r, dict) and isinstance(r.get("data_asof"), str)]
             if any(r["data_asof"] < last for r in rows) and not any(
                     r["data_asof"] == last and r.get("mode") in ("evening", "morning") and r.get("weekly_check") is not False
                     for r in rows):
                 text += (f" The weekly check of {last} was missed: no run of the paper portfolio was made on that close, so it "
-                         "makes no buys this week." + RANK_SELLS_MISSED)
+                         "makes no buys this week." + (RANK_SELLS_MISSED if ranks_date != last else ""))
     except (TypeError, ValueError):
         pass                                          # no session date: nothing is claimed about a missed check
     return text
@@ -1200,7 +1214,7 @@ def _news_view(news_row: dict | None, themes: list[dict] | None, status: str, ed
         items.append({"kind": "EXPERT_CALL", "polarity": ("POSITIVE" if c.get("call") in BUY_CALLS else
                                                          "NEGATIVE" if is_sell_call(c) else "NEUTRAL"),
                       "counted": bool(counted), "rule": "D18",
-                      "text": f"{c.get('call') or c.get('action') or 'call'} call"
+                      "text": f"{c.get('call') or c.get('action') or 'call'} call" + newsfeed.futures_text(c)
                               + (f" by {c['expert']}" if c.get("expert") else "")
                               + (f" ({c['firm']})" if c.get("firm") else "")
                               + (f", target {_fmt(c.get('target'))}" if _num(c.get("target")) is not None else "")
@@ -1343,7 +1357,8 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
             continue
         calls.setdefault(sym, []).append(
             {**{k: e.get(k) for k in ("call", "action", "expert", "firm", "target", "stop_loss", "paper", "paper_name",
-                                      "page_label")}, **_pp(e), "date": e.get("date")})
+                                      "page_label")}, **_pp(e), "date": e.get("date"),
+             **({"call_type": newsfeed.FUTURES} if e.get("call_type") == newsfeed.FUTURES else {})})
     rows = []
     for sym, cs in calls.items():
         w = rows_by.get(sym)
@@ -1672,10 +1687,11 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     browser = {"computed": "in your browser only; your file never leaves it and nothing about it is in this file",
                "inputs": ["watchlist[] rank / decision / triage_inputs / corporate_actions / flags / "
                           "components.price.close", "red_flags[]", "sell_rules", "price_history",
-                          "pipeline_status.sources.engine_mode.weekly_check", "algo.signals (EXIT) and "
+                          "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "algo.signals (EXIT) and "
                           "algo.open_signals", "stock_news.symbols", "todays_list.news_status (checks)"],
                "rules": ["SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold "
-                         "rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position "
+                         "rank at the weekly check (D22a, unless the LTCG delay D22f applies), which stays with the date of the "
+                         "check until the next one (weekly_ranks, D250); or, on a position "
                          "you marked as an algo position (optional column algo_strategy), an algo EXIT signal of a "
                          f"strategy marked '{PASSED_SCREEN}' or that strategy's tracked signal closed by its stop, "
                          "target or exit rule.",
@@ -1690,7 +1706,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     if gblock:
         blocked_text = ("No new buys today: " + "; ".join(BLOCK_TEXT.get(c, c) for c in gblock)
                         + ". Every candidate is listed under WATCH with its blocking codes.")
-    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs)
+    weekly_text = None if weekly else weekly_check_text(asof, (doc.get("actions_valid_from") or {}).get("session_date"), weekly_runs,
+                                                             (doc.get("weekly_ranks") or {}).get("date"))
     ur_total = doc.get("red_flags_unresolved_total")
     unresolved = {"shown": len(doc.get("red_flags_unresolved") or []),
                   "total": ur_total if _num(ur_total) is not None else len(doc.get("red_flags_unresolved") or []),
@@ -1835,7 +1852,7 @@ def recompute_hash(tl: dict) -> str:
 # mirror website/assets/wealth_core.js so that website/data/test_vectors.json gives the same answers in both.
 SELL_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "RED_FLAG_CONFIRMED", "RANK_EXIT")    # D22b, D22c, D22a
 ALGO_SELL_CODES = ("ALGO_EXIT", "ALGO_STOPPED", "ALGO_TARGET_HIT", "ALGO_EXITED", "ALGO_EXPIRED")
-PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM", "TRIM_BELOW_ONE_SHARE")        # not evaluated across a demerger (CODE-03)
+PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM", "TRIM_BELOW_ONE_SHARE", "TRIM_BELOW_MIN_ORDER")        # not evaluated across a demerger (CODE-03)
 # not applied while an unadjusted demerger is in the lookback, bought before or after it (G001 / G125, B1-1)
 LOOKBACK_RULE_CODES = ("RANK_EXIT",) + ALGO_SELL_CODES
 DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK",

@@ -131,7 +131,8 @@ def test_readers_parse_the_real_formats(tmp_path):
         "--- run_daily\nmode evening\ndata_asof 2026-12-10 (expected session 2026-12-10), regime RISK_ON\n", encoding="utf-8")
     (d / "notes.txt").write_text("not a run log", encoding="utf-8")
     assert H.daily_logs(tmp_path) == [{"date": "2026-12-11", "run_id": "48656829507", "file": "2026-12-11_48656829507.txt",
-                                       "status": "success", "mode": "evening", "data_asof": "2026-12-10"}]
+                                       "status": "success", "mode": "evening", "data_asof": "2026-12-10",
+                                       "at": "2026-12-10T21:57:35Z"}]
     runs = H.reader_runs("2026-12-07 SECRETS_MISSING run 47779767249 (pull_request)\n"
                          "2026-12-10 NO_PAPERS claude_session 2026-12-10T10:20:25+05:30\n\ngarbage\n")
     assert [r["status"] for r in runs] == ["SECRETS_MISSING", "NO_PAPERS"] and runs[1]["kind"] == "claude_session"
@@ -394,6 +395,7 @@ TIMER_DAY = [trun(1, "daily_run.yml", "daily-run mode morning trigger timer atte
              trun(3, "health_check.yml", "health-check trigger timer slot daily", 11, 9, 45),
              trun(4, "market_data.yml", "market-data trigger timer", 10, 19, 9),
              trun(5, "market_data.yml", "market-data trigger timer", 10, 22, 1),
+             trun(10, "market_data.yml", "market-data trigger timer", 11, 6, 21),              # P12-3
              trun(6, "filings_fetch.yml", "filings-fetch trigger timer", 10, 23, 24),
              trun(9, "filings_fetch.yml", "filings-fetch trigger timer", 10, 21, 28),
              trun(7, "daily_run.yml", "daily-run mode morning trigger reader attempt 1", 11, 8, 40)]
@@ -408,6 +410,7 @@ def test_timer_slots_each_slot_seen_once_in_its_window():
     assert chk["state"] == "OK" and notes == []
     assert {k: (v["state"], v["date"], v["run_id"]) for k, v in s.items()} == {
         "market_data_main": ("OK", "2026-12-10", 4), "market_data_retry": ("OK", "2026-12-10", 5),
+        "market_data_early": ("OK", "2026-12-11", 10),
         "morning_backup": ("OK", "2026-12-11", 1), "weekly_saturday": ("NOT_RECENT", "2026-12-05", None),
         "health_check": ("OK", "2026-12-11", 3), "reader_alert": ("OK", "2026-12-11", 2),
         "filings_night": ("OK", "2026-12-10", 9),
@@ -526,7 +529,8 @@ def test_a_list_without_its_prices_after_the_open_is_named():
         return said
     assert rec(at(11, 9, 45)) is True and rec(at(11, 9, 30)) is False
     assert rec(at(11, 9, 45), live_guard={"status": "CHECKED"}) is False
-    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS") is False
+    assert rec(at(11, 9, 45), valid_reason="MARKET_HOURS", published_ist="2026-12-11T09:18:00+05:30") is False
+    assert rec(at(11, 9, 45), valid_reason="AFTER_CLOSE") is True        # P12-5: a list of 08:52 on an older close
 
 
 def test_the_last_list_made_after_the_nine_o_clock_stop_is_not_called_late():

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import frozen_config as frozen
 from decision import paper_clock as pc
 import validate_latest_json as vlj
 
@@ -467,7 +468,7 @@ def test_after_tax_value_carries_losses_forward_to_the_redemption():
     ps = _IncStore(bars, {}, through="2027-05-03")
     events = [_fill("L", "BUY", "2026-12-15", 100_000.0, seq=1), _fill("W", "BUY", "2026-12-15", 100_000.0, seq=2),
               _fill("L", "SELL", "2027-01-15", 80_000.0, open_=80.0, seq=3)]
-    costs = json.loads(json.dumps(COSTS))
+    costs = json.loads(json.dumps(frozen.costs()))             # the rates that end on 31 Mar 2027, not renewed (P8-1)
     for k in ("tbill_91d_cutoff_yield",):
         costs["risk_free_and_cash_yield"][k] = []
     costs["risk_free_and_cash_yield"]["_history_file"] = None

@@ -59,6 +59,7 @@
    "algo.exit_not_checked",
    "sell_rules",
    "pipeline_status.sources.engine_mode.weekly_check",
+   "weekly_ranks",
    "watchlist",
    "red_flags",
    "regime",
@@ -93,7 +94,8 @@
    "watchlist[].corporate_actions",
    "pipeline_status.sources.engine_mode.weekly_check",
    "peak_staircase",
-   "live_prices"
+   "live_prices",
+   "weekly_ranks"
   ],
   "Planner": [
    "tax_constants",
@@ -1986,6 +1988,13 @@
       ],
       "description": "Present only when the paper's action (2B fact.action) differs from call: the word as written. The website shows it when call is null (AVOID, OTHER) and next to the mapped call otherwise (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE)."
      },
+     "call_type": {
+      "type": "string",
+      "enum": [
+       "derivatives"
+      ],
+      "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
+     },
      "page_label": {
       "type": "string",
       "pattern": "^(?:(?:p|sec)\\.\\d{1,4}|p\\.\\d{1,4} \\(printed\\))$",
@@ -2397,6 +2406,10 @@
     "profit_review_goal_daily_pct": {
      "type": "number",
      "description": "G035: model.json profit_review.goal_daily_pct (D7 goal, % per calendar day, compounded since entry) - the D22e profit review test the engine (WATCH D22e) and the browser ('Review this profit') share. Optional: absent -> the page shows no prompt and says why."
+    },
+    "min_order_value_inr": {
+     "type": "number",
+     "description": "P10-6 (D139 (4)): model.json min_order_value_inr, the smallest order of the engine. The page makes no TRIM of less. Optional: absent (a list made before 31 Dec 2026) -> no minimum is checked."
     }
    },
    "required": [
@@ -2431,6 +2444,96 @@
      "type": "object",
      "properties": {
       "brokerage_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "brokerage_min_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "brokerage_max_inr": {
        "type": "object",
        "properties": {
         "value": {
@@ -6932,7 +7035,7 @@
     },
     "live_guard": {
      "type": "object",
-     "description": "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement (engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.",
+     "description": "Additive (batch B3, step L.2): the live-price guard of the morning list: when it is published in market hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement (engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.",
      "properties": {
       "status": {
        "type": "string",
@@ -7250,6 +7353,13 @@
             "string",
             "null"
            ]
+          },
+          "call_type": {
+           "type": "string",
+           "enum": [
+            "derivatives"
+           ],
+           "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
           },
           "expert": {
            "type": [
@@ -7851,6 +7961,13 @@
             "null"
            ]
           },
+          "call_type": {
+           "type": "string",
+           "enum": [
+            "derivatives"
+           ],
+           "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
+          },
           "target": {
            "type": [
             "number",
@@ -8297,6 +8414,13 @@
          "string",
          "null"
         ]
+       },
+       "call_type": {
+        "type": "string",
+        "enum": [
+         "derivatives"
+        ],
+        "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never counted in the scorecard. Absent = a share call."
        },
        "target": {
         "type": [
@@ -8796,7 +8920,7 @@
   },
   "live_prices": {
    "type": "object",
-   "description": "Optional, additive (SW-2, G074; PLAN-V057, AUD-A-04): one live-price snapshot of the universe from the NSE cm-market MCP (bulk tool cm_get_equity_stocks, paged by symbol prefix; fallback cm_get_stock_quote for the list's BUY rows and the model's SELL / TRIM rows within max_symbols), taken by the morning run only when it publishes in market hours. Holdings stay in the browser: the website applies sell_limit to Jay's own SELL / TRIM tickets (limit = live x sell_live_factor) and prints 'price not checked' for a symbol without a price here. Only fresh quotes (today, not older than config.max_quote_age_s) are published; status NOT_APPLICABLE outside market hours or in a dry run, NOT_CHECKED when no price could be used (never blocks the list).",
+   "description": "Optional, additive (SW-2, G074; PLAN-V057, AUD-A-04): one live-price snapshot of the universe from the NSE cm-market MCP (bulk tool cm_get_equity_stocks, paged by symbol prefix; fallback cm_get_stock_quote for the list's BUY rows and the model's SELL / TRIM rows within max_symbols), taken when the morning list is published in market hours, or about 5 minutes after the open for a list from before it (D244). Holdings stay in the browser: the website applies sell_limit to Jay's own SELL / TRIM tickets (limit = live x sell_live_factor) and prints 'price not checked' for a symbol without a price here. Only fresh quotes (today, not older than config.max_quote_age_s) are published; status NOT_APPLICABLE outside market hours or in a dry run, NOT_CHECKED when no price could be used (never blocks the list).",
    "properties": {
     "status": {
      "type": "string",
@@ -10025,6 +10149,39 @@
     "valuation",
     "mood"
    ]
+  },
+  "weekly_ranks": {
+   "type": "object",
+   "properties": {
+    "date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sale_day": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ranks": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "no_rank": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "date",
+    "sale_day",
+    "ranks",
+    "no_rank"
+   ],
+   "description": "Optional, additive (audit 1, P12-2; D250): the ranks of the last weekly check, on every list that is no weekly check itself. A holding whose rank was worse than the hold rank on `date` stays SELL, with that date, until the next check (D22a); the tax delay (D22f) is worked out for sale_day, the session after it. ranks = {symbol: rank}; no_rank = stocks a gate had taken out of the ranking (a rank sell too). In neither = not checked on that day. Absent = not known: a weak rank is then only WATCH."
   }
  },
  "x-size-budget": {

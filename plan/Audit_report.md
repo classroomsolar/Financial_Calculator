@@ -1329,7 +1329,7 @@ Tests: `engine/tests/test_audit_1_red_flags.py`: every example of the report, an
 
 ### 18.5 Part 06, step 1: share prices of My money (report and proof: Project docs `claude/audit1_part06_findings.md`, `audit1_part06_proof.py`)
 
-The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`plan/Plan.md` 4.2, item 44). Step 1 is these three, all real, fixed on `main` (#297, D245). They touch only `own-prices` and My money: no rank, no Buy list, no `latest.json`. Tests: `engine/tests/test_audit_1_part_06.py`; its Sell checks run the site's own rules.
+The findings of Parts 04 to 07 are fixed in the order Jay gave on 30 Dec 2026 (`plan/Plan.md` 4.2, item 44; since that evening it holds Parts 04 to 12 in twelve steps). Step 1 is these three, all real, fixed on `main` (#297, D245). They touch only `own-prices` and My money: no rank, no Buy list, no `latest.json`. Tests: `engine/tests/test_audit_1_part_06.py`; its Sell checks run the site's own rules.
 
 | ID | Severity | What was wrong | Result |
 |---|---|---|---|
@@ -1375,3 +1375,227 @@ Step 2 of `plan/Plan.md` 4.2, item 44: seven findings, all real, fixed on `main`
 | NSE's quote of 30 Dec for the 14 companies without a price of 29 Dec | MANCREDIT traded on 29 Dec (269.95, 89,694 shares), the other 13 did not |
 
 **Limits.** (1) Eight signals closed from 10 to 14 Dec 2026 had left the file before the fix and do not come back: TMCV, TBOTEK, HFCL, CARTRADE, TATACAP, GMRAIRPORT (`ema200_rising`), TATAELXSI, KPITTECH (`donchian_55`). It matters only for a holding marked with that strategy. (2) `algo.closed_signals` grows to about 100 KB of `latest.json` in a year: counts in G400. (3) The first load of past members (`past_members.walk_history`) still takes an error for an empty window: with P6-7, before the test of Batch 8.
+
+### 18.7 Parts 08, 11 and 12, step 3: the price check after the open (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part11`, `part12`)
+
+Step 3 of `plan/Plan.md` 4.2, item 44: three findings, all real, fixed on `main` (#299). They all come from the price check of 09:20 (P2-6, D244), merged the same day (#296). No decision changes. Tests: `engine/tests/test_open_check.py`, `test_b3_health_report.py`; in a real browser `prices_after_the_open_scenario` of `website/tests/playwright_check.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P11-1 | high | A tab open since before 09:20 went on showing the list without its live prices, so a Buy that had moved too far stayed Buy on the screen; a price chart that failed once stayed "not available" | fixed: the page is drawn again when the list's hash, the time of the live prices or the state of the price history changes. It reads the files every 10 minutes, as before |
+| P8-8 | low | A failed or cancelled morning run ended the waiting price check and was then skipped itself | fixed: only a start that has work to do joins the group. Not as proposed (group in the job): GitHub's documents name the values that a group may use, but not whether a skipped job counts for its group |
+| P12-5 | low | A list of 08:40 on an older close counted as "made in market hours", so its sells got no live price and the health check said nothing | fixed: engine, validator and health check ask whether the list was finished before 09:15 of its day, not for the reason word. The step that asks NSE and the validator had the same limit and use the same question now; with `open_check.py` alone no price would have been asked |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Old | New |
+|---|---|---|
+| Today open since 08:50, list of 30 Dec, first Buy opens 5% higher | 09:35: 14 Buys, ANANDRATHI among them | 13 Buys, ANANDRATHI under Watch |
+| the same, nobody moved too far | the rows stay without prices | drawn with the prices |
+| the same file read again | not drawn again | not drawn again |
+| list of 31 Dec 08:40 on the close of 29 Dec (engine on the real price store; made-up quotes) | nothing to do | 500 prices, no Buy, only `todays_list`, `live_prices` and `pipeline_status` change; validator PASS |
+| list of 30 Dec 08:40 on the close of 29 Dec | checked | the same |
+
+**Limit.** The group rule of P8-8 was worked out from the file for eight kinds of start; a failed morning run while a check waits has not been seen on GitHub yet.
+
+### 18.8 Parts 10 and 11, step 4: the sell rules and the files on the site (reports and proofs: Project docs `claude/audit1_part10_findings.md`, `part11`)
+
+Step 4 of `plan/Plan.md` 4.2, item 44: ten findings, all real, fixed on `main` (#300, D247). Website only: no rank, no Buy list, no `latest.json` changes. Tests: `website/tests/test_wealth_core.mjs`, `test_groww.mjs`; in a real browser `audit1_step4_scenario` and `old_holdings_file_scenario` of `website/tests/playwright_check.py`. The new tests fail on the old code for each finding.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P10-1 | high | A holdings file from the ex-date of a split or bonus on counted as already adjusted; brokers show the new shares some days later, so the site said Sell | fixed: Wait for a file up to 5 calendar days after the ex-date, with the day from which a new file helps |
+| P11-2 | high | For a share outside the list Check a stock said "No bad news found", also when the file names the company under a red flag | fixed: "Not checked for bad news", or "Possible bad news" with the words of the flag; a holding with that name says Wait on Today too. No Sell |
+| P11-3 | medium | A stock he owns whose row could not be read stood under "New stocks to buy", and Check a stock said "You do not own it" | fixed: the symbol stays with the unread row; no new Buy, and both pages say why. With unread rows or the SAMPLE file the site no longer says "You do not own it" |
+| P11-4 | medium | A typed symbol was compared with nothing | fixed: another company is refused, a price that differs is asked once more. Not as proposed (any other ISIN refused): after a split a company has a new ISIN, and the list of ISINs on the site can be older; so the company part of the ISIN is compared |
+| P11-5 | medium | His notes on a lot were gone after a part sale, without a word | fixed: they stay on what is left; notes that find no lot are named |
+| P11-7 | medium | A holding on a second sheet, or a damaged row without an ISIN, was lost without a word | fixed: both are named as not read, so "Money left" no longer looks complete. A note under the table (a name and nothing else) is still no row. The same for a damaged fund row (more than asked) |
+| P10-2 | medium | A share quantity in the Algo Lab while the switch-on rule is not met | fixed: "model only" (Jay, 30 Dec 2026, 13:41 IST; D198 (2)) |
+| P10-3 | medium | "1,00,000" in the profile was read as Rs 0 and the plan moved the money | fixed: the plan stops at that step and names the field. More than asked: with a warning alone the money needed soon would still go into equity funds |
+| P10-4 | medium | The page compared a price that is older than the list; the engine does not | fixed: no stop-loss, trim or rank exit; Wait |
+| P10-5 | medium | The tax delay counted from the day the page is opened | fixed: from the day of the sale (`actions_valid_from.session_date`), as the engine |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Result |
+|---|---|
+| the list of 30 Dec, 19:30: all 500 stocks x 1,296 made-up lots (buying price, buying day, day of the file, weekly check, weight) = 648,000 cases | 3 stocks differ: BOSCHLTD (split and bonus 23 Dec) and CHOICEIN (bonus 18 Dec) for files up to 5 days after the ex-date, DIVISLAB (no close of 30 Dec in the list). 864 Sells are gone, no new Sell |
+| the auditor's two proofs, the ten findings | old: FAULT in each; new: OK in each |
+| Elitecon International, named by the papers of 30 Dec | old: "No bad news found", Keep; new: "Possible bad news, not proven: order from SEBI or another regulator", Wait |
+| the list of 30 Dec, 10:00, with a file whose MARICO row cannot be read | old: 14 new stocks to buy; new: 13, and MARICO is named as his own |
+
+**Limits.** (1) How many days Groww needs to show the new shares is not known; 5 calendar days hold a weekend and one holiday. A broker that is slower would bring the false Sell back, one that is faster only means a new file after the 6th day. (2) An ISIN from a merger or a demerger can have another company part: then the symbol is refused, unless the price is the same to the paisa and the name fits. (3) The tax line of a sell ticket still counts from the day the page is opened.
+
+### 18.9 Parts 08, 09 and 12, step 5: a morning on which something breaks (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
+
+Step 5 of `plan/Plan.md` 4.2, item 44: six findings, all real, fixed on `main` (#301, D248). No rank, no rule of the list and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_5.py`; 64 of its cases fail on the old code.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P8-2 | high, rare | When the copy of `market-data`, `news-facts` or `filings-facts` broke off, the run went on in green without it: without the papers' or the filings' red flags, or on the prices of the day before | fixed: three tries for every data branch, then the run is red and its second try follows |
+| P9-3 | high, rare | A second import of a morning that brought less replaced the good edition, a red flag with it | fixed: paper by paper the better reading stays, with the note "kept from the import of HH:MM IST"; an import that can read nothing changes nothing and is red. Two limits to the proposal: a paper read in full wins also with fewer pages (another file), and facts that prove to be of another day are not kept |
+| P8-3 | medium | The health check said nothing when a fault had closed Buy, or when the papers were read and the list was made without them; a run that died in its first job got no banner and no second try | fixed: checks `buy_closed` and `papers_in_list`, red from 09:30 to 15:30; the market brake is no fault. The failed first job now gets the banner and the second try too (named in the report, not in its proposal) |
+| P8-5 | low | `past-members`, `filings-fetch` and `gemini-import`, started by hand on another branch, wrote live data with that branch's code | fixed: each of their jobs starts with the main guard. It works on `all-companies` only when that branch has this commit |
+| P8-6 | low | A red evening run was "not due yet" until the next morning | fixed: red at once, as a failed price job; also when the run was killed before it could write its log |
+| P12-4 | low | A failed morning run held the queue for 5 minutes while another run waited in it | fixed: the pause ends when a run of the reader, the timer or Jay waits; that run is the second try. Without one, 5 minutes as before |
+
+**Old and new code on real data (30 Dec 2026):**
+
+| Run | Result |
+|---|---|
+| all 222 health records of 11 to 30 Dec 2026, judged again on the lists, run logs and reader lines of their hour | 9 differ. 28 Dec: the 7 records from 19:23 to 22:05 name the red evening run at once. 21 Dec, 18:58 and 19:21: a note that Buy was closed by old prices. No other record changes, no problem is gone |
+| the real second imports of 24 Dec (two) and 25 Dec (one) | nothing kept, the files are the same: each brought as much or more |
+| each of the 15 papers read from 17 to 29 Dec, with a second import in which Drive refuses it | old: its red flags are gone (up to 30, BS of 28 Dec); new: every item stays, the file passes the schema |
+
+**Limits.** (1) The queue of P12-4 and the failed first job of P8-3 were tested with made-up answers of GitHub, not seen on GitHub yet. (2) When Drive refuses the main file of a paper while a supplement of it is new (ET on a Monday), the earlier reading stays and the supplement's facts are not used that day. (3) Until `health_summary.gs` (HS5) is pasted, the e-mail shows the two new checks with a general "What to do"; the line itself says what is wrong.
+
+### 18.10 Parts 04, 05 and 08, step 6: renewals, the broker's charges, the algo test (reports and proofs: Project docs `claude/audit1_part04_findings.md`, `part05`, `part08`)
+
+Step 6 of `plan/Plan.md` 4.2, item 44: four findings, all real, fixed on `main` (#302, D249). No rank and no rule of the list changes. Tests: `engine/tests/test_audit_1_step_6.py`, `runbook_renewals.py`; shared vectors for the browser.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P8-1 | high | A renewal typed in from the runbook turned `ci` red (T-bill, tax and STT, live-price check, trading charges, both answers to a price jump), and from 1 Feb 2027 `ci` was red with nothing changed. "Red check = do not merge", so the yield and the tax could never have been renewed | fixed: tests of what an entry says read the entries of 30 Dec 2026 or the frozen copy; the public file is judged by the settings of its own day, any other number is still refused; the sample is built with the settings of 30 Dec 2026. One test now types in every renewal of the runbook, word for word from `README.md`, quarter by quarter, and runs these tests on that day |
+| P4-3 | medium | The charges were Zerodha's (no brokerage, DP Rs 15.34); Jay's broker is Groww | fixed: new dated entries from groww.in/pricing: 0.1% of the order, at least Rs 5, at most Rs 20, DP Rs 20 a sale, all + 18% GST. They count in every test, both paper portfolios and on the website. For the years before 30 Dec 2026 they are marked as an assumption |
+| P5-4 | medium | The algo test bought shares in series BE and BZ, the live list never does | fixed: no entry when the bar of the signal day is in BE or BZ, the same in the random runs (made again: version 5) |
+| P5-6 | low | The exit rules counted part months | fixed: full months whose events are all measured |
+
+**Old and new code on real data (30 Dec 2026, prices to 29 Dec):**
+
+| Run | Old | New |
+|---|---|---|
+| Rs 50,000 bought and sold, without price loss | Rs 126.58 | Rs 182.04 |
+| Rs 5,000 bought and sold, without price loss | Rs 26.46 | Rs 46.52 |
+| model, 16 Dec 2022 to 11 Dec 2026, after tax | 11.52% a year, costs Rs 60,849 | 11.32% a year, costs Rs 71,463; the same criteria fail (1 and 3) |
+| `ma_cross_20_50` (passed) | 201 trades, profit factor 1.26 | 206 trades, 1.23; the mark is 1.20 |
+| `gap_up_hold` (passed) | 377 trades, 1.27 | 374 trades, 1.29; 11 signals in BE or BZ left out |
+| all 20 strategies | 2 Buy and 3 exit rules passed | the same five |
+| `trend_break`, t-value | 3.88 over 49 months | 3.72 over 47 months; no test of the evidence bar changes for it |
+| the whole suite on a copy with every renewal typed in, clock of 3 Jan 2028 | 13 red (the auditor's count) | none red from a renewal |
+| the whole suite with nothing renewed, clock of 1 Feb 2027 | red | green |
+
+**Limits.** (1) Groww's page names no start date; its charges of past years were not checked. (2) The page `performance` and the verdict line still show the run of 22 Dec with the old charges: with P4-1 (step 12) they say so, the new figures come with Batch 8. (3) A paper buy or sale booked before the merge keeps its old cost. (4) The order ticket on Today still takes the DP charge only from Jay's profile (R10); without it the ticket says "DP charge not set".
+
+### 18.11 Part 12, step 7: a lost evening run, and the rank sells of the week (report and proof: Project docs `claude/audit1_part12_findings.md`, `audit1_part12_proof.py`)
+
+Step 7 of `plan/Plan.md` 4.2, item 44: two findings, both real, both run first on `main` `424c4b81` (three times FAULT), fixed on `main` (#303, D250). No rank, no Buy and no sell rule changes. Tests: `engine/tests/test_audit_1_step_7.py`, `test_wealth_core.mjs`, browser scenario "audit 1, step 7".
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P12-1 | medium | When the evening run of a weekday was lost, the paper portfolio never made that day's stop-loss sale, and nobody was told | fixed: the morning run records the sells and trims of that close; the next evening or morning run checks the stop-loss of every close since the last recorded run and sells at the next open; the page says that an evening run was lost, also when nothing was hit |
+| P12-2 | medium, rare | The rank sells of a week stood on Monday's morning list only. From Monday evening on they were "Watch"; without that one list the owner never saw them | fixed after Jay's decision of 30 Dec 2026: every list until the next weekly check carries the ranks of the last one, and the sell stays with its date. The evening run of the week's last close stores the ranks, so nothing hangs on Monday's list |
+
+**The report agreed with, but for two points.** (1) The report names the evening run for the older closes; the morning run does it too, because after two lost evenings in a row it is the first one that can. (2) A trim of an older close is not made up for: the weight of today decides, and it is checked today.
+
+**Old and new code on real data:**
+
+| Run | Old | New |
+|---|---|---|
+| IKS, stop hit on 28 Dec, evening of 28 Dec lost | no order | morning of 29 Dec: sold at the open of 29 Dec, as the evening run would have done |
+| the same, prices of 28 Dec only on the evening of 29 Dec | no order, no word | sold at the open of 30 Dec, the order names the close of 28 Dec |
+| FINCABLES, rank 45 at the check of 24 Dec, list of Monday evening, no list on Monday morning | Watch | Sell, "at the weekly check of 24 Dec 2026"; a lot bought on 28 Dec: Watch |
+| all 32 real runs of the paper portfolio from 11 to 30 Dec, each from its own book | - | the same ranks, Buy lists, actions and orders in all 32. New are only the texts: the lost evening of 18 Dec is named on 21 Dec (no stop was hit) |
+| the list of Thu 31 Dec, made in advance from the branches of 30 Dec | - | passes its own check; `weekly_ranks` of 24 Dec, 439 ranks, 7 KB of 2.8 MB |
+
+**Limits.** (1) The rank file of 24 Dec is from before this fix and has no list of the stocks without a rank: such a holding stays on Watch until the check of Fri 1 Jan. (2) The auditor's proof prints FAULT for its second case of P12-1 (book `c`) and for P12-2 also after the fix, because its input has no run list and no rank file; with both, as in the real job, the three cases are right. (3) Whether an evening run was lost is read from the run list of the paper portfolio (the newest 60 runs, about five weeks). (4) Jay's own holdings: a stop-loss that was hit only on a day whose list never came out is not made up for on his page; the page always looks at the last close.
+
+### 18.12 Part 09, step 8: company names in headlines and papers, futures ideas, gold-loan lenders (report and proof: Project docs `claude/audit1_part09_findings.md`, `audit1_part09_proof.py`)
+
+Step 8 of `plan/Plan.md` 4.2, item 44: four findings, all real, all run first on `main` `ef617bf0`, fixed on `main` (#304, D251). No rank and no sell rule changes. Tests: `engine/tests/test_audit_1_step_8.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P9-4 | medium | A headline knew only full names and aliases, not the short names the papers are read with: the penalty notices of Bharat Petroleum (18 Dec) raised no flag, and a title on Polycab and UPL counted for UPL alone | fixed: the headlines use the same short names and the same block list |
+| P9-8 | medium | 19 names as the papers print them gave no company (Max Healthcare, Sona Comstar, Glenmark Pharma ...) | fixed but one: 64 sourced names in `aliases.csv`, each checked against all 2,625 companies; and the listed name without its last word only ("Dixon Technologies", "Solar Industries") counts by rule |
+| P9-12 | low | A futures idea counted as a call on the share in the expert's record | fixed: left out of the scorecard, shown with the words "futures or options" wherever the call stands |
+| P9-13 | low | "Gold-loan lenders" stood under Banks | fixed: finance companies (NBFC) |
+
+**Where the report was not followed.** (1) **"Colgate-Palmolive" stays open:** the bare name is the American parent's too (OPS-13, D242 (4)); "Colgate-Palmolive India" is found, as before. (2) **The short names alone would have brought new faults into headlines:** "Nuvama" and "Motilal Oswal" are there nearly always the research house that speaks, so they count only when the headline says that something was done to them and names no other company; a bare "Nestle" may be the Swiss parent; in a Title Case headline "Oil and Natural Gas Prices Rise" is no company; "TITAN" in capitals is a firm abroad (Infosys, 2 titles). (3) For P9-13 a phrase "gold loan" alone is not enough, because "lenders" stands beside it: "gold loan lenders" is a phrase of its own, and a hyphen counts as a space.
+
+**Old and new code on all stored real texts (data branches as of 31 Dec 2026, 01:15 IST):**
+
+| What | Old and new compared |
+|---|---|
+| 9,176 different headlines (every version on branch `news-feeds`) | 180 find their company for the first time, 48 now name two companies and count for none, none changes from one company to another |
+| red flags of these headlines | 27 before, all stay; 1 new: Bharat Petroleum, SUSPECTED |
+| 1,490 paper facts with a company name (24 files) | 18 find their company for the first time, none changes |
+| 144 company names of the NSE filings | no change |
+| 387 pairs of a text (of 13,894 headlines, papers, SEBI, RBI, IBBI, NSE filings) and a company with new names in it | the same event, the same negation, the same level in all |
+| 1,121 subjects of views | 5 change: three on gold-loan lenders; two on "public-sector banks", now Public Sector Bank in place of Banks |
+| all 2,625 company names in seven headlines each, and as printed names | no new wrong company |
+| calls the scorecard may price | 60 before, 58 now: two futures ideas left out; the call on Tata Motors PV of 14 Dec has its company now |
+| the lists of Wed 30 and Thu 31 Dec, made again | the same ranks, Buy lists, Watch lists, actions and red flags |
+
+**Why it matters now:** Solar Industries, Sona Comstar and Motilal Oswal stand on the Buy list of these days; bad news under those names reached nobody.
+
+**Limits.** (1) A bad headline about two companies counts for none (rule of OPS-04, unchanged). (2) Six older tests expected "SBI Life", "SBI Cards" and "Dixon Tech" to be nobody; they now expect the right company. (3) An expert's futures SELL still counts as an expert's sell call in the news score and in the case against, with the word beside it; it is no blocker of a Buy. (4) **Found beside it, not built here:** a headline that names a company only by its NSE symbol (HAL, SAIL, ONGC, BHEL, TCS, HUDCO ...) finds nothing; 149 titles of December, none with a red-flag word. It is P9-15 in step 10 (4.2, item 44): fixed, 18.14.
+
+### 18.13 Parts 08, 09 and 12, step 9: the reader and the timer, one paste (reports and proofs: Project docs `claude/audit1_part08_findings.md`, `part09`, `part12`)
+
+Step 9 of `plan/Plan.md` 4.2, item 44: ten findings, all real, all run first on `main` `f7cba91e` (37 of the 57 new tests fail there), fixed on `main` (#305, D252). They live in `gemini_reader.gs` (R13) and `outside_timer.gs`, so they work since Jay's paste of 31 Dec 2026, about 04:08 IST (`plan/Plan.md` section 4, first row). No rank, no Buy, no sell rule and no field of `latest.json` changes. Tests: `engine/tests/test_audit_1_step_9.py`.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P9-1 | high, rare | A Drive fault of a few seconds used all three tries of a paper in one run; the paper was lost for the day, and neither a new upload nor `restartToday` brought it back | fixed: one try a run (07:30, 07:35, 07:40); a new upload of a paper that FAILED or was TOO_BIG takes its place; `restartToday` takes up FAILED blocks and a PDF that could not be cut |
+| P9-2 | high, rare | Google's "free requests of the day are used up" was not recognised, so the second model was never asked; a limit per minute burned the three tries | fixed: the name of the limit is read (`quotaId`); every other 429 costs no try and goes to the other model, else to the next run |
+| P9-5 | medium | An answer in which no page was noted counted as read; after an empty first block without a page count the rest was never asked | fixed: asked once more, then EMPTY and named; the rest is asked |
+| P9-6 | medium, rare | "8 pages", with pages 1 to 12 noted, was believed: pages 13 to 30 were never asked and a fraud flag on page 11 was dropped | fixed: a page that was read exists, so the count is at least that page, and the next pages are asked as proof |
+| P9-7 | medium | On Saturday, Sunday and NSE holidays reading ended as soon as BS and FE were read | fixed: every day until 09:00 (D213, D236 (5)); still no e-mail on such a day |
+| P9-9 | medium | "Delhi-December-29-2026.pdf" was taken for a magazine and FE called missing | fixed: a name of only a city of FE and a date is FE; any other word in it ends the rule |
+| P9-10 | low | The facts were sent a second time with nothing new in them, against D236 (3) | fixed: not sent again |
+| P9-11 | low | A weekly paper put in Drive between 09:00 and 13:00 the day before was never read | fixed: counted from 09:00, when reading ends |
+| P12-3 | low, rare | After an evening on which all four tries failed nothing tried again before the list | fixed: one more try at 06:30, Monday to Friday, through the same gate |
+| P8-4 | medium | The look at 09:06 counted a run that GitHub had skipped as a list: no list, no mail | fixed: GitHub is asked whether the job `run` worked; else mail and a new start. Runbook: turn the switch only after 15:30 |
+
+**Where the reports were not followed, or more was done.** (1) **P8-4 as proposed would have sent a false alarm on every NSE holiday:** on Fri 25 Dec 2026 the timer's run was green and skipped too. So the timer reads the holiday list first. (2) **P12-3 runs on Monday too** (the report: Tuesday to Friday): the weekend has only GitHub's own late clocks; the gate skips it in seconds. (3) **P9-1, beside it:** a BS of 66.8 MB (29 Dec) must be cut; one HTTP 503 while cutting lost it for the day. Such a passing fault is now tried three times. (4) **P9-6:** only pages noted as read prove a page; one noted as UNREADABLE can be a page that does not exist. (5) **P9-10:** a paper that came after a "no papers" message is sent once even when it could not be read, because "no PDF today" would be wrong on the site.
+
+**Old and new code compared:**
+
+| What | Result |
+|---|---|
+| 3,000 made-up mornings (two models, busy answers from 0 to 75%, papers at different times, 18 to 34 pages) | the same requests, the same facts, the same mails in all 3,000; 400 have one sending less, and there the last sending held every fact |
+| real runs of 25 and 30 Dec 2026 on GitHub | jobs `gate`, `run`, `on-failure`: 08:37 `run` success (the list), 08:46 and 09:04 `run` skipped |
+| time of a real price job | 17 minutes (30 Dec, 19:11 to 19:28): started at 06:45 at the latest it ends before the first papers |
+
+**Older tests that expected the fault itself were changed:** the second sending (four in `test_day_times.py`), a 429 per minute (two), no watching on a holiday, 13:00 for the evening before (two), and three page-count cases, of which "always says 12, has 30" now reads all 30 pages (24 before).
+
+**Limits.** (1) Google's answer for a used-up day comes from its developer forum, not from Jay's own key; a 429 without details counts as passing. (2) That the file of 29 Dec was FE is very likely, not proven: it came beside BS on the morning after D213, and no other paper ever came without its name. (3) Until the paste the health check notes a missing timer slot `market_data_early`: right, and never red. (4) When nothing new is sent at 09:00, the note of the first sending stays ("reading goes on"); the e-mail about unread papers comes as before. (5) A weekly paper put in Drive before 09:00 on the day before, after all four papers of that day were read, is still not read.
+
+### 18.14 Parts 06, 07, 08, 10 and 11, step 10: the small faults of the website and the engine (reports and proofs: Project docs `claude/audit1_part06_findings.md`, `part07`, `part08`, `part10`, `part11`)
+
+Step 10 of `plan/Plan.md` 4.2, item 44: sixteen findings, all real, all run first on `main` `5e348b78` (32 of the 54 new tests fail there; the other 22 say what must stay), fixed on `main` (#307, D253). No rank, no Buy and no sell rule changes; `latest.json` has one new number (`sell_rules.min_order_value_inr`). Tests: `engine/tests/test_audit_1_step_10.py`, new cases in `test_wealth_core.mjs`, `test_groww.mjs` and `test_vectors.json`, one new browser scenario.
+
+| ID | Severity | What was wrong | Result |
+|---|---|---|---|
+| P11-6 | medium, rare | One small file that never answers held up the whole site: "Loading today's data" for ever, or a Groww file that loads nothing without a word | fixed: 20 seconds without a new piece = failed; "Reading your file ..." while a file of his is read |
+| P11-8 | low | Two choices of files, one after the other: the one that was ready last won | fixed: one choice after the other, in his order |
+| P11-9 | low | Groww's CSV saved again by an Excel with US settings: 5 January was loaded as 1 May | fixed: such rows are named and not loaded |
+| P11-10 | low | Enter in the search opened the first similar name ("ELITECON" -> Elecon Engineering) | fixed: only an exact symbol or a single hit |
+| P11-11 | low | After "Clear both" an open question stayed on the page, and one tap loaded the holding again | fixed: also after "Forget loaded files" |
+| P11-12 | low | Two lines of Learn were out of date since Batch 1 | corrected |
+| P10-6 | low | The page asked for a trim of Rs 402; the engine's minimum order is Rs 1,000 | fixed: Wait, "too small: no order", no ticket |
+| P10-7 | low | "Losses you could book" listed a sale that raises the tax ("down by about -2078.02") | fixed: the oldest shares that save the most, or nothing |
+| P10-8 | low | NSE's factor 0.3333 made 5,002 shares of 5,001 | fixed: read as 1/3 |
+| P10-9 | low | The FD rate a bank prints was used as a yearly yield, so the FD looked weaker than it is | fixed: interest added every quarter from 6 months on |
+| P10-10 | low, rare | Two lots bought after a demerger lost the trim check, one lot kept it | fixed |
+| P7-5 | low | A tracking difference marked old still said "no new money" for a fund | fixed: no number, no verdict |
+| P7-6 | low | A NAV dated a year ahead counted as fresh | fixed: no NAV; the second source is asked |
+| P6-8 | low | NSE's "Interim Divdend" (typing mistake, type OTHER) was neither read nor named | fixed: AEGISLOG and MOIL, 17 Feb 2022, are read |
+| P8-7 | low | Two dated settings had no reminder, one pull request was missing in the runbook, one line was wrong | fixed: `expiry.py`, `README.md` 5.2 part C |
+| P9-15 | found in step 8 | A headline that names a company only by its NSE symbol (HAL, SAIL, ONGC) found nobody | fixed: 38 symbols |
+
+**Where the reports were not followed, or more was done.** (1) **P11-6:** not 20 seconds in all but 20 seconds without a new piece; a slow phone needs longer than 20 seconds for the 2 MB list and would have lost it. (2) **P11-8:** the report drops the older choice; then shares first and funds after it would lose the shares. (3) **P11-9:** a note beside a wrong date is not enough, because tax term and highest price hang on it; the rows are not loaded. (4) **P10-9:** the page works it out itself, he types the printed rate. (5) **P9-15:** PNB got its own rule: in the first try a headline on the fraud of 2018 (Choksi) would have been bad news on the bank of today.
+
+**Old and new code compared:**
+
+| What | Result |
+|---|---|
+| 9,176 stored headlines | 94 find their company for the first time; none lost, none changed, no new red flag |
+| today's list made again from the data branches (close of 30 Dec) | the same but for the new number and one note on AEGISLOG (its dividend of 2022) |
+| 200,000 made-up holdings on the list of 30 Dec, without the new number | no verdict changes |
+| the same with the new number | 3,202 trims are now Wait (too small); 608 share counts are now exact (157.49 -> 157.5) |
+| dividends with the typing mistake in both price stores | two, AEGISLOG and MOIL; no other row changes |
+
+**Older tests that expected the old way were changed:** three counts (two `fetch` calls are now one, the block `sell_rules` has one number more), the four FD values of `test_vectors.json`, and one factor there (0.3333 is 1/3).
+
+**Limits.** (1) Until the first list made with the new code the page has no minimum order and shows small trims as before. (2) A small file that hangs still costs up to 20 seconds at the first opening. (3) P10-7 looks only at a demat that stands at a loss as a whole, as before. (4) The step "emergency fund" of the plan still compares printed rates. (5) The list of today was made again without the news websites (this place has no access to them); the news part is covered by the 9,176 headlines.

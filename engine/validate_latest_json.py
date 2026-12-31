@@ -418,6 +418,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_reader_quality(doc)
     errors += _check_sw1(doc)
     errors += _check_sw2(doc)
+    errors += _check_weekly_ranks(doc)
     errors += _check_month_end(doc)
     errors += check_mf_review(doc)
     errors += _check_surveillance_series(doc)
@@ -551,6 +552,30 @@ def _check_sw1(doc) -> list[str]:
         if tr and _norm(tr) + "index" not in _norm(n.get("scheme_name")):
             errors.append(f"FAIL mf_navs[{i}] {n.get('scheme_code')}: NAME_MISMATCH - scheme name "
                           f"{str(n.get('scheme_name'))[:80]!r} does not name a {tr} index fund (G123)")
+    return errors
+
+
+def _check_weekly_ranks(doc) -> list[str]:
+    """P12-2 (D250): weekly_ranks = the ranks of the last weekly check, on a list that is no weekly check itself. Its date is the
+    last session of a week and not after the day of the list, its sale day the session after it; one place for each stock."""
+    from decision import calendar as cal
+    w = doc.get("weekly_ranks")
+    if not isinstance(w, dict):
+        return []
+    errors, day, hol = [], w.get("date"), cal.load_holidays()
+    weekly = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check")
+    if weekly is True:
+        errors.append("FAIL weekly_ranks on a list that is the weekly check itself (its own ranks count)")
+    if not _date_ok(day) or not cal.is_week_end_session(day, hol) or day > str(doc.get("generated_at_ist") or "")[:10]:
+        return errors + [f"FAIL weekly_ranks.date {day!r} is not the last session of a week up to the day of the list (D40)"]
+    if w.get("sale_day") != cal.next_session(day, hol).isoformat():
+        errors.append(f"FAIL weekly_ranks.sale_day {w.get('sale_day')!r} is not the session after {day}")
+    ranks, none = w.get("ranks") or {}, w.get("no_rank") or []
+    places = [r for r in ranks.values()]
+    if any(isinstance(r, bool) or not isinstance(r, int) or r < 1 for r in places) or len(set(places)) != len(places):
+        errors.append("FAIL weekly_ranks.ranks: every rank is a whole number from 1 and stands once")
+    if len(set(none)) != len(none) or set(none) & set(ranks):
+        errors.append("FAIL weekly_ranks.no_rank: a stock stands twice")
     return errors
 
 
@@ -1008,6 +1033,8 @@ def _check_published_constants(doc) -> list[str]:
         want = latest21.sell_rules(json.loads(MODEL_FILE.read_text(encoding="utf-8")))
         got = doc.get("sell_rules") if isinstance(doc.get("sell_rules"), dict) else {}
         for k in sorted(set(want) | set(got)):
+            if k == "min_order_value_inr" and k not in got:
+                continue                      # P10-6: a list made before 31 Dec 2026; the page then checks no minimum, as before
             if got.get(k) != want.get(k):
                 errors.append(f"FAIL sell_rules.{k} {got.get(k)!r} is not {want.get(k)!r}, the rule in "
                               "engine/config/model.json")
@@ -1080,8 +1107,12 @@ def _check_actions_and_flags(doc) -> list[str]:
             close, base = float(m.group(1)), float(m.group(4))
             own = _num(((w.get("components") or {}).get("price") or {}).get("close"))
             stop = _num(sr.get("stop_loss_from_entry_pct" if m.group(3) == "entry" else "stop_loss_from_high_pct"))
-            if own is not None and abs(own - close) > 0.0051:
+            # P12-1 (D250): a stop-loss made up for a lost evening run names the close of that day, which this file does not hold
+            if own is not None and abs(own - close) > 0.0051 and a.get("signal_at") == f"close {doc.get('data_asof')}":
                 errors.append(f"FAIL {p}: the stop-loss names a close of {close}, its watchlist row says {own}")
+            day = str(a.get("signal_at") or "")[6:]
+            if day != str(doc.get("data_asof")) and (day > str(doc.get("data_asof")) or f"on {day}; no evening run" not in str(a.get("reason"))):
+                errors.append(f"FAIL {p}: a stop-loss of the close of {day or 'no day'} on a list of {doc.get('data_asof')}, without its reason")
             # both prices are printed with 2 decimals: half a paisa each way matters on a low-priced stock
             if stop is not None and base > 0 and 100 * (1 - close / base) < stop - 0.02 - 1.0 / base:
                 errors.append(f"FAIL {p}: close {close} is not {stop:g}% below {base} (D22b)")

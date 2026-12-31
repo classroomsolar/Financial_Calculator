@@ -191,7 +191,8 @@ def test_no_paper_is_read_from_nine_on_and_the_facts_go_at_once():
     r = read([(BS, "07:40"), (FE, "07:50"), (ET, "09:01"), (MINT, "09:12")])
     assert len(r["sent"]) == 1 and r["sent"][0]["papers"] == {"BS": "READ", "FE": "READ"} and max(r["asked"]) < "09:00"
     r = read([(BS, "08:52"), (FE, "08:52"), (ET, "08:52"), (MINT, "08:52")])                       # too much, too late: what is read goes
-    assert max(r["asked"]) < "09:00" and r["sent"][-1]["at"] <= "09:05" and r["sent"][-1]["state"] == "HARD_STOP" and r["ticking"] == 0
+    # P9-10: at 09:00 nothing is read that did not leave with the last sending, so there is no further one (D236 (3))
+    assert max(r["asked"]) < "09:00" and r["sent"][-1]["at"] <= "09:05" and r["state"] == "HARD_STOP" and r["ticking"] == 0
     assert "READ" in r["sent"][-1]["papers"].values() and r["sent"][-1]["unread"]
     assert len(r["mails"]) == 1 and "After 09:00 IST no paper is read" in r["mails"][0]["body"] and "restartToday" not in r["mails"][0]["body"]
 
@@ -200,7 +201,7 @@ def test_no_paper_is_read_from_nine_on_and_the_facts_go_at_once():
 def test_a_run_that_began_before_nine_asks_nothing_after_it():
     """A block takes 3 minutes here: the run of 08:55 asks at 08:55 and 08:58; the next runs would ask at 09:01 and later."""
     r = read([(BS, "08:49"), (FE, "08:49"), (ET, "08:49")], slow=3)
-    assert max(r["asked"]) < "09:00" and r["sent"][-1]["state"] == "HARD_STOP" and r["sent"][-1]["at"] <= "09:06" and r["ticking"] == 0
+    assert max(r["asked"]) < "09:00" and r["state"] == "HARD_STOP" and r["sent"][-1]["at"] <= "09:06" and r["ticking"] == 0
 
 
 @needs_node
@@ -228,8 +229,8 @@ def test_at_first_facts_what_is_read_so_far_goes_and_the_rest_follows():
     assert last["state"] == "DONE" and last["papers"] == {"BS": "READ", "FE": "READ"} and "08:42" <= last["at"] <= "09:05"
     assert last["unread"] == [] and r["mails"] == []                      # the copy that was sent changed nothing in the day's state
     r = read([(BS, "07:40"), (FE, "07:50")], busy=[{"from": "07:00", "to": "11:00", "paper": "FE"}])     # busy past the stop
-    assert [x["state"] for x in r["sent"]] == ["SO_FAR", "HARD_STOP"] and r["sent"][1]["at"] <= "09:05"
-    assert r["sent"][1]["papers"] == {"BS": "READ", "FE": "FAILED"} and "FE" in r["mails"][0]["subject"]
+    assert [x["state"] for x in r["sent"]] == ["SO_FAR"] and r["state"] == "HARD_STOP"       # P9-10: nothing new, no second list
+    assert r["sent"][0]["papers"] == {"BS": "READ", "FE": "FAILED"} and "FE" in r["mails"][0]["subject"]
 
 
 @needs_node
@@ -263,8 +264,8 @@ def test_no_paper_at_all_is_said_in_time_and_a_paper_uploaded_later_is_read():
 @needs_node
 def test_after_a_no_papers_message_a_busy_gemini_still_does_not_hold_the_facts_back():
     r = read([(BS, "08:40"), (FE, "08:40")], busy=[{"from": "08:40", "to": "11:00", "paper": "FE"}])
-    assert [x["state"] for x in r["sent"]] == ["NO_PAPERS", "SO_FAR", "HARD_STOP"] and r["sent"][1]["at"] <= "08:50"
-    assert r["sent"][1]["papers"] == {"BS": "READ", "FE": "FAILED"} == r["sent"][2]["papers"] and r["sent"][2]["at"] <= "09:05"
+    assert [x["state"] for x in r["sent"]] == ["NO_PAPERS", "SO_FAR"] and r["sent"][1]["at"] <= "08:50" and r["state"] == "HARD_STOP"
+    assert r["sent"][1]["papers"] == {"BS": "READ", "FE": "FAILED"}
 
 
 @needs_node

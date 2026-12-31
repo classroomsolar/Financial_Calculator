@@ -56,6 +56,7 @@ problem.
 
 | When | What | Where |
 |---|---|---|
+| 06:30 Mon-Fri | `market-data` once more, only when every try of the evening before failed (else it ends in seconds): it takes about 20 minutes, so the list of the morning stands on the right closing prices | timer |
 | 07:00 and 07:30 Mon-Fri | the timer reads the times of the day and sets its four starts of the morning (08:46, 08:50, 09:06, 09:45) | timer |
 | from 07:30 every day | the **Gemini reader** reads each paper as soon as it is there, every page (two free models: when one is busy, the other goes on). BS and FE read = it sends the facts; at 08:35 it sends what it has. **At 09:00 reading stops** (D236): what was read since then is sent at once and makes the last list, on the site by 09:30. A paper that comes later is not read that day | "MarketMind Gemini reader" |
 | 07:40 Mon-Fri | an e-mail, only when BS or FE is not in the Drive folder yet | "MarketMind Gemini reader" |
@@ -76,7 +77,9 @@ problem.
 Vercel shows whatever is on `main`; nothing to do there. On a day without a paper the list still comes; it then has no newspaper
 facts and says so.
 
-**Back to the old times (one switch, D215).** If the early list makes trouble: on GitHub open `website/data/day_times.json` -> pencil (Edit) ->
+**Back to the old times (one switch, D215).** **Turn it after 15:30, never in the morning of a trading day:** GitHub goes by it at once, the
+scripts only from the next morning, so on that morning the two do not fit together and the list comes late (the timer sees it at 09:06, mails you
+and starts the list). If the early list makes trouble: on GitHub open `website/data/day_times.json` -> pencil (Edit) ->
 change `"active": "early"` to `"active": "old"` -> Commit changes -> new branch and pull request -> green `ci` check -> Merge. The list then comes
 at about 10:40 as before 29 Dec 2026. GitHub and the website follow at once, the scripts from the next morning; nothing has to be pasted.
 
@@ -85,7 +88,7 @@ Do the steps in this order and stop as soon as one helps.
 
 1. **Are the papers in the Drive folder?** If not, upload them. Before 09:00 the reader takes a late main paper by itself; from 09:00 on no paper is read (D236).
 2. **Run `restartToday`**: https://script.google.com -> "MarketMind Gemini reader" -> Code.gs -> choose `restartToday` at the top ->
-   Run. Wait 15 minutes. It reads only what is still open. From 09:00 on it reads nothing more: it only sends once more what was read.
+   Run. Wait 15 minutes. It reads only what is still open, also a paper that FAILED. (Uploading that paper once more does the same.) From 09:00 on it reads nothing more: it only sends once more what was read.
 3. **Only when BOTH models fail** (the log or the mail says "Gemini server busy" and step 2 did not help): ask by hand.
    a. Open the file `tools/apps_script/reader_prompt_manual.md` in the repo (GitHub app or browser). It holds the exact question.
    b. Open https://aistudio.google.com -> Playground. Choose the reader's model `gemini-helium`, or `gemini-4-hydrogen` when that one
@@ -111,13 +114,14 @@ the file -> pencil (Edit) -> add the new text -> Commit changes -> "Create a new
 | PPF rate (`ppf_rate`) | every quarter; the last entry ends 31 Dec 2026 | new entry in `engine/config/costs_tax.json` from the Finance Ministry's notice on small savings rates |
 | 91-day T-bill yield (`tbill_91d_cutoff_yield`) | every 91 days; ends 17 Mar 2027 | rbi.org.in -> Press Releases -> "Treasury Bills: Full Auction Result" (it comes every week, normally on Wednesday; take the newest one) -> 91-day column -> the YTM beside the cut-off price. New entry with START_DATE = the date of that release and END_DATE = 91 days later (6.1342% is written 0.061342) |
 | Tax on shares and funds (`stcg_rate`, `ltcg_rate`, `ltcg_annual_exemption_inr`, `long_term_if_held_more_than_months`, `health_education_cess`, `surcharge_cap_on_these_gains`, `rebate_87a_applies_to_special_rate_gains`, `loss_carry_forward_years`, `ltcg_grandfathering_acquired_before`, `stt_deductible_in_capital_gains`), STT (`stt_buy_rate`, `stt_sell_rate`, `stt_equity_fund_redemption_rate`), TDS limit on FD interest (`fd_tds_threshold_inr`) | after the Budget in February; ends 31 Mar 2027 | one new entry for each, from the Finance Act, also when the number did not change; it ends on the next 31 March |
-| Trading charges (`brokerage_rate`, `exchange_txn_rate`, `ipft_contribution_rate`, `sebi_fee_rate`, `stamp_duty_buy_rate`, `gst_rate`, `sebi_fee_share_in_gst_base` (1 = the SEBI fee carries GST), `dp_charge_per_scrip_sell_inr`, `slippage_rate_assumption`) | look by 6 Dec 2027, or when NSE or your broker changes a charge | new entry from NSE's circular or your broker's charge list |
+| Trading charges (your broker's own, Groww: `brokerage_rate`, `brokerage_min_inr`, `brokerage_max_inr`, `dp_charge_per_scrip_sell_inr` (with GST); the others: `exchange_txn_rate`, `ipft_contribution_rate`, `sebi_fee_rate`, `stamp_duty_buy_rate`, `gst_rate`, `sebi_fee_share_in_gst_base` (1 = the SEBI fee carries GST), `slippage_rate_assumption`) | look by 6 Dec 2027, or when NSE or your broker changes a charge | new entry from NSE's circular or from https://groww.in/pricing. Another broker: his four numbers, all from the same day |
 | Price steps of NSE (`nse_tick_size`) | look by 17 Jun 2027 | new entry from NSE's circular |
-| Fund charges (TER and exit loads, `index_fund_tax_shadow`) | check date 31 Jan 2027; no mail for this one | only the fund-fee line goes blank. New TER and check date from the fund house's page, if you want that line |
+| Fund charges (TER and exit loads, `index_fund_tax_shadow`) | check date 31 Jan 2027 (the mails come on 17 and 28 Jan) | only the fund-fee line goes blank. New TER and check date from the fund house's page, if you want that line |
 | Live-price check (`engine/config/live_guard.json`) | look by 11 Jun 2027 | after a look, a new `as_of` and `review_by`; until then the page says that live prices were not checked |
 | NSE holiday list | NSE's circular in December; the list of 2027 is in, the list of 2028 comes in December 2027 | see "Holiday list" below |
 | Quality lists of NSE | after the June and December review | nothing to press: a changed list that passes every check is used by itself after 7 days, marked UNREVIEWED (D163) |
 | Company figures for the quality score (decided, not live: D218, D238) | every June and December | nothing to do yet. Decided on 29 Dec 2026 (D238): one file downloaded by hand from mcapital.in; the steps come here when the score is live |
+| Index lists of the fund comparison (`index_lists`: NIFTY 50 and NIFTY200 Momentum 30; pull request `index-lists-refresh`) | the Saturday job `benchmarks-weekly` opens the pull request by itself when a list has changed or is 120 days old; the lists of 18 Dec 2026 count until 18 Jul 2027 | GitHub -> Pull requests -> the one from branch `index-lists-refresh`. Its `ci` does not start by itself: Close pull request, then Reopen pull request; wait for the green `ci` check -> Merge. After the last day only the lines about equal stocks in two funds go blank |
 | Index lists for the algo strategies | after every March, June, September and December review | see "New index lists" below (G300) |
 | Index files (benchmarks) | every Saturday | nothing while `benchmarks-weekly` is green. Red: start it once more (part D). Red again because old numbers changed at niftyindices: Actions -> `benchmarks-probe` -> Run workflow with `commit_branch` = a new name -> Pull requests -> New -> that branch -> wait for the green `ci` check -> Merge |
 | Stock marked "check for a split or bonus" or "check by hand" | when a price jumps without a known reason | see "Price jump" below (G293) |
@@ -144,11 +148,11 @@ from Monday to Friday. Until it is in, the engine asks NSE's price data whether 
 {"date": "HOLIDAY_DATE", "description": "NAME"}
 ```
 
-*Price jump.* The price fell or rose like a split, but NSE's list has no split on that day. The stock gets no BUY and no stop-loss
+*Price jump.* The price fell or rose like a split or a merger of shares, but NSE's list has none on that day. The stock gets no BUY and no stop-loss
 signal until you say what it was. Look at nseindia.com -> the company -> Corporate actions, and at the quantity in your broker app.
 
-* It WAS a split or bonus: add this row under `rows` in `engine/config/corporate_action_overrides.json`. OLD_BY_NEW = the
-  old number of shares divided by the new number (1:1 bonus = 0.5; face value 10 to 5 = 0.5; face value 10 to 1 = 0.1). The link is the company's or NSE's own notice.
+* It WAS a split, a bonus or a merger of shares: add this row under `rows` in `engine/config/corporate_action_overrides.json`. OLD_BY_NEW = the
+  old number of shares divided by the new number (1:1 bonus = 0.5; face value 10 to 5 = 0.5; face value 10 to 1 = 0.1; merger of shares, face value 1 to 10 = 10). The link is the company's or NSE's own notice.
 
 ```json
 {"symbol": "SYMBOL", "event": "EQUITY_FACTOR", "ex_date": "JUMP_DATE", "factor": OLD_BY_NEW, "source_url": "LINK", "checked_on": "TODAY", "reviewer_note": "WHAT_YOU_SAW"}
@@ -187,11 +191,13 @@ Every record: branch `daily-log`, file `health/<date>.json` (section 5.1).
 | Check | What it means | What to do |
 |---|---|---|
 | `market_data` | the closing prices are not stored or not verified; old prices block new buys by themselves | after 15:30: Actions -> market-data -> Run workflow. Twice red: wait for the next evening |
-| `evening_run` | ranks and paper portfolio were not renewed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
+| `evening_run` | ranks and paper portfolio were not renewed; said as soon as a run has failed | after 15:30: Actions -> daily-run -> Run workflow, mode evening |
 | `ledger_tag` | a safety copy of the paper portfolio is missing; the list is not affected | after 15:30: the last evening daily-run -> Re-run failed jobs. Fails again: leave it |
 | `reader` | no newspaper facts came today | nothing more today: from 09:00 on no paper is read. Papers were in Drive before 08:00: "MarketMind Gemini reader" -> Executions, look for a red line |
 | `reader_1030` | the same, seen at 08:50 (the old name stayed) | before 09:00: part B, papers in Drive? then restartToday |
 | `morning_run` | today's list did not come out | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: wait for the evening list |
+| `buy_closed` | Buy is closed on today's list because a check did not work, not because no share is good enough; the line names the check | buy nothing new from this list. Before 15:30: Actions -> daily-run -> Run workflow, mode morning: when the check works again, the new list has its Buys. Still closed: wait for the next list |
+| `papers_in_list` | the newspapers were read, but the list on the website was made without them: a red flag from a paper may be missing | before 15:30: Actions -> daily-run -> Run workflow, mode morning. After 15:30: nothing, the evening list has them |
 | `previous_session` | the list of the last trading day never came | nothing for that day. If today's list is missing too: daily-run, mode morning |
 | `nse_filings` | the NSE filings were not read in full; a red flag may be missing | nothing to press: they are read again in the evening. Before a buy look at the announcements on nseindia.com |
 | `latest` | the website's data file cannot be read | Actions -> the last daily-run -> Re-run all jobs. Buy nothing from the site until the list is back |
@@ -241,9 +247,13 @@ give one run. A start by hand (`trigger=manual`) never skips.
 through `engine/ops/day_times.py`, the website and the three Apps Script files read it themselves. The workflows' crons cannot read it; the gates decide whether a cron may work.
 
 **A failed morning run.** Job `on-failure` of `daily_run.yml` writes `website/data/run_status.json` (`engine/ops/run_status.py`; no personal data) and starts one
-retry 5 minutes later, only between 08:00 and 15:30. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
+retry 5 minutes later, only between 08:00 and 15:30. When another morning run waits in the queue already, that one is the second try and starts at once. The Today page shows a red banner until a newer list is out. A failed retry is not repeated;
 the timer's 08:46 and 09:06 starts still try. An earlier good run of the same morning does not stop them: the failed one had something new. A run that waited
 behind another one starts from the newest `main` and puts its list on top (`.github/scripts/publish_main.sh`).
+A data branch that cannot be copied in three tries stops the run (red); it never goes on without the newspapers', the filings' or the newest prices' branch.
+
+**A second import of the same morning** (`gemini-import`, 08:35 and 09:00) never takes facts away: when Drive refuses a file or fewer pages were read, the better reading of that paper
+stays, with the note "kept from the import of HH:MM IST" (`engine/news/gemini_import.py` `keep_earlier`). An import that can read nothing is red and leaves the edition as it is.
 
 **Trading days.** Every run confirms them from NSE's own price data; `engine/config/nse_holidays.json` is the cross-check
 (`engine/decision/calendar.py` `session_check`). A mismatch on the day that is being published stops the run (exit 5) and the old list stays. A special
@@ -274,6 +284,6 @@ branch by the policy in that file. It is a dry run unless `--apply` and `ROTATE_
 
 * Workflow `health-check`: after every `market-data` and `daily-run`, from the timer at 09:45 Mon-Fri, and by hand (Actions -> health-check -> Run workflow, slot daily).
 * Record: branch `daily-log`, `health/<date>.json`, one entry per check: expected session, prices, evening run, ledger tag, reader, NSE filings, morning run and list, timer
-  slots, expired numbers; `problems[]` are OPERATIONAL or DEV_GAP. Rules and due times: `engine/ops/health_report.py`.
+  slots, expired numbers, why Buy is closed, whether the papers that were read are in the list; `problems[]` are OPERATIONAL or DEV_GAP. Rules and due times: `engine/ops/health_report.py`.
 * Red = a new OPERATIONAL problem; GitHub mails it once a day. Each new one opens an entry in `review/issues.jsonl` on `daily-log`. It is closed with
   `python engine/ops/health_report.py close-issue --root <daily-log clone> --id <id> --investigate "<cause>" --fix "#<PR>" --verify "<run id>"`, then commit and push that branch.

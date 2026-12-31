@@ -31,6 +31,9 @@ anything else -> null. Never guessed. Audit of 9 Dec 2026 (OPS-04), HeadlineMapp
   * a match that is part of a LONGER name is refused: another capitalised name word directly before or after
     it ("SBI Life", "L&T Tech", "Reserve Bank of India"), unless that longer name is itself a listed company
     in the master (then it is matched first, as a whole);
+  * audit 1 (P9-4): also the short names the papers are read with (news/resolver.py, same block list), but not in a Title Case
+    headline right before another capitalised word, where they may be plain words;
+  * audit 1 (P9-15): an NSE symbol the press prints as the name (SYMBOL_NAMES: "HAL", "SAIL"), in capitals, when no other company is named;
   * a broker or research house that only gives a view ("downgrade from JM Financial") is the actor, not the
     subject, like the rating agencies; a "rival" / "peer" next to the name is a related-party cue.
 Red flag: engine/redflags/rules.headline_types on the headline (same event words and negation as official items,
@@ -66,7 +69,7 @@ if str(ENGINE) not in sys.path:
 REPO = ENGINE.parent
 
 from decision import calendar as cal  # noqa: E402
-from news.resolver import light_norm, norm  # noqa: E402
+from news.resolver import Resolver, light_norm, norm  # noqa: E402
 from news_dedupe import canonical_url, dedupe  # noqa: E402
 from redflags import company_map, rules, subject  # noqa: E402
 from sources import net  # noqa: E402
@@ -378,7 +381,29 @@ _HEADLINE_RELATION = re.compile(r"\b(?:rivals?|peers?|competitors?)\b", re.IGNOR
 # 05-20 (audit 22 Dec 2026): a short name that is also something else needs a word of the company beside it.
 # symbol -> (one of these must be in the headline, none of these may be)
 CONTEXT_RULES = {"ACC": (re.compile(r"\b(?:cements?|ltd|limited|shares?|stocks?|adani|ambuja|q[1-4]|quarter)\b", re.I),
-                         re.compile(r"\b(?:cricket\w*|cup|trophy|asian?|u-?19|t20i?|odi|bcci|pcb|naqvi|match(?:es)?)\b", re.I))}
+                         re.compile(r"\b(?:cricket\w*|cup|trophy|asian?|u-?19|t20i?|odi|bcci|pcb|naqvi|match(?:es)?)\b", re.I)),
+                 # audit 1 (P9-4): "Infosys, TITAN Group enter strategic collaboration": in capitals it is a firm abroad
+                 "TITAN": (re.compile(""), re.compile(r"\bTITAN\b")),
+                 # audit 1 (P9-15): MCX is also the place where gold trades, TCS also tax collected at source, and FACT a word in capitals
+                 "MCX": (re.compile(r"\b(?:ltd|limited|shares?|stocks?|broker|buy\)|sell\)|sebi|board|q[1-4]|results|dividend|launch(?:es|ed)?|to launch)\b", re.I),
+                         re.compile(r"\b(?:gold|silver|bullion|rates?|holidays?)\b", re.I)),
+                 "TCS": (re.compile(""), re.compile(r"\b(?:tds|income[- ]tax|tax deadlines?|collected at source|lrs|remittances?|foreign tours?|tcs rates?)\b", re.I)),
+                 "PNB": (re.compile(""), re.compile(r"\b(?:choksi|nirav modi)\b", re.I)),       # the fraud on the bank of 2018, still in court
+                 "FACT": (re.compile(r"\b(?:ltd|limited|shares?|stocks?|fertili[sz]ers?|psu|q[1-4]|recommends?)\b", re.I), re.compile(r"\bfact(?:[- ]?check|s| is)\b", re.I))}
+# audit 1 (P9-15): NSE symbols that the headlines print as the company's name, in capitals. Every symbol of the 500 was looked through:
+# left out are those nobody prints, and those that mean something else too (BSE, BLS, OIL, SCI, NH, IKS, CUB, LT, IIFL the broker).
+# They count only when the headline names no other company of the list by its name: such a headline keeps its company
+SYMBOL_NAMES = frozenset("""AWL BDL BEL BHEL BPCL CAMS CDSL CONCOR FACT GRSE HAL HUDCO IEX IGL IOB IRB IRCTC IREDA IRFC JSL KPIL LTTS MCX MGL MRPL
+    NIACL OFSS ONGC PFC PGEL PNB POWERGRID RVNL SAIL TCS TMCV TMPV UBL VBL""".split())
+# "bags BHEL project", "loses two SAIL contracts", "HUDCO funding for Dharavi": the symbol is the customer or the lender of somebody else
+_CUSTOMER_AFTER = re.compile(r"^\s+(?:[\w-]+\s+){0,1}(?:orders?|contracts?|projects?|tenders?|funding|loans?)\b", re.I)
+# audit 1 (P9-4): short names of the papers (resolver.short) that a headline does not use: the feeds carry world news, and a bare
+# "Nestle" there may be the Swiss parent. The research houses (rules.BROKER_ACTORS) are left out too: they are the ones who speak,
+# unless the headline names no other company and says what was done to them ("SEBI fines Motilal Oswal", "Nuvama gets a notice")
+NOT_IN_HEADLINES = {"nestle"}
+_DONE_TO_BEFORE = re.compile(r"\b(?:fine[sd]?|penali[sz]e[sd]?|(?:de)?bar(?:s|red)?|raid(?:s|ed)?|search(?:es|ed)|suspends?|censures?|warns|pulls up|"
+                             r"(?:order|notice|penalty|action|case|probe|complaint|fir) (?:against|on|to))\s+$", re.I)
+_DONE_TO_AFTER = re.compile(r"^\s+(?:is |was |has been )?(?:gets?|got|receives?|faces?|fined|penali[sz]ed|(?:de)?barred|raided|suspended)\b", re.I)
 # "orders from Adani Cement and Ambuja Cements": the names after it are the customers, not the subject
 _CUSTOMER_BEFORE = re.compile(r"\b(?:orders?|contracts?|work order)\s+(?:worth\s+\S+(?:\s+\S+){0,2}\s+)?(?:from|by)\b[^,;:|]*$", re.I)
 # a broker's own forecast ("even as JM Financial projects 35% upside"), beside rules.ANALYST_VERBS
@@ -436,16 +461,32 @@ class HeadlineMapper:
             if sym and n:
                 self.symbols.add(sym)
                 names.setdefault(tuple(n.split()), set()).add(sym)
+        self.houses: dict[tuple, str] = {}
         for r in alias_rows:
             if not r.get("source") or "bare first word" in (r.get("note") or ""):
                 continue                             # bare words are only for exact printed text (aliases.csv)
             sym, n = (r.get("symbol") or "").strip().upper(), norm(r.get("alias") or "")
-            if sym and n:
+            if sym and n and self._research_house(n):
+                self.houses[tuple(n.split())] = sym
+            elif sym and n:
                 names.setdefault(tuple(n.split()), set()).add(sym)
+        # audit 1 (P9-4): the short names the papers are read with (same block list): "Bharat Petroleum" is BPCL here too
+        self.short = set()
+        for n, sym in Resolver(master_rows, alias_rows, ambiguous_rows=ambiguous_rows).short.items():
+            if self._research_house(n):
+                self.houses[tuple(n.split())] = sym
+            elif n not in NOT_IN_HEADLINES and tuple(n.split()) not in names:
+                names[tuple(n.split())] = {sym}
+                self.short.add(tuple(n.split()))
         self.ambiguous = {tuple(norm(r.get("text") or "").split()) for r in ambiguous_rows if r.get("text")}
         self.ambiguous |= {tuple(light_norm(r.get("text") or "").split()) for r in ambiguous_rows if r.get("text")}
         self.names = sorted(names.items(), key=lambda kv: -len(kv[0]))     # longest first
         self.available = master_rows is not None
+
+    @staticmethod
+    def _research_house(name: str) -> bool:
+        """An alias or short name that is just the name of a research house ("Nuvama", "Motilal Oswal"): in a headline it gives a view."""
+        return re.fullmatch(rules.BROKER_ACTORS, name, re.IGNORECASE) is not None
 
     @classmethod
     def from_files(cls, universe=UNIVERSE, aliases=ALIASES, ambiguous=AMBIGUOUS) -> "HeadlineMapper":
@@ -496,6 +537,53 @@ class HeadlineMapper:
                     return f"LONGER_NAME: '{w} {name}' is not {name}"
         return None
 
+    def _order_on_a_house(self, title: str, toks: list, forms: list) -> str | None:
+        """The research house to which the headline says something was done, or None. Asked only when no other company is named."""
+        for words, sym in self.houses.items():
+            n = len(words)
+            for i in range(len(toks) - n + 1):
+                if all(words[j] in forms[i + j] and _is_name_word(toks[i + j].group()) for j in range(n)) and (
+                        _DONE_TO_BEFORE.search(title[:toks[i].start()]) or _DONE_TO_AFTER.match(title[toks[i + n - 1].end():])) \
+                        and not self._longer_name(title, toks, i, n) and redflag_type(title, sym):
+                    return sym
+        return None
+
+    def _by_symbol(self, title: str, toks: list) -> tuple[list[dict], str | None]:
+        """audit 1 (P9-15): "HAL bags Rs 650 crore contract": the one company of SYMBOL_NAMES the headline is about, asked only when it
+        names no company by its name. -> (matches, why not)."""
+        if _all_capitals(toks):
+            return [], None
+        hits, others = {}, False
+        for i, t in enumerate(toks):
+            sym = re.sub(r"['’]s$", "", t.group())
+            others = others or (_is_cap(t.group()) and sym.lower() != "bse" and (norm(sym),) in self.ambiguous)
+            if sym != sym.upper() or sym not in self.symbols or sym == "BSE":
+                continue
+            need, never = CONTEXT_RULES.get(sym, (None, None))
+            if need is not None and (not need.search(title) or never.search(title)):
+                continue
+            if sym in SYMBOL_NAMES and i and _CUSTOMER_AFTER.match(title[t.end():]):
+                continue
+            hits.setdefault(sym, (i, t))
+        if len(hits) != 1 or others:                 # "Reliance, ONGC sign ...": a group word stands for a company of its own
+            return [], f"{len(hits) + others} companies in headline" if hits else None
+        sym, (i, t) = next(iter(hits.items()))
+        if sym not in SYMBOL_NAMES or _CUSTOMER_BEFORE.search(title[:t.start()]):
+            return [], None
+        longer = self._longer_name(title, toks, i, 1)
+        return ([], longer) if longer else ([{"symbol": sym, "name": sym.lower(), "start": t.start(), "end": t.end()}], None)
+
+    @staticmethod
+    def _plain_words(title: str, toks: list, i: int, n: int) -> bool:
+        """audit 1 (P9-4): a short name in a Title Case headline with a capitalised word right behind it may be plain words or a person
+        ("Oil and Natural Gas Prices Rise", "Gabriel Attal Wins"): it counts only before a word that is no part of a name."""
+        if i + n >= len(toks) or _possessive(toks[i + n - 1].group()) or not _title_case(toks, range(i, i + n)):
+            return False
+        gap, w = title[toks[i + n - 1].end():toks[i + n].start()], toks[i + n].group()
+        low = w.lower().replace("’", "'")
+        return bool(gap and not gap.strip() and _is_name_word(w)
+                    and not (low in NOT_NAME_AFTER or low in _ABBREVIATIONS or _PERIOD_TAG.match(w) or _all_capitals(toks)))
+
     @staticmethod
     def _broker_actor(title: str, start: int, end: int) -> bool:
         """The matched company is a broker / research house that only gives a view in this headline
@@ -544,6 +632,11 @@ class HeadlineMapper:
                 if words in self.ambiguous:
                     why_not.append(f"AMBIGUOUS: {' '.join(words)}")
                     continue
+                need, never = CONTEXT_RULES.get(next(iter(syms)), (None, None))
+                if need is not None and n == 1 and (not need.search(title) or never.search(title)):
+                    continue                         # "ACC chief Naqvi": the Asian Cricket Council
+                if words in self.short and self._plain_words(title, toks, i, n):
+                    continue
                 longer = self._longer_name(title, toks, i, n)
                 if longer:
                     around = title[toks[max(i - 3, 0)].start():toks[i + n - 1].end()]
@@ -556,9 +649,6 @@ class HeadlineMapper:
                 sym = next(iter(syms))
                 if sym in ACTOR_SYMBOLS:
                     continue
-                need, never = CONTEXT_RULES.get(sym, (None, None))
-                if need is not None and n == 1 and (not need.search(title) or never.search(title)):
-                    continue                         # "ACC chief Naqvi": the Asian Cricket Council
                 if _CUSTOMER_BEFORE.search(title[:toks[i].start()]):
                     continue                         # the customer of an order, not the subject
                 if self._broker_actor(title, toks[i].start(), toks[i + n - 1].end()):
@@ -568,6 +658,13 @@ class HeadlineMapper:
         found = sorted({m["symbol"] for m in matches})
         if why_not:
             return None, why_not[0]
+        if not found and (house := self._order_on_a_house(title, toks, forms)):
+            return house, "name in headline"
+        if not found:
+            matches, why = self._by_symbol(title, toks)
+            if why:
+                return None, why
+            found = [m["symbol"] for m in matches]
         if len(found) != 1:
             return None, "no company in headline" if not found else f"{len(found)} companies in headline"
         other = next((s for s in (self._listed_beside(title, m) for m in matches) if s), None)

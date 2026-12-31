@@ -382,6 +382,22 @@ def _summary(it: dict, fallback: str) -> str:
     return _words((it.get("fact") or {}).get("summary")) or fallback
 
 
+FUTURES = "derivatives"                    # fact.call_type of a futures or options idea (engine/news/schema.json)
+
+
+def futures_text(row: dict | None) -> str:
+    """audit 1 (P9-12): the word behind the call of a futures or options idea, "" for a share call."""
+    return " (futures or options)" if (row or {}).get("call_type") == FUTURES else ""
+
+
+def futures_fields(call_type, summary: str | None) -> dict:
+    """The fields of a published call row that is a futures or options idea: its mark, and a summary that says so; {} for a share call."""
+    if call_type != FUTURES:
+        return {}
+    said = re.search(r"\bfutures?\b|\boptions?\b|\bF&O\b", summary or "", re.IGNORECASE)
+    return {"call_type": FUTURES, "summary": summary if said else _words(f"Futures or options idea: {summary or ''}".strip())}
+
+
 def entry_session(doc: dict, holidays: dict | None) -> str | None:
     """G251 (Dec10, D109, D132): the session the scorecard prices a call at - scorecard.first_session_after_publication
     on the NSE calendar from the edition date (weekends and nse_holidays.json skipped; a year missing from that file
@@ -438,6 +454,9 @@ def views_for_day(doc: dict | None, holidays: dict | None = None) -> list[dict]:
             row["call_text"] = f.get("action")
         if call_price_status(s, doc.get("date"), trust) != "OK":
             row["price_status"], row["tracked_from"] = "UNVERIFIED", None
+        futures = futures_fields(f.get("call_type"), row["summary"])
+        if futures:
+            row.update(futures, tracked_from=None)
         out.append(row)
     for kind, key, subj in (("MARKET_VIEW", "market_views", "market_text"), ("SECTOR_VIEW", "views", "subject_text")):
         for it in items.get(key) or []:
@@ -543,7 +562,7 @@ def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
             f, d, s = it["fact"], it.get("derived") or {}, it["source"]
             out.append({"id": it["id"], "edition_date": day, "paper": s["paper"], "page": s.get("page"),
                         "symbol": ((d.get("resolution") or {}).get("nse_symbol")) or None,
-                        "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0),
+                        "action": f.get("action"), "direction": DIRECTION.get(f.get("action"), 0), "call_type": f.get("call_type"),
                         "price_status": call_price_status(s, day, trust),
                         "expert": f.get("expert_name"), "firm": f.get("firm"),
                         "source_id": source_id(f.get("expert_name"), f.get("firm"), s["paper"]),
@@ -552,7 +571,9 @@ def calls_from(days: list[tuple[str, dict]]) -> list[dict]:
 
 
 def scorable_calls(calls: list[dict]) -> tuple[list[dict], int]:
-    """-> (calls the scorecard may price, number held back because their prices are UNVERIFIED)."""
+    """-> (calls the scorecard may price, number held back because their prices are UNVERIFIED). audit 1 (P9-12): a futures or options
+    idea is no call on the share (a target for days, on another price) and is in neither."""
+    calls = [c for c in calls if c.get("call_type") != FUTURES]
     ok = [c for c in calls if c.get("price_status", "OK") == "OK"]
     return ok, len(calls) - len(ok)
 

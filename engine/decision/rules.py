@@ -63,6 +63,7 @@ import costs_tax
 from decision import calendar as cal
 from decision import order_size
 from decision import ledger as led
+from decision import newsfeed
 from decision import prices as price_mod
 
 SIDE_ORDER = {"SELL": 0, "TRIM": 1, "BUY": 2}
@@ -428,12 +429,33 @@ def profit_review(pos: dict, m: dict, asof: str, execute_at: str, costs: dict, c
             "goal_daily_pct": goal_daily, "meets": net > 0 and net_pct >= goal}
 
 
+def missed_stops(ctx: dict, closes: list[str]) -> dict:
+    """Audit 1, P12-1 (D250): the stop-losses (D22b) that fired on `closes`, the closes on which no run recorded paper orders
+    (pipeline.missed_closes) -> {symbol: {"date", "reason", "evidence"}}, the first such close of each stock held now.
+    decide() itself is asked again for each of these closes, with the stocks held on that day, so the rule and all its gates
+    (demerger, dividend, price jump) stand in one place. Only the stop: ranks and red flags of a past day are not kept, and a
+    trim depends on today's weight. A stock with an exit already waiting is left alone."""
+    out: dict = {}
+    waiting = {o["symbol"] for o in ctx["state"]["pending"] if o["side"] == "SELL"}
+    for day in closes:
+        held = {s: p for s, p in ctx["state"]["positions"].items()
+                if s not in out and s not in waiting and p["entry_date"] <= day}
+        if not held:
+            continue
+        acts, _ = decide({**ctx, "asof": day, "weekly": False, "paused": False, "no_new_buys": True, "flags": {}, "notes": [],
+                          "data_gaps": [], "missed_stops": {}, "state": {**ctx["state"], "positions": held, "pending": []}})
+        for a in acts:
+            if a["action"] == "SELL" and a["rule"] == "D22b":
+                out[a["symbol"]] = {"date": day, "reason": a["reason"], "evidence": a["evidence"]}
+    return out
+
+
 def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     """-> (actions for latest.json, ORDER events for the ledger). See module docstring.
 
     ctx keys: asof, execute_at, weekly, paused, no_new_buys, rows (symbol -> watchlist row), flags (symbol ->
     red-flag rows), state (ledger.replay), ps, sell_rules, start_value, costs, label, sector_views, calls
-    (symbol -> today's STOCK_CALL newspaper_views)."""
+    (symbol -> today's STOCK_CALL newspaper_views), missed_stops (optional; missed_stops() above)."""
     asof, ex, sr, label = ctx["asof"], ctx["execute_at"], ctx["sell_rules"], ctx["label"]
     rows, flags, state, ps = ctx["rows"], ctx["flags"], ctx["state"], ctx["ps"]
     src = f"{label} engine"
@@ -480,7 +502,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     def call_ev(sym):
         return [_ev("NEWSPAPER", f"{c['paper']} {c.get('page_label') or 'p.' + str(c.get('page'))}: "
-                                 f"{c.get('call_text') or c.get('call')} call"
+                                 f"{c.get('call_text') or c.get('call')} call{newsfeed.futures_text(c)}"
                                  f"{' by ' + c['expert'] if c.get('expert') else ''} (shown for context; no rank "
                                  "weight until the scorecard qualifies, D18).", f"{c['paper']} newspaper", None)
                 for c in (ctx.get("calls") or {}).get(sym, [])][:2]
@@ -495,17 +517,18 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 out.append(_ev(kind, f"{f['type']} ({f['level']}): {txt}", e.get("source") or "red flag", pub))
         return out
 
-    def emit(sym, action, rule, reason, evidence, blocked=(), order=None):
+    def emit(sym, action, rule, reason, evidence, blocked=(), order=None, signal=None):
+        """signal (P12-1): the earlier close a caught-up stop-loss fired on; else the close of this run."""
         a = {**meta(sym), "action": action, "rule": rule, "reason": reason[:240], "evidence": evidence,
-             **base, "blocked_by": list(blocked)}
+             **base, **({"signal_at": f"close {signal}"} if signal else {}), "blocked_by": list(blocked)}
         if ctx["paused"] and action in ("SELL", "TRIM"):
             a.update(action="WATCH", blocked_by=["PAUSED"],
                      reason=f"Paused (kill switch): would be {action} - {reason}"[:240])
             order = None
         actions.append(a)
         if order:
-            orders.append({"event": "ORDER", "order_id": led.order_id(asof, order["side"], sym), "symbol": sym,
-                           "rule": rule, "reason": reason[:240], "signal_date": asof, "execute_date": ex,
+            orders.append({"event": "ORDER", "order_id": led.order_id(signal or asof, order["side"], sym), "symbol": sym,
+                           "rule": rule, "reason": reason[:240], "signal_date": signal or asof, "execute_date": ex,
                            "sector": (rows.get(sym) or {}).get("sector"), **order})
 
     selling = set()
@@ -525,6 +548,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
                                               "papers or a hard event (D20).", src, asof)],
                  blocked=["SUSPECTED_RED_FLAG"])
+
+    late_stops = ctx.get("missed_stops") or {}
+
+    def late_stop(sym):
+        """P12-1: sell on the stop-loss of a close that no run recorded; the order says which close and why it comes late."""
+        s = late_stops[sym]
+        emit(sym, "SELL", "D22b", f"{s['reason']} This was on {s['date']}; no evening run recorded that close, so it sells at the "
+             "next open.", s["evidence"], signal=s["date"],
+             order={"side": "SELL", "fraction": 1.0, "catch_up": f"no evening run recorded on the {s['date']} close"})
+        selling.add(sym)
 
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
@@ -548,6 +581,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  flag_ev(conf) + [_ev("RULE", "A CONFIRMED red flag is a sell at the next open (D20, D22c).", src, asof)],
                  order={"side": "SELL", "fraction": 1.0})
             selling.add(sym)
+            continue
+        if (m is None or not m["fresh"]) and sym in late_stops:
+            late_stop(sym)
             continue
         if m is None or not m["fresh"]:
             # 01-6: the row carries a SUSPECTED flag, and at the weekly check the missing close counts as a data gap (G033)
@@ -633,6 +669,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                                 "next open. The LTCG delay never applies.", src, asof)],
                  order={"side": "SELL", "fraction": 1.0})
             selling.add(sym)
+            continue
+        if sym in late_stops:
+            late_stop(sym)
             continue
         delayed = False
         if ctx["weekly"] and not rank_guard:

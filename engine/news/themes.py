@@ -325,6 +325,7 @@ def expert_rows(facts_docs, *, scorecard=None) -> list[dict]:
                         "date": s.get("date") or doc.get("date"), "summary": f.get("summary"),
                         **({"price_status": "UNVERIFIED"} if newsfeed.call_price_status(
                             s, doc.get("date"), trust) != "OK" else {}),
+                        **newsfeed.futures_fields(f.get("call_type"), f.get("summary")),
                         "scorecard": ({k: rec.get(k) for k in ("calls_total", "calls_resolved", "hits",
                                                                "hit_rate_shrunk_pct", "avg_excess_return_pct",
                                                                "eligible_for_weight", "reason", "window")

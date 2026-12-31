@@ -236,7 +236,7 @@ def test_apps_script_file_matches_rules():
                        ("health_check.yml", "{ trigger: 'timer', slot: 'reader_1030' }"),
                        ("filings_fetch.yml", "{ trigger: 'timer' }")):
         assert f"dispatch_('{wf}', {inputs})" in js, (wf, inputs)
-    for h, m in ((19, 5), (22, 5), (7, 0), (7, 30), (9, 5), (21, 30), (23, 15)):
+    for h, m in ((19, 5), (22, 5), (6, 30), (7, 0), (7, 30), (9, 5), (21, 30), (23, 15)):
         assert f".atHour({h}).nearMinute({m})" in js
     assert "day >= 1 && day <= 5" in js and "day === 6" in js
 
@@ -299,13 +299,13 @@ def test_the_morning_times_are_one_off_triggers_never_a_5_minute_one():
 
 
 def test_install_creates_its_triggers_and_never_touches_another_project():
-    """Seven daily triggers (limit 20 per user per script); on a weekday morningPlan adds four short-lived one-off ones.
+    """Eight daily triggers (limit 20 per user per script); on a weekday morningPlan adds four short-lived one-off ones.
     install() deletes only this project's triggers whose handler is one of the script's own (getProjectTriggers is per
     project), so the Gemini reader's triggers, in its own Apps Script project (D93), are never touched."""
     js = apps_script()
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
-    assert names == ["marketDataMain", "marketDataRetry", "morningPlan", "morningPlanAgain", "weeklySaturday", "filingsNight",
+    assert names == ["marketDataMain", "marketDataRetry", "marketDataEarly", "morningPlan", "morningPlanAgain", "weeklySaturday", "filingsNight",
                      "filingsLate"]
     assert "function filingsEvening" not in js and "function readerAlertFire" not in js      # Jay's 10b; D215
     assert "var OLD_HANDLERS = ['filingsEvening', 'readerAlertFire'];" in js      # but install() still removes their triggers
@@ -444,11 +444,11 @@ def test_health_check_slot_windows_match_the_script_install_times():
     js = apps_script()
     times = {n: (int(h), int(m), 15) for n, h, m in
              re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", fn(js, "install"))}
-    assert len(times) == 7
+    assert len(times) == 8
     morning = dict(re.findall(r"(\w+): '(\w+)'", re.search(r"^var MORNING = \{(.*)\};", js, re.M).group(1)))
     assert morning == {"morningBackup": "backup", "readerAlert": "reader_alert", "morningWatch": "watch", "healthCheck": "health_check"}
     times.update({n: (TIMES[k].hour, TIMES[k].minute, 0) for n, k in morning.items()})
-    names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry", "reader_alert": "readerAlert",
+    names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry", "market_data_early": "marketDataEarly", "reader_alert": "readerAlert",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
              "filings_night": "filingsNight", "filings_late": "filingsLate"}
     assert {s[0] for s in H.TIMER_SLOTS} == set(names)                 # morningWatch reads GitHub, no slot of its own (08-8)
@@ -457,7 +457,7 @@ def test_health_check_slot_windows_match_the_script_install_times():
         at = h * 60 + m
         assert h1 * 60 + m1 <= at - near and at + near + 5 <= h2 * 60 + m2, slot
         assert f"function {names[slot]}()" in js and f"dispatch_('{wf}'" in fn(js, names[slot])
-    sg = {f"{h:02d}:{m:02d}" for n, (h, m, _) in times.items() if n in ("marketDataMain", "marketDataRetry",
+    sg = {f"{h:02d}:{m:02d}" for n, (h, m, _) in times.items() if n in ("marketDataMain", "marketDataRetry", "marketDataEarly",
                                                                         "morningBackup", "weeklySaturday")}
     assert sg == {s[1] for v in g.TIMER_SLOTS.values() for s in v}
 

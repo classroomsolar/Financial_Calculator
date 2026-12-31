@@ -168,6 +168,7 @@ def test_optional_display_fields_constant_cites_the_audit():
                                                       # exercised in test_validator_mutations.py)
                                                       "scorecard", "call_levels", "mf_navs", "paper_clock",
                                                       "peak_staircase", "headline_link", "news_basis", "filings_basis",
+                                                      "weekly_ranks",     # P12-2 (D250), test_audit_1_step_7.py
                                                       "tax_constants", "honesty", "hard_rules", "unknown_section", "one_value"}
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")

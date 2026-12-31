@@ -35,8 +35,9 @@ def dividend_events(entry: dict) -> dict:
     if not isinstance(rows, list) or not lookup_ok:
         return {"status": "MISSING", "through": None, "events": [], "unparsed": []}
     events, unparsed = [], []
-    for a in rows:
-        if (a.get("actionType") or "DIVIDEND") != "DIVIDEND" or not a.get("exDate"):
+    rows = [a for a in rows if (a.get("actionType") or "DIVIDEND") == "DIVIDEND"]
+    for a in rows + [x for x in ca.get("other_events") or [] if store.is_dividend_event(x)]:      # P6-8: "Interim Divdend", type OTHER
+        if not a.get("exDate"):
             continue
         amt = dividend_amount(a.get("purpose"))
         if amt is None or amt <= 0:

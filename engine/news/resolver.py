@@ -117,18 +117,21 @@ SHORT_BLOCK = {
     # the bare name of a multinational parent
     "abb", "abbott", "whirlpool", "cummins", "castrol", "linde", "timken", "schaeffler", "gillette", "glaxo",
     "schneider", "hyundai", "hyundai motor", "lg electronics", "siemens energy", "hitachi energy",
-    "sumitomo chemical", "cie automotive", "rhi magnesita", "colgate palmolive"}
+    "sumitomo chemical", "cie automotive", "rhi magnesita", "colgate palmolive",
+    # audit 1 (P9-8): the line of business; and a name a second listed company begins with (Shipping Corporation of India Land and Assets)
+    "life insurance", "general insurance", "shipping corp"}
 SYMBOL_TEXT_MIN = 5
 
 
 def short_forms(normalised_name: str) -> list[str]:
     """'gabriel india' -> ['gabriel']; 'tvs motor co' -> ['tvs motor']; 'jk tyre and industries' -> ['jk tyre'].
-    Every form reached by dropping trailing GENERIC_TAIL words one at a time (the full name itself is not listed)."""
+    Every form reached by dropping trailing GENERIC_TAIL words one at a time (the full name itself is not listed); audit 1 (P9-8):
+    also the ones in between ("dixon technologies" of Dixon Technologies (India)), never one that ends in a joining word."""
     toks = normalised_name.split()
     out = []
     while len(toks) > 1 and toks[-1] in GENERIC_TAIL:
         toks = toks[:-1]
-        if toks[-1] not in GENERIC_TAIL and len(" ".join(toks)) >= 3:
+        if toks[-1] not in ("and", "of", "the") and len(" ".join(toks)) >= 3:
             out.append(" ".join(toks))
     return out
 
@@ -415,7 +418,7 @@ class SectorMap:
         for key, target in sorted(doc.get("synonyms", {}).items(), key=lambda kv: -len(kv[0])):
             toks = [("IT" if t.lower() == "it" else "(?i:" + re.escape(t) + ")") for t in re.split(r"[\s]+", key.strip()) if t]
             if toks:
-                self.phrases.append((re.compile(r"(?<![A-Za-z0-9])" + r"[\s]+".join(toks) + r"(?![A-Za-z0-9])"), target))
+                self.phrases.append((re.compile(r"(?<![A-Za-z0-9])" + r"[\s-]+".join(toks) + r"(?![A-Za-z0-9])"), target))
         self.theme_router = None                # callable(text) -> [(level, name)], set by themes.attach_router
         self.theme_groups = None                # callable(text) -> [[(level, name), ...] per theme], set there too
 

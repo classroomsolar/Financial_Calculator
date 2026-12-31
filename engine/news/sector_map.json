@@ -1909,6 +1909,18 @@
    "level": "basic_industry",
    "name": "General Insurance"
   },
+  "gold loan": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
+  "gold loan lenders": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
+  "gold loans": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
   "hfcs": {
    "level": "basic_industry",
    "name": "Housing Finance Company"

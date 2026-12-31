@@ -267,6 +267,7 @@ OPTIONAL_DISPLAY_FIELDS = {
     "mf_navs": ("mf_navs[",),
     "paper_clock": ("paper_clock",),
     "peak_staircase": ("peak_staircase",),
+    "weekly_ranks": ("weekly_ranks",),                # P12-2 (D250): without it a weak rank of the week is Watch, as before
     "headline_link": ("headline_link",),
     "news_basis": ("news_basis",),
     "filings_basis": ("filings_basis",),
@@ -279,7 +280,8 @@ OPTIONAL_DISPLAY_FIELDS = {
 }
 _SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
                     "order_helpers": "order_helpers", "month_end_closes": "month_end_closes",
-                    "mf_review": "mf_review", "market_context": "market_context", "peak_staircase": "peak_staircase"}
+                    "mf_review": "mf_review", "market_context": "market_context", "peak_staircase": "peak_staircase",
+                    "weekly_ranks": "weekly_ranks"}
 _AUDIT_02_FIELDS = ("scorecard", "call_levels", "mf_navs", "paper_clock", "headline_link", "news_basis", "filings_basis",
                     "tax_constants", "honesty", "hard_rules", "unknown_section", "one_value")
 
@@ -317,7 +319,7 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
     fails (no field, no rule line, its source 'failed')."""
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     keys = list(OPTIONAL_DISPLAY_FIELDS[field])
-    if field in ("live_prices", "month_end_closes", "mf_review", "market_context", "peak_staircase"):
+    if field in ("live_prices", "month_end_closes", "mf_review", "market_context", "peak_staircase", "weekly_ranks"):
         doc.pop(field, None)
     elif field in _AUDIT_02_FIELDS:
         _drop_audit_02(doc, field, why, t)

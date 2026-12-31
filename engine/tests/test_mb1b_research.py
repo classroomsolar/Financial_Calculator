@@ -395,9 +395,10 @@ def test_young_fund_gets_the_proxy_line_only_with_a_sourced_ter():
     assert with_ter["rolling_5y"]["proxy"]["status"] == "PROXY"
     no_ter = mf_tracking.fund_check_of(rows, "NIFTY200 Momentum 30", {"NIFTY200 MOMENTUM 30": idx})
     assert no_ter["rolling_3y"]["proxy"]["status"] == "MISSING"
-    v, src = mf_tracking.scheme_ter("151781")
+    on = dt.date(2026, 12, 30)                                               # before the check date of the charges (P8-1)
+    v, src = mf_tracking.scheme_ter("151781", today=on)
     assert v is not None and "amfiindia.com" in src
-    v, src = mf_tracking.scheme_ter("148703")                                # UTI Momentum 30: the fund house's own page
+    v, src = mf_tracking.scheme_ter("148703", today=on)                                # UTI Momentum 30: the fund house's own page
     assert v is not None and "utimf.com" in src
     assert mf_tracking.scheme_ter("000000")[0] is None                       # an unknown fund: missing, never guessed
 

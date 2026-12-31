@@ -788,9 +788,9 @@ test('L.3 tickets: never above the max safe limit, DP charge only from the profi
   assert.equal(sell.limit.price, null);                                    // AUD-A-04: no limit above a gap-down
   assert.match(sell.limit.text, /limit not set - check the live price/);
   assert.match(sell.cost.text, /at the previous close \(estimate: no limit set\)/);
-  // the engine's own DP constant is never used in a ticket: the statutory part is the same with or without it
+  // the engine's own DP constant is never used in a ticket: brokerage, taxes and fees are the same with or without it
   const withDp = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, tc, dp_charge_inr: 0 });
-  assert.equal(withDp.cost.statutory_inr, sell.cost.statutory_inr);
+  assert.equal(withDp.cost.fees_inr, sell.cost.fees_inr);
   assert.equal(W.orderTicket({ side: 'HOLD', symbol: 'X' }).reason, 'SIDE_INVALID');
   const txt = W.ticketListText([buy, sell, { ok: false, text: 'x' }], { signal_close: '2026-12-10' });
   assert.match(txt, /research only/);
@@ -1621,8 +1621,17 @@ test('09-3: a split after the holdings file date (or no file date) turns the pri
     assert.match(W.profitReview({ ...lot, file_asof }, 200, '2026-12-22', null, 0.033, { row }).reason, /^COST_BASIS_CHECK/);
   }
   assert.match(run({ ...lot, file_asof: null }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /Set the date/);
-  // a file from the ex-date on, a lot bought after the split, or a lot written as bought: worked out as before
-  assert.equal(run({ ...lot, file_asof: '2026-12-18' }).pos.ok, true);
+  // audit 1 (P10-1): brokers show the new shares only some days after the ex-date, so a file of the ex-date or the next 5 days may be the old one too
+  for (const file_asof of ['2026-12-18', '2026-12-19', '2026-12-23']) {
+    const r = run({ ...lot, file_asof });
+    assert.deepEqual([r.v, r.pos.ok, r.pos.cb.reason, r.pos.cb.load_from], ['WATCH', false, 'HOLDINGS_FILE_TOO_SOON_AFTER_SPLIT', '2026-12-24'], file_asof);
+    assert.match(r.al.find(a => a.code === 'COST_BASIS_CHECK').text, /only some days later.*dated 24 Dec 2026 or later/);
+    assert.ok(!r.al.some(a => a.severity === 'SELL' || a.severity === 'TRIM'), file_asof);
+  }
+  assert.match(run({ ...lot, file_asof: '2026-12-16' }).al.find(a => a.code === 'COST_BASIS_CHECK').text, /dated 24 Dec 2026 or later/);
+  // a file from the 6th day on, a lot bought after the split, or a lot written as bought: worked out as before
+  assert.equal(run({ ...lot, file_asof: '2026-12-24' }).pos.ok, true);
+  assert.equal(run({ ...lot, buy_date: '2026-12-18', file_asof: '2026-12-19' }).pos.ok, true, 'bought on the ex-date: already the new shares');
   assert.equal(run({ ...lot, buy_date: '2026-12-19', file_asof: null }).pos.ok, true);
   assert.equal(run({ ...lot, cost_basis: 'original', file_asof: '2026-12-16' }).pos.quantity, 500);
   assert.equal(run({ ...lot, buy_date: null, file_asof: null }).v, 'WATCH', 'no buy date and no file date: cannot tell');
@@ -2580,4 +2589,206 @@ test('UI-3 G392: "What did the papers say?" covers exactly the stocks on Today -
   const buy = [{ symbol: 'B', name: 'Beta Ltd' }, { symbol: 'N', name: 'New One' }, { symbol: 'M' }];
   assert.deepEqual(W.todayStocks(groups, buy), [{ id: 'A', name: 'Alpha' }, { id: 'B', name: 'Beta' }, { id: 'N', name: 'New One' }, { id: 'M', name: 'M' }]);
   assert.deepEqual(W.todayStocks([], null), []);
+});
+
+/* ---------- audit 1, step 4 (Parts 10 and 11; 30 Dec 2026) ---------- */
+const S4 = { rules: { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, hold_rank: 40, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 },
+  row: o => ({ symbol: 'X', asof: '2026-12-29', rank: 10, decision: 'BUY', reasons: [], flags: [], missing: [], corporate_actions: { checked_from: '2021-12-01', checked_to: '2026-12-29', events: [] }, ...o }),
+  lot: o => ({ type: 'STOCK', id: 'X', quantity: 100, avg_cost: 100, buy_date: '2026-01-05', cost_basis: 'broker_adjusted', file_asof: '2026-12-29', ...o }),
+  run: (h, r, close, ctx) => { const al = W.sellAlerts(h, r, close, { today: '2026-12-30', rules: S4.rules, tax: { longTermMonths: 12 }, redFlags: [], ...ctx }); return { al, codes: al.map(a => a.code), v: W.holdingVerdict(al) }; } };
+
+test('P10-1: the plain reason says from which day a new holdings file helps', () => {
+  assert.equal(W.plainPart('COST_BASIS_CHECK', { load_from: '2027-01-04' }, {}), 'A split or bonus may be missing in your file, so your buying price may be wrong. Load a file dated 4 Jan 2027 or later.');
+  assert.equal(W.plainPart('COST_BASIS_CHECK', {}, {}), 'A split or bonus may be missing in your file, so your buying price may be wrong.');
+});
+
+test('P10-3: an amount in the profile that is no number stops the plan at its step and is named', () => {
+  const rates = { FD: { value: 7, source: 's', asof: '2026-12-01' }, LIQUID: { value: 6, source: 's', asof: '2026-12-01' }, PPF: { value: 7.1, source: 's', asof: '2026-12-01' } };
+  const tax = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ppfAnnualCap: 150000, source: 'x', asof: 'y' };
+  const p = { investable_cash: 1000000, monthly_expenses: 50000, emergency_months: 6, emergency_fund_existing: 100000, short_term_need: { amount: 200000, months: 9 }, ppf_planned_this_fy: 100000, ppf_contributed_this_fy: 50000,
+    nps_planned_this_fy: 50000, equity_split: { index_pct: 70, flexi_pct: 30, satellite_pct: 0 } };
+  const run = o => W.allocate({ ...p, ...o }, rates, tax, {}), ok = run({}), n = a => a.buckets.length, code = k => 'AMOUNT_NOT_READABLE:' + k;
+  assert.deepEqual([ok.warnings, n(ok), ok.remaining], [[], 6, 0]);
+  // step -> how many buckets stand before it
+  for (const [k, o, before] of [['investable_cash', { investable_cash: '10,00,000' }, 0], ['monthly_expenses', { monthly_expenses: '50,000' }, 0], ['emergency_months', { emergency_months: 'six' }, 0],
+    ['emergency_fund_existing', { emergency_fund_existing: '1,00,000' }, 0], ['short_term_need.amount', { short_term_need: { amount: '2,00,000', months: 9 } }, 1], ['short_term_need', { short_term_need: '2,00,000' }, 1],
+    ['ppf_planned_this_fy', { ppf_planned_this_fy: '1,00,000' }, 2], ['ppf_contributed_this_fy', { ppf_contributed_this_fy: '50,000' }, 2], ['nps_planned_this_fy', { nps_planned_this_fy: 'Rs 50000' }, 3]]) {
+    const a = run(o);
+    assert.deepEqual([a.warnings, n(a)], [[code(k)], before], k);
+    assert.equal(a.buckets.some(b => /^EQUITY/.test(b.bucket)), false, 'no equity from money whose need is not known: ' + k);
+    if (k !== 'investable_cash') assert.equal(a.remaining + a.total_allocated, 1000000, k);
+  }
+  assert.deepEqual(run({ emergency_fund_existing: -5 }).warnings, [code('emergency_fund_existing')]);
+  assert.deepEqual(run({ emergency_fund_existing: '100000' }).buckets, ok.buckets, 'a plain number written as text is that number');
+  // not given = taken as 0, and said; not said when the step needs no money
+  assert.deepEqual(run({ emergency_fund_existing: undefined, ppf_contributed_this_fy: null }).warnings, ['EMERGENCY_EXISTING_NOT_GIVEN', 'PPF_CONTRIBUTED_NOT_GIVEN']);
+  assert.deepEqual(run({ ppf_contributed_this_fy: null, ppf_planned_this_fy: 0 }).warnings, []);
+  assert.deepEqual(run({ short_term_need: undefined, nps_planned_this_fy: undefined, ppf_planned_this_fy: undefined }).warnings, []);
+});
+
+test('P10-4: a price older than the list is no price: no stop-loss, no trim, no rank exit, as in the engine', () => {
+  const stale = S4.row({ asof: '2026-11-02', rank: null, decision: 'INSUFFICIENT_DATA', reasons: ['STALE_PRICES'], missing: ['price_history_current'] }), ctx = { dataAsof: '2026-12-29', weightPct: 30, quantity: 100, highest: { value: 130 } };
+  const r = S4.run(S4.lot(), stale, 80, ctx);
+  assert.equal(r.v.verdict, 'WATCH');
+  assert.deepEqual(r.codes.filter(c => /STOP|TRIM|RANK/.test(c)), []);
+  assert.match(r.al.find(a => a.code === 'PRICE_MISSING').text, /No close of 29 Dec 2026.*2 Nov 2026/);
+  assert.equal(S4.run(S4.lot(), S4.row({}), 80, ctx).v.verdict, 'SELL', 'a price of the list day counts');
+  assert.equal(S4.run(S4.lot(), stale, 80, { ...ctx, redFlags: [{ symbol: 'X', type: 'x', level: 'CONFIRMED' }] }).v.verdict, 'SELL', 'a confirmed red flag needs no price');
+  // a share outside the list has its own limit of 10 days (its file is written at night), and a caller without the date keeps the old answer
+  assert.equal(S4.run(S4.lot(), S4.row({ asof: '2026-12-28', outside_since: '2025-01-01', rank: null, decision: 'OUTSIDE_LIST' }), 80, ctx).v.verdict, 'SELL');
+  assert.equal(S4.run(S4.lot(), stale, 80, {}).v.verdict, 'SELL');
+});
+
+test('P10-5: the tax delay counts from the day of the sale, not from the day the page is opened', () => {
+  const at = (today, buy, sessionDate = '2027-01-04') => S4.run(S4.lot({ buy_date: buy }), S4.row({ asof: '2027-01-01', rank: 45, decision: 'AVOID' }), 100, { today, weeklyCheck: true, sessionDate });
+  for (const day of ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04']) assert.equal(at(day, '2026-02-02').v.verdict, 'WATCH', day);      // long-term from 3 Feb 2027 = 30 days after the sale
+  assert.match(at('2027-01-01', '2026-02-02').al.find(a => a.code === 'RANK_EXIT_DELAYED_FOR_LTCG').text, /30 days after the sale day 4 Jan 2027/);
+  assert.equal(at('2027-01-01', '2026-02-03').v.verdict, 'SELL', '31 days');
+  assert.equal(at('2027-01-01', '2026-01-02').v.verdict, 'SELL', 'long-term on the day of the sale: nothing to wait for');
+  assert.equal(at('2027-01-01', '2026-01-02', null).v.verdict, 'WATCH', 'no sale day in the file: counted from today');
+  assert.equal(at('2027-01-06', '2026-02-04').v.verdict, 'WATCH', 'an old list: today is later than its sale day');
+});
+
+test('P11-2: a share outside the list is never called free of bad news', () => {
+  const inp = { newspapers: 'READ', filings: 'OK', red_flag_check_complete: true }, named = [{ company_text: 'Elitecon International', type: 'sebi_or_regulator_order', would_be_level: 'CONFIRMED' }];
+  assert.deepEqual(W.badNewsLine([], inp, { listed: true }), { level: 'CLEAR', text: 'No bad news found.' });
+  assert.deepEqual(W.badNewsLine([], inp, { listed: false }), { level: 'PART', text: 'Not checked for bad news: this site checks only the stocks of its own list.' });
+  assert.deepEqual(W.badNewsLine([], inp, { listed: false, named }), { level: 'CHECK', text: 'Possible bad news, not proven: order from SEBI or another regulator. Read it before you decide.' });
+  const row = S4.row({ outside_since: '2025-01-01', rank: null, decision: 'OUTSIDE_LIST' }), r = S4.run(S4.lot(), row, 120, { namedFlags: named });
+  assert.deepEqual([r.v.verdict, r.v.basis], ['WATCH', ['RED_FLAG_SUSPECTED']], 'also for would_be_level CONFIRMED: no forced sale (D212 (3))');
+  assert.match(r.al.find(a => a.code === 'RED_FLAG_SUSPECTED').text, /Elitecon International/);
+  assert.equal(S4.run(S4.lot(), row, 120, {}).v.verdict, 'HOLD');
+  assert.equal(S4.run(S4.lot(), null, null, { namedFlags: named }).v.verdict, 'WATCH');
+});
+
+test('P11-3: the rows of a file that were not read, as symbol and name', () => {
+  assert.deepEqual(W.unreadHoldings(['line 3 (Marico Ltd., NSE symbol MARICO): buy date', 'line 4 (M&M): quantity', 'line 9: quantity', 'Quiet Roads Ltd: not in this site\'s list', 'the whole file: NO_HEADER']),
+    [{ symbol: 'MARICO', name: 'Marico Ltd.' }, { symbol: null, name: 'M&M' }, { symbol: null, name: 'Quiet Roads Ltd' }]);
+  assert.deepEqual(W.unreadHoldings(undefined), []);
+});
+
+/* ---------- audit 1, step 7 (P12-2, D250; Jay, 30 Dec 2026): a rank sell of the weekly check stays, with its date, until the next one ---------- */
+const S7 = { wr: { date: '2026-12-24', sale_day: '2026-12-28', ranks: { X: 60, GOOD: 12 }, no_rank: ['GATED'] },
+  run: (h, r, ctx) => S4.run(S4.lot({ buy_date: '2025-06-02', ...h }), r && S4.row(r), 100, { weeklyCheck: false, weeklyRanks: S7.wr, dataAsof: '2026-12-29', ...ctx }) };
+
+test('P12-2: the sell of the weekly check stays SELL with the date of the check, also when the rank is good again', () => {
+  for (const rank of [60, 45, 12]) {
+    const r = S7.run({}, { rank, decision: rank > 40 ? 'AVOID' : 'BUY' }), a = r.al.filter(x => /^RANK/.test(x.code));
+    assert.deepEqual([r.v.verdict, a.length, a[0].code, a[0].rule, a[0].check_date, a[0].check_rank], ['SELL', 1, 'RANK_EXIT', 'D22a', '2026-12-24', 60], String(rank));
+    assert.match(a[0].text, new RegExp(`^Rank 60 is worse than 40 at the weekly check of 24 Dec 2026\\. It stays a sell until the next weekly check.*today: rank ${rank}`));
+  }
+  assert.match(S7.run({ id: 'GATED' }, { symbol: 'GATED', rank: 3 }).al.find(a => a.code === 'RANK_EXIT').text, /^Rank none \(out of the ranking on that day\) is worse than 40 at the weekly check of 24 Dec 2026/);
+  assert.equal(S7.run({}, null).v.verdict, 'SELL', 'also when the stock has left the list since');
+  assert.equal(S7.run({}, { asof: '2026-12-20', rank: null, decision: 'INSUFFICIENT_DATA' }).v.verdict, 'SELL', 'the check was made with a price of its own day');
+});
+
+test('P12-2: no sale from a daily rank, from a lot bought later, or from a file without the check', () => {
+  const pend = (h, r, ctx) => { const x = S7.run(h, r, ctx); return [x.v.verdict, x.codes.filter(c => /^RANK/.test(c)).join()]; }, weak = { rank: 60, decision: 'AVOID' };
+  assert.deepEqual(pend({ id: 'GOOD' }, { ...weak, symbol: 'GOOD' }), ['WATCH', 'RANK_EXIT_PENDING'], 'good at the check, weak today');
+  assert.deepEqual(pend({ id: 'NEW' }, { ...weak, symbol: 'NEW' }), ['WATCH', 'RANK_EXIT_PENDING'], 'not checked on that day');
+  assert.deepEqual(pend({ buy_date: '2026-12-28' }, weak), ['WATCH', 'RANK_EXIT_PENDING'], 'bought after that close');
+  assert.deepEqual(pend({ buy_date: '2026-12-28' }, { rank: 5 }), ['HOLD', '']);
+  assert.deepEqual(pend({ buy_date: '2026-12-24' }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'bought on that day: held at the close');
+  assert.deepEqual(pend({ buy_date: null }, { rank: 5 }), ['SELL', 'RANK_EXIT'], 'no buy date');
+  for (const wr of [undefined, null, [], 'x', { ranks: { X: 60 } }, { ...S7.wr, sale_day: null }, { ...S7.wr, ranks: null }, { ...S7.wr, ranks: { X: '60x' } }]) assert.deepEqual(pend({}, weak, { weeklyRanks: wr }), ['WATCH', 'RANK_EXIT_PENDING'], JSON.stringify(wr));
+  assert.deepEqual(pend({}, { rank: 12 }, { weeklyCheck: true }), ['HOLD', ''], 'the next weekly check decides anew');
+});
+
+test('P12-2: the tax delay is the one of the check, all week', () => {
+  const wr = { ...S7.wr, ranks: { X: 45 } }, at = (buy, today) => { const r = S7.run({ buy_date: buy }, { rank: 45, decision: 'AVOID' }, { weeklyRanks: wr, today }); return [r.v.verdict, r.al.find(a => /^RANK/.test(a.code))]; };
+  for (const today of ['2026-12-28', '2026-12-31']) {
+    assert.equal(at('2026-01-26', today)[0], 'WATCH', '30 days after the sale day');
+    assert.match(at('2026-01-26', today)[1].text, /^Rank 45 at the weekly check of 24 Dec 2026 \(worse than 40\).*the next weekly check decides/);
+    assert.equal(at('2026-01-27', today)[0], 'SELL', '31 days, also when only 28 are left');
+    assert.equal(at('2025-12-29', today)[1].code, 'RANK_EXIT_DELAYED_FOR_LTCG', 'long-term in between: no new sale before the next check');
+  }
+  const stop = S4.run(S4.lot({ buy_date: '2026-01-26' }), S4.row({ rank: 45, decision: 'AVOID' }), 80, { weeklyRanks: wr });
+  assert.ok(stop.codes.includes('RANK_EXIT') && stop.codes.includes('STOP_LOSS_ENTRY'), 'never beside a stop-loss');
+});
+
+test('P12-2: the one sentence on Today names the check', () => {
+  const f = { check_date: '2026-12-24', check_rank: 60, check_kept: true, rank: 60 }, r = { hold_rank: 40 };
+  assert.equal(W.plainPart('RANK_EXIT', f, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, rank: 12 }, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40. Today it is number 12; the sell stays until the next weekly check.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, check_rank: null }, r), 'It no longer has a place in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  assert.equal(W.plainPart('RANK_EXIT', { ...f, check_kept: false }, r), 'Number 60 in the list at the weekly check of 24 Dec 2026. Your limit is number 40.');
+  const late = { check_date: '2026-12-24', check_rank: 45, check_kept: true, rank: 50 };
+  assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: 3 }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The sale waits 3 days for the lower tax.');
+  assert.equal(W.plainPart('RANK_EXIT_DELAYED_FOR_LTCG', { ...late, days_to_long_term: null }, r), 'Number 45 in the list at the weekly check of 24 Dec 2026; your limit is number 40. The lower tax counts now; the next weekly check decides.');
+});
+
+/* ---------- audit 1, step 10 (Parts 06 to 11; 31 Dec 2026) ---------- */
+test('P10-6: a trim worth less than the smallest order is no order, as in the engine', () => {
+  const rules = { ...S4.rules, min_order_value_inr: 1000 }, ctx = { weightPct: 10.05, weightExact: 10.05, cashInBase: true, quantity: 500, rules }, h = S4.lot({ quantity: 500, avg_cost: 150 });
+  const r = S4.run(h, S4.row({}), 201, ctx), a = r.al.find(x => x.rule === 'D22d');
+  assert.deepEqual([r.v.verdict, a.code], ['WATCH', 'TRIM_BELOW_MIN_ORDER']);
+  assert.match(a.text, /2 shares worth Rs 402, less than the minimum order of Rs 1000: no order/);
+  assert.equal(S4.run(h, S4.row({}), 500, ctx).v.verdict, 'TRIM', '2 x 500 = exactly 1,000');
+  assert.equal(S4.run(h, S4.row({}), 499.99, ctx).v.verdict, 'WATCH');
+  assert.equal(S4.run(h, S4.row({}), 201, { ...ctx, rules: S4.rules }).v.verdict, 'TRIM', 'a list without the number: as before');
+  assert.equal(S4.run(h, S4.row({}), 201, { ...ctx, weightPct: 10.001, weightExact: 10.001 }).al.find(x => x.rule === 'D22d').code, 'TRIM_BELOW_ONE_SHARE');
+  assert.equal(S4.run(h, S4.row({ flags: ['DEMERGER_UNADJUSTED_REVIEW 2026-03-10'] }), 201, ctx).v.verdict, 'WATCH');
+  assert.equal(W.plainPart('TRIM_BELOW_MIN_ORDER', {}, rules), 'A little more than your limit is in this one stock. The part to sell is too small for an order.');
+  assert.deepEqual([W.trimTooSmall(2, 402, rules), W.trimTooSmall(3, 402, rules), W.trimTooSmall(0, 402, rules), W.trimTooSmall(2, null, rules), W.trimTooSmall(2, 402, null)], [true, false, false, false, false]);
+});
+
+const S10 = { tc: rn6Tc({}), harvest: (lots, price, realised = {}, carried = null) => {
+  const L = W.taxLots(lots.map(([quantity, avg_cost, buy_date, account]) => ({ type: 'STOCK', id: 'X', quantity, avg_cost, buy_date, account: account || null })), { X: price }, '2026-12-30', S10.tc);
+  return W.harvestPreview(L, S10.tc, '2026-12-30', { realised: { stcg: 0, ltcg: 0, stcl: 0, ltcl: 0, ...realised }, carried, surchargePct: 0, includeCosts: false }); } };
+
+test('P10-7: only the oldest lots are offered when a newer one with a gain would cost tax', () => {
+  const r = S10.harvest([[100, 1000, '2024-01-10'], [100, 400, '2026-08-10']], 500), l = r.losses[0];
+  assert.deepEqual([l.quantity, l.realised, l.tax_saved, l.carry_forward_added, l.st_part], [100, -50000, 0, 50000, 0]);
+  assert.match(l.text, /^Sell the oldest 100 of 200 X: books -50000 \(long-term loss\); tax this year down by about 0; 50000 carried forward .*\. The newer shares stay: selling them too would save less\.$/);
+  assert.equal(r.all_losses.tax_saved, 0);
+  // with booked short-term gains: a short-term loss saves 20.8%, the newer lot with a gain would give part of it back
+  const s = S10.harvest([[100, 600, '2026-02-10'], [100, 480, '2026-08-10']], 500, { stcg: 50000 }).losses[0];
+  assert.deepEqual([s.quantity, s.tax_saved], [100, 2080]);
+  // all lots at a loss: all of them, as before
+  const a = S10.harvest([[100, 600, '2026-02-10'], [50, 520, '2026-08-10']], 500, { stcg: 50000 }).losses[0];
+  assert.deepEqual([a.quantity, a.tax_saved], [150, 2288]);
+  assert.match(a.text, /^Sell all 150 X: books -11000 \(short-term loss\); tax this year down by about 2288\.$/);
+});
+
+test('P10-7: in 3,000 random demats the offered sale never saves less than selling everything', () => {
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return (seed >> 12) % n; }; let less = 0, n = 0;
+  for (let k = 0; k < 3000; k++) {
+    const lots = Array.from({ length: 1 + rnd(4) }, (_, i) => [10 * (1 + rnd(20)), 200 + rnd(800), `202${3 + Math.min(3, i)}-0${1 + rnd(9)}-1${rnd(10)}`]);
+    const booked = { stcg: rnd(3) * 20000, ltcg: rnd(3) * 90000, stcl: rnd(2) * 5000, ltcl: 0 }, r = S10.harvest(lots, 500, booked);
+    const base = W.gainsSetOff(booked, null, S10.tc, { surchargePct: 0 }), all = { ...booked };
+    for (const [q, c, d] of lots) { const g = q * (500 - c), lt = W.taxTerm(d, '2026-12-30', 12).term === 'LONG_TERM'; if (g >= 0) all[lt ? 'ltcg' : 'stcg'] += g; else all[lt ? 'ltcl' : 'stcl'] -= g; }
+    if (!r.losses.length) continue;
+    n++;
+    const saved = base.tax_raw - W.gainsSetOff(all, null, S10.tc, { surchargePct: 0 }).tax_raw;
+    assert.ok(r.losses[0].tax_saved >= saved - 0.02, JSON.stringify([lots, booked]));
+    if (r.losses[0].tax_saved > saved + 0.02) less++;
+    assert.ok(r.losses[0].tax_saved > -0.02, JSON.stringify([lots, booked]));
+  }
+  assert.ok(n > 800 && less > 50, `${n} losses, ${less} of them better than selling all`);
+});
+
+test('P10-8: the fraction behind a factor of 4 decimals', () => {
+  const q = (n, ...f) => W.position(S4.lot({ quantity: n, cost_basis: 'original' }), S4.row({ corporate_actions: { checked_from: '2021-12-01', checked_to: '2026-12-29', events: f.map((factor, i) => ({ ex_date: `2026-06-1${i}`, kind: 'BONUS', factor })) } })).quantity;
+  assert.deepEqual([q(1667, 0.3333), q(6668, 0.6667), q(417, 0.1667), q(700, 0.1429), q(1100, 0.7273), q(10, 0.2, 0.25), q(1667, 0.5), q(100000, 0.3333)], [5001, 10002, 2502, 4900, 1512.5, 200, 3334, 300000]);
+  assert.equal(q(7, 0.6667), 10.5, 'a half share stays: it is made whole over all lots of the demat');
+  // every bonus and split a company can give up to 1 share for 20: exact for lots of 1 to 5,000 shares
+  for (let a = 1; a <= 20; a++) for (let b = 1; b <= 20; b++) for (const n of [1, 33, 499, 1667, 5000]) assert.ok(Math.abs(q(n, Math.round(b / (a + b) * 1e4) / 1e4) - n * (a + b) / b) < 1e-6, `${a}:${b} x ${n}`);
+});
+
+test('P7-5: a tracking difference marked old decides nothing', () => {
+  const nav = (scheme_code, pct, stale) => ({ scheme_code, tracks: 'NIFTY 50', nav: 10, nav_date: '2026-12-29', tracking_diff_1y: { status: 'OK', pct, to: '2026-12-24', stale } });
+  const run = navs => W.mfReview([{ type: 'MF', id: '1', name: 'one' }], { navs, review: { core_indices: ['NIFTY 50'], funds: {}, index_lists: {} } }).rows[0];
+  assert.equal(run([nav('1', -0.9, false), nav('2', -0.1, false)]).guidance.code, 'NO_NEW_MONEY');
+  const old = run([nav('1', -0.9, true), nav('2', -0.1, true)]);
+  assert.deepEqual([old.guidance.code, old.same_index, old.tracking.pct], ['CORE_HOLD', null, -0.9], 'shown, but no fund is judged by it');
+  assert.equal(run([nav('1', -0.9, false), nav('2', -0.1, true)]).same_index.funds, 1, 'an old number of another fund does not count either');
+});
+
+test('P11-10: Enter opens a stock only on an exact match or a single hit', () => {
+  const list = [{ symbol: 'ELECON', name: 'Elecon Engineering Co. Ltd.' }, { symbol: 'TATASTEEL', name: 'Tata Steel Ltd.' }, { symbol: 'TATAPOWER', name: 'Tata Power Co. Ltd.' }, { symbol: 'TCS', name: 'Tata Consultancy Services Ltd.' }];
+  const e = q => W.enterStock(list, q);
+  assert.deepEqual(['elecon', 'TCS', 'Tata Power Co. Ltd.', 'consultancy'].map(e), ['ELECON', 'TCS', 'TATAPOWER', 'TCS']);
+  assert.deepEqual(['ELITECON', 'tata', 'Tatta Steel', '', '  '].map(e), [null, null, null, null, null], 'similar names, several hits, nothing typed');
+  assert.deepEqual(['zzquiet', 'M&M'].map(e), ['ZZQUIET', 'M&M'], 'nobody in the list is near: its own page');
+  assert.equal(e('no such firm'), null);
 });

@@ -35,6 +35,9 @@ PAGE_LABEL = {"type": ["string", "null"], "pattern": PAGE_LABEL_PATTERN,
               "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text "
                              "section of a paper read from its Drive text (audit OPS-08), 'p.7 (printed)' = the "
                              "paper's own printed page number, read by the Gemini reader (G113, G262)."}
+CALL_TYPE = {"type": "string", "enum": ["derivatives"],
+             "description": "Optional (audit 1, P9-12): a futures or options idea, no call on the share. Shown with that word, never "
+                            "counted in the scorecard. Absent = a share call."}
 PRINTED_PAGE = {"type": ["integer", "null"], "minimum": 1,
                 "description": "Optional (G262): the paper's own printed page number (a whole number, 1 or more) when "
                                "the reader saw it on a PDF page; page_label then reads 'p.<printed_page> (printed)'. "
@@ -78,7 +81,7 @@ SCORECARD_REF = {"type": ["object", "null"], "properties": {
     "description": "The source's scorecard record (D18) or null when it has none yet."}
 CALL = {"id": STR_N, "action": STR_N,
         "call": {"type": ["string", "null"], "enum": ["BUY", "SELL", "HOLD", "ACCUMULATE", "REDUCE", None]},
-        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "target": NUM_N, "stop_loss": NUM_N,
+        "expert": STR_N, "firm": STR_N, "source_id": STR_N, "call_type": CALL_TYPE, "target": NUM_N, "stop_loss": NUM_N,
         "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N, "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE,
         "date": DATE_N, "summary": SUMMARY, "scorecard": SCORECARD_REF}
 
@@ -310,11 +313,11 @@ LIVE_GUARD = obj({
                    "down_move_pct": NUM_N, "near_upper_band_pct": NUM_N, "max_quote_age_s": NUM_N}, ["basis"]),
     "quotes": {"type": "object", "additionalProperties": LIVE_QUOTE},
     "moved": arr(STR)}, ["status", "source", "checked_ist", "config", "quotes", "moved"],
-    "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in "
-    "market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
+    "Additive (batch B3, step L.2): the live-price guard of the morning list: when it is published in market "
+    "hours, or about 5 minutes after the open for a list from before it (D244). A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
     "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
-EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,
+EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "call_type": CALL_TYPE, "expert": STR_N, "firm": STR_N, "target": NUM_N,
                          "stop_loss": NUM_N, "paper": SOURCE_CODE, "paper_name": STR_N,
                          "page_label": PAGE_LABEL, "printed_page": PRINTED_PAGE, "date": DATE},
                         ["paper", "page_label", "date"])
@@ -580,7 +583,14 @@ MF_REVIEW = obj({
 
 REASON_KEY = dict(STR_N, description="Why the section is absent from this file (the website shows it instead of "
                                      "the section; never SAMPLE text).")
-SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
+WEEKLY_RANKS = dict(obj({"date": DATE, "sale_day": DATE, "ranks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
+                         "no_rank": arr(STR)}, ["date", "sale_day", "ranks", "no_rank"]),
+                    description="Optional, additive (audit 1, P12-2; D250): the ranks of the last weekly check, on every list that is no weekly "
+                                "check itself. A holding whose rank was worse than the hold rank on `date` stays SELL, with that date, until the "
+                                "next check (D22a); the tax delay (D22f) is worked out for sale_day, the session after it. ranks = {symbol: rank}; "
+                                "no_rank = stocks a gate had taken out of the ranking (a rank sell too). In neither = not checked on that day. "
+                                "Absent = not known: a weak rank is then only WATCH.")
+SECTIONS = {"weekly_ranks": WEEKLY_RANKS, "todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
             "month_end_closes": MONTH_END_CLOSES, "mf_review": MF_REVIEW}
 ALGO_FROZEN_POSITIONS = {      # G359
@@ -601,8 +611,9 @@ ALGO_EXIT_NOT_CHECKED = arr(obj({"symbol": STR, "reasons": arr(STR)}, ["symbol",
     "OUTSIDE_SCREEN_CHECK_FAILED. No exit signal on these stocks is not an all-clear. Absent = an older file.")
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
                    "algo.exit_not_checked",
-                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
+                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "weekly_ranks", "watchlist", "red_flags",
                    "regime", "freshness"],
+         "My Portfolio": ["weekly_ranks"],
          "Stock detail": ["stock_news", "stock_news_reason"],
          "Experts & Market": ["experts_themes", "experts_themes_reason"],
          "Planner": ["mf_navs", "mf_review"]}

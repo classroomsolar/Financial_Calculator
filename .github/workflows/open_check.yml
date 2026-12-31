@@ -19,12 +19,14 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: read
+# Audit 1, P8-8: only a start that has work to do joins the group. Before, a failed morning run ended the waiting price check and was
+# then skipped itself. Every other start gets a group of its own (its run number) and ends nothing.
 concurrency:
-  group: open-check
+  group: ${{ (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))) && 'open-check' || format('open-check-{0}', github.run_id) }}
   cancel-in-progress: true
 jobs:
   check:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.display_title, 'mode morning'))      # the same words as in the group above
     runs-on: ubuntu-latest
     timeout-minutes: 110         # a list may come at 08:00, 80 minutes before the check
     permissions:

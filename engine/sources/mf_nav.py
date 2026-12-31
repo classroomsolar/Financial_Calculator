@@ -205,6 +205,13 @@ def fetch_navs(codes: list, *, get=None, today: dt.date | None = None) -> tuple[
     found, mismatch = {}, {}
     if codes:
         amfi = None
+        ahead = {}
+
+        def dated_ahead(day, c, source):             # audit 1 (P7-6): a NAV of a day that has not come is a mistake in the file: no NAV
+            if today is None or not day or dt.date.fromisoformat(day) <= today:
+                return False
+            ahead.setdefault(c, f"{source} NAV dated {day}")
+            return True
         for url in AMFI_URLS:
             try:
                 amfi = parse_navall(get(url))
@@ -219,7 +226,7 @@ def fetch_navs(codes: list, *, get=None, today: dt.date | None = None) -> tuple[
                 if not ok:
                     mismatch[c] = f"AMFI {why}"
                     continue
-            if row and row["nav"] is not None and row["nav_date"]:
+            if row and row["nav"] is not None and row["nav_date"] and not dated_ahead(row["nav_date"], c, "AMFI"):
                 found[c] = {"scheme_code": c, "scheme_name": " - ".join(x for x in (row["scheme_name"], row["plan"], row["option"]) if x),
                             "nav": row["nav"], "nav_date": row["nav_date"], "source": "amfi_navall"}
         missing = [c for c in codes if c not in found and c not in mismatch]
@@ -231,11 +238,11 @@ def fetch_navs(codes: list, *, get=None, today: dt.date | None = None) -> tuple[
                     ok, why = name_check({"scheme_name": meta.get("scheme_name")}, want[c])
                     if not ok:
                         mismatch[c] = f"MFapi {why}"
-                    elif rows and rows[0]["nav"] is not None:
+                    elif rows and rows[0]["nav"] is not None and not dated_ahead(rows[0]["date"], c, "MFapi"):
                         found[c] = {"scheme_code": c, "scheme_name": meta.get("scheme_name"),
                                     "nav": rows[0]["nav"], "nav_date": rows[0]["date"], "source": "mfapi"}
                     else:
-                        errs.append(f"{c}: no NAV")
+                        errs.append(f"{c}: no NAV" + (f" ({ahead[c]}, after today)" if c in ahead else ""))
                 except Exception as e:
                     errs.append(f"{c}: {type(e).__name__}: {e}"[:160])
             status["mfapi"] = {"status": "failed" if errs and len(errs) == len(missing) else ("stale" if errs else "ok"),

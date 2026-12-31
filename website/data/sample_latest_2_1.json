@@ -4251,7 +4251,8 @@
   "position_weight_pct": 5,
   "sector_cap_pct": 25,
   "source": "PROJECT_MASTER.md D21-D22",
-  "profit_review_goal_daily_pct": 0.033
+  "profit_review_goal_daily_pct": 0.033,
+  "min_order_value_inr": 1000
  },
  "tax_constants": {
   "source_file": "engine/config/costs_tax.json",
@@ -4259,12 +4260,22 @@
   "resolved_for": "2026-12-04",
   "values": {
    "brokerage_rate": {
-    "value": 0.0,
-    "effective_from": "2020-01-01",
-    "status": "VERIFIED",
-    "source": "https://zerodha.com/charges/",
-    "review_by": "2027-12-06",
-    "expired": false
+    "value": 0.001,
+    "effective_from": "2021-01-01",
+    "status": "ASSUMPTION",
+    "source": "https://groww.in/pricing"
+   },
+   "brokerage_min_inr": {
+    "value": 5.0,
+    "effective_from": "2021-01-01",
+    "status": "ASSUMPTION",
+    "source": "https://groww.in/pricing"
+   },
+   "brokerage_max_inr": {
+    "value": 20.0,
+    "effective_from": "2021-01-01",
+    "status": "ASSUMPTION",
+    "source": "https://groww.in/pricing"
    },
    "stt_buy_rate": {
     "value": 0.001,
@@ -4315,12 +4326,10 @@
     "expired": false
    },
    "dp_charge_per_scrip_sell_inr": {
-    "value": 15.34,
-    "effective_from": "2020-01-01",
-    "status": "VERIFIED",
-    "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
-    "review_by": "2027-12-06",
-    "expired": false
+    "value": 23.6,
+    "effective_from": "2021-01-01",
+    "status": "ASSUMPTION",
+    "source": "https://groww.in/pricing"
    },
    "slippage_rate_assumption": {
     "value": {
@@ -17661,12 +17670,13 @@
     "sell_rules",
     "price_history",
     "pipeline_status.sources.engine_mode.weekly_check",
+    "weekly_ranks",
     "algo.signals (EXIT) and algo.open_signals",
     "stock_news.symbols",
     "todays_list.news_status (checks)"
    ],
    "rules": [
-    "SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position you marked as an algo position (optional column algo_strategy), an algo EXIT signal of a strategy marked 'Passed screen (not proven)' or that strategy's tracked signal closed by its stop, target or exit rule.",
+    "SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold rank at the weekly check (D22a, unless the LTCG delay D22f applies), which stays with the date of the check until the next one (weekly_ranks, D250); or, on a position you marked as an algo position (optional column algo_strategy), an algo EXIT signal of a strategy marked 'Passed screen (not proven)' or that strategy's tracked signal closed by its stop, target or exit rule.",
     "TRIM (never SELL): weight above the trim level, back to the target weight (D22d).",
     "WATCH: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, the LTCG delay, an algo exit on a position not marked as algo, the underwater triage review (D14), negative news, a demerger or cost basis to check, missing data.",
     "HOLD: no rule fired, with the reason. Mutual funds are NOT_RATED by the stock rules.",

@@ -574,7 +574,7 @@ def test_code06_committed_public_files_still_validate():
             t["honesty"] = tl.honesty_block(tl.load_verdict())
         V.scrub_absolute_paths(doc)       # OH-4 A: written before the path rule; the first run after the merge rewrites it
         if name == "latest.json":
-            H.refresh_resourced_tax_rows(doc)                            # G058: a new source, the same value
+            H.to_todays_settings(doc)                            # P8-1: the settings of its own day
         assert V.validate(doc, "2.1") == [], name
 
 

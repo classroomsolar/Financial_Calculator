@@ -42,6 +42,10 @@ jobs:
       contents: write        # branch filings-facts only (engine/news/filings_build.py refuses any other file)
       actions: read          # OH-2: the cron's gate reads this workflow's recent runs (no write)
     steps:
+      # audit 1 (P8-5): started by hand on another branch it wrote the live branch filings-facts with that branch's code
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::filings-fetch runs only on main (got $GITHUB_REF)"; exit 1; }
       - name: Skip the cron when the timer's late fetch already ran (OH-2, D108 (3))
         id: gate
         if: github.event_name == 'schedule'
@@ -102,6 +106,9 @@ jobs:
     permissions:
       contents: write        # branch redflag-archive only
     steps:
+      - name: Guard - main only
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::filings-fetch runs only on main (got $GITHUB_REF)"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Read RBI's press releases into redflag-archive
         env:

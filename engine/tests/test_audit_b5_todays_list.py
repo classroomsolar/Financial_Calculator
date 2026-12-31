@@ -566,7 +566,7 @@ def test_the_real_file_on_main_still_validates():
         # publish gate does the same on every run (run_daily: "honesty line is written again from its own config file")
         t["honesty"] = tl.honesty_block(tl.load_verdict())
     V.scrub_absolute_paths(doc)       # OH-4 A: written before the path rule; the first run after the merge rewrites it
-    H.refresh_resourced_tax_rows(doc)                                    # G058: a new source, the same value
+    H.to_todays_settings(doc)                                    # P8-1: the settings of its own day
     assert V.validate(doc, "2.1") == []
 
 
@@ -574,7 +574,7 @@ def test_a_wrong_tax_number_in_the_real_file_is_never_refreshed_away():
     """G058: the refresh above takes a new source only; a planted wrong value is still refused by the validator."""
     doc = json.loads((REPO / "website" / "data" / "latest.json").read_text(encoding="utf-8"))
     doc["tax_constants"]["values"]["loss_carry_forward_years"]["value"] = 9
-    H.refresh_resourced_tax_rows(doc)
+    H.to_todays_settings(doc)
     assert any("loss_carry_forward_years differs" in e for e in V.validate(doc, "2.1"))
 
 
@@ -983,7 +983,7 @@ def test_holdings_verdicts_are_worked_out_in_the_browser_only():
     assert "var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };" in CORE
     assert set(tl.SELL_RULE_CODES) == {"STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "RED_FLAG_CONFIRMED", "RANK_EXIT"}
     # no new network call, no storage: the only reads stay the same-origin data files
-    assert "fetch(" not in CORE and APP.count("fetch(") == 2
+    assert "fetch(" not in CORE and APP.count("fetch(") == 1       # getText; getJson reads through it (P11-6)
     import re
     urls = set(re.findall(r"get(?:Json|Text)\('([^']+)'", APP))
     assert urls and all(u.startswith("data/") for u in urls), urls

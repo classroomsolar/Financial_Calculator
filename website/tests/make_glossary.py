@@ -31,7 +31,7 @@ t("page_label", "Page or section", "today", "learn-experts",
   "A citation must not look more exact than it is.")
 t("red_flags_unresolved", "Red flags outside the engine's list", "today", "learn-experts",
   "Bad news the papers reported about a company the engine could not match to an NSE symbol in its list.",
-  "The model ranks the Nifty 500. A red flag about a company outside that list (or a name the engine could not match) cannot change any model action, so it is listed here instead of being dropped. 'Level if matched' is the level the same red-flag rules would give. If you hold the company, read the news and decide yourself; the engine gives no SELL for it.",
+  "The model ranks the Nifty 500. A red flag about a company outside that list (or a name the engine could not match) cannot change any model action, so it is listed here instead of being dropped. 'Level if matched' is the level the same red-flag rules would give. If you hold the company, your own stock says Wait with 'Possible bad news', on Today and on Check a stock; read the news and decide yourself, the site gives no Sell for it.",
   "Illustration: an airline outside the list whose auditor resigned, reported by two papers.",
   "A holder should still see the warning, even when the model does not follow the stock.")
 
@@ -174,7 +174,7 @@ t("action_buy", "BUY (research label)", "today", "learn-ranks",
   "Buys need every check to pass; one failure blocks them.")
 t("action_trim", "TRIM (research label)", "today", "learn-sells",
   "Cut a position that grew too big back to its normal size.",
-  "When one holding grows above {rule:trim_above_weight_pct}% of the portfolio it is trimmed back to {rule:trim_to_weight_pct}% (D22d, D125). A trim worth less than one share is only a WATCH note.",
+  "When one holding grows above {rule:trim_above_weight_pct}% of the portfolio it is trimmed back to {rule:trim_to_weight_pct}% (D22d, D125). A trim worth less than one share, or less than the smallest order (Rs {rule:min_order_value_inr}), is only a WATCH note.",
   "Illustration: a stock that doubled is 12.4% of the portfolio: trim back to the target weight.",
   "Stops one stock from dominating your results.")
 t("action_watch", "WATCH", "today", "learn-sells",
@@ -489,7 +489,7 @@ t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "The site reads it in this browser only and never sends it anywhere. Closing the tab forgets it, unless 'Remember on this device' is on.")
 t("broker_export_file", "Your Groww files", "portfolio", "learn-privacy",
   "Groww's stocks report and mutual-fund report, read in this browser as Groww gives them (xlsx or csv). They never leave your device.",
-  "Choose one or both files at once. Stocks: the report with the columns Stock name, ISIN, Quantity, Buy date and Buy price, one row for each purchase; rows of shares you have already sold are left out, and a row with a realised P&L that does not say whether you still hold the shares is named, not counted. Funds: the report with Scheme Name, Units and Invested Value; the average cost is invested value / units. A new stocks report replaces all stocks loaded before, a new fund report all funds; the other kind stays. The date of the file is read from the file. A stock gets its NSE symbol from its ISIN (the public Nifty 500 list); a stock outside that list is asked once, and the site offers the symbol whose last NSE close is exactly the closing price in your file. Your answer is kept in your holdings file beside the ISIN; the same name with another ISIN is asked again. A fund gets its AMFI code when its full name and plan are the same in AMFI's list and its price is within 10% of AMFI's NAV. Whatever is not certain is named, never guessed. A day like 29-04-2024 is read day first; when the days of a file can be read in two ways, they are named and not used. Another broker's table still works when it is saved as CSV: it needs a quantity, an average price and an NSE symbol, ISIN or AMFI scheme code (a column Scheme Code).",
+  "Choose one or both files at once. Stocks: the report with the columns Stock name, ISIN, Quantity, Buy date and Buy price, one row for each purchase; rows of shares you have already sold are left out, and a row with a realised P&L that does not say whether you still hold the shares is named, not counted. Funds: the report with Scheme Name, Units and Invested Value; the average cost is invested value / units. A new stocks report replaces all stocks loaded before, a new fund report all funds; the other kind stays. The date of the file is read from the file. A stock gets its NSE symbol from its ISIN (the public Nifty 500 list); a stock outside that list is asked once, and the site offers the symbol whose last NSE close is exactly the closing price in your file. Your answer is kept in your holdings file beside the ISIN; the same name with another ISIN is asked again. A fund gets its AMFI code when its full name and plan are the same in AMFI's list and its price is within 10% of AMFI's NAV. Whatever is not certain is named, never guessed. A symbol you type is compared with the ISIN and the closing price of the row: another company is refused, a price that differs is asked once more. Your own notes on a lot (algo_strategy, account and the others) stay, also when a part of the lot was sold; notes that find no lot in the new file are named. Of several sheets in one file the one with the most dated purchases counts; a holding that stands only on another sheet is named as not read. A day like 29-04-2024 is read day first; when the days of a file can be read in two ways, they are named and not used. Another broker's table still works when it is saved as CSV: it needs a quantity, an average price and an NSE symbol, ISIN or AMFI scheme code (a column Scheme Code).",
   "Illustration: Stock name,ISIN,Quantity,Buy date,Buy price / SAMPLE ALPHA LTD,INZSMPL00011,120,12-05-2025,1210 -> STOCK row with the NSE symbol from the list.",
   "Typing or changing a file by hand invites mistakes; Groww's own files already hold every number.")
 t("outside_list", "Stock outside the engine's list", "portfolio", "learn-sells",
@@ -619,7 +619,7 @@ t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sel
   formula="trail stop = highest close since entry x (1 - 20/100)")
 t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
   "The site cannot tell whether the quantity and cost in your file already include every split and bonus.",
-  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. Fix: set the date of your holdings file on My money; if the file is older than the split, load a new one from your broker. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
+  "(1) A split or bonus came after the date of your holdings file, or the file has no date and one came after your buy date: the quantity and cost may be the old ones, so a 1-to-5 split would look like an 80% loss. The same for a file of the ex-date or the 5 days after it: brokers show the new shares only when they are credited, some days later. Fix: set the date of your holdings file on My money; if it is too old, load a new one, dated on or after the day the note names. (2) A row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank. In both cases both stop-losses that need the cost, and the trim, are off and the verdict is WATCH. (3) In the underwater triage: a demerger, or a dividend or rights amount that was not read, after your buy date - the loss may not be real, so it is WATCH, not an exit.",
   "Illustration: an original lot bought in 2019, while the engine's corporate-action check starts in 2021 -> 'check cost basis'.",
   "Stops a false loss or a false 'sell' caused by a bonus or split, not by a real fall.",
   formula="original lot: quantity / product of factors, cost x product of factors (total cost unchanged)")
@@ -641,17 +641,17 @@ t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
   "The same rules as the model portfolio, applied privately to your own holdings.")
 t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "The stock fell out of the top 40 at the weekly check.",
-  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The rule is weekly: on any other day a weak rank on your holding is only a WATCH (see Rank exit pending).",
+  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close; you see it on the next morning list, normally Monday) -> SELL at the next open. A null rank with AVOID (a gate failed) counts as worse. The sell stays on every list, with the date of the check, until the next weekly check (latest.json weekly_ranks, D250), also when the rank gets better in between; not for a lot you bought after that close. The rule is weekly: a rank that gets weak on any other day is only a WATCH (see Rank exit pending).",
   "Illustration: rank 52 at the weekly check.",
   "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
   "A rank exit can wait a few days to become long-term.",
-  "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark. Never for a stop-loss or red flag.",
+  "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark, counted from the day of the sale (the next session). Never for a stop-loss or red flag.",
   "Illustration: rank 45, long-term in 21 days -> wait, then exit.",
   "Saves tax when the signal is mild.")
 t("trim_rule", "Trim rule (D22d)", "portfolio", "learn-sells",
   "A stock above {rule:trim_above_weight_pct}% of your money is cut back to {rule:trim_to_weight_pct}%. Your money = your stocks and share funds, plus the money left of your Money for stocks when you filled that box.",
-  "sell_rules.trim_above_weight_pct and trim_to_weight_pct, measured on the weight base: stocks + equity funds, a holding without a price at cost, plus the money left of your Money for stocks when you filled that box (the paper portfolio counts its cash in the same way). The rule is not checked on a holding that has no price. The shares to sell bring the holding back to the target. With the money left in the base, the money from the sale stays in the base. With the box empty it leaves the base, so the target is a share of what is left after the sale; the only stock of your file then gets no trim, because no sale can bring it down.",
+  "sell_rules.trim_above_weight_pct and trim_to_weight_pct, measured on the weight base: stocks + equity funds, a holding without a price at cost, plus the money left of your Money for stocks when you filled that box (the paper portfolio counts its cash in the same way). The rule is not checked on a holding that has no price. The shares to sell bring the holding back to the target. With the money left in the base, the money from the sale stays in the base. With the box empty it leaves the base, so the target is a share of what is left after the sale; the only stock of your file then gets no trim, because no sale can bring it down. A trim worth less than Rs {rule:min_order_value_inr} is no order (D139 (4)): it would cost more in charges than it changes.",
   "Illustration: weight 22.8% -> trim back to the target weight. Box Rs 3,00,000 and five stocks bought for Rs 15,000 each: each is 5% -> no trim; without the box each would be 20%.",
   "Concentration risk control.")
 t("profit_alert", "Profit alert (D22e)", "portfolio", "learn-goal",
@@ -679,7 +679,7 @@ t("concentration", "Concentration warning", "portfolio", "learn-sells",
   "A single bad event could hurt badly.")
 t("needs_data", "NEEDS_DATA", "portfolio", "learn-triage",
   "The site cannot judge this holding: a price or model input is missing.",
-  "Price missing, symbol not in latest.json, rank/trend missing, or INSUFFICIENT_DATA. A data gap is never an exit.",
+  "Price missing, a last price older than the day of the list, symbol not in latest.json, rank/trend missing, or INSUFFICIENT_DATA. A data gap is never an exit: without a price of the day no stop-loss, trim or rank exit is checked, as in the engine.",
   "Illustration: SMPL_GAPS is not in the engine universe.",
   "Missing data is shown, not guessed. Add the symbol to the engine universe to get data.")
 t("triage", "Underwater triage (D14)", "portfolio", "learn-triage",
@@ -769,7 +769,7 @@ t("after_cost_check", "After-cost check", "portfolio", "learn-goal",
 t("trade_costs", "Trading costs (NSE delivery)", "portfolio", "learn-tax",
   "Charges paid on every buy or sell besides the share price.",
   "Brokerage, STT, exchange transaction charge, SEBI fee, stamp duty (buy), GST, DP charge (sell) and assumed slippage, all from engine constants.",
-  "Illustration: a Rs 1,00,000 buy costs about Rs 119 in statutory charges (engine worked example, 2 Mar 2026).",
+  "Illustration: a Rs 1,00,000 buy costs about Rs 142 in brokerage, taxes and fees (engine worked example, 2 Mar 2026).",
   "Frequent trading must beat this hurdle.")
 t("stt", "STT (securities transaction tax)", "portfolio", "learn-tax",
   "A tax on every share trade.",
@@ -798,7 +798,7 @@ t("gst", "GST on charges", "portfolio", "learn-tax",
   "Small, included for exactness.")
 t("dp_charge", "DP charge", "portfolio", "learn-tax",
   "A flat fee per stock per day you sell from your demat.",
-  "{tax:dp_charge_per_scrip_sell_inr} per scrip, demat account and sell day in the site's cost checks (broker-specific; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
+  "{tax:dp_charge_per_scrip_sell_inr} per scrip, demat account and sell day in the site's cost checks (Groww's charge with GST; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
   "Illustration: selling one stock on one day pays it once.",
   "Hurts small sales the most.")
 t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
@@ -815,9 +815,9 @@ t("cost_drag", "Cost drag (yearly)", "portfolio", "learn-tax",
   formula="cost drag % = the year's trade costs / the average of the model's curve values that year x 100")
 t("brokerage", "Brokerage", "portfolio", "learn-tax",
   "Your broker's fee.",
-  "{tax:brokerage_rate} for delivery in the engine constants (broker-specific).",
-  "Illustration: zero-brokerage delivery at many discount brokers.",
-  "Override if your broker charges.")
+  "Groww, delivery: {tax:brokerage_rate} of the order, at least {tax:brokerage_min_inr} and at most {tax:brokerage_max_inr} for each order; GST comes on top. Read from Groww's price page on 30 Dec 2026; for earlier years the same charge is an assumption.",
+  "Illustration: a very big order pays the most amount, however big it is; a very small one pays the least amount.",
+  "A small order pays a larger share of its value than a big one.")
 t("sector_cap", "Sector cap (25%)", "portfolio", "learn-sells",
   "No more than a quarter of the model portfolio in one sector.",
   "D21: buys that would push a sector above 25% are blocked.",
@@ -837,7 +837,7 @@ t("planner_page", "Planner", "planner", "learn-planner",
   "Puts safety first and shows the arithmetic for every rupee.")
 t("waterfall", "Cash waterfall", "planner", "learn-planner",
   "Fill buckets in a fixed order; each gets money only after the one before is full.",
-  "Spec section 7 layered plan: 1 emergency, 2 short-term need, 3 PPF, 4 NPS, 5 equity split.",
+  "Spec section 7 layered plan: 1 emergency, 2 short-term need, 3 PPF, 4 NPS, 5 equity split. An amount in your profile that is no plain number (1,00,000 with commas) stops the plan at its step and is named; the money after it is not placed.",
   "Illustration: no emergency fund yet -> that bucket is filled first.",
   "Safety before returns.")
 t("idle_cash", "Investable cash", "planner", "learn-planner",
@@ -1071,7 +1071,7 @@ t("own_words", "Own-words summary", "experts", "learn-experts",
   "Respects copyright: facts only, for personal use.")
 t("scorecard", "Expert scorecard", "experts", "learn-experts",
   "A running record of how each expert's calls actually did.",
-  "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18).",
+  "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18). A futures or options idea is shown but not counted: it is no call on the share.",
   "Illustration: 34 resolved, shrunk hit rate 57%, excess +0.9% -> eligible.",
   "Rewards experts who are right, not loud.")
 t("resolved_calls", "Resolved calls", "experts", "learn-experts",
@@ -1126,7 +1126,7 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
+  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run records only red-flag exits; the Saturday job records none (Jay, 9 Dec 2026). When an evening run is lost, the next run makes up for its sells, at the next open (D250). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Jay's money.",
   "Illustration: Friday's evening run records BUY SMPL_GAMMA; the line for Monday records the fill at Monday's open, 5% weight, costs included.",
   "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
@@ -1286,7 +1286,7 @@ code("code_demerger_unadjusted_review", "DEMERGER_UNADJUSTED_REVIEW",
      "A fake price fall would give wrong momentum and stop-loss signals.")
 code("code_ca_residual_review", "CA_RESIDUAL_REVIEW",
      "The price made a large jump in the last year that no split, bonus or other listed event explains, so the stock is not ranked or bought until a person has checked it.",
-     "G034 (B2-3): the price store flags a corporate-action ex-date whose close-to-close move is still more than 12% after the applied split/bonus factor (CA_RESIDUAL_ABOVE_12PCT, 6C-S6), and also a jump like a split or bonus on a day without any listed event (UNEXPLAINED_MOVE, 07-2: open and close both below 0.72 or above 1.40 of the close before). While that date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: reviewed_corporate_action_row): it leaves the percentile pool and gets no BUY; the DATA pill is FAIL; a held stock gets WATCH DATA and its stop-loss and trim are not compared across the date. A reviewed row in engine/config/corporate_action_overrides.json clears it in the store. As a flag it carries the date (CA_RESIDUAL_REVIEW <date>).",
+     "G034 (B2-3): the price store flags a corporate-action ex-date whose close-to-close move is still more than 12% after the applied split/bonus factor (CA_RESIDUAL_ABOVE_12PCT, 6C-S6), and also a jump like a split or bonus on a day without any listed event (UNEXPLAINED_MOVE, 07-2: open and close both below 0.72 or above 1.40 of the close before, also over days without trade, as after a merger of shares; or NSE changed its own previous close as much). While that date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: reviewed_corporate_action_row): it leaves the percentile pool and gets no BUY; the DATA pill is FAIL; a held stock gets WATCH DATA and its stop-loss and trim are not compared across the date. A reviewed row in engine/config/corporate_action_overrides.json clears it in the store. As a flag it carries the date (CA_RESIDUAL_REVIEW <date>).",
      "Illustration: a scheme of arrangement on 2 Nov moved the price 30% with no split factor -> not ranked until the event is reviewed.",
      "A price jump nobody has explained may be a data error; trusting it could give a false rank or stop-loss.")
 code("code_unadjusted_cash_event", "UNADJUSTED_CASH_EVENT",
@@ -1549,13 +1549,13 @@ t("algo_risk_per_share", "Risk per share", "algo", "learn-algo",
   formula="risk per share = close - stop")
 t("algo_quantity", "Suggested quantity (your browser)", "algo", "learn-algo",
   "Shares to buy so that hitting the stop loses about your chosen % of capital, capped by the maximum position weight.",
-  "Worked out only in this browser tab from your private profile (algo.capital_inr): quantity = min(floor(capital x risk% / risk per share), floor(capital x max weight% / price)), whole shares rounded down. latest.json never contains a quantity. The price used for the cap is the signal close; the real fill is the live price.",
+  "Worked out only in this browser tab from your private profile (algo.capital_inr): quantity = min(floor(capital x risk% / risk per share), floor(capital x max weight% / price)), whole shares rounded down. Shown only when the switch-on rule (D39) is MET; until then the cell says 'model only'. latest.json never contains a quantity. The price used for the cap is the signal close; the real fill is the live price.",
   "Illustration: capital 10,00,000, risk 1%, risk per share 20 -> 500 shares by risk; 10% cap at price 400 -> 250 shares; ticket 250.",
   "The same rule as the backtest, applied to your own capital without it ever leaving your device.",
   formula="quantity = min(floor(capital x risk% / 100 / risk per share), floor(capital x max weight% / 100 / price))")
 t("algo_capital", "Algo capital (profile)", "algo", "learn-algo",
   "The rupee amount you assign to algo trades, from your user_profile.json (algo.capital_inr).",
-  "Optional profile block: \"algo\": {\"capital_inr\": 500000, \"risk_per_trade_pct\": 1, \"max_position_weight_pct\": 10}. Without it the page says 'set your capital in Profile' and shows no quantity. Risk % and weight default to latest.json algo.sizing.",
+  "Optional profile block: \"algo\": {\"capital_inr\": 500000, \"risk_per_trade_pct\": 1, \"max_position_weight_pct\": 10}. Without it, and until the switch-on rule (D39) is MET, the page shows no quantity. Risk % and weight default to latest.json algo.sizing.",
   "Illustration: capital_inr 5,00,000 with the default 1% -> about Rs 5,000 at risk per trade.",
   "You decide your own amounts (D13); nothing is assumed.")
 t("algo_win_rate", "Win rate", "algo", "learn-algo",
@@ -1693,7 +1693,7 @@ t("engine_note", "Note from the engine", "data", "learn-data",
 # ---------------- batch O (10 Dec 2026): failed morning run, out-of-date constants, session check ----------------
 t("run_status_failed", "Today's morning run failed", "data", "learn-today",
   "The morning run that builds Today's list went red. The list on this page is the last one that was published.",
-  "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, from the morning list's start until 15:30 IST only. A retry that fails is not retried again; the outside timer and GitHub's own fallback runs (several a day, often hours late, until 15:30 IST) still try if no morning run succeeded. The banner goes away as soon as a newer list is published. Shortly after the list was due the outside timer checks: when no morning run succeeded it e-mails Jay and starts the run once more.",
+  "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, from the morning list's start until 15:30 IST only. When another morning run is already waiting, that one is the next try and starts at once. A retry that fails is not retried again; the outside timer and GitHub's own fallback runs (several a day, often hours late, until 15:30 IST) still try if no morning run succeeded. The banner goes away as soon as a newer list is published. Shortly after the list was due the outside timer checks: when no morning run succeeded it e-mails Jay and starts the run once more.",
   "Illustration: 'Failed step: Build latest.json. Failed at 10:36 IST (attempt 1 of 2). Automatic retry at 10:41 IST.'",
   "You should know when the list you are reading is not today's, and when the next try comes.")
 code("code_constant_out_of_date", "CONSTANT_OUT_OF_DATE",
@@ -1718,7 +1718,7 @@ t("benchmark_file", "Benchmark file (NIFTY 50 TRI)", "performance", "learn-perfo
   "A comparison against an old benchmark would flatter or punish the model by the days that are missing.")
 t("cost_basis_convention", "Cost convention (cost_basis)", "portfolio", "learn-portfolio",
   "How the site reads the quantity and average cost of a row: as your broker shows them today, unless you say the row is the original lot.",
-  "Optional holdings.csv column cost_basis. broker_adjusted (the default, also when the column is blank or absent): quantity and avg_cost are what your broker shows today, already adjusted for every split and bonus; they are used as given and never multiplied. original: the lot as you bought it; the site divides the quantity and multiplies the cost by the split/bonus factors after your buy date (the total cost does not change). One pair of numbers is then used everywhere: value, P&L, weight, both stops, triage and the after-cost check. When a split or bonus came after the buy date of a default row, the page reminds you which reading is used. This is the default since 9 Dec 2026 (audit decision 1: the broker's current average, with the optional column for original lots); it is your choice and can be changed.",
+  "Optional holdings.csv column cost_basis. broker_adjusted (the default, also when the column is blank or absent): quantity and avg_cost are what your broker shows today, already adjusted for every split and bonus; they are used as given and never multiplied. original: the lot as you bought it; the site divides the quantity and multiplies the cost by the split/bonus factors after your buy date (the total cost does not change; NSE prints a factor with 4 decimals, and the site takes the fraction behind it: 0.3333 = 1/3). One pair of numbers is then used everywhere: value, P&L, weight, both stops, triage and the after-cost check. When a split or bonus came after the buy date of a default row, the page reminds you which reading is used. This is the default since 9 Dec 2026 (audit decision 1: the broker's current average, with the optional column for original lots); it is your choice and can be changed.",
   "Illustration: 100 shares bought at 520 before a 1-to-5 split are 500 shares at 104 today. Enter 500 and 104 (default), or 100, 520 and cost_basis=original; both give the same P&L and the same stop.",
   "Mixing the two readings once showed a gain as a 64% loss, and a stop five times too low.",
   formula="original lot: quantity / factor and cost x factor; broker_adjusted: as given")
@@ -1740,7 +1740,7 @@ t("mf_kind", "Fund kind (mf_kind)", "portfolio", "learn-tax",
   "Stops a debt fund from being taxed on screen as if it were an equity fund.")
 t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-sells",
   "Today's rank is worse than the hold rank, but the rank exit is decided only at the weekly check.",
-  "D22a is a weekly rule: rank worse than {rule:hold_rank} at the week's last close (you see it on the next morning list, normally Monday) -> sell at the next open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
+  "D22a is a weekly rule: rank worse than {rule:hold_rank} at the week's last close (you see it on the next morning list, normally Monday) -> sell at the next open. On any other day the site shows WATCH, not SELL; only a sell of the last weekly check itself stays (see Rank exit). The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
   "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on Monday's morning list.",
   "A rank can dip for a day; the rule Jay decided acts only on the weekly list.")
 t("company_news", "Company news", "experts", "learn-experts",
@@ -1921,7 +1921,7 @@ t("verdict_sell", "Verdict: SELL", "today", "learn-sells",
   "A sale should only ever come from a rule you decided in advance.")
 t("verdict_trim", "Verdict: TRIM", "today", "learn-sells",
   "The holding has grown above the trim level: cut it back to the target weight. Never a full sale.",
-  "D22d: a weight above {rule:trim_above_weight_pct}% of the weight base is trimmed back to {rule:trim_to_weight_pct}%. TRIM is shown when no SELL rule fired. It is not applied across an unadjusted demerger, and not to a holding without a price.",
+  "D22d: a weight above {rule:trim_above_weight_pct}% of the weight base is trimmed back to {rule:trim_to_weight_pct}%. TRIM is shown when no SELL rule fired. It is not applied across an unadjusted demerger, and not to a holding without a price. A trim below the smallest order (Rs {rule:min_order_value_inr}) is a WATCH note.",
   "Illustration: a holding at a weight above the trim level -> TRIM back to the target weight.",
   "Keeps one winner from dominating the portfolio without selling it all.")
 t("verdict_watch", "Verdict: WATCH", "today", "learn-sells",
@@ -2112,8 +2112,8 @@ t("check_liquidity_series", "Check: liquidity and series", "today", TL,
   "Illustration: the latest bar is in series BE -> 'Liquidity & series: series BE (surveillance)' (FAIL).",
   "A stock you cannot easily trade, or one under exchange surveillance, is not a buy.")
 t("check_live_price", "Check: live price guard (LIVE_PRICE)", "today", TL,
-  "Whether the live price had already moved too far from the previous close when the morning list was published.",
-  "Batch B3 step L.2: when the morning run publishes during market hours it asks NSE's own cm-market MCP for each BUY row's live quote. Move = live / previous close - 1. PASS = inside the limits; FAIL = +3.5% or more, or -5% or less: the row is WATCH with PRICE_MOVED_TOO_FAR. A stock stopped at its circuit limit is not recognised (the band test is off: NSE's quote does not give the band). NOT CHECKED = no quote was asked for (evening list, before the open, dry run) or the quote failed or was late ('price not checked'); it blocks nothing. The limits are judgement (engine/config/live_guard.json, dated, with a review date).",
+  "Whether the live price has already moved too far from the previous close: asked when the list is published in market hours, or about 5 minutes after the open for a list from before it.",
+  "Batch B3 step L.2: when the morning run publishes during market hours, or about 5 minutes after the open for a list from before it (D244), the engine asks NSE's own cm-market MCP for each BUY row's live quote. Move = live / previous close - 1. PASS = inside the limits; FAIL = +3.5% or more, or -5% or less: the row is WATCH with PRICE_MOVED_TOO_FAR. A stock stopped at its circuit limit is not recognised (the band test is off: NSE's quote does not give the band). NOT CHECKED = no quote was asked for (evening list, before the open, dry run) or the quote failed or was late ('price not checked'); it blocks nothing. The limits are judgement (engine/config/live_guard.json, dated, with a review date).",
   "Illustration: 'Live price guard: +1.20% since the previous close (limits +3.5% / -5%)' -> PASS.",
   "A level that was right at the close can be wrong by mid-morning; check the live price in your broker app anyway.")
 t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
@@ -2123,7 +2123,7 @@ t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
   "It keeps a morning list from sending you after a price that has already run away.")
 t("order_ticket", "Order ticket (yours)", "today", TL,
   "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
-  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). When one lot of a stock is sold on the same day, its shares count towards the trim and only the rest gets a TRIM ticket. Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). When one lot of a stock is sold on the same day, its shares count towards the trim and only the rest gets a TRIM ticket. Charges = brokerage, taxes and fees (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
   "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
 t("price_unverified", "Unverified call price", "experts", "learn-experts",
@@ -2139,7 +2139,7 @@ t("safe_limit", "Safe limit price", "today", TL,
   "A buy limit with a ceiling stops a fast market from filling you far above the signal; an exit limit below the live price makes sure the sale happens.")
 t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "The date your holdings.csv was downloaded from your broker.",
-  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). A split or bonus after this date (or no date set) turns the stop-losses and trim of that stock off: WATCH 'check cost basis'. It is kept in this tab only.",
+  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). A split or bonus after this date or up to 5 days before it (or no date set) turns the stop-losses and trim of that stock off: WATCH 'check cost basis'. It is kept in this tab only.",
   "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
   "Rules applied to stale holdings give stale answers.")
 t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",
@@ -2338,7 +2338,7 @@ t("mf_category", "Fund category", "planner", MF,
   "The comparison only makes sense against the right index.")
 t("tracking_difference", "1-year tracking difference", "planner", MF,
   "How far the fund's return was from its index's total return over the same year, in percentage points. Negative = the fund lagged its index.",
-  "Fund NAV return minus the index TRI (total return index, dividends included) return between the same two dates about one year apart (G071). Worked out weekly from MFapi.in NAV history and the niftyindices.com TRI files. The lag is mostly the expense ratio plus cash and trading costs. A fund with less than a year of NAVs shows NEW_FUND_LT_1Y and no number. 'Rank n of m' compares the funds on the engine's list that track the same index (closest to zero is best).",
+  "Fund NAV return minus the index TRI (total return index, dividends included) return between the same two dates about one year apart (G071). Worked out weekly from MFapi.in NAV history and the niftyindices.com TRI files. The lag is mostly the expense ratio plus cash and trading costs. A fund with less than a year of NAVs shows NEW_FUND_LT_1Y and no number. A number marked 'stale' (the weekly job did not run for two weeks, or the index values are older than three) is shown, but no fund is judged by it. 'Rank n of m' compares the funds on the engine's list that track the same index (closest to zero is best).",
   "Illustration: fund +24.10%, index +24.75% -> tracking difference -0.65 points.",
   "Between funds on the same index, the one with the smaller lag keeps more of the index's return for you.",
   formula="fund NAV return % - index TRI return % (same two dates)")
@@ -2416,8 +2416,8 @@ t("switch_on", "Switch-on status (D39)", "planner", "learn-planner",
   "Illustration: test 1 NOT_MET, tests 2 and 3 TOO_EARLY -> NOT_MET: 0% real money in single stocks.",
   "Real money follows proof, not hope: the model must beat simple index funds first.")
 t("live_prices", "Live prices (market hours)", "today", TL,
-  "Prices the morning run took from NSE during market hours, so sell and trim tickets can show a limit near the real price.",
-  "latest.json live_prices (SW-2, G074; D115 (6)-(7)). Only when the list is published in market hours, the engine takes one snapshot of the universe from the NSE cm-market MCP (cm_get_equity_stocks, else cm_get_stock_quote for single rows). Only fresh quotes are kept; each has its time. Status CHECKED (all read), PARTIAL (some missing) or NOT_APPLICABLE (published outside market hours: no prices). A stock without a fresh quote shows no live limit - never yesterday's close passed off as live.",
+  "Prices the engine took from NSE during market hours (about 5 minutes after the open for a list from before it), so sell and trim tickets can show a limit near the real price.",
+  "latest.json live_prices (SW-2, G074; D115 (6)-(7)). When the list is published in market hours, or about 5 minutes after the open for a list from before it (D244), the engine takes one snapshot of the universe from the NSE cm-market MCP (cm_get_equity_stocks, else cm_get_stock_quote for single rows). Only fresh quotes are kept; each has its time. Status CHECKED (all read), PARTIAL (some missing) or NOT_APPLICABLE (the market was not open yet, or an evening list: no prices). A stock without a fresh quote shows no live limit - never yesterday's close passed off as live.",
   "Illustration: published 10:38 IST, status PARTIAL - 480 of 500 quotes fresh; a holding without a quote shows 'no live price'.",
   "A sell limit far from the real price either does not fill or sells too cheap.")
 t("peak_staircase", "Highest close since your buy (staircase)", "portfolio", "learn-sells",
@@ -2544,7 +2544,7 @@ t("loss_setoff_order", "Capital-loss set-off order", "portfolio", TX,
   formula="tax = (STCG - STCL used) x stcg_rate + max(0, LTCG - losses used - exemption) x ltcg_rate, x (1 + surcharge) x (1 + cess)")
 t("harvest_preview", "Feb-Mar harvest preview", "portfolio", TX,
   "Before the financial year ends on 31 March: which losses you could book to cut this year's tax, and how much of the long-term exemption is still unused.",
-  "RN-6 (G077, register PLAN-T). Worked out in this tab from your holdings, your profile's booked figures and the dated constants. For each holding in each demat that is at a loss: sell all of it (FIFO in that demat), book the loss and see the tax this year fall (or the loss carried forward, s.111). With costs: NSE delivery sell and rebuy charges for a stock (one DP charge per demat; all charges but STT reduce the gain); fund costs are not included. Each line is on its own against what you have booked; 'all of them together' books every loss at once. The window is February-March; at other times it is a preview. Information only: estimates, not tax advice; the site never places an order.",
+  "RN-6 (G077, register PLAN-T). Worked out in this tab from your holdings, your profile's booked figures and the dated constants. For each holding in each demat that is at a loss: sell it (FIFO in that demat: all of it, or only the oldest lots when newer ones with a gain would bring tax), book the loss and see the tax this year fall (or the loss carried forward, s.111). With costs: NSE delivery sell and rebuy charges for a stock (one DP charge per demat; all charges but STT reduce the gain); fund costs are not included. Each line is on its own against what you have booked; 'all of them together' books every loss at once. The window is February-March; at other times it is a preview. Information only: estimates, not tax advice; the site never places an order.",
   "Illustration: a short-term loss of 10,000 against booked short-term gains cuts the tax by about 2,080.",
   "A loss booked before 31 March counts this year; one booked on 1 April counts next year.",
   formula="saving = tax(booked) - tax(booked + this sale), both after the set-off and the exemption")
@@ -2562,7 +2562,7 @@ t("same_day_rebuy", "Same-day sell and rebuy", "portfolio", TX,
   formula="No formula - rule: sell and rebuy on different trading days")
 t("idle_cash_compare", "Idle cash: FD vs liquid fund vs arbitrage fund", "planner", "learn-planner",
   "For an amount you can leave for some days: what an FD, a liquid fund and an arbitrage fund would leave you after tax, side by side.",
-  "RN-6 (G077). Gain = amount x ((1 + your rate) ^ (days / 365) - 1), with your rates (profile rates.FD / LIQUID / ARBITRAGE, each with its source and date). FD interest: taxed at your slab x (1 + surcharge, not capped) x (1 + {tax:health_education_cess}). Liquid fund: a specified mutual fund (Income-tax Act 2025 s.76) - short-term at your slab whatever the period, minus its exit load if you entered one. Arbitrage fund (equity-oriented): exit load if within its days; STT on redemption (engine/config/costs_tax.json stt_equity_fund_redemption_rate, s.98 row 5; not deductible); then short-term {tax:stcg_rate} or, if held more than {tax:long_term_if_held_more_than_months} months, long-term {tax:ltcg_rate} above the exemption of the financial year of the sale (a sale more than 12 months away falls in a later year, which has its own full {tax:ltcg_annual_exemption_inr}, the figure in force now); surcharge capped at {tax:surcharge_cap_on_these_gains}; x (1 + cess). Post-tax % a year = (1 + net / amount) ^ (365 / days) - 1. A missing rate or constant leaves that row blank with the reason. Expected fund returns, never guaranteed; estimates, not tax advice.",
+  "RN-6 (G077). Your rates come from the profile (rates.FD / LIQUID / ARBITRAGE, each with its source and date). FD: write the rate the bank prints. Up to 6 months it pays simple interest (amount x rate x days / 365); a longer FD adds the interest every quarter: amount x ((1 + rate / 4) ^ (4 x days / 365) - 1), so 7% becomes 7.19% a year. Funds: gain = amount x ((1 + your rate) ^ (days / 365) - 1). FD interest: taxed at your slab x (1 + surcharge, not capped) x (1 + {tax:health_education_cess}). Liquid fund: a specified mutual fund (Income-tax Act 2025 s.76) - short-term at your slab whatever the period, minus its exit load if you entered one. Arbitrage fund (equity-oriented): exit load if within its days; STT on redemption (engine/config/costs_tax.json stt_equity_fund_redemption_rate, s.98 row 5; not deductible); then short-term {tax:stcg_rate} or, if held more than {tax:long_term_if_held_more_than_months} months, long-term {tax:ltcg_rate} above the exemption of the financial year of the sale (a sale more than 12 months away falls in a later year, which has its own full {tax:ltcg_annual_exemption_inr}, the figure in force now); surcharge capped at {tax:surcharge_cap_on_these_gains}; x (1 + cess). Post-tax % a year = (1 + net / amount) ^ (365 / days) - 1. A missing rate or constant leaves that row blank with the reason. Expected fund returns, never guaranteed; estimates, not tax advice.",
   "Illustration: Rs 1,00,000 for 30 days at a 30% slab - each row shows its gain, exit load, STT, tax and net.",
   "At a high slab the tax, not the headline rate, often decides which is better for a short stay.",
   formula="net = gain - exit load - STT - tax; post-tax % = (1 + net / amount) ^ (365 / days) - 1")
@@ -2770,7 +2770,7 @@ t("morning_guide", "Your morning in 5 steps", "learn", "learn-morning-guide",
 # ---------------- Batch I (24 Dec 2026; G268, G269, G270; D178) ----------------
 t("own_money_return", "Yearly return of my own money", "portfolio", "learn-portfolio",
   "What your own rupees earned a year, counting when you put each amount in and how large it was.",
-  "G268. The XIRR of your holdings.csv in this tab: each lot is money out on its buy date (quantity x average cost + the buy charges), and its value at the latest close is money back. Buy charges of a stock lot are the statutory ones from engine/config/costs_tax.json, with the exchange charge of the buy date; no slippage is added, because your average cost is the price you paid. A fund lot has no buy charge in the data, so none is added. Dividends count only when you wrote them in the optional dividends column; else the card says 'Dividends not counted'. Left out and named, never estimated: a lot marked 'check by hand' (a demerger, a dividend or rights issue that was not read, an unexplained jump), a lot without a buy date or a price, and a row that was not read. No rate is shown when the first buy is less than 30 days before the latest price; under a year the card says that a short time is stretched. Before tax. No rule and no rank reads it.",
+  "G268. The XIRR of your holdings.csv in this tab: each lot is money out on its buy date (quantity x average cost + the buy charges), and its value at the latest close is money back. Buy charges of a stock lot are brokerage, taxes and fees from engine/config/costs_tax.json, with the exchange charge of the buy date; no slippage is added, because your average cost is the price you paid. A fund lot has no buy charge in the data, so none is added. Dividends count only when you wrote them in the optional dividends column; else the card says 'Dividends not counted'. Left out and named, never estimated: a lot marked 'check by hand' (a demerger, a dividend or rights issue that was not read, an unexplained jump), a lot without a buy date or a price, and a row that was not read. No rate is shown when the first buy is less than 30 days before the latest price; under a year the card says that a short time is stretched. Before tax. No rule and no rank reads it.",
   "Illustration: Rs 1,00,000 put in on 2 Jan 2025 and worth Rs 1,21,000 about two years later -> about 10% a year, not 21%.",
   "The gain in rupees does not say how long the money worked. This does, so you can hold it against an index fund or an FD.",
   formula="sum(CF_i / (1 + r)^(days_i / 365)) = 0; CF = -(quantity x average cost + buy charges) on each buy date, +value at the latest close, +dividends in your file")
@@ -2890,7 +2890,7 @@ FORMULA_FILL = {
     'blocked_by': 'No formula - rule: lists each gate that failed (stale data, paused, regime not RISK_ON, suspected red flag, sector cap)',
     'broker_export_file': "No formula - rule: a stock by its ISIN (Nifty 500 list) or the symbol you confirm; a fund by its full name, plan and price in AMFI's list; average cost of a fund = invested value / units; anything unclear is named, never guessed",
     'outside_list': 'stop hit when close <= buying price x (1 - {rule:stop_loss_from_entry_pct} / 100), or close <= highest close since you bought x (1 - {rule:stop_loss_from_high_pct} / 100)',
-    'brokerage': 'brokerage = trade value x {tax:brokerage_rate}',
+    'brokerage': 'brokerage = trade value x {tax:brokerage_rate}, not less than {tax:brokerage_min_inr} and not more than {tax:brokerage_max_inr} for each order',
     'buy_blocked': 'No formula - rule: any day-wide block (regime, kill switch, stale data, store incomplete, red-flag check incomplete) sets buy_status BLOCKED',
     'call_action': 'direction = +1 for BUY / ACCUMULATE / ADD, -1 for SELL / REDUCE / BOOK_PROFIT / AVOID; HOLD / OTHER not scored',
     'call_as_written': 'No formula - rule: ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE; AVOID and OTHER have no call and are shown as written',
@@ -3117,7 +3117,7 @@ FORMULA_FILL = {
     'quantity': 'No formula - rule: the share or unit count from your holdings.csv (cost_basis original: adjusted by the split / bonus factor)',
     'rank': 'rank = position after sorting the combined score (0.5 x quality pct + 0.5 x momentum pct), best first; blank when a gate failed',
     'rank_buffer': 'No formula - rule: enter at rank <= {rule:buy_top_n}; exit only when worse than {rule:hold_rank} at the weekly check',
-    'rank_exit': 'No formula - rule: rank worse than {rule:hold_rank} (or null with AVOID) at the weekly check -> SELL at the next session; any other day only WATCH (D22a)',
+    'rank_exit': 'No formula - rule: rank worse than {rule:hold_rank} (or null with AVOID) at the weekly check -> SELL at the next session, and it stays until the next check; a weak rank of any other day only WATCH (D22a, D250)',
     'rank_exit_pending': 'No formula - rule: rank worse than {rule:hold_rank} on a non-weekly day = WATCH; at the weekly check = SELL (D22a)',
     'rank_method': 'composite = 0.5 x quality_pct + 0.5 x momentum_pct (percentile method)',
     'rankings_page': 'score = 0.5 x quality percentile + 0.5 x momentum percentile; rank = position after sorting the score (best = 1)',

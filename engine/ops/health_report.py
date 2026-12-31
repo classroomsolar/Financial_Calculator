@@ -87,7 +87,16 @@ READER_NOTE_ONLY = ("NO_PAPERS",)           # Jay uploaded no paper: a note, not
 # note, never OPERATIONAL. A missing or unreadable switch fails safe: the reader stays expected.
 READER_SWITCH_FILE = ENGINE / "config" / "news_reader.json"
 
+# Audit 1 (P8-3): the market brake is a rule that worked, and the pause is Jay's own switch; every other code that closes Buy is a fault.
+BUY_RULE, BUY_PAUSE = "REGIME_RISK_OFF", "PAUSED"
+BUY_PRICE_FAULTS = {"STALE_DATA", "STORE_INCOMPLETE", "STORE_NOT_VERIFIED"}      # one problem with check market_data, not two
+PAPERS_FOR_THE_MORNING_UNTIL = dt.time(13, 30)      # = news.gemini_import.MORNING_UNTIL: later facts start no morning run
+LIST_COUNTS_UNTIL = dt.time(15, 30)                 # after the close nobody buys from the morning list any more
+PAPERS_LIST_MINUTES = 30                            # from the facts to the list that holds them, the queue included
+
 _LOG_HEAD = re.compile(r"^daily-run (\w+) \| mode (\w+)")
+_LOG_AT = re.compile(r"\| (\d{4}-\d{2}-\d{2}T[\d:]+Z)$")
+_EVENING_RED = re.compile(r"\bdaily-run mode evening\b.*\b(failure|timed_out|startup_failure)\b")
 _ASOF = re.compile(r"^data_asof (\d{4}-\d{2}-\d{2})", re.M)
 _HOLIDAY_KEY = re.compile(r"^nse_holidays(?:_(\d{4}))?$")
 _RUNS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\S+)(?: (\S+))?(?: (\S+))?")
@@ -110,7 +119,8 @@ def read_json(path):
 
 
 def daily_logs(folder) -> list[dict]:
-    """daily-log logs/<IST date>_<run id>[_aN].txt -> [{date, run_id, status, mode, data_asof}] (oldest first)."""
+    """daily-log logs/<IST date>_<run id>[_aN].txt -> [{date, run_id, status, mode, data_asof, at}] (oldest first;
+    at = when the run ended, from the log's first line, or None)."""
     out = []
     d = Path(folder) / "logs" if folder else None
     if not d or not d.is_dir():
@@ -121,9 +131,10 @@ def daily_logs(folder) -> list[dict]:
         h = _LOG_HEAD.match(text)
         if not m or not h:
             continue
-        a = _ASOF.search(text)
+        a, end = _ASOF.search(text), _LOG_AT.search(text.split("\n", 1)[0])
         out.append({"date": m.group(1), "run_id": m.group(2), "file": f.name, "status": h.group(1),
-                    "mode": h.group(2), "data_asof": a.group(1) if a else None})
+                    "mode": h.group(2), "data_asof": a.group(1) if a else None,
+                    "at": end.group(1) if end else None})
     return out
 
 
@@ -291,13 +302,20 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     # 2. the evening run on that close
     ev = [x for x in logs if x["mode"] == "evening" and x["data_asof"] == S]
     ev_ok = [x for x in ev if x["status"] == "success"]
-    ev_fail = [x for x in logs if x["mode"] == "evening" and x["status"] != "success" and x["date"] >= S]
-    st = "OK" if ev_ok else ("PENDING" if now < store_due else "PROBLEM")
+    # P8-6: a run that ended before the close of S was made for an earlier session (GitHub's late clock, after midnight)
+    close = dt.datetime.combine(expected, dt.time(15, 30), IST)
+    ev_fail = [x for x in logs if x["mode"] == "evening" and x["status"] != "success" and x["date"] >= S
+               and (_ts(x.get("at")) or close) >= close]
+    # audit 1 (P8-6): as for the prices (08-9), a run that has failed is said at once; "not due yet" only while nothing has.
+    # The trigger names a run that was killed before it could write its log
+    ev_red = bool(ev_fail) or (now >= close and bool(_EVENING_RED.search(trigger or "")))
+    st = "OK" if ev_ok else ("PENDING" if now < store_due and not ev_red else "PROBLEM")
     checks["evening_run"] = {"state": st, "session": S, "ran": bool(ev or ev_fail), "succeeded": bool(ev_ok),
                              "runs": [x["run_id"] for x in (ev_ok or ev_fail)][-3:]}
     if st == "PROBLEM":
         problems.append(_prob("OPERATIONAL", "evening_run", f"no successful evening run on the close of {S}"
-                              + (f" ({len(ev_fail)} failed run(s))" if ev_fail else " (it did not run)")))
+                              + (f" ({len(ev_fail)} failed run(s))" if ev_fail else " (it did not run)") if now >= store_due
+                              else f"the evening run on the close of {S} failed (a later run may still repair it)"))
 
     # 3. the ledger tag of that session (O-11)
     tag = f"ledger-{S}"
@@ -391,6 +409,20 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             problems.append(_prob("OPERATIONAL", "morning_run", f"morning list of {today} not published"
                                   + (f" ({len(mo) - len(mo_ok)} failed run(s))" if mo and not mo_ok else
                                      " (no morning run)" if not mo else " (run green but latest.json is not today's morning list)")))
+
+    # 4a. audit 1 (P8-3): why Buy is closed, and whether the papers that were read are in the list
+    morning = t if session_today and published else None
+    st, extra, text = buy_closed_check(t, now, morning is not None, checks["market_data"]["state"])
+    checks["buy_closed"] = {"state": st, **extra}
+    if st == "PROBLEM":
+        problems.append(_prob("OPERATIONAL", "buy_closed", text))
+    elif text:
+        notes.append(text)
+    st, extra, text = papers_in_list_check(morning, _ts(latest.get("generated_at_ist")) if morning else None,
+                                           [x for x in runs if x["date"] == today.isoformat()], now)
+    checks["papers_in_list"] = {"state": st, **extra}
+    if st == "PROBLEM":
+        problems.append(_prob("OPERATIONAL", "papers_in_list", text))
 
     # 4b. G088 (AUD-B-05 next-day promotion): in a year the holiday list does not cover, "maybe an unlisted holiday" is
     # only good for the day itself. The next day the store knows: when it holds the previous weekday as a session and
@@ -546,6 +578,49 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
             "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
                                 if actions_minutes is not None else None)}
+
+
+def buy_closed_check(t: dict, now: dt.datetime, morning: bool, market_state: str) -> tuple[str, dict, str | None]:
+    """Audit 1 (P8-3): "0 Buy" because a check failed must not look like the market's answer. -> (state, fields, text).
+      OK                no code, or only the market brake (a rule, no fault);
+      PROBLEM           a fault on today's morning list, from the hour the last list is due (final_list) to the close;
+      PROBLEM_UPSTREAM  only old or unverified prices, and check market_data already says so;
+      NOTED             a note: before that hour (the list with the papers can still open Buy), after the close and on an evening
+                        list (the next morning builds a new one), and for Jay's own pause."""
+    codes = [str(c) for c in t.get("buy_blocked_reasons") or []]
+    named = [c for c in codes if c != BUY_RULE]
+    if not named:
+        return "OK", {"reasons": codes}, None
+    faults = [c for c in named if c != BUY_PAUSE]
+    why = str(t.get("buy_blocked_text") or "").split(". Every candidate")[0].removeprefix("No new buys today: ")
+    text = (f"Buy is closed on the list of {str(t.get('published_ist') or '')[11:16]} IST, not by the market: "
+            f"{why or 'no words given'} ({', '.join(named)})")
+    if faults and market_state == "PROBLEM" and set(faults) <= BUY_PRICE_FAULTS:
+        return "PROBLEM_UPSTREAM", {"reasons": codes}, None
+    if faults and morning and FINAL_DUE <= now.time() < LIST_COUNTS_UNTIL:
+        return "PROBLEM", {"reasons": codes}, text
+    return "NOTED", {"reasons": codes}, text
+
+
+def papers_in_list_check(t: dict | None, made: dt.datetime | None, runs: list[dict], now: dt.datetime) -> tuple[str, dict, str | None]:
+    """Audit 1 (P8-3): newspaper facts that were read this morning (news-facts runs.log) and are not in the list on the site,
+    because the run that should have used them failed or never came. t = today's morning list, or None (then nothing is
+    asked: a later list has its own rules; after the close the evening list has them). Before the last list is due, and for
+    half an hour after the facts: PENDING."""
+    read = [a.astimezone(IST) for x in runs if x["status"] in READER_OK and (a := _ts(x.get("at"))) and a.tzinfo]
+    read = [a for a in read if a.time() < PAPERS_FOR_THE_MORNING_UNTIL]
+    if t is None or made is None or not read or now.time() >= LIST_COUNTS_UNTIL:
+        return "NOT_APPLICABLE", {}, None
+    last, made = max(read), made.astimezone(IST)
+    news = t.get("news_status") if isinstance(t.get("news_status"), dict) else {}
+    seen = news.get("reader_published") is not False and str(news.get("edition") or now.date()) == now.date().isoformat()
+    out = {"facts_at": last.isoformat(timespec="minutes"), "list_made_at": made.isoformat(timespec="minutes")}
+    if made >= last and seen:
+        return "OK", out, None
+    if now < max(dt.datetime.combine(now.date(), FINAL_DUE, IST), last + dt.timedelta(minutes=PAPERS_LIST_MINUTES)):
+        return "PENDING", out, None
+    return "PROBLEM", out, (f"the newspapers read by {last:%H:%M} IST are not in the list on the website (made {made:%H:%M} IST): the run "
+                            "that should have used them failed or never came")
 
 
 OWN_PRICES_MAX_BEHIND = 1        # one missed night is made good by the next run (06:43 or 23:43 IST); two sessions are a fault
@@ -1058,6 +1133,7 @@ def build_reader_slot(now: dt.datetime, *, runs: list[dict], holidays: set, trig
 TIMER_SLOTS = (
     ("market_data_main", "market_data.yml", "market-data trigger timer", "weekday", (18, 45), (19, 25)),
     ("market_data_retry", "market_data.yml", "market-data trigger timer", "weekday", (21, 45), (22, 25)),
+    ("market_data_early", "market_data.yml", "market-data trigger timer", "weekday", (6, 10), (6, 50)),        # P12-3
     ("morning_backup", "daily_run.yml", "mode morning trigger timer", "weekday", plus(T["backup"], -2), plus(T["backup"], 20)),
     ("weekly_saturday", "daily_run.yml", "mode weekly trigger timer", "saturday", (8, 45), (9, 25)),
     ("health_check", "health_check.yml", "trigger timer slot daily", "weekday", plus(T["health_check"], -2), plus(T["health_check"], 20)),

@@ -28,6 +28,7 @@ import copy
 import json
 import math
 import re
+from fractions import Fraction
 from pathlib import Path
 
 import costs_tax
@@ -443,10 +444,11 @@ def test_sample_file_conforms_to_contract_and_passes_the_validator():
 def test_sample_tax_constants_are_an_exact_copy_of_costs_tax_json():
     mod = _sample_module()
     s = _load("sample_latest_2_1.json")
-    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"])
+    costs = mod.sample_costs()                          # the entries of its own day: a renewal adds later ones (P8-1)
+    assert s["tax_constants"] == mod.tax_constants_for(s["data_asof"], costs)
     v = _load("test_vectors.json")
     for day, block in v["constants"].items():
-        assert block == mod.tax_constants_for(day), day
+        assert block == mod.tax_constants_for(day, costs), day
 
 
 # ---------------- shared vectors (AD4) ----------------
@@ -595,15 +597,14 @@ def _py_cost_basis(h, row):
     evs = [e for e in ca["events"] if e["kind"] in ("SPLIT", "BONUS") and buy < e["ex_date"] <= close_date]
     if any(e["factor"] is None for e in evs):
         return "UNKNOWN_FACTOR", None, None, None
-    f = math.prod(e["factor"] for e in evs)
+    f = math.prod((Fraction(str(e["factor"])).limit_denominator(100) for e in evs), start=Fraction(1))      # P10-8: 0.3333 is 1/3
     q = qty / f
-    if abs(q - round(q)) <= 0.001 * q:          # published factors are rounded to 4 decimals
-        q = round(q)
-    return ("ADJUSTED" if evs and f != 1 else "NONE"), f, qty * cost / q, q
+    q = int(q) if q.denominator == 1 else float(q)
+    return ("ADJUSTED" if evs and f != 1 else "NONE"), float(f), qty * cost / q, q
 
 
 def test_cost_basis_vectors_match_python():
-    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 12)]
+    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 15)]
     assert all(v["holding"]["cost_basis"] == "original" for v in V["cost_basis"][:7])      # the corporate-action rules
     for v in V["cost_basis"]:
         status, f, entry, qty = _py_cost_basis(v["holding"], v["row"])
@@ -1150,7 +1151,7 @@ def test_weight_base_exemption_and_exposure_vectors_match_python():
 def test_rank_exit_is_weekly_on_the_page():
     """WEB-07: D22a is a weekly rule (engine/decision/rules.py). The page reads the file's weekly_check."""
     assert "st.engine_mode ? st.engine_mode.weekly_check === true : null" in APP and "weeklyCheck: weekly" in APP
-    assert "if (worse && ctx.weeklyCheck !== true) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
+    assert "if (worse && ctx.weeklyCheck !== true && !kept) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
     assert "RANK_EXIT_PENDING: 'rank_exit_pending'" in APP
     pipe = (ROOT / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
     assert '"weekly_check": weekly' in pipe and "weekly = cal.is_week_end_session(asof, holidays)" in pipe
@@ -1971,7 +1972,7 @@ def test_sw3d_price_history_file_and_no_cache_fetches():
     assert "getText('data/price_history.json')" in APP and "W.priceHistoryPair(S.real, S.phDoc, S.phErr)" in APP
     assert "S.real.price_history" not in APP                       # the page never reads latest.json's old copy itself
     fetches = re.findall(r"fetch\(u, \{ cache: '([a-z-]+)'", APP)
-    assert fetches == ["no-cache", "no-cache"], fetches
+    assert fetches == ["no-cache"], fetches                         # one fetch: getJson reads through getText (P11-6)
     assert "no-store" not in APP
     core = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     assert "phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist" in core
