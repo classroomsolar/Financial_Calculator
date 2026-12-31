@@ -2,15 +2,41 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-29",
- "updated_at_ist": "2026-12-30T19:30:14+05:30",
+ "updated_at_ist": "2026-12-31T19:17:59+05:30",
  "counts": {
-  "items": 15,
+  "items": 17,
   "by_source": {
    "rbi_press_releases": 11,
-   "sebi_rss": 4
+   "sebi_rss": 6
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank Accounts and Post-Office Accounts with AP No. 15943 issued under RC No. 9335 of 2026 drawn against-- Shares Bazaar Private Limited ([PAN removed]) [Defaulter] in the matter of- Shares Bazaar Pvt. Ltd.- Resear...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-accounts-and-post-office-accounts-with-ap-no-15943-issued-under-rc-no-9335-of-2026-drawn-against-shares-bazaar-private-limited-panremoved-defaulter-in-the-matter-o-_106591.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank Accounts and Post-Office Accounts with AP No. 15943 issued under RC No. 9335 of 2026 drawn against-- Shares Bazaar Private Limited ([PAN removed]) [Defaulter] in the matter of- Shares Bazaar Pvt. Ltd.- Research Analyst",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T19:17:59+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Accounts with AP No. 15944 issued under RC No. 9335 of 2026 drawn against-- Shares Bazaar Private Limited ([PAN removed]) [Defaulter] in the matter of- Shares Bazaar Pvt. Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-with-ap-no-15944-issued-under-rc-no-9335-of-2026-drawn-against-shares-bazaar-private-limited-panremoved-defaulter-in-the-matter-of-shares-bazaar-pvt-lt-_106593.html",
+   "published_ist": "2026-12-29T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Demat Accounts with AP No. 15944 issued under RC No. 9335 of 2026 drawn against-- Shares Bazaar Private Limited ([PAN removed]) [Defaulter] in the matter of- Shares Bazaar Pvt. Ltd.- Research Analyst",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-31T19:17:59+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",

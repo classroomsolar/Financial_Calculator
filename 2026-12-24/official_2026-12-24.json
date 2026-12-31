@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-24",
- "updated_at_ist": "2026-12-29T19:22:17+05:30",
+ "updated_at_ist": "2026-12-31T19:17:59+05:30",
  "counts": {
-  "items": 15,
+  "items": 16,
   "by_source": {
-   "ibbi_public_announcements": 3,
+   "ibbi_public_announcements": 4,
    "rbi_press_releases": 9,
    "sebi_rss": 3
   }
@@ -37,6 +37,19 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "SUMANGAL ISPAT PRIVATE LIMITED",
    "first_seen_ist": "2026-12-29T19:22:17+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: UNISOURCE METALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/954822cb0eac37be40b72a9542177cda.pdf",
+   "published_ist": "2026-12-24T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: UNISOURCE METALS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "UNISOURCE METALS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-31T19:17:59+05:30"
   },
   {
    "source": "ibbi_public_announcements",
