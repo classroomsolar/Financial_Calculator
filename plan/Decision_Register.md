@@ -985,14 +985,14 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 468 |
-| PARTIAL | 103 |
+| DONE | 480 |
+| PARTIAL | 105 |
 | NOT DONE | 7 |
 | CUT | 3 |
 | Other wording (CLOSED = replaced or stopped: D52, D207, Dec8, PLAN-PC; D138) | 5 |
-| Total | 586 |
+| Total | 600 |
 
-31 Dec 2026, Batch 5: D256 new (PARTIAL); D217 NOT DONE to PARTIAL. 584 rows. Then D257 new (PARTIAL) and D258 (DONE, from `main`): 586 rows.
+1 Jan 2027, Batch 5: D256 and D257 new (PARTIAL); D217 NOT DONE to PARTIAL: 600 rows. The table above had stood still at 583 since D241; the rows D242 to D255 and D258 (12 DONE, 3 PARTIAL) and D205 (now DONE) are in it again.
 
 29 Dec 2026, Batch 1 (D235): D235 new (PARTIAL); D213 and D215 NOT DONE to PARTIAL. 577 rows. Then D236 new (PARTIAL): 578 rows. Batch 2: D237 and D238 new (NOT DONE, built in Batch 7): 580 rows. Financial Times out: D239 new (DONE): 581 rows. Batch 3: D240 new (PARTIAL), D216 NOT DONE to PARTIAL: 582 rows. Audit 1: D241 new (PARTIAL): 583 rows. Audit 1 in Claude chats: D242 new (PARTIAL): 584 rows. Audit 1, Parts 02 and 03: D243 new (DONE): 585 rows. The two choices of Part 02: D244 new (PARTIAL): 586 rows. Audit 1, Part 06, step 1: D245 new (DONE): 587 rows. Audit 1, step 2: D246 new (DONE): 588 rows. Step 4: D247 new (DONE): 589 rows. Step 5: D248 new (DONE): 590 rows. Step 6: D249 new (DONE): 591 rows. Step 7: D250 new (DONE): 592 rows. Step 8: D251 new (DONE): 593 rows. Step 9: D252 new (PARTIAL): 594 rows; D252 DONE with Jay's paste the same day. Step 10: D253 new (DONE): 595 rows. Step 11: D254 new (PARTIAL): 596 rows. Step 12: D255 new (DONE): 597 rows. No Audit 2: D258 new (DONE): 598 rows (D256 and D257 come from branch `all-companies`). December index lists (31 Dec 2026): D205 PARTIAL to DONE, no new row.
 

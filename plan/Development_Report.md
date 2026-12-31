@@ -2254,9 +2254,9 @@ does not).
 * `engine/research/backtest_evidence.py`: `rules_note`, `rule_code_sha`, `note_only` (`--note-only`, `--new-figures`), `placebo_stamp`, `_audit_line` over `AUDITED_STATS`, `part_year`, `_sold_row`; `todays_list.honesty_block` and `website/assets/app.js` show the sentence.
 * Published files: only the sentence and the part-year marks are new, no figure. Proofs: `plan/Audit_report.md` 18.16.
 
-### 3A.69 Batch 5: the daily check for all companies, 31 Dec 2026 (branch `all-companies`, not on `main`; D256; gaps G387, G390)
+### 3A.69 Batch 5: the daily check for all companies, 31 Dec 2026 and 1 Jan 2027 (branch `all-companies`, not on `main`; D256; gaps G387, G390)
 
-* **State: the code and its tests are built. Open: the price load (run 52874327328) had not ended, so its result is not read, the trial run on GitHub is not made, and the job `all-prices` (workflow, script, `all_prices.py`, tests) is still there.**
+* **State: done.** The price load is read, trial run 1 is green, the job `all-prices` (workflow, script, `all_prices.py`, tests) is gone. Live with Batch 9.
 * `engine/universe/companies.py`: the switch `companies.active` of `model.json`, the list in use, the first quotes of new symbols, NSE's SME list, one row per company (`coverage.csv`). `run_daily.py --companies all --store-all DIR` runs all companies without the switch.
 * `prices.PriceStore` reads both stores; `pipeline.run(companies=...)` ranks all companies above Rs 5 crore a day, gives `pipeline_status.sources.company_list` (ranked, below the limit, waiting for 253 days, not known yet, new symbols to look at). Check a stock says for a new company how many of the 253 trading days it has.
 * `.github/scripts/all_companies_night.sh`: list, prices, checks, one push to `market-data-all`. Job `all-companies` of `market_data.yml` calls it when the switch is on "all"; the gate, the store check, the daily run, the check at 09:20 and the live check of a pull request then ask for both stores.
@@ -2266,6 +2266,11 @@ does not).
 * **A real new symbol was named by the new check:** TCIEXP is TCIEXG since 30 Dec 2026 (last close and first previous close 336.60; NSE circular CML/78160). Reviewed row added. LASA and UNIVAFOODS have left NSE's equity segment and so the list; KBUILD, SDE and SUPREET were listed on 30 Dec and wait.
 * Found on the way: the validator did not know BELOW_TRADING_LIMIT, so a Buy below the limit would have passed it. Fixed.
 * Removed: `trading_2026-12-28.csv` and its manifest. The time of a night, from the 500 (17 minutes for 500 companies on 30 Dec): about 72 minutes for 2,125 [Medium - scaled], so the evening run would start at about 20:45 in place of 19:30.
+* **The price load** (run 52874327328, close of 30 Dec 2026): VERIFIED-OK, 2,125 of 2,125 companies, 60 of 60 spot checks. Eight companies miss more than 5 days in the last 253 (AARTISURF, AHLWEST, BURNPUR, KALYANI, MBECL, MELSTAR, MITTAL, RADIOCITY): all below Rs 5 crore a day, no rank. Of 22 unexplained price jumps 18 are below that limit; EVONILE gets no rank; BCG, SUMEETINDS and TIL have a rank far from a Buy. Reviewed rows: Batch 8.
+* **Found in it and fixed (D257):** KENNAMET and KIRLFER had a rank (508 and 1153) on prices of July 2023, because NSE has no trade of them for 608 trading days. After a pause of more than 20 trading days the history now begins again. Old against new code on the close of 30 Dec: the 500 the same, of all companies only these two change.
+* **Trial run 1 on GitHub** (52990418582, 31 Dec 2026, 20:56 to 22:10, green): the night 71 minutes, `market-data-all` VERIFIED-OK for 31 Dec with 2,123 of 2,123 companies and 30 of 30 spot checks; the evening and the morning list both ended without a fault, together in 2 minutes 49 seconds. The price job of that evening was ready at 19:17, so the evening list would come at about 20:30.
+* The list of that close, made again from the branches with the code after the merge of `main` (offline: no official red-flag source answers there, so no Buy): 2,623 companies, 1,197 with a rank, 1,240 below the limit, 171 too new, 3 not known yet (KBUILD, SDE, SUPREET); validator PASS.
+* **December index lists (#312) merged in:** the committed list of all companies is made again from them; five rows differ (DHOOTTRANS in the 500, HEGAM out of it, the new ISIN of BOSCHLTD, and MILKYMIST in and INDIAGLYCO out of the Total Market list).
 
 ### 3B.0 The news engine in one picture (plain words)
 

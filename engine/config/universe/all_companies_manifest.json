@@ -1,7 +1,7 @@
 {
  "file": "all_companies.csv",
  "asof": "2026-12-28",
- "sha256": "fbea78caca257879ca1e91bfffffca6081b3abd2ef7fac2bf28d5c5fc89c3ce5",
+ "sha256": "f3ebdb8e2d02eb7cfd3db644041006f13be2d640d8e0a18137649bfcba34d5e4",
  "decision": "D216, D237 (4), D240",
  "sme_check": {
   "nse_sme_shares": 573,
@@ -10,7 +10,7 @@
  },
  "sources": {
   "symbols": "NSE official MCP endpoint https://mcp.nseindia.in/cmmkt/mcp (cm_get_equity_stocks, prefix-paged; count from cm_get_allstocks_status)",
-  "sector_and_isin": "nifty500.csv and lists_2026-12-16/ind_niftytotalmarket_list.csv",
+  "sector_and_isin": "nifty500.csv and lists_2026-12-31/ind_niftytotalmarket_list.csv",
   "industry_and_lender": "company_details.csv, see company_details_source.json",
   "groups_that_lend": "lending_groups.csv",
   "new_symbols": "symbol_renames.json"
@@ -642,5 +642,7 @@
    "VALUEAXIS"
   ],
   "waiting": []
- }
+ },
+ "left_the_list": [],
+ "new_on_the_list": []
 }
